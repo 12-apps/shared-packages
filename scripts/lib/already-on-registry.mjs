@@ -18,9 +18,16 @@
 //   - FIRST_PUBLISHED: scripts/first-publish.mjs put this name on the registry
 //     earlier in THIS job, at the version in its manifest. Asked first because a
 //     read straight after that write can still 404 (npm's read-after-write lag).
-//   - `npm view <name>@<version> version` printed that exact version. A 404, an
-//     empty answer, a restricted package read anonymously or any error is not
-//     evidence, and falls through to the upload.
+//   - `npm view <name>@<version> version` printed that exact version on STDOUT.
+//     A 404, an empty or different answer, a restricted package read
+//     anonymously or any error is not evidence, and falls through to the upload.
+//
+// STDOUT only, never stdout and stderr together: in cd.yml every npm call warns
+// `npm warn Unknown user config "always-auth"` on stderr (setup-node writes that
+// key; job 141355363296), so a joined output never equals a bare version and the
+// check would never fire where it is needed. registryVersions() in
+// ./release-state.mjs reads the registry the same way.
+import { spawnSync } from "node:child_process";
 
 const REGISTRY = "https://registry.npmjs.org";
 
@@ -31,16 +38,17 @@ function handedOver(variable, env) {
 
 /**
  * @param {{ name: string, version: string }} pkg the manifest about to be published
- * @param {(args: string[]) => { ok: boolean, output: string }} npm runs npm, in the package dir
+ * @param {string} cwd the package directory npm is run in, as for the upload
  * @param {Record<string, string | undefined>} [env]
  * @returns {string | null} why the upload is unnecessary, or null to publish as usual
  */
-export function alreadyOnRegistry({ name, version }, npm, env = process.env) {
+export function alreadyOnRegistry({ name, version }, cwd, env = process.env) {
   if (handedOver("FIRST_PUBLISHED", env).has(name)) {
     return `${name}@${version} was first-published by this run — nothing left to upload`;
   }
-  const { ok, output } = npm(["view", `${name}@${version}`, "version", `--registry=${REGISTRY}`]);
-  if (ok && output.trim() === version) {
+  const args = ["view", `${name}@${version}`, "version", `--registry=${REGISTRY}`];
+  const run = spawnSync("npm", args, { cwd, encoding: "utf8" });
+  if (run.status === 0 && `${run.stdout ?? ""}`.trim() === version) {
     return `${name}@${version} is already on the registry — nothing to upload`;
   }
   return null;

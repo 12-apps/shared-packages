@@ -32,8 +32,9 @@ import { release } from "./publish-selftest-harness.mjs";
  *
  * The harness (temp workspace, recording npm shim) is
  * ./publish-selftest-harness.mjs. The npm outputs live in
- * ./publish-selftest-fixtures.mjs, where each one states whether it was copied from run 31682461784 or constructed — the difference
- * between testing npm and testing this repo's idea of npm.
+ * ./publish-selftest-fixtures.mjs, where each one states whether it was copied
+ * from run 31682461784 or constructed — the difference between testing npm and
+ * testing this repo's idea of npm.
  *
  * COST: three cases exercise a real retry at a real 5s first backoff, so this
  * takes ~17s wall. The wait is left honest rather than made configurable for the
@@ -331,6 +332,32 @@ check(
   newer.status === 1 && newer.attempts(SCALES) === 1 && newer.views.includes(`${SCALES}@1.1.0`),
   `exit ${newer.status} after ${newer.attempts(SCALES)} upload(s); npm view asked: ${newer.views.join(", ")}`,
 );
+// npm in cd.yml warns about setup-node's `always-auth` on STDERR for every call
+// (job 141355363296), so only stdout can be compared with the version.
+const WARN = 'npm warn Unknown user config "always-auth". This will stop working in the next major version of npm.\n';
+const warned = release([{ name: SCALES }], { [SCALES]: [{ status: 1, out: REFUSED }] }, "", {
+  registry: { [SCALES]: { status: 0, stdout: "1.0.0\n", stderr: WARN } },
+});
+check(
+  "an npm warning on stderr does not hide the version npm printed on stdout",
+  warned.status === 0 && warned.attempts(SCALES) === 0,
+  `exit ${warned.status} after ${warned.attempts(SCALES)} upload(s):\n${warned.output}`,
+);
+// Anything short of the exact version is not evidence: the upload decides.
+for (const [label, answer] of [
+  ["a different version", { status: 0, stdout: "1.0.1\n", stderr: WARN }],
+  ["an empty answer", { status: 0, stdout: "\n", stderr: WARN }],
+  ["an error other than a 404", { status: 1, stderr: "npm error code E429\nnpm error 429 Too Many Requests\n" }],
+]) {
+  const unsure = release([{ name: SCALES }], { [SCALES]: [{ status: 1, out: ALREADY_PUBLISHED }] }, "", {
+    registry: { [SCALES]: answer },
+  });
+  check(
+    `npm view answering ${label} falls through to the upload`,
+    unsure.attempts(SCALES) === 1 && unsure.output.includes(`skipped ${SCALES}`),
+    `${unsure.attempts(SCALES)} upload(s):\n${unsure.output}`,
+  );
+}
 if (failures.length > 0) {
   console.error(`\nscripts/publish.mjs misclassified ${failures.length} case(s):\n`);
   for (const failure of failures) console.error(`  ✗ ${failure}\n`);

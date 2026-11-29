@@ -34,16 +34,21 @@ const { name } = JSON.parse(readFileSync("package.json", "utf8"));
 const args = process.argv.slice(2);
 if (args[0] === "view") {
   // npm view <name>@<version> version: publish.mjs asking before it uploads.
-  // Kept out of the call and argv logs, which count upload attempts.
+  // Kept out of the call and argv logs, which count upload attempts. A registry
+  // entry is the versions npm serves, or one scripted { status, stdout, stderr }.
+  // Every answer carries the stderr warning npm prints in cd.yml (job 141355363296).
   appendFileSync(process.env.FAKE_NPM_VIEWS, args[1] + "\\n");
+  writeSync(2, 'npm warn Unknown user config "always-auth". This will stop working in the next major version of npm.\\n');
   const at = args[1].lastIndexOf("@");
-  const has = JSON.parse(readFileSync(process.env.FAKE_NPM_REGISTRY, "utf8"))[args[1].slice(0, at)] || [];
-  if (has.includes(args[1].slice(at + 1))) {
-    writeSync(1, args[1].slice(at + 1) + "\\n");
-    process.exit(0);
-  }
-  writeSync(2, "npm error code E404\\nnpm error 404 No match found for version\\n");
-  process.exit(1);
+  const entry = JSON.parse(readFileSync(process.env.FAKE_NPM_REGISTRY, "utf8"))[args[1].slice(0, at)] || [];
+  const answer = Array.isArray(entry)
+    ? entry.includes(args[1].slice(at + 1))
+      ? { status: 0, stdout: args[1].slice(at + 1) + "\\n" }
+      : { status: 1, stderr: "npm error code E404\\nnpm error 404 No match found for version\\n" }
+    : entry;
+  if (answer.stdout) writeSync(1, answer.stdout);
+  if (answer.stderr) writeSync(2, answer.stderr);
+  process.exit(answer.status);
 }
 const before = readFileSync(log, "utf8").split("\\n").filter((line) => line === name).length;
 appendFileSync(log, name + "\\n");
@@ -77,8 +82,9 @@ function workspace(packages) {
  * Runs the real scripts/publish.mjs over a scripted registry.
  *
  * `registry` maps a name to the versions `npm view` finds (none by default, so
- * every upload is attempted); `extra` adds handed-over variables such as
- * FIRST_PUBLISHED, which is otherwise pinned empty so the runner's never leaks in.
+ * every upload is attempted) or to one scripted `{ status, stdout, stderr }`;
+ * `extra` adds handed-over variables such as FIRST_PUBLISHED, which is
+ * otherwise pinned empty so the runner's never leaks in.
  */
 export function release(packages, plan, branch = "", { registry = {}, extra = {} } = {}) {
   const { root, bin, dirs } = workspace(packages);
