@@ -134,6 +134,15 @@ export function destinationControl(
 export const NOT_LIVE = '&:disabled, &[aria-disabled="true"]';
 
 /**
+ * The second cue of a slot that is not live (FUT-5340). Colour alone cannot carry
+ * "dimmed": a theme's disabled ink is darkened to stay readable, and then sits a
+ * hair from the live ink. So the label also drops to a regular weight, and the
+ * ICON — never the label text, which keeps its contrast — turns fainter.
+ */
+export const NOT_LIVE_ICON_OPACITY = 0.6;
+export const NOT_LIVE_LABEL_WEIGHT = 400;
+
+/**
  * The icon, or the spinner that stands in for it while the slot's write is in
  * flight — the same box, so the label under it does not move.
  */

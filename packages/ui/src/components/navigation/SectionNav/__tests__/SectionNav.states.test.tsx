@@ -182,3 +182,46 @@ describe('SectionNav rail: a disabled menu', () => {
     expect(screen.getByTestId('section-nav-more-entry-queue')).toHaveAttribute('href', '/queue');
   });
 });
+
+/** FUT-5340: a not-live slot differs from a live one by more than its ink. */
+describe('SectionNav bar: the second cue of a not-live slot', () => {
+  const glyph = (id: string) => <svg data-testid={id} />;
+
+  function labelOf(slot: HTMLElement): HTMLElement {
+    const label = slot.querySelector<HTMLElement>('[data-slot-label]');
+    if (!label) throw new Error('slot has no label');
+    return label;
+  }
+
+  it('lightens the label and fades the icon of a dimmed and a disabled slot, never the label text', () => {
+    renderNav('bar', [
+      { id: 'live', label: 'Live', icon: glyph('i-live'), onSelect: vi.fn() },
+      { id: 'dim', label: 'Dim', icon: glyph('i-dim'), onSelect: vi.fn(), dimmed: true },
+      { id: 'off', label: 'Off', icon: glyph('i-off'), onSelect: vi.fn(), disabled: true },
+    ]);
+    const live = screen.getByTestId('section-nav-dest-live');
+    expect(getComputedStyle(labelOf(live)).fontWeight).toBe('600');
+    expect(getComputedStyle(screen.getByTestId('i-live')).opacity).not.toBe('0.6');
+    for (const id of ['dim', 'off']) {
+      const slot = screen.getByTestId(`section-nav-dest-${id}`);
+      expect(getComputedStyle(labelOf(slot)).fontWeight).toBe('400');
+      expect(getComputedStyle(labelOf(slot)).opacity).not.toBe('0.6');
+      expect(getComputedStyle(screen.getByTestId(`i-${id}`)).opacity).toBe('0.6');
+    }
+  });
+
+  it('gives a disabled raised primary a regular-weight caption and a fainter icon', () => {
+    const primary: SectionNavAction = { label: 'Pay all', icon: glyph('i-pay'), onSelect: vi.fn(), disabled: true };
+    renderNav('bar', [], { primary });
+    expect(getComputedStyle(screen.getByText('Pay all')).fontWeight).toBe('400');
+    expect(getComputedStyle(screen.getByTestId('i-pay')).opacity).toBe('0.6');
+  });
+});
+
+describe('SectionNav bar: a live raised primary', () => {
+  it('draws its caption at the bars weight and keeps a full-strength icon', () => {
+    renderNav('bar', [], { primary: { label: 'Pay all', icon: <svg data-testid="i-live-pay" />, onSelect: vi.fn() } });
+    expect(getComputedStyle(screen.getByText('Pay all')).fontWeight).toBe('600');
+    expect(getComputedStyle(screen.getByTestId('i-live-pay')).opacity).not.toBe('0.6');
+  });
+});

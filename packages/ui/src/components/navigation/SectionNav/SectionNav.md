@@ -83,7 +83,7 @@ looks one tap apart.
   dimmed but still navigates is a lie. A tap does nothing; `onSelect` is not
   called.
 - `dimmed` is for an act the screen cannot do now but should EXPLAIN when
-  tapped. It is drawn exactly like `disabled` (the `text.disabled` colour) and
+  tapped. It is drawn exactly like `disabled` (the `text.disabled` colour, a regular-weight label and a fainter icon) and
   reports `aria-disabled="true"`, but it is NOT natively disabled: it stays
   focusable, its `onSelect` still fires, and the host answers with a message
   (why not, and what would make it possible). It is never lit.

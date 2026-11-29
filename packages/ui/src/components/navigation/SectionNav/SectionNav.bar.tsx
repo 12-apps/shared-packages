@@ -12,6 +12,8 @@ import {
   CONTROL_RESET,
   CountedIcon,
   NOT_LIVE,
+  NOT_LIVE_ICON_OPACITY,
+  NOT_LIVE_LABEL_WEIGHT,
   SlotIcon,
   controlProps,
   useMounted,
@@ -94,6 +96,9 @@ function Slot({
 }): React.JSX.Element {
   const theme = useTheme();
   const animate = useMounted();
+  // Not live: natively disabled, or `aria-disabled` (dimmed, loading). Marked by more than its
+  // colour: a regular-weight label and a fainter icon; the label text is never faded.
+  const notLive = control.disabled === true || control['aria-disabled'] === 'true';
   return (
     <Box
       {...control}
@@ -107,7 +112,7 @@ function Slot({
     >
       <CountedIcon
         icon={
-          <Box component="span" data-slot-pill="" sx={pillSx(theme)}>
+          <Box component="span" data-slot-pill="" sx={pillSx(theme, notLive)}>
             <SlotIcon icon={icon} loading={loading} />
           </Box>
         }
@@ -119,13 +124,14 @@ function Slot({
       <Typography
         component="span"
         variant="caption"
+        data-slot-label=""
         sx={{
           maxWidth: '100%',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
           lineHeight: 1.3,
-          fontWeight: lit ? 700 : 600,
+          fontWeight: notLive ? NOT_LIVE_LABEL_WEIGHT : lit ? 700 : 600,
           color: lit ? 'text.primary' : 'inherit',
           ...labelFoldSx(theme, compact, animate),
         }}
@@ -154,8 +160,9 @@ function labelFoldSx(theme: Theme, compact: boolean, animate: boolean): Record<s
 }
 
 /** The pill behind a slot's icon — tinted while the slot is lit. */
-function pillSx(theme: Theme): SxProps<Theme> {
+function pillSx(theme: Theme, notLive: boolean): SxProps<Theme> {
   return {
+    ...(notLive ? { '& svg': { opacity: NOT_LIVE_ICON_OPACITY } } : {}),
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
