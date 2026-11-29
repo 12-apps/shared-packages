@@ -881,15 +881,39 @@ describe('createCaptureRecompose — again after a later write-off (FUT-5552, wi
     expect(openOf(host)).toBe(TEN - 5000);
   });
 
-  it('a conta that rose back to what was paid: nothing is owed back, the earlier record is closed (covered by 0)', async () => {
+  it('a conta that rose back to what was paid: nothing is owed back, yet the capture still holds money — the record is left open, warned', async () => {
     const host = ledgerHost({ live: LIVE });
-    await host.recompose.recompose(REF);
+    const log = { warn: vi.fn(), error: vi.fn() };
+    const recompose = createCaptureRecompose({ stores: host.stores, log });
+    await recompose.recompose(REF);
     host.state.totalCents = FROZEN;
     host.state.liveCents = FROZEN;
-    const run = await host.recompose.recompose(REF);
+    const run = await recompose.recompose(REF);
 
-    expect(run.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
-    expect(host.closed.get(overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE))).toEqual({ providerChargeId: CHARGE, refundedCents: 0 });
+    expect(run).toMatchObject({ verdict: { kind: 'NONE' }, covered: [], recorded: [] });
+    expect(host.close).not.toHaveBeenCalled();
+    expect(openOf(host)).toBe(FROZEN - LIVE);
+    expect(log.warn).toHaveBeenCalledWith(expect.stringMatching(/ord_1: nothing is owed back at live 7040, yet CHAR_1 still holds money and 3520 stays recorded: left for a person/));
+  });
+
+  it('B4 (review r2): run 1 records, the editor raises the conta, a run owes nothing, then a write-off returns to run 1’s totals — run 1’s record is still open, so nothing is owed silently', async () => {
+    const host = ledgerHost({ live: 7000, captured: TEN });
+    await host.recompose.recompose(at(TEN));
+    // The editor adds a 5000 line (12000) and a 2000 line is written off: live 10000, nothing owed back.
+    host.state.totalCents = 12_000;
+    host.state.liveCents = TEN;
+    const mid = await host.recompose.recompose(at(12_000));
+    // A 3000 line is written off: back to run 1's pair, frozen 10000 and live 7000.
+    host.state.totalCents = TEN;
+    host.state.liveCents = 7000;
+    const last = await host.recompose.recompose(at(TEN));
+
+    expect(mid).toMatchObject({ verdict: { kind: 'NONE' }, covered: [] });
+    expect(host.close).not.toHaveBeenCalled();
+    expect(last).toMatchObject({ verdict: { kind: 'OVER', excessCents: 3000 }, recorded: [] });
+    expect(host.rows.map((f) => [f.key, f.excessCents])).toEqual([[overCaptureRunKey('ord_1', CHARGE, TEN, 7000), 3000]]);
+    // Open records + refunds = captured − live: 3000 + 0 = 10000 − 7000.
+    expect(openOf(host) + refundedOf(host)).toBe(TEN - 7000);
   });
 
   describe('S1 — the ledger precondition: one sale’s runs one at a time', () => {

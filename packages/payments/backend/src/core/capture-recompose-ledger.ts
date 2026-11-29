@@ -58,10 +58,11 @@ export interface OverCaptureLedgerClose {
  * A record is closed (never deleted: the trail stays) when what it holds is no
  * longer owed back:
  *  - a whole refund of its capture came back REFUNDED in this run;
- *  - a run finds nothing owed back any more (the capture reads refunded in
- *    `readSettlement`, or the live total rose back to what was paid). A host
- *    that reports an IN-FLIGHT refund as refunded there accepts that its
- *    records close before the money lands, and re-opens them if it fails;
+ *  - a run finds nothing owed back AND the capture reads fully refunded in
+ *    `readSettlement`. A host that reports an IN-FLIGHT refund as refunded
+ *    there accepts that its records close before the money lands, and
+ *    re-opens them if it fails. A conta that merely rose back to what was
+ *    paid closes nothing: the records stay open, with a warning;
  *  - a series retries the whole refund: this run's record of the whole capture
  *    follows that series in their place.
  * An ACCEPTED refund (the provider completes it later), a claim another asker

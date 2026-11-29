@@ -14,9 +14,9 @@ import { heldBy, messageOf, record, rewriteToLive, sendWholeRefund, SILENT, sum,
  * raised at). So a retry records nothing twice, a run after a line was added
  * back records only the rest, and open records + refunds = captured − live.
  *
- *  - Nothing owed back (the capture reads refunded, or the conta rose back to
- *    what was paid): every open record is closed as covered. This is also
- *    what finishes a run that died between a refund and its close.
+ *  - Nothing owed back: a capture that reads fully refunded has its open
+ *    records closed as covered (this also finishes a run that died between a
+ *    refund and its close); one still holding money keeps them open, warned.
  *  - `OVER`: the rest is recorded under this run's key and alerted.
  *  - `REFUND_ALL`: each capture goes back whole. REFUNDED closes the earlier
  *    records; a series still retrying it records the whole capture in their
@@ -54,9 +54,7 @@ export async function recomposeWithLedger(
   });
   const result: CaptureRecomposeResult = { skipped: null, verdict, liveTotalCents, rewritten: false, recorded: [], refunds: [], covered: [] };
   if (verdict.kind === 'NONE') {
-    if (settlement.method === RECOMPOSED_METHOD) {
-      for (const book of books) await closeOpen(ledger, run, result, book.capture, openOf(book.records), Math.min(book.capture.refundedCents, book.capture.capturedCents));
-    }
+    if (settlement.method === RECOMPOSED_METHOD) await settleNothingOwed(ledger, run, result, books);
     return result;
   }
   const rewrite = await rewriteToLive(stores, ref, settlement.totalCents, liveTotalCents);
@@ -68,6 +66,28 @@ export async function recomposeWithLedger(
   if (verdict.kind === 'OVER') await recordRest(run, result, books, verdict.excessCents - openCents, fundingCents - openCents);
   else for (const book of books) await refundBook(ledger, run, result, book);
   return result;
+}
+
+/**
+ * Nothing owed back now. A capture that reads fully refunded covers its open
+ * records: they are closed (this finishes a run that died between a refund and
+ * its close). A capture still holding money keeps them OPEN even when the conta
+ * merely rose back to what was paid: a closed record keeps its key, and a later
+ * run from the same totals would find it taken (review r2, B4). Left for a
+ * person, with a warning.
+ */
+async function settleNothingOwed(ledger: OverCaptureLedger, run: Run, result: CaptureRecomposeResult, books: Book[]): Promise<void> {
+  for (const book of books) {
+    const open = openOf(book.records);
+    if (open.length === 0) continue;
+    if (heldBy(book.capture) === 0) {
+      await closeOpen(ledger, run, result, book.capture, open, Math.min(book.capture.refundedCents, book.capture.capturedCents));
+    } else {
+      run.log.warn(
+        `capture recompose ${run.ref.reference}: nothing is owed back at live ${run.liveTotalCents}, yet ${book.capture.providerChargeId} still holds money and ${sum(open, (r) => r.excessCents)} stays recorded: left for a person`,
+      );
+    }
+  }
 }
 
 /** The part of what is owed back no open record holds, allocated over the captures past what each already holds. */
