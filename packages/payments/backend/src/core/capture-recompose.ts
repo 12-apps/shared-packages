@@ -1,8 +1,19 @@
+import { recomposeWithLedger } from './capture-recompose-again';
 import { allocateExcess, judgeCapture, type CaptureShare, type CaptureVerdict } from './capture-judgement';
-import { refundCaptureOnRequest, type CaptureRefundClaim, type CaptureRefundOutcome } from './refund-on-request';
+import { overCaptureKey, type OverCaptureLedger } from './capture-recompose-ledger';
+import { heldBy, messageOf, record, rewriteToLive, sendWholeRefund, SILENT, sum, type Run } from './capture-recompose-steps';
+import type { CaptureRefundClaim, CaptureRefundOutcome } from './refund-on-request';
 import type { RefundRefusal } from './refund-retry';
 import type { RefundRetrier } from './refund-series';
 import type { MerchantRef } from './types';
+
+export {
+  overCaptureKey,
+  overCaptureRunKey,
+  type OverCaptureLedger,
+  type OverCaptureLedgerClose,
+  type RecordedOverCapture,
+} from './capture-recompose-ledger';
 
 /**
  * A SALE RECOMPOSED AFTER ITS PIX LANDED (FUT-1262). A Pix is raised at a frozen
@@ -30,6 +41,14 @@ import type { MerchantRef } from './types';
  * record is keyed ({@link overCaptureKey}) and the host writes it at most once
  * per key, the alert follows only a record this run wrote, and a capture whose
  * fallback was recorded is never sent for a refund again.
+ *
+ * AGAIN, after a later write-off (FUT-5552): a host that binds an
+ * {@link OverCaptureLedger} may recompose the same sale once more, from the
+ * total the previous run wrote. Its runs then go through
+ * `./capture-recompose-again`: what is owed back is derived from the ledger
+ * (`min(net, frozen) − live − open records`), records are keyed per run, and an
+ * earlier run's records are closed once the money is back. Without a ledger
+ * every run behaves exactly as before.
  *
  * Every store throw but the refund's propagates, so the host's job keeps the
  * error and retries; the payment itself is never touched: it is already PAID.
@@ -120,6 +139,13 @@ export interface CaptureRecomposeStores {
   alert(facts: OverCaptureFacts): Promise<void> | void;
   /** The host's one claim on this capture's refund, keyed by its provider charge. */
   refundClaim(ref: CaptureRecomposeRef, capture: RecomposeCapture): CaptureRefundClaim;
+  /**
+   * The recompose's own records, for a host that recomposes a sale more than
+   * once (FUT-5552); see {@link OverCaptureLedger} and its precondition (one
+   * sale's runs one at a time). Optional: without it a sale is recomposed once,
+   * as before.
+   */
+  ledger?: OverCaptureLedger;
   /** The store refund's retrier: attempt 1, and the series a "not yet" opens. */
   retrier: Pick<RefundRetrier, 'firstAttempt'> & Required<Pick<RefundRetrier, 'failedAnswer'>>;
   /** What a refund attempt came to, for the host's trail (an audit, a hint). Not called when the attempt threw. */
@@ -153,25 +179,12 @@ export interface CaptureRecomposeResult {
   recorded: OverCaptureFacts[];
   /** The whole-capture refunds this run looked at. */
   refunds: CaptureRefundStep[];
+  /** The keys of records THIS run closed as covered (FUT-5552, with a ledger); always empty without one. */
+  covered: string[];
 }
 
 export interface CaptureRecompose {
   recompose(ref: CaptureRecomposeRef): Promise<CaptureRecomposeResult>;
-}
-
-/** The record key of one capture's over-capture on one sale. */
-export function overCaptureKey(reference: string, providerChargeId: string): string {
-  return `capture-recompose:${reference}:${providerChargeId}`;
-}
-
-const SILENT: CaptureRecomposeLogger = { warn: () => undefined, error: () => undefined };
-const DEFAULT_REFUND_CAUSE = 'capture-recompose';
-
-interface Run {
-  options: CaptureRecomposeOptions;
-  log: CaptureRecomposeLogger;
-  ref: CaptureRecomposeRef;
-  liveTotalCents: number;
 }
 
 export function createCaptureRecompose(options: CaptureRecomposeOptions): CaptureRecompose {
@@ -179,7 +192,7 @@ export function createCaptureRecompose(options: CaptureRecomposeOptions): Captur
 }
 
 function skippedResult(skipped: CaptureRecomposeResult['skipped'], verdict: CaptureVerdict, liveTotalCents: number | null): CaptureRecomposeResult {
-  return { skipped, verdict, liveTotalCents, rewritten: false, recorded: [], refunds: [] };
+  return { skipped, verdict, liveTotalCents, rewritten: false, recorded: [], refunds: [], covered: [] };
 }
 
 async function recompose(options: CaptureRecomposeOptions, ref: CaptureRecomposeRef): Promise<CaptureRecomposeResult> {
@@ -188,6 +201,7 @@ async function recompose(options: CaptureRecomposeOptions, ref: CaptureRecompose
   if (settlement === null) return skippedResult('NO_SETTLEMENT', { kind: 'NONE' }, null);
   if (!settlement.paid) return skippedResult('NOT_PAID', { kind: 'NONE' }, null);
   const liveTotalCents = await stores.composeLiveTotal(ref, settlement);
+  if (stores.ledger) return recomposeWithLedger(options, stores.ledger, ref, settlement, liveTotalCents);
   const verdict = judgeCapture({
     method: settlement.method,
     capturedCents: sum(settlement.captures, (c) => c.capturedCents),
@@ -205,63 +219,15 @@ async function recompose(options: CaptureRecomposeOptions, ref: CaptureRecompose
     return skippedResult('TOTAL_MOVED', verdict, liveTotalCents);
   }
   const run: Run = { options, log, ref, liveTotalCents };
-  const result: CaptureRecomposeResult = { skipped: null, verdict, liveTotalCents, rewritten: rewrite === 'REWRITTEN', recorded: [], refunds: [] };
+  const result: CaptureRecomposeResult = { skipped: null, verdict, liveTotalCents, rewritten: rewrite === 'REWRITTEN', recorded: [], refunds: [], covered: [] };
   if (verdict.kind === 'OVER') {
     for (const share of allocateExcess(settlement.captures, verdict.excessCents, ref.frozenTotalCents)) {
-      await record(run, result, share.capture, share.excessCents, null);
+      await record(run, result, share.capture, share.excessCents, null, overCaptureKey(ref.reference, share.capture.providerChargeId));
     }
   } else {
     for (const capture of settlement.captures) await refundWhole(run, result, capture);
   }
   return result;
-}
-
-/** The predicated rewrite: done already, done now, or moved by somebody else (left alone). */
-async function rewriteToLive(
-  stores: CaptureRecomposeStores,
-  ref: CaptureRecomposeRef,
-  totalCents: number,
-  liveTotalCents: number,
-): Promise<'ALREADY' | 'REWRITTEN' | 'MOVED'> {
-  if (totalCents === liveTotalCents) return 'ALREADY';
-  if (totalCents !== ref.frozenTotalCents) return 'MOVED';
-  const won = await stores.rewriteTotal({ ref, fromTotalCents: ref.frozenTotalCents, toTotalCents: liveTotalCents });
-  return won ? 'REWRITTEN' : 'MOVED';
-}
-
-function heldBy(capture: RecomposeCapture): number {
-  return Math.max(0, capture.capturedCents - capture.refundedCents);
-}
-
-/** Record one capture's over-capture; alert only when this call wrote it. */
-async function record(
-  run: Run,
-  result: CaptureRecomposeResult,
-  capture: RecomposeCapture,
-  excessCents: number,
-  refund: OverCaptureFacts['refund'],
-): Promise<void> {
-  const { ref } = run;
-  const facts: OverCaptureFacts = {
-    key: overCaptureKey(ref.reference, capture.providerChargeId),
-    merchant: ref.merchant,
-    reference: ref.reference,
-    provider: capture.provider,
-    providerChargeId: capture.providerChargeId,
-    capturedCents: heldBy(capture),
-    excessCents,
-    liveTotalCents: run.liveTotalCents,
-    frozenTotalCents: ref.frozenTotalCents,
-    cause: refund === null ? 'PARTIAL_WRITE_OFF' : 'REFUND_NOT_MADE',
-    refund,
-  };
-  if (!(await run.options.stores.recordOverCapture(facts))) return;
-  result.recorded.push(facts);
-  try {
-    await run.options.stores.alert(facts);
-  } catch (error) {
-    run.log.error(`capture recompose ${ref.reference}: the over-capture alert for ${capture.providerChargeId} failed: ${messageOf(error)}`);
-  }
 }
 
 /** Send one capture back whole, under its one claim; record it whole when that does not happen. */
@@ -270,38 +236,15 @@ async function refundWhole(run: Run, result: CaptureRecomposeResult, capture: Re
   if (held === 0) return;
   const { stores } = run.options;
   const { ref } = run;
-  if (await stores.isOverCaptureRecorded(overCaptureKey(ref.reference, capture.providerChargeId))) {
+  const key = overCaptureKey(ref.reference, capture.providerChargeId);
+  if (await stores.isOverCaptureRecorded(key)) {
     result.refunds.push({ providerChargeId: capture.providerChargeId, outcome: { kind: 'ALREADY_RECORDED' } });
     return;
   }
-  let outcome: CaptureRefundOutcome;
-  try {
-    outcome = await refundCaptureOnRequest(stores.retrier, stores.refundClaim(ref, capture), {
-      merchant: ref.merchant,
-      provider: capture.provider,
-      providerChargeId: capture.providerChargeId,
-      reference: ref.reference,
-      boundTo: capture.providerChargeId,
-      cause: run.options.refundCause ?? DEFAULT_REFUND_CAUSE,
-      ...(run.options.refundReason ? { reason: run.options.refundReason } : {}),
-    });
-  } catch (error) {
-    run.log.warn(`capture recompose ${ref.reference}: the refund of ${capture.providerChargeId} could not be sent: ${messageOf(error)}`);
-    result.refunds.push({ providerChargeId: capture.providerChargeId, outcome: { kind: 'UNAVAILABLE', error } });
-    await record(run, result, capture, held, { refusal: 'UNAVAILABLE', retrying: false, error: messageOf(error) });
-    return;
+  const sent = await sendWholeRefund(run, result, capture);
+  if (sent.kind === 'UNAVAILABLE') {
+    await record(run, result, capture, held, { refusal: 'UNAVAILABLE', retrying: false, error: messageOf(sent.error) }, key);
+  } else if (sent.outcome.kind === 'PENDING') {
+    await record(run, result, capture, held, { refusal: sent.outcome.refusal, retrying: sent.outcome.retrying, error: null }, key);
   }
-  result.refunds.push({ providerChargeId: capture.providerChargeId, outcome });
-  await stores.refundAnswered(ref, capture, outcome);
-  if (outcome.kind === 'PENDING') {
-    await record(run, result, capture, held, { refusal: outcome.refusal, retrying: outcome.retrying, error: null });
-  }
-}
-
-function sum<T>(items: readonly T[], of: (item: T) => number): number {
-  return items.reduce((total, item) => total + of(item), 0);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -60,6 +60,7 @@ export {
 export {
   createCaptureRecompose,
   overCaptureKey,
+  overCaptureRunKey,
   type CaptureRecompose,
   type CaptureRecomposeLogger,
   type CaptureRecomposeOptions,
@@ -69,7 +70,10 @@ export {
   type CaptureRefundStep,
   type OverCaptureCause,
   type OverCaptureFacts,
+  type OverCaptureLedger,
+  type OverCaptureLedgerClose,
   type OverCaptureRefusal,
   type RecomposeCapture,
   type RecomposeSettlement,
+  type RecordedOverCapture,
 } from './core/capture-recompose';
