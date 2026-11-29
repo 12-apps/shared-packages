@@ -191,7 +191,7 @@ export function createCaptureRecompose(options: CaptureRecomposeOptions): Captur
   return { recompose: (ref) => recompose(options, ref) };
 }
 
-export function skippedResult(skipped: CaptureRecomposeResult['skipped'], verdict: CaptureVerdict, liveTotalCents: number | null): CaptureRecomposeResult {
+function skippedResult(skipped: CaptureRecomposeResult['skipped'], verdict: CaptureVerdict, liveTotalCents: number | null): CaptureRecomposeResult {
   return { skipped, verdict, liveTotalCents, rewritten: false, recorded: [], refunds: [], covered: [] };
 }
 
