@@ -10,18 +10,15 @@
 // result is read from its own npm invocation, and only the errors the registry
 // documents as temporary are retried.
 //
-// This runs after scripts/first-publish.mjs, which is the only step that uses a
-// token: a package's first publish cannot go through OIDC. By the time we get
-// here every name exists on the registry — but a NAME is not an entitlement.
-// first-publish.mjs authenticates with NPM_TOKEN, and a token publish creates
-// the package without creating its Trusted Publisher, which is a separate,
-// manual, per-package setting on npmjs.com. So "the name exists" does not imply
-// "this workflow may publish it tokenlessly", and the gap between those two is
-// its own failure — see NO_CREDENTIAL below.
+// This runs after scripts/first-publish.mjs, the only step with a token (a first
+// publish cannot go through OIDC). Every name exists by now, but a NAME is not
+// an entitlement: a token publish creates the package without its Trusted
+// Publisher, a separate manual setting on npmjs.com — see NO_CREDENTIAL below.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { alreadyOnRegistry } from "./lib/already-on-registry.mjs";
 import { distTagArgs } from "./lib/dist-tag.mjs";
 import { publishDirs } from "./lib/release-state.mjs";
 
@@ -31,8 +28,8 @@ const DIRS = publishDirs();
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 
 // semantic-release bumps only the packages with releasable commits, so most of
-// the list is normally at a version the registry already has. That is the
-// ordinary outcome of a release, not an error.
+// the list is normally at a version the registry already has — asked BEFORE the
+// upload (./lib/already-on-registry.mjs); this refusal is the fallback.
 const ALREADY_PUBLISHED = /cannot publish over the previously published versions/i;
 
 // npm ended up with NO credential at all, and says so as "logged out".
@@ -363,7 +360,10 @@ for (const dir of DIRS) {
     missing.add(name);
   } else {
     try {
-      const outcome = publish(dir, name, version);
+      // An upload that has nothing to do must not need a credential (FUT-5879).
+      const present = alreadyOnRegistry(pkg, (args) => npm(args, resolve(dir)));
+      if (present) console.log(present);
+      const outcome = present ? "skipped" : publish(dir, name, version);
       (outcome === "published" ? published : skipped).push(name);
       console.log(`${outcome} ${name}@${version}`);
     } catch (error) {

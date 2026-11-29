@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   ALREADY_PUBLISHED,
   BOTH_TOKENS,
@@ -14,6 +9,7 @@ import {
   REFUSED,
   TRANSIENT,
 } from "./publish-selftest-fixtures.mjs";
+import { release } from "./publish-selftest-harness.mjs";
 
 /**
  * Proves scripts/publish.mjs CLASSIFIES what npm says (#166).
@@ -34,8 +30,9 @@ import {
  * things a log cannot show you: how many times a package was attempted, how npm
  * was asked to run, and what the script handed to the step after it.
  *
- * The npm outputs live in ./publish-selftest-fixtures.mjs, where each one states
- * whether it was copied from run 31682461784 or constructed — the difference
+ * The harness (temp workspace, recording npm shim) is
+ * ./publish-selftest-harness.mjs. The npm outputs live in
+ * ./publish-selftest-fixtures.mjs, where each one states whether it was copied from run 31682461784 or constructed — the difference
  * between testing npm and testing this repo's idea of npm.
  *
  * COST: three cases exercise a real retry at a real 5s first backoff, so this
@@ -46,98 +43,6 @@ import {
  * rather than whole sentences: `release` needs this job, so an assertion on
  * exact prose would let a wording edit halt publishing.
  */
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const PUBLISH = join(HERE, "publish.mjs");
-
-/**
- * The npm the script under test will find on PATH.
- *
- * CommonJS and extensionless on purpose: it has to be spawnable as the bare word
- * `npm`, which is how publish.mjs invokes it. It identifies the package from the
- * cwd npm was given (publish.mjs runs each publish inside the package directory),
- * appends that name to a call log, and replays the plan entry for this attempt —
- * the LAST entry repeats, so a plan of one failing step keeps failing however
- * often it is retried. That is what makes "was it retried?" answerable.
- *
- * A step's optional `pad` prefixes that many lines of chatter, which is how a
- * case can be about the SIZE of npm's output rather than its wording. It writes
- * with `writeSync` rather than `process.stdout.write`, because writes to a pipe
- * are async and `process.exit` does not flush them — at these sizes the shim
- * would silently drop most of its own output and the case would prove nothing.
- */
-const FAKE_NPM = `#!/usr/bin/env node
-const { appendFileSync, readFileSync, writeSync } = require("node:fs");
-const plan = JSON.parse(readFileSync(process.env.FAKE_NPM_PLAN, "utf8"));
-const log = process.env.FAKE_NPM_CALLS;
-const { name } = JSON.parse(readFileSync("package.json", "utf8"));
-const before = readFileSync(log, "utf8").split("\\n").filter((line) => line === name).length;
-appendFileSync(log, name + "\\n");
-appendFileSync(process.env.FAKE_NPM_ARGV, process.argv.slice(2).join(" ") + "\\n");
-const steps = plan[name] || [];
-const step = steps[Math.min(before, steps.length - 1)];
-if (step.pad) writeSync(1, "npm verbose padding for the buffer case\\n".repeat(step.pad));
-writeSync(1, step.out + "\\n");
-process.exit(step.status);
-`;
-
-function workspace(packages) {
-  const root = mkdtempSync(join(tmpdir(), "publish-selftest-"));
-  const bin = join(root, "bin");
-  mkdirSync(bin);
-  // Pins the shim to CommonJS whatever the surrounding tree says.
-  writeFileSync(join(bin, "package.json"), '{"type":"commonjs"}\n');
-  writeFileSync(join(bin, "npm"), FAKE_NPM);
-  chmodSync(join(bin, "npm"), 0o755);
-
-  const dirs = packages.map((pkg) => {
-    const dir = join(root, pkg.name.replace(/[@/]/g, "_"));
-    mkdirSync(dir);
-    writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "1.0.0", ...pkg }));
-    return dir;
-  });
-  return { root, bin, dirs };
-}
-
-/** Runs the real scripts/publish.mjs over a scripted registry. */
-function release(packages, plan, branch = "") {
-  const { root, bin, dirs } = workspace(packages);
-  const calls = join(root, "calls.log");
-  const planFile = join(root, "plan.json");
-  const summary = join(root, "summary.md");
-  const argv = join(root, "argv.log");
-  // The runner's step-to-step channel. publish.mjs writes the names it did not
-  // get onto the registry here, and the tag check in the next step reads them.
-  const handoff = join(root, "github.env");
-  for (const file of [calls, summary, argv, handoff]) writeFileSync(file, "");
-  writeFileSync(planFile, JSON.stringify(plan));
-
-  const result = spawnSync(process.execPath, [PUBLISH], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: `${bin}:${process.env.PATH}`,
-      PUBLISH_DIRS: dirs.join(" "),
-      FAKE_NPM_PLAN: planFile,
-      FAKE_NPM_CALLS: calls,
-      FAKE_NPM_ARGV: argv,
-      GITHUB_STEP_SUMMARY: summary,
-      GITHUB_ENV: handoff,
-      // The branch cd.yml checked out. Pinned per case so the runner's own never leaks in.
-      RELEASE_BRANCH: branch,
-    },
-  });
-
-  const logged = readFileSync(calls, "utf8").split("\n").filter(Boolean);
-  return {
-    status: result.status,
-    output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
-    summary: readFileSync(summary, "utf8"),
-    handoff: readFileSync(handoff, "utf8"),
-    argv: readFileSync(argv, "utf8").split("\n").filter(Boolean),
-    attempts: (name) => logged.filter((line) => line === name).length,
-  };
-}
 
 const failures = [];
 
@@ -390,6 +295,41 @@ check(
   "a skipped (already-published) version is NOT handed over as accepted",
   !skip.handoff.includes(`PUBLISH_ACCEPTED=${ONE}`),
   `a skip means the version predates this run, so it must not suppress a real\n    orphan's remedy. GITHUB_ENV got:\n${skip.handoff}`,
+);
+// ── A version already on the registry is never uploaded again (FUT-5879) ────
+// Runs 46085694492, 46265800134 and 46285839839: @12-apps/scales@1.0.0 was on
+// the registry, but with no Trusted Publisher its re-upload stopped at
+// ENEEDAUTH before npm could say "already published", and CD went red three
+// times for a publish that had nothing to do. The plan below is that npm.
+const SCALES = "@selftest/scales";
+const present = release([{ name: SCALES }], { [SCALES]: [{ status: 1, out: REFUSED }] }, "", {
+  registry: { [SCALES]: ["1.0.0"] },
+});
+check(
+  "a version the registry already serves is skipped without an upload",
+  present.status === 0 && present.attempts(SCALES) === 0 && present.output.includes(`skipped ${SCALES}`),
+  `exit ${present.status} after ${present.attempts(SCALES)} upload(s) — an upload that has\n    nothing to do must not need a credential:\n${present.output}`,
+);
+check(
+  "the skip hands nothing to the tag check",
+  !present.handoff.includes(SCALES),
+  `GITHUB_ENV got:\n${present.handoff}`,
+);
+const bootstrapped = release([{ name: SCALES }], { [SCALES]: [{ status: 1, out: REFUSED }] }, "", {
+  extra: { FIRST_PUBLISHED: `@selftest/other ${SCALES}` },
+});
+check(
+  "a package first-published by this run is not uploaded again, even before npm serves it",
+  bootstrapped.status === 0 && bootstrapped.attempts(SCALES) === 0,
+  `exit ${bootstrapped.status} after ${bootstrapped.attempts(SCALES)} upload(s):\n${bootstrapped.output}`,
+);
+const newer = release([{ name: SCALES, version: "1.1.0" }], { [SCALES]: [{ status: 1, out: REFUSED }] }, "", {
+  registry: { [SCALES]: ["1.0.0"] },
+});
+check(
+  "a NEW version is still uploaded, and a missing Trusted Publisher still fails the run",
+  newer.status === 1 && newer.attempts(SCALES) === 1 && newer.views.includes(`${SCALES}@1.1.0`),
+  `exit ${newer.status} after ${newer.attempts(SCALES)} upload(s); npm view asked: ${newer.views.join(", ")}`,
 );
 if (failures.length > 0) {
   console.error(`\nscripts/publish.mjs misclassified ${failures.length} case(s):\n`);
