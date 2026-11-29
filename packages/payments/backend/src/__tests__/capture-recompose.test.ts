@@ -572,132 +572,348 @@ describe('createCaptureRecompose — every line written off (decision 3: refunde
 
 // ── FUT-5552: recomposed AGAIN after a later write-off, with the host's ledger ──
 
-/** The fake host with a ledger over its records, as a host that recomposes a sale more than once binds it. */
-function ledgerHost(options: Parameters<typeof fakeHost>[0]): FakeHost & { closed: Map<string, { providerChargeId: string; refundedCents: number }> } {
-  const host = fakeHost(options);
+/**
+ * The fake host with a ledger. Its record store is APPEND-ONLY and refuses no
+ * duplicate key, so every "records once" below is the package's own doing (the
+ * ledger arithmetic), not the fake's.
+ */
+function ledgerHost(options: Parameters<typeof fakeHost>[0] & { captured?: number }) {
+  const captured = options.captured ?? FROZEN;
+  const base = fakeHost({ ...options, captures: options.captures ?? [{ provider: 'pagbank', providerChargeId: CHARGE, capturedCents: captured, refundedCents: 0 }] });
+  base.state.totalCents = captured;
+  const rows: OverCaptureFacts[] = [];
   const closed = new Map<string, { providerChargeId: string; refundedCents: number }>();
-  host.stores.ledger = {
-    list: async (_ref, providerChargeId) =>
-      [...host.state.records.values()]
-        .filter((facts) => facts.providerChargeId === providerChargeId)
-        .map((facts) => ({ key: facts.key, frozenTotalCents: facts.frozenTotalCents, excessCents: facts.excessCents, closed: closed.has(facts.key) })),
-    close: async ({ record, coveredBy }) => {
-      if (closed.has(record.key)) return false;
-      closed.set(record.key, coveredBy);
-      return true;
-    },
+  const listed = vi.fn(async (_ref: CaptureRecomposeRef, providerChargeId: string) =>
+    rows
+      .filter((f) => f.providerChargeId === providerChargeId)
+      .map((f) => ({ key: f.key, frozenTotalCents: f.frozenTotalCents, liveTotalCents: f.liveTotalCents, excessCents: f.excessCents, cause: f.cause, closed: closed.has(f.key) })),
+  );
+  const close = vi.fn(async ({ record, coveredBy }: { record: { key: string }; coveredBy: { providerChargeId: string; refundedCents: number } }) => {
+    if (closed.has(record.key)) return false;
+    closed.set(record.key, coveredBy);
+    return true;
+  });
+  base.stores.recordOverCapture = async (facts) => {
+    rows.push(facts);
+    return true;
   };
-  return { ...host, closed };
+  base.stores.isOverCaptureRecorded = vi.fn(async () => false);
+  base.stores.ledger = { list: listed, close };
+  const openCents = () => rows.filter((f) => !closed.has(f.key)).reduce((total, f) => total + f.excessCents, 0);
+  const refundedNow = () => base.state.captures.reduce((total, c) => total + c.refundedCents, 0);
+  return { ...base, rows, closed, close, listed, openCents, refundedNow, recompose: createCaptureRecompose({ stores: base.stores }) };
 }
 
-/** Three dishes of 3200 plus the 10 % fee: raised at 10560, one off leaves 7040, two off 3520. */
-const THREE = 10_560;
-const REF_THREE: CaptureRecomposeRef = { ...REF, frozenTotalCents: THREE };
+/** What the open records of a ledger host hold, and what its captures got back, in cents. */
+const openOf = (h: { openCents: () => number }): number => h.openCents();
+const refundedOf = (h: { refundedNow: () => number }): number => h.refundedNow();
+const at = (frozenTotalCents: number): CaptureRecomposeRef => ({ ...REF, frozenTotalCents });
+const TEN = 10_000;
+
+/** Run 2 (7000 → 4000) is held just before it records; run 3 (every line off, refund refused) runs in that gap. */
+async function interleavedRuns(serialise: boolean) {
+  const sale = ledgerHost({ live: 7000, captured: TEN, answer: async () => ({ kind: 'REFUSED', error: new Error('no') }) });
+  await sale.recompose.recompose(at(TEN));
+  const write = sale.stores.recordOverCapture;
+  const gated: { release: () => void } = { release: () => undefined };
+  const gate = new Promise<void>((resolve) => {
+    gated.release = resolve;
+  });
+  sale.stores.recordOverCapture = async (facts) => {
+    if (facts.frozenTotalCents === 7000) await gate;
+    return write(facts);
+  };
+  // The host's lock per sale: each run starts after the one before it settled.
+  const lock: { tail: Promise<unknown> } = { tail: Promise.resolve() };
+  const runOne = (ref: CaptureRecomposeRef) => {
+    if (!serialise) return sale.recompose.recompose(ref);
+    const next = lock.tail.then(() => sale.recompose.recompose(ref));
+    lock.tail = next.catch(() => undefined);
+    return next;
+  };
+  sale.state.liveCents = 4000;
+  const run2 = runOne(at(7000));
+  await vi.waitFor(() => expect(sale.state.totalCents).toBe(4000));
+  sale.state.liveCents = 0;
+  const run3 = runOne(at(4000));
+  if (!serialise) await run3;
+  gated.release();
+  await Promise.all([run2, run3]);
+  return openOf(sale);
+}
 
 describe('createCaptureRecompose — again after a later write-off (FUT-5552, with a ledger)', () => {
-  it('a second run after a partial record records ITS excess under its own key and alerts once', async () => {
-    const host = ledgerHost({ live: 7040, captures: [{ provider: 'pagbank', providerChargeId: CHARGE, capturedCents: THREE, refundedCents: 0 }] });
-    host.state.totalCents = THREE;
-    const recompose = createCaptureRecompose({ stores: host.stores });
-    await recompose.recompose(REF_THREE);
-    // The kitchen writes another dish off; the host runs again from the total the first run wrote.
+  it('a second run after a partial record records ITS excess under its own run key and alerts once more', async () => {
+    const host = ledgerHost({ live: 7040, captured: 10_560 });
+    await host.recompose.recompose(at(10_560));
     host.state.liveCents = LIVE;
-    const second = await recompose.recompose({ ...REF, frozenTotalCents: 7040 });
+    const second = await host.recompose.recompose(at(7040));
 
     expect(host.state.rewrites).toEqual([
-      { fromTotalCents: THREE, toTotalCents: 7040 },
+      { fromTotalCents: 10_560, toTotalCents: 7040 },
       { fromTotalCents: 7040, toTotalCents: LIVE },
     ]);
-    expect([...host.state.records.values()].map((f) => [f.key, f.excessCents, f.frozenTotalCents, f.liveTotalCents])).toEqual([
-      [overCaptureRunKey('ord_1', CHARGE, THREE), THREE - 7040, THREE, 7040],
-      [overCaptureRunKey('ord_1', CHARGE, 7040), 7040 - LIVE, 7040, LIVE],
+    expect(host.rows.map((f) => [f.key, f.excessCents])).toEqual([
+      [overCaptureRunKey('ord_1', CHARGE, 10_560, 7040), 3520],
+      [overCaptureRunKey('ord_1', CHARGE, 7040, LIVE), 3520],
     ]);
-    expect(host.state.alerts.map((f) => f.excessCents)).toEqual([THREE - 7040, 7040 - LIVE]);
-    expect(second).toMatchObject({ skipped: null, rewritten: true, recorded: [{ excessCents: 7040 - LIVE }], covered: [] });
-    expect(host.firstAttempt).not.toHaveBeenCalled();
+    expect(host.state.alerts.map((f) => f.excessCents)).toEqual([3520, 3520]);
+    expect(second).toMatchObject({ skipped: null, rewritten: true, recorded: [{ excessCents: 3520 }], covered: [] });
+    expect(openOf(host)).toBe(10_560 - LIVE);
   });
 
-  it('the same run delivered twice, or at once, records and alerts once', async () => {
+  it('the same run delivered twice records once: the second finds its own record open and owes nothing more', async () => {
     const host = ledgerHost({ live: LIVE });
-    const recompose = createCaptureRecompose({ stores: host.stores });
-    await Promise.all([recompose.recompose(REF), recompose.recompose(REF)]);
-    const again = await recompose.recompose(REF);
+    await host.recompose.recompose(REF);
+    const again = await host.recompose.recompose(REF);
 
     expect(again).toMatchObject({ rewritten: false, recorded: [] });
-    expect([...host.state.records.keys()]).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN)]);
+    expect(host.rows).toHaveLength(1);
     expect(host.state.alerts).toHaveLength(1);
   });
 
-  it('a first-run record of a release before per-run keys still matches its own run: no duplicate', async () => {
-    const host = ledgerHost({ live: LIVE });
-    host.state.totalCents = LIVE;
-    const legacy: OverCaptureFacts = {
-      key: overCaptureKey('ord_1', CHARGE), merchant: REF.merchant, reference: 'ord_1', provider: 'pagbank', providerChargeId: CHARGE,
-      capturedCents: FROZEN, excessCents: FROZEN - LIVE, liveTotalCents: LIVE, frozenTotalCents: FROZEN, cause: 'PARTIAL_WRITE_OFF', refund: null,
-    };
-    host.state.records.set(legacy.key, legacy);
-    const retried = await createCaptureRecompose({ stores: host.stores }).recompose(REF);
+  it('three runs (partial, partial, last line refused): the records sum to exactly the capture', async () => {
+    const host = ledgerHost({ live: 7000, captured: TEN, answer: async () => ({ kind: 'REFUSED', error: new Error('no') }) });
+    await host.recompose.recompose(at(TEN));
+    host.state.liveCents = 4000;
+    await host.recompose.recompose(at(7000));
+    host.state.liveCents = 0;
+    await host.recompose.recompose(at(4000));
+    const again = await host.recompose.recompose(at(4000));
 
-    expect(retried.recorded).toEqual([]);
-    expect(host.state.records.size).toBe(1);
-    expect(host.state.alerts).toEqual([]);
+    expect(host.rows.map((f) => [f.excessCents, f.cause])).toEqual([
+      [3000, 'PARTIAL_WRITE_OFF'],
+      [3000, 'PARTIAL_WRITE_OFF'],
+      [4000, 'REFUND_NOT_MADE'],
+    ]);
+    expect(openOf(host)).toBe(TEN);
+    expect(again.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_RECORDED' } }]);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
   });
 
-  it('a later run beside a plain-key first-run record records its own excess', async () => {
-    const host = ledgerHost({ live: 3000 });
+  it('a first-run record of a release before per-run keys counts as open: its run, retried, records nothing', async () => {
+    const host = ledgerHost({ live: LIVE });
     host.state.totalCents = LIVE;
-    host.state.records.set(overCaptureKey('ord_1', CHARGE), {
+    host.rows.push({
       key: overCaptureKey('ord_1', CHARGE), merchant: REF.merchant, reference: 'ord_1', provider: 'pagbank', providerChargeId: CHARGE,
       capturedCents: FROZEN, excessCents: FROZEN - LIVE, liveTotalCents: LIVE, frozenTotalCents: FROZEN, cause: 'PARTIAL_WRITE_OFF', refund: null,
     });
-    const run = await createCaptureRecompose({ stores: host.stores }).recompose({ ...REF, frozenTotalCents: LIVE });
+    const retried = await host.recompose.recompose(REF);
 
-    expect(run.recorded.map((f) => [f.key, f.excessCents])).toEqual([[overCaptureRunKey('ord_1', CHARGE, LIVE), LIVE - 3000]]);
-    expect(host.state.alerts).toHaveLength(1);
+    expect(retried.recorded).toEqual([]);
+    expect(host.rows).toHaveLength(1);
+    expect(host.state.alerts).toEqual([]);
   });
 
   it('the last line after a partial record: the Pix goes back in full ONCE and the earlier record is closed as covered', async () => {
     const host = ledgerHost({ live: LIVE });
-    const recompose = createCaptureRecompose({ stores: host.stores });
-    await recompose.recompose(REF);
+    await host.recompose.recompose(REF);
     host.state.liveCents = 0;
-    const last = await recompose.recompose({ ...REF, frozenTotalCents: LIVE });
-    await recompose.recompose({ ...REF, frozenTotalCents: LIVE });
+    const last = await host.recompose.recompose(at(LIVE));
+    // A duplicate of the same run: the claim is spent and the capture reads refunded, so nothing is sent and nothing reopens.
+    const again = await host.recompose.recompose(at(LIVE));
 
-    expect(host.state.totalCents).toBe(0);
+    const earlier = overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE);
     expect(host.firstAttempt).toHaveBeenCalledTimes(1);
-    expect(host.state.answered).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'REFUNDED', refundedCents: FROZEN } }]);
-    const earlier = overCaptureRunKey('ord_1', CHARGE, FROZEN);
     expect(last.covered).toEqual([earlier]);
     expect(host.closed.get(earlier)).toEqual({ providerChargeId: CHARGE, refundedCents: FROZEN });
-    // Nothing owed back twice: the only record is closed, the refund is the whole capture (records + refunds = captured − live).
-    expect(host.state.records.size).toBe(1);
-    expect(host.state.alerts).toHaveLength(1);
+    expect(again).toMatchObject({ verdict: { kind: 'NONE' }, refunds: [], covered: [] });
+    expect(host.close).toHaveBeenCalledTimes(1);
+    expect(openOf(host) + refundedOf(host)).toBe(FROZEN);
   });
 
-  it('the last line after a partial record, refund refused: only what the earlier record does not hold is recorded', async () => {
-    const host = ledgerHost({ live: LIVE, answer: async () => ({ kind: 'REFUSED', error: new Error('no') }) });
+  it('B1: close throws after the refund; the retry finds the capture refunded and closes the earlier record', async () => {
+    const host = ledgerHost({ live: LIVE });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    host.close.mockRejectedValueOnce(new Error('db blip'));
+    await expect(host.recompose.recompose(at(LIVE))).rejects.toThrow('db blip');
+    expect(openOf(host)).toBe(FROZEN - LIVE);
+    const retry = await host.recompose.recompose(at(LIVE));
+
+    expect(retry.verdict).toEqual({ kind: 'NONE' });
+    expect(retry.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+    expect(openOf(host) + refundedOf(host)).toBe(FROZEN);
+  });
+
+  it('B1: the host trail (refundAnswered) throws after the money went back; the retry closes the earlier record', async () => {
+    const host = ledgerHost({ live: LIVE });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    const answered = host.stores.refundAnswered;
+    host.stores.refundAnswered = async (ref, capture, outcome) => {
+      await answered(ref, capture, outcome);
+      host.stores.refundAnswered = answered;
+      throw new Error('trail down');
+    };
+    await expect(host.recompose.recompose(at(LIVE))).rejects.toThrow('trail down');
+    await host.recompose.recompose(at(LIVE));
+
+    expect(openOf(host)).toBe(0);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('B2: an ACCEPTED refund closes nothing; when the provider then fails it, the over-capture is still on record', async () => {
+    const host = ledgerHost({ live: LIVE, answer: async (key) => refunded(key.providerChargeId, FROZEN, 'PENDING') });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    const last = await host.recompose.recompose(at(LIVE));
+    // The provider later fails the refund: nothing in the package ran, and a retry sends nothing (the claim is held).
+    const again = await host.recompose.recompose(at(LIVE));
+
+    expect(last.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ACCEPTED' } }]);
+    expect(last.covered).toEqual([]);
+    expect(again.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_ASKED' } }]);
+    expect(host.close).not.toHaveBeenCalled();
+    expect(openOf(host)).toBe(FROZEN - LIVE);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('B3: a series retrying the whole refund records the whole capture in place of the earlier record; when it lands, a run closes that too', async () => {
+    const host = ledgerHost({ live: LIVE, answer: async () => ({ kind: 'NOT_YET', error: new Error('40008'), row: {} as RefundSeriesRow }) });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    const last = await host.recompose.recompose(at(LIVE));
+
+    expect(last.recorded.map((f) => [f.excessCents, f.cause, f.refund?.retrying])).toEqual([[FROZEN, 'REFUND_NOT_MADE', true]]);
+    expect(last.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
+    expect(openOf(host)).toBe(FROZEN);
+    // The series lands in the background; the next run reads the capture refunded.
+    host.state.captures[0]!.refundedCents = FROZEN;
+    const after = await host.recompose.recompose(at(LIVE));
+
+    expect(after.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, LIVE, 0)]);
+    expect(openOf(host) + refundedOf(host)).toBe(FROZEN);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('B3 + B1: the retrying series recorded, then close throws; the retry finds that record and closes the earlier one', async () => {
+    const host = ledgerHost({ live: LIVE, answer: async () => ({ kind: 'NOT_YET', error: new Error('40008'), row: {} as RefundSeriesRow }) });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    host.close.mockRejectedValueOnce(new Error('db blip'));
+    await expect(host.recompose.recompose(at(LIVE))).rejects.toThrow('db blip');
+    const retry = await host.recompose.recompose(at(LIVE));
+
+    expect(retry.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_RECORDED' } }]);
+    expect(retry.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
+    // One record of the whole capture follows the series; nothing is owed back twice.
+    expect(openOf(host)).toBe(FROZEN);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('B3: ALREADY_ASKED — another asker holds the whole refund: its run closes nothing, and the run that reads it refunded closes all', async () => {
+    const host = ledgerHost({ live: LIVE });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    host.state.claims.set(CHARGE, { held: true, refunded: false });
+    const asked = await host.recompose.recompose(at(LIVE));
+
+    expect(asked.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_ASKED' } }]);
+    expect(openOf(host)).toBe(FROZEN - LIVE);
+    // The other asker's refund lands.
+    host.state.captures[0]!.refundedCents = FROZEN;
+    const landed = await host.recompose.recompose(at(LIVE));
+
+    expect(landed.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
+    expect(openOf(host)).toBe(0);
+    expect(host.firstAttempt).not.toHaveBeenCalled();
+  });
+
+  it('B3: a host that reads a held claim as refunded (H3) closes the earlier record in the same run', async () => {
+    const host = ledgerHost({ live: LIVE, heldClaimIsRefunded: true });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    host.state.claims.set(CHARGE, { held: true, refunded: false });
+    const run = await host.recompose.recompose(at(LIVE));
+
+    expect(run.verdict).toEqual({ kind: 'NONE' });
+    expect(run.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
+    expect(host.firstAttempt).not.toHaveBeenCalled();
+  });
+
+  it('a refund that throws (no way to send it) after a partial record records only the rest; a retry never sends', async () => {
+    const host = ledgerHost({ live: LIVE, answer: async () => Promise.reject(new Error('refunds are not supported')) });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    const last = await host.recompose.recompose(at(LIVE));
+    const again = await host.recompose.recompose(at(LIVE));
+
+    expect(last.recorded.map((f) => [f.excessCents, f.refund?.refusal])).toEqual([[LIVE, 'UNAVAILABLE']]);
+    expect(again.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_RECORDED' } }]);
+    expect(openOf(host)).toBe(FROZEN);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('close answering false (closed elsewhere): not reported as covered, nothing counted twice', async () => {
+    const host = ledgerHost({ live: LIVE });
+    await host.recompose.recompose(REF);
+    host.state.liveCents = 0;
+    host.close.mockResolvedValueOnce(false);
+    const last = await host.recompose.recompose(at(LIVE));
+
+    expect(last.covered).toEqual([]);
+    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('B4: a line added back after run 1, then every line written off at the same frozen total: refunded once, the earlier record closed', async () => {
+    const host = ledgerHost({ live: 7000, captured: TEN });
+    await host.recompose.recompose(at(TEN));
+    // The PAID comanda is edited back to 10000, then every line is written off.
+    host.state.totalCents = TEN;
+    host.state.liveCents = 0;
+    const run = await host.recompose.recompose(at(TEN));
+
+    expect(run.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'REFUNDED', refundedCents: TEN } }]);
+    expect(run.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, TEN, 7000)]);
+    expect(openOf(host) + refundedOf(host)).toBe(TEN);
+  });
+
+  it('B5: a 2000 line added after run 1, then a 4000 write-off: records 2000, so the records equal captured − live', async () => {
+    const host = ledgerHost({ live: 7000, captured: TEN });
+    await host.recompose.recompose(at(TEN));
+    host.state.totalCents = 9000;
+    host.state.liveCents = 5000;
+    const run = await host.recompose.recompose(at(9000));
+
+    expect(run.recorded.map((f) => [f.key, f.excessCents])).toEqual([[overCaptureRunKey('ord_1', CHARGE, 9000, 5000), 2000]]);
+    expect(openOf(host)).toBe(TEN - 5000);
+  });
+
+  it('a conta that rose back to what was paid: nothing is owed back, the earlier record is closed (covered by 0)', async () => {
+    const host = ledgerHost({ live: LIVE });
+    await host.recompose.recompose(REF);
+    host.state.totalCents = FROZEN;
+    host.state.liveCents = FROZEN;
+    const run = await host.recompose.recompose(REF);
+
+    expect(run.covered).toEqual([overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE)]);
+    expect(host.closed.get(overCaptureRunKey('ord_1', CHARGE, FROZEN, LIVE))).toEqual({ providerChargeId: CHARGE, refundedCents: 0 });
+  });
+
+  describe('S1 — the ledger precondition: one sale’s runs one at a time', () => {
+    it('serialised by the host, the records sum to exactly the capture', async () => {
+      expect(await interleavedRuns(true)).toBe(TEN);
+    });
+
+    it('interleaved, they can exceed it — which is why the host must serialise them', async () => {
+      expect(await interleavedRuns(false)).toBeGreaterThan(TEN);
+    });
+  });
+
+  it('without a ledger nothing changes: the plain key, the plain-key lookup, and a second run that records nothing (4.77.0)', async () => {
+    const host = fakeHost({ live: LIVE });
+    const recorded = vi.spyOn(host.stores, 'isOverCaptureRecorded');
     const recompose = createCaptureRecompose({ stores: host.stores });
     await recompose.recompose(REF);
     host.state.liveCents = 0;
-    const last = await recompose.recompose({ ...REF, frozenTotalCents: LIVE });
-    const again = await recompose.recompose({ ...REF, frozenTotalCents: LIVE });
-
-    expect(last.recorded.map((f) => [f.key, f.excessCents, f.cause])).toEqual([[overCaptureRunKey('ord_1', CHARGE, LIVE), LIVE, 'REFUND_NOT_MADE']]);
-    expect(last.covered).toEqual([]);
-    expect(host.closed.size).toBe(0);
-    expect(again.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_RECORDED' } }]);
-    expect(host.firstAttempt).toHaveBeenCalledTimes(1);
-    // Earlier 3520 + fallback 3520 = the whole capture, still held.
-    expect([...host.state.records.values()].reduce((sum, f) => sum + f.excessCents, 0)).toBe(FROZEN);
-    expect(host.state.alerts).toHaveLength(2);
-  });
-
-  it('without a ledger nothing changes: records keep the plain key', async () => {
-    const host = fakeHost({ live: LIVE });
-    const result = await createCaptureRecompose({ stores: host.stores }).recompose(REF);
+    const second = await recompose.recompose(at(LIVE));
 
     expect([...host.state.records.keys()]).toEqual([overCaptureKey('ord_1', CHARGE)]);
-    expect(result.covered).toEqual([]);
+    expect(recorded).toHaveBeenCalledWith(overCaptureKey('ord_1', CHARGE));
+    expect(second.refunds).toEqual([{ providerChargeId: CHARGE, outcome: { kind: 'ALREADY_RECORDED' } }]);
+    expect(second.covered).toEqual([]);
+    expect(host.firstAttempt).not.toHaveBeenCalled();
   });
 });
