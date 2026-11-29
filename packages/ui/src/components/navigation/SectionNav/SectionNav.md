@@ -82,9 +82,18 @@ looks one tap apart.
   when it carries an `href`: a link cannot be disabled, and one that looks
   dimmed but still navigates is a lie. A tap does nothing; `onSelect` is not
   called.
+- A slot that is not live (`disabled`, `dimmed`, `loading`) carries TWO cues,
+  because a theme's disabled ink is darkened to stay readable and may then sit a
+  hair from the live ink (4.54:1 against 4.75:1 on the fechar bar): the
+  `text.disabled` colour, and a lighter label (weight 400, against a live slot's
+  600) over a fainter icon (opacity 0.6 on the icon only; the label text is never
+  faded, so it keeps its contrast). The raised primary does the same when
+  `disabled` or `loading`: a caption of weight 400 and a fainter icon. A live
+  caption keeps the theme's own weight, usually 400 too, so for the raised
+  primary the icon is the cue that counts.
 - `dimmed` is for an act the screen cannot do now but should EXPLAIN when
-  tapped. It is drawn exactly like `disabled` (the `text.disabled` colour) and
-  reports `aria-disabled="true"`, but it is NOT natively disabled: it stays
+  tapped. It is drawn exactly like `disabled` (the `text.disabled` colour, a
+  lighter label and a fainter icon) and reports `aria-disabled="true"`, but it is NOT natively disabled: it stays
   focusable, its `onSelect` still fires, and the host answers with a message
   (why not, and what would make it possible). It is never lit.
 - `loading` replaces the icon with a spinner and reports `aria-busy` and

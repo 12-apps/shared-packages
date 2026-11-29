@@ -12,12 +12,15 @@ import {
   CONTROL_RESET,
   CountedIcon,
   NOT_LIVE,
+  NOT_LIVE_ICON_OPACITY,
   SlotIcon,
   controlProps,
   useMounted,
   destinationControl,
   focusRing,
+  isNotLive,
 } from './SectionNav.parts';
+import { slotLabelSx } from './SectionNav.barLabel';
 import { raisedLift, RaisedActionButton } from './SectionNav.primary';
 import { SectionNavSheet } from './SectionNav.sheet';
 import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu, SectionNavProps } from './SectionNav.types';
@@ -94,6 +97,7 @@ function Slot({
 }): React.JSX.Element {
   const theme = useTheme();
   const animate = useMounted();
+  const notLive = isNotLive(control);
   return (
     <Box
       {...control}
@@ -107,7 +111,7 @@ function Slot({
     >
       <CountedIcon
         icon={
-          <Box component="span" data-slot-pill="" sx={pillSx(theme)}>
+          <Box component="span" data-slot-pill="" sx={pillSx(theme, notLive)}>
             <SlotIcon icon={icon} loading={loading} />
           </Box>
         }
@@ -119,16 +123,8 @@ function Slot({
       <Typography
         component="span"
         variant="caption"
-        sx={{
-          maxWidth: '100%',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          lineHeight: 1.3,
-          fontWeight: lit ? 700 : 600,
-          color: lit ? 'text.primary' : 'inherit',
-          ...labelFoldSx(theme, compact, animate),
-        }}
+        data-slot-label=""
+        sx={slotLabelSx(theme, { lit, notLive, compact, animate })}
       >
         {label}
       </Typography>
@@ -136,26 +132,10 @@ function Slot({
   );
 }
 
-/**
- * The label folding away in a compact bar: it shrinks to no height and fades
- * while the bar shrinks, rather than leaving in one frame. Never `display:
- * none` — it is still the slot's accessible name. With reduced motion it
- * simply goes.
- */
-function labelFoldSx(theme: Theme, compact: boolean, animate: boolean): Record<string, unknown> {
-  return {
-    maxHeight: compact ? 0 : rem(theme, 24),
-    opacity: compact ? 0 : 1,
-    transition: animate
-      ? theme.transitions.create(['max-height', 'opacity'], { duration: theme.transitions.duration.shorter })
-      : 'none',
-    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-  };
-}
-
 /** The pill behind a slot's icon — tinted while the slot is lit. */
-function pillSx(theme: Theme): SxProps<Theme> {
+function pillSx(theme: Theme, notLive: boolean): SxProps<Theme> {
   return {
+    ...(notLive ? { '& svg': { opacity: NOT_LIVE_ICON_OPACITY } } : {}),
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',

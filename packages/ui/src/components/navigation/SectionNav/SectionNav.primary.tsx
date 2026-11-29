@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { rem } from '../../../tokens/scales';
 
-import { Box, CONTROL_RESET, NOT_LIVE, SlotIcon } from './SectionNav.parts';
+import { Box, CONTROL_RESET, NOT_LIVE, NOT_LIVE_ICON_OPACITY, NOT_LIVE_LABEL_WEIGHT, SlotIcon } from './SectionNav.parts';
 
 export interface RaisedActionButtonProps {
   /**
@@ -89,7 +89,7 @@ export function RaisedActionButton({
         {...raisedNames({ label, closeLabel, expanded, compact })}
         aria-expanded={open}
         data-testid={dataTestId}
-        sx={raisedSx(theme, expanded, compact)}
+        sx={raisedSx(theme, expanded, compact, disabled || loading)}
       >
         <SlotIcon icon={icon} loading={loading} />
       </Box>
@@ -149,7 +149,15 @@ function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string;
       component="span"
       variant="caption"
       aria-hidden
-      sx={{ lineHeight: 1.3, mt: 0.25, whiteSpace: 'nowrap', color: inert ? 'text.disabled' : 'text.primary' }}
+      data-slot-label=""
+      sx={{
+        lineHeight: 1.3,
+        mt: 0.25,
+        whiteSpace: 'nowrap',
+        color: inert ? 'text.disabled' : 'text.primary',
+        // A live caption keeps the theme's weight (400 in most), so there the icon is the cue.
+        ...(inert ? { fontWeight: NOT_LIVE_LABEL_WEIGHT } : {}),
+      }}
     >
       {label}
     </Typography>
@@ -170,7 +178,7 @@ export function raisedLift(compact: boolean): number {
 }
 
 /** The round button: lifted half out of the bar, its icon turning while what it opened is open. */
-function raisedSx(theme: Theme, expanded: boolean, compact: boolean): SxProps<Theme> {
+function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: boolean): SxProps<Theme> {
   const size = rem(theme, compact ? 40 : 52);
   return {
     ...CONTROL_RESET,
@@ -188,9 +196,16 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean): SxProps<Th
     bgcolor: 'primary.main',
     color: 'primary.contrastText',
     boxShadow: theme.shadows[6],
-    [NOT_LIVE]: { cursor: 'default', bgcolor: 'action.disabledBackground', color: 'text.disabled', boxShadow: 'none' },
+    [NOT_LIVE]: {
+      cursor: 'default',
+      bgcolor: 'action.disabledBackground',
+      color: 'text.disabled',
+      boxShadow: 'none',
+    },
     '& svg': {
       fontSize: rem(theme, compact ? 22 : 26),
+      // An inert button's icon is fainter too: its ink alone may sit a hair from a live one's.
+      ...(inert ? { opacity: NOT_LIVE_ICON_OPACITY } : {}),
       transition: theme.transitions.create('transform', { duration: theme.transitions.duration.shorter }),
       transform: expanded ? 'rotate(45deg)' : 'none',
     },
