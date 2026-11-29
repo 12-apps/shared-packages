@@ -13,13 +13,14 @@ import {
   CountedIcon,
   NOT_LIVE,
   NOT_LIVE_ICON_OPACITY,
-  NOT_LIVE_LABEL_WEIGHT,
   SlotIcon,
   controlProps,
   useMounted,
   destinationControl,
   focusRing,
+  isNotLive,
 } from './SectionNav.parts';
+import { slotLabelSx } from './SectionNav.barLabel';
 import { raisedLift, RaisedActionButton } from './SectionNav.primary';
 import { SectionNavSheet } from './SectionNav.sheet';
 import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu, SectionNavProps } from './SectionNav.types';
@@ -96,9 +97,7 @@ function Slot({
 }): React.JSX.Element {
   const theme = useTheme();
   const animate = useMounted();
-  // Not live: natively disabled, or `aria-disabled` (dimmed, loading). Marked by more than its
-  // colour: a regular-weight label and a fainter icon; the label text is never faded.
-  const notLive = control.disabled === true || control['aria-disabled'] === 'true';
+  const notLive = isNotLive(control);
   return (
     <Box
       {...control}
@@ -125,38 +124,12 @@ function Slot({
         component="span"
         variant="caption"
         data-slot-label=""
-        sx={{
-          maxWidth: '100%',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          lineHeight: 1.3,
-          fontWeight: notLive ? NOT_LIVE_LABEL_WEIGHT : lit ? 700 : 600,
-          color: lit ? 'text.primary' : 'inherit',
-          ...labelFoldSx(theme, compact, animate),
-        }}
+        sx={slotLabelSx(theme, { lit, notLive, compact, animate })}
       >
         {label}
       </Typography>
     </Box>
   );
-}
-
-/**
- * The label folding away in a compact bar: it shrinks to no height and fades
- * while the bar shrinks, rather than leaving in one frame. Never `display:
- * none` — it is still the slot's accessible name. With reduced motion it
- * simply goes.
- */
-function labelFoldSx(theme: Theme, compact: boolean, animate: boolean): Record<string, unknown> {
-  return {
-    maxHeight: compact ? 0 : rem(theme, 24),
-    opacity: compact ? 0 : 1,
-    transition: animate
-      ? theme.transitions.create(['max-height', 'opacity'], { duration: theme.transitions.duration.shorter })
-      : 'none',
-    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-  };
 }
 
 /** The pill behind a slot's icon — tinted while the slot is lit. */

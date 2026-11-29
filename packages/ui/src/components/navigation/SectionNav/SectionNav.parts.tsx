@@ -143,6 +143,14 @@ export const NOT_LIVE_ICON_OPACITY = 0.6;
 export const NOT_LIVE_LABEL_WEIGHT = 400;
 
 /**
+ * A slot is not live when it is natively disabled, or `aria-disabled` (dimmed,
+ * loading): the same two states {@link NOT_LIVE} matches.
+ */
+export function isNotLive(control: Record<string, unknown>): boolean {
+  return control.disabled === true || control['aria-disabled'] === 'true';
+}
+
+/**
  * The icon, or the spinner that stands in for it while the slot's write is in
  * flight — the same box, so the label under it does not move.
  */
