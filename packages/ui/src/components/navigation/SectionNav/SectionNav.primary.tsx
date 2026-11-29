@@ -155,8 +155,8 @@ function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string;
         mt: 0.25,
         whiteSpace: 'nowrap',
         color: inert ? 'text.disabled' : 'text.primary',
-        // The bar's labels are 600; a theme's caption may be 400 already, which would leave no cue.
-        fontWeight: inert ? NOT_LIVE_LABEL_WEIGHT : 600,
+        // A live caption keeps the theme's weight (400 in most), so there the icon is the cue.
+        ...(inert ? { fontWeight: NOT_LIVE_LABEL_WEIGHT } : {}),
       }}
     >
       {label}

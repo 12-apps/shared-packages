@@ -219,9 +219,8 @@ describe('SectionNav bar: the second cue of a not-live slot', () => {
 });
 
 describe('SectionNav bar: a live raised primary', () => {
-  it('draws its caption at the bars weight and keeps a full-strength icon', () => {
+  it('keeps a full-strength icon', () => {
     renderNav('bar', [], { primary: { label: 'Pay all', icon: <svg data-testid="i-live-pay" />, onSelect: vi.fn() } });
-    expect(getComputedStyle(screen.getByText('Pay all')).fontWeight).toBe('600');
     expect(getComputedStyle(screen.getByTestId('i-live-pay')).opacity).not.toBe('0.6');
   });
 });
