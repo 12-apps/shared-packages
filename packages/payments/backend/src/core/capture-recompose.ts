@@ -2,7 +2,16 @@ import { allocateExcess, judgeCapture, type CaptureShare, type CaptureVerdict } 
 import { refundCaptureOnRequest, type CaptureRefundClaim, type CaptureRefundOutcome } from './refund-on-request';
 import type { RefundRefusal } from './refund-retry';
 import type { RefundRetrier } from './refund-series';
+import {
+  isThisRun,
+  overCaptureKey,
+  overCaptureRunKey,
+  type OverCaptureLedger,
+  type RecordedOverCapture,
+} from './capture-recompose-ledger';
 import type { MerchantRef } from './types';
+
+export { overCaptureKey, overCaptureRunKey, type OverCaptureLedger, type RecordedOverCapture } from './capture-recompose-ledger';
 
 /**
  * A SALE RECOMPOSED AFTER ITS PIX LANDED (FUT-1262). A Pix is raised at a frozen
@@ -30,6 +39,17 @@ import type { MerchantRef } from './types';
  * record is keyed ({@link overCaptureKey}) and the host writes it at most once
  * per key, the alert follows only a record this run wrote, and a capture whose
  * fallback was recorded is never sent for a refund again.
+ *
+ * AGAIN, after a later write-off (FUT-5552): a host that binds an
+ * {@link OverCaptureLedger} may run the recompose once more for the same sale,
+ * from the total the previous run wrote (`ref.frozenTotalCents`). Its records
+ * are then keyed PER RUN ({@link overCaptureRunKey}), so a second run records
+ * its own excess instead of colliding with the first; a first-run record
+ * written under the plain key still matches the run whose frozen total it
+ * carries. A whole refund after an earlier run's partial record closes that
+ * record as covered by the refund, so nothing is owed back twice; a refund that
+ * does not happen records only what no earlier record holds. Without a ledger
+ * every run keys as before, and nothing changes for the host.
  *
  * Every store throw but the refund's propagates, so the host's job keeps the
  * error and retries; the payment itself is never touched: it is already PAID.
@@ -120,6 +140,12 @@ export interface CaptureRecomposeStores {
   alert(facts: OverCaptureFacts): Promise<void> | void;
   /** The host's one claim on this capture's refund, keyed by its provider charge. */
   refundClaim(ref: CaptureRecomposeRef, capture: RecomposeCapture): CaptureRefundClaim;
+  /**
+   * The recompose's own records, for a host that recomposes a sale more than
+   * once (FUT-5552). Optional: without it, records are keyed per sale and
+   * charge ({@link overCaptureKey}) and a sale is recomposed once.
+   */
+  ledger?: OverCaptureLedger;
   /** The store refund's retrier: attempt 1, and the series a "not yet" opens. */
   retrier: Pick<RefundRetrier, 'firstAttempt'> & Required<Pick<RefundRetrier, 'failedAnswer'>>;
   /** What a refund attempt came to, for the host's trail (an audit, a hint). Not called when the attempt threw. */
@@ -153,15 +179,12 @@ export interface CaptureRecomposeResult {
   recorded: OverCaptureFacts[];
   /** The whole-capture refunds this run looked at. */
   refunds: CaptureRefundStep[];
+  /** The keys of earlier runs' records THIS run closed as covered by a whole refund (FUT-5552). */
+  covered: string[];
 }
 
 export interface CaptureRecompose {
   recompose(ref: CaptureRecomposeRef): Promise<CaptureRecomposeResult>;
-}
-
-/** The record key of one capture's over-capture on one sale. */
-export function overCaptureKey(reference: string, providerChargeId: string): string {
-  return `capture-recompose:${reference}:${providerChargeId}`;
 }
 
 const SILENT: CaptureRecomposeLogger = { warn: () => undefined, error: () => undefined };
@@ -179,7 +202,26 @@ export function createCaptureRecompose(options: CaptureRecomposeOptions): Captur
 }
 
 function skippedResult(skipped: CaptureRecomposeResult['skipped'], verdict: CaptureVerdict, liveTotalCents: number | null): CaptureRecomposeResult {
-  return { skipped, verdict, liveTotalCents, rewritten: false, recorded: [], refunds: [] };
+  return { skipped, verdict, liveTotalCents, rewritten: false, recorded: [], refunds: [], covered: [] };
+}
+
+/** This run's record key for a capture: per run with a ledger, per sale and charge without. */
+function keyOf(stores: CaptureRecomposeStores, ref: CaptureRecomposeRef, providerChargeId: string): string {
+  return stores.ledger ? overCaptureRunKey(ref.reference, providerChargeId, ref.frozenTotalCents) : overCaptureKey(ref.reference, providerChargeId);
+}
+
+/** A capture's records split into this run's and the earlier runs' still open; with no ledger, this run's by key alone. */
+async function recordsOf(
+  stores: CaptureRecomposeStores,
+  ref: CaptureRecomposeRef,
+  providerChargeId: string,
+): Promise<{ thisRun: boolean; earlierOpen: RecordedOverCapture[] }> {
+  if (!stores.ledger) return { thisRun: await stores.isOverCaptureRecorded(overCaptureKey(ref.reference, providerChargeId)), earlierOpen: [] };
+  const records = await stores.ledger.list(ref, providerChargeId);
+  return {
+    thisRun: records.some((record) => isThisRun(ref, providerChargeId, record)),
+    earlierOpen: records.filter((record) => !record.closed && !isThisRun(ref, providerChargeId, record)),
+  };
 }
 
 async function recompose(options: CaptureRecomposeOptions, ref: CaptureRecomposeRef): Promise<CaptureRecomposeResult> {
@@ -205,7 +247,7 @@ async function recompose(options: CaptureRecomposeOptions, ref: CaptureRecompose
     return skippedResult('TOTAL_MOVED', verdict, liveTotalCents);
   }
   const run: Run = { options, log, ref, liveTotalCents };
-  const result: CaptureRecomposeResult = { skipped: null, verdict, liveTotalCents, rewritten: rewrite === 'REWRITTEN', recorded: [], refunds: [] };
+  const result: CaptureRecomposeResult = { skipped: null, verdict, liveTotalCents, rewritten: rewrite === 'REWRITTEN', recorded: [], refunds: [], covered: [] };
   if (verdict.kind === 'OVER') {
     for (const share of allocateExcess(settlement.captures, verdict.excessCents, ref.frozenTotalCents)) {
       await record(run, result, share.capture, share.excessCents, null);
@@ -242,8 +284,11 @@ async function record(
   refund: OverCaptureFacts['refund'],
 ): Promise<void> {
   const { ref } = run;
+  const { stores } = run.options;
+  // A plain-key record of this very run (a release before per-run keys) is this run's record: never a second one.
+  if (stores.ledger && refund === null && (await recordsOf(stores, ref, capture.providerChargeId)).thisRun) return;
   const facts: OverCaptureFacts = {
-    key: overCaptureKey(ref.reference, capture.providerChargeId),
+    key: keyOf(stores, ref, capture.providerChargeId),
     merchant: ref.merchant,
     reference: ref.reference,
     provider: capture.provider,
@@ -255,7 +300,7 @@ async function record(
     cause: refund === null ? 'PARTIAL_WRITE_OFF' : 'REFUND_NOT_MADE',
     refund,
   };
-  if (!(await run.options.stores.recordOverCapture(facts))) return;
+  if (!(await stores.recordOverCapture(facts))) return;
   result.recorded.push(facts);
   try {
     await run.options.stores.alert(facts);
@@ -270,10 +315,14 @@ async function refundWhole(run: Run, result: CaptureRecomposeResult, capture: Re
   if (held === 0) return;
   const { stores } = run.options;
   const { ref } = run;
-  if (await stores.isOverCaptureRecorded(overCaptureKey(ref.reference, capture.providerChargeId))) {
+  // Only THIS run's fallback record stops the refund; an earlier run's partial record is covered by it (FUT-5552).
+  const records = await recordsOf(stores, ref, capture.providerChargeId);
+  if (records.thisRun) {
     result.refunds.push({ providerChargeId: capture.providerChargeId, outcome: { kind: 'ALREADY_RECORDED' } });
     return;
   }
+  // What a refund that does not happen still has to record: what no earlier record holds already.
+  const unrecorded = Math.max(0, held - sum(records.earlierOpen, (record) => record.excessCents));
   let outcome: CaptureRefundOutcome;
   try {
     outcome = await refundCaptureOnRequest(stores.retrier, stores.refundClaim(ref, capture), {
@@ -288,13 +337,36 @@ async function refundWhole(run: Run, result: CaptureRecomposeResult, capture: Re
   } catch (error) {
     run.log.warn(`capture recompose ${ref.reference}: the refund of ${capture.providerChargeId} could not be sent: ${messageOf(error)}`);
     result.refunds.push({ providerChargeId: capture.providerChargeId, outcome: { kind: 'UNAVAILABLE', error } });
-    await record(run, result, capture, held, { refusal: 'UNAVAILABLE', retrying: false, error: messageOf(error) });
+    await recordFallback(run, result, capture, unrecorded, { refusal: 'UNAVAILABLE', retrying: false, error: messageOf(error) });
     return;
   }
   result.refunds.push({ providerChargeId: capture.providerChargeId, outcome });
   await stores.refundAnswered(ref, capture, outcome);
   if (outcome.kind === 'PENDING') {
-    await record(run, result, capture, held, { refusal: outcome.refusal, retrying: outcome.retrying, error: null });
+    await recordFallback(run, result, capture, unrecorded, { refusal: outcome.refusal, retrying: outcome.retrying, error: null });
+  } else if (outcome.kind === 'REFUNDED' || outcome.kind === 'ACCEPTED') {
+    await coverEarlier(run, result, capture, records.earlierOpen, held);
+  }
+}
+
+/** A whole refund that did not happen: recorded, for what no earlier record holds. Nothing left unrecorded, nothing written. */
+async function recordFallback(
+  run: Run,
+  result: CaptureRecomposeResult,
+  capture: RecomposeCapture,
+  unrecordedCents: number,
+  refund: NonNullable<OverCaptureFacts['refund']>,
+): Promise<void> {
+  if (unrecordedCents > 0) await record(run, result, capture, unrecordedCents, refund);
+}
+
+/** The whole refund covers what earlier runs recorded as owed back on this capture: each such record is closed. */
+async function coverEarlier(run: Run, result: CaptureRecomposeResult, capture: RecomposeCapture, earlier: RecordedOverCapture[], refundedCents: number): Promise<void> {
+  const { ledger } = run.options.stores;
+  if (!ledger) return;
+  for (const record of earlier) {
+    const closed = await ledger.close({ ref: run.ref, record, coveredBy: { providerChargeId: capture.providerChargeId, refundedCents } });
+    if (closed) result.covered.push(record.key);
   }
 }
 
