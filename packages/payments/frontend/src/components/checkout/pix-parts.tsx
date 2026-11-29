@@ -1,8 +1,9 @@
 import { Box } from "@mui/material";
-import { Fragment, useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from "react";
-import QRCode from "react-qr-code";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 
 import { useCheckoutCopy } from "./copy-context";
+
+const QRCode = lazy(() => import("./pix-qr-code"));
 
 /**
  * The pieces the PIX pane and its after-copy face share (the 2026-10-06 Pix
@@ -47,7 +48,9 @@ export function PixQr({ payload, size, alt, testId }: { payload: string; size: n
       aria-label={alt}
       sx={{ bgcolor: "background.paper", p: 1.75, borderRadius: 1.5, border: "1px solid", borderColor: "divider", lineHeight: 0 }}
     >
-      <QRCode value={payload} size={size} />
+      <Suspense fallback={<Box aria-hidden sx={{ width: size, height: size }} />}>
+        <QRCode value={payload} size={size} />
+      </Suspense>
     </Box>
   );
 }
