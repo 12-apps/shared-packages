@@ -10,5 +10,6 @@ it("renders the Pix QR encoder after mounting its accessible frame", async () =>
   render(<PixQr payload="synthetic-pix-payload" size={128} alt="Pix payment QR" />);
 
   const frame = screen.getByRole("img", { name: "Pix payment QR" });
-  await waitFor(() => expect(frame.querySelector("svg")).not.toBeNull());
+  expect(frame.querySelector("svg[aria-hidden]")?.getAttribute("width")).toBe("128");
+  await waitFor(() => expect(frame.querySelector("svg path")).not.toBeNull());
 });

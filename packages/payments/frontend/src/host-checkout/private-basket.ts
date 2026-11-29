@@ -15,9 +15,9 @@ type PrivateBasketResult<Basket> =
 /** Once a private basket was requested, a refusal cannot select the ordinary cart. */
 export function resolvePrivateBasket<Basket>(
   reference: string | null,
-  { data, isPending }: { data: Basket | undefined; isPending: boolean },
+  { data, isPending }: { data: Basket | null | undefined; isPending: boolean },
 ): PrivateBasketResult<Basket> {
   if (reference === null) return { kind: "ordinary" };
-  if (data !== undefined) return { kind: "selected", basket: data };
+  if (data != null) return { kind: "selected", basket: data };
   return isPending ? { kind: "pending" } : { kind: "refused" };
 }

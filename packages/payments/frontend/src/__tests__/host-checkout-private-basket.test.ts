@@ -19,6 +19,7 @@ describe("private checkout basket", () => {
     expect(resolvePrivateBasket(null, { data: undefined, isPending: true })).toEqual({ kind: "ordinary" });
     expect(resolvePrivateBasket("buyer-basket", { data: undefined, isPending: true })).toEqual({ kind: "pending" });
     expect(resolvePrivateBasket("buyer-basket", { data: undefined, isPending: false })).toEqual({ kind: "refused" });
+    expect(resolvePrivateBasket("buyer-basket", { data: null, isPending: false })).toEqual({ kind: "refused" });
     const basket = { lines: ["the selected item"] };
     expect(resolvePrivateBasket("buyer-basket", { data: basket, isPending: false })).toEqual({ kind: "selected", basket });
   });

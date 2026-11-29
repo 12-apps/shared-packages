@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 
 import { useCheckoutCopy } from "./copy-context";
+import { PartBoundary } from "./list/lazy-body";
 
 const QRCode = lazy(() => import("./pix-qr-code"));
 
@@ -42,16 +43,18 @@ export function Emphasized({ text }: { text: string }): JSX.Element {
 /** The QR, in its bordered box, at `size` px. */
 export function PixQr({ payload, size, alt, testId }: { payload: string; size: number; alt: string; testId?: string }): JSX.Element {
   return (
-    <Box
-      data-testid={testId}
-      role="img"
-      aria-label={alt}
-      sx={{ bgcolor: "background.paper", p: 1.75, borderRadius: 1.5, border: "1px solid", borderColor: "divider", lineHeight: 0 }}
-    >
-      <Suspense fallback={<Box aria-hidden sx={{ width: size, height: size }} />}>
-        <QRCode value={payload} size={size} />
-      </Suspense>
-    </Box>
+    <PartBoundary fallback={null}>
+      <Box
+        data-testid={testId}
+        role="img"
+        aria-label={alt}
+        sx={{ bgcolor: "background.paper", p: 1.75, borderRadius: 1.5, border: "1px solid", borderColor: "divider", lineHeight: 0 }}
+      >
+        <Suspense fallback={<svg aria-hidden="true" width={size} height={size} />}>
+          <QRCode value={payload} size={size} />
+        </Suspense>
+      </Box>
+    </PartBoundary>
   );
 }
 
