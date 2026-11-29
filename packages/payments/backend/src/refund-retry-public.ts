@@ -71,6 +71,7 @@ export {
   type OverCaptureCause,
   type OverCaptureFacts,
   type OverCaptureLedger,
+  type OverCaptureLedgerClose,
   type OverCaptureRefusal,
   type RecomposeCapture,
   type RecomposeSettlement,
