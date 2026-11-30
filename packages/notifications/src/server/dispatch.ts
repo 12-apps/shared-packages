@@ -91,6 +91,8 @@ export type NotificationConsentGate = (
   userId: string,
   phone: string | null,
   channels: NotificationChannel[],
+  /** Channels the notification's type is exempt from needing a confirmation on. */
+  exempt?: readonly NotificationChannel[],
 ) => Promise<NotificationChannel[]>;
 
 /** A send the provider refused because of the NUMBER (see `./twilio.ts`). */
@@ -113,6 +115,12 @@ export interface NotificationDispatchDeps {
   logger: NotificationLogger;
   maxAttempts: number;
   consentGate?: NotificationConsentGate;
+  /**
+   * The channels a notification TYPE is exempt from needing a confirmation on
+   * (`consentExempt` of its generator). Read again before every send, from the
+   * stored row's type. Absent = no type is exempt.
+   */
+  consentExemptOf?: (type: string) => readonly NotificationChannel[];
   /**
    * A GUEST's gate (`notifyGuest`): the paid channels this number may still get
    * with no account. Applied before every send of a guest row, as
@@ -252,9 +260,10 @@ async function withConsent(
   client: NotificationsDb,
   queued: NotificationDeliveryRow[],
   recipient: TransportRecipient,
+  type: string,
 ): Promise<NotificationDeliveryRow[]> {
   const channels = queued.map((row) => row.channel as NotificationChannel);
-  const gate = gateFor(deps, recipient);
+  const gate = gateFor(deps, recipient, type);
   if (!gate) return queued;
   const kept = new Set(await gate(channels));
   const withdrawn = queued.filter((row) => !kept.has(row.channel as NotificationChannel));
@@ -275,6 +284,7 @@ async function withConsent(
 function gateFor(
   deps: NotificationDispatchDeps,
   recipient: TransportRecipient,
+  type: string,
 ): ((channels: NotificationChannel[]) => Promise<NotificationChannel[]>) | null {
   if (recipient.guest) {
     const guestGate = deps.guestGate;
@@ -282,9 +292,9 @@ function gateFor(
     return (channels) => (guestGate && phone ? guestGate(phone, channels) : Promise.resolve([]));
   }
   const consentGate = deps.consentGate;
-  return consentGate
-    ? (channels) => consentGate(recipient.userId, recipient.phone, channels)
-    : null;
+  if (!consentGate) return null;
+  const exempt = deps.consentExemptOf?.(type) ?? [];
+  return (channels) => consentGate(recipient.userId, recipient.phone, channels, exempt);
 }
 
 /**
@@ -315,7 +325,7 @@ export async function dispatchOne(
   }
 
   const content = contentOf(notification);
-  const sendable = await withConsent(deps, client, queued, recipient);
+  const sendable = await withConsent(deps, client, queued, recipient, notification.type);
   // Sequential on purpose: one recipient's channels (2–4 sends) gain little
   // from parallelism, and providers rate-limit per sender anyway.
   let sent = 0;

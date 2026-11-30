@@ -72,9 +72,15 @@ export interface ConsentEngine extends NotificationConsentApi {
   /**
    * The gate: `channels` minus the required ones this number has not consented
    * to, and minus every paid channel this number opted out of — required or
-   * not, because a STOP is always honoured.
+   * not, because a STOP is always honoured. `exempt` lifts the confirmation
+   * requirement (never the STOP) for the channels a notification type is exempt on.
    */
-  allowed(userId: string, phone: string | null, channels: NotificationChannel[]): Promise<NotificationChannel[]>;
+  allowed(
+    userId: string,
+    phone: string | null,
+    channels: NotificationChannel[],
+    exempt?: readonly NotificationChannel[],
+  ): Promise<NotificationChannel[]>;
   /** A preferences save turned paid channels on: ask where nothing stands. */
   startTurnedOn(userId: string, channels: readonly PaidChannel[]): Promise<void>;
   /** The provider refused a send for the number itself (see `./dispatch.ts`). */
@@ -253,7 +259,12 @@ async function askGrandfatheredRows(deps: ConsentDeps, take: number): Promise<{ 
 async function allowedFor(
   deps: ConsentDeps,
   required: ReadonlySet<NotificationChannel>,
-  input: { userId: string; phone: string | null; channels: NotificationChannel[] },
+  input: {
+    userId: string;
+    phone: string | null;
+    channels: NotificationChannel[];
+    exempt: readonly NotificationChannel[];
+  },
 ): Promise<NotificationChannel[]> {
   const paid = input.channels.filter(isPaidChannel);
   if (paid.length === 0) return input.channels;
@@ -266,7 +277,7 @@ async function allowedFor(
     rows.filter((row) => row.status === 'OPTED_OUT' && row.destination === destination).map((row) => row.channel),
   );
   return input.channels.filter(
-    (channel) => !stopped.has(channel) && (!required.has(channel) || ok.has(channel)),
+    (channel) => !stopped.has(channel) && (!required.has(channel) || input.exempt.includes(channel) || ok.has(channel)),
   );
 }
 
@@ -367,7 +378,8 @@ export function createConsentEngine(deps: ConsentDeps, requireConsent: readonly 
     },
     grandfather: (entries) => grandfatherAll(deps, entries),
     askGrandfathered: (options = {}) => askGrandfatheredRows(deps, options.take ?? 100),
-    allowed: (userId, phone, channels) => allowedFor(deps, required, { userId, phone, channels }),
+    allowed: (userId, phone, channels, exempt = []) =>
+      allowedFor(deps, required, { userId, phone, channels, exempt }),
     startTurnedOn: (userId, channels) => startTurnedOn(deps, userId, channels),
     rejected: (rejection) => recordRejection(deps, rejection),
     allowedForGuest: (phone, channels) => allowedForGuest(deps, required, phone, channels),

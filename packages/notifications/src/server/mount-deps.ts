@@ -51,6 +51,8 @@ export function routerDepsOf(
       onCommitted: config.onCommitted,
       sideOf: config.sideOf,
       consentGate: paid.gate,
+      consentExemptOf: (type: string) =>
+        generators.has(type) ? generators.resolve(type).consentExempt ?? [] : [],
       guestGate: paid.guestGate,
       onRejected: paid.onRejected,
       caps: paid.caps,
