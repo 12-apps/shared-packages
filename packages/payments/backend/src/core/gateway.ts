@@ -17,7 +17,7 @@ import type {
   WebhookEventHandler,
   WebhookInbox,
 } from './ports';
-import { activeVault, forgetVaultAt } from './gateway-vault';
+import { vaultMethods } from './gateway-vault';
 import type { PaymentProviderAdapter } from './provider';
 import type { ProviderHealth } from './provider-health';
 import type { SettlementHints } from './settlement-hints';
@@ -43,26 +43,6 @@ import type {
 } from './types';
 import type { VaultBeginInput, VaultCompleteInput, VaultedInstrument, VaultForgetInput, VaultSession } from './vault-types';
 import { quoteInstallmentsAt, type InstallmentQuoteMethods } from './installments';
-
-/** The vault methods, factored out to keep the gateway builder in budget. */
-function vaultMethods(config: PaymentsGatewayConfig): Pick<
-  PaymentsGateway,
-  'beginVault' | 'completeVault' | 'forgetVault'
-> {
-  return {
-    async beginVault(merchant, input, provider) {
-      const { adapter, creds } = await activeVault(config, merchant, provider);
-      return adapter.vault.begin(input, creds);
-    },
-    async completeVault(merchant, input, provider) {
-      const { adapter, creds } = await activeVault(config, merchant, provider);
-      return adapter.vault.complete(input, creds);
-    },
-    async forgetVault(merchant, provider, input) {
-      await forgetVaultAt(config, merchant, provider, input);
-    },
-  };
-}
 
 /**
  * The gateway — the one object hosts talk to. It owns the cross-provider
@@ -238,6 +218,8 @@ export interface PaymentsGateway<P extends string = string>
    * chain has since been reordered (or the head recovered) away from.
    */
   stillWalkedPast?(merchant: MerchantRef, idempotencyKey: string): Promise<ProviderName[]>;
+  /** The first provider of the chain charging `currency` by `method`, or null (`core/currency.ts`). */
+  providerFor?(merchant: MerchantRef, currency: string, method: ChargeInput['method']): Promise<ProviderName | null>;
   /**
    * Full inbound-webhook pipeline for a delivery already attributed to a
    * merchant (hosts attribute via the webhook URL, e.g. a per-merchant

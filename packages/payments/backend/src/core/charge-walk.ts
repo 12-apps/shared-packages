@@ -8,6 +8,7 @@ import {
   resolveProvider,
   step,
 } from './charge-attempt';
+import { chainInCurrency } from './currency';
 import { AmbiguousChargeError, CredentialsError, NoProviderSucceededError } from './errors';
 import type { StoredCharge } from './ports';
 import { firstTaking } from './method-head';
@@ -259,9 +260,10 @@ async function resolvePolicy(
 async function resolveChain(
   deps: ChargeWalkDeps,
   merchant: MerchantRef,
+  input: ChargeInput,
   options: ChargeWalkOptions,
 ): Promise<ProviderName[]> {
-  if (options.provider) return automaticOnly(deps, [options.provider], options);
+  if (options.provider) return chainInCurrency(deps.providers, automaticOnly(deps, [options.provider], options), input.method, input.amount.currency);
   const chain = automaticOnly(deps, await deps.credentials.providerChain(merchant), options);
   if (chain.length === 0) {
     throw new CredentialsError(
@@ -269,7 +271,7 @@ async function resolveChain(
       `No payment provider configured for ${merchant.kind}:${merchant.id}`,
     );
   }
-  return chain;
+  return chainInCurrency(deps.providers, chain, input.method, input.amount.currency);
 }
 
 /**
@@ -342,7 +344,7 @@ export async function walkChargeChain(
   if (existing) return existing;
 
   const pinned = Boolean(options.provider);
-  const chain = await resolveChain(deps, merchant, options);
+  const chain = await resolveChain(deps, merchant, input, options);
   // A pinned call names its own provider, so a bare instrument belongs to it.
   // Otherwise it is the first provider that takes this METHOD — the one the
   // browser tokenized a debit card or a wallet for (FUT-4109): a head that

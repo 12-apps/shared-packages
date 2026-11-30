@@ -25,7 +25,8 @@ import type {
 
 /** What this package needs from the host's already-built payments gateway. */
 export interface BillingPayments {
-  gateway: Pick<PaymentsGateway, "charge" | "beginVault" | "completeVault" | "forgetVault">;
+  gateway: Pick<PaymentsGateway, "charge" | "beginVault" | "completeVault" | "forgetVault"> &
+    Partial<Pick<PaymentsGateway, "providerFor">>;
   credentials: Pick<CredentialStore, "defaultProvider">;
 }
 
@@ -74,6 +75,13 @@ export interface VaultTarget {
   customerRef: string | null;
   /** The account as the provider must see them. */
   customer: CustomerInfo;
+  /**
+   * The ISO 4217 currency the subscription is charged in. Absent: the chain
+   * head's (reais). A card for a dollar subscription is saved at the first
+   * provider of the chain that charges dollars by card, since that is where
+   * its cycles are collected.
+   */
+  currency?: string;
 }
 
 /** The host's subscription rows, as the vault flow reads them. */

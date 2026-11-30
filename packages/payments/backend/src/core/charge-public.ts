@@ -4,6 +4,8 @@
  * split payment's informed tax (FUT-2239).
  */
 export * from './manual-charge-public';
+// Which currencies a provider charges and a method takes (FUT-5898).
+export { chargesCurrency, currenciesOf, DEFAULT_CURRENCIES, methodTakesCurrency, type CurrencyCapability } from './currency';
 export {
   SPLIT_ARRANGEMENTS,
   type FiscalSplitFields,

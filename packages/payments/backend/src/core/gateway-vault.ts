@@ -1,4 +1,6 @@
+import { firstInCurrency } from './currency';
 import { CredentialsError, UnsupportedOperationError } from './errors';
+import type { PaymentsGateway } from './gateway';
 import { isPermanentProviderRefusal } from './error-readers';
 import type { PaymentProviderAdapter } from './provider';
 import type { MerchantRef, ProviderName, ResolvedCredentials } from './types';
@@ -19,6 +21,7 @@ interface VaultConfig {
     get(name: string): PaymentProviderAdapter;
   };
   credentials: {
+    providerChain(merchant: MerchantRef): Promise<ProviderName[]>;
     defaultProvider(merchant: MerchantRef): Promise<string | null>;
     getCredentials(merchant: MerchantRef, provider: string): Promise<ResolvedCredentials | null>;
   };
@@ -150,4 +153,30 @@ export async function forgetVaultPointers(
     await dropPointer(pointer);
   }
   return { ok: true };
+}
+
+/**
+ * The vault methods, factored out to keep the gateway builder in budget — with
+ * `providerFor`, which a vault caller asks first: a card is saved where its
+ * cycles will be charged, and a dollar subscription is charged at the first
+ * provider of the chain that takes dollars (FUT-5898).
+ */
+export function vaultMethods(
+  config: VaultConfig,
+): Pick<PaymentsGateway, 'beginVault' | 'completeVault' | 'forgetVault' | 'providerFor'> {
+  return {
+    async beginVault(merchant, input, provider) {
+      const { adapter, creds } = await activeVault(config, merchant, provider);
+      return adapter.vault.begin(input, creds);
+    },
+    async completeVault(merchant, input, provider) {
+      const { adapter, creds } = await activeVault(config, merchant, provider);
+      return adapter.vault.complete(input, creds);
+    },
+    async forgetVault(merchant, provider, input) {
+      await forgetVaultAt(config, merchant, provider, input);
+    },
+    providerFor: async (merchant, currency, method) =>
+      firstInCurrency(config.providers, await config.credentials.providerChain(merchant), method, currency),
+  };
 }

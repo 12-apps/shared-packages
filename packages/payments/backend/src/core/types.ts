@@ -4,6 +4,7 @@ export type { FiscalSplitInput, SplitArrangement };
 import type { CardDetails } from './card-details';
 import type { ClientTokenization } from './client-tokenization';
 export type { ClientTokenization };
+import type { CurrencyCapability } from './currency';
 import type { CustomerInfo } from './customer-schema';
 import type { SettlementHints } from './settlement-hints';
 import type { ChargeSupersession } from './supersession';
@@ -276,7 +277,7 @@ export type {
  * `UnsupportedOperationError` — not a provider 400 with a vendor-specific
  * message.
  */
-export interface ProviderCapabilities {
+export interface ProviderCapabilities extends CurrencyCapability {
   methods: readonly PaymentMethodKind[];
   /**
    * The digital wallets this provider's card charge accepts (FUT-471/472).
@@ -321,10 +322,9 @@ export interface ProviderCapabilities {
    */
   confirmation?: ChargeConfirmation;
   /**
-   * The environments this provider HAS. Absent: both. A provider with no sandbox
-   * at all (the store's own Pix key: every code is real money) declares
-   * `['PRODUCTION']`, so the settings screen offers no "test environment" that
-   * would promise no money moves, and a save into one it lacks is refused.
+   * The environments this provider HAS. Absent: both. A provider with no sandbox at all (the store's
+   * own Pix key: every code is real money) declares `['PRODUCTION']`, so the settings screen offers
+   * no "test environment" that would promise no money moves, and a save into one it lacks is refused.
    */
   environments?: readonly PaymentEnvironment[];
   /** It judges `customer.email`, so the activation step asks for it (FUT-4200). Default false. */
