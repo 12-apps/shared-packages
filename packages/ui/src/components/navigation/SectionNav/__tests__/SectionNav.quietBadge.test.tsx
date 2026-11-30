@@ -47,15 +47,15 @@ function renderBar(more?: SectionNavMenu): void {
 describe('SectionNav quiet badge', () => {
   it('draws none when there is no quiet badge, or it is zero', () => {
     renderBar();
-    expect(screen.queryByTestId('nav-dest-plain-badge-quiet')).toBeNull();
-    expect(screen.queryByTestId('nav-dest-zero-badge-quiet')).toBeNull();
+    expect(screen.queryAllByTestId('nav-dest-plain-badge-quiet')).toHaveLength(0);
+    expect(screen.queryAllByTestId('nav-dest-zero-badge-quiet')).toHaveLength(0);
     expect(screen.getByTestId('nav-dest-plain-badge')).toHaveTextContent('2');
   });
 
   it('draws alone when the slot has no badge', () => {
     renderBar();
     expect(screen.getByTestId('nav-dest-quiet-badge-quiet')).toHaveTextContent('5');
-    expect(screen.queryByTestId('nav-dest-quiet-badge')).toBeNull();
+    expect(screen.queryAllByTestId('nav-dest-quiet-badge')).toHaveLength(0);
   });
 
   it('draws both pills, each with its own number, never summed', () => {
