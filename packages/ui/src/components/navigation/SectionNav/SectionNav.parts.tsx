@@ -1,3 +1,4 @@
+import MuiBadge from '@mui/material/Badge/index.js';
 import Box from '@mui/material/Box/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
@@ -6,6 +7,7 @@ import { useEffect, useState, type ElementType, type ReactNode } from 'react';
 import { rem } from '../../../tokens/scales';
 import { SR_ONLY_SX } from '../../form/Label/Label.styles';
 import { Badge } from '../../data-display/Badge';
+import { BADGE_FONT_WEIGHT, BADGE_SIZES } from '../../data-display/Badge/Badge.metrics';
 
 import { shownCount } from './SectionNav.helpers';
 import type { SectionNavBadge, SectionNavDestination } from './SectionNav.types';
@@ -17,7 +19,78 @@ import type { SectionNavBadge, SectionNavDestination } from './SectionNav.types'
  * that announces itself every minute is noise. Its NAME carries the number,
  * so it is read when the control is.
  */
-export function CountedIcon({
+export function CountedIcon(props: CountedIconProps): React.JSX.Element {
+  const { icon, quiet, quietLabel, testId, label } = props;
+  const quietShown = shownCount(quiet);
+  const counted = (
+    <CountedBadge
+      icon={icon}
+      count={props.count}
+      label={label}
+      testId={testId}
+      attentionLabel={props.attentionLabel}
+    />
+  );
+  if (quietShown === undefined) return counted;
+  return (
+    <MuiBadge
+      component="span"
+      badgeContent={quietShown > 99 ? '99+' : quietShown}
+      anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+      data-testid={`${testId}-quiet-root`}
+      slotProps={{
+        badge: {
+          'aria-label': (quietLabel ?? label)(quietShown),
+          'aria-live': 'off',
+          'data-testid': `${testId}-quiet`,
+          sx: quietPillSx,
+        } as Record<string, unknown>,
+      }}
+    >
+      {counted}
+    </MuiBadge>
+  );
+}
+
+interface CountedIconProps {
+  icon: ReactNode;
+  count: SectionNavBadge | undefined;
+  label: (count: number) => string;
+  testId: string;
+  /** The "!" badge's accessible name (`SectionNavCopy.attention`). */
+  attentionLabel?: string;
+  /** A second, neutral count: work that waits but needs no decision. */
+  quiet?: number;
+  /** The quiet pill's accessible name for its count (`quietNamer`); `label` when omitted. */
+  quietLabel?: (count: number) => string;
+}
+
+/**
+ * The quiet pill: a neutral surface under `text.secondary`, which holds
+ * 4.5:1 in light and dark. Layered over `background.paper` so it stays
+ * solid where it overlaps the icon, ringed in paper to part from it. It hangs
+ * off the top-left so it never meets the badge on the top-right.
+ */
+const quietPillSx: SxProps<Theme> = (theme) => {
+  const step = BADGE_SIZES.md;
+  return {
+    minWidth: rem(theme, step.minWidth),
+    height: rem(theme, step.height),
+    padding: `0 ${rem(theme, step.paddingHorizontal)}`,
+    borderRadius: rem(theme, step.height / 2),
+    fontSize: rem(theme, step.fontSize),
+    fontWeight: BADGE_FONT_WEIGHT,
+    color: theme.palette.text.secondary,
+    backgroundColor: theme.palette.background.paper,
+    backgroundImage: `linear-gradient(${theme.palette.action.selected}, ${theme.palette.action.selected})`,
+    boxShadow: `0 0 0 ${rem(theme, 2)} ${theme.palette.background.paper}`,
+    // Inside the icon's left edge, not astride it: a 64px slot holds a 52px
+    // pill, so an outward overhang would meet the neighbour's badge.
+    transform: `translate(${rem(theme, 2)}, -50%)`,
+  };
+};
+
+function CountedBadge({
   icon,
   count,
   label,

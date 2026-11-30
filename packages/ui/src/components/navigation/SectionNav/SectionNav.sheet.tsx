@@ -5,6 +5,7 @@ import type { ElementType } from 'react';
 import { rem } from '../../../tokens/scales';
 import { Drawer, DrawerContent, DrawerHeader } from '../../layout/Drawer';
 
+import { quietNamer } from './SectionNav.helpers';
 import { Box, CONTROL_RESET, CountedIcon, controlProps, focusRing } from './SectionNav.parts';
 import type { SectionNavEntry, SectionNavGroup, SectionNavMenu } from './SectionNav.types';
 import type { SectionNavCopy } from '../../../copy';
@@ -52,7 +53,7 @@ function GridEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
         '&:disabled': { color: 'text.disabled', '& svg': { color: 'text.disabled' } },
       }}
     >
-      <CountedIcon icon={entry.icon} count={entry.badge} label={copy.badge} attentionLabel={copy.attention} testId={`${testId}-badge-${entry.id}`} />
+      <CountedIcon icon={entry.icon} count={entry.badge} quiet={entry.quietBadge} quietLabel={quietNamer(copy, entry.quietBadgeLabel)} label={copy.badge} attentionLabel={copy.attention} testId={`${testId}-badge-${entry.id}`} />
       <Typography component="span" variant="caption" sx={{ lineHeight: 1.2, fontWeight: entry.active ? 700 : 500 }}>
         {entry.label}
       </Typography>
@@ -93,7 +94,7 @@ function ListEntry({ entry, linkComponent, copy, testId, onDone }: EntryProps): 
         '&:disabled': { color: 'text.disabled', '& svg': { color: 'text.disabled' } },
       }}
     >
-      <CountedIcon icon={entry.icon} count={entry.badge} label={copy.badge} attentionLabel={copy.attention} testId={`${testId}-badge-${entry.id}`} />
+      <CountedIcon icon={entry.icon} count={entry.badge} quiet={entry.quietBadge} quietLabel={quietNamer(copy, entry.quietBadgeLabel)} label={copy.badge} attentionLabel={copy.attention} testId={`${testId}-badge-${entry.id}`} />
       <Box component="span" sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
           {entry.label}

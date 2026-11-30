@@ -1,3 +1,4 @@
+import type { SectionNavCopy } from '../../../copy';
 import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu } from './SectionNav.types';
 
 /** A count worth drawing: positive and finite. Zero and "unknown" draw nothing. */
@@ -17,6 +18,23 @@ export function menuCount(menu: SectionNavMenu | undefined): number | undefined 
   const total = menu.groups
     .flatMap((group) => group.entries)
     .reduce((sum, entry) => sum + (shownCount(entry.badge) ?? 0), 0);
+  return shownCount(total);
+}
+
+/** How a quiet pill is named: the host's own words for it, else the copy's, else the plain badge's. */
+export function quietNamer(
+  copy: SectionNavCopy,
+  own?: (count: number) => string,
+): (count: number) => string {
+  return own ?? copy.quietBadge ?? copy.badge;
+}
+
+/** The "more" slot's quiet badge: its entries' quiet counts, rolled up like `menuCount`. */
+export function menuQuietCount(menu: SectionNavMenu | undefined): number | undefined {
+  if (!menu) return undefined;
+  const total = menu.groups
+    .flatMap((group) => group.entries)
+    .reduce((sum, entry) => sum + (shownCount(entry.quietBadge) ?? 0), 0);
   return shownCount(total);
 }
 

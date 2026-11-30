@@ -1,5 +1,10 @@
 import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import TableRestaurantOutlinedIcon from '@mui/icons-material/TableRestaurantOutlined';
 import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
@@ -47,6 +52,27 @@ export const Bar: Story = {
     <PhoneFrame>
       <SectionNav {...args} />
     </PhoneFrame>
+  ),
+};
+
+/** A decision count (`badge`) and a quiet queue count (`quietBadge`) side by side, on a 320px bar. */
+export const BarWithQuietBadge: Story = {
+  args: {
+    primary: undefined,
+    more: undefined,
+    destinations: [
+      { id: 'floor', label: 'Floor', icon: <GridViewOutlinedIcon />, href: '#floor' },
+      { id: 'board', label: 'Board', icon: <DashboardOutlinedIcon />, href: '#board', badge: 3, quietBadge: 12, active: true },
+      { id: 'serve', label: 'Serve', icon: <TableRestaurantOutlinedIcon />, href: '#serve', quietBadge: 4 },
+      { id: 'pay', label: 'Pay', icon: <ReceiptLongOutlinedIcon />, href: '#pay', badge: 99, quietBadge: 120 },
+      { id: 'team', label: 'Team', icon: <GroupsOutlinedIcon />, href: '#team' },
+    ],
+  },
+  render: (args) => (
+    <Box sx={{ width: sxRem(320), height: sxRem(240), display: 'flex', flexDirection: 'column', border: 1, borderColor: 'divider' }}>
+      <Box sx={{ flex: 1 }} />
+      <SectionNav {...args} />
+    </Box>
   ),
 };
 

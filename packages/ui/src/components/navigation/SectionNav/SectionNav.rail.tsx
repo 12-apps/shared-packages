@@ -6,7 +6,7 @@ import type { ElementType, ReactNode } from 'react';
 import type { SectionNavCopy } from '../../../copy';
 import { rem } from '../../../tokens/scales';
 
-import { destinationState, isMenu } from './SectionNav.helpers';
+import { destinationState, isMenu, quietNamer } from './SectionNav.helpers';
 import {
   Box,
   CONTROL_RESET,
@@ -71,6 +71,8 @@ function RailRow({
   description,
   icon,
   count,
+  quiet,
+  quietLabel,
   active,
   current = active,
   copy,
@@ -83,6 +85,8 @@ function RailRow({
   description?: string;
   icon: ReactNode;
   count: SectionNavBadge | undefined;
+  quiet?: number;
+  quietLabel?: (count: number) => string;
   active: boolean;
   current?: boolean;
   copy: SectionNavCopy;
@@ -105,6 +109,8 @@ function RailRow({
       <CountedIcon
         icon={<SlotIcon icon={icon} loading={loading} />}
         count={count}
+        quiet={quiet}
+        quietLabel={quietLabel}
         label={copy.badge}
         attentionLabel={copy.attention}
         testId={`${testId}-badge`}
@@ -172,6 +178,8 @@ function RailMenu({
               description={entry.description}
               icon={entry.icon}
               count={entry.badge}
+              quiet={entry.quietBadge}
+              quietLabel={quietNamer(copy, entry.quietBadgeLabel)}
               active={entry.active === true}
               compact={compact}
               copy={copy}
@@ -292,6 +300,8 @@ function RailDestination({
       label={destination.label}
       icon={destination.icon}
       count={destination.badge}
+      quiet={destination.quietBadge}
+      quietLabel={quietNamer(copy, destination.quietBadgeLabel)}
       active={lit}
       current={current}
       copy={copy}

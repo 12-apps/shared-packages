@@ -46,6 +46,8 @@ export interface SectionNavCopy {
    * not a count. Optional for a host's own copy; the shipped packs carry it.
    */
   attention?: string;
+  /** The quiet badge's accessible name — "3 queued". Falls back to `badge`. */
+  quietBadge?: (count: number) => string;
 }
 
 /** The breadcrumb's overflow control, in its two spellings. */

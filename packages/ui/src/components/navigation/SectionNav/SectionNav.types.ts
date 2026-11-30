@@ -58,6 +58,19 @@ export interface SectionNavDestination {
    */
   badge?: SectionNavBadge;
   /**
+   * A second, QUIET count beside `badge`: work that waits but asks nothing of
+   * the viewer (a queue, a backlog), drawn as a neutral pill so it is never
+   * read as a decision. Never summed into `badge`. `0` and `undefined` draw
+   * nothing.
+   */
+  quietBadge?: number;
+  /**
+   * The quiet pill's accessible name, given its count ("3 queued"). The host
+   * knows what its queue is; omitted, `copy.quietBadge` (else `copy.badge`)
+   * names it.
+   */
+  quietBadgeLabel?: (count: number) => string;
+  /**
    * For a link: the destination the viewer is on (`aria-current="page"`). For
    * an action slot: a toggle that is ON (`aria-pressed`). The host decides;
    * the nav never reads the URL.
@@ -80,6 +93,19 @@ export interface SectionNavEntry {
   href?: string;
   onSelect?: () => void;
   badge?: SectionNavBadge;
+  /**
+   * A second, QUIET count beside `badge`: work that waits but asks nothing of
+   * the viewer (a queue, a backlog), drawn as a neutral pill so it is never
+   * read as a decision. Never summed into `badge`. `0` and `undefined` draw
+   * nothing.
+   */
+  quietBadge?: number;
+  /**
+   * The quiet pill's accessible name, given its count ("3 queued"). The host
+   * knows what its queue is; omitted, `copy.quietBadge` (else `copy.badge`)
+   * names it.
+   */
+  quietBadgeLabel?: (count: number) => string;
   active?: boolean;
   /** Drawn dimmed and not operable — a print already on its way, an act this state refuses. */
   disabled?: boolean;
@@ -118,6 +144,8 @@ export interface SectionNavMenu {
   /** The sheet's heading, and the rail section's. */
   title: string;
   groups: SectionNavGroup[];
+  /** The "more" slot's quiet pill name, given the rolled-up count of its entries' `quietBadge`. */
+  quietBadgeLabel?: (count: number) => string;
   /** The trigger is drawn dimmed and does not open; in the rail every row of it is inert. */
   disabled?: boolean;
   /**
@@ -179,7 +207,7 @@ export interface SectionNavProps {
    * or an action it does on tap (drawn with its label under it).
    */
   primary?: SectionNavMenu | SectionNavAction;
-  /** The last slot of the bar. Its badge is the sum of its entries' badges. */
+  /** The last slot of the bar. Its badge, and its quiet badge, are the sums of its entries'. */
   more?: SectionNavMenu;
   /** Rail only: the way back out of the section. */
   back?: SectionNavBack;
