@@ -121,6 +121,26 @@ describe('SectionNav action slots', () => {
     expect(pay).not.toHaveBeenCalled();
   });
 
+  it('draws a dimmed action primary not live, yet focusable and still acting on tap', () => {
+    const pay = vi.fn();
+    renderBar(actions(), { label: 'Pay all', icon, onSelect: pay, dimmed: true, dataTestId: 'bar-pay' });
+    const button = screen.getByTestId('bar-pay');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    // Not natively disabled: it stays in the tab order, and the tap still reaches the host.
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(pay).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps disabled over dimmed: a native disabled button, no tap', () => {
+    const pay = vi.fn();
+    renderBar(actions(), { label: 'Pay all', icon, onSelect: pay, dimmed: true, disabled: true, dataTestId: 'bar-pay' });
+    expect(screen.getByTestId('bar-pay')).toBeDisabled();
+    expect(screen.getByTestId('bar-pay')).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(screen.getByTestId('bar-pay'));
+    expect(pay).not.toHaveBeenCalled();
+  });
+
   it('opens the more sheet under the host ids, with a disabled entry refused', () => {
     renderBar(actions(), undefined, MORE);
     fireEvent.click(screen.getByTestId('bar-more'));
@@ -153,6 +173,23 @@ describe('SectionNav rail with actions', () => {
     );
     expect(screen.getByTestId('bar-split')).toBeDisabled();
     fireEvent.click(screen.getByTestId('section-nav-primary'));
+    expect(pay).toHaveBeenCalledTimes(1);
+  });
+  it('lists a dimmed action primary as a dimmed row that still acts', () => {
+    const pay = vi.fn();
+    render(
+      <SectionNav
+        layout="rail"
+        label="Close"
+        destinations={actions()}
+        primary={{ label: 'Pay all', icon, onSelect: pay, dimmed: true }}
+        copy={EN_US_SECTION_NAV_COPY}
+      />,
+    );
+    const row = screen.getByTestId('section-nav-primary');
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    expect(row).toBeEnabled();
+    fireEvent.click(row);
     expect(pay).toHaveBeenCalledTimes(1);
   });
 });

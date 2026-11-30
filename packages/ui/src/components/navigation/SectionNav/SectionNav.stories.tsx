@@ -73,6 +73,20 @@ export const ActionBar: Story = {
   ),
 };
 
+/**
+ * The same bar while its act cannot be done now: the raised primary is
+ * `dimmed` — drawn as disabled, yet focusable, and a tap still reaches the
+ * host, which says why.
+ */
+export const ActionBarDimmedPrimary: Story = {
+  args: { label: 'Settle the bill', destinations: ACTIONS, primary: { ...PAY_ALL, dimmed: true } },
+  render: (args) => (
+    <PhoneFrame>
+      <SectionNav {...args} />
+    </PhoneFrame>
+  ),
+};
+
 /** The wide-screen rail, with the way back out of the section. */
 export const Rail: Story = {
   args: {

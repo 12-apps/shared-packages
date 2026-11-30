@@ -138,6 +138,13 @@ export interface SectionNavAction {
   onSelect: () => void;
   /** A native `disabled` button: a tap does nothing. */
   disabled?: boolean;
+  /**
+   * Drawn exactly like `disabled`, but still TAPPABLE: for an act the screen
+   * cannot do now and should EXPLAIN when tapped. Reports
+   * `aria-disabled="true"`, stays focusable, and `onSelect` still fires — the
+   * host answers with why. A destination's `dimmed`, on the raised action.
+   */
+  dimmed?: boolean;
   /** In flight: a spinner, `aria-busy`, `aria-disabled`; focusable, and a tap is ignored. */
   loading?: boolean;
   /**

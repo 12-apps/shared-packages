@@ -34,7 +34,7 @@ screen.
   `href` OR `onSelect`, `badge?`, `active?`, `disabled?`, `dimmed?`,
   `loading?` and `dataTestId?`.
 - **primary**: a `SectionNavMenu` (`label`, `icon`, `title`, `groups`) or a
-  `SectionNavAction` (`label`, `icon`, `onSelect`, `disabled?`, `loading?`). In
+  `SectionNavAction` (`label`, `icon`, `onSelect`, `disabled?`, `dimmed?`, `loading?`). In
   the bar it is the raised button. A menu opens its sheet, and the button's name
   becomes `copy.close` while it is open. An action runs on tap and its label is
   drawn under the button.
@@ -95,7 +95,10 @@ looks one tap apart.
   tapped. It is drawn exactly like `disabled` (the `text.disabled` colour, a
   lighter label and a fainter icon) and reports `aria-disabled="true"`, but it is NOT natively disabled: it stays
   focusable, its `onSelect` still fires, and the host answers with a message
-  (why not, and what would make it possible). It is never lit.
+  (why not, and what would make it possible). It is never lit. An action
+  `primary` takes `dimmed` too: the raised button is drawn as a disabled one
+  (its fill, a lighter caption, a fainter icon) and its `onSelect` still runs;
+  in the rail its row is dimmed the same way.
 - `loading` replaces the icon with a spinner and reports `aria-busy` and
   `aria-disabled="true"` until the write it started answers. It stays
   focusable, so the keyboard keeps its place, and a tap is ignored. The same
