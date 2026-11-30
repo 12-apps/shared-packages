@@ -113,3 +113,18 @@ export {
   type PaymentStockGone,
   type ShortfallResolution,
 } from './status-facts';
+/**
+ * The OWED-BALANCE entry (FUT-5559): a balance one named account owes, paid by
+ * that account from a link — sign-in, the same 404 for "not yours", paid is
+ * paid. See `./owed-balance.ts`.
+ */
+export {
+  createOwedBalanceEntry,
+  judgeOwedBalance,
+  owedBalanceStatus,
+  type OwedBalance,
+  type OwedBalanceEntry,
+  type OwedBalancePort,
+  type OwedBalanceRefusal,
+  type OwedBalanceVerdict,
+} from './owed-balance';
