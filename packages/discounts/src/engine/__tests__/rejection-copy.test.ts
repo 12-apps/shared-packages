@@ -125,4 +125,10 @@ describe("the shipped pt-BR pack", () => {
     );
     expect(PT_BR_DISCOUNT_REJECTION_COPY.EMPTY_CART).toBe("Seu carrinho está vazio.");
   });
+
+  it("tells a stranger the coupon is someone else's without naming them (OTHER_BUYER)", () => {
+    expect(PT_BR_DISCOUNT_REJECTION_COPY.OTHER_BUYER).toBe(
+      "Este cupom vale só para o cliente que o recebeu.",
+    );
+  });
 });

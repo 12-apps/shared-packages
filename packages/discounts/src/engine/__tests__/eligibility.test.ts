@@ -321,3 +321,52 @@ describe("coupon matching (R2)", () => {
     ]);
   });
 });
+
+describe("a discount made for one buyer (forBuyerId)", () => {
+  /** The coupon made for buyer `u-owner`, typed by whoever `buyerId` names. */
+  function ownCouponResult(buyerId: string | null | undefined) {
+    return couponResult({
+      forBuyerId: "u-owner",
+      ...(buyerId === undefined ? {} : { buyerId }),
+    });
+  }
+
+  it("applies for the buyer it was made for", () => {
+    expect(appliedIds(ownCouponResult("u-owner"))).toEqual(["d1"]);
+  });
+
+  it("refuses another buyer, with a reason of its own", () => {
+    const result = ownCouponResult("u-stranger");
+    expect(appliedIds(result)).toEqual([]);
+    expect(reasonFor(result, "d1")).toBe("OTHER_BUYER");
+  });
+
+  it("refuses an unknown buyer rather than hand anyone the coupon", () => {
+    expect(reasonFor(ownCouponResult(null), "d1")).toBe("OTHER_BUYER");
+    expect(reasonFor(ownCouponResult(undefined), "d1")).toBe("OTHER_BUYER");
+  });
+
+  it("says OTHER_BUYER before any other reason, so a stranger learns nothing else of it", () => {
+    const result = couponResult({
+      forBuyerId: "u-owner",
+      buyerId: "u-stranger",
+      active: false,
+      minSubtotalCents: 1_000_000,
+    });
+    expect(reasonFor(result, "d1")).toBe("OTHER_BUYER");
+  });
+
+  it("leaves a discount with no buyer alone, whoever is buying", () => {
+    expect(appliedIds(couponResult({ forBuyerId: null, buyerId: "u-stranger" }))).toEqual(["d1"]);
+    expect(appliedIds(couponResult({ buyerId: null }))).toEqual(["d1"]);
+  });
+
+  it("keeps an AUTOMATIC rule for one buyer out of play for anyone else, silently", () => {
+    const result = evaluateCart({
+      lines: [CATEGORY_LINE],
+      rules: [rule({ id: "mine", scope: "ORDER", forBuyerId: "u-owner", buyerId: "u-stranger" })],
+    });
+    expect(appliedIds(result)).toEqual([]);
+    expect(result.rejections).toEqual([]);
+  });
+});

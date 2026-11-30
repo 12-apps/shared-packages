@@ -221,8 +221,25 @@ const discountWriteShape = {
   menuItemIds: z.array(z.string().min(1)).optional(),
 };
 
-/** Body for creating a discount. */
-export const createDiscountBody = z.strictObject(discountWriteShape);
+/**
+ * Body for creating a discount — and `forBuyerId`, the one field a create has
+ * that an update has not: the buyer a discount is made for is fixed when it is
+ * made, so the update body refuses it rather than let an edit move a coupon
+ * from one customer to another.
+ */
+export const createDiscountBody = z.strictObject({
+  ...discountWriteShape,
+  forBuyerId: z
+    .string()
+    .min(1)
+    .max(191)
+    .nullable()
+    .optional()
+    .describe(
+      "The host's id of the ONE buyer this discount is for; anyone else is refused with OTHER_BUYER. " +
+        "Omit it (or null) for a discount every buyer may use. Fixed at creation: an update cannot change it.",
+    ),
+});
 
 /**
  * Body for updating a discount — and `keepWindow`, the one word an update has

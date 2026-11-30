@@ -504,3 +504,38 @@ describe("schedule (FUT-996)", () => {
     await db.close();
   });
 });
+
+describe("for_buyer_id (a discount made for one buyer)", () => {
+  async function forBuyerColumn(db: PGlite) {
+    const found = await db.query<{ data_type: string; is_nullable: string }>(
+      `SELECT data_type, is_nullable FROM information_schema.columns
+        WHERE table_name = 'discounts' AND column_name = 'for_buyer_id'`,
+    );
+    return found.rows;
+  }
+
+  it("is added, nullable, to a fresh host and to one that had the pre-package table", async () => {
+    const fresh = await migrated();
+    expect(await forBuyerColumn(fresh)).toEqual([{ data_type: "text", is_nullable: "YES" }]);
+    await fresh.close();
+    const legacy = await migrated(LEGACY_HOST);
+    expect(await forBuyerColumn(legacy)).toHaveLength(1);
+    await legacy.close();
+  });
+
+  it("leaves every existing rule NULL — open to every buyer, as it was", async () => {
+    const db = await migrated(LEGACY_HOST);
+    const found = await db.query<{ for_buyer_id: string | null }>(
+      `SELECT "for_buyer_id" FROM "discounts" WHERE "id" = 'd-legacy'`,
+    );
+    expect(found.rows).toEqual([{ for_buyer_id: null }]);
+    await db.close();
+  });
+
+  it("replays as a no-op", async () => {
+    const db = await migrated();
+    await db.exec(MIGRATION);
+    expect(await forBuyerColumn(db)).toHaveLength(1);
+    await db.close();
+  });
+});

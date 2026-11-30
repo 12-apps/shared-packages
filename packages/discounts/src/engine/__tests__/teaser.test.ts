@@ -105,6 +105,11 @@ describe("what is never teased", () => {
     expect(teasers([welcome], clock(FRI, "14:00"))).toEqual([]);
   });
 
+  it("a promotion made for one buyer, whom no card can know", () => {
+    const mine = { ...HAPPY_HOUR, id: "mine", forBuyerId: "u-owner", buyerId: "u-owner" };
+    expect(teasers([mine], clock(FRI, "14:00"))).toEqual([]);
+  });
+
   it("a coupon promotion the buyer has not typed", () => {
     const coupon = { ...HAPPY_HOUR, trigger: "CODE" as const, code: "HAPPY" };
     expect(teasers([coupon], clock(FRI, "14:00"))).toEqual([]);

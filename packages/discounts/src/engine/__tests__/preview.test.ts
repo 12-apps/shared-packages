@@ -160,6 +160,13 @@ describe("a first-purchase promotion (FUT-2825)", () => {
   });
 });
 
+describe("a discount made for one buyer", () => {
+  it("is never badged on an anonymous read: the menu cannot know the buyer", () => {
+    const mine = { ...ITEM_20, id: "mine", forBuyerId: "u-owner" };
+    expect(preview([mine])).toBeNull();
+  });
+});
+
 describe("D6: an unavailable discount is not badged", () => {
   it.each(UNAVAILABLE)("does not badge a discount that is %s", (_label, overrides) => {
     expect(preview([percentRule(20, { ...ITEM_20, ...overrides })])).toBeNull();

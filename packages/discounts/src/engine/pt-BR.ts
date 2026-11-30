@@ -34,6 +34,8 @@ export const PT_BR_DISCOUNT_REJECTION_COPY: DiscountRejectionCopy = {
   USAGE_LIMIT_REACHED: "Este cupom já atingiu o limite de uso.",
   BUYER_LIMIT_REACHED: "Você já usou este cupom.",
   NOT_FIRST_ORDER: "Só vale na primeira compra nesta loja.",
+  // Never whose: the buyer it was made for is nobody else's business.
+  OTHER_BUYER: "Este cupom vale só para o cliente que o recebeu.",
   NO_ELIGIBLE_ITEMS: "Este cupom não vale para os itens do seu carrinho.",
   COMBO_NOT_MATCHED: "Seu carrinho ainda não tem todos os itens deste combo.",
   ZERO_VALUE: "Este cupom não vale para os itens do seu carrinho.",

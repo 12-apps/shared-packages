@@ -105,6 +105,8 @@ function isTeasableShape(rule: DiscountRule): boolean {
   // A first-purchase rule is never teased: a card cannot know the buyer, and a
   // returning one would be promised a price the cart refuses (FUT-2825).
   if (rule.firstOrderOnly === true) return false;
+  // Nor is a rule made for one buyer, for the same reason.
+  if (rule.forBuyerId !== null && rule.forBuyerId !== undefined) return false;
   return rule.schedule !== null && rule.schedule !== undefined;
 }
 
