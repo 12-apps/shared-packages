@@ -22,7 +22,9 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { alreadyOnRegistry } from "./lib/already-on-registry.mjs";
 import { distTagArgs } from "./lib/dist-tag.mjs";
+import { noCredentialDiagnosis } from "./lib/no-credential.mjs";
 import { publishDirs } from "./lib/release-state.mjs";
 
 // Through the helper, so this still resolves when no PUBLISH_DIRS is set —
@@ -31,8 +33,8 @@ const DIRS = publishDirs();
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 
 // semantic-release bumps only the packages with releasable commits, so most of
-// the list is normally at a version the registry already has. That is the
-// ordinary outcome of a release, not an error.
+// the list is normally at a version the registry already has — asked BEFORE the
+// upload (./lib/already-on-registry.mjs); this refusal is the fallback.
 const ALREADY_PUBLISHED = /cannot publish over the previously published versions/i;
 
 // npm ended up with NO credential at all, and says so as "logged out".
@@ -194,71 +196,6 @@ function manifest(dir) {
   return JSON.parse(readFileSync(join(resolve(dir), "package.json"), "utf8"));
 }
 
-// The FIRST line, which is all a `::error::` annotation ever shows and the only
-// part most readers see. It states what is known — npm finished with no
-// credential — and attributes a cause only when npm's own oidc line supports
-// one. This repo has already spent a day chasing an ENEEDAUTH; sending the next
-// reader to a settings page that turns out to be correct is the same day again.
-//
-// With `--loglevel verbose` on, NO oidc line is itself evidence, and it points
-// AWAY from the obvious answer: a package with no Trusted Publisher gets its
-// exchange refused by the registry, and npm logs that refusal. Silence means
-// npm never got as far as the exchange — the two paths it logs at `silly`
-// (no `id-token: write`, no id_token at all) or an npm too old to have OIDC.
-function headline(name, version, evidence) {
-  if (evidence) {
-    return `publish of ${name}@${version} failed: npm obtained no credential — ${evidence.reading}`;
-  }
-  return (
-    `publish of ${name}@${version} failed: npm obtained no credential and logged no ` +
-    "reason for it — check `id-token: write` on the job and npm >= 11.5.1 first, " +
-    "since a missing Trusted Publisher would normally have logged the registry " +
-    "refusing the exchange."
-  );
-}
-
-// npm's ENEEDAUTH says "log in". Nobody can: this step publishes tokenlessly on
-// purpose, so the fix is a settings page rather than a credential. Say so, say
-// which of the several things that produce ENEEDAUTH npm actually reported, and
-// say what state the package is left in — otherwise the next reader re-runs.
-function noCredentialDiagnosis(name, version, output, evidence) {
-  return [
-    headline(name, version, evidence),
-    "",
-    "ENEEDAUTH is npm's way of saying it had no credential — not which of several",
-    "things denied it one. This step has no token by design: it authenticates by",
-    "exchanging the GitHub OIDC id-token, and the registry allows that exchange",
-    "only for a package with a Trusted Publisher.",
-    "",
-    ...(evidence
-      ? ["npm's own log line for the exchange:", `  ${evidence.line}`]
-      : [
-          "npm printed no `oidc` line at all, though this step runs it at",
-          "`--loglevel verbose`. Of npm's six ways to end up without a credential,",
-          "only two print nothing at that level — a job without `id-token: write`,",
-          "and no id_token to exchange — and an npm older than 11.5.1 has no OIDC",
-          "code to log from. Rule those out before the Trusted Publisher below:",
-          "when a package simply has none, the registry refuses the exchange and",
-          "npm logs the refusal here.",
-        ]),
-    "",
-    "The state this repo produces more often than any other, and the one worth",
-    "checking as soon as npm names a refusal: a package's first publish is made",
-    "with NPM_TOKEN by scripts/first-publish.mjs, and that creates the NAME but not",
-    "the Trusted Publisher — the two are separate, and the second one is manual. A",
-    "package left that way is stuck: first-publish.mjs skips it (the name exists)",
-    "and this step can never authenticate for it, so it will publish NO further",
-    "version until a Trusted Publisher is configured.",
-    "",
-    `Configure one by hand: npmjs.com → ${name} → Settings → Trusted Publisher →`,
-    "GitHub Actions, repository `12-apps/shared-packages`, workflow `cd.yml`.",
-    `(https://www.npmjs.com/package/${name}/access)`,
-    "",
-    "npm said:",
-    tail(output),
-  ].join("\n");
-}
-
 // Whether another attempt could plausibly change the answer: either npm named a
 // documented temporary error, or its oidc line says the exchange itself broke.
 function worthRetrying(output, evidence) {
@@ -293,7 +230,7 @@ function publish(dir, name, version) {
       continue;
     }
     if (NO_CREDENTIAL.test(output)) {
-      const error = new Error(noCredentialDiagnosis(name, version, output, evidence));
+      const error = new Error(noCredentialDiagnosis(name, version, tail(output), evidence));
       // Read by the caller so the run SUMMARY names this failure for what it is,
       // and so the tag check in the next step knows not to tell anyone to delete
       // this package's tag. The `::error::` annotation only ever shows a
@@ -363,7 +300,10 @@ for (const dir of DIRS) {
     missing.add(name);
   } else {
     try {
-      const outcome = publish(dir, name, version);
+      // An upload that has nothing to do must not need a credential (FUT-5879).
+      const present = alreadyOnRegistry(pkg, resolve(dir));
+      if (present) console.log(present);
+      const outcome = present ? "skipped" : publish(dir, name, version);
       (outcome === "published" ? published : skipped).push(name);
       console.log(`${outcome} ${name}@${version}`);
     } catch (error) {
