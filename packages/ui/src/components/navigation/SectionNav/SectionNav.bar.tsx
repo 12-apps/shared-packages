@@ -196,6 +196,7 @@ function PrimarySlot({
         captioned
         compact={context.compact}
         disabled={primary.disabled}
+        dimmed={primary.dimmed}
         loading={primary.loading}
         dataTestId={testId}
         onClick={() => {

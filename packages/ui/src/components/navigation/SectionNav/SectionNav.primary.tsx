@@ -37,6 +37,11 @@ export interface RaisedActionButtonProps {
   /** Dimmed and not operable: a native `disabled` button. */
   disabled?: boolean;
   /**
+   * Drawn like `disabled` and reported `aria-disabled`, but still focusable
+   * and clickable: the host answers the tap with why the act cannot be done.
+   */
+  dimmed?: boolean;
+  /**
    * A write it started is in flight: a spinner replaces the icon, it reports
    * `aria-busy` and `aria-disabled`, and a tap is ignored. It stays focusable,
    * so the keyboard does not lose its place while the write answers.
@@ -66,11 +71,13 @@ export function RaisedActionButton({
   captioned = false,
   compact = false,
   disabled = false,
+  dimmed = false,
   loading = false,
   dataTestId = 'raised-action',
 }: RaisedActionButtonProps): React.JSX.Element {
   const theme = useTheme();
   const expanded = open === true;
+  const inert = disabled || dimmed || loading;
   return (
     <Box
       sx={{
@@ -85,15 +92,15 @@ export function RaisedActionButton({
       <Box
         component="button"
         type="button"
-        {...raisedState({ onClick, disabled, loading })}
+        {...raisedState({ onClick, disabled, dimmed, loading })}
         {...raisedNames({ label, closeLabel, expanded, compact })}
         aria-expanded={open}
         data-testid={dataTestId}
-        sx={raisedSx(theme, expanded, compact, disabled || loading)}
+        sx={raisedSx(theme, expanded, compact, inert)}
       >
         <SlotIcon icon={icon} loading={loading} />
       </Box>
-      <RaisedCaption shown={captioned && !compact} label={label} inert={disabled || loading} />
+      <RaisedCaption shown={captioned && !compact} label={label} inert={inert} />
     </Box>
   );
 }
@@ -118,22 +125,25 @@ function raisedNames({
 
 /**
  * The button's operability. Only `disabled` is native: an in-flight button
- * keeps its focus, reports `aria-busy` and `aria-disabled`, and drops the click.
+ * keeps its focus, reports `aria-busy` and `aria-disabled`, and drops the
+ * click; a dimmed one reports `aria-disabled` and KEEPS the click.
  */
 function raisedState({
   onClick,
   disabled,
+  dimmed,
   loading,
 }: {
   onClick: () => void;
   disabled: boolean;
+  dimmed: boolean;
   loading: boolean;
 }): Record<string, unknown> {
   const busy = loading && !disabled;
   return {
     onClick: busy ? undefined : onClick,
     disabled,
-    'aria-disabled': busy ? 'true' : undefined,
+    'aria-disabled': busy || (dimmed && !disabled) ? 'true' : undefined,
     'aria-busy': loading || undefined,
   };
 }

@@ -264,6 +264,7 @@ function RailAction({
         linkComponent,
         inert: action.disabled === true,
         busy: action.loading === true,
+        dimmed: action.dimmed === true,
         onClick: action.onSelect,
       })}
     />
