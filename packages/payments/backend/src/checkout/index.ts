@@ -119,6 +119,7 @@ export {
  * paid. See `./owed-balance.ts`.
  */
 export {
+  confirmOwedCharge,
   createOwedBalanceEntry,
   judgeOwedBalance,
   owedBalanceStatus,

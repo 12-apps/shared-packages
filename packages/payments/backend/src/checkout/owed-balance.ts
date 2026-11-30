@@ -18,8 +18,12 @@
  *    by. Anything else — a ref that does not exist, a balance owed by another
  *    account, one owed by nobody the entry can authenticate — is the SAME
  *    `NOT_FOUND`, so the shape of a refusal never tells anybody who owes what.
- *  - **The amount is the host's record.** Nothing the caller sends carries one
- *    (`resolve` takes a ref, not a figure), as {@link Payable} has it.
+ *  - **The amount is the host's record, and it is what is charged.** Nothing
+ *    the caller sends carries one (`resolve` takes a ref, not a figure), as
+ *    {@link Payable} has it. The host composes the charge itself, so before it
+ *    commits one it asks {@link confirmOwedCharge}: a charge that differs from
+ *    the balance the verdict stated is refused (`REPRICED`), and the host
+ *    rolls it back — what the debtor was shown is what they pay.
  *  - **Paid is paid.** A balance already settled — by this link, or at a
  *    counter in person — refuses a second payment, and one the host closed
  *    (written off, taken back) refuses any. An attempt raised and not yet
@@ -65,7 +69,7 @@ export interface OwedBalancePort<Caller> {
 }
 
 /** Why a caller may not pay a balance through this entry. */
-export type OwedBalanceRefusal = 'SIGN_IN' | 'NOT_FOUND' | 'ALREADY_PAID' | 'CLOSED';
+export type OwedBalanceRefusal = 'SIGN_IN' | 'NOT_FOUND' | 'ALREADY_PAID' | 'CLOSED' | 'REPRICED';
 
 /** The entry's answer: the balance to charge, or the refusal and its HTTP status. */
 export type OwedBalanceVerdict =
@@ -77,6 +81,7 @@ const STATUS: Readonly<Record<OwedBalanceRefusal, 401 | 404 | 409>> = {
   NOT_FOUND: 404,
   ALREADY_PAID: 409,
   CLOSED: 409,
+  REPRICED: 409,
 };
 
 /** The HTTP status a refusal answers with: 401 asks for a sign-in, 404 hides, 409 is final. */
@@ -96,6 +101,18 @@ export function judgeOwedBalance(balance: OwedBalance | null, accountId: string)
   // Nothing left to charge and nothing to resume: it was paid between the host's reads.
   if (balance.amountCents <= 0 && !inFlight) return refuse('ALREADY_PAID');
   return { ok: true, balance, inFlight };
+}
+
+/**
+ * The charge the host composed for an admitted balance, judged before it is
+ * committed: it must be exactly the amount the verdict stated (the figure the
+ * debtor was shown). Anything else is `REPRICED` (409): the host rolls the
+ * charge back and the debtor reads the balance again. A resumed attempt is not
+ * judged here — it is the attempt already raised.
+ */
+export function confirmOwedCharge(balance: OwedBalance, chargedCents: number): { ok: true } | { ok: false; refusal: 'REPRICED'; status: 409 } {
+  if (Number.isInteger(chargedCents) && chargedCents === balance.amountCents) return { ok: true };
+  return { ok: false, refusal: 'REPRICED', status: 409 };
 }
 
 /** The entry a host mounts behind its link: `resolve(caller, ref)` before it charges anything. */

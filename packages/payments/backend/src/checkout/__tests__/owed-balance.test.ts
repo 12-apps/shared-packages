@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createOwedBalanceEntry, judgeOwedBalance, owedBalanceStatus, type OwedBalance } from '../owed-balance';
+import { confirmOwedCharge, createOwedBalanceEntry, judgeOwedBalance, owedBalanceStatus, type OwedBalance } from '../owed-balance';
 import * as root from '../../index';
 
 const OWED: OwedBalance = { ref: 'ref-1', debtorAccountId: 'acc-1', amountCents: 3000, state: 'OPEN' };
@@ -54,7 +54,18 @@ describe('judgeOwedBalance', () => {
   });
 
   it('maps every refusal to its status', () => {
-    expect([owedBalanceStatus('SIGN_IN'), owedBalanceStatus('NOT_FOUND'), owedBalanceStatus('ALREADY_PAID'), owedBalanceStatus('CLOSED')]).toEqual([401, 404, 409, 409]);
+    expect([owedBalanceStatus('SIGN_IN'), owedBalanceStatus('NOT_FOUND'), owedBalanceStatus('ALREADY_PAID'), owedBalanceStatus('CLOSED'), owedBalanceStatus('REPRICED')]).toEqual([401, 404, 409, 409, 409]);
+  });
+});
+
+describe('confirmOwedCharge', () => {
+  it('admits a charge of exactly the balance the verdict stated', () => {
+    expect(confirmOwedCharge(OWED, OWED.amountCents)).toEqual({ ok: true });
+  });
+
+  it('refuses a charge the host composed at another figure: what was shown is what is paid', () => {
+    expect(confirmOwedCharge(OWED, OWED.amountCents - 300)).toEqual({ ok: false, refusal: 'REPRICED', status: 409 });
+    expect(confirmOwedCharge(OWED, OWED.amountCents + 0.5)).toEqual({ ok: false, refusal: 'REPRICED', status: 409 });
   });
 });
 
@@ -62,5 +73,6 @@ describe('the package root', () => {
   it('exports the entry', () => {
     expect(typeof root.createOwedBalanceEntry).toBe('function');
     expect(typeof root.judgeOwedBalance).toBe('function');
+    expect(typeof root.confirmOwedCharge).toBe('function');
   });
 });
