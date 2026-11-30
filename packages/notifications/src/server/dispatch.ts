@@ -115,12 +115,8 @@ export interface NotificationDispatchDeps {
   logger: NotificationLogger;
   maxAttempts: number;
   consentGate?: NotificationConsentGate;
-  /**
-   * The channels a notification TYPE is exempt from needing a confirmation on
-   * (`consentExempt` of its generator). Read again before every send, from the
-   * stored row's type. Absent = no type is exempt; a type with no registered
-   * generator falls back to `[]` (consent still required: it fails safe).
-   */
+  /** A TYPE's `consentExempt` channels, read before every send from the stored type;
+   * absent, or a type with no registered generator, gives `[]` (consent required). */
   consentExemptOf?: (type: string) => readonly NotificationChannel[];
   /**
    * A GUEST's gate (`notifyGuest`): the paid channels this number may still get
@@ -130,7 +126,6 @@ export interface NotificationDispatchDeps {
   guestGate?: (
     phone: string,
     channels: NotificationChannel[],
-    /** Channels the notification's type is exempt from needing a confirmation on. */
     exempt?: readonly NotificationChannel[],
   ) => Promise<NotificationChannel[]>;
   /**
@@ -292,15 +287,14 @@ function gateFor(
   recipient: TransportRecipient,
   type: string,
 ): ((channels: NotificationChannel[]) => Promise<NotificationChannel[]>) | null {
+  const exempt = deps.consentExemptOf?.(type) ?? [];
   if (recipient.guest) {
     const guestGate = deps.guestGate;
     const phone = recipient.phone;
-    const exempt = deps.consentExemptOf?.(type) ?? [];
     return (channels) => (guestGate && phone ? guestGate(phone, channels, exempt) : Promise.resolve([]));
   }
   const consentGate = deps.consentGate;
   if (!consentGate) return null;
-  const exempt = deps.consentExemptOf?.(type) ?? [];
   return (channels) => consentGate(recipient.userId, recipient.phone, channels, exempt);
 }
 
