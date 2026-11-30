@@ -60,10 +60,17 @@ function apiKeyFieldOf(credentials: ResolvedCredentials): { key: string; value: 
  * The secret key, proven by the account it resolved to — and the account's own
  * answer about whether it can take money.
  *
- * `charges_enabled: false` is a FAIL rather than a note. Stripe requires the
- * business documents before it releases charging, and until it does, every
- * checkout on this connection is refused — so a probe reporting success there
- * is the precise shape of "a success that does not predict a working checkout".
+ * `charges_enabled: false` is a FAIL rather than a note for a live key. Stripe
+ * requires the business documents before it releases charging, and until it
+ * does, every live checkout on this connection is refused — so a probe
+ * reporting success there is the precise shape of "a success that does not
+ * predict a working checkout".
+ *
+ * A test key is the exception. Stripe accepts test-mode charges on an account
+ * that has not finished activation, so the flag predicts nothing about a
+ * sandbox checkout, and failing on it blocked the very sandbox runs that come
+ * before activation. The key's own prefix decides; a key with no recognised
+ * prefix falls back to the connection's environment.
  */
 function secretKeyCheck(
   copy: StripeCredentialCopy,
@@ -76,12 +83,13 @@ function secretKeyCheck(
   // key are the same credential to Stripe and two different nouns to an owner.
   const viaGrant = Boolean(credentials.fields['accessToken']);
 
-  if (account.charges_enabled === false) {
+  const mode = liveModeOf(value);
+  const wanted = expectedLiveMode(credentials);
+
+  if (account.charges_enabled === false && (mode ?? wanted)) {
     return { key, status: 'FAIL', message: copy.chargesDisabled(viaGrant, accountId) };
   }
 
-  const mode = liveModeOf(value);
-  const wanted = expectedLiveMode(credentials);
   if (mode !== null && mode !== wanted) {
     return {
       key,
