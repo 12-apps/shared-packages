@@ -238,7 +238,7 @@ function announce(deps: NotificationRouterDeps, notification: CommittedNotificat
 async function resolveChannels(
   deps: NotificationRouterDeps,
   event: NotificationEvent<unknown>,
-  generator: Pick<NotificationGenerator<never>, 'category' | 'channels' | 'channelDefaults'>,
+  generator: Pick<NotificationGenerator<never>, 'category' | 'channels' | 'channelDefaults' | 'consentExempt'>,
   recipient: TransportRecipient,
 ): Promise<NotificationChannel[]> {
   const rules = { channels: generator.channels, channelDefaults: generator.channelDefaults };
@@ -264,7 +264,7 @@ async function resolveChannels(
   // what survives it is counted against the caps (a dropped channel is never
   // a counted message).
   const consented = deps.consentGate
-    ? await deps.consentGate(recipient.userId, recipient.phone, available)
+    ? await deps.consentGate(recipient.userId, recipient.phone, available, generator.consentExempt ?? [])
     : available;
   return deps.caps
     ? deps.caps.apply(recipient.userId, event.recipient.clientId ?? null, consented)

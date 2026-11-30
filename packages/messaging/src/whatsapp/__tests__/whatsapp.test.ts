@@ -112,10 +112,26 @@ describe("the payload parser", () => {
 
   it("reads statuses with their error, and Meta's opt-out signal", () => {
     expect(parse(statusUpdate("wamid.X", "delivered"))).toEqual([
-      { type: "status", accountId: PHONE_NUMBER_ID, externalId: "wamid.X", status: "DELIVERED", at: NOW, contactId: CONTACT, error: null },
+      { type: "status", accountId: PHONE_NUMBER_ID, externalId: "wamid.X", status: "DELIVERED", at: NOW, contactId: CONTACT, error: null, callbackData: null },
     ]);
     expect(parse(statusUpdate("wamid.X", "failed"))[0]).toMatchObject({ status: "FAILED", error: "131047: Re-engagement message" });
     expect(parse(userPreferenceStop())).toEqual([{ type: "opt_out", accountId: PHONE_NUMBER_ID, contactId: CONTACT, at: NOW }]);
+  });
+
+  it("carries biz_opaque_callback_data on the status, null when the message had none", () => {
+    const tagged = statusUpdate("wamid.C", "failed", NOW, PHONE_NUMBER_ID, {
+      callbackData: "confirmation:row-1",
+      errorCode: 131026,
+      errorTitle: "Message undeliverable",
+    });
+    expect(parse(tagged)[0]).toMatchObject({
+      status: "FAILED",
+      error: "131026: Message undeliverable",
+      callbackData: "confirmation:row-1",
+    });
+    expect(parseWhatsAppStatuses(JSON.parse(tagged) as unknown)[0]).toMatchObject({ callbackData: "confirmation:row-1" });
+    expect(parse(statusUpdate("wamid.C", "failed"))[0]).toMatchObject({ callbackData: null });
+    expect(parse(statusUpdate("wamid.C", "failed", NOW, PHONE_NUMBER_ID, { callbackData: "" }))[0]).toMatchObject({ callbackData: null });
   });
 
   it("skips what it cannot key on, and anything that is not a WhatsApp business payload", () => {

@@ -200,6 +200,18 @@ export interface NotificationGenerator<TPayload = unknown> {
    */
   channelDefaults?: Partial<Record<NotificationChannel, boolean>>;
   /**
+   * Paid channels on which THIS type needs no confirmed number, although the
+   * mount's `requireConsent` lists them. Honoured twice: when the delivery rows
+   * are created and again just before every send (retries included), so a type
+   * that is not exempt keeps being re-checked and an exempt one keeps going to
+   * an unconfirmed number.
+   *
+   * It lifts the CONFIRMATION requirement only. A STOP (an opt-out of the
+   * number on that channel) is always honoured, exempt or not. Absent or empty
+   * (the default) exempts nothing.
+   */
+  consentExempt?: readonly NotificationChannel[];
+  /**
    * Render this event's content for ONE recipient.
    *
    * `context` is OPTIONAL, and that is what keeps every generator written

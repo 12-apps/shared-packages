@@ -141,7 +141,9 @@ export function statusUpdate(
   status: "sent" | "delivered" | "read" | "failed",
   at: Date = NOW,
   phoneNumberId = PHONE_NUMBER_ID,
+  options: { callbackData?: string; errorCode?: number; errorTitle?: string } = {},
 ): string {
+  const errorTitle = options.errorTitle ?? "Re-engagement message";
   return envelope(
     {
       statuses: [
@@ -150,8 +152,9 @@ export function statusUpdate(
           status,
           timestamp: seconds(at),
           recipient_id: CONTACT,
+          ...(options.callbackData === undefined ? {} : { biz_opaque_callback_data: options.callbackData }),
           ...(status === "failed"
-            ? { errors: [{ code: 131047, title: "Re-engagement message", message: "Re-engagement message" }] }
+            ? { errors: [{ code: options.errorCode ?? 131047, title: errorTitle, message: errorTitle }] }
             : {
                 conversation: { id: "CONVERSATION_ID", origin: { type: "service" } },
                 pricing: { billable: true, pricing_model: "CBP", category: "service" },

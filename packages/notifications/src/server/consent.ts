@@ -72,20 +72,31 @@ export interface ConsentEngine extends NotificationConsentApi {
   /**
    * The gate: `channels` minus the required ones this number has not consented
    * to, and minus every paid channel this number opted out of — required or
-   * not, because a STOP is always honoured.
+   * not, because a STOP is always honoured. `exempt` lifts the confirmation
+   * requirement (never the STOP) for the channels a notification type is exempt on.
    */
-  allowed(userId: string, phone: string | null, channels: NotificationChannel[]): Promise<NotificationChannel[]>;
+  allowed(
+    userId: string,
+    phone: string | null,
+    channels: NotificationChannel[],
+    exempt?: readonly NotificationChannel[],
+  ): Promise<NotificationChannel[]>;
   /** A preferences save turned paid channels on: ask where nothing stands. */
   startTurnedOn(userId: string, channels: readonly PaidChannel[]): Promise<void>;
   /** The provider refused a send for the number itself (see `./dispatch.ts`). */
   rejected(rejection: Omit<NotificationRejectedSend, 'deliveryId'> & { ref: string }): Promise<void>;
   /**
    * A GUEST's gate (`notifyGuest`): of `channels`, the paid ones this NUMBER
-   * may get with no account. A channel the host requires consent on never
-   * passes (a guest cannot confirm), and no paid channel passes a STOP this
-   * number gave — on any account or as a guest.
+   * may get with no account. A channel the host requires consent on passes
+   * only when the type is exempt on it (`exempt`; a guest cannot confirm), and
+   * no paid channel passes a STOP this number gave — on any account or as a
+   * guest.
    */
-  allowedForGuest(phone: string, channels: NotificationChannel[]): Promise<NotificationChannel[]>;
+  allowedForGuest(
+    phone: string,
+    channels: NotificationChannel[],
+    exempt?: readonly NotificationChannel[],
+  ): Promise<NotificationChannel[]>;
   /** A guest's phone as consent stores it (E.164), or `null` when it is not a phone. */
   guestDestination(phone: string): string | null;
 }
@@ -253,7 +264,12 @@ async function askGrandfatheredRows(deps: ConsentDeps, take: number): Promise<{ 
 async function allowedFor(
   deps: ConsentDeps,
   required: ReadonlySet<NotificationChannel>,
-  input: { userId: string; phone: string | null; channels: NotificationChannel[] },
+  input: {
+    userId: string;
+    phone: string | null;
+    channels: NotificationChannel[];
+    exempt: readonly NotificationChannel[];
+  },
 ): Promise<NotificationChannel[]> {
   const paid = input.channels.filter(isPaidChannel);
   if (paid.length === 0) return input.channels;
@@ -266,7 +282,7 @@ async function allowedFor(
     rows.filter((row) => row.status === 'OPTED_OUT' && row.destination === destination).map((row) => row.channel),
   );
   return input.channels.filter(
-    (channel) => !stopped.has(channel) && (!required.has(channel) || ok.has(channel)),
+    (channel) => !stopped.has(channel) && (!required.has(channel) || input.exempt.includes(channel) || ok.has(channel)),
   );
 }
 
@@ -280,9 +296,12 @@ async function allowedForGuest(
   required: ReadonlySet<NotificationChannel>,
   phone: string,
   channels: NotificationChannel[],
+  exempt: readonly NotificationChannel[],
 ): Promise<NotificationChannel[]> {
   const destination = storedDestination(phone, deps.config.defaultCountryCode);
-  const open = channels.filter((channel) => isPaidChannel(channel) && !required.has(channel));
+  const open = channels.filter(
+    (channel) => isPaidChannel(channel) && (!required.has(channel) || exempt.includes(channel)),
+  );
   if (!destination || open.length === 0) return [];
   const stopped = await (await consentStore(deps)).findMany({
     where: { destination, channel: { in: open }, status: 'OPTED_OUT' },
@@ -367,10 +386,11 @@ export function createConsentEngine(deps: ConsentDeps, requireConsent: readonly 
     },
     grandfather: (entries) => grandfatherAll(deps, entries),
     askGrandfathered: (options = {}) => askGrandfatheredRows(deps, options.take ?? 100),
-    allowed: (userId, phone, channels) => allowedFor(deps, required, { userId, phone, channels }),
+    allowed: (userId, phone, channels, exempt = []) =>
+      allowedFor(deps, required, { userId, phone, channels, exempt }),
     startTurnedOn: (userId, channels) => startTurnedOn(deps, userId, channels),
     rejected: (rejection) => recordRejection(deps, rejection),
-    allowedForGuest: (phone, channels) => allowedForGuest(deps, required, phone, channels),
+    allowedForGuest: (phone, channels, exempt = []) => allowedForGuest(deps, required, phone, channels, exempt),
     guestDestination: (phone) => storedDestination(phone, deps.config.defaultCountryCode),
   };
 }

@@ -86,6 +86,12 @@ export interface StatusEvent {
   contactId: string | null;
   /** The channel's error code and title, for a failure. */
   error: string | null;
+  /**
+   * The opaque tag the sender attached to the outbound message, echoed by the
+   * channel on every receipt (WhatsApp: `biz_opaque_callback_data`). Null when
+   * the message carried none.
+   */
+  callbackData: string | null;
 }
 
 /** The channel's own signal that a contact stopped messages (not a keyword in a text). */

@@ -54,7 +54,7 @@ interface GuestNotifyDeps extends NotificationRouterDeps {
 async function guestChannels(
   deps: GuestNotifyDeps,
   event: NotificationGuestEvent<unknown>,
-  generator: Pick<NotificationGenerator<never>, 'channels'>,
+  generator: Pick<NotificationGenerator<never>, 'channels' | 'consentExempt'>,
   destination: string,
   recipient: ReturnType<typeof guestRecipient>,
 ): Promise<NotificationChannel[]> {
@@ -66,7 +66,7 @@ async function guestChannels(
   const kept = capToAvailable(permitted, generator.channels).filter((channel) =>
     GUEST_CHANNELS.includes(channel),
   );
-  const open = deps.guestGate ? await deps.guestGate(destination, kept) : [];
+  const open = deps.guestGate ? await deps.guestGate(destination, kept, generator.consentExempt ?? []) : [];
   return deps.caps
     ? deps.caps.apply(guestCapsSubject(destination), event.recipient.clientId, open)
     : open;

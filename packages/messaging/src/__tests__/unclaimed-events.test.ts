@@ -72,6 +72,28 @@ describe("onUnclaimedEvents", () => {
     ]);
   });
 
+  it("hands the host a signed failed receipt with its biz_opaque_callback_data", async () => {
+    const { hooks, calls } = recordingHook();
+    const h = createHarness({ hooks });
+    await h.deliver(
+      statusUpdate("wamid.CONFIRM", "failed", NOW, OTHER_PHONE_NUMBER_ID, {
+        callbackData: "confirmation:row-1",
+        errorCode: 131026,
+        errorTitle: "Message undeliverable",
+      }),
+    );
+    expect(calls[0]?.events).toEqual([
+      expect.objectContaining({
+        type: "status",
+        status: "FAILED",
+        error: "131026: Message undeliverable",
+        callbackData: "confirmation:row-1",
+      }),
+    ]);
+    await h.deliver(statusUpdate("wamid.PLAIN", "failed", NOW, OTHER_PHONE_NUMBER_ID));
+    expect(calls[1]?.events).toEqual([expect.objectContaining({ type: "status", callbackData: null })]);
+  });
+
   it("never hands over an event of a connected tenant number", async () => {
     const { hooks, calls } = recordingHook();
     const h = createHarness({ hooks });

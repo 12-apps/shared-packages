@@ -118,7 +118,9 @@ rules. A mount that configures none of them behaves exactly as before.
   the channel is not in `requireConsent` (which only decides where a
   CONFIRMATION is needed). The gate runs when the delivery rows are
   created AND before every send, retries included, so nothing goes out after an
-  opt-out or a phone change. Confirmation sends: 60 s cooldown, 3 a day. A
+  opt-out or a phone change. A generator may declare `consentExempt: ['SMS']` to
+  lift the confirmation requirement for that TYPE on those channels, at both
+  checks (a STOP still wins). Confirmation sends: 60 s cooldown, 3 a day. A
   preferences save that turns a paid channel on starts the confirmation; the
   preferences answer `consent`; `POST /phone-confirmation/resend` and
   `POST /phone-confirmation/code` are mounted. `api.consent` is the engine
