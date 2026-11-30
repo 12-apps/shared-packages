@@ -138,6 +138,22 @@ export interface DiscountRule {
    * once the buyer is known.
    */
   buyerIsFirstTime?: boolean | null;
+  /**
+   * The ONE buyer this rule is for — a coupon a merchant made for a single
+   * customer, in the host's own buyer id. Null or omitted = every buyer, which
+   * is every rule that predates it.
+   *
+   * OPTIONAL for the reason `firstOrderOnly` is: an adopter that never makes a
+   * discount for one buyer keeps compiling and keeps pricing as before.
+   */
+  forBuyerId?: string | null;
+  /**
+   * The buyer being priced, in the same id space — the host's answer, read
+   * only when `forBuyerId` is set. `null` or omitted = unknown (an anonymous
+   * cart, the cached menu), which is NOT the buyer the rule is for: a coupon
+   * made for one customer is never handed to whoever happens to hold the code.
+   */
+  buyerId?: string | null;
   /** False ⇒ exclusive: if it wins, nothing else applies. */
   stackable: boolean;
   /** Deterministic tie-break key, ascending. */

@@ -149,6 +149,10 @@ export function discountWindowState(
  * advertising the combo — so the sentence is worth its own key. See the pt-BR
  * pack, where the scheduling reasons still collapse into one and this one
  * does not.
+ *
+ * `OTHER_BUYER` is a rule made for ONE buyer (`forBuyerId`) asked for by
+ * anyone else. It is its own key so a host can say "this coupon is someone
+ * else's" — and never has to say whose.
  */
 export const DISCOUNT_REJECTION_REASONS = [
   "UNKNOWN_CODE",
@@ -160,6 +164,7 @@ export const DISCOUNT_REJECTION_REASONS = [
   "USAGE_LIMIT_REACHED",
   "BUYER_LIMIT_REACHED",
   "NOT_FIRST_ORDER",
+  "OTHER_BUYER",
   "NO_ELIGIBLE_ITEMS",
   "COMBO_NOT_MATCHED",
   "ZERO_VALUE",

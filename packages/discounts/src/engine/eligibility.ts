@@ -225,6 +225,21 @@ export function coveredLineIdsNow(
 }
 
 /**
+ * Whether the buyer being priced may have this rule at all: any buyer when the
+ * rule names none, otherwise only the one it names. An unknown buyer is not
+ * that one.
+ *
+ * Screened FIRST, ahead of the window and the limits, because a rule made for
+ * someone else is none of this buyer's business: telling them it has expired,
+ * or what minimum it asks, would describe another customer's coupon to a
+ * stranger.
+ */
+function forThisBuyer(rule: DiscountRule): boolean {
+  if (rule.forBuyerId === null || rule.forBuyerId === undefined) return true;
+  return rule.buyerId === rule.forBuyerId;
+}
+
+/**
  * R2 — the eligibility screen. Returns the FIRST failing predicate's reason, or
  * null when the rule is a live candidate. The order is not arbitrary: it runs
  * from the least to the most cart-specific reason so the message the buyer ends
@@ -244,6 +259,7 @@ export function screenRule(
   rule: DiscountRule,
   ctx: ScreenContext,
 ): DiscountRejectionReason | null {
+  if (!forThisBuyer(rule)) return "OTHER_BUYER";
   const scheduling = screenWindow(rule, ctx.now);
   if (scheduling !== null) return scheduling;
   const limits = screenLimits(rule, ctx);

@@ -71,6 +71,8 @@ export interface DiscountWriteInput {
    * reason `schedule` is; omitted = false.
    */
   firstOrderOnly?: boolean;
+  /** The ONE buyer it is for (host id); null = everyone. A create's only. */
+  forBuyerId?: string | null;
   stackable: boolean;
   active: boolean;
   /** Target category ids — read only when `scope === "CATEGORY"`. */
@@ -226,6 +228,8 @@ export interface DiscountScalars {
   perBuyerLimit: number | null;
   /** Only a buyer's first purchase at the store. Always false on a COMBO. */
   firstOrderOnly: boolean;
+  /** Only when the write names a buyer: absent, never null, so an update keeps it. */
+  forBuyerId?: string;
   stackable: boolean;
   active: boolean;
 }
@@ -286,6 +290,7 @@ export function toDiscountScalars(
     usageLimit: input.usageLimit,
     perBuyerLimit: input.perBuyerLimit,
     firstOrderOnly: firstOrderOnlyOf(input),
+    ...(input.forBuyerId ? { forBuyerId: input.forBuyerId } : {}),
     stackable: input.stackable,
     active: input.active,
   };
@@ -326,6 +331,7 @@ export interface DiscountWriteBody {
   usageLimit?: number | null;
   perBuyerLimit?: number | null;
   firstOrderOnly?: boolean;
+  forBuyerId?: string | null;
   stackable: boolean;
   active: boolean;
   categoryIds?: string[];
@@ -369,6 +375,7 @@ export function toDiscountWriteInput(body: DiscountWriteBody): DiscountWriteInpu
     usageLimit: orNull(body.usageLimit),
     perBuyerLimit: orNull(body.perBuyerLimit),
     firstOrderOnly: body.firstOrderOnly === true,
+    forBuyerId: orNull(body.forBuyerId),
     stackable: body.stackable,
     active: body.active,
     categoryIds: orEmpty(body.categoryIds),

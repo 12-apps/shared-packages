@@ -798,6 +798,16 @@ appears once the buyer is known. So a first-purchase rule is never badged or
 teased on a catalog card, and two concurrent first orders by one buyer can both
 pass, as with `perBuyerLimit`. Combos keep their own rules and never carry it.
 
+**Who a discount is for.** A rule created with `forBuyerId` (a coupon a
+merchant made for one customer, in the host's own buyer id) applies only when
+the host sets `buyerId` on it to that same id; anyone else, an unknown buyer
+included, is refused with `OTHER_BUYER` — screened before every other reason,
+so a stranger never learns whether someone else's coupon has expired or what
+minimum it asks. The buyer is fixed at creation: `createDiscountBody` takes it,
+`updateDiscountBody` refuses it, and the scalars of a write that names none
+carry no `forBuyerId` key, so a store spreading them into an update keeps the
+stored buyer. Such a rule is never badged or teased on a catalog card.
+
 **The words on a pill.** The validity filter a promotions grid usually wants —
 running / scheduled / ended — compares two nullable columns against "now",
 which no `filterableField` expresses, and its values are words a host chose. So

@@ -1,0 +1,14 @@
+-- @12-apps/discounts: a discount made for ONE buyer.
+--
+-- `for_buyer_id` names the only buyer a rule is for (a coupon a merchant made
+-- for a single customer), as the host's buyer id, by value; the engine refuses
+-- anyone else with OTHER_BUYER.
+--
+-- ── PURELY ADDITIVE ───────────────────────────────────────────────────────
+-- One NULLABLE column, no default, no backfill: NULL is "every buyer", which
+-- is exactly what every existing row means, so this migration cannot change
+-- who may redeem anything. Postgres adds a nullable column without rewriting
+-- the table.
+--
+-- Replay-safe like its predecessors: `IF NOT EXISTS`.
+ALTER TABLE "discounts" ADD COLUMN IF NOT EXISTS "for_buyer_id" TEXT;
