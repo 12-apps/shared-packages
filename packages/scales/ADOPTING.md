@@ -11,3 +11,17 @@ The package reports what the instrument measured. The host owns physical access,
 A `reading` reports integer net and tare grams, the instrument's stability indication or an inferred one, and the complete frame. A `settled` event normally requires two consecutive equal positive readings. The reader emits no second settled event until it sees zero, even across a disconnect. An Urano silence can indicate motion or an invalid weight. The reader reports silence separately from a transport disconnect and never treats a missing sample as zero.
 
 A model profile owns its serial settings, poll or stream policy, and its stream parser. Capture frames from the physical model, then verify that its parser accepts split and consecutive valid frames and recovers from malformed data. Scale-side price fields in the Urano frame are unused by the reader.
+
+
+### Toledo Prt3 and Filizola BP in demand mode
+
+`createEnqWeightParser()` decodes the common response to `ENQ_WEIGHT_REQUEST` in the Toledo Prix 3 Fit Prt3 and Filizola BP formats. It distinguishes stable displayed grams, movement, a negative reading, and overload. The frame carries neither the tare measurement nor an indicator of whether tare is active. The Toledo display reports net weight with tare active and gross weight otherwise. Verify the serial settings, displayed weight, and tare state on the exact unit before adopting the decoder in a host that prices by net weight.
+
+- [Toledo Prix 3 Fit manual, sections 5.3.3 and 6](https://www.toledobrasil.com/wp-content/uploads/2024/08/MU-3-Fit-10-25-Rev.16.pdf)
+- [Micheletti Leggera manual, protocol P1 and its leading-character encoding](https://www.balancasmicheletti.com.br/pdf/Manual-Leggera-rev.1.pdf#page=14)
+
+### Filizola MF/Pluris-compatible extended weight
+
+`createFilizolaNetTareParser()` decodes the documented response to `FILIZOLA_NET_TARE_REQUEST`. Stable frames carry separate net and tare values in integer grams. A frame without a tare field yields no reading. Confirm the extended mode and capture real frames from the pilot unit before registering a profile.
+
+- [Elgin SA-110 manual, Appendix I, section 1.5](https://d2u2qhufg0q9tn.cloudfront.net/assets/arquivos/imgCard_1353f19c-d5e4-4396-8a45-1a69e42ced58_Manual%20usu%C3%A1rio%20balan%C3%A7a.pdf#page=9)
