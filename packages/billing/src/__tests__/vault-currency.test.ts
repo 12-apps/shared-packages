@@ -38,6 +38,22 @@ describe("a dollar subscription's card", () => {
   });
 });
 
+describe("a gateway that predates providerFor", () => {
+  it("refuses to place a dollar subscription's card rather than saving it at the reais head", async () => {
+    const gateway = fakeGateway();
+    const { payments } = fakePayments(gateway, "reais-head");
+    const cards = createCardVault({
+      payments,
+      merchant: MERCHANT,
+      enabled: async () => true,
+      subscriptions: fakeDirectory({ ...TARGET, currency: "USD" }),
+      instruments: fakeInstruments(),
+    });
+    await expect(cards.begin("owner-1")).resolves.toEqual({ ok: false, rejection: "provider-cannot-vault" });
+    expect(gateway.beginVault).not.toHaveBeenCalled();
+  });
+});
+
 describe("a reais subscription's card", () => {
   it("stays at the chain head, without asking which provider charges reais", async () => {
     for (const currency of [undefined, "BRL"]) {

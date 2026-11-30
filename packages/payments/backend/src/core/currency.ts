@@ -31,8 +31,9 @@ export const DEFAULT_CURRENCIES: readonly string[] = ['BRL'];
 /** Methods that only exist in one currency: Pix and boleto are Brazilian rails. */
 const METHOD_CURRENCY: Partial<Record<PaymentMethodKind, string>> = { PIX: 'BRL', BOLETO: 'BRL' };
 
-function normal(currency: string): string {
-  return currency.trim().toUpperCase();
+function normal(currency: string | undefined): string {
+  // A JavaScript caller with no currency meant the package's historical one.
+  return (currency ?? DEFAULT_CURRENCIES[0] ?? 'BRL').trim().toUpperCase();
 }
 
 /** The currencies `capabilities` charges, upper-case. */

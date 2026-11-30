@@ -126,9 +126,9 @@ async function openVault(deps: CardVaultDeps, ownerId: string): Promise<OpenedVa
 
   const target = await deps.subscriptions.findTarget(ownerId, provider);
   if (!target) return NO_SUBSCRIPTION;
-  if (!target.currency || target.currency.toUpperCase() === "BRL" || !gateway.providerFor) {
-    return { ok: true, gateway, target };
-  }
+  if (!target.currency || target.currency.toUpperCase() === "BRL") return { ok: true, gateway, target };
+  // A gateway that cannot say who charges the currency cannot place the card.
+  if (!gateway.providerFor) return NO_CURRENCY_VAULT;
 
   // A subscription in another currency is collected where that currency is
   // charged by card, so its card is saved there (and its customer read there).

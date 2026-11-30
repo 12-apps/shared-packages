@@ -77,9 +77,17 @@ describe('a reais cycle', () => {
     expect('providerFor' in gateway && gateway.providerFor).not.toHaveBeenCalled();
   });
 
-  it('is collected at the head by a gateway that predates providerFor, whatever the currency', async () => {
-    const { collector, instruments } = world('USD');
-    await collector.collectByCard('cycle-USD');
+  it('is collected at the head by a gateway that predates providerFor', async () => {
+    const { collector, instruments } = world('BRL');
+    await collector.collectByCard('cycle-BRL');
     expect(instruments).toHaveBeenCalledWith('sub-1', 'pagbank');
+  });
+});
+
+describe('a gateway that predates providerFor', () => {
+  it('skips a dollar cycle instead of charging it at the reais head', async () => {
+    const { collector, charge } = world('USD');
+    expect((await collector.collectByCard('cycle-USD')).skipped).toBe('currency-unsupported');
+    expect(charge).not.toHaveBeenCalled();
   });
 });

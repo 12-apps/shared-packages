@@ -95,6 +95,8 @@ export interface SubscriptionVaultDirectory {
    * subscription id this returns is the anti-substitution check the provider
    * session is bound to.
    */
+  // Asked at the chain head first and, for a subscription in another currency, again at the
+  // provider that charges it (`VaultTarget.currency`): answer for any provider of the chain.
   findTarget(ownerId: string, provider: string): Promise<VaultTarget | null>;
 }
 
