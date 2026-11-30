@@ -68,7 +68,8 @@ interface CountedIconProps {
 /**
  * The quiet pill: a neutral surface under `text.secondary`, which holds
  * 4.5:1 in light and dark. Layered over `background.paper` so it stays
- * solid where it overlaps the icon, ringed in paper to part from it.
+ * solid where it overlaps the icon, ringed in paper to part from it. It hangs
+ * off the top-left so it never meets the badge on the top-right.
  */
 const quietPillSx: SxProps<Theme> = (theme) => {
   const step = BADGE_SIZES.md;
@@ -83,6 +84,9 @@ const quietPillSx: SxProps<Theme> = (theme) => {
     backgroundColor: theme.palette.background.paper,
     backgroundImage: `linear-gradient(${theme.palette.action.selected}, ${theme.palette.action.selected})`,
     boxShadow: `0 0 0 ${rem(theme, 2)} ${theme.palette.background.paper}`,
+    // Inside the icon's left edge, not astride it: a 64px slot holds a 52px
+    // pill, so an outward overhang would meet the neighbour's badge.
+    transform: `translate(${rem(theme, 2)}, -50%)`,
   };
 };
 
