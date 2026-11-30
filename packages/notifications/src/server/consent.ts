@@ -87,9 +87,10 @@ export interface ConsentEngine extends NotificationConsentApi {
   rejected(rejection: Omit<NotificationRejectedSend, 'deliveryId'> & { ref: string }): Promise<void>;
   /**
    * A GUEST's gate (`notifyGuest`): of `channels`, the paid ones this NUMBER
-   * may get with no account. A channel the host requires consent on never
-   * passes (a guest cannot confirm), and no paid channel passes a STOP this
-   * number gave — on any account or as a guest.
+   * may get with no account. A channel the host requires consent on passes
+   * only when the type is exempt on it (`exempt`; a guest cannot confirm), and
+   * no paid channel passes a STOP this number gave — on any account or as a
+   * guest.
    */
   allowedForGuest(
     phone: string,
