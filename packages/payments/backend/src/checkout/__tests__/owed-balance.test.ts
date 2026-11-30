@@ -7,8 +7,7 @@ const OWED: OwedBalance = { ref: 'ref-1', debtorAccountId: 'acc-1', amountCents:
 
 function entryOver(balance: OwedBalance | null) {
   const load = vi.fn(async () => balance);
-  const entry = createOwedBalanceEntry<{ account: string | null }>({ accountOf: (caller) => caller.account, load });
-  return { entry, load };
+  return { entry: createOwedBalanceEntry<{ account: string | null }>({ accountOf: (caller) => caller.account, load }), load };
 }
 
 describe('createOwedBalanceEntry', () => {
