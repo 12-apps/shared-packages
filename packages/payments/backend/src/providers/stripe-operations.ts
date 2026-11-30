@@ -104,7 +104,8 @@ export const createCharge: PaymentProviderAdapter['createCharge'] = async (input
  * whether Stripe has released charging on it. Both are facts an owner cannot
  * otherwise get from this screen, and the second is the whole difference
  * between "your key works" and "your store can take money" — an account still
- * in document review authenticates perfectly and refuses every charge.
+ * in document review authenticates perfectly and refuses every live charge
+ * (test-mode charges still go through, so a test key is not failed on it).
  *
  * The rest of the credentials are checked for agreement in
  * `stripe-credential-checks`, and where Stripe offers no way to check at all,
