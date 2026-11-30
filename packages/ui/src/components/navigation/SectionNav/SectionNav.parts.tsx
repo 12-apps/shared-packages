@@ -66,8 +66,10 @@ interface CountedIconProps {
 }
 
 /**
- * The quiet pill: a neutral surface under `text.secondary`, which holds
- * 4.5:1 in light and dark. Layered over `background.paper` so it stays
+ * The quiet pill: a neutral surface under `text.primary`. `text.secondary`
+ * was tried first and read 4.0:1 (light) and 3.5:1 (dark) on the selected
+ * overlay in a branded host theme, under the 4.5:1 a 12px count needs; the
+ * primary ink holds it in both. Layered over `background.paper` so it stays
  * solid where it overlaps the icon, ringed in paper to part from it. It hangs
  * off the top-left so it never meets the badge on the top-right.
  */
@@ -80,7 +82,7 @@ const quietPillSx: SxProps<Theme> = (theme) => {
     borderRadius: rem(theme, step.height / 2),
     fontSize: rem(theme, step.fontSize),
     fontWeight: BADGE_FONT_WEIGHT,
-    color: theme.palette.text.secondary,
+    color: theme.palette.text.primary,
     backgroundColor: theme.palette.background.paper,
     backgroundImage: `linear-gradient(${theme.palette.action.selected}, ${theme.palette.action.selected})`,
     boxShadow: `0 0 0 ${rem(theme, 2)} ${theme.palette.background.paper}`,
