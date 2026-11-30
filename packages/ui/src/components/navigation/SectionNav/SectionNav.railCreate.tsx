@@ -10,6 +10,7 @@ import { useId, useState, type ElementType, type ReactNode } from 'react';
 import type { SectionNavCopy } from '../../../copy';
 import { rem } from '../../../tokens/scales';
 
+import { quietNamer } from './SectionNav.helpers';
 import { CountedIcon } from './SectionNav.parts';
 import type { SectionNavEntry, SectionNavMenu } from './SectionNav.types';
 
@@ -45,6 +46,8 @@ function entryItem(
         <CountedIcon
           icon={entry.icon}
           count={entry.badge}
+          quiet={entry.quietBadge}
+          quietLabel={quietNamer(copy, entry.quietBadgeLabel)}
           label={copy.badge}
           attentionLabel={copy.attention}
           testId={`${itemTestId}-badge`}

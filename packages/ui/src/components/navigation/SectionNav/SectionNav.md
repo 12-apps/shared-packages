@@ -31,7 +31,7 @@ screen.
 - **layout**: `'bar' | 'rail'`.
 - **label**: the navigation landmark's accessible name.
 - **destinations**: `SectionNavDestination[]`, each with `id`, `label`, `icon`,
-  `href` OR `onSelect`, `badge?`, `active?`, `disabled?`, `dimmed?`,
+  `href` OR `onSelect`, `badge?`, `quietBadge?`, `quietBadgeLabel?`, `active?`, `disabled?`, `dimmed?`,
   `loading?` and `dataTestId?`.
 - **primary**: a `SectionNavMenu` (`label`, `icon`, `title`, `groups`) or a
   `SectionNavAction` (`label`, `icon`, `onSelect`, `disabled?`, `dimmed?`, `loading?`). In
@@ -39,14 +39,15 @@ screen.
   becomes `copy.close` while it is open. An action runs on tap and its label is
   drawn under the button.
 - **more**: a `SectionNavMenu`. In the bar it is the last slot, and its badge
-  is the sum of its entries' badges.
+  is the sum of its entries' badges, and its quiet badge the sum of their
+  `quietBadge`s.
 - **back**, **heading**: the rail only.
 - **linkComponent**: the element every `href` renders through, for example a
   router adapter taking `href`. It defaults to a plain `<a>`. The adapter must
   pass on `className` (the styling), `onClick` (a sheet entry closes its sheet
   through it), `aria-current` and `data-testid`; one that drops `onClick`
   leaves the sheet open after the navigation.
-- **copy**: `SectionNavCopy` (`close`, `badge(count)`), REQUIRED. The component
+- **copy**: `SectionNavCopy` (`close`, `badge(count)`, `attention?`, `quietBadge?(count)`), REQUIRED. The component
   carries no words. `PT_BR_SECTION_NAV_COPY` and `EN_US_SECTION_NAV_COPY` are
   named packs; `SECTION_NAV_COPY` is the locale pack.
 - **dataTestId**: the prefix for every test id (`section-nav`).
@@ -129,6 +130,17 @@ numbers. The count's accessible name is `copy.badge(n)`, and it is quiet
 `badge: '!'` says something waits that is not a count — money still owed, a
 state to resolve. It is named by `copy.attention` (optional on a host's own
 copy, falling back to `copy.badge(1)`) and never adds to a menu's roll-up.
+
+`quietBadge: n` is a SECOND count beside `badge`, for work that waits but asks
+nothing of the viewer (a queue, a backlog). It is a neutral grey pill
+(`text.secondary` on `action.selected`, 4.5:1 in light and dark) at the icon's
+top-left, while `badge` keeps the top-right, so the two never overlap, even in
+a 320px bar of five slots. It is never summed into `badge`; `0` and `undefined`
+draw nothing, and it works alone. A destination or entry names it with
+`quietBadgeLabel(n)` (the host knows what its queue is); otherwise
+`copy.quietBadge(n)` ("3 queued"), else `copy.badge(n)`. The slot's accessible
+name then carries both counts. On `more`, the quiet badge is the sum of its
+entries' `quietBadge`s, and `more.quietBadgeLabel` names it.
 
 The bar's current slot wears a tinted pill behind its icon and a bolder label;
 every label is semibold.

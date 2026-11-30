@@ -6,7 +6,7 @@ import type { SectionNavCopy } from '../../../copy';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
 
-import { barSlots, destinationState, isMenu, menuActive, menuCount, type BarSlot } from './SectionNav.helpers';
+import { barSlots, destinationState, isMenu, menuActive, menuCount, menuQuietCount, quietNamer, type BarSlot } from './SectionNav.helpers';
 import {
   Box,
   CONTROL_RESET,
@@ -73,6 +73,8 @@ function Slot({
   label,
   icon,
   count,
+  quiet,
+  quietLabel,
   current,
   lit,
   copy,
@@ -85,6 +87,8 @@ function Slot({
   label: string;
   icon: ReactNode;
   count: SectionNavBadge | undefined;
+  quiet?: number;
+  quietLabel?: (count: number) => string;
   current: boolean;
   lit: boolean;
   copy: SectionNavCopy;
@@ -116,6 +120,8 @@ function Slot({
           </Box>
         }
         count={count}
+        quiet={quiet}
+        quietLabel={quietLabel}
         label={copy.badge}
         attentionLabel={copy.attention}
         testId={`${testId}-badge`}
@@ -228,6 +234,8 @@ function MoreSlot({ more, context }: { more: SectionNavMenu; context: SlotContex
       label={more.label}
       icon={more.icon}
       count={menuCount(more)}
+      quiet={menuQuietCount(more)}
+      quietLabel={quietNamer(context.copy, more.quietBadgeLabel)}
       current={false}
       lit={open === 'more' || (open === null && menuActive(more))}
       expanded={open === 'more'}
@@ -258,6 +266,8 @@ function DestinationSlot({
       label={destination.label}
       icon={destination.icon}
       count={destination.badge}
+      quiet={destination.quietBadge}
+      quietLabel={quietNamer(context.copy, destination.quietBadgeLabel)}
       current={current}
       lit={context.open === null && lit}
       copy={context.copy}
