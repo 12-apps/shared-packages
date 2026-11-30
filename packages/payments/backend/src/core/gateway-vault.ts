@@ -48,7 +48,7 @@ type VaultingAdapter = PaymentProviderAdapter & {
  * head's customer and collects at the head, so vaulting elsewhere would leave
  * a card no cycle can charge.
  */
-export async function activeVault(
+async function activeVault(
   config: VaultConfig,
   merchant: MerchantRef,
   provider?: ProviderName,
@@ -73,7 +73,7 @@ export async function activeVault(
 }
 
 /** Detach a saved instrument at a NAMED provider. */
-export async function forgetVaultAt(
+async function forgetVaultAt(
   config: VaultConfig,
   merchant: MerchantRef,
   provider: string,
