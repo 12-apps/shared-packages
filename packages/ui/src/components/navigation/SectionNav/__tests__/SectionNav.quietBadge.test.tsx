@@ -79,4 +79,10 @@ describe('SectionNav quiet badge', () => {
     expect(screen.getByRole('link', { name: /Host/ })).toHaveAccessibleName('4 on the line Host');
     expect(screen.getByLabelText('5 waiting in more')).toBeInTheDocument();
   });
+
+  it('inks the quiet count in the primary text colour, which holds 4.5:1 on its fill', () => {
+    renderBar();
+    // `text.secondary` read 4.0:1 light / 3.5:1 dark in a branded host theme (FUT-5563 review).
+    expect(getComputedStyle(screen.getByTestId('nav-dest-quiet-badge-quiet')).color).toBe('rgba(0, 0, 0, 0.87)');
+  });
 });
