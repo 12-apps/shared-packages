@@ -155,6 +155,7 @@ function statusEvents(value: Json, accountId: string): StatusEvent[] {
       at,
       contactId: text(status.recipient_id),
       error: receipt === "FAILED" ? errorOf(status) : null,
+      callbackData: text(status.biz_opaque_callback_data),
     });
   }
   return out;
