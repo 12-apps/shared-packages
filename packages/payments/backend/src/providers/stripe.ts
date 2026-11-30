@@ -230,6 +230,9 @@ export function stripeProvider(source: PaymentsCopySource<StripeCopy>): PaymentP
     authMode: 'oauth',
     capabilities: {
       methods: ['PIX', 'CARD', 'BOLETO'],
+      // Cards settle in any of these; Pix and boleto stay reais whoever
+      // charges them (`core/currency.ts`).
+      currencies: ['BRL', 'USD', 'EUR'],
       savedCards: true,
       refunds: true,
       partialRefunds: true,

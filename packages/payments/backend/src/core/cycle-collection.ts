@@ -1,3 +1,5 @@
+import { methodTakesCurrency } from './currency';
+import { CURRENCY_UNSUPPORTED, cardProviderOf } from './cycle-provider';
 import type { CustomerInfo } from './customer-schema';
 import type { PaymentsGateway } from './gateway';
 import { isInstallmentCount, type InstallmentQuote } from './installments';
@@ -70,7 +72,13 @@ export type CollectionSkip =
   /** The count is not 1..12, or past what the provider splits into. */
   | 'installments-out-of-range'
   /** The provider splits only with the cardholder present, and `cardholderPresent` was not set. */
-  | 'installments-merchant-initiated';
+  | 'installments-merchant-initiated'
+  /**
+   * Nobody in the platform's chain charges the cycle's currency by this
+   * method — a dollar cycle with only a reais acquirer connected, or a Pix
+   * asked for in dollars. Nothing was sent (`core/currency.ts`).
+   */
+  | 'currency-unsupported';
 
 export interface CollectionResult {
   skipped: CollectionSkip | null;
@@ -178,7 +186,7 @@ export type InstrumentLookup = (
 
 export interface CycleCollectionDeps {
   /** `quoteInstallments` is needed only to collect in instalments; without it they are skipped. */
-  gateway: Pick<PaymentsGateway, 'charge'> & Partial<Pick<PaymentsGateway, 'quoteInstallments'>>;
+  gateway: Pick<PaymentsGateway, 'charge'> & Partial<Pick<PaymentsGateway, 'quoteInstallments' | 'providerFor'>>;
   credentials: Pick<CredentialStore, 'defaultProvider'>;
   cycles: CycleStore;
   instruments: InstrumentLookup;
@@ -255,6 +263,7 @@ export function createCycleCollector(deps: CycleCollectionDeps): CycleCollector 
     async collectByPush(cycleId) {
       const cycle = await open(cycleId);
       if (isSkip(cycle)) return cycle;
+      if (!methodTakesCurrency('PIX', cycle.amount.currency)) return SKIPPED('currency-unsupported');
 
       const stored = await deps.gateway.charge(deps.merchant, {
         reference: cycle.id,
@@ -342,8 +351,9 @@ async function collectCard(
   // WHO collects today — the head of the platform's chain, which an
   // operator switch writes. Null means nothing is enabled at all, which
   // `enabled()` above has already largely ruled out.
-  const provider = await deps.credentials.defaultProvider(deps.merchant);
+  const provider = await cardProviderOf(deps, cycle);
   if (!provider) return SKIPPED('no-platform-account');
+  if (provider === CURRENCY_UNSUPPORTED) return SKIPPED('currency-unsupported');
 
   const { instrument, hasAny } = await deps.instruments(cycle.groupId, provider);
   if (!instrument) return SKIPPED(hasAny ? 'instrument-elsewhere' : 'no-instrument');

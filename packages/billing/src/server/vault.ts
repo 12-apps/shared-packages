@@ -45,7 +45,11 @@ export type VaultRejection =
   | "no-platform-account"
   /** The owner has no subscription to attach a card to. */
   | "no-subscription"
-  /** The active acquirer cannot save a card without charging for it. */
+  /**
+   * The active acquirer cannot save a card without charging for it — or, for a
+   * subscription in another currency, no provider of the chain charges that
+   * currency by card.
+   */
   | "provider-cannot-vault";
 
 /** What the browser needs to mint an instrument, with no secret in it. */
@@ -95,10 +99,13 @@ export interface CardVaultDeps extends BillingPlatformDeps {
 
 const NO_PLATFORM = { ok: false, rejection: "no-platform-account" } as const;
 const NO_SUBSCRIPTION = { ok: false, rejection: "no-subscription" } as const;
+// No provider of the chain charges the subscription's currency by card: like an
+// acquirer with no vault, a state an operator fixes by connecting one.
+const NO_CURRENCY_VAULT = { ok: false, rejection: "provider-cannot-vault" } as const;
 
 /** The vault gateway, plus whose subscription this is. */
 type OpenedVault =
-  | { ok: true; gateway: Awaited<ReturnType<CardVaultDeps["payments"]>>["gateway"]; target: VaultTarget }
+  | { ok: true; gateway: Awaited<ReturnType<CardVaultDeps["payments"]>>["gateway"]; target: VaultTarget; provider?: string }
   | { ok: false; rejection: VaultRejection };
 
 /**
@@ -119,8 +126,18 @@ async function openVault(deps: CardVaultDeps, ownerId: string): Promise<OpenedVa
 
   const target = await deps.subscriptions.findTarget(ownerId, provider);
   if (!target) return NO_SUBSCRIPTION;
+  if (!target.currency || target.currency.toUpperCase() === "BRL") return { ok: true, gateway, target };
+  // A gateway that cannot say who charges the currency cannot place the card.
+  if (!gateway.providerFor) return NO_CURRENCY_VAULT;
 
-  return { ok: true, gateway, target };
+  // A subscription in another currency is collected where that currency is
+  // charged by card, so its card is saved there (and its customer read there).
+  const collector = await gateway.providerFor(deps.merchant, target.currency, "CARD");
+  if (!collector) return NO_CURRENCY_VAULT;
+  if (collector === provider) return { ok: true, gateway, target };
+  const there = await deps.subscriptions.findTarget(ownerId, collector);
+  if (!there) return NO_SUBSCRIPTION;
+  return { ok: true, gateway, target: there, provider: collector };
 }
 
 async function beginVault(
@@ -131,11 +148,15 @@ async function beginVault(
   if (!opened.ok) return opened;
 
   try {
-    const session = await opened.gateway.beginVault(deps.merchant, {
+    const input = {
       reference: opened.target.subscriptionId,
       customer: opened.target.customer,
       customerRef: opened.target.customerRef ?? undefined,
-    });
+    };
+    // Named only when it is not the head, which the gateway resolves itself.
+    const session = opened.provider
+      ? await opened.gateway.beginVault(deps.merchant, input, opened.provider)
+      : await opened.gateway.beginVault(deps.merchant, input);
     return {
       ok: true,
       start: {
@@ -164,12 +185,15 @@ async function completeVault(
   const opened = await openVault(deps, ownerId);
   if (!opened.ok) return opened;
 
-  const vaulted = await opened.gateway.completeVault(deps.merchant, {
+  const input = {
     sessionId,
     // Resolved from THIS owner's subscription, never echoed from the request.
     reference: opened.target.subscriptionId,
     customerRef: opened.target.customerRef ?? undefined,
-  });
+  };
+  const vaulted = opened.provider
+    ? await opened.gateway.completeVault(deps.merchant, input, opened.provider)
+    : await opened.gateway.completeVault(deps.merchant, input);
 
   await deps.instruments.save({
     ownerId,

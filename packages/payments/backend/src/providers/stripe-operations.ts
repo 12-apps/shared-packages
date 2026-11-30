@@ -336,7 +336,7 @@ function refundStatusOf(status: string | undefined): RefundSnapshot['status'] {
 
 export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (input, credentials) => {
   if (credentials.stub) return stubRefund(NAME, input);
-  const res = await stripeRequest<{ id?: string; status?: string; amount?: number }>(
+  const res = await stripeRequest<{ id?: string; status?: string; amount?: number; currency?: string }>(
     '/v1/refunds',
     credentials,
     {
@@ -356,7 +356,7 @@ export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (inpu
     status: refundStatusOf(res.status),
     // A full refund carries no requested amount; Stripe reports what it
     // actually returned, which is the number worth persisting.
-    amount: input.amount ?? { amountCents: res.amount ?? 0, currency: 'BRL' },
+    amount: input.amount ?? { amountCents: res.amount ?? 0, currency: (res.currency ?? 'brl').toUpperCase() },
     raw: res,
   };
 };

@@ -48,6 +48,7 @@ const endpointFailure = (error: unknown): boolean => isProviderEndpointFailure(e
 
 const claimExpiry = (now: Date) => new Date(now.getTime() + REFUND_CLAIM_TTL_MS).toISOString();
 
+// A series refunds a store's own sale, always reais; a dollar subscription is billing's (FUT-5898).
 function refundInput(row: Pick<RefundSeriesRow, 'providerChargeId' | 'amountCents'>, signal: AbortSignal, reason?: string, cents = row.amountCents): RefundInput {
   return {
     providerChargeId: row.providerChargeId,
