@@ -118,7 +118,8 @@ export interface NotificationDispatchDeps {
   /**
    * The channels a notification TYPE is exempt from needing a confirmation on
    * (`consentExempt` of its generator). Read again before every send, from the
-   * stored row's type. Absent = no type is exempt.
+   * stored row's type. Absent = no type is exempt; a type with no registered
+   * generator falls back to `[]` (consent still required: it fails safe).
    */
   consentExemptOf?: (type: string) => readonly NotificationChannel[];
   /**
@@ -126,7 +127,12 @@ export interface NotificationDispatchDeps {
    * with no account. Applied before every send of a guest row, as
    * {@link NotificationDispatchDeps.consentGate} is for an account's.
    */
-  guestGate?: (phone: string, channels: NotificationChannel[]) => Promise<NotificationChannel[]>;
+  guestGate?: (
+    phone: string,
+    channels: NotificationChannel[],
+    /** Channels the notification's type is exempt from needing a confirmation on. */
+    exempt?: readonly NotificationChannel[],
+  ) => Promise<NotificationChannel[]>;
   /**
    * Told once per send refused for the number itself, after its row is DEAD:
    * the consent engine drops a grandfathering (a bad number) or records the
@@ -289,7 +295,8 @@ function gateFor(
   if (recipient.guest) {
     const guestGate = deps.guestGate;
     const phone = recipient.phone;
-    return (channels) => (guestGate && phone ? guestGate(phone, channels) : Promise.resolve([]));
+    const exempt = deps.consentExemptOf?.(type) ?? [];
+    return (channels) => (guestGate && phone ? guestGate(phone, channels, exempt) : Promise.resolve([]));
   }
   const consentGate = deps.consentGate;
   if (!consentGate) return null;

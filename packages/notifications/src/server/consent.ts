@@ -91,7 +91,11 @@ export interface ConsentEngine extends NotificationConsentApi {
    * passes (a guest cannot confirm), and no paid channel passes a STOP this
    * number gave — on any account or as a guest.
    */
-  allowedForGuest(phone: string, channels: NotificationChannel[]): Promise<NotificationChannel[]>;
+  allowedForGuest(
+    phone: string,
+    channels: NotificationChannel[],
+    exempt?: readonly NotificationChannel[],
+  ): Promise<NotificationChannel[]>;
   /** A guest's phone as consent stores it (E.164), or `null` when it is not a phone. */
   guestDestination(phone: string): string | null;
 }
@@ -291,9 +295,12 @@ async function allowedForGuest(
   required: ReadonlySet<NotificationChannel>,
   phone: string,
   channels: NotificationChannel[],
+  exempt: readonly NotificationChannel[],
 ): Promise<NotificationChannel[]> {
   const destination = storedDestination(phone, deps.config.defaultCountryCode);
-  const open = channels.filter((channel) => isPaidChannel(channel) && !required.has(channel));
+  const open = channels.filter(
+    (channel) => isPaidChannel(channel) && (!required.has(channel) || exempt.includes(channel)),
+  );
   if (!destination || open.length === 0) return [];
   const stopped = await (await consentStore(deps)).findMany({
     where: { destination, channel: { in: open }, status: 'OPTED_OUT' },
@@ -382,7 +389,7 @@ export function createConsentEngine(deps: ConsentDeps, requireConsent: readonly 
       allowedFor(deps, required, { userId, phone, channels, exempt }),
     startTurnedOn: (userId, channels) => startTurnedOn(deps, userId, channels),
     rejected: (rejection) => recordRejection(deps, rejection),
-    allowedForGuest: (phone, channels) => allowedForGuest(deps, required, phone, channels),
+    allowedForGuest: (phone, channels, exempt = []) => allowedForGuest(deps, required, phone, channels, exempt),
     guestDestination: (phone) => storedDestination(phone, deps.config.defaultCountryCode),
   };
 }
