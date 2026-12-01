@@ -1,7 +1,7 @@
 import type { WireRequest, WireResponse, WireRoute } from "@12-apps/wiring";
 
 import { BillingConfigError } from "../errors";
-import { createCardVault, type CardVaultDeps, type VaultRejection } from "./vault";
+import { createCardVault, type CardVaultDeps, type VaultCompletion, type VaultRejection } from "./vault";
 import type { InstrumentCard } from "./ports";
 
 /**
@@ -138,11 +138,27 @@ function refuse(refusal: HttpRefusal): WireResponse {
   return { status: refusal.status, body: { message: refusal.message } };
 }
 
-/** The session id, or null when the body did not carry a usable one. */
-function sessionIdOf(body: unknown): string | null {
+/** A non-empty string field of the body, or undefined. */
+function textOf(body: object, key: "sessionId" | "token"): string | undefined {
+  const value = (body as Record<string, unknown>)[key];
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
+}
+
+/**
+ * What the browser hands back to finish vaulting, or null when the body
+ * carried neither.
+ *
+ * A session id (a provider that vaults through a session, like Stripe's
+ * SetupIntent) and/or the instrument the browser minted (`token`: PagBank's
+ * encrypted card, Stripe's `pm_`), FUT-5999. Which one a provider needs is the
+ * adapter's to enforce; this only refuses a body that carries nothing.
+ */
+function completionOf(body: unknown): VaultCompletion | null {
   if (typeof body !== "object" || body === null) return null;
-  const value = (body as { sessionId?: unknown }).sessionId;
-  return typeof value === "string" && value.trim() !== "" ? value : null;
+  const sessionId = textOf(body, "sessionId");
+  const token = textOf(body, "token");
+  if (!sessionId && !token) return null;
+  return { ...(sessionId ? { sessionId } : {}), ...(token ? { token } : {}) };
 }
 
 export function createApiBilling(config: BillingApiConfig): { routes: readonly WireRoute<BillingActor>[] } {
@@ -165,10 +181,10 @@ export function createApiBilling(config: BillingApiConfig): { routes: readonly W
   }
 
   async function completeSession(request: WireRequest<BillingActor>): Promise<WireResponse> {
-    const sessionId = sessionIdOf(request.body);
-    if (!sessionId) return refuse(copyOf(config, request.locale).invalidSession);
+    const completion = completionOf(request.body);
+    if (!completion) return refuse(copyOf(config, request.locale).invalidSession);
 
-    const result = await vault.complete(request.actor.ownerId, sessionId);
+    const result = await vault.complete(request.actor.ownerId, completion);
     if (!result.ok) return refuse(copyOf(config, request.locale).rejections[result.rejection]);
     return cardList(request.actor.ownerId);
   }

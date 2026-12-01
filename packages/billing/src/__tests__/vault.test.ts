@@ -158,6 +158,17 @@ describe("complete", () => {
     });
   });
 
+  it("passes the minted token, and still resolves the reference from the row (FUT-5999)", async () => {
+    const { vault: cards, gateway } = vault();
+    await cards.complete("owner-1", { token: "encrypted-card-blob" });
+
+    expect(gateway.completeVault).toHaveBeenCalledWith(MERCHANT, {
+      token: "encrypted-card-blob",
+      reference: TARGET.subscriptionId,
+      customerRef: TARGET.customerRef,
+    });
+  });
+
   it("persists exactly what the provider handed back", async () => {
     const { vault: cards, instruments } = vault();
     await expect(cards.complete("owner-1", "sess-1")).resolves.toEqual({ ok: true });

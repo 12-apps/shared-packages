@@ -74,6 +74,7 @@ export {
   createCardVault,
   type CardVault,
   type CardVaultDeps,
+  type VaultCompletion,
   type VaultOutcome,
   type VaultRejection,
   type VaultStart,
