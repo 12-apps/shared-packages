@@ -157,7 +157,7 @@ function readDeliveredBy(order: unknown): MarketplaceDeliveredBy | null {
  * iFood's sponsor names as who pays. ESTIMATED: the names are the ones iFood's
  * order-details guide documents for `benefits[].sponsorshipValues[].name`, but
  * no recorded payload in this repo carries them; confirm against a real order
- * (https://developer.ifood.com.br/en-US/docs/guides/order/details).
+ * (iFood's Order API guide "Detalhes do pedido").
  */
 function sponsorOf(name: string | null): MarketplaceDiscountSponsor {
   const stated = name?.toUpperCase();

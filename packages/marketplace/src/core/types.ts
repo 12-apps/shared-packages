@@ -45,9 +45,10 @@ export interface NormalizedOrderLine {
    * complemento: "borda recheada", "sem cebola"), each priced on its own. When
    * present, `unitPriceCents` is the item ALONE and the line costs
    * `unitPriceCents × quantity + Σ options[].totalCents`
-   * ({@link normalizedLineTotalCents}). Absent: the adapter itemizes none, and
-   * `unitPriceCents` already carries whatever the options cost. Never an empty
-   * array.
+   * ({@link normalizedLineTotalCents}). Absent: none is itemized. Open
+   * Delivery and Rappi then fold the options' price into `unitPriceCents`;
+   * iFood does not, so an iFood item that states `optionsPrice` but lists no
+   * `options[]` is priced as the item alone. Never an empty array.
    */
   options?: NormalizedLineOption[];
 }
@@ -62,7 +63,11 @@ export interface NormalizedLineOption {
   /** How many, for the WHOLE line (never per unit of it). */
   quantity: number;
   unitPriceCents: number;
-  /** Always exactly `unitPriceCents × quantity`. */
+  /**
+   * Always exactly `unitPriceCents × quantity`. A stated price that does not
+   * divide by its count arrives as two rows of the same option (the floor,
+   * then one unit carrying the remainder), whose counts sum to the stated one.
+   */
   totalCents: number;
 }
 

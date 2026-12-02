@@ -5,13 +5,13 @@ import type {
   NormalizedPaymentMethod,
   NormalizedPayments,
 } from "../core/types";
-import { firstCents, firstString, pick, toCents } from "../core/payload-read";
+import { firstCents, firstString, firstTaxId, pick, toCents } from "../core/payload-read";
 
 /**
  * The parts of an iFood order beyond its items' base price (FUT-5803): each
  * item's options, the payment, the fees besides delivery and the buyer's
  * document. Field names follow iFood's order-details guide
- * (https://developer.ifood.com.br/en-US/docs/guides/order/details); read
+ * ("Detalhes do pedido", developer portal); read
  * defensively like the rest of the adapter, so an absent part is absent,
  * never a refused order.
  */
@@ -23,40 +23,38 @@ function countOf(source: unknown): number {
 }
 
 /**
- * The option's quantity and unit price, made to multiply to its stated total
- * exactly: a host writes the two and must read the total back. Kept as stated
- * when they agree; the unit re-derived when the total divides by the
- * quantity; otherwise one at the total, so the money stays right.
+ * The option's rows, each with `unitPriceCents × quantity` exactly its total,
+ * because a host writes the two and must read the stated price back. Kept as
+ * stated when they agree. Otherwise the stated total is split over the stated
+ * quantity, as Open Delivery's lines are: one row when it divides, else
+ * `quantity - 1` at the floor and one carrying the remainder (R$ 10.00 over 3
+ * is 2 × 3.33 + 1 × 3.34). The count the kitchen reads never changes.
  */
-function priced(quantity: number, unit: number | null, total: number): { quantity: number; unitPriceCents: number } {
-  if (unit !== null && unit * quantity === total) return { quantity, unitPriceCents: unit };
-  if (total % quantity === 0) return { quantity, unitPriceCents: total / quantity };
-  return { quantity: 1, unitPriceCents: total };
+function priced(quantity: number, unit: number | null, total: number): { quantity: number; unitPriceCents: number; totalCents: number }[] {
+  if (unit !== null && unit * quantity === total) return [{ quantity, unitPriceCents: unit, totalCents: total }];
+  const floor = Math.floor(total / quantity);
+  const remainder = total - floor * quantity;
+  if (remainder === 0) return [{ quantity, unitPriceCents: floor, totalCents: total }];
+  const last = { quantity: 1, unitPriceCents: floor + remainder, totalCents: floor + remainder };
+  return quantity === 1 ? [last] : [{ quantity: quantity - 1, unitPriceCents: floor, totalCents: floor * (quantity - 1) }, last];
 }
 
-/** One `items[].options[]` entry, or null for one with no name and no price. */
-function readOption(raw: unknown): NormalizedLineOption | null {
+/** One `items[].options[]` entry as its rows (one, or two when its price splits); none for one with no name and no price. */
+function readOption(raw: unknown): NormalizedLineOption[] {
   const quantity = countOf(raw);
   const unit = toCents(pick(raw, "unitPrice"));
   const total = toCents(pick(raw, "price")) ?? (unit ?? 0) * quantity;
   const name = firstString(raw, [["name"], ["externalCode"]]);
-  if (name === null && total === 0) return null;
-  const price = priced(quantity, unit, total);
-  return {
-    externalCode: firstString(raw, [["externalCode"]]),
-    name: name ?? "",
-    groupName: firstString(raw, [["groupName"]]),
-    quantity: price.quantity,
-    unitPriceCents: price.unitPriceCents,
-    totalCents: total,
-  };
+  if (name === null && total === 0) return [];
+  const option = { externalCode: firstString(raw, [["externalCode"]]), name: name ?? "", groupName: firstString(raw, [["groupName"]]) };
+  return priced(quantity, unit, total).map((row) => ({ ...option, ...row }));
 }
 
 /** An item's options; undefined when it states none, so a plain line stays as it was. */
 export function readIfoodOptions(item: unknown): NormalizedLineOption[] | undefined {
   const raw = pick(item, "options");
   if (!Array.isArray(raw)) return undefined;
-  const options = raw.map(readOption).filter((option): option is NormalizedLineOption => option !== null);
+  const options = raw.flatMap(readOption);
   return options.length > 0 ? options : undefined;
 }
 
@@ -116,8 +114,7 @@ export function readIfoodAdditionalFees(order: unknown): NormalizedOrderFee[] | 
   });
 }
 
-/** The buyer's CPF or CNPJ, digits only (`documentNumber`, or `document`); null when unstated. */
+/** The buyer's CPF or CNPJ, digits only (`documentNumber`, or `document`, text or a number); null when unstated. */
 export function readIfoodBuyerDocument(order: unknown): string | null {
-  const digits = firstString(order, [["customer", "documentNumber"], ["customer", "document"]])?.replace(/\D/g, "");
-  return digits ? digits : null;
+  return firstTaxId(order, [["customer", "documentNumber"], ["customer", "document"]]);
 }

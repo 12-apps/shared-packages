@@ -3,6 +3,7 @@ import {
   firstCents,
   firstDate,
   firstString,
+  firstTaxId,
   pick,
   toCents,
   verifyHmacSha256Hex,
@@ -220,9 +221,9 @@ function readAddress(order: unknown, missingStreetNumber: string): NormalizedAdd
   };
 }
 
-/** `customer.documentNumber`, digits only, as `{ document }`; nothing when unstated. */
+/** `customer.documentNumber` (text or a number), digits only, as `{ document }`; nothing when unstated. */
 function buyerDocument(order: unknown): { document?: string } {
-  const digits = firstString(order, [["customer", "documentNumber"]])?.replace(/\D/g, "");
+  const digits = firstTaxId(order, [["customer", "documentNumber"]]);
   return digits ? { document: digits } : {};
 }
 

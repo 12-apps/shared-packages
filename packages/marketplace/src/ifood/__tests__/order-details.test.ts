@@ -10,7 +10,7 @@ import { IFOOD_MERCHANT, ifoodOrderWithOptions, ifoodPlacedById } from "./fixtur
  * FUT-5803: an iFood order lands with its complementos, its payment, its
  * fees, its buyer's document and its eat-in type, and its lines add up to the
  * receipt. Replayed with the order shape iFood's order-details guide
- * documents (https://developer.ifood.com.br/en-US/docs/guides/order/details);
+ * documents ("Detalhes do pedido", developer portal);
  * invented values, no real data.
  */
 
@@ -69,7 +69,7 @@ describe("iFood complementos (FUT-5803)", () => {
     expect(normalized(without("total")).totalCents).toBe(6900);
   });
 
-  it("[O4] keeps an option's stated price when it is not unit × quantity, so the line still adds up", () => {
+  it("[O4] splits an option's stated price that does not divide by its count, keeping the count and the money", () => {
     const order = ifoodOrderWithOptions();
     const pizza = order.items[0]!;
     pizza.options = [{ ...pizza.options![0]!, quantity: 3, unitPrice: 3, price: 10 }];
@@ -78,10 +78,48 @@ describe("iFood complementos (FUT-5803)", () => {
 
     const [line] = normalized(order).lines;
 
-    expect(line?.options?.[0]).toMatchObject({ name: "Borda recheada", totalCents: 1000 });
-    const [option] = line?.options ?? [];
-    expect((option?.unitPriceCents ?? 0) * (option?.quantity ?? 0)).toBe(option?.totalCents);
+    // R$ 10.00 over 3: 2 × 3.33 + 1 × 3.34, still 3 × Borda for the kitchen.
+    expect(line?.options).toEqual([
+      { externalCode: "BORDA-CAT", name: "Borda recheada", groupName: "Borda", quantity: 2, unitPriceCents: 333, totalCents: 666 },
+      { externalCode: "BORDA-CAT", name: "Borda recheada", groupName: "Borda", quantity: 1, unitPriceCents: 334, totalCents: 334 },
+    ]);
+    for (const option of line?.options ?? []) expect(option.unitPriceCents * option.quantity).toBe(option.totalCents);
     expect(lineTotal(line!)).toBe(5500);
+  });
+
+  it("[O4b] re-derives the unit when the stated price divides by the count", () => {
+    const order = ifoodOrderWithOptions();
+    const pizza = order.items[0]!;
+    pizza.options = [{ ...pizza.options![0]!, quantity: 2, unitPrice: null as unknown as number, price: 10 }];
+    pizza.optionsPrice = 10;
+    pizza.totalPrice = 55;
+
+    expect(normalized(order).lines[0]?.options).toEqual([
+      { externalCode: "BORDA-CAT", name: "Borda recheada", groupName: "Borda", quantity: 2, unitPriceCents: 500, totalCents: 1000 },
+    ]);
+  });
+
+  it("[O6] prices a line of two items with their options, and the lines still add up to the receipt", () => {
+    const order = ifoodOrderWithOptions();
+    const pizza = order.items[0]!;
+    // Two pizzas, each with a Borda: iFood's `price` and option `price` are for the whole line.
+    pizza.quantity = 2;
+    pizza.price = 90;
+    pizza.options = [{ ...pizza.options![0]!, quantity: 2, unitPrice: 8, price: 16 }];
+    pizza.optionsPrice = 16;
+    pizza.totalPrice = 106;
+    order.total = { subTotal: 118, deliveryFee: 5, benefits: 0, additionalFees: 0, orderAmount: 123 };
+
+    const normalizedOrder = normalized(order);
+    const [line] = normalizedOrder.lines;
+
+    expect(line).toMatchObject({ externalSku: "PIZZA-G", quantity: 2, unitPriceCents: 4500 });
+    expect(line?.options).toEqual([
+      { externalCode: "BORDA-CAT", name: "Borda recheada", groupName: "Borda", quantity: 2, unitPriceCents: 800, totalCents: 1600 },
+    ]);
+    expect(normalizedOrder.lines.map(lineTotal)).toEqual([10600, 1200]);
+    expect(normalizedOrder.lines.reduce((sum, l) => sum + lineTotal(l), 0)).toBe(normalizedOrder.subtotalCents);
+    expect((normalizedOrder.subtotalCents ?? 0) + (normalizedOrder.deliveryFeeCents ?? 0)).toBe(normalizedOrder.totalCents);
   });
 
   it("[O5] hands the options to the host's order with the resolved lines", async () => {
@@ -187,6 +225,15 @@ describe("iFood buyer and order type (FUT-5803)", () => {
     const order = normalized({ ...base, customer: { ...base.customer, document: "12.345.678/0001-95" } });
 
     expect(order.buyer.document).toBe("12345678000195");
+  });
+
+  it("[B4] reads a document stated as a number, its lost leading zeros restored", () => {
+    const base = ifoodOrderWithOptions();
+    const cpf = normalized({ ...base, customer: { ...base.customer, documentNumber: 1234567890 } });
+    const cnpj = normalized({ ...base, customer: { ...base.customer, documentNumber: 2345678000195 } });
+
+    expect(cpf.buyer.document).toBe("01234567890");
+    expect(cnpj.buyer.document).toBe("02345678000195");
   });
 
   it("[B3] states no document when iFood states none", () => {

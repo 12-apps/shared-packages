@@ -64,6 +64,30 @@ export function firstCents(source: unknown, paths: string[][]): number | null {
   return null;
 }
 
+/**
+ * A CPF or CNPJ → its digits, or null. Text keeps its digits (`123.456.789-09`).
+ * A number lost its leading zeros on the way, so it is padded back to a CPF's
+ * 11 digits, or a CNPJ's 14 when it is longer than a CPF.
+ */
+function toTaxId(value: unknown): string | null {
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value) || value <= 0) return null;
+    const digits = String(value);
+    return digits.padStart(digits.length <= 11 ? 11 : 14, "0");
+  }
+  const digits = asString(value)?.replace(/\D/g, "");
+  return digits ? digits : null;
+}
+
+/** {@link firstString} for a tax id (CPF or CNPJ), digits only. */
+export function firstTaxId(source: unknown, paths: string[][]): string | null {
+  for (const path of paths) {
+    const found = toTaxId(pick(source, ...path));
+    if (found !== null) return found;
+  }
+  return null;
+}
+
 /** An ISO timestamp → a Date, or null when absent or unparseable. */
 function toDate(value: unknown): Date | null {
   const raw = asString(value);

@@ -4,7 +4,7 @@
  * and `benefits[]` with each sponsor's share in `sponsorshipValues[]`.
  *
  * ESTIMATED: these field names are not in any recorded payload of this repo.
- * They follow https://developer.ifood.com.br/en-US/docs/guides/order/details
+ * They follow iFood's Order API guide "Detalhes do pedido" (developer portal)
  * and must be confirmed against a real order before a host relies on them.
  */
 export function ifoodPlacedWithMoney() {
@@ -59,7 +59,7 @@ export function ifoodPlacedById() {
 
 /**
  * The order `GET /order/v1.0/orders/{id}` answers, in the shape iFood's
- * order-details guide documents (https://developer.ifood.com.br/en-US/docs/guides/order/details):
+ * order-details guide ("Detalhes do pedido") documents:
  * money in reais, `total`, `payments.methods[]`, `items[].options[]`,
  * `delivery.deliveryAddress`. Invented values.
  */
@@ -146,7 +146,7 @@ export function ifoodDocumentedOrder() {
 
 /**
  * FUT-5803: an order with complementos, in the shape iFood's order-details
- * guide documents (https://developer.ifood.com.br/en-US/docs/guides/order/details):
+ * guide ("Detalhes do pedido") documents:
  * each item's `unitPrice`, `price` (unitPrice × quantity), `optionsPrice`
  * (the sum of its options' `price`) and `totalPrice` (price + optionsPrice);
  * each option's `name`, `groupName`, `quantity`, `unitPrice` and `price`.
