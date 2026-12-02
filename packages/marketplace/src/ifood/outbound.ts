@@ -96,7 +96,7 @@ export async function bearer(ctx: AdapterCallContext): Promise<{ token: string }
  * (iFood: "Prepare seu aplicativo para solicitar um novo token quando receber
  * status 401"). A second 401 forgets that one too and answers `null`.
  */
-export async function withIfoodToken(
+async function withIfoodToken(
   ctx: AdapterCallContext,
   call: (token: string) => Promise<MarketplaceHttpResponse>,
 ): Promise<MarketplaceHttpResponse | OutboundResult | null> {
