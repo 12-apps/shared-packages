@@ -8,7 +8,16 @@ The package reports what the instrument measured. The host owns physical access,
 - For React Native Android, bind an Android USB serial module to `AndroidSerialBridge` and give it to `createAndroidSerialTransport` from `@12-apps/scales/android`. Open, write, close, and data and disconnect events belong to that module. The reader and parser stay in TypeScript.
 - Create a reader with `createScale({ transport, registry, profile: "urano-pop-light" })`, subscribe before calling `start()`, and await `stop()` before assigning that transport to another reader. Use `profile: "auto"` to probe supported models. A USB ID is a hint about an adapter. Detection also requires a valid response.
 
-A `reading` reports integer net and tare grams, the instrument's stability indication or an inferred one, and the complete frame. A `settled` event normally requires two consecutive equal positive readings. The reader emits no second settled event until it sees zero, even across a disconnect. An Urano silence can indicate motion or an invalid weight. The reader reports silence separately from a transport disconnect and never treats a missing sample as zero.
+A `reading` reports integer net and tare grams, the instrument's stability indication or an inferred one, and the complete frame. A `settled` event normally requires two consecutive equal positive readings. The reader emits no second settled event until it sees zero or a negative net weight, even across a disconnect. An Urano silence can indicate motion or an invalid weight. The reader reports silence separately from a transport disconnect and never treats a missing sample as zero.
+
+### A scale that holds a tare
+
+When the operator tares the scale with an empty container on it and the scale keeps that tare, the empty platform reads a negative net weight, never zero. A profile that reports the negative reading clears the reader as zero does. The Urano sends no frame at all for a negative weight, as it does while the weight moves, so for it pass `clearAfterSilenceMs`: a gap between readings at least that long also counts as an empty platform.
+
+- Choose the value above the longest motion silence of the model. The Urano resumes 1 to 2 seconds after a hand leaves the plate, so 3000 ms leaves a margin.
+- A hand resting on the container for longer than the value is also a silence. After a clear by silence, a reading with exactly the same net and tare as the last settled one is not a new container: it does not settle until a different weight, a zero, or a negative weight is seen. So a second container of exactly the same net and tare as the first settles only when one of those is seen between them.
+- The option is off by default. Without it, a silence never clears the reader.
+
 
 A model profile owns its serial settings, poll or stream policy, and its stream parser. Capture frames from the physical model, then verify that its parser accepts split and consecutive valid frames and recovers from malformed data. Scale-side price fields in the Urano frame are unused by the reader.
 

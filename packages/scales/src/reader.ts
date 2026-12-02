@@ -15,26 +15,53 @@ interface ReaderOptions {
   readonly settleSamples?: number;
   readonly silenceMs?: number;
   readonly reconnectMs?: number;
+  /**
+   * A gap between readings at least this long counts as an empty platform, as a zero does. Opt-in, for a
+   * scale that holds a tare: its empty platform reads negative, and a model that sends no negative frame
+   * goes silent instead.
+   */
+  readonly clearAfterSilenceMs?: number;
 }
+
+interface Weight {
+  readonly netGrams: number;
+  readonly tareGrams: number;
+}
+
+const sameWeight = (held: Weight | undefined, reading: Weight) =>
+  held !== undefined && held.netGrams === reading.netGrams && held.tareGrams === reading.tareGrams;
 
 function readingsHandler(push: (event: ScaleEvent) => void, settleSamples: number) {
   let previousGrams: number | undefined;
   let previousTare: number | undefined;
   let consecutive = 0;
   let waitingForZero = false;
+  let lastSettled: Weight | undefined;
+  // After a clear by silence, the weight that may still be the settled plate under a resting hand.
+  let heldPlate: Weight | undefined;
   const accept = (reading: ScaleReading) => {
     const { netGrams, tareGrams } = reading;
-    if (netGrams === 0) waitingForZero = false;
+    if (netGrams <= 0) {
+      waitingForZero = false;
+      heldPlate = undefined;
+    } else if (!sameWeight(heldPlate, reading)) heldPlate = undefined;
     consecutive = netGrams === previousGrams && tareGrams === previousTare ? consecutive + 1 : 1;
     previousGrams = netGrams;
     previousTare = tareGrams;
     push({ kind: "reading", reading });
-    if (!waitingForZero && netGrams > 0 && consecutive >= settleSamples) {
+    if (!waitingForZero && netGrams > 0 && consecutive >= settleSamples && heldPlate === undefined) {
       waitingForZero = true;
+      lastSettled = { netGrams, tareGrams };
       push({ kind: "settled", reading });
     }
   };
-  return { accept, resetSamples: () => { consecutive = 0; } };
+  const clearBySilence = () => {
+    if (!waitingForZero) return;
+    waitingForZero = false;
+    heldPlate = lastSettled;
+    consecutive = 0;
+  };
+  return { accept, clearBySilence, resetSamples: () => { consecutive = 0; } };
 }
 
 async function connect(options: {
@@ -43,10 +70,11 @@ async function connect(options: {
   signal: AbortSignal;
   onOpen(): void;
   silenceMs: number;
+  clearAfterSilenceMs: number | undefined;
   samples: ReturnType<typeof readingsHandler>;
   push(event: ScaleEvent): void;
 }) {
-  const { transport, profile, signal, onOpen, silenceMs, samples, push } = options;
+  const { transport, profile, signal, onOpen, silenceMs, clearAfterSilenceMs, samples, push } = options;
   const controller = new AbortController();
   const disconnect = () => controller.abort();
   signal.addEventListener("abort", disconnect, { once: true });
@@ -59,7 +87,9 @@ async function connect(options: {
       const previousReadingAt = lastReadingAt;
       lastReadingAt = Date.now();
       wasSilent = false;
-      if (Date.now() - previousReadingAt >= silenceMs) samples.resetSamples();
+      const gapMs = Date.now() - previousReadingAt;
+      if (gapMs >= silenceMs) samples.resetSamples();
+      if (clearAfterSilenceMs !== undefined && gapMs >= clearAfterSilenceMs) samples.clearBySilence();
       samples.accept(reading);
     }
   });
@@ -91,13 +121,20 @@ async function connect(options: {
   }
 }
 
-export function createScale(options: ReaderOptions): ScaleReader {
-  const { transport, registry, profile } = options;
+function readerTimings(options: ReaderOptions) {
   const settleSamples = options.settleSamples ?? 2;
   const silenceMs = options.silenceMs ?? 1500;
   const reconnectMs = options.reconnectMs ?? 1000;
+  const { clearAfterSilenceMs } = options;
+  const timings = clearAfterSilenceMs === undefined ? [silenceMs, reconnectMs] : [silenceMs, reconnectMs, clearAfterSilenceMs];
   if (!Number.isInteger(settleSamples) || settleSamples < 1) throw new Error("Invalid scale settle sample count");
-  if (![silenceMs, reconnectMs].every((ms) => Number.isFinite(ms) && ms > 0)) throw new Error("Scale timings must be positive");
+  if (!timings.every((ms) => Number.isFinite(ms) && ms > 0)) throw new Error("Scale timings must be positive");
+  return { settleSamples, silenceMs, reconnectMs, clearAfterSilenceMs };
+}
+
+export function createScale(options: ReaderOptions): ScaleReader {
+  const { transport, registry, profile } = options;
+  const { settleSamples, silenceMs, reconnectMs, clearAfterSilenceMs } = readerTimings(options);
   let selected = profile === "auto" ? undefined : registry.get(profile);
   if (profile !== "auto" && !selected) throw new Error(`Unknown scale profile: ${profile}`);
 
@@ -117,7 +154,7 @@ export function createScale(options: ReaderOptions): ScaleReader {
     while (!signal.aborted) {
       try {
         selected ??= await registry.detect(transport, signal);
-        if (selected && !signal.aborted) await connect({ transport, profile: selected, signal, onOpen, silenceMs, samples, push });
+        if (selected && !signal.aborted) await connect({ transport, profile: selected, signal, onOpen, silenceMs, clearAfterSilenceMs, samples, push });
       } catch {
         // A missing or unplugged device is retried through the transport.
       }
