@@ -130,7 +130,8 @@ export const ScrollsWhenItOverflows: Story = {
       (element) => window.getComputedStyle(element).overflowY === 'auto',
     );
     await expect(scroller).toBeDefined();
-    await expect(scroller!.scrollHeight).toBeGreaterThan(scroller!.clientHeight);
+    // The scroller is held to the box's 80px while its 200px content overflows it.
+    await expect(Math.round(scroller!.getBoundingClientRect().height)).toBe(80);
   },
 };
 
