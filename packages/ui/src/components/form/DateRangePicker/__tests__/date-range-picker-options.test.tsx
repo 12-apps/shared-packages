@@ -8,10 +8,22 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import React, { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { DateRangePicker } from '../DateRangePicker';
 import type { DateRangeDraft, DateRangePickerProps } from '../DateRangePicker.types';
+
+// FUT-6005: the calendar opens on the current month, and these cases were
+// written for November 2026. Only `Date` is faked, so React and Testing
+// Library keep their real timers.
+const NOVEMBER_2026 = new Date('2026-11-15T15:00:00.000Z');
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOVEMBER_2026);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const NOW = new Date('2026-11-06T15:00:00.000Z');
 const TEST_ID = 'drp';
