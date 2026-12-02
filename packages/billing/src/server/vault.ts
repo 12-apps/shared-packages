@@ -67,19 +67,32 @@ export type VaultOutcome<TValue> =
   | ({ ok: true } & TValue)
   | { ok: false; rejection: VaultRejection };
 
+/**
+ * What the browser hands back to finish vaulting (FUT-5999): the session it
+ * confirmed, and/or the instrument it minted. PagBank has no session and
+ * needs the encrypted card as `token`; Stripe needs its SetupIntent id, and
+ * takes a `pm_` as `token` when the card was typed into the shared form
+ * rather than Stripe's own Elements.
+ */
+export interface VaultCompletion {
+  sessionId?: string;
+  token?: string;
+}
+
 export interface CardVault {
   /** Open a vaulting session for the owner's subscription. */
   begin(ownerId: string): Promise<VaultOutcome<{ start: VaultStart }>>;
   /**
    * Finish vaulting and store the instrument.
    *
-   * `sessionId` is the ONLY thing taken from the request. The customer handed
+   * The session id and/or the minted token are the ONLY things taken from the
+   * request (a bare string is the session id). The customer handed
    * to the adapter comes from the owner's own subscription row, so the
    * adapter's ownership check compares the session against a value the caller
    * could not influence — which is what stops one owner completing a
    * stranger's session and attaching their card.
    */
-  complete(ownerId: string, sessionId: string): Promise<VaultOutcome<Record<never, never>>>;
+  complete(ownerId: string, completion: string | VaultCompletion): Promise<VaultOutcome<Record<never, never>>>;
   /**
    * Take the owner's cards back OFF file.
    *
@@ -180,13 +193,16 @@ async function beginVault(
 async function completeVault(
   deps: CardVaultDeps,
   ownerId: string,
-  sessionId: string,
+  completion: VaultCompletion,
 ): Promise<VaultOutcome<Record<never, never>>> {
   const opened = await openVault(deps, ownerId);
   if (!opened.ok) return opened;
 
   const input = {
-    sessionId,
+    ...(completion.sessionId ? { sessionId: completion.sessionId } : {}),
+    // The instrument the browser minted (FUT-5999): PagBank's encrypted card,
+    // or a Stripe `pm_` typed into the shared card form.
+    ...(completion.token ? { token: completion.token } : {}),
     // Resolved from THIS owner's subscription, never echoed from the request.
     reference: opened.target.subscriptionId,
     customerRef: opened.target.customerRef ?? undefined,
@@ -241,7 +257,8 @@ async function forgetAllCards(deps: CardVaultDeps, ownerId: string): Promise<{ o
 export function createCardVault(deps: CardVaultDeps): CardVault {
   return {
     begin: (ownerId) => beginVault(deps, ownerId),
-    complete: (ownerId, sessionId) => completeVault(deps, ownerId, sessionId),
+    complete: (ownerId, completion) =>
+      completeVault(deps, ownerId, typeof completion === "string" ? { sessionId: completion } : completion),
     forgetAll: (ownerId) => forgetAllCards(deps, ownerId),
   };
 }

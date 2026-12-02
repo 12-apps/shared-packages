@@ -109,7 +109,7 @@ const begin: NonNullable<PaymentProviderAdapter['vault']>['begin'] = async (
 };
 
 /** Refuse anything that is not this tenant's own, succeeded, card-bearing intent. */
-function assertUsable(
+function assertOwned(
   intent: StripeSetupIntent,
   input: { reference: string; customerRef?: string },
 ): void {
@@ -135,6 +135,21 @@ function assertUsable(
       retriable: false,
     });
   }
+}
+
+/** The SetupIntent states a confirm with a new payment method can move on from. */
+const CONFIRMABLE = new Set(['requires_payment_method', 'requires_confirmation', 'requires_action']);
+
+function assertSucceeded(intent: StripeSetupIntent): void {
+  if (intent.status === 'requires_action') {
+    // A card typed into the shared form (FUT-5999) is confirmed server-side,
+    // where no 3DS challenge can be shown: a bank that demands one refuses it.
+    throw new ProviderRequestError(
+      NAME,
+      'Stripe SetupIntent needs the cardholder to authenticate (3DS), which a server-side confirmation cannot do.',
+      { retriable: false },
+    );
+  }
   if (intent.status !== 'succeeded') {
     throw new ProviderRequestError(
       NAME,
@@ -142,6 +157,28 @@ function assertUsable(
       { retriable: false },
     );
   }
+}
+
+/**
+ * The card was typed into the shared card form (FUT-5999), not Stripe's
+ * Elements: the browser minted a `pm_` and the intent still waits for one.
+ * Confirm it here with that payment method (Elements confirmed it itself).
+ * Any state Stripe lets a confirm move: after one card was refused for 3DS
+ * the intent waits in `requires_action`, and the next card must be judged on
+ * its own rather than refused for the last one. Called only after the
+ * ownership check.
+ */
+async function confirmWithToken(
+  intent: StripeSetupIntent,
+  path: string,
+  token: string | undefined,
+  credentials: Parameters<typeof stripeRequest>[1],
+): Promise<StripeSetupIntent> {
+  if (!token || !CONFIRMABLE.has(intent.status ?? '')) return intent;
+  return stripeRequest<StripeSetupIntent>(`${path}/confirm`, credentials, {
+    method: 'POST',
+    body: { payment_method: token, 'expand[]': 'payment_method' },
+  });
 }
 
 const complete: NonNullable<PaymentProviderAdapter['vault']>['complete'] = async (
@@ -154,15 +191,20 @@ const complete: NonNullable<PaymentProviderAdapter['vault']>['complete'] = async
     });
   }
 
-  const intent = await stripeRequest<StripeSetupIntent>(
-    `/v1/setup_intents/${encodeURIComponent(input.sessionId)}`,
-    credentials,
-    // Expanded, or `payment_method` comes back as a bare id and the card's
-    // brand/last4 would need a second round trip to show the tenant.
-    { method: 'GET', body: { 'expand[]': 'payment_method' } },
-  );
+  const path = `/v1/setup_intents/${encodeURIComponent(input.sessionId)}`;
+  // Expanded, or `payment_method` comes back as a bare id and the card's
+  // brand/last4 would need a second round trip to show the tenant.
+  let intent = await stripeRequest<StripeSetupIntent>(path, credentials, {
+    method: 'GET',
+    body: { 'expand[]': 'payment_method' },
+  });
 
-  assertUsable(intent, input);
+  // Ownership first: a token never confirms a session that is not this subscription's.
+  assertOwned(intent, input);
+
+  intent = await confirmWithToken(intent, path, input.token, credentials);
+
+  assertSucceeded(intent);
 
   const method = typeof intent.payment_method === 'object' ? intent.payment_method : undefined;
   if (!method?.id) {

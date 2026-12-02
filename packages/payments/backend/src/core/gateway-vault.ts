@@ -72,6 +72,24 @@ async function activeVault(
   return { adapter: adapter as VaultingAdapter, creds };
 }
 
+/**
+ * The connection's credentials with its browser key filled in (FUT-5999).
+ *
+ * The same key the checkout backfills: an adapter declaring `browserKey`
+ * (PagBank's card public key) may store none — a connection seeded with only a
+ * token, an OAuth store that never pasted one — and minting it with the
+ * connection's OWN credentials is what the checkout already does. Without this
+ * the vault's `begin` refused a connection every checkout could use. Best
+ * effort, like the mint: no key minted leaves the credentials as they were,
+ * and the adapter's own refusal stands. A stub connection mints nothing.
+ */
+async function withBrowserKey(adapter: PaymentProviderAdapter, creds: ResolvedCredentials): Promise<ResolvedCredentials> {
+  const capability = adapter.browserKey;
+  if (!capability || creds.stub || creds.fields[capability.field]) return creds;
+  const minted = await capability.mint(creds).catch(() => null);
+  return minted ? { ...creds, fields: { ...creds.fields, [capability.field]: minted } } : creds;
+}
+
 /** Detach a saved instrument at a NAMED provider. */
 async function forgetVaultAt(
   config: VaultConfig,
@@ -167,7 +185,7 @@ export function vaultMethods(
   return {
     async beginVault(merchant, input, provider) {
       const { adapter, creds } = await activeVault(config, merchant, provider);
-      return adapter.vault.begin(input, creds);
+      return adapter.vault.begin(input, await withBrowserKey(adapter, creds));
     },
     async completeVault(merchant, input, provider) {
       const { adapter, creds } = await activeVault(config, merchant, provider);

@@ -378,6 +378,76 @@ describe('stripe live mode', () => {
     ).rejects.toThrow(/does not belong/i);
   });
 
+  it('confirms a waiting SetupIntent with the pm_ the shared card form minted (FUT-5999)', async () => {
+    const calls = stubFetch([
+      { body: { id: 'seti_7', status: 'requires_payment_method', customer: 'cus_1', metadata: { reference: 'sub-1' } } },
+      {
+        body: {
+          id: 'seti_7',
+          status: 'succeeded',
+          customer: 'cus_1',
+          metadata: { reference: 'sub-1' },
+          payment_method: { id: 'pm_typed', card: { brand: 'visa', last4: '4242', exp_month: 1, exp_year: 2031 } },
+        },
+      },
+    ]);
+
+    const vaulted = await stripeProvider(PT_BR_STRIPE_COPY).vault!.complete(
+      { sessionId: 'seti_7', token: 'pm_typed', reference: 'sub-1', customerRef: 'cus_1' },
+      creds,
+    );
+
+    expect(calls[1]!.url).toBe('https://api.stripe.com/v1/setup_intents/seti_7/confirm');
+    expect(formOf(calls[1]!.init)['payment_method']).toBe('pm_typed');
+    expect(vaulted).toMatchObject({ instrumentId: 'pm_typed', last4: '4242' });
+  });
+
+  it('never confirms a SetupIntent of another subscription with a token (FUT-5999)', async () => {
+    const calls = stubFetch([
+      { body: { id: 'seti_8', status: 'requires_payment_method', metadata: { reference: 'sub-theirs' } } },
+    ]);
+
+    await expect(
+      stripeProvider(PT_BR_STRIPE_COPY).vault!.complete({ sessionId: 'seti_8', token: 'pm_mine', reference: 'sub-mine' }, creds),
+    ).rejects.toThrow(/does not belong/i);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('refuses a card whose bank demands 3DS, which a server-side confirmation cannot run (FUT-5999)', async () => {
+    stubFetch([
+      { body: { id: 'seti_9', status: 'requires_payment_method', metadata: { reference: 'sub-1' } } },
+      { body: { id: 'seti_9', status: 'requires_action', metadata: { reference: 'sub-1' } } },
+    ]);
+
+    await expect(
+      stripeProvider(PT_BR_STRIPE_COPY).vault!.complete({ sessionId: 'seti_9', token: 'pm_3ds', reference: 'sub-1' }, creds),
+    ).rejects.toThrow(/authenticate \(3DS\)/);
+  });
+
+  it('judges a new card on its own after a 3DS refusal left the intent waiting (FUT-5999)', async () => {
+    const calls = stubFetch([
+      { body: { id: 'seti_10', status: 'requires_action', customer: 'cus_1', metadata: { reference: 'sub-1' } } },
+      {
+        body: {
+          id: 'seti_10',
+          status: 'succeeded',
+          customer: 'cus_1',
+          metadata: { reference: 'sub-1' },
+          payment_method: { id: 'pm_next', card: { brand: 'visa', last4: '1111', exp_month: 1, exp_year: 2031 } },
+        },
+      },
+    ]);
+
+    const vaulted = await stripeProvider(PT_BR_STRIPE_COPY).vault!.complete(
+      { sessionId: 'seti_10', token: 'pm_next', reference: 'sub-1', customerRef: 'cus_1' },
+      creds,
+    );
+
+    expect(calls[1]!.url).toBe('https://api.stripe.com/v1/setup_intents/seti_10/confirm');
+    expect(formOf(calls[1]!.init)['payment_method']).toBe('pm_next');
+    expect(vaulted).toMatchObject({ instrumentId: 'pm_next' });
+  });
+
   it('detaches the payment method, and leaves the customer standing', async () => {
     // `detach`, not `customers.delete`. The customer carries the tenant's
     // stored-credential agreement and anything else hanging off it, so

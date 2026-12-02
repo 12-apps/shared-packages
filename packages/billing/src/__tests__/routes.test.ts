@@ -142,7 +142,7 @@ describe("the four endpoints", () => {
   it("refuses a complete with no usable session id, before reaching the provider", async () => {
     const { api, gateway } = surface();
     const complete = route(api.routes, "POST", "/card");
-    for (const body of [undefined, {}, { sessionId: "" }, { sessionId: 7 }]) {
+    for (const body of [undefined, {}, { sessionId: "" }, { sessionId: 7 }, { token: "" }, { token: 7 }, { sessionId: " ", token: " " }]) {
       await expect(complete.handle(request({ body }))).resolves.toEqual({
         status: 400,
         body: { message: COPY.invalidSession.message },
@@ -158,6 +158,32 @@ describe("the four endpoints", () => {
     );
     expect(instruments.saved).toHaveLength(1);
     expect(response).toEqual({ status: 200, body: { cards: CARDS } });
+  });
+
+  it("completes with the browser-minted token alone, for a provider with no session (FUT-5999)", async () => {
+    const { api, gateway, instruments } = surface();
+    const response = await route(api.routes, "POST", "/card").handle(
+      request({ body: { token: "encrypted-card-blob" } }),
+    );
+    expect(gateway.completeVault).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.not.objectContaining({ sessionId: expect.anything() }),
+    );
+    expect(gateway.completeVault).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ token: "encrypted-card-blob" }),
+    );
+    expect(instruments.saved).toHaveLength(1);
+    expect(response).toEqual({ status: 200, body: { cards: CARDS } });
+  });
+
+  it("forwards both the session and the token when the browser sends both (FUT-5999)", async () => {
+    const { api, gateway } = surface();
+    await route(api.routes, "POST", "/card").handle(request({ body: { sessionId: "seti_1", token: "pm_1" } }));
+    expect(gateway.completeVault).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ sessionId: "seti_1", token: "pm_1" }),
+    );
   });
 
   it("answers a removal with the resulting list too", async () => {
