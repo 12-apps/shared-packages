@@ -19,7 +19,8 @@ export interface DecodedRun {
 
 const BASE64_RUN = /[A-Za-z0-9+/_-]{20,}={0,2}/g;
 const HEX_RUN = /(?:[0-9a-fA-F]{2}){8,}|(?:\\x[0-9a-fA-F]{2}){4,}/g;
-const URL_TOKEN = /\S*(?:%[0-9a-fA-F]{2}\S*){3,}/g;
+/** Whitespace-separated tokens; the ones carrying escapes are filtered in code, not by backtracking. */
+const TOKEN = /\S+/g;
 const URL_LETTER_ESCAPE = /%(?:3[0-9]|4[1-9a-fA-F]|5[0-9aA]|6[1-9a-fA-F]|7[0-9aA])/g;
 const TAG_RUN = /(\u{1F3F4})?((?:[\u{E0020}-\u{E007E}])+)(\u{E007F})?/gu;
 
@@ -120,6 +121,6 @@ export function decodeRuns(text: string): DecodedRun[] {
   return [
     ...collect(text, BASE64_RUN, "base64", base64),
     ...collect(text, HEX_RUN, "hex", decodeHex),
-    ...collect(text, URL_TOKEN, "url", decodeUrl),
+    ...collect(text, TOKEN, "url", (token) => (token.includes("%") ? decodeUrl(token) : null)),
   ];
 }
