@@ -104,7 +104,8 @@ describe("normalizeOpenDeliveryOrder (the GET /v1/orders/{orderId} answer)", () 
       externalOrderId: SPEC_ORDER_ID,
       externalDisplayId: "12345",
       externalMerchantId: SPEC_MERCHANT_ID,
-      buyer: { externalId: "d9730653-a8ba-4e85-8dbb-b5697e6ae8d5", name: "John", phone: "11999999999" },
+      // FUT-5803: the spec's `customer.documentNumber`, for the invoice.
+      buyer: { externalId: "d9730653-a8ba-4e85-8dbb-b5697e6ae8d5", name: "John", phone: "11999999999", document: "12345" },
       lines: [
         {
           externalSku: "22",

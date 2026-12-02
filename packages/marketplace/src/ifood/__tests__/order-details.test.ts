@@ -27,8 +27,14 @@ function normalized(order: Record<string, unknown> = ifoodOrderWithOptions()): N
 
 /** A line's price as the receipt reads it: the item, plus every option it carries. */
 function lineTotal(line: NormalizedOrderLine): number {
-  const options = (line as { options?: { totalCents: number }[] }).options ?? [];
-  return line.unitPriceCents * line.quantity + options.reduce((sum, option) => sum + option.totalCents, 0);
+  return line.unitPriceCents * line.quantity + (line.options ?? []).reduce((sum, option) => sum + option.totalCents, 0);
+}
+
+/** The documented order with one top-level field removed. */
+function without(key: string): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...ifoodOrderWithOptions() };
+  delete copy[key];
+  return copy;
 }
 
 /** The order with its payment replaced. */
@@ -60,15 +66,13 @@ describe("iFood complementos (FUT-5803)", () => {
   });
 
   it("[O3] falls back to the line sum WITH the options when iFood states no total", () => {
-    const { total: _total, ...withoutTotal } = ifoodOrderWithOptions();
-
-    expect(normalized(withoutTotal).totalCents).toBe(6900);
+    expect(normalized(without("total")).totalCents).toBe(6900);
   });
 
   it("[O4] keeps an option's stated price when it is not unit × quantity, so the line still adds up", () => {
     const order = ifoodOrderWithOptions();
     const pizza = order.items[0]!;
-    pizza.options = [{ ...pizza.options[0]!, quantity: 3, unitPrice: 3, price: 10 }];
+    pizza.options = [{ ...pizza.options![0]!, quantity: 3, unitPrice: 3, price: 10 }];
     pizza.optionsPrice = 10;
     pizza.totalPrice = 55;
 
@@ -140,9 +144,7 @@ describe("iFood payment (FUT-5803)", () => {
   });
 
   it("[P5] leaves the payment absent when iFood states none", () => {
-    const { payments: _payments, ...unpaid } = ifoodOrderWithOptions();
-
-    expect(normalized(unpaid)).not.toHaveProperty("payments");
+    expect(normalized(without("payments"))).not.toHaveProperty("payments");
   });
 });
 
@@ -192,15 +194,13 @@ describe("iFood buyer and order type (FUT-5803)", () => {
   });
 
   it("[T1] reads an INDOOR order (a table inside the store) with no delivery and no address", () => {
-    const { delivery: _delivery, ...base } = ifoodOrderWithOptions();
-    const order = normalized({ ...base, orderType: "INDOOR", indoor: { mode: "DEFAULT", table: "12", deliveryDateTime: "2026-11-27T18:30:00.000Z" } });
+    const order = normalized({ ...without("delivery"), orderType: "INDOOR", indoor: { mode: "DEFAULT", table: "12", deliveryDateTime: "2026-11-27T18:30:00.000Z" } });
 
     expect(order).toMatchObject({ orderType: "INDOOR", deliveredBy: null, deliveryAddress: null });
   });
 
   it("[T2] reads a DINE_IN order", () => {
-    const { delivery: _delivery, ...base } = ifoodOrderWithOptions();
-    const order = normalized({ ...base, orderType: "DINE_IN", dineIn: { deliveryDateTime: "2026-11-27T18:30:00.000Z" } });
+    const order = normalized({ ...without("delivery"), orderType: "DINE_IN", dineIn: { deliveryDateTime: "2026-11-27T18:30:00.000Z" } });
 
     expect(order).toMatchObject({ orderType: "DINE_IN", deliveredBy: null, deliveryAddress: null });
   });

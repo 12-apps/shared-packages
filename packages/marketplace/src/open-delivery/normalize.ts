@@ -220,6 +220,12 @@ function readAddress(order: unknown, missingStreetNumber: string): NormalizedAdd
   };
 }
 
+/** `customer.documentNumber`, digits only, as `{ document }`; nothing when unstated. */
+function buyerDocument(order: unknown): { document?: string } {
+  const digits = firstString(order, [["customer", "documentNumber"]])?.replace(/\D/g, "");
+  return digits ? { document: digits } : {};
+}
+
 /**
  * Normalize one `Order` (the answer of `GET /v1/orders/{orderId}`). Null when
  * it carries no id or no line.
@@ -248,6 +254,8 @@ export function normalizeOpenDeliveryOrderAs(
       externalId: firstString(order, [["customer", "id"]]),
       name: firstString(order, [["customer", "name"]]),
       phone: firstString(order, [["customer", "phone", "number"]]),
+      // FUT-5803: the CPF or CNPJ for the invoice, digits only; absent when unstated.
+      ...buyerDocument(order),
     },
     lines,
     // The line sum is the FALLBACK: the stated total carries the fees and

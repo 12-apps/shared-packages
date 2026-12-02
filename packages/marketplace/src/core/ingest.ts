@@ -82,6 +82,7 @@ async function composeLines(
     note: line.note,
     subjectRef: mapping.get(line.externalSku)?.menuItemId ?? null,
     variationRef: mapping.get(line.externalSku)?.variationId ?? null,
+    ...(line.options ? { options: line.options } : {}),
   }));
 }
 
