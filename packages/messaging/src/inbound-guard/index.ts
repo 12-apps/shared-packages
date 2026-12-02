@@ -14,7 +14,9 @@ export {
 } from "./normalize";
 export {
   DEFAULT_INBOUND_RULES,
+  DEFAULT_SCAN_LIMIT,
   DEFAULT_THRESHOLDS,
+  DEFAULT_WEAK_CAP,
   type InboundRule,
   type PatternRule,
   type SignalRule,
@@ -23,6 +25,7 @@ export {
 export {
   screenInbound,
   riskOf,
+  capWeak,
   type InboundRisk,
   type ScreenOptions,
   type ScreenResult,

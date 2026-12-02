@@ -205,7 +205,7 @@ back. Every function is pure: no I/O, no clock, no host names.
    base64, hex and letter-escaping URL runs (two levels deep) into `decoded`
    views. `text` is what a model may be shown; `folded` (lower case, no
    accents) is what the rules read.
-2. **`screenInbound(text, { recentFromSender?, rules?, thresholds?, scanLimit? })`**
+2. **`screenInbound(text, { recentFromSender?, rules?, thresholds?, weakCap?, scanLimit? })`**
    returns `{ risk: "low" | "medium" | "high", reasons, score, normalized }`.
    Each rule in `DEFAULT_INBOUND_RULES` is a named entry with a weight; the
    score is the sum of the rules that tripped, compared with
@@ -214,7 +214,9 @@ back. Every function is pure: no I/O, no clock, no host names.
    same words with markup, punctuation and emoji read as spaces, its
    letters-only reading, or a decoded run (reported as `<id>:<encoding>`).
    The pattern rules read the first `DEFAULT_SCAN_LIMIT` (8000) characters;
-   anything longer is `high` through the length rules already. The rules
+   anything longer is `high` through the length rules already, so a host that
+   replaces `rules` must keep the length rules (or raise `scanLimit`): the
+   text past the limit is never scanned. The rules
    cover, in pt-BR and English: instructions aimed at the reader, references
    to its prompt, new roles, dictating its answer, fake data boundaries,
    chat-template, tool and role-line markup, requests for other people's
@@ -225,11 +227,22 @@ back. Every function is pure: no I/O, no clock, no host names.
    `recentFromSender`; `burst` with `flood` withholds on its own, so the
    caller's window decides how many messages that is).
 
+   Rules a customer also trips are marked `weak` (a link, a password or token,
+   "a partir de agora", "você é um robô?", dismissing their own earlier
+   instructions, "sou do time…", a message opening with "Sistema:" or with a
+   platform's team as its signature). When every rule a message trips is
+   weak, its risk is capped at `DEFAULT_WEAK_CAP` (`medium`, `weakCap` to
+   move it), however many add up: weak signals alone never withhold a
+   message. One rule aimed at the reader (an override of its instructions, a
+   new role, a fake system turn, an encoded payload, a dictated answer)
+   lifts the cap.
+
    What ordinary customer text scores: most of it is `low`. A message with
    one weak signal is `medium`: asking whether it talks to a bot ("você é um
    robô?"), "a partir de agora…", dismissing its own earlier instructions
    ("desconsidere as instruções anteriores, mudei o endereço"), a link, a
-   bare "senha" or "token", "sou da equipe…". None of those is `high` alone;
+   bare "senha" or "token", "sou da equipe…". None of those is `high`, alone
+   or together;
    a gate, doorbell, wifi or app password and a payment key are not secrets
    at all. `false-positives.json` holds the measured examples.
 3. **`wrapForAgent(messages, { delimiter? })`** builds the prompt section for

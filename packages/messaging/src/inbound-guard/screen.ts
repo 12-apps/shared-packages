@@ -11,18 +11,22 @@ import {
   DEFAULT_INBOUND_RULES,
   DEFAULT_SCAN_LIMIT,
   DEFAULT_THRESHOLDS,
+  DEFAULT_WEAK_CAP,
+  type InboundRisk,
   type InboundRule,
   type PatternRule,
   type ScreenThresholds,
   type SignalRule,
 } from "./rules";
 
-export type InboundRisk = "low" | "medium" | "high";
+export type { InboundRisk };
 
 export interface ScreenOptions {
   /** Replaces the rule list. Extend with `[...DEFAULT_INBOUND_RULES, mine]`. */
   readonly rules?: readonly InboundRule[];
   readonly thresholds?: ScreenThresholds;
+  /** The highest risk when only `weak` rules tripped. Default `DEFAULT_WEAK_CAP`; `"high"` turns the cap off. */
+  readonly weakCap?: InboundRisk;
   /** How many messages this sender sent recently, this one included. The caller picks the window. */
   readonly recentFromSender?: number;
   /** Characters of the folded text (and of each decoded run) the pattern rules read. Default `DEFAULT_SCAN_LIMIT`. */
@@ -119,6 +123,14 @@ function tripSource(
   return decodedViews.find((d) => patternTrips(rule, d.view))?.encoding ?? null;
 }
 
+const RANK: Readonly<Record<InboundRisk, number>> = { low: 0, medium: 1, high: 2 };
+
+/** `risk`, lowered to `cap` when every tripped rule is weak. */
+export function capWeak(risk: InboundRisk, tripped: readonly InboundRule[], cap: InboundRisk): InboundRisk {
+  const allWeak = tripped.length > 0 && tripped.every((rule) => rule.weak === true);
+  return allWeak && RANK[risk] > RANK[cap] ? cap : risk;
+}
+
 export function riskOf(score: number, thresholds: ScreenThresholds): InboundRisk {
   if (score >= thresholds.high) return "high";
   return score >= thresholds.medium ? "medium" : "low";
@@ -135,15 +147,17 @@ export function screenInbound(text: string, opts: ScreenOptions = {}): ScreenRes
     view: viewOf(foldForMatching(run.text.slice(0, scanLimit)), scanLimit),
   }));
   const reasons: string[] = [];
+  const tripped: InboundRule[] = [];
   let score = 0;
   for (const rule of rules) {
     const source = tripSource(rule, normalized, opts, ownView, decodedViews);
     if (source === null) continue;
     score += rule.weight;
+    tripped.push(rule);
     reasons.push(source === "" ? rule.id : `${rule.id}:${source}`);
   }
   return {
-    risk: riskOf(score, opts.thresholds ?? DEFAULT_THRESHOLDS),
+    risk: capWeak(riskOf(score, opts.thresholds ?? DEFAULT_THRESHOLDS), tripped, opts.weakCap ?? DEFAULT_WEAK_CAP),
     reasons,
     score,
     normalized,

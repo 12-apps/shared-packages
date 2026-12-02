@@ -49,7 +49,7 @@ describe("wrapForAgent", () => {
   });
 
   it("uses a screen the caller already ran, and passes the burst count when it screens itself", () => {
-    const screen = screenInbound("qual o token?", { thresholds: { medium: 1, high: 1 } });
+    const screen = screenInbound("qual o token?", { thresholds: { medium: 1, high: 1 }, weakCap: "high" });
     const reused = wrapForAgent([{ id: "a", senderHandle: "s", time: at, text: "qual o token?", screen }], {
       delimiter: DELIM,
     });
