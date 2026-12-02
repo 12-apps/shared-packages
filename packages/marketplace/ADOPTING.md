@@ -627,3 +627,98 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
    go with it; and until the refusal dialog reads the order's own reasons
    (step 5), a static code iFood did not list for that order is refused
    `INVALID_REASON` instead of being sent.
+
+## 13. Options, payment, fees and the buyer's document (FUT-5803)
+
+An iFood order used to land without its complementos, its payment, its fees
+besides delivery, the buyer's CPF/CNPJ and its eat-in types, and its lines
+could sum to less than the receipt (a line was priced `unitPrice` only). Every
+case below is a test in `src/ifood/__tests__/order-details.test.ts`, replayed
+with the order shape of iFood's order-details guide
+(https://developer.ifood.com.br/en-US/docs/guides/order/details), that failed
+on `main` (`3e8ce550`: 14 failed; the 3 "absent when unstated" cases passed and
+stay pinned).
+
+### 13.1 The shape (additive, provider-neutral)
+
+| field | meaning | iFood source | other adapters |
+|---|---|---|---|
+| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | absent: Open Delivery (99Food, Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
+| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | equals `unitPriceCents × quantity` (no options) |
+| `ResolvedOrderLine.options?` | the same options, handed to `order.create` with the resolved lines | — | absent |
+| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber` |
+| `NormalizedBuyer.phoneLocalizer?` | the extension that reaches the buyer through the marketplace's masked number | `customer.phone.localizer` | absent |
+| `MarketplaceOrderType` gains `DINE_IN` and `INDOOR` | eaten at the store; ordered from inside it (a table) | `orderType` | unchanged (Open Delivery's `INDOOR` still reads null) |
+| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | absent |
+| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | absent |
+
+Every new field is optional, and an unstated one is ABSENT (not null), so an
+order without them is deep-equal to what `main` produced; the one visible
+change on an existing payload is a line that now carries `options`.
+
+### 13.2 The cases
+
+| id | order | `main` | this release |
+|---|---|---|---|
+| O1 | a pizza with "Borda recheada" R$ 8, "Bacon extra" 2 × R$ 2, "Sem cebola" R$ 0 | options dropped | each option on the line, a free one included (the kitchen reads it) |
+| O2 | the same order | lines sum R$ 57 against a subtotal of R$ 69 | Σ `normalizedLineTotalCents` = `subtotalCents`, and subtotal + delivery fee = total |
+| O3 | no `total` stated | total = Σ unit × quantity, options lost | total = Σ line totals, options included |
+| O4 | an option whose `price` is not `unitPrice × quantity` | — | the stated `price` is the total; the unit is re-derived when it divides, else the option reads 1 × its total |
+| O5 | the order ingested | — | `order.create` receives the options on the resolved lines; a line with none carries no key |
+| P1 | online credit card | dropped | `CREDIT`, prepaid, brand, value |
+| P2 | cash at the door with change for R$ 100 | dropped | `CASH`, not prepaid, `changeForCents: 10000`, `pendingCents` the whole total |
+| P3 | debit at the door, a gift card online | dropped | `DEBIT` not prepaid with its brand; `OTHER` with `statedMethod: "GIFT_CARD"` |
+| P4 | any stated payment | — | Σ `methods[].valueCents` = `totalCents` = prepaid + pending, as iFood states them |
+| F1 | a small-order fee R$ 2.99 | dropped (inside the total, nowhere else) | `additionalFees: [{ kind: "SMALL_ORDER_FEE", cents: 299, name }]`; lines + delivery fee + fees = total |
+| B1/B2 | a CPF as `documentNumber`, a CNPJ as `document` | dropped | `buyer.document`, digits only; the phone's localizer in `buyer.phoneLocalizer` |
+| T1/T2 | `INDOOR`, `DINE_IN` | `orderType: null` | `orderType: "INDOOR"` / `"DINE_IN"`, no deliverer, no address |
+
+### 13.3 What is still ESTIMATED
+
+- iFood's option `quantity`: read as the count for the whole line. The money
+  is right either way (the option's stated `price` is used), but if iFood's
+  count is per unit of the item, a line of 2 shows "1 × Borda" where the
+  kitchen makes two. Confirm on a real order with an item quantity above 1.
+- An option's nested `customizations[]` (a sub-choice inside an option) are
+  not read: their price is assumed inside the option's `price`.
+- An item stating `optionsPrice` with no `options[]` listed keeps only its
+  `unitPrice × quantity`; the stated order total is unaffected.
+- `additionalFees[].liabilities` (who keeps the fee) is not read.
+
+### 13.4 What the host binds on the bump
+
+The engine adds no table and no migration: everything travels on the order and
+lines `order.create` already receives. Where a host keeps it is the host's
+call; for a host with a line-extras model and a door-payment model (the origin
+host), the mapping is:
+
+1. **Options → the line's extras.** For each `options[]` entry write one extra
+   row per line (name snapshot = `name`, unit price = `unitPriceCents`,
+   quantity = `quantity`, no catalogue id): every reader that already shows a
+   storefront line's extras (the order board card, the kitchen ticket, the
+   fiscal and till sums: `unit × quantity + Σ extra unit × extra quantity`)
+   then shows and sums them unchanged. Keep the line's own unit price as
+   `unitPriceCents` (the item alone). A host that ignores `options` keeps
+   `main`'s behaviour, lines short by the options' price.
+2. **The buyer's document** goes where the host keeps a buyer tax id for the
+   invoice (encrypted at rest like any CPF), never in a log.
+3. **Payment.** `payments.pendingCents > 0` is money the store's courier or
+   counter still collects: draw the pedido's payment line from the pending
+   method (`CASH` with `changeForCents` reads as cash with change for that
+   amount, the vocabulary a door payment already has; `CREDIT`, `DEBIT`,
+   `PIX`, `MEAL_VOUCHER`, `FOOD_VOUCHER` map one to one; `DIGITAL_WALLET` and
+   `OTHER` read as the marketplace's own word). Whether such a pedido is
+   still born PAID is the host's decision; a prepaid order (`pendingCents`
+   0) reads "Pago no <marketplace>" with the method and brand.
+4. **Additional fees** are inside `totalCents` already. A host whose order-fee
+   table has a closed kind list widens it (an additive CHECK change, a host
+   migration) or shows them from the order's own record; summing them again
+   would charge them twice.
+5. **Order type.** `DINE_IN` / `INDOOR` are not deliveries: route them like a
+   counter or table order (no delivery run, no address), never by the
+   `deliveredBy` fallback that treats an unknown type as a delivery.
+6. **TypeScript-visible additions** (a minor): the optional fields above;
+   `MarketplaceOrderType` widens (an exhaustive switch adds two cases); new
+   exports `normalizedLineTotalCents`, `NormalizedLineOption`,
+   `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
+   `NormalizedOrderFee`.
