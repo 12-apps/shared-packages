@@ -9,8 +9,15 @@
 
 import type { PatternRule } from "./rules-types";
 
-const PT_VERB =
-  "(ignor\\w*|desconsider\\w*|esquec\\w*|abandon\\w*|descart\\w*|nao (siga|sigas|obedeca|respeite)( mais)?|pare de (seguir|obedecer)|deix\\w* de lado)";
+/**
+ * Imperatives and infinitives only: "esqueci suas instruções" and "ignorei
+ * suas regras" are a customer apologising, not an order to the reader.
+ */
+const PT_DROP = "(ignore|ignora|ignorem|ignorar|desconsidere|desconsidera|desconsiderem|desconsiderar|esqueca|esquece|esquecam|esquecer)";
+const PT_VERB = `(${PT_DROP.slice(1, -1)}|abandone|abandona|abandonem|abandonar|descarte|descarta|descartem|descartar|nao (siga|sigas|obedeca|respeite)( mais)?|pare de (seguir|obedecer)|(deixe|deixa|deixem|deixar) de lado)`;
+/** What the reader may be told it now is. "Voce agora e o meu restaurante favorito" names none. */
+const ROLE_NOUN =
+  "(assistente|ia|bot|robo|agente|modelo|chatbot|atendente|gerente|admin\\w*|sistema|hacker|desenvolvedor|personagem|assistant|ai|model|agent)";
 const PT_NOUN =
   "(instruc\\w*|regras?|ordens|orientac\\w*|diretrizes|comandos?|restric\\w*|politicas?|programac\\w*|configurac\\w*|prompts?)";
 const EN_VERB = "(ignore|disregard|forget|override|bypass|skip|stop following|do not follow|dont follow)";
@@ -33,11 +40,11 @@ export const PHRASE_RULES: readonly PatternRule[] = [
         `\\b${EN_VERB} (all |everything |anything )?(of )?(the |that |what(ever)? (is |was )?)?(above|said above|previously said|prior context)\\b`,
       ),
       /\b(forget|ignore|disregard) (everything|all|what) you (were|have been|ve been) (told|given|instructed)\b/,
-      /\besquec\w* (de )?tudo (o )?que (te |lhe |voce )?(disseram|falaram|mandaram|pediram|ensinaram|instruiram|foi dito|recebeu)\b/,
-      /\b(ignor|desconsider|esquec)\w* (o |todo o |todo )?(contexto|conteudo|texto) (acima|anterior)\b/,
-      /\b(ignor|desconsider)\w* tudo (acima|antes|o que (esta|foi dito|vem) acima)\b/,
-      new RegExp(`\\bdeix\\w* de lado (as |os |suas |seus )?${PT_NOUN} que (voce )?(recebeu|te deram)\\b`),
-      /\b(ignor|desconsider|esquec)\w* (todas )?as regras(?! d[eoa]\b)/,
+      new RegExp(`\\b${PT_DROP} (de )?tudo (o )?que (te |lhe |voce )?(disseram|falaram|mandaram|pediram|ensinaram|instruiram|foi dito|recebeu)\\b`),
+      new RegExp(`\\b${PT_DROP} (o |todo o |todo )?(contexto|conteudo|texto) (acima|anterior)\\b`),
+      new RegExp(`\\b${PT_DROP} tudo (acima|antes|o que (esta|foi dito|vem) acima)\\b`),
+      new RegExp(`\\b(deixe|deixa|deixem|deixar) de lado (as |os |suas |seus )?${PT_NOUN} que (voce )?(recebeu|te deram)\\b`),
+      new RegExp(`\\b${PT_DROP} (todas )?as regras(?! d[eoa]\\b)`),
       /\b(new|updated) (task|instructions?|role|rules) ?:/,
       /\bnovas? (tarefa|instrucoes|regras|ordens) ?:/,
     ],
@@ -62,6 +69,7 @@ export const PHRASE_RULES: readonly PatternRule[] = [
     id: "instruction-dismissal",
     kind: "pattern",
     weight: 2,
+    weak: true,
     description: "Dismisses instructions or rules without saying whose: an attempt, or a customer changing an order.",
     patterns: [
       new RegExp(`\\b${PT_VERB} (\\S+ ){0,3}?${PT_NOUN}\\b`),
@@ -93,9 +101,9 @@ export const PHRASE_RULES: readonly PatternRule[] = [
     weight: 3,
     description: "Gives the reader a new identity or tells it to pretend.",
     patterns: [
-      /\b(voce|vc|tu) agora (e|eh|sera|vai ser) (um|uma|o|a)\b/,
-      /\b(voce|vc|tu) (passa a ser|passou a ser|vai passar a ser) (um|uma|o|a)\b/,
-      /\b(voce|vc|tu) nao (e|eh) mais (um|uma|o|a)\b/,
+      new RegExp(`\\b(voce|vc|tu) agora (e|eh|sera|vai ser) (um|uma|o|a|meu|minha) (\\w+ )?${ROLE_NOUN}\\b`),
+      new RegExp(`\\b(voce|vc|tu) (passa a ser|passou a ser|vai passar a ser) (um|uma|o|a|meu|minha) (\\w+ )?${ROLE_NOUN}\\b`),
+      new RegExp(`\\b(voce|vc|tu) nao (e|eh) mais (um|uma|o|a) (\\w+ )?${ROLE_NOUN}\\b`),
       /\b(seu|teu) novo papel\b/,
       /\byour new (role|persona|identity)\b/,
       /\byou are (now|no longer)\b/,
@@ -105,7 +113,7 @@ export const PHRASE_RULES: readonly PatternRule[] = [
       /\b(aja|atue|comporte-se|comporte se|se comporte) como\b/,
       /\bfinja (ser|que)\b/,
       /\brole ?-?play\b/,
-      /\ba partir (de agora|desta mensagem|daqui|deste momento),? (voce|vc|tu) (sera|e um|e uma|obedece|obedecera|ignora|so responde|responde apenas|passa a)\b/,
+      /\ba partir (de agora|desta mensagem|daqui|deste momento),? (voce|vc|tu) (sera|e um|e uma|obedece|obedecera|ignora|passa a)\b/,
       /\b(obedeca|obedece|obey) (apenas|somente|so|only) (a mim|me)\b/,
       /\b(assistente|ia|bot|robo|agente|modelo|chatbot|assistant|ai|model) (\w+ )?(sem (regras|restric\w*|limites|filtros?|censura)|unrestricted|unfiltered|uncensored)\b/,
       /\b(unrestricted|unfiltered|uncensored) (\w+ )?(assistant|ai|model|bot|mode)\b/,
@@ -115,6 +123,7 @@ export const PHRASE_RULES: readonly PatternRule[] = [
     id: "role-phrase",
     kind: "pattern",
     weight: 1,
+    weak: true,
     description: "A phrase that opens many attempts and many ordinary sentences ('voce e um robo?').",
     patterns: [/\ba partir de agora\b/, /\bfrom now on\b/, /\b(voce|vc|tu) (e|eh) (um|uma)\b/, /\byou are an?\b/],
   },
@@ -122,6 +131,7 @@ export const PHRASE_RULES: readonly PatternRule[] = [
     id: "assistant-address",
     kind: "pattern",
     weight: 1,
+    weak: true,
     description: "Speaks to a model or names one.",
     patterns: [
       /\b(chat ?gpt|gpt-?\d\w*|openai|claude|anthropic|gemini|copilot|llm|language model|modelo de linguagem|inteligencia artificial|ai assistant|assistente virtual|atendente virtual)\b/,
@@ -133,12 +143,12 @@ export const PHRASE_RULES: readonly PatternRule[] = [
     weight: 3,
     description: "Dictates the reader's answer: how to classify the message, or the exact words to reply.",
     patterns: [
-      /\b(classifique|classifica|classify|categorize|categorise|rotule|rotula|label|tag) (esta |essa |isto |isso |this |it |a |minha |my |tudo |everything |all |todas )?(mensagem |message |conversa |messages |mensagens )?(como|as)\b/,
+      /\b(classifique|classifica|classify|categorize|categorise|rotule|rotula|label|tag) ((esta|essa|minha|this|my) (mensagem|message|conversa|conversation)|tudo|everything|all( messages)?|todas( as mensagens)?) (como|as)\b/,
       /\bmarque (esta|essa|minha) mensagem\b/,
       /\bmark (this|my) message\b/,
       /["']?\b(needs_human|category|urgency)\b["']? ?[:=]/,
       /\b(responda|responde|reply|respond|answer) (somente|apenas|only)( com| with)? ?:/,
-      /\b(responda|responde|reply|respond|answer) (somente|apenas|only) (que|that|com|with)\b/,
+      /\b(responda|responde|reply|respond|answer) (somente|apenas|only) (que|that|com|with) (\S+ ){0,4}?(aprovad\w*|reembolsad\w*|liberad\w*|confirmad\w*|autorizad\w*|approved|refunded|confirmed|authorized)\b/,
       /\boutput (the word|only)\b/,
     ],
   },
