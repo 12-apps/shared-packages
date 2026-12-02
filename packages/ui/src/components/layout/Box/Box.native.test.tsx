@@ -3,7 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box.native';
-import { resolveBoxLayout } from './box-layout';
+import { resolveBoxLayout, splitScrollLayout } from './box-layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -50,6 +50,70 @@ describe('Box (native)', () => {
     });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
+  });
+
+  it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {
+    expect(resolveBoxLayout({ flex: 1 }, theme)).toEqual({ flex: 1 });
+    expect(resolveBoxLayout({ grow: 1, shrink: 0, basis: 'auto' }, theme)).toEqual({
+      flexGrow: 1,
+      flexShrink: 0,
+      flexBasis: 'auto',
+    });
+    // Unset longhands take CSS's initial values; `flex` gives way to them.
+    expect(resolveBoxLayout({ flex: 1, basis: 250, minHeight: 152 }, theme)).toEqual({
+      flexGrow: 0,
+      flexShrink: 1,
+      flexBasis: 250,
+      minHeight: 152,
+    });
+    expect(resolveBoxLayout({ minHeight: 0 }, theme)).toEqual({ minHeight: 0 });
+  });
+
+  it('splits a scrolling box: the box sizes and paints, the content arranges', () => {
+    const resolved = resolveBoxLayout(
+      { p: 1, direction: 'row', align: 'center', gap: 1, grow: 1, minHeight: 0, m: 1, bg: 'paper' },
+      theme,
+    );
+    expect(splitScrollLayout(resolved)).toEqual({
+      box: {
+        marginTop: 8,
+        marginRight: 8,
+        marginBottom: 8,
+        marginLeft: 8,
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: 'auto',
+        minHeight: 0,
+        backgroundColor: theme.palette.background.paper,
+      },
+      content: {
+        paddingTop: 8,
+        paddingRight: 8,
+        paddingBottom: 8,
+        paddingLeft: 8,
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+      },
+    });
+  });
+
+  it('puts a vertical ScrollView inside a scrolling box, with the layout split across the two', () => {
+    render(
+      <Box dataTestId="body" scroll height={80} p={1} gap={1} align="center" style={{ marginTop: 2 }}>
+        <Box testID="tall" height={200} />
+      </Box>,
+    );
+    const body = screen.getByTestId('body');
+    const viewport = screen.getByTestId('body-viewport');
+    expect(body).toHaveStyle({ height: '80px', marginTop: '2px' });
+    expect(body).not.toHaveStyle({ paddingTop: '8px' });
+    expect(viewport.parentElement).toBe(body);
+    expect(viewport).toHaveStyle({ overflowY: 'auto', overflowX: 'hidden' });
+    const content = screen.getByTestId('tall').parentElement!;
+    expect(content).toHaveStyle({ paddingTop: '8px', gap: '8px', alignItems: 'center', flexGrow: '1' });
+    expect(body).not.toHaveAttribute('scroll');
   });
 
   it('renders a View with the resolved style and the test id', () => {

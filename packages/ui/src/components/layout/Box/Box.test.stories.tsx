@@ -70,6 +70,70 @@ export const SurfaceAndBorder: Story = {
   },
 };
 
+/**
+ * The station's narrow column (FUT-5908) in miniature: the panel grows and
+ * never shrinks, the band shrinks from its 250px basis and stops at its 152px
+ * floor. The heights are what both renderers lay out.
+ */
+export const FlexItemsShareTheColumn: Story = {
+  name: '📐 Flex Items Share The Column',
+  render: () => (
+    <Box direction="column" height={300} width={200} dataTestId="column">
+      <Box grow={1} shrink={0} basis="auto" dataTestId="panel">
+        <Box height={100} bg="primary" />
+      </Box>
+      <Box grow={0} shrink={1} basis={250} minHeight={152} bg="secondary" dataTestId="band" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const panel = canvas.getByTestId('panel').getBoundingClientRect();
+    const band = canvas.getByTestId('band').getBoundingClientRect();
+    // 300 = 100 (the panel's content, never less) + 200 (the band, shrunk from 250).
+    await expect(Math.round(panel.height)).toBe(100);
+    await expect(Math.round(band.height)).toBe(200);
+  },
+};
+
+export const FlexItemFloor: Story = {
+  name: '🧱 Flex Item Floor',
+  render: () => (
+    <Box direction="column" height={300} width={200} dataTestId="column">
+      <Box grow={1} shrink={0} basis="auto" dataTestId="panel">
+        <Box height={200} bg="primary" />
+      </Box>
+      <Box grow={0} shrink={1} basis={250} minHeight={152} bg="secondary" dataTestId="band" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The band would have to be 100px to fit; it stops at its floor and the column overflows.
+    await expect(Math.round(canvas.getByTestId('panel').getBoundingClientRect().height)).toBe(200);
+    await expect(Math.round(canvas.getByTestId('band').getBoundingClientRect().height)).toBe(152);
+  },
+};
+
+export const ScrollsWhenItOverflows: Story = {
+  name: '📜 Scrolls When It Overflows',
+  render: () => (
+    <Box scroll height={80} width={200} dataTestId="scroll">
+      <Box height={200} bg="primary" dataTestId="tall" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId('scroll');
+    await expect(Math.round(box.getBoundingClientRect().height)).toBe(80);
+    await expect(Math.round(canvas.getByTestId('tall').getBoundingClientRect().height)).toBe(200);
+    // The web scrolls the box itself; native scrolls the ScrollView inside it.
+    const scroller = [box, ...Array.from(box.children)].find(
+      (element) => window.getComputedStyle(element).overflowY === 'auto',
+    );
+    await expect(scroller).toBeDefined();
+    await expect(scroller!.scrollHeight).toBeGreaterThan(scroller!.clientHeight);
+  },
+};
+
 export const BlockByDefault: Story = {
   name: '⬛ Block By Default',
   render: () => (
