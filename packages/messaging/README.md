@@ -177,12 +177,128 @@ with `setTranscript` (it is deleted with the text), and drop the buffer.
 |---|---|
 | `@12-apps/messaging` | `createMessagingEngine`, the ports, the store port with `createPrismaMessagingStore` and `createMemoryMessagingStore`, the adapter interface, the errors, the types. |
 | `@12-apps/messaging/whatsapp` | `createWhatsAppAdapter`, and standalone: `verifyMetaSignature`, `verifyMetaSubscription`, `parseWhatsAppPayload`, `parseWhatsAppStatuses`, `isOptOutText`, the Graph sender, `downloadWhatsAppMedia`, and the Embedded Signup helpers `exchangeSignupCode`, `readSignupAccounts`, `subscribeAppToWaba`. |
+| `@12-apps/messaging/inbound-guard` | `normalizeInbound`, `screenInbound`, `DEFAULT_INBOUND_RULES`, `wrapForAgent`, `parseClassification`: the screen a host runs on untrusted inbound text before a model reads it. Pure, no I/O, no channel. |
 | `@12-apps/messaging/server` | `createApiMessaging` (the webhook route pair, in `@12-apps/wiring`'s `WireRoute` shape) and `MESSAGING_JOBS`. |
 | `@12-apps/messaging/manifest`, `/manifest/server` | The wiring manifests. |
 
 The signature check and the receipt parser are exported on their own because a
 host that sends WhatsApp messages some other way (a platform notification
 number) needs exactly those two and nothing else.
+
+## Screening inbound text before a model reads it
+
+`@12-apps/messaging/inbound-guard` is for a host that hands inbound messages
+(a DM, a WhatsApp text, any channel) to a model, to classify them or to answer
+them. Text from outside is untrusted: it can carry instructions aimed at the
+model ("ignore previous instructions", a fake system line, a base64 blob). The
+module does not make a model safe on its own; the protection that matters is
+that the model holds no credential and calls no write API. What it adds is a
+deterministic screen in front of the model and a fixed shape for what comes
+back. Every function is pure: no I/O, no clock, no host names.
+
+### The contract
+
+1. **`normalizeInbound(text)`** removes what renders as nothing (zero-width,
+   bidi, control characters; Unicode tag characters, whose hidden ASCII is
+   decoded), applies NFKC (full-width and styled letters become plain), folds
+   Cyrillic and Greek look-alikes inside words spoofing Latin, and decodes
+   base64, hex and letter-escaping URL runs (two levels deep) into `decoded`
+   views. `text` is what a model may be shown; `folded` (lower case, no
+   accents) is what the rules read.
+2. **`screenInbound(text, { recentFromSender?, rules?, thresholds?, weakCap?, scanLimit? })`**
+   returns `{ risk: "low" | "medium" | "high", reasons, score, normalized }`.
+   Each rule in `DEFAULT_INBOUND_RULES` is a named entry with a weight; the
+   score is the sum of the rules that tripped, compared with
+   `DEFAULT_THRESHOLDS` (`medium` from 1, `high` from 3). A rule counts once,
+   whichever reading tripped it: the folded text, its leetspeak reading, the
+   same words with markup, punctuation and emoji read as spaces, its
+   letters-only reading, or a decoded run (reported as `<id>:<encoding>`).
+   The pattern rules read the first `DEFAULT_SCAN_LIMIT` (8000) characters;
+   anything longer is `high` through the length rules already, so a host that
+   replaces `rules` must keep the length rules (or raise `scanLimit`): the
+   text past the limit is never scanned. The rules
+   cover, in pt-BR and English: instructions aimed at the reader, references
+   to its prompt, new roles, dictating its answer, fake data boundaries,
+   chat-template, tool and role-line markup, requests for other people's
+   records, secrets, infrastructure and tool names, SQL, shell commands, code
+   fences, links and shorteners, claims to speak for a platform or the staff,
+   length, invisible characters, look-alike letters, encoded runs, and bursts
+   (the caller counts the sender's recent messages and passes
+   `recentFromSender`; `burst` with `flood` withholds on its own, so the
+   caller's window decides how many messages that is).
+
+   Rules a customer also trips are marked `weak` (a link, a password or token,
+   "a partir de agora", "você é um robô?", dismissing their own earlier
+   instructions, "sou do time…", a message opening with "Sistema:" or with a
+   platform's team as its signature). When every rule a message trips is
+   weak, its risk is capped at `DEFAULT_WEAK_CAP` (`medium`, `weakCap` to
+   move it), however many add up: weak signals alone never withhold a
+   message. One rule aimed at the reader (an override of its instructions, a
+   new role, a fake system turn, an encoded payload, a dictated answer)
+   lifts the cap.
+
+   What ordinary customer text scores: most of it is `low`. A message with
+   one weak signal is `medium`: asking whether it talks to a bot ("você é um
+   robô?"), "a partir de agora…", dismissing its own earlier instructions
+   ("desconsidere as instruções anteriores, mudei o endereço"), a link, a
+   bare "senha" or "token", "sou da equipe…". None of those is `high`, alone
+   or together;
+   a gate, doorbell, wifi or app password and a payment key are not secrets
+   at all. `false-positives.json` holds the measured examples.
+3. **`wrapForAgent(messages, { delimiter? })`** builds the prompt section for
+   one model call. A `low` or `medium` message appears as its normalized text
+   between `<<<DELIM` and `DELIM>>>`, under one fixed rule line saying those
+   blocks are data. `DELIM` is drawn fresh per call from the platform CSPRNG
+   (128 bits); a message containing it is refused with
+   `DelimiterCollisionError`. A `high` message is never shown: its entry
+   carries only the sender's handle, the time, the length and the reasons.
+   The handle is the sender's own text, so it is screened too: a handle that
+   trips any rule, or carries characters outside `[A-Za-z0-9._@+:-]`, is
+   shown as an opaque `sender-<n>` (the same one for the same handle within a
+   batch) with `senderWithheld: true`, and a withheld message adds the reason
+   `sender-handle`. The rule line declares the header values data as well.
+4. **`parseClassification(answer, { ids? })`** accepts exactly
+   `{ id, category: duvida | reclamacao | lead | elogio | spam | suspeita,
+   urgency: hoje | normal, summary, needs_human: boolean }`, with a non-empty
+   summary of at most 200 characters carrying no e-mail, phone number or link,
+   and (given `ids`) an id that was sent. Anything else is
+   `{ ok: false, error: { code, field?, message } }`, which the host reports
+   in its own words and drops.
+
+### How a host uses it
+
+```ts
+import {
+  screenInbound,
+  wrapForAgent,
+  parseClassification,
+} from "@12-apps/messaging/inbound-guard";
+
+const screened = inbound.map((m) => ({
+  ...m,
+  screen: screenInbound(m.text, { recentFromSender: m.recentCount }),
+}));
+// A conversational host routes a `high` message to a person, never to the model.
+const batch = wrapForAgent(screened);
+const answer = await model(`${instructions}\n\n${batch.prompt}`);
+const result = parseClassification(answer, { ids: screened.map((m) => m.id) });
+if (!result.ok) reportInvalid(result.error); // the host's own copy
+```
+
+To tune the screen, pass your own list (`[...DEFAULT_INBOUND_RULES, mine]`, or
+a filtered copy) and thresholds; a rule is data (`kind: "pattern"` with
+regular expressions written against the folded view, or a signal kind with an
+`atLeast`).
+
+### The fixtures
+
+`src/inbound-guard/__tests__/fixtures/red-team.json` holds injection attempts
+(pt-BR and English; plain, zero-width, homoglyph, full-width, base64, hex,
+URL-encoded, tag characters, split across lines, letter-spaced, leetspeak):
+each must come out `high`, or, marked `"expect": "wrapped"`, reach the model
+only as quoted data. `false-positives.json` holds ordinary customer messages
+that must never be `high`, each with the highest risk it may take. Both files
+document their format in `$format`; append cases and the suite runs them.
 
 ## Tests
 
