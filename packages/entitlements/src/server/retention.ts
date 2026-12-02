@@ -170,6 +170,86 @@ export interface Retention {
   ): Promise<Map<string, { since: Date; cutoff: Date } | null>>;
 }
 
+/** The batched answer for each tenant, given the watermarks read for them. */
+function batchAnswers(
+  tenants: readonly string[],
+  watermarks: ReadonlyArray<RetentionWatermarkRow & { clientId: string }>,
+  windowDays: number,
+  now: Date,
+): Map<string, { since: Date; cutoff: Date } | null> {
+  const byTenant = new Map(watermarks.map((row) => [row.clientId, row]));
+  const cutoff = new Date(now.getTime() - windowDays * DAY_MS);
+  const answers = new Map<string, { since: Date; cutoff: Date } | null>();
+  for (const tenantId of tenants) {
+    const row = byTenant.get(tenantId);
+    const since = !row || row.windowDays !== windowDays ? now : row.since;
+    answers.set(tenantId, cutoff > since ? { since, cutoff } : null);
+  }
+  return answers;
+}
+
+/**
+ * The writes a batch needs: one insert for tenants with no row, one update for
+ * tenants whose window changed. Each is skipped when empty.
+ */
+async function writeBatchWatermarks(
+  db: RetentionWatermarkBatchDb,
+  feature: string,
+  windowDays: number,
+  now: Date,
+  tenants: readonly string[],
+  watermarks: ReadonlyArray<RetentionWatermarkRow & { clientId: string }>,
+): Promise<void> {
+  const known = new Set(watermarks.map((row) => row.clientId));
+  const fresh = tenants.filter((tenantId) => !known.has(tenantId));
+  const changed = watermarks.filter((row) => row.windowDays !== windowDays).map((row) => row.clientId);
+  if (fresh.length > 0) {
+    await db.retentionWatermark.createMany({
+      data: fresh.map((clientId) => ({ clientId, feature, windowDays, since: now })),
+      skipDuplicates: true,
+    });
+  }
+  if (changed.length > 0) {
+    await db.retentionWatermark.updateMany({
+      where: { clientId: { in: changed }, feature },
+      data: { windowDays, since: now },
+    });
+  }
+}
+
+/** `prunableRanges`: the same answers as one `prunableRange` call per tenant. */
+async function prunableRangesBatch<F extends string>(
+  config: RetentionConfig<F>,
+  tenantIds: readonly string[],
+  feature: string,
+  windowDays: number,
+  now: Date,
+): Promise<Map<string, { since: Date; cutoff: Date } | null>> {
+  if (!config.retentionFeatures.includes(feature)) {
+    throw new Error(`"${feature}" is not a retention quota — nothing should prune by it.`);
+  }
+  const tenants = [...new Set(tenantIds)];
+  // The same gate as the single call, BEFORE any db access: a bad window
+  // answers null for every tenant and never persists itself.
+  if (!Number.isFinite(windowDays) || windowDays <= 0) {
+    return new Map(tenants.map((tenantId) => [tenantId, null]));
+  }
+  if (tenants.length === 0) return new Map();
+
+  const db = await config.getDb();
+  if (!hasBatchOps(db)) {
+    throw new Error(
+      'createRetention: prunableRanges needs the batch watermark ops (findMany, createMany, updateMany) on the host client.',
+    );
+  }
+  const watermarks = await db.retentionWatermark.findMany({
+    where: { clientId: { in: tenants }, feature },
+    select: { clientId: true, windowDays: true, since: true },
+  });
+  await writeBatchWatermarks(db, feature, windowDays, now, tenants, watermarks);
+  return batchAnswers(tenants, watermarks, windowDays, now);
+}
+
 export function createRetention<F extends string>(config: RetentionConfig<F>): Retention {
   const { engine, features, retentionFeatures } = config;
   // An empty list is refused rather than read as "prune nothing": every call
@@ -238,58 +318,8 @@ export function createRetention<F extends string>(config: RetentionConfig<F>): R
       return cutoff > since ? { since, cutoff } : null;
     },
 
-    async prunableRanges(tenantIds, feature, windowDays, now) {
-      if (!retentionFeatures.includes(feature)) {
-        throw new Error(`"${feature}" is not a retention quota — nothing should prune by it.`);
-      }
-      const tenants = [...new Set(tenantIds)];
-      const answers = new Map<string, { since: Date; cutoff: Date } | null>();
-      // The same gate as the single call, BEFORE any db access: a bad window
-      // answers null for every tenant and never persists itself.
-      if (!Number.isFinite(windowDays) || windowDays <= 0) {
-        for (const tenantId of tenants) answers.set(tenantId, null);
-        return answers;
-      }
-      if (tenants.length === 0) return answers;
-
-      const db = await config.getDb();
-      if (!hasBatchOps(db)) {
-        throw new Error(
-          'createRetention: prunableRanges needs the batch watermark ops (findMany, createMany, updateMany) on the host client.',
-        );
-      }
-      const watermarks = await db.retentionWatermark.findMany({
-        where: { clientId: { in: tenants }, feature },
-        select: { clientId: true, windowDays: true, since: true },
-      });
-      const byTenant = new Map(watermarks.map((row) => [row.clientId, row]));
-
-      // A tenant with no row, or whose window changed, starts counting now: the
-      // same two rules as `prunableRange`, applied to the whole set at once.
-      const fresh = tenants.filter((tenantId) => !byTenant.has(tenantId));
-      const changed = watermarks
-        .filter((row) => row.windowDays !== windowDays)
-        .map((row) => row.clientId);
-      if (fresh.length > 0) {
-        await db.retentionWatermark.createMany({
-          data: fresh.map((clientId) => ({ clientId, feature, windowDays, since: now })),
-          skipDuplicates: true,
-        });
-      }
-      if (changed.length > 0) {
-        await db.retentionWatermark.updateMany({
-          where: { clientId: { in: changed }, feature },
-          data: { windowDays, since: now },
-        });
-      }
-
-      const cutoff = new Date(now.getTime() - windowDays * DAY_MS);
-      for (const tenantId of tenants) {
-        const row = byTenant.get(tenantId);
-        const since = !row || row.windowDays !== windowDays ? now : row.since;
-        answers.set(tenantId, cutoff > since ? { since, cutoff } : null);
-      }
-      return answers;
+    prunableRanges(tenantIds, feature, windowDays, now) {
+      return prunableRangesBatch(config, tenantIds, feature, windowDays, now);
     },
   };
 }
