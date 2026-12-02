@@ -10,6 +10,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     'whatsapp/index': 'src/whatsapp/index.ts',
+    'inbound-guard/index': 'src/inbound-guard/index.ts',
     'server/index': 'src/server/index.ts',
     'manifest/index': 'src/manifest/index.ts',
     'manifest/server': 'src/manifest/server.ts',
