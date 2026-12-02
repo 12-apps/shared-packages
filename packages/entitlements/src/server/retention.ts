@@ -73,6 +73,41 @@ export interface RetentionWatermarkDb {
   };
 }
 
+/**
+ * The batched watermark ops `prunableRanges` needs: one read, one insert and
+ * one update for a whole set of tenants, instead of a read and a write each.
+ * Kept apart from `RetentionWatermarkDb` so a host whose client lacks them
+ * still type-checks against the single-tenant `prunableRange`.
+ */
+export interface RetentionWatermarkBatchDb extends RetentionWatermarkDb {
+  retentionWatermark: RetentionWatermarkDb['retentionWatermark'] & {
+    findMany(args: {
+      where: { clientId: { in: string[] }; feature: string };
+      select: { clientId: true; windowDays: true; since: true };
+    }): Promise<Array<RetentionWatermarkRow & { clientId: string }>>;
+    createMany(args: {
+      data: Array<{ clientId: string; feature: string; windowDays: number; since: Date }>;
+      skipDuplicates: true;
+    }): Promise<unknown>;
+    updateMany(args: {
+      where: { clientId: { in: string[] }; feature: string };
+      data: { windowDays: number; since: Date };
+    }): Promise<unknown>;
+  };
+}
+
+function hasBatchOps(db: RetentionWatermarkDb): db is RetentionWatermarkBatchDb {
+  const ops = db.retentionWatermark;
+  return (
+    'findMany' in ops &&
+    'createMany' in ops &&
+    'updateMany' in ops &&
+    typeof ops.findMany === 'function' &&
+    typeof ops.createMany === 'function' &&
+    typeof ops.updateMany === 'function'
+  );
+}
+
 export interface RetentionConfig<F extends string> {
   engine: EntitlementsEngine<F>;
   features: FeatureRegistry<F>;
@@ -116,6 +151,103 @@ export interface Retention {
     windowDays: number,
     now: Date,
   ): Promise<{ since: Date; cutoff: Date } | null>;
+  /**
+   * `prunableRange` for many tenants at once, with the same answers: each
+   * tenant maps to its `[since, cutoff)` or `null`, exactly as the single call
+   * would give. The watermarks are read in one statement and written in at
+   * most two (one insert for tenants with no row yet, one update for tenants
+   * whose window changed), so the cost does not grow with the number of
+   * tenants. Duplicates are answered once.
+   *
+   * Needs the batch watermark ops on the host client; throws without them
+   * rather than falling back to a loop of single calls.
+   */
+  prunableRanges(
+    tenantIds: readonly string[],
+    feature: string,
+    windowDays: number,
+    now: Date,
+  ): Promise<Map<string, { since: Date; cutoff: Date } | null>>;
+}
+
+/** The batched answer for each tenant, given the watermarks read for them. */
+function batchAnswers(
+  tenants: readonly string[],
+  watermarks: ReadonlyArray<RetentionWatermarkRow & { clientId: string }>,
+  windowDays: number,
+  now: Date,
+): Map<string, { since: Date; cutoff: Date } | null> {
+  const byTenant = new Map(watermarks.map((row) => [row.clientId, row]));
+  const cutoff = new Date(now.getTime() - windowDays * DAY_MS);
+  const answers = new Map<string, { since: Date; cutoff: Date } | null>();
+  for (const tenantId of tenants) {
+    const row = byTenant.get(tenantId);
+    const since = !row || row.windowDays !== windowDays ? now : row.since;
+    answers.set(tenantId, cutoff > since ? { since, cutoff } : null);
+  }
+  return answers;
+}
+
+/**
+ * The writes a batch needs: one insert for tenants with no row, one update for
+ * tenants whose window changed. Each is skipped when empty.
+ */
+async function writeBatchWatermarks(
+  db: RetentionWatermarkBatchDb,
+  feature: string,
+  windowDays: number,
+  now: Date,
+  tenants: readonly string[],
+  watermarks: ReadonlyArray<RetentionWatermarkRow & { clientId: string }>,
+): Promise<void> {
+  const known = new Set(watermarks.map((row) => row.clientId));
+  const fresh = tenants.filter((tenantId) => !known.has(tenantId));
+  const changed = watermarks.filter((row) => row.windowDays !== windowDays).map((row) => row.clientId);
+  if (fresh.length > 0) {
+    await db.retentionWatermark.createMany({
+      data: fresh.map((clientId) => ({ clientId, feature, windowDays, since: now })),
+      skipDuplicates: true,
+    });
+  }
+  if (changed.length > 0) {
+    await db.retentionWatermark.updateMany({
+      where: { clientId: { in: changed }, feature },
+      data: { windowDays, since: now },
+    });
+  }
+}
+
+/** `prunableRanges`: the same answers as one `prunableRange` call per tenant. */
+async function prunableRangesBatch<F extends string>(
+  config: RetentionConfig<F>,
+  tenantIds: readonly string[],
+  feature: string,
+  windowDays: number,
+  now: Date,
+): Promise<Map<string, { since: Date; cutoff: Date } | null>> {
+  if (!config.retentionFeatures.includes(feature)) {
+    throw new Error(`"${feature}" is not a retention quota — nothing should prune by it.`);
+  }
+  const tenants = [...new Set(tenantIds)];
+  // The same gate as the single call, BEFORE any db access: a bad window
+  // answers null for every tenant and never persists itself.
+  if (!Number.isFinite(windowDays) || windowDays <= 0) {
+    return new Map(tenants.map((tenantId) => [tenantId, null]));
+  }
+  if (tenants.length === 0) return new Map();
+
+  const db = await config.getDb();
+  if (!hasBatchOps(db)) {
+    throw new Error(
+      'createRetention: prunableRanges needs the batch watermark ops (findMany, createMany, updateMany) on the host client.',
+    );
+  }
+  const watermarks = await db.retentionWatermark.findMany({
+    where: { clientId: { in: tenants }, feature },
+    select: { clientId: true, windowDays: true, since: true },
+  });
+  await writeBatchWatermarks(db, feature, windowDays, now, tenants, watermarks);
+  return batchAnswers(tenants, watermarks, windowDays, now);
 }
 
 export function createRetention<F extends string>(config: RetentionConfig<F>): Retention {
@@ -184,6 +316,10 @@ export function createRetention<F extends string>(config: RetentionConfig<F>): R
 
       const cutoff = new Date(now.getTime() - windowDays * DAY_MS);
       return cutoff > since ? { since, cutoff } : null;
+    },
+
+    prunableRanges(tenantIds, feature, windowDays, now) {
+      return prunableRangesBatch(config, tenantIds, feature, windowDays, now);
     },
   };
 }
