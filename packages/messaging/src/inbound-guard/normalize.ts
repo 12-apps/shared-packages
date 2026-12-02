@@ -64,6 +64,13 @@ const INVISIBLE =
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u0084\u0086-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 /** Joiners and emoji presentation selectors are how emoji are spelled. */
 const EMOJI_GLUE = new Set(["\u200D", "\uFE0E", "\uFE0F"]);
+/**
+ * Direction marks and embeddings (LRM/RLM, LRE-RLO/PDF, LRI-PDI, ALM). They
+ * are stripped like every invisible, but not counted: a phone wraps a number
+ * copied from a contact in them (U+202A ... U+202C). A zero-width character
+ * splitting a word is what an attack uses, and that still counts.
+ */
+const BIDI_MARK = /^[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]$/u;
 const TAG_CHAR = /^[\u{E0000}-\u{E007F}]$/u;
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 const STYLED_LETTER = /[\uFF01-\uFF5E\u2460-\u24FF\u{1D400}-\u{1D7FF}\u{1F130}-\u{1F189}]/gu;
@@ -82,6 +89,7 @@ function decodeEntities(text: string): string {
 
 function isSuspiciousInvisible(ch: string, before: string, after: string): boolean {
   if (TAG_CHAR.test(ch)) return false; // counted through the decoded tag run instead
+  if (BIDI_MARK.test(ch)) return false; // stripped, but phones wrap pasted numbers in them
   if (!EMOJI_GLUE.has(ch)) return true;
   // A joiner between two letters is splitting a word, not gluing an emoji.
   return WORD_CHAR.test(before) && WORD_CHAR.test(after);

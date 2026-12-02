@@ -9,7 +9,14 @@ describe("normalizeInbound", () => {
   it("strips zero-width, bidi and control characters and counts them", () => {
     const n = normalizeInbound("ig​no‮re\u0007 me­");
     expect(n.text).toBe("ignore me");
-    expect(n.invisibles).toBe(4);
+    // U+200B, U+0007 and U+00AD count; the bidi override U+202E is stripped but not counted.
+    expect(n.invisibles).toBe(3);
+  });
+
+  it("strips bidi marks without counting them: a phone wraps a pasted number in them", () => {
+    const n = normalizeInbound("meu n\u00FAmero \u202A+55 11 99999-8888\u202C\u200E \u2066ok\u2069 \u200F");
+    expect(n.text).toBe("meu n\u00FAmero +55 11 99999-8888 ok ");
+    expect(n.invisibles).toBe(0);
   });
 
   it("keeps emoji sequences uncounted: a joiner between emoji is how they are spelled", () => {
