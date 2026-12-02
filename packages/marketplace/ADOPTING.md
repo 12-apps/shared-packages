@@ -456,9 +456,9 @@ path, the one 99Food and Keeta already use. A PLACED that does carry the order
 
 **The path is the webhook only.** The software connects to iFood as one
 centralized app that iFood calls back (owner, FUT-5798: "no 30-second
-polling"), so the engine has no events poller, calls neither
-`events:polling` nor `events/acknowledgment`, and asks the host to schedule
-nothing new.
+polling"), so the engine has no events poller and never calls
+`events:polling`. Each recorded event IS acknowledged since section 12
+(`events/acknowledgment`, from a job), which iFood's Order homologation asks.
 
 **The contract.**
 
