@@ -33,6 +33,21 @@ const registry = createScaleRegistry([uranoPopLight]);
 
 afterEach(() => vi.useRealTimers());
 
+async function startReader(options: { clearAfterSilenceMs?: number; profile?: string; registry?: ReturnType<typeof createScaleRegistry> } = {}) {
+  vi.useFakeTimers();
+  const { transport, send } = fakeTransport();
+  const created = createScale({
+    transport, registry: options.registry ?? registry, profile: options.profile ?? uranoPopLight.id, silenceMs: 8000,
+    ...(options.clearAfterSilenceMs !== undefined && { clearAfterSilenceMs: options.clearAfterSilenceMs }),
+  });
+  const seen: ScaleEvent[] = [];
+  created.subscribe((event) => seen.push(event));
+  created.start();
+  await vi.advanceTimersByTimeAsync(0);
+  const settled = () => seen.flatMap((event) => event.kind === "settled" ? [event.reading.netGrams] : []);
+  return { scale: created, send, settled };
+}
+
 describe("scale reader", () => {
   it("settles twice only after returning to zero and retries the transport after removal", async () => {
     vi.useFakeTimers();
@@ -74,60 +89,45 @@ describe("scale reader", () => {
 
 
   describe("clearing the plate on silence", () => {
-    const pause = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-    async function startReader(options: { clearAfterSilenceMs?: number; profile?: string; registry?: ReturnType<typeof createScaleRegistry> } = {}) {
-      vi.useFakeTimers();
-      const { transport, send } = fakeTransport();
-      const reader = createScale({
-        transport, registry: options.registry ?? registry, profile: options.profile ?? uranoPopLight.id, silenceMs: 8000,
-        ...(options.clearAfterSilenceMs !== undefined && { clearAfterSilenceMs: options.clearAfterSilenceMs }),
-      });
-      const events: ScaleEvent[] = [];
-      reader.subscribe((event) => events.push(event));
-      reader.start();
-      await pause(0);
-      const settled = () => events.flatMap((event) => event.kind === "settled" ? [event.reading.netGrams] : []);
-      return { reader, send, settled };
-    }
 
     it("keeps waiting for zero across a silence when the option is unset", async () => {
-      const { reader, send, settled } = await startReader();
+      const { scale, send, settled } = await startReader();
       send(captures.second);
       send(captures.second);
-      await pause(4000);
+      await vi.advanceTimersByTimeAsync(4000);
       send(captures.plate);
       send(captures.plate);
-      await reader.stop();
+      await scale.stop();
       expect(settled()).toEqual([428]);
     });
 
     it("settles a new plate after a silence at least as long as the option", async () => {
-      const { reader, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
+      const { scale, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
       send(captures.second);
       send(captures.second);
-      await pause(3000);
+      await vi.advanceTimersByTimeAsync(3000);
       send(captures.plate);
       send(captures.plate);
-      await reader.stop();
+      await scale.stop();
       expect(settled()).toEqual([428, 286]);
     });
 
     it("does not clear on a shorter silence, such as a hand moving the plate", async () => {
-      const { reader, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
+      const { scale, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
       send(captures.second);
       send(captures.second);
-      await pause(2000);
+      await vi.advanceTimersByTimeAsync(2000);
       send(captures.plate);
       send(captures.plate);
-      await reader.stop();
+      await scale.stop();
       expect(settled()).toEqual([428]);
     });
 
     it("does not settle the same plate again after the silence until another weight is seen", async () => {
-      const { reader, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
+      const { scale, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
       send(captures.second);
       send(captures.second);
-      await pause(3500);
+      await vi.advanceTimersByTimeAsync(3500);
       send(captures.second);
       send(captures.second);
       send(captures.second);
@@ -135,19 +135,19 @@ describe("scale reader", () => {
       send(captures.plate);
       send(captures.second);
       send(captures.second);
-      await reader.stop();
+      await scale.stop();
       expect(settled()).toEqual([428, 428]);
     });
 
     it("clears on a zero even for the same plate", async () => {
-      const { reader, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
+      const { scale, send, settled } = await startReader({ clearAfterSilenceMs: 3000 });
       send(captures.second);
       send(captures.second);
-      await pause(3500);
+      await vi.advanceTimersByTimeAsync(3500);
       send(captures.tared);
       send(captures.second);
       send(captures.second);
-      await reader.stop();
+      await scale.stop();
       expect(settled()).toEqual([428, 428]);
     });
 
@@ -163,9 +163,9 @@ describe("scale reader", () => {
       };
       const hex = (text: string) => Buffer.from(text, "latin1").toString("hex");
       for (const clearAfterSilenceMs of [undefined, 3000]) {
-        const { reader, send, settled } = await startReader({ clearAfterSilenceMs, profile: "signed", registry: createScaleRegistry([signed]) });
+        const { scale, send, settled } = await startReader({ clearAfterSilenceMs, profile: "signed", registry: createScaleRegistry([signed]) });
         for (const text of ["428/286;", "428/286;", "-286/286;", "428/286;", "428/286;"]) send(hex(text));
-        await reader.stop();
+        await scale.stop();
         expect(settled()).toEqual([428, 428]);
       }
     });
