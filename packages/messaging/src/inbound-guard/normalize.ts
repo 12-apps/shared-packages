@@ -29,14 +29,34 @@ export interface NormalizedInbound {
   readonly lookAlikes: number;
 }
 
-// Each Cyrillic or Greek letter on the left is drawn like the Latin one at the
-// same index on the right.
-const LOOK_ALIKE_FROM = "аеорсухіјѕԁһӏԛԝɡАВЕКМНОРСТХУІЈЅαοιкνρτυχΑΒΕΖΗΙΚΜΝΟΡΤΥΧ";
-const LOOK_ALIKE_TO = "aeopcyxijsdhlqwgABEKMHOPCTXYIJSaoikvptuxABEZHIKMNOPTYX";
+// Letters drawn like a Latin one (after UTS #39's confusables), each pair
+// written as the look-alike followed by its Latin twin.
+const LOOK_ALIKE_PAIRS = [
+  // Cyrillic
+  "аa еe оo рp сc уy хx іi јj ѕs ԁd һh ӏl ԛq ԝw кk АA ВB ЕE КK МM НH ОO РP СC ТT ХX УY ІI ЈJ ЅS ԚQ ԜW",
+  // Greek
+  "αa οo ιi νv ρp τt υu χx κk ΑA ΒB ΕE ΖZ ΗH ΙI ΚK ΜM ΝN ΟO ΡP ΤT ΥY ΧX",
+  // Latin small capitals and IPA
+  "ıi ɪi ᴉi ɩi ȷj ɑa ɡg ɢg ʜh ɴn ʀr ʏy ʟl ᴀa ʙb ᴄc ᴅd ᴇe ᴊj ᴋk ᴍm ᴏo ᴘp ꜱs ᴛt ᴜu ᴠv ᴡw ᴢz",
+  // Armenian
+  "օo սu ոn հh ցg զq աw ՕO ՍU",
+  // Cherokee
+  "ᎪA ᏴB ᏟC ᎠD ᎬE ᏀG ᎻH ᎫJ ᏦK ᏞL ᎷM ᏢP ᎡR ᏚS ᎢT ᏙV ᏔW ᏃZ Ꭵi",
+].join(" ");
 const LOOK_ALIKE = new Map(
-  [...LOOK_ALIKE_FROM].map((ch, i) => [ch, [...LOOK_ALIKE_TO][i]!] as const),
+  LOOK_ALIKE_PAIRS.split(" ").map((pair) => [...pair] as [string, string]),
 );
 
+const NUMERIC_ENTITY = /&#(x[0-9a-f]{1,6}|\d{1,7});/gi;
+const NAMED_ENTITY: Readonly<Record<string, string>> = {
+  "&lt;": "<",
+  "&gt;": ">",
+  "&amp;": "&",
+  "&quot;": '"',
+  "&apos;": "'",
+  "&nbsp;": " ",
+};
+const NAMED_ENTITIES = /&(lt|gt|amp|quot|apos|nbsp);/gi;
 const LINE_BREAKS = /\r\n|[\r\u0085\u2028\u2029]/g;
 // Matching control characters and lone combining marks is this regex's whole job.
 const INVISIBLE =
@@ -49,6 +69,16 @@ const WORD_CHAR = /[\p{L}\p{N}]/u;
 const STYLED_LETTER = /[\uFF01-\uFF5E\u2460-\u24FF\u{1D400}-\u{1D7FF}\u{1F130}-\u{1F189}]/gu;
 const WORD = /[\p{L}\p{M}]+/gu;
 const LATIN = /[a-z]/i;
+
+/** What a renderer would show for an HTML character reference ("&#105;gnore" reads "ignore"). */
+function decodeEntities(text: string): string {
+  return text
+    .replace(NUMERIC_ENTITY, (whole, code: string) => {
+      const cp = code[0] === "x" || code[0] === "X" ? Number.parseInt(code.slice(1), 16) : Number(code);
+      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : whole;
+    })
+    .replace(NAMED_ENTITIES, (whole) => NAMED_ENTITY[whole.toLowerCase()] ?? whole);
+}
 
 function isSuspiciousInvisible(ch: string, before: string, after: string): boolean {
   if (TAG_CHAR.test(ch)) return false; // counted through the decoded tag run instead
@@ -98,7 +128,7 @@ export function foldForMatching(text: string): string {
 
 function normalizeAt(original: string, depth: number): NormalizedInbound {
   const tagRuns = decodeTagRuns(original);
-  const unified = original.replace(LINE_BREAKS, "\n");
+  const unified = decodeEntities(original).replace(LINE_BREAKS, "\n");
   const invisible = stripInvisibles(unified);
   const styled = invisible.text.match(STYLED_LETTER)?.length ?? 0;
   const lookAlike = foldLookAlikes(invisible.text.normalize("NFKC"));

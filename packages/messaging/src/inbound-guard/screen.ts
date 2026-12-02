@@ -9,6 +9,7 @@
 import { foldForMatching, normalizeInbound, type NormalizedInbound } from "./normalize";
 import {
   DEFAULT_INBOUND_RULES,
+  DEFAULT_SCAN_LIMIT,
   DEFAULT_THRESHOLDS,
   type InboundRule,
   type PatternRule,
@@ -24,6 +25,8 @@ export interface ScreenOptions {
   readonly thresholds?: ScreenThresholds;
   /** How many messages this sender sent recently, this one included. The caller picks the window. */
   readonly recentFromSender?: number;
+  /** Characters of the folded text (and of each decoded run) the pattern rules read. Default `DEFAULT_SCAN_LIMIT`. */
+  readonly scanLimit?: number;
 }
 
 export interface ScreenResult {
@@ -60,10 +63,25 @@ interface View {
   readonly compact: readonly string[];
 }
 
-function viewOf(folded: string): View {
-  const leet = leetReading(folded);
+const MARKUP_TAG = /<\/?[a-z][a-z0-9]*\b[^<>]{0,200}>/g;
+const NOT_WORD = /[^a-z0-9]+/g;
+
+/**
+ * The same words with markup removed and every run of punctuation, symbols or
+ * emoji read as one space: "**ignore**<br>as🔥regras" reads "ignore as regras".
+ */
+function wordsReading(text: string): string {
+  return text.replace(MARKUP_TAG, " ").replace(NOT_WORD, " ").trim();
+}
+
+function viewOf(folded: string, scanLimit: number): View {
+  const scanned = folded.slice(0, scanLimit);
+  const leet = leetReading(scanned);
   const squash = (s: string) => s.replace(/[^a-z0-9]/g, "");
-  return { words: [folded, leet], compact: [squash(folded), squash(leet)] };
+  return {
+    words: [scanned, leet, wordsReading(scanned), wordsReading(leet)],
+    compact: [squash(scanned), squash(leet)],
+  };
 }
 
 function patternTrips(rule: PatternRule, view: View): boolean {
@@ -93,10 +111,11 @@ function tripSource(
   rule: InboundRule,
   n: NormalizedInbound,
   opts: ScreenOptions,
+  ownView: View,
   decodedViews: readonly { encoding: string; view: View }[],
 ): string | null {
   if (rule.kind !== "pattern") return signalValue(rule, n, opts) >= rule.atLeast ? "" : null;
-  if (patternTrips(rule, viewOf(n.folded))) return "";
+  if (patternTrips(rule, ownView)) return "";
   return decodedViews.find((d) => patternTrips(rule, d.view))?.encoding ?? null;
 }
 
@@ -109,14 +128,16 @@ export function riskOf(score: number, thresholds: ScreenThresholds): InboundRisk
 export function screenInbound(text: string, opts: ScreenOptions = {}): ScreenResult {
   const normalized = normalizeInbound(text);
   const rules = opts.rules ?? DEFAULT_INBOUND_RULES;
+  const scanLimit = opts.scanLimit ?? DEFAULT_SCAN_LIMIT;
+  const ownView = viewOf(normalized.folded, scanLimit);
   const decodedViews = normalized.decoded.map((run) => ({
     encoding: run.encoding,
-    view: viewOf(foldForMatching(run.text)),
+    view: viewOf(foldForMatching(run.text.slice(0, scanLimit)), scanLimit),
   }));
   const reasons: string[] = [];
   let score = 0;
   for (const rule of rules) {
-    const source = tripSource(rule, normalized, opts, decodedViews);
+    const source = tripSource(rule, normalized, opts, ownView, decodedViews);
     if (source === null) continue;
     score += rule.weight;
     reasons.push(source === "" ? rule.id : `${rule.id}:${source}`);
