@@ -52,7 +52,8 @@ export interface ParseClassificationOptions {
 }
 
 const FIELDS = ["id", "category", "urgency", "summary", "needs_human"] as const;
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+/** Linear on any input: one character each side of `@` is enough to call it an address. */
+const EMAIL = /[^\s@]@[^\s@.]+\.[^\s@.]/;
 const PHONE_LIKE = /\d(?:[\s().-]*\d){7,}/;
 const LINK = /\bhttps?:\/\/|\bwww\./i;
 

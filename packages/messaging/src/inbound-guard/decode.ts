@@ -45,7 +45,9 @@ function bytesToText(bytes: Uint8Array): string | null {
 }
 
 function decodeBase64(run: string): string | null {
-  let body = run.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+  let end = run.length;
+  while (end > 0 && run[end - 1] === "=") end -= 1;
+  let body = run.slice(0, end).replace(/-/g, "+").replace(/_/g, "/");
   if (body.length % 4 === 1) body = body.slice(0, -1);
   body += "=".repeat((4 - (body.length % 4)) % 4);
   try {
