@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createDiscountsApiClient, type DiscountWireRecord } from "../api";
 import { DiscountForm } from "../discount-form";
@@ -9,6 +9,19 @@ import { PT_BR_DISCOUNTS_WEB_COPY } from "../pt-BR";
 import type { DiscountsResult, DiscountsTransport } from "../transport";
 import { STORY_GROUPS } from "../__stories__/fixtures";
 import { reach, submitForm } from "./step-form-shim";
+
+// FUT-6003: the calendar opens on the current month, and these cases were
+// written for November 2026. Only `Date` is faked, so `waitFor`/`findBy`
+// keep their real timers.
+const NOVEMBER_2026 = new Date("2026-11-15T15:00:00.000Z");
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOVEMBER_2026);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 
 /**
  * FUT-4156, approved option B: "Quando vale" carries a range calendar that is
