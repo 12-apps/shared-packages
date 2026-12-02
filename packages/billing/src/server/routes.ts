@@ -3,8 +3,20 @@ import type { WireRequest, WireResponse, WireRoute } from "@12-apps/wiring";
 import { ProviderRequestError } from "@12-apps/payments-backend";
 
 import { BillingConfigError } from "../errors";
-import { createCardVault, type CardVaultDeps, type VaultCompletion, type VaultRejection } from "./vault";
+import {
+  createCardVault,
+  type CardVaultDeps,
+  type VaultCompletion,
+  type VaultRejection,
+} from "./vault";
 import type { InstrumentCard } from "./ports";
+
+export type { BillingLog } from "./refusal-log";
+import {
+  reportRefusal,
+  type BillingLog,
+  type VaultOperation,
+} from "./refusal-log";
 
 /**
  * The card-on-file HTTP surface (FUT-340), as framework-neutral descriptors.
@@ -69,7 +81,9 @@ export interface BillingApiCopy {
  * loose — `WireRequest.locale` is a raw tag off the wire, unnarrowed — because
  * matching it is the host resolver's job, not this package's.
  */
-export type BillingCopyResolver<T> = (context: { readonly locale?: string | null }) => T;
+export type BillingCopyResolver<T> = (context: {
+  readonly locale?: string | null;
+}) => T;
 export type BillingCopySource<T> = T | BillingCopyResolver<T>;
 
 /**
@@ -104,6 +118,15 @@ export interface BillingApiConfig extends CardVaultDeps {
    * Read it through {@link copyOf} inside the handler that needs a sentence.
    */
   copy: BillingCopySource<BillingApiCopy>;
+  /**
+   * Where a provider's answer is reported before it is worded (FUT-6076): an
+   * unexpected error is always reported, even when the owner reads a
+   * friendly sentence instead of "internal error". The host passes the logger
+   * its wiring scoped to this package's `billing` namespace, so the line
+   * reaches the error reporter. Only an unexpected refusal logs at `error`;
+   * a card the provider declined logs at `info` (see `reportRefusal`).
+   */
+  logger?: BillingLog;
 }
 
 const REJECTIONS: readonly VaultRejection[] = [
@@ -113,12 +136,26 @@ const REJECTIONS: readonly VaultRejection[] = [
 ];
 
 function assertRefusal(what: string, refusal: HttpRefusal | undefined): void {
-  if (!refusal) throw new BillingConfigError(`copy.${what}`, "is required; this surface ships no default copy.");
-  if (!Number.isInteger(refusal.status) || refusal.status < 400 || refusal.status > 599) {
-    throw new BillingConfigError(`copy.${what}.status`, "must be a 4xx or 5xx status code.");
+  if (!refusal)
+    throw new BillingConfigError(
+      `copy.${what}`,
+      "is required; this surface ships no default copy.",
+    );
+  if (
+    !Number.isInteger(refusal.status) ||
+    refusal.status < 400 ||
+    refusal.status > 599
+  ) {
+    throw new BillingConfigError(
+      `copy.${what}.status`,
+      "must be a 4xx or 5xx status code.",
+    );
   }
   if (refusal.message.trim() === "") {
-    throw new BillingConfigError(`copy.${what}.message`, "must not be blank — a refusal with no words is a 500.");
+    throw new BillingConfigError(
+      `copy.${what}.message`,
+      "must not be blank — a refusal with no words is a 500.",
+    );
   }
 }
 
@@ -137,8 +174,13 @@ function assertRefusal(what: string, refusal: HttpRefusal | undefined): void {
  * tool for that, and it belongs to whoever wrote the pack.
  */
 function assertCopy(copy: BillingApiCopy | undefined): void {
-  if (!copy) throw new BillingConfigError("copy", "is required; this surface ships no default copy.");
-  for (const rejection of REJECTIONS) assertRefusal(`rejections.${rejection}`, copy.rejections?.[rejection]);
+  if (!copy)
+    throw new BillingConfigError(
+      "copy",
+      "is required; this surface ships no default copy.",
+    );
+  for (const rejection of REJECTIONS)
+    assertRefusal(`rejections.${rejection}`, copy.rejections?.[rejection]);
   assertRefusal("detachFailed", copy.detachFailed);
   assertRefusal("invalidSession", copy.invalidSession);
   if (copy.cardFailed) {
@@ -186,26 +228,31 @@ function providerRefusal(
   error: unknown,
   locale: string | undefined,
   permanent: HttpRefusal | undefined,
-): WireResponse | null {
+): { answer: WireResponse; error: ProviderRequestError } | null {
   if (!(error instanceof ProviderRequestError)) return null;
   const failed = copyOf(config, locale).cardFailed;
-  if (error.options.retriable) return failed ? refuse(failed.unreachable) : null;
-  return permanent ? refuse(permanent) : null;
+  const refusal = error.options.retriable ? failed?.unreachable : permanent;
+  return refusal ? { answer: refuse(refusal), error } : null;
 }
 
 /** Run a vault step; a provider's answer becomes its worded refusal, anything else propagates. */
 async function orRefusal<T>(
   config: BillingApiConfig,
-  locale: string | undefined,
-  permanent: HttpRefusal | undefined,
+  step: {
+    operation: VaultOperation;
+    locale: string | undefined;
+    permanent: HttpRefusal | undefined;
+  },
   run: () => Promise<T>,
 ): Promise<{ value: T } | { refused: WireResponse }> {
   try {
     return { value: await run() };
   } catch (error) {
-    const refused = providerRefusal(config, error, locale, permanent);
-    if (refused) return { refused };
-    throw error;
+    const refused = providerRefusal(config, error, step.locale, step.permanent);
+    // Anything not worded propagates to the host's catch-all, which reports it.
+    if (!refused) throw error;
+    reportRefusal(config.logger, step.operation, refused.error);
+    return { refused: refused.answer };
   }
 }
 
@@ -217,8 +264,14 @@ async function beginSessionWith(
   const copy = copyOf(config, request.locale);
   // A connection that cannot equip the browser (PagBank with no public key)
   // is the same state as an acquirer with no vault: an operator fixes it.
-  const step = await orRefusal(config, request.locale, copy.rejections["provider-cannot-vault"], () =>
-    vault.begin(request.actor.ownerId),
+  const step = await orRefusal(
+    config,
+    {
+      operation: "session",
+      locale: request.locale,
+      permanent: copy.rejections["provider-cannot-vault"],
+    },
+    () => vault.begin(request.actor.ownerId),
   );
   if ("refused" in step) return step.refused;
   if (!step.value.ok) return refuse(copy.rejections[step.value.rejection]);
@@ -234,14 +287,22 @@ async function completeSessionWith(
   const copy = copyOf(config, request.locale);
   const completion = completionOf(request.body);
   if (!completion) return refuse(copy.invalidSession);
-  const step = await orRefusal(config, request.locale, copy.cardFailed?.refused, () =>
-    vault.complete(request.actor.ownerId, completion),
+  const step = await orRefusal(
+    config,
+    {
+      operation: "complete",
+      locale: request.locale,
+      permanent: copy.cardFailed?.refused,
+    },
+    () => vault.complete(request.actor.ownerId, completion),
   );
   if ("refused" in step) return step.refused;
   return step.value.ok ? null : refuse(copy.rejections[step.value.rejection]);
 }
 
-export function createApiBilling(config: BillingApiConfig): { routes: readonly WireRoute<BillingActor>[] } {
+export function createApiBilling(config: BillingApiConfig): {
+  routes: readonly WireRoute<BillingActor>[];
+} {
   assertCopy(copyOf(config));
   const vault = createCardVault(config);
 
@@ -254,13 +315,19 @@ export function createApiBilling(config: BillingApiConfig): { routes: readonly W
     return { status: 200, body: { cards: await cardsOf(ownerId) } };
   }
 
-  const beginSession = (request: WireRequest<BillingActor>): Promise<WireResponse> => beginSessionWith(config, vault, request);
-  const completeSession = async (request: WireRequest<BillingActor>): Promise<WireResponse> => {
+  const beginSession = (
+    request: WireRequest<BillingActor>,
+  ): Promise<WireResponse> => beginSessionWith(config, vault, request);
+  const completeSession = async (
+    request: WireRequest<BillingActor>,
+  ): Promise<WireResponse> => {
     const answer = await completeSessionWith(config, vault, request);
     return answer ?? cardList(request.actor.ownerId);
   };
 
-  async function forgetCards(request: WireRequest<BillingActor>): Promise<WireResponse> {
+  async function forgetCards(
+    request: WireRequest<BillingActor>,
+  ): Promise<WireResponse> {
     // The only failure left by the time this returns false is one a retry can
     // actually clear — everything permanent has already dropped the pointer.
     if (!(await vault.forgetAll(request.actor.ownerId)).ok) {
