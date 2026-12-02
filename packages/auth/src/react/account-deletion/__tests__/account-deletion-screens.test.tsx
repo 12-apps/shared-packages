@@ -61,7 +61,8 @@ describe("the Excluir minha conta page", () => {
     });
     render(<DeleteAccountPage blockerAction={() => "Ver pedido"} />);
     expect(await screen.findByRole("heading", { name: "Excluir conta" })).toBeTruthy();
-    expect(screen.getByText("Seu perfil")).toBeTruthy();
+    // The heading is drawn while the report loads; the profile arrives with it.
+    expect(await screen.findByText("Seu perfil")).toBeTruthy();
     expect(screen.getByTestId("delete-account-blockers").textContent).toContain("Um pedido em andamento na Loja.");
     expect(screen.getByRole("link", { name: "Ver pedido" }).getAttribute("href")).toBe("/pedidos/1");
     expect((screen.getByTestId("delete-account-submit") as HTMLButtonElement).disabled).toBe(true);
