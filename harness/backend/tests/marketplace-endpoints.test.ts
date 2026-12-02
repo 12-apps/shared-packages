@@ -95,9 +95,12 @@ describe('the adoption', () => {
     expect(unclaimedRoutes(marketplace.routes, claimed), renderWiringReport(marketplace.report)).toEqual([]);
     // 7 before FUT-5613, plus its five link routes and the app-level webhook.
     expect(marketplace.routes).toHaveLength(13);
+    // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
+      'marketplace.acknowledge',
       'marketplace.availability',
       'marketplace.availability-sweep',
+      'marketplace.cancellation-reasons',
       'marketplace.catalogue',
       'marketplace.expire-acceptances',
       'marketplace.fetch-order',
@@ -112,7 +115,8 @@ describe('a signed iFood delivery', () => {
   it('is ingested through the mounted webhook into the host order and the acceptance queue', async () => {
     const answer = await deliver(placed('h-1'));
 
-    expect(answer).toEqual({ status: 200, body: { received: true, outcome: 'ingested' } });
+    // FUT-5984 (ADOPTING §12, W1): iFood deliveries are answered 202.
+    expect(answer).toEqual({ status: 202, body: { received: true, outcome: 'ingested' } });
     expect(await hostOrder('mp-h-1')).toEqual({ status: 'PENDING', total_cents: 2500 });
     const queue = await json('GET', `${BASE}/acceptances?ids=mp-h-1`);
     expect((queue.body.data as { orderId: string; buyerName: string }[])[0]).toMatchObject({
@@ -198,6 +202,6 @@ describe('connections', () => {
       { action: 'marketplace.integration.archive', actor_id: 'user-1', reason: 'paused' },
       { action: 'marketplace.integration.unarchive', actor_id: 'user-1', reason: null },
     ]);
-    expect((await deliver(placed('h-back'))).status).toBe(200);
+    expect((await deliver(placed('h-back'))).status).toBe(202);
   });
 });
