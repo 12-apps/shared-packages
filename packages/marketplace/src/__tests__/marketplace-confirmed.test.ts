@@ -116,10 +116,11 @@ describe("CFM on an order AWAITING here", () => {
 });
 
 describe("CFM in any other state: ignored, as on main", () => {
-  it("[C4] an ACCEPTED order (our own confirm's echo) is left exactly as it was", async () => {
+  it("[C4] an ACCEPTED order whose confirm is stamped (our own confirm's echo) is left exactly as it was", async () => {
     const h = createHarness();
     const orderId = await awaitingOrder(h);
     await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" });
+    h.patchAcceptance(orderId, { confirmedAt: new Date(h.clock.at.getTime() - 1000) });
     const before = { ...h.acceptance(orderId) };
 
     const outcome = await deliverIfood(h, ifoodEvent("ext-1", "CFM"));
@@ -128,6 +129,32 @@ describe("CFM in any other state: ignored, as on main", () => {
     expect(h.acceptance(orderId)).toEqual(before);
     expect(h.admitted).toHaveLength(1);
     expect(h.accepted).toEqual([orderId]);
+  });
+
+  it("[C9] an ACCEPTED order whose confirm is still owed is stamped confirmed: the queued confirm is not sent twice", async () => {
+    const h = createHarness();
+    const orderId = await awaitingOrder(h);
+    // A person's aceite on the Quadro raced the tablet's: the claim is ours, the confirm queued, not sent.
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" });
+
+    const outcome = await deliverIfood(h, ifoodEvent("ext-1", "CFM"));
+
+    expect(outcome).toEqual({ kind: "confirmedByMarketplace", orderId, accepted: true });
+    expect(h.acceptance(orderId)).toMatchObject({ status: "ACCEPTED", confirmedAt: h.clock.at, confirmFailedAt: null });
+    expect(h.accepted).toEqual([orderId]);
+    const confirm = await h.engine.runOutbound({ clientId: TENANT, orderId, action: "confirm" }, { attempt: 1, maxAttempts: 3 });
+    expect(confirm).toEqual({ kind: "skipped", reason: "the confirm is already stamped" });
+    expect(h.http.requests).toHaveLength(0);
+  });
+
+  it("[C9] an ACCEPTED order whose confirm failed is left as it was", async () => {
+    const h = createHarness();
+    const orderId = await awaitingOrder(h);
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" });
+    h.patchAcceptance(orderId, { confirmFailedAt: h.clock.at });
+
+    expect((await deliverIfood(h, ifoodEvent("ext-1", "CFM"))).kind).toBe("ignored");
+    expect(h.acceptance(orderId)?.confirmedAt).toBeNull();
   });
 
   it.each(["REJECTED", "EXPIRED"])("[C4] a %s order is not revived", async (status) => {

@@ -130,12 +130,36 @@ export async function applyMarketplaceConfirmation(
     await deferInboxEvent(ctx, inboxId, CONFIRMED_BEFORE_ORDER);
     return { kind: "ignored", reason: CONFIRMED_BEFORE_ORDER };
   }
+  if (held.status === "ACCEPTED") return confirmAccepted(ctx, inboxId, clientId, held.orderId);
   if (held.status !== "AWAITING") {
     const reason = `the order is ${held.status}, not AWAITING`;
     await settleInboxEvent(ctx, inboxId, "IGNORED", reason);
     return { kind: "ignored", reason };
   }
   return confirmHeld(ctx, inboxId, clientId, held);
+}
+
+/**
+ * A CFM of an order already ACCEPTED here whose confirm has not landed (both
+ * stamps null): a person's aceite that raced the tablet's, or our confirm that
+ * timed out but reached iFood. iFood holds the acceptance, so `confirmed_at`
+ * is stamped and the queued confirm skips ("already stamped") instead of
+ * confirming twice. Anything else (our own confirm's echo) is IGNORED.
+ */
+async function confirmAccepted(ctx: EngineContext, inboxId: string, clientId: string, orderId: string): Promise<DeliveryOutcome> {
+  const db = await ctx.ports.db();
+  const stamped = await db.marketplaceAcceptance.updateMany({
+    where: { orderId, clientId, status: "ACCEPTED", confirmedAt: null, confirmFailedAt: null },
+    data: { confirmedAt: ctx.ports.clock.now() },
+  });
+  if (stamped.count === 0) {
+    const reason = "the order is ACCEPTED and its confirm already stamped";
+    await settleInboxEvent(ctx, inboxId, "IGNORED", reason);
+    return { kind: "ignored", reason };
+  }
+  await settleInboxEvent(ctx, inboxId, "PROCESSED", "accepted here first; the marketplace took the acceptance");
+  ctx.ports.publishChanged(clientId);
+  return { kind: "confirmedByMarketplace", orderId, accepted: true };
 }
 
 interface DeferredRow {
