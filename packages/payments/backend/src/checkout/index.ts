@@ -43,6 +43,7 @@ export {
 export {
   buyerCheckoutConfig,
   usesHostedCheckout,
+  type BuyerCheckoutConfigOptions,
   type CheckoutConfigDeps,
   type WalletApprovalPort,
 } from './config';

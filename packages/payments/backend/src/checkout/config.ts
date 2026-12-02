@@ -1,4 +1,4 @@
-import type { ApplePayIdentityPort } from '../apple-pay/types';
+import type { ApplePayIdentityPort, ApplePayMerchantIdentity } from '../apple-pay/types';
 import { mintBrowserKey } from '../config/browser-key';
 import type { ProviderConfigStore } from '../config/types';
 import { declaredWallets, type ClientProviderConfig } from '../core/client-view';
@@ -158,15 +158,30 @@ async function applePayConfigured(
   return credentials?.stub === true;
 }
 
+/**
+ * Whether the identity may open an Apple Pay session on the page's domain
+ * (FUT-5370). Apple opens a session only for a domain registered on the
+ * Merchant ID, so a button drawn on any other domain is one whose sheet fails
+ * validation with `INVALID_DOMAIN`: a store's own custom domain, until it is
+ * registered. No domain given, or an identity with no `domains` list: nothing
+ * to check, the declaration stands, as the validation itself does.
+ */
+function servesDomain(identity: ApplePayMerchantIdentity | null, domain: string | undefined): boolean {
+  if (!identity) return false;
+  if (domain === undefined || !identity.domains) return true;
+  const page = domain.toLowerCase();
+  return identity.domains.some((entry) => entry.toLowerCase() === page);
+}
+
 /** Ask the identity port at most once per config read, however many entries declare Apple Pay. */
-function identityOnce(deps: CheckoutConfigDeps, merchant: MerchantRef): () => Promise<boolean> {
+function identityOnce(deps: CheckoutConfigDeps, merchant: MerchantRef, domain: string | undefined): () => Promise<boolean> {
   let answer: Promise<boolean> | undefined;
   return () => {
     const port = deps.applePay;
     answer ??= port
       ? Promise.resolve()
           .then(() => port.merchantIdentity(merchant))
-          .then(Boolean, () => false)
+          .then((identity) => servesDomain(identity, domain), () => false)
       : Promise.resolve(false);
     return answer;
   };
@@ -248,11 +263,27 @@ async function toBuyerLink(
   };
 }
 
+export interface BuyerCheckoutConfigOptions {
+  /**
+   * Leave out the providers only a person can confirm (a lane nobody watches);
+   * see `ChargeOptions.confirmation`.
+   */
+  confirmation?: 'AUTOMATIC';
+  /**
+   * The domain of the page the buyer is on (FUT-5370): the storefront's host,
+   * lower-cased, no port. Given, `APPLE_PAY` is declared only when the merchant
+   * identity is registered for it, so a store's custom domain that Apple does
+   * not know draws no Apple Pay button (nor its QR path) whose sheet would
+   * fail. Omitted, the declaration is what it was.
+   */
+  domain?: string;
+}
+
 /** Resolve the merchant's buyer-safe payment config. */
 export async function buyerCheckoutConfig(
   deps: CheckoutConfigDeps,
   merchant: MerchantRef,
-  options: { confirmation?: 'AUTOMATIC' } = {},
+  options: BuyerCheckoutConfigOptions = {},
 ): Promise<BuyerCheckoutConfig> {
   const all = await deps.gateway.clientConfigChain(merchant);
   // `clientConfigChain` is already the plan-limited, priority-ordered list.
@@ -261,7 +292,7 @@ export async function buyerCheckoutConfig(
   // (`ChargeOptions.confirmation`): a lane nobody watches leaves out the
   // providers only a person can confirm, exactly as its charge walk will.
   const entries = options.confirmation === 'AUTOMATIC' ? all.filter((entry) => entry.confirmation !== 'MANUAL') : all;
-  const asked = { identity: identityOnce(deps, merchant), approved: approvalOnce(deps) };
+  const asked = { identity: identityOnce(deps, merchant, options.domain), approved: approvalOnce(deps) };
   const chain = await Promise.all(entries.map((entry) => toBuyerLink(deps, merchant, entry, asked)));
   const head = chain[0];
   if (!head) return NO_PROVIDER;
