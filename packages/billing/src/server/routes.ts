@@ -174,6 +174,73 @@ function completionOf(body: unknown): VaultCompletion | null {
   return { ...(sessionId ? { sessionId } : {}), ...(token ? { token } : {}) };
 }
 
+type CardVaultApi = ReturnType<typeof createCardVault>;
+
+/**
+ * The provider's answer as a refusal with words, or null to let it propagate
+ * (FUT-5999): a card the provider refused, or one it could not be reached
+ * for, is an answer the owner reads — never "internal error".
+ */
+function providerRefusal(
+  config: BillingApiConfig,
+  error: unknown,
+  locale: string | undefined,
+  permanent: HttpRefusal | undefined,
+): WireResponse | null {
+  if (!(error instanceof ProviderRequestError)) return null;
+  const failed = copyOf(config, locale).cardFailed;
+  if (error.options.retriable) return failed ? refuse(failed.unreachable) : null;
+  return permanent ? refuse(permanent) : null;
+}
+
+/** Run a vault step; a provider's answer becomes its worded refusal, anything else propagates. */
+async function orRefusal<T>(
+  config: BillingApiConfig,
+  locale: string | undefined,
+  permanent: HttpRefusal | undefined,
+  run: () => Promise<T>,
+): Promise<{ value: T } | { refused: WireResponse }> {
+  try {
+    return { value: await run() };
+  } catch (error) {
+    const refused = providerRefusal(config, error, locale, permanent);
+    if (refused) return { refused };
+    throw error;
+  }
+}
+
+async function beginSessionWith(
+  config: BillingApiConfig,
+  vault: CardVaultApi,
+  request: WireRequest<BillingActor>,
+): Promise<WireResponse> {
+  const copy = copyOf(config, request.locale);
+  // A connection that cannot equip the browser (PagBank with no public key)
+  // is the same state as an acquirer with no vault: an operator fixes it.
+  const step = await orRefusal(config, request.locale, copy.rejections["provider-cannot-vault"], () =>
+    vault.begin(request.actor.ownerId),
+  );
+  if ("refused" in step) return step.refused;
+  if (!step.value.ok) return refuse(copy.rejections[step.value.rejection]);
+  return { status: 200, body: step.value.start };
+}
+
+/** The refusal to answer, or null once the card is stored (the caller answers the list). */
+async function completeSessionWith(
+  config: BillingApiConfig,
+  vault: CardVaultApi,
+  request: WireRequest<BillingActor>,
+): Promise<WireResponse | null> {
+  const copy = copyOf(config, request.locale);
+  const completion = completionOf(request.body);
+  if (!completion) return refuse(copy.invalidSession);
+  const step = await orRefusal(config, request.locale, copy.cardFailed?.refused, () =>
+    vault.complete(request.actor.ownerId, completion),
+  );
+  if ("refused" in step) return step.refused;
+  return step.value.ok ? null : refuse(copy.rejections[step.value.rejection]);
+}
+
 export function createApiBilling(config: BillingApiConfig): { routes: readonly WireRoute<BillingActor>[] } {
   assertCopy(copyOf(config));
   const vault = createCardVault(config);
@@ -187,48 +254,11 @@ export function createApiBilling(config: BillingApiConfig): { routes: readonly W
     return { status: 200, body: { cards: await cardsOf(ownerId) } };
   }
 
-  /**
-   * The provider's answer as a refusal with words, or null to let it propagate
-   * (FUT-5999): a card the provider refused, or one it could not be reached
-   * for, is an answer the owner reads — never "internal error".
-   */
-  function providerRefusal(error: unknown, locale: string | undefined, permanent: HttpRefusal | undefined): WireResponse | null {
-    if (!(error instanceof ProviderRequestError)) return null;
-    const failed = copyOf(config, locale).cardFailed;
-    if (error.options.retriable) return failed ? refuse(failed.unreachable) : null;
-    return permanent ? refuse(permanent) : null;
-  }
-
-  async function beginSession(request: WireRequest<BillingActor>): Promise<WireResponse> {
-    let result: Awaited<ReturnType<typeof vault.begin>>;
-    try {
-      result = await vault.begin(request.actor.ownerId);
-    } catch (error) {
-      // A connection that cannot equip the browser (PagBank with no public
-      // key) is the same state as an acquirer with no vault: an operator fixes it.
-      const refused = providerRefusal(error, request.locale, copyOf(config, request.locale).rejections["provider-cannot-vault"]);
-      if (refused) return refused;
-      throw error;
-    }
-    if (!result.ok) return refuse(copyOf(config, request.locale).rejections[result.rejection]);
-    return { status: 200, body: result.start };
-  }
-
-  async function completeSession(request: WireRequest<BillingActor>): Promise<WireResponse> {
-    const completion = completionOf(request.body);
-    if (!completion) return refuse(copyOf(config, request.locale).invalidSession);
-
-    let result: Awaited<ReturnType<typeof vault.complete>>;
-    try {
-      result = await vault.complete(request.actor.ownerId, completion);
-    } catch (error) {
-      const refused = providerRefusal(error, request.locale, copyOf(config, request.locale).cardFailed?.refused);
-      if (refused) return refused;
-      throw error;
-    }
-    if (!result.ok) return refuse(copyOf(config, request.locale).rejections[result.rejection]);
-    return cardList(request.actor.ownerId);
-  }
+  const beginSession = (request: WireRequest<BillingActor>): Promise<WireResponse> => beginSessionWith(config, vault, request);
+  const completeSession = async (request: WireRequest<BillingActor>): Promise<WireResponse> => {
+    const answer = await completeSessionWith(config, vault, request);
+    return answer ?? cardList(request.actor.ownerId);
+  };
 
   async function forgetCards(request: WireRequest<BillingActor>): Promise<WireResponse> {
     // The only failure left by the time this returns false is one a retry can

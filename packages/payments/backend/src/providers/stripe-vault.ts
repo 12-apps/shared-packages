@@ -159,6 +159,28 @@ function assertSucceeded(intent: StripeSetupIntent): void {
   }
 }
 
+/**
+ * The card was typed into the shared card form (FUT-5999), not Stripe's
+ * Elements: the browser minted a `pm_` and the intent still waits for one.
+ * Confirm it here with that payment method (Elements confirmed it itself).
+ * Any state Stripe lets a confirm move: after one card was refused for 3DS
+ * the intent waits in `requires_action`, and the next card must be judged on
+ * its own rather than refused for the last one. Called only after the
+ * ownership check.
+ */
+async function confirmWithToken(
+  intent: StripeSetupIntent,
+  path: string,
+  token: string | undefined,
+  credentials: Parameters<typeof stripeRequest>[1],
+): Promise<StripeSetupIntent> {
+  if (!token || !CONFIRMABLE.has(intent.status ?? '')) return intent;
+  return stripeRequest<StripeSetupIntent>(`${path}/confirm`, credentials, {
+    method: 'POST',
+    body: { payment_method: token, 'expand[]': 'payment_method' },
+  });
+}
+
 const complete: NonNullable<PaymentProviderAdapter['vault']>['complete'] = async (
   input,
   credentials,
@@ -180,18 +202,7 @@ const complete: NonNullable<PaymentProviderAdapter['vault']>['complete'] = async
   // Ownership first: a token never confirms a session that is not this subscription's.
   assertOwned(intent, input);
 
-  // The card was typed into the shared card form (FUT-5999), not Stripe's
-  // Elements: the browser minted a `pm_` and the intent still waits for one.
-  // Confirm it here with that payment method; Elements confirmed it itself.
-  // Any state Stripe lets a confirm move: after one card was refused for 3DS
-  // the intent waits in `requires_action`, and the next card must be judged on
-  // its own rather than refused for the last one.
-  if (input.token && CONFIRMABLE.has(intent.status ?? '')) {
-    intent = await stripeRequest<StripeSetupIntent>(`${path}/confirm`, credentials, {
-      method: 'POST',
-      body: { payment_method: input.token, 'expand[]': 'payment_method' },
-    });
-  }
+  intent = await confirmWithToken(intent, path, input.token, credentials);
 
   assertSucceeded(intent);
 
