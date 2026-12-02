@@ -96,6 +96,18 @@ describe("the acknowledgment job", () => {
     expect(h.created).toHaveLength(1);
   });
 
+  it("[A7] a batch the marketplace refuses for good (a final 4xx) is given up on: stamped, never resent", async () => {
+    const http = api({ status: 400, body: "bad id" });
+    const h = createHarness({ http });
+    await threeEvents(h);
+
+    expect((await h.engine.runAcknowledge(ackJob, FIRST)).kind).toBe("failed");
+    expect(unacknowledged(h)).toEqual([]);
+    expect(h.logged.some((line) => line.level === "error")).toBe(true);
+    expect(await h.engine.sweepAcknowledgements()).toEqual({ requeued: 0 });
+    expect(acks(http)).toHaveLength(1);
+  });
+
   it("[A4] the sweep re-queues a store with events still owed, once per store", async () => {
     const h = createHarness({ http: api({ status: 503, body: "busy" }) });
     await threeEvents(h);

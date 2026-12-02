@@ -122,6 +122,26 @@ describe("a refusal uses the order's own list", () => {
     });
   });
 
+  it("[R7] a code validated against the static list before the order's list landed is still sent", async () => {
+    const http = api();
+    const h = createHarness({ http });
+    const orderId = await ingested(h);
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "REJECT", reasonCode: "503" });
+    await h.engine.runCancellationReasons(reasonsJob(orderId), FIRST);
+
+    expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("done");
+    const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "503" });
+  });
+
+  it("[R8] an empty list is not kept: the static list stays the order's", async () => {
+    const h = createHarness({ http: api({ status: 200, body: JSON.stringify({ reasons: [] }) }) });
+    const orderId = await ingested(h);
+
+    expect((await h.engine.runCancellationReasons(reasonsJob(orderId), FIRST)).kind).toBe("skipped");
+    expect((await h.engine.orderReasons(TENANT, orderId)).map((r) => r.code)).toEqual(h.engine.reasons("IFOOD").map((r) => r.code));
+  });
+
   it("[R6] with the static fallback the body is still { reason: code }", async () => {
     const http = api();
     const h = createHarness({ http });

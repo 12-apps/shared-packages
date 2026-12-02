@@ -18,3 +18,8 @@ ALTER TABLE "marketplace_acceptances" ADD COLUMN IF NOT EXISTS "cancellation_rea
 CREATE INDEX IF NOT EXISTS "marketplace_inbox_events_unacknowledged_idx"
   ON "marketplace_inbox_events" ("client_id", "received_at")
   WHERE "acknowledged_at" IS NULL;
+
+-- The reconcile pass's read: by marketplace and retention window, every store.
+CREATE INDEX IF NOT EXISTS "marketplace_inbox_events_unacknowledged_provider_idx"
+  ON "marketplace_inbox_events" ("provider", "received_at")
+  WHERE "acknowledged_at" IS NULL;

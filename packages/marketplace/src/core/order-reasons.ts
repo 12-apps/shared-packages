@@ -1,6 +1,6 @@
-import type { CancellationReason } from "./adapter";
+import type { CancellationReason, OrderCancellationReason } from "./adapter";
 import { readOutboundConnection } from "./integration";
-import type { EngineContext } from "./ports";
+import type { EngineContext, MarketplaceDb } from "./ports";
 import { reasonsForOrder, storedReasons } from "./registry";
 import type { MarketplaceProvider } from "./types";
 
@@ -61,6 +61,23 @@ interface ReasonsRow {
   cancellationReasons: unknown;
 }
 
+/** Keep a read list on the order; an empty one is not kept, so the static list stays (FUT-5984). */
+async function keep(
+  ctx: EngineContext,
+  db: MarketplaceDb,
+  clientId: string,
+  orderId: string,
+  reasons: readonly OrderCancellationReason[],
+): Promise<CancellationReasonsOutcome> {
+  if (reasons.length === 0) {
+    ctx.ports.logger.warn(`${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${orderId} got an empty list; it keeps the static reasons`);
+    return { kind: "skipped", reason: "the marketplace listed no reason" };
+  }
+  await db.marketplaceAcceptance.updateMany({ where: { orderId }, data: { cancellationReasons: reasons } });
+  ctx.ports.publishChanged(clientId);
+  return { kind: "done", count: reasons.length };
+}
+
 /** Run one read. Throws {@link CancellationReasonsRetryError} for a retryable answer before the last attempt. */
 export async function runCancellationReasons(
   ctx: EngineContext,
@@ -80,14 +97,7 @@ export async function runCancellationReasons(
   if (!connection) return { kind: "skipped", reason: "no credentials on file" };
 
   const result = await read({ http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection }, row);
-  if (result.kind === "reasons") {
-    await db.marketplaceAcceptance.updateMany({
-      where: { orderId: row.orderId },
-      data: { cancellationReasons: result.reasons },
-    });
-    ctx.ports.publishChanged(payload.clientId);
-    return { kind: "done", count: result.reasons.length };
-  }
+  if (result.kind === "reasons") return keep(ctx, db, payload.clientId, row.orderId, result.reasons);
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     throw new CancellationReasonsRetryError(`reasons of order ${row.orderId}: ${reason}`);

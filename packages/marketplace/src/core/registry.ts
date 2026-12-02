@@ -77,7 +77,8 @@ export function createAdapterRegistry(adapters: readonly MarketplaceAdapter[]): 
 
 /** The stored list, read defensively: anything that is not a list of codes is "not read". */
 export function storedReasons(value: unknown): OrderCancellationReason[] | null {
-  if (!Array.isArray(value)) return null;
+  // An empty list is "not read": every refusal would be refused, so the static list applies.
+  if (!Array.isArray(value) || value.length === 0) return null;
   return value.flatMap((entry: unknown) => {
     const { code, description } = (entry ?? {}) as { code?: unknown; description?: unknown };
     return typeof code === "string" ? [{ code, description: typeof description === "string" ? description : code }] : [];

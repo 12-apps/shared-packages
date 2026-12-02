@@ -111,7 +111,20 @@ export async function runAcknowledge(
   return settle(ctx, payload, owed, result, attempt);
 }
 
-/** Stamp the rows a 2xx acknowledged; retry, or leave them owed, otherwise. */
+/** Settle rows: acknowledged, or refused for good by the marketplace. Either way never sent again. */
+async function stampSettled(ctx: EngineContext, owed: readonly OwedRow[]): Promise<void> {
+  const db = await ctx.ports.db();
+  await db.marketplaceInboxEvent.updateMany({
+    where: { id: { in: owed.map((row) => row.id) }, acknowledgedAt: null },
+    data: { acknowledgedAt: ctx.ports.clock.now() },
+  });
+}
+
+/**
+ * Stamp the rows a 2xx acknowledged, or a final 4xx refused for good; retry,
+ * or leave them owed for the reconcile pass, otherwise (our own credentials
+ * refused included: fixing them sends the rows).
+ */
 async function settle(
   ctx: EngineContext,
   payload: AcknowledgeJobPayload,
@@ -120,16 +133,19 @@ async function settle(
   attempt: { attempt: number; maxAttempts: number },
 ): Promise<AcknowledgeOutcome> {
   if (result.kind === "accepted") {
-    const db = await ctx.ports.db();
-    await db.marketplaceInboxEvent.updateMany({
-      where: { id: { in: owed.map((row) => row.id) }, acknowledgedAt: null },
-      data: { acknowledgedAt: ctx.ports.clock.now() },
-    });
+    await stampSettled(ctx, owed);
     return { kind: "done", acknowledged: owed.length };
   }
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     throw new AcknowledgeRetryError(`${payload.provider} events of ${payload.clientId}: ${reason}`);
+  }
+  if (result.kind === "refused" && !result.own) {
+    // The marketplace refused this batch for good (a final 4xx): given up on, stamped, never resent,
+    // so one bad id cannot make every reconcile pass resend the store's events for the whole retention.
+    await stampSettled(ctx, owed);
+    ctx.ports.logger.error(`${MARKETPLACE_ACKNOWLEDGE_JOB}: ${payload.provider} refused ${owed.length} event(s) of ${payload.clientId}; given up: ${reason}`);
+    return { kind: "failed", reason };
   }
   // Left owed: the reconcile pass re-queues it, inside the marketplace's retention.
   ctx.ports.logger.error(`${MARKETPLACE_ACKNOWLEDGE_JOB}: ${payload.provider} events of ${payload.clientId} not acknowledged: ${reason}`);

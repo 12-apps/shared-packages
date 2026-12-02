@@ -305,7 +305,9 @@ async function runCancellation(
     await failAsTimeout(ctx, [{ clientId: payload.clientId, orderId: row.orderId, provider: row.provider }]);
     return { kind: "failed", action: payload.action, reason: "past the marketplace's answer window" };
   }
-  const reason = resolveReason(adapter, row.cancellationReasonCode, row.cancellationReasons);
+  // The order's own list, else the static list the code was validated against when the order's
+  // was not read yet (FUT-5984): a list stored in between never turns a valid request into ours.
+  const reason = resolveReason(adapter, row.cancellationReasonCode, row.cancellationReasons) ?? resolveReason(adapter, row.cancellationReasonCode);
   const connection = await connectionFor(ctx, payload.clientId, row.provider);
   let result: OutboundResult;
   // A stored reason that is not the marketplace's own was never sent: our side (UNREACHABLE).

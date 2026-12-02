@@ -176,8 +176,10 @@ model MarketplaceInboxEvent {
   /// When the marketplace was told this event was received (FUT-5984: iFood's
   /// `events/acknowledgment`), by the `marketplace.acknowledge` job. NULL: owed,
   /// for a marketplace that takes acknowledgments, inside its retention.
-  /// A PARTIAL index on (client_id, received_at) WHERE acknowledged_at IS NULL
-  /// serves the job and its sweep: SQL-only (migration 20261202120000).
+  /// Two PARTIAL indexes WHERE acknowledged_at IS NULL, on (client_id,
+  /// received_at) for the job and (provider, received_at) for the reconcile
+  /// pass: SQL-only (migration 20261202120000). Set also when the marketplace
+  /// refused the event's acknowledgment for good (a final 4xx): never resent.
   acknowledgedAt DateTime? @map("acknowledged_at")
 
   @@unique([provider, eventId])
