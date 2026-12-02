@@ -140,17 +140,20 @@ export async function applyMarketplaceConfirmation(
 }
 
 /**
- * A CFM of an order already ACCEPTED here whose confirm has not landed (both
- * stamps null): a person's aceite that raced the tablet's, or our confirm that
- * timed out but reached iFood. iFood holds the acceptance, so `confirmed_at`
- * is stamped and the queued confirm skips ("already stamped") instead of
- * confirming twice. Anything else (our own confirm's echo) is IGNORED.
+ * A CFM of an order already ACCEPTED here whose confirm is not stamped: a
+ * person's aceite that raced the tablet's, or our confirm that timed out but
+ * reached iFood. iFood holds the acceptance, so `confirmed_at` is stamped and
+ * the queued confirm skips ("already stamped") instead of confirming twice.
+ * A `confirm_failed_at` our duplicate confirm earned (iFood refused it because
+ * the tablet had confirmed first) is cleared: iFood's word is that the order
+ * is confirmed, so the status steps go out and the host stops showing "não
+ * confirmou". Only an already stamped confirm (our own echo) is IGNORED.
  */
 async function confirmAccepted(ctx: EngineContext, inboxId: string, clientId: string, orderId: string): Promise<DeliveryOutcome> {
   const db = await ctx.ports.db();
   const stamped = await db.marketplaceAcceptance.updateMany({
-    where: { orderId, clientId, status: "ACCEPTED", confirmedAt: null, confirmFailedAt: null },
-    data: { confirmedAt: ctx.ports.clock.now() },
+    where: { orderId, clientId, status: "ACCEPTED", confirmedAt: null },
+    data: { confirmedAt: ctx.ports.clock.now(), confirmFailedAt: null },
   });
   if (stamped.count === 0) {
     const reason = "the order is ACCEPTED and its confirm already stamped";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MarketplaceAdmissionResult } from "../core/ports";
-import { TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, type Harness } from "./harness";
+import { TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
 
 /* eslint-disable test-flakiness/no-test-isolation --
    Every case builds its OWN harness (`createHarness`) inside the case, and its
@@ -16,6 +16,7 @@ import { TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, type Harn
  */
 
 const HOUR = 60 * 60_000;
+const TOKEN = { status: 200, body: JSON.stringify({ accessToken: "tok-1", expiresIn: 3600 }) };
 
 const STOCK_ASK: MarketplaceAdmissionResult = { admitted: false, code: "MARKETPLACE_STOCK_ASK", message: "short" };
 
@@ -147,14 +148,20 @@ describe("CFM in any other state: ignored, as on main", () => {
     expect(h.http.requests).toHaveLength(0);
   });
 
-  it("[C9] an ACCEPTED order whose confirm failed is left as it was", async () => {
-    const h = createHarness();
+  it("[C9] an ACCEPTED order whose duplicate confirm was refused is stamped confirmed, its failure cleared: its steps go out", async () => {
+    const h = createHarness({ statusHolds: () => true, http: scriptedHttp((r) => (r.url.endsWith("/token") ? TOKEN : { status: 202, body: "" })) });
     const orderId = await awaitingOrder(h);
+    // The tablet confirmed, a person's aceite claimed it here, our confirm got a 4xx before the CFM landed.
     await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" });
-    h.patchAcceptance(orderId, { confirmFailedAt: h.clock.at });
+    h.patchAcceptance(orderId, { confirmFailedAt: h.clock.at, deliveredBy: "MARKETPLACE" });
 
-    expect((await deliverIfood(h, ifoodEvent("ext-1", "CFM"))).kind).toBe("ignored");
-    expect(h.acceptance(orderId)?.confirmedAt).toBeNull();
+    const outcome = await deliverIfood(h, ifoodEvent("ext-1", "CFM"));
+
+    expect(outcome).toEqual({ kind: "confirmedByMarketplace", orderId, accepted: true });
+    expect(h.acceptance(orderId)).toMatchObject({ confirmedAt: h.clock.at, confirmFailedAt: null });
+    expect((await h.engine.orderStates(TENANT, [orderId])).get(orderId)).toMatchObject({ confirmFailedAt: null });
+    const ready = await h.engine.runOutbound({ clientId: TENANT, orderId, action: "status", step: "READY", claimKey: "k" }, { attempt: 1, maxAttempts: 3 });
+    expect(ready).toEqual({ kind: "done", action: "status" });
   });
 
   it.each(["REJECTED", "EXPIRED"])("[C4] a %s order is not revived", async (status) => {
