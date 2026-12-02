@@ -40,6 +40,40 @@ export interface NormalizedOrderLine {
   unitPriceCents: number;
   /** The buyer's note on this line, when they left one. */
   note: string | null;
+  /**
+   * OPTIONAL (FUT-5803). The options the buyer chose on this line (a
+   * complemento: "borda recheada", "sem cebola"), each priced on its own. When
+   * present, `unitPriceCents` is the item ALONE and the line costs
+   * `unitPriceCents × quantity + Σ options[].totalCents`
+   * ({@link normalizedLineTotalCents}). Absent: none is itemized. Open
+   * Delivery and Rappi then fold the options' price into `unitPriceCents`;
+   * iFood does not, so an iFood item that states `optionsPrice` but lists no
+   * `options[]` is priced as the item alone. Never an empty array.
+   */
+  options?: NormalizedLineOption[];
+}
+
+/** One option on an order line, as the marketplace priced it (FUT-5803). */
+export interface NormalizedLineOption {
+  /** The marketplace's own code for the option, when it gives one. */
+  externalCode: string | null;
+  name: string;
+  /** The group the marketplace shows it under ("Borda", "Adicionais"), when it says. */
+  groupName: string | null;
+  /** How many, for the WHOLE line (never per unit of it). */
+  quantity: number;
+  unitPriceCents: number;
+  /**
+   * Always exactly `unitPriceCents × quantity`. A stated price that does not
+   * divide by its count arrives as two rows of the same option (the floor,
+   * then one unit carrying the remainder), whose counts sum to the stated one.
+   */
+  totalCents: number;
+}
+
+/** What a line costs: the item times its quantity, plus each of its options. */
+export function normalizedLineTotalCents(line: Pick<NormalizedOrderLine, "unitPriceCents" | "quantity" | "options">): number {
+  return line.unitPriceCents * line.quantity + (line.options ?? []).reduce((sum, option) => sum + option.totalCents, 0);
 }
 
 /** The buyer, as much of them as the marketplace discloses. */
@@ -48,6 +82,16 @@ export interface NormalizedBuyer {
   externalId: string | null;
   name: string | null;
   phone: string | null;
+  /**
+   * OPTIONAL (FUT-5803). The buyer's tax id for the invoice (a CPF or a CNPJ),
+   * digits only. Absent: the marketplace states none.
+   */
+  document?: string | null;
+  /**
+   * OPTIONAL (FUT-5803). The extension that reaches the buyer through the
+   * marketplace's masked number in `phone` (iFood's `phone.localizer`). Absent: none.
+   */
+  phoneLocalizer?: string | null;
 }
 
 /** Where a delivery goes, as much of it as the marketplace states. */
@@ -63,8 +107,12 @@ export interface NormalizedAddress {
   state: string | null;
 }
 
-/** How the order reaches the buyer: brought to the door, or collected. */
-export type MarketplaceOrderType = "DELIVERY" | "TAKEOUT";
+/**
+ * How the order reaches the buyer: brought to the door (`DELIVERY`), collected
+ * (`TAKEOUT`), eaten at the store (`DINE_IN`), or ordered from inside it, at a
+ * table or a spot the buyer names (`INDOOR`, FUT-5803).
+ */
+export type MarketplaceOrderType = "DELIVERY" | "TAKEOUT" | "DINE_IN" | "INDOOR";
 
 /** WHO carries a delivery: the merchant's own courier, or the marketplace's fleet. */
 export type MarketplaceDeliveredBy = "MERCHANT" | "MARKETPLACE";
@@ -78,6 +126,56 @@ export interface NormalizedOrderDiscount {
   cents: number;
   sponsor: MarketplaceDiscountSponsor;
   /** What the marketplace called the campaign, when it says. */
+  name?: string;
+}
+
+/**
+ * How a buyer paid, as a closed set a host has words for. `OTHER`: stated,
+ * and none of these (the marketplace's own word is in `statedMethod`).
+ */
+export type MarketplacePaymentMethod =
+  | "CREDIT"
+  | "DEBIT"
+  | "MEAL_VOUCHER"
+  | "FOOD_VOUCHER"
+  | "PIX"
+  | "CASH"
+  | "DIGITAL_WALLET"
+  | "OTHER";
+
+/** One way the buyer pays an order (FUT-5803). */
+export interface NormalizedPaymentMethod {
+  method: MarketplacePaymentMethod;
+  /** The marketplace's own word for the method, verbatim; null when it states none. */
+  statedMethod: string | null;
+  /**
+   * True: already paid on the marketplace. False: to collect from the buyer at
+   * the door or the counter. Null: unstated.
+   */
+  prepaid: boolean | null;
+  /** What this method pays, in the smallest currency unit. */
+  valueCents: number;
+  /** The card's brand as the marketplace names it ("VISA"), when it does. */
+  cardBrand: string | null;
+  /** On cash: the note the buyer pays with, so the courier brings the change. Null: no change asked, or unstated. */
+  changeForCents: number | null;
+}
+
+/** The order's payment, as the marketplace states it (FUT-5803). */
+export interface NormalizedPayments {
+  /** What the marketplace already collected. Null: unstated. */
+  prepaidCents: number | null;
+  /** What is still to collect from the buyer. Null: unstated. */
+  pendingCents: number | null;
+  methods: NormalizedPaymentMethod[];
+}
+
+/** A fee the marketplace charged the buyer besides delivery (FUT-5803), such as a small-order fee. */
+export interface NormalizedOrderFee {
+  /** The marketplace's own kind, verbatim (`SMALL_ORDER_FEE`). */
+  kind: string;
+  cents: number;
+  /** What the marketplace called it, when it says. */
   name?: string;
 }
 
@@ -135,6 +233,17 @@ export interface NormalizedMarketplaceOrder {
    * the bag itself).
    */
   pickupCode?: string | null;
+  /**
+   * OPTIONAL (FUT-5803). How the buyer pays: each method, what is prepaid and
+   * what is still to collect, and the change a cash buyer asks for. Absent:
+   * the marketplace states none.
+   */
+  payments?: NormalizedPayments;
+  /**
+   * OPTIONAL (FUT-5803). The fees besides delivery, inside `totalCents`.
+   * Absent is "did not say"; an empty array is "none".
+   */
+  additionalFees?: NormalizedOrderFee[];
 }
 
 /**

@@ -120,7 +120,15 @@ describe("iFood PLACED by id → fetched → ingested (FUT-5800)", () => {
       deliveryAddress: { street: "Rua Exemplo", number: "100", neighborhood: "Centro", postalCode: "01001000", city: "São Paulo" },
     });
     expect(order.lines).toEqual([
-      { externalSku: "PIZZA-G", name: "Pizza grande", quantity: 1, unitPriceCents: 4590, note: "Sem cebola" },
+      {
+        externalSku: "PIZZA-G",
+        name: "Pizza grande",
+        quantity: 1,
+        unitPriceCents: 4590,
+        note: "Sem cebola",
+        // FUT-5803: the chosen flavour rides on the line, free.
+        options: [{ externalCode: "SAB-MUS", name: "Mussarela", groupName: "Sabor", quantity: 1, unitPriceCents: 0, totalCents: 0 }],
+      },
       { externalSku: "REFRI-LATA", name: "Refrigerante lata", quantity: 2, unitPriceCents: 600, note: null },
     ]);
   });

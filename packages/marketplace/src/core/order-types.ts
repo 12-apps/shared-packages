@@ -5,6 +5,8 @@
  * re-exports every name, so a host imports them from there as before.
  */
 
+import type { NormalizedLineOption } from "./types";
+
 /**
  * One order line after the engine has matched it against the SKU map.
  * `subjectRef` is the host catalog id, or null when the SKU was never mapped —
@@ -20,6 +22,12 @@ export interface ResolvedOrderLine {
   note: string | null;
   subjectRef: string | null;
   variationRef: string | null;
+  /**
+   * OPTIONAL (FUT-5803). The line's options, as the marketplace priced them;
+   * present only when the normalized line carries some. `unitPriceCents` is
+   * then the item alone (`normalizedLineTotalCents`).
+   */
+  options?: NormalizedLineOption[];
 }
 
 /** What the acceptance queue shows about an order, resolved by the host. */

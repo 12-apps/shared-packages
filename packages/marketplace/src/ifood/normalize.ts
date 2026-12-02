@@ -10,6 +10,7 @@ import type {
   NormalizedOrderDiscount,
   NormalizedOrderLine,
 } from "../core/types";
+import { normalizedLineTotalCents } from "../core/types";
 import {
   asString,
   firstCents,
@@ -20,6 +21,7 @@ import {
   verifyHmacSha256Hex,
 } from "../core/payload-read";
 import { readIfoodCourierEvent } from "./courier";
+import { readIfoodAdditionalFees, readIfoodBuyerDocument, readIfoodOptions, readIfoodPayments } from "./order-details";
 
 /**
  * The iFood adapter's INBOUND half: one delivery → a {@link NormalizedEvent}.
@@ -79,7 +81,10 @@ export function verifyIfoodSignature(
   return verifyHmacSha256Hex(rawBody, signature, webhookSecret);
 }
 
-/** The buyer, as much of them as iFood discloses on the order. */
+/**
+ * The buyer, as much of them as iFood discloses on the order. The document
+ * (for the invoice) and the masked phone's localizer are absent when unstated.
+ */
 function readBuyer(order: unknown): NormalizedBuyer {
   return {
     externalId: asString(pick(order, "customer", "id")),
@@ -88,6 +93,8 @@ function readBuyer(order: unknown): NormalizedBuyer {
       ["customer", "phone", "number"],
       ["customer", "phone"],
     ]),
+    ...optional("document", readIfoodBuyerDocument(order) ?? undefined),
+    ...optional("phoneLocalizer", firstString(order, [["customer", "phone", "localizer"]]) ?? undefined),
   };
 }
 
@@ -99,6 +106,10 @@ function readBuyer(order: unknown): NormalizedBuyer {
  * real work — an unmapped line is recoverable (the store maps it and it is
  * fixed forever), a DROPPED line is not, because nothing downstream can tell
  * that food is missing from the ticket.
+ *
+ * Its options (FUT-5803) ride on the line, priced on their own: the line costs
+ * `unitPrice × quantity` plus each option's `price`, which is iFood's
+ * `totalPrice` (`price + optionsPrice`).
  */
 function readLine(item: unknown): NormalizedOrderLine | null {
   const name = firstString(item, [["name"], ["description"]]);
@@ -111,6 +122,7 @@ function readLine(item: unknown): NormalizedOrderLine | null {
     quantity: Number.isFinite(quantity) && quantity > 0 ? Math.round(quantity) : 1,
     unitPriceCents: firstCents(item, [["unitPrice"], ["price"]]) ?? 0,
     note: firstString(item, [["observations"], ["note"]]),
+    ...optional("options", readIfoodOptions(item)),
   };
 }
 
@@ -126,10 +138,12 @@ function readCommission(order: unknown): number | null {
   return firstCents(order, [["total", "commission"], ["commission"], ["payments", "commission"]]);
 }
 
-/** iFood's `orderType` as the two ways an order reaches the buyer, or null when it says neither. */
+const ORDER_TYPES: ReadonlySet<string> = new Set<MarketplaceOrderType>(["DELIVERY", "TAKEOUT", "DINE_IN", "INDOOR"]);
+
+/** iFood's `orderType` (DELIVERY, TAKEOUT, DINE_IN, INDOOR), or null when it says none of them. */
 function readOrderType(order: unknown): MarketplaceOrderType | null {
   const stated = firstString(order, [["orderType"]])?.toUpperCase();
-  return stated === "DELIVERY" || stated === "TAKEOUT" ? stated : null;
+  return stated !== undefined && ORDER_TYPES.has(stated) ? (stated as MarketplaceOrderType) : null;
 }
 
 /** `delivery.deliveredBy`: iFood's own fleet, or the merchant's. Anything else is unstated. */
@@ -143,7 +157,7 @@ function readDeliveredBy(order: unknown): MarketplaceDeliveredBy | null {
  * iFood's sponsor names as who pays. ESTIMATED: the names are the ones iFood's
  * order-details guide documents for `benefits[].sponsorshipValues[].name`, but
  * no recorded payload in this repo carries them; confirm against a real order
- * (https://developer.ifood.com.br/en-US/docs/guides/order/details).
+ * (iFood's Order API guide "Detalhes do pedido").
  */
 function sponsorOf(name: string | null): MarketplaceDiscountSponsor {
   const stated = name?.toUpperCase();
@@ -235,7 +249,7 @@ export function readIfoodOrder(
     // carries delivery fees, its promotions and its rounding, and it is the
     // number on the buyer's receipt. Summing lines when iFood did say is how a
     // store's revenue quietly stops matching its iFood statement.
-    totalCents: stated ?? lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0),
+    totalCents: stated ?? lines.reduce((sum, line) => sum + normalizedLineTotalCents(line), 0),
     commissionCents: readCommission(order),
     deliveryDueAt: firstDate(order, [["delivery", "deliveryDateTime"], ["preparationStartDateTime"]]),
     placedAt:
@@ -251,6 +265,9 @@ export function readIfoodOrder(
     ...optional("discounts", readDiscounts(order)),
     // The code iFood's courier states at the counter (FUT-5665; confirmed field). Null when iFood asks none.
     pickupCode: firstString(order, [["delivery", "pickupCode"]]),
+    // FUT-5803: how the buyer pays and the fees besides delivery; absent when unstated.
+    ...optional("payments", readIfoodPayments(order)),
+    ...optional("additionalFees", readIfoodAdditionalFees(order)),
   };
 }
 

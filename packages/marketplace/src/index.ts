@@ -79,6 +79,7 @@ export type {
 } from "./core/ports";
 export {
   PROVIDER_ID_PATTERN,
+  normalizedLineTotalCents,
   type CancellationOutcome,
   type MarketplaceDeliveredBy,
   type MarketplaceDiscountSponsor,
@@ -95,6 +96,11 @@ export {
   type NormalizedMarketplaceOrder,
   type NormalizedOrderDiscount,
   type NormalizedOrderLine,
+  type NormalizedLineOption,
+  type MarketplacePaymentMethod,
+  type NormalizedPaymentMethod,
+  type NormalizedPayments,
+  type NormalizedOrderFee,
 } from "./core/types";
 export type {
   AcceptanceStatus,
