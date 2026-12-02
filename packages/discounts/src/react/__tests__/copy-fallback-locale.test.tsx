@@ -5,7 +5,7 @@ import "@12-apps/ui/data-display/Sheet";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { Fields } from "@12-apps/ui/form/total-form";
 import { ThemeProvider } from "@12-apps/ui/mui/styles";
@@ -21,6 +21,19 @@ import type { DiscountsTransport } from "../transport";
 import { STORY_GROUPS } from "../__stories__/fixtures";
 import { browserRootFontForThisFile, STILL_THEME } from "./still-theme";
 import { findReach } from "./step-form-shim";
+
+// FUT-6003: the calendar opens on the current month, and these cases were
+// written for November 2026. Only `Date` is faked, so `waitFor`/`findBy`
+// keep their real timers.
+const NOVEMBER_2026 = new Date("2026-11-15T15:00:00.000Z");
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOVEMBER_2026);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 
 /**
  * FUT-4482, review round 7: the language a host pack's missing sentences are
