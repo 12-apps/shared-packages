@@ -5,8 +5,17 @@ import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_LINKING } from "./linking";
-import { normalizeIfoodEvent, verifyIfoodSignature } from "./normalize";
-import { IFOOD_PORTAL_URL, ifoodConfirm, ifoodInformStatus, ifoodRequestCancellation, ifoodStatusSupported } from "./outbound";
+import { normalizeIfoodEvent, readIfoodPresence, verifyIfoodSignature } from "./normalize";
+import {
+  IFOOD_ACKNOWLEDGEMENT,
+  IFOOD_PORTAL_URL,
+  ifoodConfirm,
+  ifoodInformStatus,
+  ifoodOrderCancellationReasons,
+  ifoodRequestCancellation,
+  ifoodStatusPrerequisite,
+  ifoodStatusSupported,
+} from "./outbound";
 import { IFOOD_AVAILABILITY } from "./pause";
 
 /**
@@ -39,7 +48,10 @@ export interface IfoodAdapterConfig {
   copy: IfoodAdapterCopy;
 }
 
-/** Build the iFood adapter. Its reasons are static: a dialog never waits on iFood. */
+/**
+ * Build the iFood adapter. Its static reasons are the fallback: each order's
+ * own are read from iFood in a job after its ingest (FUT-5984).
+ */
 export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapter {
   const reasons: readonly CancellationReason[] = IFOOD_REASON_CODES.map((code) => ({
     code,
@@ -67,6 +79,10 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
       // pickup, and dispatched for a merchant bag. Never "handed over": iFood's own
       // CONCLUDED is that.
       statusSteps: ["READY", "DISPATCHED"],
+      // "Retorne `202 Accepted` em até 5 segundos" (Events `webhook-overview`, FUT-5984).
+      webhookAnswerStatus: 202,
+      // CFM: the store accepted on iFood's own app (FUT-5653).
+      marketplaceConfirms: true,
     },
     normalize: (payload) => normalizeIfoodEvent(payload, normalizeOptions),
     readSignature: (header) => header("x-ifood-signature") ?? header("x-signature"),
@@ -82,6 +98,11 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     fetchOrder: (ctx, order) => ifoodFetchOrder(ctx, order, normalizeOptions),
     statusSupported: ifoodStatusSupported,
     informStatus: ifoodInformStatus,
+    statusPrerequisite: ifoodStatusPrerequisite,
+    // The presence heartbeat, the events' acknowledgment and each order's own reasons (FUT-5984).
+    presence: readIfoodPresence,
+    acknowledgement: IFOOD_ACKNOWLEDGEMENT,
+    orderCancellationReasons: ifoodOrderCancellationReasons,
     // The Merchant API's interruptions: an id and an end per closure (FUT-4851).
     availability: IFOOD_AVAILABILITY,
     // The distributed-app authorization: a store links the software's own app (FUT-5613).
@@ -95,7 +116,7 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
 }
 
 export { IFOOD_REASON_CODES, type IfoodAdapterCopy, type IfoodReasonCode } from "./copy";
-export { normalizeIfoodEvent, readIfoodOrder, verifyIfoodSignature } from "./normalize";
+export { normalizeIfoodEvent, readIfoodOrder, readIfoodPresence, verifyIfoodSignature } from "./normalize";
 export { ifoodFetchOrder } from "./fetch-order";
 export { IFOOD_CATALOGUE, ifoodItemBody, ifoodItemId, ifoodProductId } from "./catalogue";
 export { IFOOD_CATALOGUE_READER } from "./catalogue-read";

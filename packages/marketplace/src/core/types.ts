@@ -233,4 +233,10 @@ export interface NormalizedEvent {
    * names no courier step.
    */
   courier?: NormalizedCourierEvent | null;
+  /**
+   * OPTIONAL (FUT-5653). The store accepted the order in the marketplace's own
+   * app (iFood's `CFM`): an order still AWAITING here is accepted through the
+   * host's admit, with no confirm sent back. Carries no order body.
+   */
+  marketplaceConfirmed?: boolean;
 }

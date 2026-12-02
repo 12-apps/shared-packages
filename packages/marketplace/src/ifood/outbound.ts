@@ -4,9 +4,14 @@ import {
   tokenGrantResultOf,
   type AdapterCallContext,
   type CancellationRequestInput,
+  type MarketplaceAcknowledgement,
+  type MarketplaceHttpResponse,
+  type OrderCancellationReason,
+  type OrderCancellationReasonsResult,
   type OutboundOrderRef,
   type OutboundResult,
   type StatusFacts,
+  type StatusStep,
 } from "../core/adapter";
 
 /**
@@ -34,9 +39,6 @@ const orderUrl = (externalOrderId: string, action: string): string =>
  * first screen while it is live.
  */
 export const IFOOD_PORTAL_URL = "https://portal.ifood.com.br/";
-
-/** A token is renewed this long before iFood says it expires. */
-const TOKEN_MARGIN_MS = 60_000;
 
 /**
  * The token cache key: per environment and merchant app, or, for a store
@@ -68,7 +70,9 @@ export async function bearer(ctx: AdapterCallContext): Promise<{ token: string }
   if (ctx.grant) return ctx.grant.accessToken();
   const key = ifoodTokenKey(ctx);
   const cached = ctx.tokens.get(key);
-  if (cached && cached.expiresAt > ctx.now.getTime() + TOKEN_MARGIN_MS) return { token: cached.token };
+  // Renewed only once expired, never early: "Renove tokens de autenticação apenas quando expirados,
+  // não antecipadamente" (iFood's Order homologation criteria, FUT-5984). A 401 renews it sooner.
+  if (cached && cached.expiresAt > ctx.now.getTime()) return { token: cached.token };
   const response = await ctx.http({
     method: "POST",
     url: TOKEN_URL,
@@ -86,24 +90,54 @@ export async function bearer(ctx: AdapterCallContext): Promise<{ token: string }
   return { token: token.token };
 }
 
-/** One authenticated POST to an order's resource. */
-function postOrder(ctx: AdapterCallContext, externalOrderId: string, action: string, body?: unknown): Promise<OutboundResult> {
-  return answered(async () => {
+/**
+ * One authenticated call, its token renewed once on a 401: the token is
+ * forgotten, a new one bought and the call made again, inside the same call
+ * (iFood: "Prepare seu aplicativo para solicitar um novo token quando receber
+ * status 401"). A second 401 forgets that one too and answers `null`.
+ */
+export async function withIfoodToken(
+  ctx: AdapterCallContext,
+  call: (token: string) => Promise<MarketplaceHttpResponse>,
+): Promise<MarketplaceHttpResponse | OutboundResult | null> {
+  for (let round = 0; round < 2; round += 1) {
     const auth = await bearer(ctx);
     if (!("token" in auth)) return auth;
-    const response = await ctx.http({
-      method: "POST",
-      url: orderUrl(externalOrderId, action),
-      headers: {
-        Authorization: `Bearer ${auth.token}`,
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-    // A 401 is a token that went stale under us: forget it, and the retry fetches another.
-    if (response.status === 401) ctx.tokens.delete(ifoodTokenKey(ctx));
-    return response.status === 401 ? { kind: "retry", reason: "iFood refused the token" } : outboundResultOf(response);
+    const response = await call(auth.token);
+    if (response.status !== 401) return response;
+    ctx.tokens.delete(ifoodTokenKey(ctx));
+  }
+  return null;
+}
+
+/** One authenticated request to an order's resource. */
+function callOrder(
+  ctx: AdapterCallContext,
+  externalOrderId: string,
+  action: string,
+  body?: unknown,
+  method: "POST" | "GET" = "POST",
+): Promise<OutboundResult> {
+  return answered(async () => {
+    const response = await withIfoodToken(ctx, (token) =>
+      ctx.http({
+        method,
+        url: orderUrl(externalOrderId, action),
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }),
+    );
+    if (response === null) return { kind: "retry", reason: "iFood refused the token" };
+    return "kind" in response ? response : outboundResultOf(response);
   });
+}
+
+/** One authenticated POST to an order's resource. */
+function postOrder(ctx: AdapterCallContext, externalOrderId: string, action: string, body?: unknown): Promise<OutboundResult> {
+  return callOrder(ctx, externalOrderId, action, body);
 }
 
 /** Tell iFood the store accepted the order. No body: the URL names the order. */
@@ -117,11 +151,72 @@ export function ifoodRequestCancellation(
   order: OutboundOrderRef,
   input: CancellationRequestInput,
 ): Promise<OutboundResult> {
-  return postOrder(ctx, order.externalOrderId, "requestCancellation", {
-    reason: input.text === "" ? input.reason.label : input.text,
-    cancellationCode: input.reason.code,
-  });
+  // The body is the code alone (`cancellation.md`: `-d '{"reason": "503"}'`), one of the order's own
+  // `cancellationReasons` (FUT-5984); iFood takes no free text with it.
+  return postOrder(ctx, order.externalOrderId, "requestCancellation", { reason: input.reason.code });
 }
+
+/** iFood's reasons for this order, read live (FUT-5984): `{ reasons: [{ code, description }] }`, or a bare array. */
+function reasonsOf(body: string): OrderCancellationReason[] | null {
+  try {
+    const parsed = JSON.parse(body) as unknown;
+    const list = Array.isArray(parsed) ? parsed : (parsed as { reasons?: unknown } | null)?.reasons;
+    if (!Array.isArray(list)) return null;
+    return list.flatMap((entry: unknown) => {
+      const { code, description } = (entry ?? {}) as { code?: unknown; description?: unknown };
+      if (typeof code !== "string" && typeof code !== "number") return [];
+      return [{ code: String(code), description: typeof description === "string" ? description : String(code) }];
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** `GET /order/v1.0/orders/{id}/cancellationReasons`: the codes iFood accepts for cancelling this order now. */
+export async function ifoodOrderCancellationReasons(
+  ctx: AdapterCallContext,
+  order: { externalOrderId: string },
+): Promise<OrderCancellationReasonsResult> {
+  let body = "";
+  const result = await answered(async () => {
+    const response = await withIfoodToken(ctx, (token) =>
+      ctx.http({ method: "GET", url: orderUrl(order.externalOrderId, "cancellationReasons"), headers: { Authorization: `Bearer ${token}` } }),
+    );
+    if (response === null) return { kind: "retry", reason: "iFood refused the token" };
+    if ("kind" in response) return response;
+    body = response.body;
+    return outboundResultOf(response);
+  });
+  if (result.kind !== "accepted") return result;
+  const reasons = reasonsOf(body);
+  return reasons ? { kind: "reasons", reasons } : { kind: "retry", reason: "iFood answered the reasons with no list" };
+}
+
+/** iFood keeps an event 8 hours (`polling-overview`: "até 8 horas"); an older one is never acknowledged. */
+const IFOOD_EVENT_RETENTION_MS = 8 * 60 * 60_000;
+
+/**
+ * Acknowledge recorded events (FUT-5984): `POST /events/v1.0/events/acknowledgment`
+ * with `[{ id }]`, at most 2000 ids a call ("Limite: até 2000 IDs por requisição").
+ */
+export const IFOOD_ACKNOWLEDGEMENT: MarketplaceAcknowledgement = {
+  batchSize: 2000,
+  retentionMs: IFOOD_EVENT_RETENTION_MS,
+  send: (ctx, eventIds) =>
+    answered(async () => {
+      const body = JSON.stringify(eventIds.map((id) => ({ id })));
+      const response = await withIfoodToken(ctx, (token) =>
+        ctx.http({
+          method: "POST",
+          url: `${IFOOD_API}/events/v1.0/events/acknowledgment`,
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body,
+        }),
+      );
+      if (response === null) return { kind: "retry", reason: "iFood refused the token" };
+      return "kind" in response ? response : outboundResultOf(response);
+    }),
+};
 
 /**
  * What iFood is told, per step (FUT-4653). ESTIMATED, every row: iFood's
@@ -130,17 +225,26 @@ export function ifoodRequestCancellation(
  * the Merchant API's commonly documented ones (`order/v1.0`), not read off a
  * page.
  *
- * - READY: `POST /orders/{id}/readyToPickup`, for a take-out, and ESTIMATED
- *   whether iFood takes it for its own fleet; not for a bag the merchant
- *   delivers, which is dispatched, not made ready for pickup.
- * - DISPATCHED: `POST /orders/{id}/dispatch`, only for `deliveredBy: MERCHANT`.
+ * - READY: `POST /orders/{id}/readyToPickup`, for every order: CONFIRMED for
+ *   the merchant's own bag by the Order Endpoints page (read 2026-12-02), which
+ *   wants it before the dispatch. The homologation page spells it PUT; the
+ *   Endpoints page's POST is kept.
+ * - DISPATCHED: `POST /orders/{id}/dispatch`, only for `deliveredBy: MERCHANT`,
+ *   strictly after READY ({@link ifoodStatusPrerequisite}).
  * - HANDED_OVER: none. iFood has no conclude endpoint for a merchant;
  *   CONCLUDED is iFood's own event.
  */
 const STATUS_ACTION: Readonly<Record<string, (facts: StatusFacts) => string | null>> = {
-  READY: (facts) => (facts.deliveredBy === "MERCHANT" ? null : "readyToPickup"),
+  // Every order, the merchant's own bag included (FUT-5984, `endpoints.md`: "Para entrega própria,
+  // notifique o pedido pronto via `POST /orders/{id}/readyToPickup` antes de despachar via `/dispatch`").
+  READY: () => "readyToPickup",
   DISPATCHED: (facts) => (facts.deliveredBy === "MERCHANT" ? "dispatch" : null),
 };
+
+/** A merchant bag's dispatch goes strictly after its `readyToPickup` (FUT-5984). */
+export function ifoodStatusPrerequisite(facts: StatusFacts): StatusStep | null {
+  return facts.step === "DISPATCHED" && facts.deliveredBy === "MERCHANT" ? "READY" : null;
+}
 
 /** Whether iFood takes this step for this kind of order: answered offline. */
 export function ifoodStatusSupported(facts: StatusFacts): boolean {

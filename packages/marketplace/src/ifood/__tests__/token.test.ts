@@ -19,10 +19,10 @@ const NOW = new Date("2026-12-02T12:00:00.000Z");
 const ORDER = { externalOrderId: "ext-1", externalDisplayId: null, hostOrderCode: "o-1", placedAt: NOW };
 
 function context(answers: (request: MarketplaceHttpRequest, grants: number) => MarketplaceHttpResponse) {
-  let grants = 0;
+  const counted = { grants: 0 };
   const http = scriptedHttp((request) => {
-    if (request.url.endsWith("/oauth/token")) grants += 1;
-    return answers(request, grants);
+    if (request.url.endsWith("/oauth/token")) counted.grants += 1;
+    return answers(request, counted.grants);
   });
   const ctx: AdapterCallContext = {
     http: http.http,
@@ -31,7 +31,7 @@ function context(answers: (request: MarketplaceHttpRequest, grants: number) => M
     tokens: new Map(),
     now: NOW,
   };
-  return { ctx, http, grants: () => grants };
+  return { ctx, http, grants: () => counted.grants };
 }
 
 const token = (grants: number): MarketplaceHttpResponse => ({ status: 200, body: JSON.stringify({ accessToken: `tok-${grants}`, expiresIn: 3600 }) });

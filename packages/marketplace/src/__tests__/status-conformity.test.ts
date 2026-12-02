@@ -117,10 +117,8 @@ describe("FUT-5984 gap 2: an iFood merchant bag is made ready before it is dispa
 
     expect(await h.engine.runOutbound(job(orderId, "DISPATCHED"), FIRST)).toEqual({ kind: "done", action: "status" });
     expect(calls(http)).toEqual([`POST ${API}/readyToPickup`, `POST ${API}/dispatch`]);
-    expect(statusRows(h).map((row) => [row.step, row.state])).toEqual([
-      ["READY", "SENT"],
-      ["DISPATCHED", "SENT"],
-    ]);
+    // The order is the calls'; each step has its own row, both SENT.
+    expect(statusRows(h).map((row) => `${String(row.step)}:${String(row.state)}`).sort()).toEqual(["DISPATCHED:SENT", "READY:SENT"]);
   });
 
   it("[D3] READY still being sent by another run: the dispatch waits (retried), nothing sent", async () => {

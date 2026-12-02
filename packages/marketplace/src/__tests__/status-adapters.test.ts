@@ -57,6 +57,8 @@ async function accepted(
     externalOrderId,
     status: "ACCEPTED",
     deliveredBy,
+    // The confirm job's stamp: a step is told only after the marketplace took the confirm (FUT-5673).
+    confirmedAt: new Date("2026-11-11T12:00:00.000Z"),
   });
   return `order-${provider}`;
 }

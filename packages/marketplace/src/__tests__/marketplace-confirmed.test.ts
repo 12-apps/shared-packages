@@ -62,7 +62,7 @@ describe("CFM on an order AWAITING here", () => {
   });
 
   it("[C2] a refused admit leaves it AWAITING for a person, stamped confirmed: never expired, and the later aceite sends no confirm", async () => {
-    let answer = STOCK_ASK;
+    let answer: MarketplaceAdmissionResult = STOCK_ASK;
     const h = createHarness({ admit: async () => answer });
     const orderId = await awaitingOrder(h);
 

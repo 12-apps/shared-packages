@@ -1,5 +1,6 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
 import { rejectConfirmed, tellCancellationConfirmed } from "./cancellation-outcome";
+import { applyOwedConfirmations } from "./marketplace-confirmed";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider } from "./types";
 
@@ -130,19 +131,24 @@ export async function expireLapsedAcceptances(
     // An order whose cancellation request waits is left to that request: its
     // answer, or its window's TIMEOUT, ends it first (FUT-4758), so the host
     // never hears EXPIRED and then the confirmation for one order.
-    where: { status: "AWAITING", acknowledgeBy: { lt: now }, ...NO_STANDING_REQUEST },
-    select: { id: true, clientId: true, orderId: true },
-  })) as { id: string; clientId: string; orderId: string }[];
+    // An order the marketplace confirmed (`confirmed_at`, FUT-5653: accepted in its own app) is never expired.
+    where: { status: "AWAITING", confirmedAt: null, acknowledgeBy: { lt: now }, ...NO_STANDING_REQUEST },
+    select: { id: true, clientId: true, orderId: true, provider: true, externalOrderId: true },
+  })) as { id: string; clientId: string; orderId: string; provider: string; externalOrderId: string }[];
   if (lapsed.length === 0) return { expired: 0, tenants: 0 };
+  // A confirmation that outran its order and still waits is applied first: that order is not expired.
+  const confirmed = await applyOwedConfirmations(ctx, lapsed);
+  const expiring = lapsed.filter((row) => !confirmed.has(row.orderId));
+  if (expiring.length === 0) return { expired: 0, tenants: 0 };
 
   const result = await db.marketplaceAcceptance.updateMany({
-    where: { id: { in: lapsed.map((row) => row.id) }, status: "AWAITING", ...NO_STANDING_REQUEST },
+    where: { id: { in: expiring.map((row) => row.id) }, status: "AWAITING", confirmedAt: null, ...NO_STANDING_REQUEST },
     data: { status: "EXPIRED", acknowledgedAt: now },
   });
 
   // The host's half must not be able to fail the sweep: one tenant's broken
   // cancellation cannot leave every other tenant's lapsed orders on the clock.
-  for (const row of lapsed) {
+  for (const row of expiring) {
     try {
       await ctx.ports.order.onRefused(row.clientId, row.orderId, "EXPIRED");
     } catch (error) {
@@ -153,7 +159,7 @@ export async function expireLapsedAcceptances(
     }
   }
 
-  const tenants = new Set(lapsed.map((row) => row.clientId));
+  const tenants = new Set(expiring.map((row) => row.clientId));
   for (const clientId of tenants) ctx.ports.publishChanged(clientId);
   return { expired: result.count, tenants: tenants.size };
 }

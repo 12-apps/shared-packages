@@ -1,3 +1,5 @@
+import { applyDeferredConfirmations } from "./marketplace-confirmed";
+import { enqueueOrderReasons } from "./order-reasons";
 import { markMarketplaceEventSeen } from "./integration";
 import { resolveSkus } from "./menu-links";
 import { enqueueOutbound } from "./outbound-queue";
@@ -206,6 +208,10 @@ export async function ingestMarketplaceOrder(
   }
 
   ctx.ports.publishChanged(clientId);
+  // After the commit: the order's own cancellation reasons are read by a job, and a
+  // confirmation on the marketplace that outran this order is applied (FUT-5984, FUT-5653).
+  await enqueueOrderReasons(ctx, { clientId, orderId, provider: order.provider });
+  if (!accepted) await applyDeferredConfirmations(ctx, { clientId, provider: order.provider, externalOrderId: order.externalOrderId });
 
   return { orderId, created: true, unmappedSkus, autoAccepted: accepted };
 }

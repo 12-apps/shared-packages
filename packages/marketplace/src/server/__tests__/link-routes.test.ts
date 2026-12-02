@@ -187,7 +187,7 @@ describe("the app's webhook address", () => {
 
     const answer = await post(h, ifoodPlaced("ext-1"));
 
-    expect(answer).toEqual({ status: 200, body: { received: true, outcome: "ingested" } });
+    expect(answer).toEqual({ status: 202, body: { received: true, outcome: "ingested" } });
     expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
   });
 

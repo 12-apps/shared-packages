@@ -1,5 +1,6 @@
 import type { WireRequest, WireResponse, WireRoute } from "@12-apps/wiring";
 
+import type { PresenceProbe } from "../core/adapter";
 import type { IngestionTarget } from "../core/integration";
 import type { MarketplaceApiConfig } from "./http";
 
@@ -13,7 +14,8 @@ import type { MarketplaceApiConfig } from "./http";
  * (which header carries the signature, and how it is computed) — the route
  * itself knows no marketplace.
  *
- * It answers 2xx for almost everything, deliberately. A marketplace
+ * It answers 2xx for almost everything, deliberately: 200, or the status the
+ * adapter states (`webhookAnswerStatus`: iFood's 202, FUT-5984). A marketplace
  * redelivers on any non-2xx, so the only failures worth signalling are the
  * ones a redelivery could fix: a genuine processing failure answers 500, and
  * the inbox row it left is retried by the sweep regardless. Refusals (unknown
@@ -93,17 +95,31 @@ async function handleWebhook(config: MarketplaceApiConfig, request: WireRequest<
   return deliverAdmitted(config, admitted);
 }
 
+/**
+ * The answer to a proven presence heartbeat (FUT-5984, iFood's `KEEPALIVE`):
+ * 202, and in the per-merchant mode every merchant it asked about named
+ * online. Nothing is recorded.
+ */
+function presenceAnswer(probe: PresenceProbe): WireResponse {
+  return probe.merchantIds === null
+    ? { status: 202, body: { received: true } }
+    : { status: 202, body: { merchantIds: [...probe.merchantIds] } };
+}
+
 /** Record and act on a delivery whose store and signature are proven. */
 async function deliverAdmitted(config: MarketplaceApiConfig, admitted: Admitted): Promise<WireResponse> {
   const { clientId, provider, payload, target } = admitted;
   const { engine } = config;
+  const probe = engine.presence(provider, payload);
+  if (probe) return presenceAnswer(probe);
+  const status = engine.answerStatus(provider);
 
   const event = engine.normalize(provider, payload);
   if (!event) {
-    // Nothing the adapter can key on. 200: redelivering an unreadable payload
+    // Nothing the adapter can key on. 2xx: redelivering an unreadable payload
     // produces an identical unreadable payload.
     config.logger.warn(`marketplace.webhook: ${provider} payload did not normalize`);
-    return { status: 200, body: { received: true, ignored: "unrecognized_payload" } };
+    return { status, body: { received: true, ignored: "unrecognized_payload" } };
   }
   const outcome = await engine.deliver({
     clientId,
@@ -118,7 +134,8 @@ async function deliverAdmitted(config: MarketplaceApiConfig, admitted: Admitted)
   if (outcome.kind === "failed") {
     return { status: 500, body: { received: true, error: outcome.reason } };
   }
-  return { status: 200, body: { received: true, outcome: outcome.kind } };
+  // After the inbox row is written: iFood's 202 means "recorded" (FUT-5984).
+  return { status, body: { received: true, outcome: outcome.kind } };
 }
 
 /**
@@ -138,6 +155,12 @@ async function admitApp(
   const rawBody = await raw.text();
   const payload = parsedJson(rawBody);
   if (payload === undefined) return { status: 400, body: { error: "invalid_json" } };
+  // A presence heartbeat names no store: proved by the app's own key, with no statement (FUT-5984).
+  const probe = config.engine.presence(provider, payload);
+  if (probe) {
+    const signature = config.engine.readSignature(provider, (name) => raw.headers.get(name));
+    return (await config.engine.signedByApp(provider, rawBody, signature)) ? presenceAnswer(probe) : UNAUTHORIZED;
+  }
   const found = await appConnection(config, provider, payload);
   if ("status" in found) return found;
   // The app's address never takes an unsigned delivery, whatever the store's own setting.

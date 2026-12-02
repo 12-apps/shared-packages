@@ -70,6 +70,7 @@ interface OutboundRow {
   cancellationOffendingSkus: unknown;
   cancellationRequestedAt: Date | null;
   preparationMinutes: number | null;
+  cancellationReasons: unknown;
   createdAt: Date;
 }
 
@@ -87,6 +88,7 @@ const ROW_SELECT = {
   cancellationOffendingSkus: true,
   cancellationRequestedAt: true,
   preparationMinutes: true,
+  cancellationReasons: true,
   createdAt: true,
 } as const;
 
@@ -303,7 +305,7 @@ async function runCancellation(
     await failAsTimeout(ctx, [{ clientId: payload.clientId, orderId: row.orderId, provider: row.provider }]);
     return { kind: "failed", action: payload.action, reason: "past the marketplace's answer window" };
   }
-  const reason = resolveReason(adapter, row.cancellationReasonCode);
+  const reason = resolveReason(adapter, row.cancellationReasonCode, row.cancellationReasons);
   const connection = await connectionFor(ctx, payload.clientId, row.provider);
   let result: OutboundResult;
   // A stored reason that is not the marketplace's own was never sent: our side (UNREACHABLE).

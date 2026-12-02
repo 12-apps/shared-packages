@@ -2,14 +2,16 @@ import type { JobsContribution, WireJobBlueprint } from "@12-apps/wiring";
 
 import type { MarketplaceEngine } from "../core/engine";
 import { CatalogueRetryError, type CatalogueJobPayload } from "../core/catalogue-job";
+import { AcknowledgeRetryError, type AcknowledgeJobPayload } from "../core/acknowledge";
 import { FetchOrderRetryError, type FetchOrderJobPayload } from "../core/fetch-order";
+import { CancellationReasonsRetryError, type CancellationReasonsJobPayload } from "../core/order-reasons";
 import { OutboundRetryError } from "../core/outbound";
 import type { OutboundJobPayload } from "../core/outbound-queue";
 import { AvailabilityRetryError } from "../core/pause-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
 
 /**
- * The engine's eight jobs, declared here because every number in them is the
+ * The engine's ten jobs, declared here because every number in them is the
  * engine's knowledge, not a host's:
  *
  * - `expire-acceptances`, every minute: the unit being measured is minutes (a
@@ -24,6 +26,12 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * - `fetch-order`, on demand: one GET of an order a marketplace's event only
  *   announced (`orderToFetch`), then the one ingest path. Three attempts with
  *   backoff; the reconciliation sweep re-queues a row still owed.
+ * - `acknowledge`, on demand: tells the marketplace a store's recorded events
+ *   were received (FUT-5984, iFood). Three attempts with backoff; the
+ *   reconcile pass re-queues a store still owing some.
+ * - `cancellation-reasons`, on demand: reads one order's own cancellation
+ *   reasons once, after its ingest (FUT-5984, iFood). Three attempts; the
+ *   static list stays the fallback.
  * - `catalogue`, on demand: one publish or withdraw of one product on one
  *   marketplace's catalogue (FUT-4768). Three attempts with backoff; the
  *   last one stamps FAILED with a failure code.
@@ -43,7 +51,8 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  *
  * Bound with `{ engine }`, these arrive at a runner as
  * `marketplace.expire-acceptances`, `marketplace.reconcile-inbox`,
- * `marketplace.outbound`, `marketplace.fetch-order`, `marketplace.catalogue`,
+ * `marketplace.outbound`, `marketplace.fetch-order`, `marketplace.acknowledge`,
+ * `marketplace.cancellation-reasons`, `marketplace.catalogue`,
  * `marketplace.outbound-sweep`, `marketplace.availability` and
  * `marketplace.availability-sweep`.
  */
@@ -57,6 +66,9 @@ export interface MarketplaceJobDeps {
     | "reprocess"
     | "runOutbound"
     | "runFetchOrder"
+    | "runAcknowledge"
+    | "sweepAcknowledgements"
+    | "runCancellationReasons"
     | "runCatalogue"
     | "sweepOutbound"
     | "runAvailability"
@@ -105,9 +117,12 @@ const reconcileInbox: WireJobBlueprint<void, MarketplaceJobDeps> = {
       const outcome = await deps.engine.reprocess(event);
       if (outcome.kind === "ingested") ingested += 1;
     }
-    if (pending.length === 0) return;
+    // The events still owed an acknowledgment are re-queued, one job per store (FUT-5984).
+    const { requeued } = await deps.engine.sweepAcknowledgements();
+    if (pending.length === 0 && requeued === 0) return;
     context.logger.info(
-      `marketplace.reconcile-inbox: re-ran ${pending.length} stored delivery(ies), ${ingested} became order(s).`,
+      `marketplace.reconcile-inbox: re-ran ${pending.length} stored delivery(ies), ${ingested} became order(s); ` +
+        `re-queued the acknowledgment of ${requeued} store(s).`,
     );
   },
 };
@@ -151,6 +166,42 @@ const fetchOrder: WireJobBlueprint<FetchOrderJobPayload, MarketplaceJobDeps> = {
       }
     } catch (error) {
       if (error instanceof FetchOrderRetryError) context.logger.warn(`marketplace.fetch-order: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
+/** The acknowledgment's attempts: the last one leaves the events owed, for the reconcile pass. */
+const MARKETPLACE_ACKNOWLEDGE_ATTEMPTS = 3;
+
+const acknowledge: WireJobBlueprint<AcknowledgeJobPayload, MarketplaceJobDeps> = {
+  name: "acknowledge",
+  attempts: MARKETPLACE_ACKNOWLEDGE_ATTEMPTS,
+  backoff: { type: "exponential", delayMs: 10_000 },
+  handle: async (payload, deps, context) => {
+    try {
+      const outcome = await deps.engine.runAcknowledge(payload, { attempt: context.attempt, maxAttempts: context.maxAttempts });
+      if (outcome.kind === "skipped") context.logger.info(`marketplace.acknowledge: ${payload.provider} ${payload.clientId} skipped: ${outcome.reason}`);
+    } catch (error) {
+      if (error instanceof AcknowledgeRetryError) context.logger.warn(`marketplace.acknowledge: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
+/** The reasons read's attempts: the last one leaves the static list in place. */
+const MARKETPLACE_CANCELLATION_REASONS_ATTEMPTS = 3;
+
+const cancellationReasons: WireJobBlueprint<CancellationReasonsJobPayload, MarketplaceJobDeps> = {
+  name: "cancellation-reasons",
+  attempts: MARKETPLACE_CANCELLATION_REASONS_ATTEMPTS,
+  backoff: { type: "exponential", delayMs: 10_000 },
+  handle: async (payload, deps, context) => {
+    try {
+      const outcome = await deps.engine.runCancellationReasons(payload, { attempt: context.attempt, maxAttempts: context.maxAttempts });
+      if (outcome.kind === "skipped") context.logger.info(`marketplace.cancellation-reasons: ${payload.orderId} skipped: ${outcome.reason}`);
+    } catch (error) {
+      if (error instanceof CancellationReasonsRetryError) context.logger.warn(`marketplace.cancellation-reasons: ${error.message}`);
       throw error;
     }
   },
@@ -247,6 +298,8 @@ export const MARKETPLACE_JOBS = {
     "reconcile-inbox": reconcileInbox,
     outbound,
     "fetch-order": fetchOrder,
+    acknowledge,
+    "cancellation-reasons": cancellationReasons,
     catalogue,
     "outbound-sweep": outboundSweep,
     availability,

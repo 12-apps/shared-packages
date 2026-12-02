@@ -53,9 +53,10 @@ model MarketplaceIntegration {
   /// learning it does.
   autoAccept Boolean @default(false) @map("auto_accept")
 
-  /// Whether the marketplace's DISPATCHED and CONCLUDED events move the pedido
-  /// forward here (FUT-4653). Governs the INBOUND move only: telling the
-  /// marketplace what the store did is always on where it has an endpoint.
+  /// Whether the store and the marketplace follow each other's status
+  /// (FUT-4653). On: the marketplace's DISPATCHED and CONCLUDED events move the
+  /// pedido forward here, and the store's steps are told to the marketplace
+  /// where it has an endpoint. Off: neither side moves the other (FUT-5673).
   followStatus Boolean @default(true) @map("follow_status")
 
   /// How long this store may take to answer, in seconds. Per-connection because
@@ -172,6 +173,12 @@ model MarketplaceInboxEvent {
 
   receivedAt  DateTime  @default(now()) @map("received_at")
   processedAt DateTime? @map("processed_at")
+  /// When the marketplace was told this event was received (FUT-5984: iFood's
+  /// `events/acknowledgment`), by the `marketplace.acknowledge` job. NULL: owed,
+  /// for a marketplace that takes acknowledgments, inside its retention.
+  /// A PARTIAL index on (client_id, received_at) WHERE acknowledged_at IS NULL
+  /// serves the job and its sweep: SQL-only (migration 20261202120000).
+  acknowledgedAt DateTime? @map("acknowledged_at")
 
   @@unique([provider, eventId])
   @@index([status, receivedAt])
@@ -257,6 +264,11 @@ model MarketplaceAcceptance {
   /// The order's SKUs as the marketplace sent them (a JSON array): what
   /// offending SKUs are validated against. NULL on rows from before it.
   lineSkus Json? @map("line_skus")
+  /// The reasons the marketplace accepts for cancelling THIS order, as it listed
+  /// them (a JSON array of `{ code, description }`, FUT-5984: iFood's
+  /// `GET /orders/{id}/cancellationReasons`), read once after the ingest. NULL:
+  /// not read (yet, or the read failed): the adapter's static list applies.
+  cancellationReasons Json? @map("cancellation_reasons")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

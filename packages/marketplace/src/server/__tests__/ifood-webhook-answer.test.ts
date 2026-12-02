@@ -61,7 +61,8 @@ function noLookups(h: Harness): MarketplaceEngine {
 /** A second marketplace that states no answer status of its own: iFood's shapes under another id. */
 function otherAdapter(): MarketplaceAdapter {
   const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
-  const { webhookAnswerStatus: _dropped, ...capabilities } = { ...ifood.capabilities, webhookAnswerStatus: undefined };
+  const capabilities = { ...ifood.capabilities };
+  delete capabilities.webhookAnswerStatus;
   return {
     ...ifood,
     provider: "OTHER",

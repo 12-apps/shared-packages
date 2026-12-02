@@ -36,20 +36,26 @@ const job = (orderId: string, step: StatusStep, claimKey = "k1"): OutboundJobPay
   claimKey,
 });
 
+/** The READY a merchant bag's dispatch follows (FUT-5984), seeded as already told; `statusRows` leaves it out. */
+const READY_TOLD = "ready-told";
+
 async function acceptedOrder(
   h: Harness,
   deliveredBy: "MERCHANT" | "MARKETPLACE" | null,
+  readyTold = deliveredBy === "MERCHANT",
 ): Promise<string> {
   await h.connect();
   const outcome = await deliverIfood(h, ifoodPlaced("ext-1"));
   if (outcome.kind !== "ingested") throw new Error(outcome.kind);
   await h.engine.decide({ clientId: TENANT, orderId: outcome.orderId, decision: "ACCEPT" });
-  h.patchAcceptance(outcome.orderId, { deliveredBy });
+  // The confirm job's stamp: a step is told only after the marketplace took the confirm (FUT-5673).
+  h.patchAcceptance(outcome.orderId, { deliveredBy, confirmedAt: h.clock.at });
+  if (readyTold) await h.seedStatus({ orderId: outcome.orderId, step: "READY", source: "STORE", state: "SENT", claimKey: READY_TOLD });
   return outcome.orderId;
 }
 
 function statusRows(h: Harness): Record<string, unknown>[] {
-  return h.memory.tables.marketplaceStatusUpdate.rows;
+  return h.memory.tables.marketplaceStatusUpdate.rows.filter((row) => row.claimKey !== READY_TOLD);
 }
 
 function calls(http: ReturnType<typeof scriptedHttp>): string[] {
@@ -119,17 +125,15 @@ describe("the status job, in order", () => {
     expect(calls(http)).toEqual([`POST ${API}/readyToPickup`]);
   });
 
-  it("[P3b] READY for a merchant bag: unsupported, no row, no call, not even a token", async () => {
+  it("[P3b] READY for a merchant bag is sent too (FUT-5984: readyToPickup before the dispatch)", async () => {
     const http = ok();
     const h = createHarness({ http, statusHolds: () => true });
-    const orderId = await acceptedOrder(h, "MERCHANT");
+    const orderId = await acceptedOrder(h, "MERCHANT", false);
 
     const outcome = await h.engine.runOutbound(job(orderId, "READY"), FIRST);
 
-    expect(outcome).toEqual({ kind: "skipped", reason: "the marketplace does not take READY for this order" });
-    expect(http.requests).toHaveLength(0);
-    expect(statusRows(h)).toHaveLength(0);
-    expect(h.holdsAsked).toHaveLength(0);
+    expect(outcome).toEqual({ kind: "done", action: "status" });
+    expect(calls(http)).toEqual([`POST ${API}/readyToPickup`]);
   });
 
   it("[P5] DISPATCHED for a merchant bag calls dispatch and stamps SENT", async () => {
@@ -334,13 +338,12 @@ describe("how a call ends", () => {
     const http = ok();
     const h = createHarness({ http, statusHolds: () => true });
     const orderId = await acceptedOrder(h, "MERCHANT");
-    const table = h.memory.tables.marketplaceStatusUpdate;
     h.interceptStatusTable({ failFirstStamp: "database blip" });
 
     const outcome = await h.engine.runOutbound(job(orderId, "DISPATCHED"), LAST);
 
     expect(outcome).toMatchObject({ kind: "failed", action: "status", reason: "database blip" });
-    expect(table.rows[0]).toMatchObject({ state: "FAILED" });
+    expect(statusRows(h)[0]).toMatchObject({ state: "FAILED" });
     expect(h.logged.some((line) => line.level === "error")).toBe(true);
   });
 

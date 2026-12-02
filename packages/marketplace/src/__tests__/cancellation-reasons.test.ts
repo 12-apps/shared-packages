@@ -50,7 +50,7 @@ describe("the live reasons are read in a job, never in the request", () => {
     const orderId = await ingested(h);
 
     expect(http.requests).toHaveLength(0);
-    expect(h.enqueued.filter((job) => job.name === MARKETPLACE_CANCELLATION_REASONS_JOB)).toEqual([
+    expect(h.conformityJobs.filter((job) => job.name === MARKETPLACE_CANCELLATION_REASONS_JOB)).toEqual([
       {
         name: MARKETPLACE_CANCELLATION_REASONS_JOB,
         payload: { clientId: TENANT, orderId },

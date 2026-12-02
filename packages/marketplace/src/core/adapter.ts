@@ -95,7 +95,48 @@ export interface MarketplaceCapabilities {
    * Absent or empty: the engine tells it nothing.
    */
   statusSteps?: readonly StatusStep[];
+  /**
+   * OPTIONAL. The HTTP status a recorded delivery is answered with (FUT-5984:
+   * iFood wants `202 Accepted`). Absent: 200. Refusals and failures keep theirs.
+   */
+  webhookAnswerStatus?: 200 | 202;
+  /**
+   * OPTIONAL. The marketplace announces that the store accepted an order in the
+   * marketplace's own app (`NormalizedEvent.marketplaceConfirmed`, FUT-5653).
+   * Its ingest then applies a confirmation that arrived before the order.
+   */
+  marketplaceConfirms?: boolean;
 }
+
+/**
+ * A marketplace's presence heartbeat (FUT-5984: iFood's `KEEPALIVE`), read off
+ * a delivery: `merchantIds` when it asks about named merchants (its
+ * per-merchant mode), null when it asks about the whole app.
+ */
+export interface PresenceProbe {
+  merchantIds: readonly string[] | null;
+}
+
+/** Acknowledging recorded events to the marketplace (FUT-5984: iFood's `events/acknowledgment`). */
+export interface MarketplaceAcknowledgement {
+  /** At most this many event ids per call. */
+  batchSize: number;
+  /** How long the marketplace keeps an event: an older one is never acknowledged. */
+  retentionMs: number;
+  /** Acknowledge these event ids, in one call. */
+  send(ctx: AdapterCallContext, eventIds: readonly string[]): Promise<OutboundResult>;
+}
+
+/** One cancellation reason the marketplace lists for one order: its code and its own words. */
+export interface OrderCancellationReason {
+  code: string;
+  description: string;
+}
+
+/** One order's reasons read from the marketplace, or the refusal / retry of the read. */
+export type OrderCancellationReasonsResult =
+  | { kind: "reasons"; reasons: OrderCancellationReason[] }
+  | Exclude<OutboundResult, { kind: "accepted" }>;
 
 /**
  * A step of the order the store tells the marketplace about (FUT-4653): the
@@ -201,7 +242,11 @@ export interface MarketplaceAdapter {
   readSignature(header: (name: string) => string | null): string | null;
   /** Is this delivery's signature the one this store's secret would produce? */
   verifySignature(rawBody: string, signature: string | null, secret: string | null): boolean;
-  /** The marketplace's documented reasons, static and offline: a dialog never waits on the network. */
+  /**
+   * The marketplace's documented reasons, static and offline: a dialog never
+   * waits on the network. With `orderCancellationReasons`, the fallback of an
+   * order whose own list could not be read.
+   */
   cancellationReasons(): readonly CancellationReason[];
   /** Tell the marketplace the store accepted the order. */
   confirm(
@@ -233,6 +278,28 @@ export interface MarketplaceAdapter {
     order: OutboundOrderRef,
     facts: StatusFacts,
   ): Promise<OutboundResult | { kind: "unsupported" }>;
+  /**
+   * OPTIONAL. The step that must be told before this one for this kind of
+   * order (FUT-5984: iFood's dispatch of a merchant bag follows its
+   * `readyToPickup`), or null. The status job sends it first when it is not
+   * told yet.
+   */
+  statusPrerequisite?(facts: StatusFacts): StatusStep | null;
+  /**
+   * OPTIONAL. A delivery that is the marketplace's presence heartbeat, not an
+   * event (FUT-5984: iFood's `KEEPALIVE`), or null. Answered 202 once its
+   * signature is proved, with nothing recorded.
+   */
+  presence?(payload: unknown): PresenceProbe | null;
+  /** OPTIONAL. Acknowledging recorded events (FUT-5984). Absent: nothing is acknowledged. */
+  readonly acknowledgement?: MarketplaceAcknowledgement;
+  /**
+   * OPTIONAL. Read the reasons the marketplace accepts for cancelling THIS
+   * order (FUT-5984: iFood's `GET /orders/{id}/cancellationReasons`). Called
+   * only from the `marketplace.cancellation-reasons` job. Absent: the static
+   * `cancellationReasons()` are every order's.
+   */
+  orderCancellationReasons?(ctx: AdapterCallContext, order: { externalOrderId: string }): Promise<OrderCancellationReasonsResult>;
   /**
    * OPTIONAL. Fetch the order an event announced with `orderToFetch` (a
    * marketplace whose events carry no order body). Called only from the

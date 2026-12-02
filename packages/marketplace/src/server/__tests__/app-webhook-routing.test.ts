@@ -80,7 +80,7 @@ describe("the app's address routes a delivery to exactly one store", () => {
     });
 
     expect(await h.engine.tenantFor("IFOOD", "merchant-IFOOD")).toBe(TENANT);
-    expect(await appPost(h, ifoodPlaced("ext-1"))).toEqual({ status: 200, body: { received: true, outcome: "ingested" } });
+    expect(await appPost(h, ifoodPlaced("ext-1"))).toEqual({ status: 202, body: { received: true, outcome: "ingested" } });
     expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
   });
 
@@ -95,7 +95,7 @@ describe("the app's address routes a delivery to exactly one store", () => {
       code: "MERCHANT_TAKEN",
     });
 
-    expect((await appPost(h, ifoodPlaced("ext-1"))).status).toBe(200);
+    expect((await appPost(h, ifoodPlaced("ext-1"))).status).toBe(202);
     expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
   });
 
@@ -124,8 +124,8 @@ describe("a linked store's per-store address", () => {
       expect((await perStore(h, ifoodPlaced("forged-1"), null)).status).toBe(401);
       expect(h.created).toEqual([]);
 
-      expect(await perStore(h, ifoodPlaced("ext-1"), APP.clientSecret)).toMatchObject({ status: 200, body: { outcome: "ingested" } });
-      expect((await appPost(h, ifoodPlaced("ext-2"), APP.clientSecret)).status).toBe(200);
+      expect(await perStore(h, ifoodPlaced("ext-1"), APP.clientSecret)).toMatchObject({ status: 202, body: { outcome: "ingested" } });
+      expect((await appPost(h, ifoodPlaced("ext-2"), APP.clientSecret)).status).toBe(202);
       expect(h.created.map((order) => order.clientId)).toEqual([TENANT, TENANT]);
     }
   });

@@ -95,6 +95,13 @@ export function createHarness(options: HarnessOptions = {}) {
   const accepted: string[] = [];
   const refused: { orderId: string; reason: MarketplaceRefusal }[] = [];
   const enqueued: { name: string; payload: OutboundJobPayload; dedupeKey?: string; delayMs?: number }[] = [];
+  /**
+   * The conformity jobs (FUT-5984): the events' acknowledgment and the order's own
+   * reasons, queued beside every iFood delivery and ingest. Kept apart from `enqueued`,
+   * which the suites before them read as "the calls a decision owes".
+   */
+  const conformityJobs: { name: string; payload: unknown; dedupeKey?: string; delayMs?: number }[] = [];
+  const CONFORMITY_JOBS = new Set(["marketplace.acknowledge", "marketplace.cancellation-reasons"]);
   /** What the fake queue actually took (with `dedupeQueue`, a reused key is not here). */
   const queued: { name: string; payload: unknown; dedupeKey?: string }[] = [];
   const queueKeys = new Set<string>();
@@ -203,14 +210,16 @@ export function createHarness(options: HarnessOptions = {}) {
     http: http.http,
     enqueue: {
       enqueue: async (name, payload, opts) => {
-        enqueued.push({ name, payload: payload as OutboundJobPayload, dedupeKey: opts?.dedupeKey, delayMs: opts?.delayMs });
+        const entry = { name, payload: payload as OutboundJobPayload, dedupeKey: opts?.dedupeKey, delayMs: opts?.delayMs };
+        if (CONFORMITY_JOBS.has(name)) conformityJobs.push(entry);
+        else enqueued.push(entry);
         if (options.queueDown) return { enqueued: false, reason: "queue down" };
         const key = opts?.dedupeKey;
         if (options.dedupeQueue && key !== undefined) {
           if (queueKeys.has(key)) return { enqueued: false, reason: "duplicate job id" };
           queueKeys.add(key);
         }
-        queued.push({ name, payload, dedupeKey: key });
+        if (!CONFORMITY_JOBS.has(name)) queued.push({ name, payload, dedupeKey: key });
         return { enqueued: true };
       },
     },
@@ -360,6 +369,7 @@ export function createHarness(options: HarnessOptions = {}) {
     accepted,
     refused,
     enqueued,
+    conformityJobs,
     autoAcceptAsked,
     queued,
     published,

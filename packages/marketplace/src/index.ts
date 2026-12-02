@@ -39,6 +39,10 @@ export {
   type MarketplaceHttp,
   type MarketplaceHttpRequest,
   type MarketplaceHttpResponse,
+  type MarketplaceAcknowledgement,
+  type OrderCancellationReason,
+  type OrderCancellationReasonsResult,
+  type PresenceProbe,
   type OutboundOrderRef,
   type StatusFacts,
   type StatusStep,
@@ -159,6 +163,20 @@ export {
   type FetchOrderOutcome,
 } from "./core/fetch-order";
 export type { MarketplaceOrderState } from "./core/state";
+export {
+  AcknowledgeRetryError,
+  MARKETPLACE_ACKNOWLEDGE_JOB,
+  type AcknowledgeJobPayload,
+  type AcknowledgeOutcome,
+} from "./core/acknowledge";
+export {
+  CancellationReasonsRetryError,
+  MARKETPLACE_CANCELLATION_REASONS_JOB,
+  type CancellationReasonsJobPayload,
+  type CancellationReasonsOutcome,
+} from "./core/order-reasons";
+export { CONFIRMED_BEFORE_ORDER } from "./core/marketplace-confirmed";
+export type { MarketplaceConformityEngine } from "./core/conformity";
 export {
   CatalogueRetryError,
   catalogueDedupeKey,

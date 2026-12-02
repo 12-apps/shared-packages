@@ -53,7 +53,7 @@ describe("an iFood delivery queues its acknowledgment", () => {
 
     expect(http.requests).toHaveLength(0);
     const row = h.memory.tables.marketplaceInboxEvent.rows[0]!;
-    expect(h.enqueued.filter((job) => job.name === MARKETPLACE_ACKNOWLEDGE_JOB)).toEqual([
+    expect(h.conformityJobs.filter((job) => job.name === MARKETPLACE_ACKNOWLEDGE_JOB)).toEqual([
       { name: MARKETPLACE_ACKNOWLEDGE_JOB, payload: ackJob, dedupeKey: `${MARKETPLACE_ACKNOWLEDGE_JOB}:${String(row.id)}`, delayMs: undefined },
     ]);
   });
@@ -64,7 +64,7 @@ describe("an iFood delivery queues its acknowledgment", () => {
     await deliverIfood(h, ifoodPlaced("ext-1"));
     await deliverIfood(h, ifoodPlaced("ext-1"));
 
-    expect(h.enqueued.filter((job) => job.name === MARKETPLACE_ACKNOWLEDGE_JOB)).toHaveLength(1);
+    expect(h.conformityJobs.filter((job) => job.name === MARKETPLACE_ACKNOWLEDGE_JOB)).toHaveLength(1);
   });
 });
 
@@ -99,10 +99,10 @@ describe("the acknowledgment job", () => {
   it("[A4] the sweep re-queues a store with events still owed, once per store", async () => {
     const h = createHarness({ http: api({ status: 503, body: "busy" }) });
     await threeEvents(h);
-    h.enqueued.length = 0;
+    h.conformityJobs.length = 0;
 
     expect(await h.engine.sweepAcknowledgements()).toEqual({ requeued: 1 });
-    expect(h.enqueued.map((job) => [job.name, job.payload])).toEqual([[MARKETPLACE_ACKNOWLEDGE_JOB, ackJob]]);
+    expect(h.conformityJobs.map((job) => [job.name, job.payload])).toEqual([[MARKETPLACE_ACKNOWLEDGE_JOB, ackJob]]);
   });
 
   it("[A5] an event older than iFood keeps events (8 h) is not acknowledged any more", async () => {
