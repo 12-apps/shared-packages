@@ -137,6 +137,9 @@ function assertOwned(
   }
 }
 
+/** The SetupIntent states a confirm with a new payment method can move on from. */
+const CONFIRMABLE = new Set(['requires_payment_method', 'requires_confirmation', 'requires_action']);
+
 function assertSucceeded(intent: StripeSetupIntent): void {
   if (intent.status === 'requires_action') {
     // A card typed into the shared form (FUT-5999) is confirmed server-side,
@@ -180,7 +183,10 @@ const complete: NonNullable<PaymentProviderAdapter['vault']>['complete'] = async
   // The card was typed into the shared card form (FUT-5999), not Stripe's
   // Elements: the browser minted a `pm_` and the intent still waits for one.
   // Confirm it here with that payment method; Elements confirmed it itself.
-  if (input.token && intent.status === 'requires_payment_method') {
+  // Any state Stripe lets a confirm move: after one card was refused for 3DS
+  // the intent waits in `requires_action`, and the next card must be judged on
+  // its own rather than refused for the last one.
+  if (input.token && CONFIRMABLE.has(intent.status ?? '')) {
     intent = await stripeRequest<StripeSetupIntent>(`${path}/confirm`, credentials, {
       method: 'POST',
       body: { payment_method: input.token, 'expand[]': 'payment_method' },
