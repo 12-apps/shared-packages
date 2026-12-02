@@ -143,3 +143,67 @@ export function ifoodDocumentedOrder() {
     },
   };
 }
+
+/**
+ * FUT-5803: an order with complementos, in the shape iFood's order-details
+ * guide documents (https://developer.ifood.com.br/en-US/docs/guides/order/details):
+ * each item's `unitPrice`, `price` (unitPrice × quantity), `optionsPrice`
+ * (the sum of its options' `price`) and `totalPrice` (price + optionsPrice);
+ * each option's `name`, `groupName`, `quantity`, `unitPrice` and `price`.
+ * Money in reais; invented values that add up the way the guide says they do:
+ * Σ totalPrice = `total.subTotal`, and subTotal + deliveryFee + additionalFees
+ * − benefits = `total.orderAmount` = Σ `payments.methods[].value`.
+ */
+export function ifoodOrderWithOptions() {
+  return {
+    ...ifoodDocumentedOrder(),
+    displayId: "5803",
+    customer: {
+      id: "cust-5803",
+      name: "Cliente Complementos",
+      documentNumber: null,
+      phone: { number: "0800 000 0000", localizer: "87654321", localizerExpiration: "2026-11-27T21:00:00.000Z" },
+    },
+    items: [
+      {
+        index: 1,
+        id: "item-1",
+        uniqueId: "u-item-1",
+        name: "Pizza grande",
+        externalCode: "PIZZA-G",
+        unit: "UNIT",
+        quantity: 1,
+        unitPrice: 45,
+        price: 45,
+        optionsPrice: 12,
+        totalPrice: 57,
+        observations: null,
+        options: [
+          { index: 1, id: "opt-1", name: "Borda recheada", externalCode: "BORDA-CAT", groupName: "Borda", unit: "UNIT", quantity: 1, unitPrice: 8, addition: 0, price: 8 },
+          { index: 2, id: "opt-2", name: "Bacon extra", externalCode: "ADD-BACON", groupName: "Adicionais", unit: "UNIT", quantity: 2, unitPrice: 2, addition: 0, price: 4 },
+          { index: 3, id: "opt-3", name: "Sem cebola", externalCode: "SEM-CEBOLA", groupName: "Retirar", unit: "UNIT", quantity: 1, unitPrice: 0, addition: 0, price: 0 },
+        ],
+      },
+      {
+        index: 2,
+        id: "item-2",
+        uniqueId: "u-item-2",
+        name: "Refrigerante lata",
+        externalCode: "REFRI-LATA",
+        unit: "UNIT",
+        quantity: 2,
+        unitPrice: 6,
+        price: 12,
+        optionsPrice: 0,
+        totalPrice: 12,
+      },
+    ],
+    benefits: [],
+    total: { subTotal: 69, deliveryFee: 5, benefits: 0, additionalFees: 0, orderAmount: 74 },
+    payments: {
+      prepaid: 74,
+      pending: 0,
+      methods: [{ value: 74, currency: "BRL", method: "CREDIT", type: "ONLINE", prepaid: true, card: { brand: "MASTERCARD" } }],
+    },
+  };
+}
