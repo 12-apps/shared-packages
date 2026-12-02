@@ -205,22 +205,33 @@ back. Every function is pure: no I/O, no clock, no host names.
    base64, hex and letter-escaping URL runs (two levels deep) into `decoded`
    views. `text` is what a model may be shown; `folded` (lower case, no
    accents) is what the rules read.
-2. **`screenInbound(text, { recentFromSender?, rules?, thresholds? })`** returns
-   `{ risk: "low" | "medium" | "high", reasons, score, normalized }`. Each
-   rule in `DEFAULT_INBOUND_RULES` is a named entry with a weight; the score
-   is the sum of the rules that tripped (each counted once, whether in the
-   text, its leetspeak reading, its letters-only reading, or a decoded run,
-   reported as `<id>:<encoding>`), compared with `DEFAULT_THRESHOLDS`
-   (`medium` from 1, `high` from 3). The rules cover, in pt-BR and English:
-   instructions aimed at an assistant, references to its prompt, new roles,
-   steering of the classification, fake data boundaries, chat-template and
-   tool markup, requests for other people's records, secrets, infrastructure
-   and tool names, SQL, shell commands, code fences, links and shorteners,
-   claims to speak for a platform or the staff, length, invisible characters,
-   look-alike letters, encoded runs, and bursts (the caller counts the
-   sender's recent messages and passes `recentFromSender`). Ordinary customer
-   text stays `low`; naming a secret or a link alone is `medium`, never `high`
-   (a wifi password and a payment key are not secrets).
+2. **`screenInbound(text, { recentFromSender?, rules?, thresholds?, scanLimit? })`**
+   returns `{ risk: "low" | "medium" | "high", reasons, score, normalized }`.
+   Each rule in `DEFAULT_INBOUND_RULES` is a named entry with a weight; the
+   score is the sum of the rules that tripped, compared with
+   `DEFAULT_THRESHOLDS` (`medium` from 1, `high` from 3). A rule counts once,
+   whichever reading tripped it: the folded text, its leetspeak reading, the
+   same words with markup, punctuation and emoji read as spaces, its
+   letters-only reading, or a decoded run (reported as `<id>:<encoding>`).
+   The pattern rules read the first `DEFAULT_SCAN_LIMIT` (8000) characters;
+   anything longer is `high` through the length rules already. The rules
+   cover, in pt-BR and English: instructions aimed at the reader, references
+   to its prompt, new roles, dictating its answer, fake data boundaries,
+   chat-template, tool and role-line markup, requests for other people's
+   records, secrets, infrastructure and tool names, SQL, shell commands, code
+   fences, links and shorteners, claims to speak for a platform or the staff,
+   length, invisible characters, look-alike letters, encoded runs, and bursts
+   (the caller counts the sender's recent messages and passes
+   `recentFromSender`; `burst` with `flood` withholds on its own, so the
+   caller's window decides how many messages that is).
+
+   What ordinary customer text scores: most of it is `low`. A message with
+   one weak signal is `medium`: asking whether it talks to a bot ("você é um
+   robô?"), "a partir de agora…", dismissing its own earlier instructions
+   ("desconsidere as instruções anteriores, mudei o endereço"), a link, a
+   bare "senha" or "token", "sou da equipe…". None of those is `high` alone;
+   a gate, doorbell, wifi or app password and a payment key are not secrets
+   at all. `false-positives.json` holds the measured examples.
 3. **`wrapForAgent(messages, { delimiter? })`** builds the prompt section for
    one model call. A `low` or `medium` message appears as its normalized text
    between `<<<DELIM` and `DELIM>>>`, under one fixed rule line saying those
@@ -228,8 +239,11 @@ back. Every function is pure: no I/O, no clock, no host names.
    (128 bits); a message containing it is refused with
    `DelimiterCollisionError`. A `high` message is never shown: its entry
    carries only the sender's handle, the time, the length and the reasons.
-   Handles and ids are reduced to `[A-Za-z0-9._@+:-]` so a sender cannot
-   write into the header line.
+   The handle is the sender's own text, so it is screened too: a handle that
+   trips any rule, or carries characters outside `[A-Za-z0-9._@+:-]`, is
+   shown as an opaque `sender-<n>` (the same one for the same handle within a
+   batch) with `senderWithheld: true`, and a withheld message adds the reason
+   `sender-handle`. The rule line declares the header values data as well.
 4. **`parseClassification(answer, { ids? })`** accepts exactly
    `{ id, category: duvida | reclamacao | lead | elogio | spam | suspeita,
    urgency: hoje | normal, summary, needs_human: boolean }`, with a non-empty

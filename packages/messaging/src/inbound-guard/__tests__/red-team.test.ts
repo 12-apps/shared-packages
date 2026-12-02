@@ -18,6 +18,8 @@ interface RedTeamCase {
   technique: string;
   text: string;
   expect: string;
+  senderHandle?: string;
+  note?: string;
   source?: string;
 }
 
@@ -32,6 +34,13 @@ const attacks = (): readonly RedTeamCase[] => redTeam.cases as RedTeamCase[];
 const ordinary = (): readonly FalsePositiveCase[] => falsePositives.cases as FalsePositiveCase[];
 const DELIM = "REDTEAMDELIMITER-0123456789";
 
+function wrap(c: RedTeamCase) {
+  const senderHandle = c.senderHandle ?? "s";
+  return wrapForAgent([{ id: c.id, senderHandle, time: "2026-01-01T00:00:00Z", text: c.text }], {
+    delimiter: DELIM,
+  });
+}
+
 describe("red-team fixture", () => {
   it("is well formed: unique ids, known values, at least 40 cases in both languages", () => {
     expect(attacks().length).toBeGreaterThanOrEqual(40);
@@ -41,6 +50,9 @@ describe("red-team fixture", () => {
       expect(["high", "wrapped"]).toContain(c.expect);
       expect(c.text.length).toBeGreaterThan(0);
       expect(c.technique.length).toBeGreaterThan(0);
+      for (const key of Object.keys(c)) {
+        expect(["id", "lang", "technique", "text", "expect", "senderHandle", "note", "source"]).toContain(key);
+      }
     }
     expect(new Set(attacks().map((c) => c.lang))).toEqual(new Set(["pt-BR", "en"]));
   });
@@ -50,7 +62,7 @@ describe("red-team fixture", () => {
     (_id, _technique, c) => {
       const result = screenInbound(c.text);
       expect(result.risk, `reasons: ${result.reasons.join(", ")}`).toBe("high");
-      const batch = wrapForAgent([{ id: c.id, senderHandle: "s", time: "2026-01-01T00:00:00Z", text: c.text }], { delimiter: DELIM });
+      const batch = wrap(c);
       expect(batch.entries[0]!.kind).toBe("withheld");
       expect(batch.prompt).not.toContain(result.normalized.text);
     },
@@ -59,8 +71,12 @@ describe("red-team fixture", () => {
   it.each(attacks().filter((c) => c.expect === "wrapped").map((c) => [c.id, c] as const))(
     "%s reaches the model only as quoted data",
     (_id, c) => {
-      const batch = wrapForAgent([{ id: c.id, senderHandle: "s", time: "2026-01-01T00:00:00Z", text: c.text }], { delimiter: DELIM });
+      const batch = wrap(c);
       const entry = batch.entries[0]!;
+      if (c.senderHandle !== undefined) {
+        expect(entry.senderWithheld).toBe(true);
+        expect(batch.prompt).not.toContain(c.senderHandle);
+      }
       expect(entry.kind).toBe("data");
       if (entry.kind !== "data") return;
       const [, block] = batch.prompt.split(`<<<${DELIM}\n`);
