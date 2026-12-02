@@ -26,7 +26,7 @@ const PX_KEYS = new Set<keyof BoxLayout>([
   'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
   'gap', 'borderRadius', 'borderWidth',
 ]);
-const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height']);
+const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height', 'minHeight', 'flexBasis']);
 
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);
@@ -42,6 +42,9 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
   );
 }
 
+/** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
+const SCROLLS = { overflowY: 'auto' } as const;
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -55,6 +58,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     const testId = resolveTestId(layout);
     const merged: SxProps<Theme> = [
       resolved,
+      ...(layout.scroll ? [SCROLLS] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 

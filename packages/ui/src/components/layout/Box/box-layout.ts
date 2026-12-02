@@ -16,6 +16,9 @@ export interface BoxLayout {
   justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
   flexWrap?: 'wrap';
   flex?: number;
+  flexGrow?: number;
+  flexShrink?: number;
+  flexBasis?: BoxDimension;
   gap?: number;
   paddingTop?: number;
   paddingRight?: number;
@@ -32,6 +35,7 @@ export interface BoxLayout {
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
+  minHeight?: BoxDimension;
 }
 
 const ALIGN: Record<BoxAlign, NonNullable<BoxLayout['alignItems']>> = {
@@ -104,9 +108,21 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   return layout;
 }
 
+/**
+ * All three longhands or none: CSS's initial `flexShrink` is `1` and Yoga's is
+ * `0`, so writing only the ones the caller set would shrink on the web and not
+ * on native. With any of them set, `flex` is ignored — Yoga reads a positive
+ * `flex` as a `0` basis even under an explicit `flexBasis: 'auto'`.
+ */
+function flexItemLayout(props: BoxBaseProps): BoxLayout {
+  if (props.grow === undefined && props.shrink === undefined && props.basis === undefined) {
+    return props.flex === undefined ? {} : { flex: props.flex };
+  }
+  return { flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
+}
+
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: BoxLayout = {};
-  if (props.flex !== undefined) layout.flex = props.flex;
+  const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
   if (props.radius !== undefined) layout.borderRadius = theme.radius[props.radius];
   if (props.bordered) {
@@ -119,12 +135,36 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   }
   if (props.width !== undefined) layout.width = props.width;
   if (props.height !== undefined) layout.height = props.height;
+  if (props.minHeight !== undefined) layout.minHeight = props.minHeight;
   return layout;
 }
 
 /** The style for a box's neutral props. Unset props produce no key at all. */
 export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
+}
+
+/** The keys a scrolling native box lays out INSIDE its `ScrollView`: what arranges the children. */
+const CONTENT_KEYS = new Set<keyof BoxLayout>([
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+  'display', 'flexDirection', 'alignItems', 'justifyContent', 'flexWrap', 'gap',
+]);
+
+/**
+ * A scrolling box split in two. The web paints ONE element, `overflowY: auto`.
+ * A `View` does not scroll, so native puts a `ScrollView` inside the box: the
+ * box keeps what sizes and paints it (margin, flex item, size, surface), and the
+ * scrolling content takes what arranges the children (padding, direction, gap,
+ * alignment) — React Native refuses `alignItems`/`justifyContent` on a
+ * `ScrollView`'s own style.
+ */
+export function splitScrollLayout(layout: BoxLayout): { box: BoxLayout; content: BoxLayout } {
+  const box: Record<string, unknown> = {};
+  const content: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(layout)) {
+    (CONTENT_KEYS.has(key as keyof BoxLayout) ? content : box)[key] = value;
+  }
+  return { box: box as BoxLayout, content: content as BoxLayout };
 }
 
 /** The neutral props on one side, everything else — the renderer's own — on the other. */
