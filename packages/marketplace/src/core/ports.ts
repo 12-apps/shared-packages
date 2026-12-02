@@ -67,6 +67,8 @@ export interface MarketplaceDb {
     findMany(args: unknown): Promise<unknown[]>;
     create(args: unknown): Promise<unknown>;
     update(args: unknown): Promise<unknown>;
+    /** The acknowledgment's stamp (FUT-5984). */
+    updateMany(args: unknown): Promise<{ count: number }>;
   };
   marketplaceAcceptance: {
     findFirst(args: unknown): Promise<unknown>;

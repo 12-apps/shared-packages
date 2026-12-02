@@ -14,6 +14,8 @@ import type {
   NormalizedMarketplaceOrder,
 } from "./types";
 import { followCourierAndLifecycle } from "./courier";
+import { enqueueAcknowledge } from "./acknowledge";
+import { applyMarketplaceConfirmation } from "./marketplace-confirmed";
 
 /**
  * One delivery, start to finish: normalize → inbox → ingest.
@@ -45,6 +47,12 @@ export type DeliveryOutcome =
   | { kind: "moved"; orderId: string; lifecycle: MarketplaceLifecycle }
   /** A courier event's facts were stored by the host's `onCourier` (FUT-5665). */
   | { kind: "courier"; orderId: string; step: MarketplaceCourierStep }
+  /**
+   * The store accepted it in the marketplace's own app (FUT-5653): `accepted`
+   * when the host admitted it here too, else it waits AWAITING for a person
+   * (with the host's `refusal`, when it refused), never expired.
+   */
+  | { kind: "confirmedByMarketplace"; orderId: string; accepted: boolean; refusal?: { code: string; message: string } }
   | { kind: "cancelled" }
   | { kind: "cancellationFailed" }
   /** Recorded; the order body is fetched by the `marketplace.fetch-order` job. */
@@ -80,6 +88,8 @@ export async function processDelivery(
   const { clientId, event, settings } = input;
   const record = await recordInboxEvent(ctx, { clientId, event, payload: input.payload });
   if (!record.fresh) return { kind: "duplicate" };
+  // The marketplace hears it was recorded, from a job after this commit (FUT-5984); a queue call only.
+  await enqueueAcknowledge(ctx, { clientId, provider: event.provider, inboxId: record.id });
 
   if (!clientId || !settings) {
     // Stored, not dropped, and the two reasons are kept apart because only one
@@ -175,9 +185,25 @@ async function applyEvent(
   // lifecycle event (dispatched, collected, concluded) of an order we hold:
   // with the connection's switch ON and a host that binds the hook, the order
   // follows. Anything else falls through to "understood, nothing to do", as before.
-  const followed = await followCourierAndLifecycle(ctx, inboxId, clientId, event, settings);
+  const followed = await followMarketplace(ctx, inboxId, clientId, event, settings);
   if (followed) return followed;
   return ingestOrIgnore(ctx, inboxId, clientId, event, settings, now);
+}
+
+/**
+ * What the marketplace says about an order it already gave us: the store
+ * accepted it in the marketplace's app (FUT-5653), or a courier or lifecycle
+ * step. Null for anything else.
+ */
+async function followMarketplace(
+  ctx: EngineContext,
+  inboxId: string,
+  clientId: string,
+  event: NormalizedEvent,
+  settings: IngestSettings,
+): Promise<DeliveryOutcome | null> {
+  const confirmed = await applyMarketplaceConfirmation(ctx, inboxId, clientId, event);
+  return confirmed ?? followCourierAndLifecycle(ctx, inboxId, clientId, event, settings);
 }
 
 /** An event with no order body is understood and ignored; one that carries an order is ingested. */

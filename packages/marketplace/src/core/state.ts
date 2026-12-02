@@ -1,5 +1,7 @@
 import type { AcceptanceStatus, CancellationStatus } from "./acceptance";
+import type { CancellationReason } from "./adapter";
 import type { CancellationFailureReason, EngineContext } from "./ports";
+import { reasonsForOrder, storedReasons } from "./registry";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -21,6 +23,11 @@ export interface MarketplaceOrderState {
   cancellationFailure: CancellationFailureReason | null;
   /** The adapter's app link, or null when no adapter is registered for it. */
   appUrl: string | null;
+  /**
+   * This order's own reasons, read from the marketplace (FUT-5984); null while
+   * or when they were not read: the adapter's static `reasons(provider)` then.
+   */
+  cancellationReasons: readonly CancellationReason[] | null;
 }
 
 interface StateRow {
@@ -34,6 +41,7 @@ interface StateRow {
   cancellationStatus: string | null;
   cancellationReasonCode: string | null;
   cancellationFailureReason: string | null;
+  cancellationReasons: unknown;
 }
 
 /** The state of each of these orders that is a marketplace order, keyed by id. */
@@ -57,6 +65,7 @@ export async function readOrderStates(
       cancellationStatus: true,
       cancellationReasonCode: true,
       cancellationFailureReason: true,
+      cancellationReasons: true,
     },
   })) as StateRow[];
   return new Map(
@@ -74,6 +83,7 @@ export async function readOrderStates(
         cancellationReasonCode: row.cancellationReasonCode,
         cancellationFailure: row.cancellationFailureReason as CancellationFailureReason | null,
         appUrl: adapter ? adapter.appLink(row) : null,
+        cancellationReasons: adapter && storedReasons(row.cancellationReasons) !== null ? reasonsForOrder(adapter, row.cancellationReasons) : null,
       };
       return [row.orderId, state];
     }),

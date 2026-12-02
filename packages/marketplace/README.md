@@ -236,6 +236,31 @@ yet served). Webhook only: the software is one centralized iFood app, so the
 adapter does not poll iFood's events (FUT-5798). Tests never reach
 iFood: the HTTP client is the host's port.
 
+## iFood homologation conformity (FUT-5984, FUT-5653, FUT-5673)
+
+What iFood's Order and Events homologation checks, and what the engine does
+for it (contract, cases and host steps: [ADOPTING.md §12](./ADOPTING.md#12-ifood-homologation-conformity-fut-5984-fut-5653-fut-5673)):
+
+- a recorded delivery is answered `202 Accepted`; the presence heartbeat
+  (`KEEPALIVE`) is answered 202 with no statement, proved by the app's key;
+- every recorded event is acknowledged (`events/acknowledgment`) by the
+  `marketplace.acknowledge` job, batched per store;
+- each order's own cancellation reasons are read once
+  (`GET /orders/{id}/cancellationReasons`) by the
+  `marketplace.cancellation-reasons` job; the static list is the fallback; a
+  request sends `{ "reason": "<code>" }`;
+- a merchant bag is made ready (`readyToPickup`) before it is dispatched, and
+  no step is told before the marketplace took the store's confirm;
+- a token is renewed only once expired (or on a 401, once, in the same call);
+- an order accepted on iFood's own app (CFM) is accepted here through the
+  host's admit, with no confirm sent back, and is never expired.
+
+Type-level additions a TypeScript host meets on this bump (a minor):
+`DeliveryOutcome` gains `confirmedByMarketplace`;
+`MarketplaceOrderState.cancellationReasons` is a new required field;
+`MarketplaceDb.marketplaceInboxEvent.updateMany` is a new required member.
+Ship the migration `20261202120000_marketplace_ifood_conformity` with it.
+
 ## Linking a store through the software's own app (FUT-5613)
 
 A store connects iFood WITHOUT typing a client id, a secret, a webhook key or a
@@ -564,8 +589,8 @@ after 10 minutes and failed after 24 hours.
 
 | step | iFood (ESTIMATED) | 99Food (Open Delivery v1.7.1) | Keeta | Rappi |
 |---|---|---|---|---|
-| READY | `POST /orders/{id}/readyToPickup`, not for a merchant bag | `POST /v1/orders/{id}/readyForPickup` | `POST /v1/orders/{id}/readyForPickup` | `POST /orders/{id}/ready-for-pickup` (ESTIMATED verb; MANUAL-notification stores only) |
-| DISPATCHED | `POST /orders/{id}/dispatch`, merchant bag only | `POST /v1/orders/{id}/dispatch`, merchant bag only | `POST /v1/orders/{id}/dispatch`, merchant bag only | none |
+| READY | `POST /orders/{id}/readyToPickup`, every bag (CONFIRMED, FUT-5984) | `POST /v1/orders/{id}/readyForPickup` | `POST /v1/orders/{id}/readyForPickup` | `POST /orders/{id}/ready-for-pickup` (ESTIMATED verb; MANUAL-notification stores only) |
+| DISPATCHED | `POST /orders/{id}/dispatch`, merchant bag only, strictly after its READY | `POST /v1/orders/{id}/dispatch`, merchant bag only | `POST /v1/orders/{id}/dispatch`, merchant bag only | none |
 | HANDED_OVER | none | merchant bag `delivered`, take-out `pickedUp`, fleet none | merchant bag `delivered`; no take-out (`PICKED_UP` is never sent), fleet none | none |
 
 Sources: Open Delivery `openapi.yaml` (read 2026-11-25), Rappi's portal

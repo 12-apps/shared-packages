@@ -1,4 +1,4 @@
-import type { CancellationReason, MarketplaceAdapter } from "./adapter";
+import type { CancellationReason, MarketplaceAdapter, OrderCancellationReason } from "./adapter";
 import { PROVIDER_ID_PATTERN, type MarketplaceProvider } from "./types";
 
 /**
@@ -75,6 +75,30 @@ export function createAdapterRegistry(adapters: readonly MarketplaceAdapter[]): 
   };
 }
 
+/** The stored list, read defensively: anything that is not a list of codes is "not read". */
+export function storedReasons(value: unknown): OrderCancellationReason[] | null {
+  // An empty list is "not read": every refusal would be refused, so the static list applies.
+  if (!Array.isArray(value) || value.length === 0) return null;
+  return value.flatMap((entry: unknown) => {
+    const { code, description } = (entry ?? {}) as { code?: unknown; description?: unknown };
+    return typeof code === "string" ? [{ code, description: typeof description === "string" ? description : code }] : [];
+  });
+}
+
+/**
+ * The reasons an order may be refused or cancelled with: its own list when it
+ * was read (each labelled by the adapter's pack when the pack names the code,
+ * else by the marketplace's own words), else the adapter's static list.
+ */
+export function reasonsForOrder(adapter: MarketplaceAdapter, stored: unknown): readonly CancellationReason[] {
+  const own = storedReasons(stored);
+  if (own === null) return adapter.cancellationReasons();
+  const known = new Map(adapter.cancellationReasons().map((reason) => [reason.code, reason]));
+  return own.map(
+    (reason) => known.get(reason.code) ?? { code: reason.code, label: reason.description, itemUnavailable: false, needsItems: false },
+  );
+}
+
 /**
  * The reason a refusal carries: the one named by `code`, or — when the store
  * named none — the adapter's first. `null` when the code is not one of the
@@ -83,8 +107,10 @@ export function createAdapterRegistry(adapters: readonly MarketplaceAdapter[]): 
 export function resolveReason(
   adapter: MarketplaceAdapter,
   code: string | null | undefined,
+  /** The order's own list (`cancellation_reasons`, FUT-5984); absent or unread: the static one. */
+  stored?: unknown,
 ): CancellationReason | null {
-  const reasons = adapter.cancellationReasons();
+  const reasons = reasonsForOrder(adapter, stored);
   if (code === null || code === undefined) return reasons[0] ?? null;
   return reasons.find((reason) => reason.code === code) ?? null;
 }

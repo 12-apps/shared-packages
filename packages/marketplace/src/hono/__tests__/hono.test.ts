@@ -38,7 +38,8 @@ describe("marketplaceRouter", () => {
       headers: { "content-type": "application/json" },
     });
 
-    expect(response.status).toBe(200);
+    // iFood is answered 202 once the delivery is recorded (FUT-5984).
+    expect(response.status).toBe(202);
     expect(await response.json()).toEqual({ received: true, outcome: "ingested" });
     expect(seen).toEqual([]);
   });

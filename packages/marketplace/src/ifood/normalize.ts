@@ -38,6 +38,10 @@ import { readIfoodCourierEvent } from "./courier";
 /** iFood event codes this ingestion acts on. */
 const ORDER_PLACED = new Set(["PLC", "PLACED", "ORDER_PLACED"]);
 const ORDER_CANCELLED = new Set(["CAN", "CANCELLED", "ORDER_CANCELLED"]);
+/** The store accepted the order on iFood's own app (FUT-5653). Also the echo of our own confirm. */
+const ORDER_CONFIRMED = new Set(["CFM", "CONFIRMED"]);
+/** iFood's presence heartbeat (FUT-5984, `presence.md`): every 30 s, naming no order. */
+const KEEPALIVE = "KEEPALIVE";
 /** iFood refused the store's own cancellation request. */
 const CANCELLATION_REQUEST_FAILED = new Set(["CARF", "CANCELLATION_REQUEST_FAILED"]);
 
@@ -301,5 +305,17 @@ export function normalizeIfoodEvent(
     cancellationOutcome: cancelled ? "CONFIRMED" : refusedRequest ? "FAILED" : null,
     ...(LIFECYCLE_OF[eventType.toUpperCase()] ? { lifecycle: LIFECYCLE_OF[eventType.toUpperCase()] } : {}),
     ...optional("courier", readIfoodCourierEvent(payload, eventType) ?? undefined),
+    ...(ORDER_CONFIRMED.has(eventType.toUpperCase()) ? { marketplaceConfirmed: true } : {}),
   };
+}
+
+/**
+ * iFood's `KEEPALIVE` (FUT-5984): `{ code, fullCode, id }`, and `merchantIds`
+ * in the per-merchant mode. Null for any other delivery.
+ */
+export function readIfoodPresence(payload: unknown): { merchantIds: readonly string[] | null } | null {
+  const code = firstString(payload, [["fullCode"], ["code"]]);
+  if (code?.toUpperCase() !== KEEPALIVE) return null;
+  const ids = pick(payload, "merchantIds");
+  return { merchantIds: Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : null };
 }

@@ -2,7 +2,7 @@ import type { AcceptanceStatus, CancellationStatus } from "./acceptance";
 import type { CancellationReason, MarketplaceAdapter } from "./adapter";
 import { failedRequestData, tellCancellationFailed } from "./cancellation-outcome";
 import type { EngineContext } from "./ports";
-import { resolveReason } from "./registry";
+import { reasonsForOrder, resolveReason } from "./registry";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -59,6 +59,8 @@ export interface ClaimRow {
   status: string;
   cancellationStatus: string | null;
   lineSkus: unknown;
+  /** The order's own reasons, when the marketplace lists them per order (FUT-5984). */
+  cancellationReasons?: unknown;
 }
 
 export const CLAIM_SELECT = {
@@ -67,6 +69,7 @@ export const CLAIM_SELECT = {
   status: true,
   cancellationStatus: true,
   lineSkus: true,
+  cancellationReasons: true,
 } as const;
 
 /** The refusal a row that is no longer on the clock earns, or null. */
@@ -112,11 +115,11 @@ function skuProblems(
 function invalidReasonProblem(
   adapter: MarketplaceAdapter,
   reason: CancellationReason | null,
-  code: string | null | undefined,
+  input: { code: string | null | undefined; stored: unknown },
   path: (string | number)[],
 ): DecisionProblem | null {
-  if (code === null || code === undefined || reason) return null;
-  const validCodes = adapter.cancellationReasons().map((candidate) => candidate.code);
+  if (input.code === null || input.code === undefined || reason) return null;
+  const validCodes = reasonsForOrder(adapter, input.stored).map((candidate) => candidate.code);
   return { path: [...path, "reasonCode"], code: "INVALID_REASON", validCodes };
 }
 
@@ -138,8 +141,9 @@ export function planCancellation(
   path: (string | number)[],
 ): CancellationPlan | DecisionProblem[] {
   if (!adapter) return { status: null, reason: null, skus: [] };
-  const reason = resolveReason(adapter, input.reasonCode);
-  const invalid = invalidReasonProblem(adapter, reason, input.reasonCode, path);
+  // The order's own reasons when the marketplace listed them, else the static list (FUT-5984).
+  const reason = resolveReason(adapter, input.reasonCode, row.cancellationReasons);
+  const invalid = invalidReasonProblem(adapter, reason, { code: input.reasonCode, stored: row.cancellationReasons }, path);
   if (invalid) return [invalid];
   const skus = [...new Set(input.offendingSkus ?? [])];
   const problems = skuProblems(reason, skus, row, path);

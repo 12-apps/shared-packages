@@ -16,9 +16,6 @@ import type { MarketplaceProvider } from "./types";
 /** How a connection authenticates. */
 export type MarketplaceAuthMode = "CREDENTIALS" | "LINKED";
 
-/** A token is renewed this long before the marketplace says it expires. */
-const TOKEN_MARGIN_MS = 60_000;
-
 /** The blob a linked connection stores, sealed. The empty app fields keep 1.x readers' shape. */
 export function sealLink(ctx: EngineContext, refreshToken: string): string {
   return ctx.ports.secrets.seal(JSON.stringify({ clientId: "", clientSecret: "", webhookSecret: null, refreshToken }));
@@ -149,7 +146,8 @@ export function linkGrant(ctx: EngineContext, link: LinkedConnection): AdapterGr
     key,
     accessToken: async () => {
       const cached = ctx.tokens.get(key);
-      if (cached && cached.expiresAt > ctx.ports.clock.now().getTime() + TOKEN_MARGIN_MS) return { token: cached.token };
+      // Refreshed only once expired, never early (iFood's homologation criteria, FUT-5984).
+      if (cached && cached.expiresAt > ctx.ports.clock.now().getTime()) return { token: cached.token };
       let running = inflight.get(ctx.tokens);
       if (!running) {
         running = new Map();

@@ -70,13 +70,13 @@ describe("the webhook", () => {
     expect(webhook.permission).toBeUndefined();
   });
 
-  it("ingests a signed delivery and answers 200 with the outcome", async () => {
+  it("ingests a signed delivery and answers 202 with the outcome (iFood, FUT-5984)", async () => {
     const h = createHarness();
     await h.connect("IFOOD", { webhookSecret: SECRET });
 
     const answer = await post(h, ifoodPlaced("ext-1"));
 
-    expect(answer).toEqual({ status: 200, body: { received: true, outcome: "ingested" } });
+    expect(answer).toEqual({ status: 202, body: { received: true, outcome: "ingested" } });
     expect(h.created).toHaveLength(1);
   });
 

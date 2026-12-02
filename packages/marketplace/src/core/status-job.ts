@@ -11,7 +11,11 @@ import type { MarketplaceDeliveredBy } from "./types";
  *
  * In order, stopping at the first rule that fails, with no row and no call:
  *
- * 1. the acceptance is ACCEPTED and no cancellation request stands;
+ * 1. the acceptance is ACCEPTED and no cancellation request stands, and the
+ *    marketplace took the store's confirm (`confirmedAt`, FUT-5673), for a
+ *    marketplace that states `statusAfterConfirm` (iFood): while the confirm
+ *    is still owed the job is retried, and once it failed (`confirmFailedAt`)
+ *    or on the last attempt it is skipped; any other marketplace never waits;
  * 2. the adapter states the step and takes it for this kind of order;
  * 3. the host says the order still holds the step (a dispatch undone inside
  *    the board's undo window sends nothing);
@@ -19,7 +23,12 @@ import type { MarketplaceDeliveredBy } from "./types";
  *    the order (a step it announced itself is in the same table);
  * 5. claim: insert the row (STORE, SENDING), unique on (order, step); a lost
  *    claim stops the run;
- * 6. call the adapter: 2xx SENT; a final 4xx FAILED, logged at error, never
+ * 6. a step the adapter says must follow another for this order
+ *    (`statusPrerequisite`: iFood's dispatch of a merchant bag follows its
+ *    `readyToPickup`, FUT-5984) sends that one first, under its own row,
+ *    unless it is already SENT or FAILED; one still SENDING under another run
+ *    makes this one wait (retried);
+ * 7. call the adapter: 2xx SENT; a final 4xx FAILED, logged at error, never
  *    retried; 408/425/429/5xx/timeout retried, the last attempt FAILED. A run
  *    on a SENDING row it owns (a retry, or the sweep's re-queue) calls again.
  *
@@ -34,6 +43,8 @@ interface StatusJobRow {
   status: string;
   cancellationStatus: string | null;
   deliveredBy: string | null;
+  confirmedAt?: Date | null;
+  confirmFailedAt?: Date | null;
 }
 
 /** What one run did, in the outbound job's own shape. */
@@ -59,6 +70,20 @@ function acceptanceSkip(row: StatusJobRow): string | null {
   if (row.status !== "ACCEPTED") return `the order is ${row.status}, not ACCEPTED`;
   const standing = row.cancellationStatus !== null && row.cancellationStatus !== "FAILED";
   return standing ? `a cancellation request is ${row.cancellationStatus}` : null;
+}
+
+/**
+ * Rule 1's second half (FUT-5673): why the confirm stops the job, or null once
+ * the marketplace took it. Still owed and attempts left: retried.
+ */
+function confirmSkip(row: StatusJobRow, adapter: MarketplaceAdapter, deps: StatusJobDeps): string | null {
+  // Only a marketplace that states it (iFood, FUT-5673): every other one tells its steps as before.
+  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
+  if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
+  if (deps.attempt.attempt < deps.attempt.maxAttempts) {
+    throw deps.retryError(`status for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);
+  }
+  return "the store's confirm has not reached the marketplace";
 }
 
 /** Why rules 2 and 3 stop the job, or null. Rule 3 asks the host, so it comes last. */
@@ -177,7 +202,7 @@ export async function runStatus(
 ): Promise<StatusJobOutcome> {
   const step = payload.step;
   if (!step) return skipped("a status call names no step");
-  const stopped = acceptanceSkip(row) ?? (await adapterAndHostSkip(ctx, payload, step, row, adapter));
+  const stopped = acceptanceSkip(row) ?? confirmSkip(row, adapter, deps) ?? (await adapterAndHostSkip(ctx, payload, step, row, adapter));
   if (stopped) return skipped(stopped);
   const db = await ctx.ports.db();
   const table = statusTable(db);
@@ -194,9 +219,67 @@ export async function runStatus(
   const key = payload.claimKey ?? "";
   const unclaimed = await claim(table, payload, row, step, key);
   if (unclaimed) return skipped(unclaimed);
+  const before = await sendPrerequisite(ctx, { table, payload, row, step, key, connection, adapter }, deps);
+  if (before) return before;
   const result = await callAdapter(ctx, connection, adapter, row, step, deps.ref);
   return settle(ctx, db, { orderId: row.orderId, step, claimKey: key }, result, deps);
 }
+
+/** What rule 6 needs: the claimed step's run, and the connection it calls with. */
+interface PrerequisiteRun {
+  table: NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>;
+  payload: OutboundJobPayload;
+  row: StatusJobRow;
+  step: StatusStep;
+  key: string;
+  connection: OutboundConnection;
+  adapter: MarketplaceAdapter;
+}
+
+/**
+ * Whether a prerequisite row lets this run go on: `proceed` (it stands SENT or
+ * FAILED), `send` (absent, or this run's own claim), or a wait. A wait is
+ * retried; on the last attempt it ends skipped, never sent out of order.
+ */
+function prerequisiteState(
+  found: StatusRow | undefined,
+  key: string,
+  run: PrerequisiteRun,
+  first: StatusStep,
+  deps: StatusJobDeps,
+): "proceed" | "send" | StatusJobOutcome {
+  if (!found || ownsClaim(found, key)) return "send";
+  if (found.state !== "SENDING") return "proceed";
+  if (deps.attempt.attempt < deps.attempt.maxAttempts) {
+    throw deps.retryError(`status ${run.step} for order ${run.row.orderId}: waiting for ${first}, held by another run`);
+  }
+  return skipped(`${first} is still being sent by another run`);
+}
+
+/**
+ * Rule 6: the step this one must follow, sent first under its own row and key
+ * (`<key>:<step>`, so this run's retry owns it), or null when there is none or
+ * it already stands. A prerequisite refused is FAILED and logged; the step
+ * itself still goes.
+ */
+async function sendPrerequisite(ctx: EngineContext, run: PrerequisiteRun, deps: StatusJobDeps): Promise<StatusJobOutcome | null> {
+  const first = run.adapter.statusPrerequisite?.({ step: run.step, deliveredBy: deliveredByOf(run.row) }) ?? null;
+  if (first === null) return null;
+  const key = `${run.key}:${first}`;
+  const [found] = await readStatusRows(run.table, run.row.orderId, [first]);
+  const state = prerequisiteState(found, key, run, first, deps);
+  if (state === "proceed") return null;
+  if (typeof state !== "string") return state;
+  if (!found) {
+    const row = { clientId: run.payload.clientId, orderId: run.row.orderId, provider: run.row.provider };
+    const claimed = await insertStatusRow(run.table, { ...row, step: first, source: "STORE", state: "SENDING", claimKey: key });
+    if (!claimed) return sendPrerequisite(ctx, run, deps);
+  }
+  const result = await callAdapter(ctx, run.connection, run.adapter, run.row, first, deps.ref);
+  const outcome = await settle(ctx, await ctx.ports.db(), { orderId: run.row.orderId, step: first, claimKey: key }, result, deps);
+  return outcome.kind === "skipped" ? outcome : null;
+}
+
 
 /** The last attempt died without an answer: FAILED, never left SENDING. Best-effort. */
 export async function failStatusRow(ctx: EngineContext, payload: OutboundJobPayload): Promise<void> {

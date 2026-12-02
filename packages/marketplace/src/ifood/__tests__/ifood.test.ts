@@ -274,6 +274,9 @@ describe("the iFood adapter", () => {
       confirmTakesPreparationTime: false,
       cancellationAnswerWindowMs: 5 * 60_000,
       statusSteps: ["READY", "DISPATCHED"],
+      webhookAnswerStatus: 202,
+      marketplaceConfirms: true,
+      statusAfterConfirm: true,
     });
     expect(adapter.appLink({ externalOrderId: "ord-1", externalDisplayId: "4821" })).toMatch(/^https:\/\//);
   });

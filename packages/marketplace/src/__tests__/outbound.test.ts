@@ -115,7 +115,7 @@ describe("the cancellation request", () => {
     expect(second.kind).toBe("skipped");
     const call = http.requests[1];
     expect(call?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ext-1/requestCancellation");
-    expect(JSON.parse(call?.body ?? "{}")).toEqual({ reason: "Item unavailable", cancellationCode: "503" });
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ reason: "503" });
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("REQUESTED");
   });
 
@@ -165,7 +165,7 @@ describe("the cancellation request", () => {
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("PENDING");
   });
 
-  it("drops a stale token on a 401 so the retry fetches another", async () => {
+  it("drops a stale token on a 401 and buys another inside the same call (FUT-5984)", async () => {
     const grants: string[] = [];
     const http = scriptedHttp((request) => {
       if (request.url.endsWith("/token")) {
@@ -178,11 +178,7 @@ describe("the cancellation request", () => {
     const orderId = await refusedOrder(h);
     const payload = { clientId: TENANT, orderId, action: "requestCancellation" as const };
 
-    await expect(h.engine.runOutbound(payload, FIRST)).rejects.toBeInstanceOf(OutboundRetryError);
-    expect(await h.engine.runOutbound(payload, { attempt: 2, maxAttempts: 3 })).toEqual({
-      kind: "done",
-      action: "requestCancellation",
-    });
+    expect(await h.engine.runOutbound(payload, FIRST)).toEqual({ kind: "done", action: "requestCancellation" });
     expect(grants).toHaveLength(2);
   });
 

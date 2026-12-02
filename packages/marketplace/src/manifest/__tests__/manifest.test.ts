@@ -216,8 +216,10 @@ describe("the job blueprints", () => {
     const wired = host.assemble();
 
     expect(wired.jobs.map((job) => job.name).sort()).toEqual([
+      "marketplace.acknowledge",
       "marketplace.availability",
       "marketplace.availability-sweep",
+      "marketplace.cancellation-reasons",
       "marketplace.catalogue",
       "marketplace.expire-acceptances",
       "marketplace.fetch-order",
