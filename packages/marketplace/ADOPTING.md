@@ -457,7 +457,7 @@ path, the one 99Food and Keeta already use. A PLACED that does carry the order
 **The path is the webhook only.** The software connects to iFood as one
 centralized app that iFood calls back (owner, FUT-5798: "no 30-second
 polling"), so the engine has no events poller and never calls
-`events:polling`. Each recorded event IS acknowledged since section 12
+`events:polling`. Since section 12, each recorded event is acknowledged
 (`events/acknowledgment`, from a job), which iFood's Order homologation asks.
 
 **The contract.**
@@ -512,6 +512,7 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | K4 | `KEEPALIVE` on a store's own address, signed by its key | `200 {ignored: "unrecognized_payload"}` | `202`, no inbox row; a bad signature stays `401` | same |
 | A1 | an iFood event recorded in the inbox (fresh) | nothing | `marketplace.acknowledge` `{ clientId, provider }` queued after the row is written, key `marketplace.acknowledge:<inboxId>`; a redelivery queues nothing; the request calls nobody | `__tests__/acknowledgment.test.ts` |
 | A2 | the job | none exists | `POST /events/v1.0/events/acknowledgment` with `[{ id }]` of every event of that store recorded in the last 8 h and not yet acknowledged, up to 2000 a call (`polling-overview`: "Limite: até 2000 IDs por requisição"); 2xx stamps `acknowledged_at` on exactly those rows; a second run sends nothing ("apenas uma vez por evento") | same |
+| A7 | the marketplace refuses the batch for good (a final 4xx, not our credentials) | — | given up on: stamped and logged at error, never resent (one bad id cannot make every reconcile pass resend the store's events for 8 h); our own credentials refused leave them owed | same |
 | A3 | the call fails (5xx, 429, timeout) | — | retried (3 attempts, exponential from 10 s); the rows stay owed; the last attempt leaves them for the sweep. A final 4xx is logged and leaves them owed until the 8 h window closes. Never blocks or fails the ingest | same |
 | A4 | an enqueue lost, or a job that gave up | — | the `marketplace.reconcile-inbox` pass also re-queues one job per (store, marketplace) with events still owed inside the window | same |
 | A5 | an event older than 8 h | — | never acknowledged (iFood keeps events 8 h) | same |
@@ -522,15 +523,18 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | R4 | the store refuses with a code of the order's list | the code must be in the static list; the body was `{ reason: <label>, cancellationCode: <code> }` | accepted; the body is exactly `{ "reason": "<code>" }` (`cancellation`: `-d '{"reason": "503"}'`) | same |
 | R5 | a code not in the order's list | judged against the static list | `INVALID_REASON` naming the order's codes | same |
 | R6 | the static fallback | body as R4 on `main` | `{ "reason": "<code>" }` | same |
+| R7 | a refusal validated against the static list, the order's list stored before the send | — | the validated code is sent (resolved against the order's list, else the static one it was validated against); iFood's answer decides, never a FAILED of ours with no call | same |
+| R8 | iFood answers `{ reasons: [] }` | — | not kept: the static list stays the order's (an empty list would refuse every refusal) | same |
 | D1 | READY of an iFood order `deliveredBy: MERCHANT` | skipped ("does not take READY") | `POST /orders/{id}/readyToPickup`, SENT (`endpoints`: "Para entrega própria, notifique o pedido pronto via `POST /orders/{id}/readyToPickup` antes de despachar via `/dispatch`"; the verb is the Endpoints page's POST; the homologation page's PUT is the doc conflict, see 12.3) | `__tests__/status-conformity.test.ts` |
 | D2 | DISPATCHED of a merchant bag with no READY told | `dispatch` alone | `readyToPickup` first (its own READY row), then `dispatch`, in that order, in the same run | same |
 | D3 | DISPATCHED while READY is SENDING under another run | `dispatch` sent | retried (the dispatch waits); nothing sent | same |
 | D4 | DISPATCHED with READY SENT (or FAILED) | `dispatch` | `dispatch`, unchanged | same |
 | D5 | a fleet bag's DISPATCHED | skipped | skipped, unchanged | same |
-| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace with `apiConfirm` | sent | retried, no row, no call (FUT-5673 item 1) | same |
+| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood only) | sent | retried, no row, no call (FUT-5673 item 1) | same |
 | S2 | the confirm failed (`confirm_failed_at`) | sent | skipped ("the marketplace never took the store's confirm"), no row | same |
 | S3 | still owed on the last attempt | sent | skipped, never sent before the confirm | same |
 | S4 | the confirm taken | sent | sent, unchanged | same |
+| S5 | 99Food, Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged: FUT-5673 is iFood's | `__tests__/status-adapters.test.ts` |
 | T1 | the store's iFood token 30 s from its `expiresIn` | renewed (60 s margin) | used: "Renove tokens … apenas quando expirados, não antecipadamente" (Order `homologation`) | `ifood/__tests__/token.test.ts` |
 | T2 | the token expired | renewed | renewed, unchanged | same |
 | T3 | a 401 on an order call | token forgotten, the attempt answers `retry` (the queue retries 30 s later) | token forgotten, a new one bought and the call made again, once, inside the same call ("Prepare seu aplicativo para solicitar um novo token quando receber status 401", Authentication `intro`) | same |
@@ -540,7 +544,8 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | C1 | CFM of an order AWAITING here | IGNORED; the clock expires it later and the host cancels it | stamped `confirmed_at`, then the SAME admit + claim as a decision (`order.admit` with `decision: "ACCEPT"`, `admission: {}`: the stock ask), AWAITING → ACCEPTED, NO confirm queued (iFood has it), `onAccepted` after the commit; outcome `confirmedByMarketplace`, `accepted: true` (owner's decision on FUT-5653, 2026-12-02) | same |
 | C2 | CFM whose admit the host refuses (stock ask, unmapped line, plan paused) | as C1 | stays AWAITING for a person, `confirmed_at` stamped: the clock never expires it; the person's aceite (Sim on the stock ask) goes through `decide` as ever, and its queued confirm is skipped ("already stamped"); outcome `accepted: false` with the host's `refusal` | same |
 | C3 | an order accepted or stamped by CFM, past its deadline | expired | never expired: the expiry predicate adds `confirmed_at IS NULL` | same |
-| C4 | CFM of an ACCEPTED, REJECTED or EXPIRED order | IGNORED | IGNORED, unchanged (an ACCEPTED one is our own confirm's echo) | same |
+| C4 | CFM of an ACCEPTED order whose confirm is stamped (our confirm's echo), or of a REJECTED or EXPIRED one | IGNORED | IGNORED, unchanged | same |
+| C9 | CFM of an ACCEPTED order whose confirm is still owed (both stamps null): a person's aceite raced the tablet's, or our confirm timed out but landed | IGNORED; the queued confirm is sent again (and a 4xx stamps `confirm_failed_at`, which S2 would then make stop every step) | `confirmed_at` stamped, no host call: the queued confirm skips ("already stamped"); with `confirm_failed_at` set: IGNORED | same |
 | C5 | CFM before its order (the PLACED's fetch still running) | IGNORED, lost | DEFERRED (PENDING, `confirmed before its order`); when an adapter that `marketplaceConfirms` ingests that order, the deferred confirmation is applied right after the ingest's commit | same |
 | C6 | CFM while the store's cancellation request stands | IGNORED | `confirmed_at` stamped (the request's answer or window ends the order, not the clock); no admit, no claim | same |
 | C7 | a deferred CFM still PENDING when the clock runs out | expired | the expiry sweep applies it first (one inbox read, only when rows lapsed), so the order is accepted, not expired | same |
@@ -576,12 +581,19 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
   for every event. Both are honoured (202 fast AND acknowledge).
 - `cancellationReasons` answering a bare array instead of `{ reasons }`: read
   either way.
+- The order's list is read once, after ingest, and kept: iFood's page says it
+  lists the codes accepted "now", so a list can be stale by a later cancel.
+  iFood's own refusal of the request (CANCELLATION_REQUEST_FAILED) is then
+  what tells the store; re-reading before each refusal would put a call in
+  the dialog's path.
+- In the sandbox (2026-12-02), `cancellationReasons` of an unknown order
+  answered 403, not 404: read as a final refusal, the static list applies.
 
 ### 12.4 What the host binds
 
 1. **Migration `20261202120000_marketplace_ifood_conformity`** (additive):
-   `marketplace_inbox_events.acknowledged_at` and a partial index of the rows
-   still owed, `marketplace_acceptances.cancellation_reasons` (JSONB). Sync the
+   `marketplace_inbox_events.acknowledged_at` and two partial indexes of the
+   rows still owed (per store for the job, per marketplace for the sweep), `marketplace_acceptances.cancellation_reasons` (JSONB). Sync the
    partial, `prisma generate`, apply it with the bump: the engine selects both.
 2. **The two new jobs** arrive with `MARKETPLACE_JOBS`
    (`marketplace.acknowledge`, `marketplace.cancellation-reasons`); let the
@@ -598,4 +610,20 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 5. **The refusal dialog** reads the order's own reasons
    (`orderStates(…).cancellationReasons`, null = `reasons(provider)`), never
    the static list alone.
-6. **A `DeliveryOutcome` switch** gains `confirmedByMarketplace`.
+6. **TypeScript-visible additions** (the release is a minor; a host with
+   exhaustive switches or hand-built fakes adapts):
+   - `DeliveryOutcome` gains `confirmedByMarketplace` (an exhaustive switch
+     adds the case);
+   - `MarketplaceOrderState.cancellationReasons` is a new required field (a
+     hand-built fake adds it, `null` keeps the static list);
+   - `MarketplaceDb.marketplaceInboxEvent.updateMany` is a new required member
+     (Prisma's delegate has it; a hand-built fake adds it);
+   - `MarketplaceCapabilities` gains the optional `webhookAnswerStatus`,
+     `marketplaceConfirms` and `statusAfterConfirm`, and the adapter the
+     optional `statusPrerequisite`, `presence`, `acknowledgement`,
+     `orderCancellationReasons`.
+7. **Ship the bump as one unit**: the engine selects `cancellation_reasons`
+   on every decision, so the partial sync, `prisma generate` and the migration
+   go with it; and until the refusal dialog reads the order's own reasons
+   (step 5), a static code iFood did not list for that order is refused
+   `INVALID_REASON` instead of being sent.

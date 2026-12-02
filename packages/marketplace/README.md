@@ -255,6 +255,12 @@ for it (contract, cases and host steps: [ADOPTING.md §12](./ADOPTING.md#12-ifoo
 - an order accepted on iFood's own app (CFM) is accepted here through the
   host's admit, with no confirm sent back, and is never expired.
 
+Type-level additions a TypeScript host meets on this bump (a minor):
+`DeliveryOutcome` gains `confirmedByMarketplace`;
+`MarketplaceOrderState.cancellationReasons` is a new required field;
+`MarketplaceDb.marketplaceInboxEvent.updateMany` is a new required member.
+Ship the migration `20261202120000_marketplace_ifood_conformity` with it.
+
 ## Linking a store through the software's own app (FUT-5613)
 
 A store connects iFood WITHOUT typing a client id, a secret, a webhook key or a
