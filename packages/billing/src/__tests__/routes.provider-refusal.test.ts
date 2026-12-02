@@ -3,8 +3,9 @@
  * refused (a decline, a 3DS demand no server can run) or a failure a retry may
  * clear is something the owner reads — never "internal error". A host that has
  * not worded `cardFailed` keeps the old behaviour: the error propagates.
- * Every worded refusal is reported first (FUT-6076): the friendly sentence must
- * not be the only trace of the provider's reason.
+ * Every UNEXPECTED refusal is reported first (FUT-6076): the friendly sentence
+ * must not be the only trace of the provider's reason. A card the provider
+ * declined is an ordinary outcome: kept in the local log at `info`, never paged.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -58,6 +59,7 @@ function surface(copy: BillingApiCopy) {
   const gateway = fakeGateway();
   const { payments } = fakePayments(gateway);
   const logger = {
+    info: vi.fn<(message: string) => void>(),
     warn: vi.fn<(message: string) => void>(),
     error: vi.fn<(message: string) => void>(),
   };
@@ -204,15 +206,16 @@ const pagbankDecline = (): ProviderRequestError =>
   );
 
 describe("reporting the provider's reason (FUT-6076)", () => {
-  it("logs a refused card at warn with the provider, status, code and reason — and none of the request", async () => {
+  it("keeps a declined card out of the reporter: info, with the provider, status, code and reason — and none of the request", async () => {
     const { api, gateway, logger } = surface(WORDED);
     gateway.completeVault.mockRejectedValueOnce(pagbankDecline());
 
     await route(api.routes, "POST", "/card").handle(request({ token: BLOB }));
 
     expect(logger.error).not.toHaveBeenCalled();
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    const line = logger.warn.mock.calls[0]![0];
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledTimes(1);
+    const line = logger.info.mock.calls[0]![0];
     expect(line).toContain("card complete refused by the provider");
     expect(line).toContain(
       "provider=pagbank status=400 code=40002 retriable=false",
@@ -221,13 +224,13 @@ describe("reporting the provider's reason (FUT-6076)", () => {
     expect(line).not.toContain(BLOB);
   });
 
-  it("logs a provider a retry may reach at error", async () => {
+  it("reports a provider a retry may reach at error", async () => {
     const { api, gateway, logger } = surface(WORDED);
     gateway.completeVault.mockRejectedValueOnce(outage());
 
     await route(api.routes, "POST", "/card").handle(request({ token: BLOB }));
 
-    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining(
         "provider=pagbank status=none code=none retriable=true: timeout",
@@ -235,7 +238,40 @@ describe("reporting the provider's reason (FUT-6076)", () => {
     );
   });
 
-  it("logs a session the provider could not equip", async () => {
+  it.each([401, 403, 404])(
+    "reports a %i while saving at error: our credentials or route, not the card",
+    async (httpStatus) => {
+      const { api, gateway, logger } = surface(WORDED);
+      gateway.completeVault.mockRejectedValueOnce(
+        new ProviderRequestError("pagbank", `PagBank ${httpStatus}`, {
+          httpStatus,
+          retriable: false,
+        }),
+      );
+
+      await route(api.routes, "POST", "/card").handle(request({ token: BLOB }));
+
+      expect(logger.info).not.toHaveBeenCalled();
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining(`status=${httpStatus}`),
+      );
+    },
+  );
+
+  it("reports a refusal with no HTTP status at error: nobody judged the card", async () => {
+    const { api, gateway, logger } = surface(WORDED);
+    gateway.completeVault.mockRejectedValueOnce(refusedCard());
+
+    await route(api.routes, "POST", "/card").handle(
+      request({ token: "pm_3ds" }),
+    );
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining("status=none"),
+    );
+  });
+
+  it("reports a session the provider could not equip at error", async () => {
     const { api, gateway, logger } = surface(BASE);
     gateway.beginVault.mockRejectedValueOnce(
       new ProviderRequestError(
@@ -247,7 +283,7 @@ describe("reporting the provider's reason (FUT-6076)", () => {
 
     await route(api.routes, "POST", "/card/session").handle(request());
 
-    expect(logger.warn).toHaveBeenCalledWith(
+    expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining(
         "card session refused by the provider: provider=pagbank",
       ),
@@ -261,7 +297,7 @@ describe("reporting the provider's reason (FUT-6076)", () => {
     await expect(
       route(api.routes, "POST", "/card").handle(request({ token: "pm_3ds" })),
     ).rejects.toThrow(/3DS/);
-    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
   });
 });

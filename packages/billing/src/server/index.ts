@@ -87,6 +87,7 @@ export {
   type BillingApiCopy,
   type BillingCopyResolver,
   type BillingCopySource,
+  type BillingLog,
   type HttpRefusal,
 } from "./routes";
 export type {

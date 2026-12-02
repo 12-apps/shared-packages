@@ -10,7 +10,13 @@ import {
   type VaultRejection,
 } from "./vault";
 import type { InstrumentCard } from "./ports";
-import type { PurchaseLog } from "./purchase-ports";
+
+export type { BillingLog } from "./refusal-log";
+import {
+  reportRefusal,
+  type BillingLog,
+  type VaultOperation,
+} from "./refusal-log";
 
 /**
  * The card-on-file HTTP surface (FUT-340), as framework-neutral descriptors.
@@ -117,10 +123,10 @@ export interface BillingApiConfig extends CardVaultDeps {
    * unexpected error is always reported, even when the owner reads a
    * friendly sentence instead of "internal error". The host passes the logger
    * its wiring scoped to this package's `billing` namespace, so the line
-   * reaches the error reporter. A refusal of the person's card logs at `warn`,
-   * a provider a retry may reach at `error`.
+   * reaches the error reporter. Only an unexpected refusal logs at `error`;
+   * a card the provider declined logs at `info` (see `reportRefusal`).
    */
-  logger?: PurchaseLog;
+  logger?: BillingLog;
 }
 
 const REJECTIONS: readonly VaultRejection[] = [
@@ -229,33 +235,6 @@ function providerRefusal(
   return refusal ? { answer: refuse(refusal), error } : null;
 }
 
-/**
- * One line per worded refusal, so the provider's reason survives the friendly
- * sentence (FUT-6076). What it carries is the provider's own account — its
- * name, the HTTP status, its code and its message — never the request: the
- * card travels encrypted in the body, and `ProviderRequestError.options.request`
- * and `body` are deliberately left out. A refusal of the person's card is
- * `warn`; a provider a retry may reach is `error`. Both reach the reporter.
- */
-function reportRefusal(
-  config: BillingApiConfig,
-  operation: VaultOperation,
-  error: ProviderRequestError,
-): void {
-  const { httpStatus, providerCode, retriable } = error.options;
-  const facts = [
-    `provider=${error.provider}`,
-    `status=${httpStatus ?? "none"}`,
-    `code=${providerCode ?? "none"}`,
-    `retriable=${retriable === true}`,
-  ].join(" ");
-  const line = `card ${operation} refused by the provider: ${facts}: ${error.message}`;
-  if (retriable) config.logger?.error(line);
-  else config.logger?.warn(line);
-}
-
-type VaultOperation = "session" | "complete";
-
 /** Run a vault step; a provider's answer becomes its worded refusal, anything else propagates. */
 async function orRefusal<T>(
   config: BillingApiConfig,
@@ -272,7 +251,7 @@ async function orRefusal<T>(
     const refused = providerRefusal(config, error, step.locale, step.permanent);
     // Anything not worded propagates to the host's catch-all, which reports it.
     if (!refused) throw error;
-    reportRefusal(config, step.operation, refused.error);
+    reportRefusal(config.logger, step.operation, refused.error);
     return { refused: refused.answer };
   }
 }
