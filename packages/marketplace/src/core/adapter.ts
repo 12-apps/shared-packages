@@ -106,6 +106,12 @@ export interface MarketplaceCapabilities {
    * Its ingest then applies a confirmation that arrived before the order.
    */
   marketplaceConfirms?: boolean;
+  /**
+   * OPTIONAL. A status step is told only after the marketplace took the
+   * store's confirm (`confirmedAt`, FUT-5673: iFood refuses a step of an order
+   * it has not confirmed). Absent: steps never wait on the confirm.
+   */
+  statusAfterConfirm?: boolean;
 }
 
 /**

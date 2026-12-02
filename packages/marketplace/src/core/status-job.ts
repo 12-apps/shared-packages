@@ -12,10 +12,10 @@ import type { MarketplaceDeliveredBy } from "./types";
  * In order, stopping at the first rule that fails, with no row and no call:
  *
  * 1. the acceptance is ACCEPTED and no cancellation request stands, and the
- *    marketplace took the store's confirm (`confirmedAt`, FUT-5673): while
- *    the confirm is still owed the job is retried, and once it failed
- *    (`confirmFailedAt`) or on the last attempt it is skipped; a marketplace
- *    with no confirm API is never waited on;
+ *    marketplace took the store's confirm (`confirmedAt`, FUT-5673), for a
+ *    marketplace that states `statusAfterConfirm` (iFood): while the confirm
+ *    is still owed the job is retried, and once it failed (`confirmFailedAt`)
+ *    or on the last attempt it is skipped; any other marketplace never waits;
  * 2. the adapter states the step and takes it for this kind of order;
  * 3. the host says the order still holds the step (a dispatch undone inside
  *    the board's undo window sends nothing);
@@ -77,7 +77,8 @@ function acceptanceSkip(row: StatusJobRow): string | null {
  * the marketplace took it. Still owed and attempts left: retried.
  */
 function confirmSkip(row: StatusJobRow, adapter: MarketplaceAdapter, deps: StatusJobDeps): string | null {
-  if (!adapter.capabilities.apiConfirm || row.confirmedAt) return null;
+  // Only a marketplace that states it (iFood, FUT-5673): every other one tells its steps as before.
+  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
   if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
   if (deps.attempt.attempt < deps.attempt.maxAttempts) {
     throw deps.retryError(`status for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);

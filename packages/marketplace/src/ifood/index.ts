@@ -83,6 +83,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
       webhookAnswerStatus: 202,
       // CFM: the store accepted on iFood's own app (FUT-5653).
       marketplaceConfirms: true,
+      // A step is told only once iFood took the confirm (FUT-5673).
+      statusAfterConfirm: true,
     },
     normalize: (payload) => normalizeIfoodEvent(payload, normalizeOptions),
     readSignature: (header) => header("x-ifood-signature") ?? header("x-signature"),

@@ -57,8 +57,6 @@ async function accepted(
     externalOrderId,
     status: "ACCEPTED",
     deliveredBy,
-    // The confirm job's stamp: a step is told only after the marketplace took the confirm (FUT-5673).
-    confirmedAt: new Date("2026-11-11T12:00:00.000Z"),
   });
   return `order-${provider}`;
 }
@@ -112,6 +110,17 @@ describe("99Food (Open Delivery v1.7.1)", () => {
     expect((await run(h, orderId, "DISPATCHED")).kind).toBe("done");
 
     expect(calls(http)).toEqual([OD("od-1", "readyForPickup"), OD("od-1", "dispatch")]);
+  });
+
+  it("[S5] never waits on the confirm: FUT-5673's wait is iFood's (statusAfterConfirm), not 99Food's", async () => {
+    const { h, http } = mounted();
+    const orderId = await accepted(h, "NINETY_NINE_FOOD", "od-1", "MERCHANT");
+    // eslint-disable-next-line test-flakiness/no-test-isolation -- `h` is this case's own harness, built inside it.
+    h.patchAcceptance(orderId, { confirmedAt: null, confirmFailedAt: h.clock.at });
+
+    expect((await run(h, orderId, "READY")).kind).toBe("done");
+    expect(calls(http)).toEqual([OD("od-1", "readyForPickup")]);
+    expect(h.engine.adapter("NINETY_NINE_FOOD")?.capabilities.statusAfterConfirm).toBeUndefined();
   });
 
   it.each([
