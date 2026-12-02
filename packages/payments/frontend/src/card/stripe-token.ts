@@ -8,9 +8,8 @@
  * Stripe.js itself makes under its iframe. Stripe.js is NOT loaded here on
  * purpose: its public API only tokenizes cards typed into its own Elements
  * iframe, and this checkout's card form is the shared {@link CardDetails}
- * form every provider uses (`fields.tsx`) — the admin's vault flow
- * (`apps/admin/.../stripe-sdk.ts`) keeps Elements where the UI was built
- * around it.
+ * form every provider uses (`fields.tsx`) — the same form a host's
+ * card-on-file flow mounts, whose `pm_` the vault then confirms server-side.
  *
  * The `pm_…` id is what `stripe-charges.ts` sends as `payment_method` when it
  * confirms the PaymentIntent server-side.
