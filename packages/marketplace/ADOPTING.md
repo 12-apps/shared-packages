@@ -700,7 +700,10 @@ normalized orders sees each of these:
   `unitPrice × quantity`; the stated order total is unaffected.
 - `additionalFees[].liabilities` (who keeps the fee) is not read.
 - A tax id stated as a NUMBER lost its leading zeros on the wire; it is padded
-  back to 11 digits (CPF), or 14 (CNPJ) when longer (test B4).
+  back to 11 digits (CPF), or 14 (CNPJ) when longer (test B4). A CNPJ sent as
+  a number with three or more leading zeros has 11 digits or fewer and reads
+  as a CPF; a bare number cannot tell the two apart. Both providers document
+  the field as a string.
 
 ### 13.4 What the host binds on the bump
 
