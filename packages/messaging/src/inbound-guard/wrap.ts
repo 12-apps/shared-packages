@@ -13,7 +13,7 @@ export interface InboundForAgent {
   readonly senderHandle: string;
   readonly time: Date | string;
   readonly text: string;
-  /** A screen already run on `text`. Omitted, the message is screened here. */
+  /** A screen already run on this same `text` (another text is refused). Omitted, the message is screened here. */
   readonly screen?: ScreenResult;
   /** Passed to the screen when it runs here. */
   readonly recentFromSender?: number;
@@ -87,6 +87,10 @@ function isoTime(time: Date | string): string {
 }
 
 function entryFor(message: InboundForAgent, opts: WrapOptions): WrappedEntry {
+  if (message.screen !== undefined && message.screen.normalized.original !== message.text) {
+    // Shown text and risk both come from the screen: one run on other text would lie about both.
+    throw new TypeError(`The screen given for message ${safeToken(message.id)} was run on other text.`);
+  }
   const screen =
     message.screen ??
     screenInbound(message.text, { ...opts.screen, recentFromSender: message.recentFromSender });
@@ -112,7 +116,8 @@ function render(entry: WrappedEntry, delimiter: string): string {
 /**
  * Wrap a batch for one model call. Throws `DelimiterCollisionError` when a
  * message that would be shown contains the delimiter, and a `TypeError` for a
- * delimiter that is not 16–128 characters of `[A-Za-z0-9_-]`.
+ * delimiter that is not 16-128 characters of `[A-Za-z0-9_-]` or for a given
+ * screen that was run on other text.
  */
 export function wrapForAgent(
   messages: readonly InboundForAgent[],
