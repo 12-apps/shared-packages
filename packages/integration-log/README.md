@@ -130,9 +130,13 @@ written with its `+` country code. A bare 10- or 11-digit phone number in a
 sentence is NOT removed: no rule tells it from an order number without
 removing those too. Put people's details under a named key (`phone`,
 `document`), where the key decides. A string body that is not JSON and is past twice the
-cap (or JSON past 1 MiB) is judged as text: `name=value`, `"name": "value"`
-and `<name>value</name>` shapes are still judged by their key, but a field
-whose meaning comes from its parent (a card's `id` or `holder.name`) is not.
+cap (or JSON past 1 MiB, or JSON the caller or `wrapFetch` cut short) is
+judged as text: `name=value`, `"name": "value"` and `<name>value</name>`
+shapes are judged by their key, and inside `"card": {…}` (any key holding
+`card` or `cartao`) by the card rules too: its `id`, `holder`, `name`,
+`number` and expiry go, its brand and last digits stay. The span ends at
+its closing brace, or at the end of a text cut before it. Nested
+`<card><id>` XML is not given card context.
 
 ## Reading
 

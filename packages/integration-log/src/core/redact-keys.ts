@@ -163,11 +163,19 @@ function statelessCopy(pattern: RegExp): RegExp {
   return new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''));
 }
 
+/** A key whose object holds a card's fields (`card`, `credit_card`, `cartao`): its children are judged in card context. */
+export function isCardContainer(normalized: string): boolean {
+  return normalized.includes('card') || normalized.includes('cartao');
+}
+
 export interface KeyClassifier {
-  /** One normalized key segment. `inCard`: an ancestor key contained `card`. */
+  /** One normalized key segment. `inCard`: an ancestor key is a card container ({@link isCardContainer}). */
   classify(normalized: string, context: KeyContext, inCard: boolean): RedactionKind | null;
-  /** A raw key that may be a path (`card[cvc]`, `billing.email`): the whole, then each segment. */
-  classifyPath(rawKey: string, context: KeyContext): RedactionKind | null;
+  /**
+   * A raw key that may be a path (`card[cvc]`, `billing.email`): the whole,
+   * then each segment. `inCard`: the key sits inside a card's object.
+   */
+  classifyPath(rawKey: string, context: KeyContext, inCard?: boolean): RedactionKind | null;
 }
 
 export function createKeyClassifier(extraKeys: readonly (string | RegExp)[] = []): KeyClassifier {
@@ -185,16 +193,16 @@ export function createKeyClassifier(extraKeys: readonly (string | RegExp)[] = []
     extraKind(normalized) ??
     (inCard ? (CARD_CONTEXT_KEYS.get(normalized) ?? null) : null);
 
-  const classifyPath = (rawKey: string, context: KeyContext): RedactionKind | null => {
-    const whole = classify(normalizeKey(rawKey), context, false);
+  const classifyPath = (rawKey: string, context: KeyContext, inCardObject = false): RedactionKind | null => {
+    const whole = classify(normalizeKey(rawKey), context, inCardObject);
     if (whole) return whole;
-    let inCard = false;
+    let inCard = inCardObject;
     for (const segment of rawKey.split(/[[\].]+/)) {
       const normalized = normalizeKey(segment);
       if (normalized === '') continue;
       const kind = classify(normalized, context, inCard);
       if (kind) return kind;
-      inCard ||= normalized.includes('card');
+      inCard ||= isCardContainer(normalized);
     }
     return null;
   };

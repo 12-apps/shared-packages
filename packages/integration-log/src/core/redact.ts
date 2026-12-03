@@ -28,7 +28,8 @@
  * card number the last four digits (`[redacted:card:len=16:last4=4242]`).
  */
 import type { KeyClassifier, KeyContext, RedactionKind } from './redact-keys';
-import { createKeyClassifier, normalizeKey, OAUTH_SIBLING_KEYS } from './redact-keys';
+import { createKeyClassifier, isCardContainer, normalizeKey, OAUTH_SIBLING_KEYS } from './redact-keys';
+import { CardSpanCursor } from './redact-spans';
 import type { ValuePattern } from './redact-values';
 import {
   BASE_VALUE_PATTERNS,
@@ -191,13 +192,18 @@ class RuleRedactor implements Redactor {
   }
 
   /** The value of one `name=value` match, and the kind it must be redacted as (null: keep it). */
-  private judge(match: RegExpExecArray, input: string): { kind: RedactionKind | null; value: string; valueStart: number; quote: string | null } {
+  private judge(
+    match: RegExpExecArray,
+    input: string,
+    inCard: boolean,
+  ): { kind: RedactionKind | null; value: string; valueStart: number; quote: string | null } {
     const [whole, keyQuote, name, doubleQuoted, singleQuoted, bare] = match;
     const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : null;
     const value = doubleQuoted ?? singleQuoted ?? bare ?? '';
     const valueStart = match.index + whole.length - value.length;
-    if (value === '' || isMarker(value)) return { kind: null, value, valueStart, quote };
-    return { kind: this.keys.classifyPath(name!, contextAt(input, match.index, keyQuote)), value, valueStart, quote };
+    // An object or array opens here: its own keys are judged one by one.
+    if (value === '' || isMarker(value) || (quote === null && '{['.includes(value[0]!))) return { kind: null, value, valueStart, quote };
+    return { kind: this.keys.classifyPath(name!, contextAt(input, match.index, keyQuote), inCard), value, valueStart, quote };
   }
 
   /**
@@ -208,6 +214,7 @@ class RuleRedactor implements Redactor {
   private keyValues(input: string): string {
     const pattern = new RegExp(KEY_VALUE_IN_TEXT.source, 'g');
     const markers = new MarkerCursor(input);
+    const cards = new CardSpanCursor(input);
     let output = '';
     let copied = 0;
     for (let match = pattern.exec(input); match; match = pattern.exec(input)) {
@@ -216,7 +223,7 @@ class RuleRedactor implements Redactor {
         pattern.lastIndex = markerEnd;
         continue;
       }
-      const { kind, valueStart, quote } = this.judge(match, input);
+      const { kind, valueStart, quote } = this.judge(match, input, cards.contains(match.index));
       if (!kind) {
         pattern.lastIndex = Math.max(valueStart - (quote ? 1 : 0), match.index + 1);
         continue;
@@ -307,7 +314,7 @@ class RuleRedactor implements Redactor {
       output[key] =
         kind && isRedactable(value)
           ? redactionMarker(kind, value)
-          : this.walk(value, depth + 1, inCard || normalized.includes('card'), state);
+          : this.walk(value, depth + 1, inCard || isCardContainer(normalized), state);
     }
     return output;
   }
