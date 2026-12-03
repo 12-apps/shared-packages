@@ -263,6 +263,36 @@ describe("the engine's migration", () => {
     await db.close();
   });
 
+  it("keeps a dispute on real Postgres (FUT-6099): one row per dispute, the claim predicated, the board's read", async () => {
+    const db = new PGlite();
+    await applyAll(db);
+    await applyAll(db);
+    const { db: store } = pgliteDb(db);
+    const table = store.marketplaceDispute!;
+    const data = {
+      clientId: "t",
+      orderId: "o1",
+      provider: "IFOOD",
+      externalOrderId: "ext-1",
+      disputeId: "d1",
+      action: "CANCELLATION",
+      openedAt: new Date("2026-12-03T12:00:00.000Z"),
+      alternatives: [{ id: "a1", type: "REFUND", maxAmountCents: 1490, allowedMinutes: [] }],
+    };
+
+    await table.create({ data });
+    await expect(table.create({ data })).rejects.toMatchObject({ code: "P2002" });
+    await expect(table.create({ data: { ...data, disputeId: "d2", status: "LOST" } })).rejects.toThrow(/status_check/u);
+    const claim = { where: { clientId: "t", disputeId: "d1", status: "OPEN" }, data: { status: "SENDING", answer: "ACCEPT" } };
+    expect(await table.updateMany(claim)).toEqual({ count: 1 });
+    expect(await table.updateMany(claim)).toEqual({ count: 0 });
+    const live = await table.findMany({
+      where: { clientId: "t", OR: [{ status: { in: ["OPEN", "SENDING", "ANSWERED"] } }, { settledAt: { gte: new Date(0) } }] },
+    });
+    expect(live).toEqual([expect.objectContaining({ disputeId: "d1", status: "SENDING", alternatives: data.alternatives })]);
+    await db.close();
+  });
+
   it("adopts the predecessor's table: adds the columns, drops the closed list, keeps the host's foreign key", async () => {
     const db = new PGlite();
     await db.exec(PREDECESSOR);

@@ -132,17 +132,21 @@ describe('the integration-log migration', () => {
 });
 
 /**
- * N1 (IL1 review round 1): the reads the package makes, EXPLAINed on 200,000
- * rows with the planner free to choose (no `enable_seqscan = off`). The SQL is
+ * N1 (IL1 review round 1): the reads the package makes, EXPLAINed on 50,000
+ * rows (two days of them, as the retention keeps) with the planner free to choose (no `enable_seqscan = off`). The SQL is
  * what the Prisma calls in `src/query/prisma-reader.ts` and `src/sinks/prisma.ts`
  * ask for. 1% of the rows are failures, over 20 integrations (and one rare
  * one, 0.1%) and 200 tenants.
  */
 describe('every read is index-backed at volume', () => {
-  const ROWS = 200_000;
+  // 50k, not 200k (FUT-6161): every plan below is the same at both sizes, and
+  // 200k took 96 s per case on main's busy runner, past vitest's 60 s RPC timeout.
+  const ROWS = 50_000;
+  /** Two days of rows, whatever ROWS is: the windows below are dates. */
+  const STEP_MS = Math.floor(172_800_000 / ROWS);
 
   // Seeded in chunks: one PGlite call is one synchronous WASM run, and a single
-  // 200k-row insert held the worker past vitest's 60 s RPC timeout on a busy
+  // large insert held the worker past vitest's 60 s RPC timeout on a busy
   // runner ("Timeout calling onTaskUpdate", FUT-6161).
   const CHUNK = 20_000;
 
@@ -165,14 +169,14 @@ describe('every read is index-backed at volume', () => {
         'outbound',
         CASE WHEN i % 100 = 0 THEN 'failure' ELSE 'ok' END,
         't-' || (i % 200),
-        timestamp '2026-12-01 00:00:00' + (i * interval '864 milliseconds'),
+        timestamp '2026-12-01 00:00:00' + (i * interval '${STEP_MS} milliseconds'),
         10,
         CASE WHEN i % 100 = 0 THEN 'http_5xx' END,
-        timestamp '2026-12-02 00:00:00' + (i * interval '864 milliseconds')
+        timestamp '2026-12-02 00:00:00' + (i * interval '${STEP_MS} milliseconds')
       FROM generate_series(${from}, ${to}) AS i;
       INSERT INTO integration_attempt_correlations (attempt_id, kind, value, tenant_id, started_at)
       SELECT 'att-' || i, 'payment', 'pay-' || (i % 50000), 't-' || (i % 200),
-        timestamp '2026-12-01 00:00:00' + (i * interval '864 milliseconds')
+        timestamp '2026-12-01 00:00:00' + (i * interval '${STEP_MS} milliseconds')
       FROM generate_series(${from}, ${to}) AS i;
     `);
   }
@@ -205,7 +209,7 @@ describe('every read is index-backed at volume', () => {
         "SELECT * FROM integration_attempts WHERE tenant_id = 't-3' ORDER BY started_at DESC, id DESC LIMIT 51",
         /tenant_id_started_at_idx/,
       ],
-      // At 1% failures the planner walks started_at backwards (about 5,100 index entries for 51 rows)
+      // At 1% failures the planner walks started_at backwards (about 100 entries per failure row)
       // or reads the failures from (outcome, started_at); either is bounded, neither scans the table.
       'list by outcome': [
         "SELECT * FROM integration_attempts WHERE outcome IN ('failure', 'timeout') ORDER BY started_at DESC, id DESC LIMIT 51",

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // @12-apps/marketplace — CANONICAL Prisma model partial.
 //
-// The eight tables the marketplace engine owns. A host does NOT copy these
+// The nine tables the marketplace engine owns. A host does NOT copy these
 // models by hand: it composes this file into its multi-file schema folder from
 // the `db` capability (`package.json` "wiring.db"), and discovers the
 // migrations beside it.
@@ -517,4 +517,66 @@ model MarketplaceLinkAttempt {
   @@unique([clientId, provider])
   @@index([expiresAt])
   @@map("marketplace_link_attempts")
+}
+
+/// One buyer's dispute on one order (FUT-6099): iFood's Negotiation Platform,
+/// where the buyer asks the marketplace for a refund or a change after the
+/// order was placed and the store answers.
+///
+/// OPEN (waiting on the store) → SENDING (an answer claimed and queued) →
+/// ANSWERED (the marketplace took it) → SETTLED (the marketplace closed it,
+/// `settlement` its outcome); a failed send goes back to OPEN with
+/// `answerFailure`. What the marketplace sent is kept as it came (the reasons,
+/// the alternatives, the photos, the disputed lines), so the answer is judged
+/// against THIS dispute's offer and never a static list. Money in cents.
+/// By-value `clientId` and `orderId`, no foreign key, as every table here.
+model MarketplaceDispute {
+  id              String @id @default(uuid())
+  clientId        String @map("client_id")
+  orderId         String @map("order_id")
+  provider        String
+  externalOrderId String @map("external_order_id")
+  /// The marketplace's id for the dispute: the key every answer is sent to.
+  disputeId       String @map("dispute_id")
+
+  /// OPEN | SENDING | ANSWERED | SETTLED (CHECK).
+  status String @default("OPEN")
+
+  action               String
+  handshakeType        String?   @map("handshake_type")
+  reason               String?
+  message              String?
+  evidences            Json      @default("[]")
+  items                Json      @default("[]")
+  requestedAmountCents Int?      @map("requested_amount_cents")
+  expiresAt            DateTime? @map("expires_at")
+  openedAt             DateTime  @map("opened_at")
+  timeoutAction        String?   @map("timeout_action")
+  alternatives         Json      @default("[]")
+  rejectReasons        Json      @default("[]") @map("reject_reasons")
+  acceptReasons        Json      @default("[]") @map("accept_reasons")
+
+  /// ACCEPT | REJECT | ALTERNATIVE (CHECK), null while none stands.
+  answer              String?
+  answerReasonCode    String?   @map("answer_reason_code")
+  answerAlternativeId String?   @map("answer_alternative_id")
+  answerAmountCents   Int?      @map("answer_amount_cents")
+  answerMinutes       Int?      @map("answer_minutes")
+  answeredAt          DateTime? @map("answered_at")
+  /// Why the last answer did not land (the engine's code), or null.
+  answerFailure       String?   @map("answer_failure")
+
+  /// ACCEPTED | REJECTED | EXPIRED | ALTERNATIVE_REPLIED | OTHER (CHECK), null until closed.
+  settlement         String?
+  settledAt          DateTime? @map("settled_at")
+  settledAmountCents Int?      @map("settled_amount_cents")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider, disputeId])
+  @@index([clientId, orderId])
+  @@index([clientId, status])
+  @@index([clientId, settledAt])
+  @@map("marketplace_disputes")
 }

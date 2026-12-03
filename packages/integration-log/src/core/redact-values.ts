@@ -7,7 +7,7 @@
  * process. Each pattern starts only where its token starts (a negative
  * lookbehind instead of `\b`, which fires at every `-` inside a run) and
  * bounds every repetition that is followed by something else. The B1 suite
- * in `__tests__/redact-adversarial.test.ts` scans 512 KB of each hostile shape (the growth from an eighth of it).
+ * in `__tests__/redact-adversarial.test.ts` scans 512 KB of each hostile shape (the growth from a sixteenth of it).
  */
 import type { RedactionKind } from './redact-keys';
 

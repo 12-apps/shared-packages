@@ -16,6 +16,7 @@ import type {
 import { followCourierAndLifecycle } from "./courier";
 import { enqueueAcknowledge } from "./acknowledge";
 import { applyMarketplaceConfirmation } from "./marketplace-confirmed";
+import { applyDisputeEvent } from "./disputes";
 
 /**
  * One delivery, start to finish: normalize → inbox → ingest.
@@ -53,6 +54,8 @@ export type DeliveryOutcome =
    * (with the host's `refusal`, when it refused), never expired.
    */
   | { kind: "confirmedByMarketplace"; orderId: string; accepted: boolean; refusal?: { code: string; message: string } }
+  /** A dispute opened or closed on the order (FUT-6099); `unchanged` for a second event of one already kept. */
+  | { kind: "dispute"; orderId: string; disputeId: string; change: "opened" | "settled" | "unchanged" }
   | { kind: "cancelled" }
   | { kind: "cancellationFailed" }
   /** Recorded; the order body is fetched by the `marketplace.fetch-order` job. */
@@ -191,9 +194,9 @@ async function applyEvent(
 }
 
 /**
- * What the marketplace says about an order it already gave us: the store
- * accepted it in the marketplace's app (FUT-5653), or a courier or lifecycle
- * step. Null for anything else.
+ * What the marketplace says about an order it already gave us: a dispute
+ * (FUT-6099), the store accepted it in the marketplace's app (FUT-5653), or a
+ * courier or lifecycle step. Null for anything else.
  */
 async function followMarketplace(
   ctx: EngineContext,
@@ -202,6 +205,8 @@ async function followMarketplace(
   event: NormalizedEvent,
   settings: IngestSettings,
 ): Promise<DeliveryOutcome | null> {
+  const disputed = await applyDisputeEvent(ctx, inboxId, clientId, event);
+  if (disputed) return disputed;
   const confirmed = await applyMarketplaceConfirmation(ctx, inboxId, clientId, event);
   return confirmed ?? followCourierAndLifecycle(ctx, inboxId, clientId, event, settings);
 }

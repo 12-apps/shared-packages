@@ -15,6 +15,7 @@ import type {
 } from "../core/ports";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
+import type { MarketplaceDisputeChange } from "../core/disputes";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "../core/types";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
@@ -85,6 +86,8 @@ interface HarnessOptions {
   courier?: readonly (MarketplaceCourierAnswer | Error)[];
   /** Bind `onPickupCodeValidated` (FUT-5665); `"throw"` makes it throw. */
   pickupCodeHook?: true | "throw";
+  /** Bind `onDispute` (FUT-6099): the host hears a dispute open or close. */
+  disputeHook?: true;
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
 }
@@ -129,6 +132,7 @@ export function createHarness(options: HarnessOptions = {}) {
   const holdsAsked: { orderId: string; step: StatusStep }[] = [];
   const courierCalls: { orderId: string; event: NormalizedCourierEvent; facts: MarketplaceCourierFacts }[] = [];
   const pickupCodeVerdicts: { orderId: string; validation: PickupCodeValidation }[] = [];
+  const disputeCalls: { orderId: string; change: MarketplaceDisputeChange }[] = [];
   const courierHooks = {
     ...(options.courier
       ? {
@@ -137,6 +141,13 @@ export function createHarness(options: HarnessOptions = {}) {
             const answer = options.courier![Math.min(courierCalls.length - 1, options.courier!.length - 1)]!;
             if (answer instanceof Error) throw answer;
             return answer;
+          },
+        }
+      : {}),
+    ...(options.disputeHook
+      ? {
+          onDispute: async (_c: string, orderId: string, change: MarketplaceDisputeChange) => {
+            disputeCalls.push({ orderId, change });
           },
         }
       : {}),
@@ -397,6 +408,7 @@ export function createHarness(options: HarnessOptions = {}) {
     holdsAsked,
     courierCalls,
     pickupCodeVerdicts,
+    disputeCalls,
     connect,
     acceptance,
   };
