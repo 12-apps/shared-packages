@@ -91,19 +91,27 @@ function idsOfResult(result: unknown): Record<string, string> {
   });
 }
 
+/**
+ * Holds the operation's wire calls until it settles. A call still made after
+ * that (work the adapter left running) is emitted on its own, under the ids
+ * the operation's arguments named.
+ */
 function collectorFor(): { add(capture: Promise<ExchangeCapture>): void; settle(context: ExchangeContext, result?: unknown): void } {
   const pending: Promise<ExchangeCapture>[] = [];
+  let late: ((capture: Promise<ExchangeCapture>) => void) | null = null;
+  const emitAll = (captures: Promise<ExchangeCapture>[], context: ExchangeContext, extra: Record<string, string>) =>
+    void Promise.allSettled(captures).then((settled) => {
+      for (const entry of settled) {
+        if (entry.status === 'fulfilled') emitExchange(context, entry.value, extra);
+      }
+    });
   return {
-    add: (capture) => pending.push(capture),
+    add: (capture) => (late ? late(capture) : pending.push(capture)),
     settle(context, result) {
-      if (pending.length === 0) return;
       // Ids the operation's arguments named win over what its answer echoes.
       const extra = { ...idsOfResult(result), ...context.correlation };
-      void Promise.allSettled(pending).then((settled) => {
-        for (const entry of settled) {
-          if (entry.status === 'fulfilled') emitExchange(context, entry.value, extra);
-        }
-      });
+      late = (capture) => emitAll([capture], context, extra);
+      if (pending.length > 0) emitAll(pending.splice(0), context, extra);
     },
   };
 }

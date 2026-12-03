@@ -6,7 +6,9 @@ import { inActivationExchange, withIntegrationLog } from '../core/exchange-adapt
 import type { ExchangeCapture, ExchangeMeta, PaymentsIntegrationLog } from '../core/exchange-log';
 import { recordPaymentExchanges } from '../core/exchange-log';
 import { createPaymentsGateway } from '../core/gateway';
+import type { PaymentProviderAdapter } from '../core/provider';
 import { defineProviders } from '../core/registry';
+import { recordedFetch } from '../core/traffic-recorder';
 import type { ProviderName, ResolvedCredentials } from '../core/types';
 import { createMemoryAttemptLedger, createMemoryChargeStore, createMemoryProviderConfigStore } from '../memory';
 import { createMemoryWebhookInbox } from '../memory-webhook-inbox';
@@ -325,6 +327,23 @@ describe('integration log: naming', () => {
     await inActivationExchange(TENANT, () => adapter.createCharge(pixInput('order-activation-1'), INFINITEPAY));
     await vi.waitFor(() => expect(log.records).toHaveLength(1));
     expect(log.records[0]?.meta).toMatchObject({ operation: 'activation.charge.create', tenantId: 'tenant-1' });
+  });
+
+  it('a wire call an adapter leaves running after it returns is still recorded, under its ids', async () => {
+    stubFetch(() => ({ status: 200, body: {} }));
+    const log = stubLog();
+    const lingering = {
+      name: 'lingering',
+      createCharge: async (input: { reference: string }) => {
+        queueMicrotask(() => void recordedFetch('https://api.example.test/late', { method: 'POST' }));
+        return { provider: 'lingering', providerChargeId: 'ch-late', reference: input.reference };
+      },
+    } as unknown as PaymentProviderAdapter;
+    const adapter = withIntegrationLog(defineProviders({ lingering } as const), log).get('lingering');
+
+    await adapter.createCharge(pixInput('order-late-1'), INFINITEPAY);
+    await vi.waitFor(() => expect(timeline(log.records, 'order', 'order-late-1')).toHaveLength(1));
+    expect(log.records[0]?.meta).toMatchObject({ integration: 'lingering', operation: 'charge.create' });
   });
 
   it('wrapping a registry twice records each exchange once', async () => {
