@@ -49,6 +49,24 @@ export interface BoxBaseProps extends BoxSpacingProps {
   justify?: BoxJustify;
   wrap?: boolean;
   flex?: number;
+  /**
+   * The three flex-item longhands, for what the `flex` number cannot say (a
+   * box that takes the room but never shrinks below its content, a band that
+   * gives way first). Setting any of them writes all three, the unset ones at
+   * CSS's initial values (`0`, `1`, `auto`), so the web and Yoga — whose own
+   * default `flexShrink` is `0` — agree; `flex` is then ignored.
+   */
+  grow?: number;
+  shrink?: number;
+  /** px, a percentage, or `auto` (the box's own size). */
+  basis?: BoxDimension;
+  /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
+  minHeight?: BoxDimension;
+  /**
+   * Scroll vertically when the content overflows the box, and only then — the
+   * web's `overflowY: auto`; a `ScrollView` inside the box on native.
+   */
+  scroll?: boolean;
   /** A surface, `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
   radius?: BoxRadius;
@@ -64,6 +82,6 @@ export interface BoxBaseProps extends BoxSpacingProps {
 export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
-  'gap', 'direction', 'align', 'justify', 'wrap', 'flex',
-  'bg', 'radius', 'bordered', 'width', 'height', 'testID', 'dataTestId',
+  'gap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
+  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'scroll', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

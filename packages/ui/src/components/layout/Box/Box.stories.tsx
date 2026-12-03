@@ -29,6 +29,10 @@ const meta: Meta<typeof Box> = {
     },
     radius: { control: { type: 'select' }, options: ['sm', 'md', 'lg', 'xl', 'full'] },
     bordered: { control: 'boolean' },
+    grow: { control: { type: 'number', min: 0, max: 4 }, description: 'flexGrow; with shrink/basis, replaces flex' },
+    shrink: { control: { type: 'number', min: 0, max: 4 }, description: 'flexShrink (1 when only grow or basis is set)' },
+    minHeight: { control: { type: 'number', min: 0 }, description: 'px, a percentage, or auto' },
+    scroll: { control: 'boolean', description: 'Scroll vertically when the content overflows' },
   },
 };
 
@@ -78,6 +82,36 @@ export const Radii: Story = {
     <Box direction="row" gap={2} align="end">
       {(['sm', 'md', 'lg', 'xl', 'full'] as const).map((radius) => (
         <Box key={radius} bg="primary" radius={radius} width={56} height={56} dataTestId={`radius-${radius}`} />
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A column that does not fit: the message takes the room and never shrinks
+ * below its content; the band gives way first, down to its floor.
+ */
+export const FlexItems: Story = {
+  render: () => (
+    <Box direction="column" height={320} width={240} bordered dataTestId="column">
+      <Box grow={1} shrink={0} basis="auto" p={2} bg="paper" dataTestId="message">
+        <Box height={120} bg="primary" radius="md" />
+      </Box>
+      <Box grow={0} shrink={1} basis={250} minHeight={152} p={1} bg="default" dataTestId="band">
+        <Text>Comanda</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** A bounded box that scrolls only because its content overflows it. */
+export const Scroll: Story = {
+  render: () => (
+    <Box scroll height={160} width={240} p={1} gap={1} bordered dataTestId="scroll">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Box key={index} p={1} bg="paper" radius="sm" bordered>
+          <Text>{`Linha ${index + 1}`}</Text>
+        </Box>
       ))}
     </Box>
   ),

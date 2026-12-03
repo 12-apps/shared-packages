@@ -28,6 +28,10 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `justify` | `start` `center` `end` `between` `around` `evenly` | `justifyContent` |
 | `wrap` | `boolean` | `flexWrap: wrap` |
 | `flex` | `number` | |
+| `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
+| `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
+| `minHeight` | `number` `'auto'` `'50%'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
+| `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
 | `bg` | `default` `paper` `transparent` or a palette slot | a surface, or the slot's `main` |
 | `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |
 | `bordered` | `boolean` | a 1px border in the divider colour |
@@ -38,9 +42,26 @@ On the **web** every other prop of MUI's `Box` is accepted too, `sx` included �
 it is applied after the resolved layout, so it still wins. On **native** the
 extras are a `View`'s own (`style`, `onLayout`, `accessibilityLabel`…).
 
+```tsx
+// A column that does not fit: the message takes the room and never shrinks,
+// the band gives way first, down to its floor; the body scrolls past that.
+<Box flex={1} direction="column" minHeight={0} scroll>
+  <Box grow={1} shrink={0} basis="auto">…</Box>
+  <Box grow={0} shrink={1} basis={250} minHeight={152}>…</Box>
+</Box>
+```
+
 ## What differs between renderers
 
 A `View` is always a flex column; MUI's `Box` is a `div`, a block, until a
 layout prop makes it flex. Children stack the same way in both, so the only
 observable difference is `display` on a box with no layout props — which is
 why the `BlockByDefault` test story is tagged `native-skip`.
+
+`scroll` is ONE element on the web (`overflowY: auto`). A `View` does not
+scroll, so on native the box holds a vertical `ScrollView` (test id
+`<testID>-viewport`): the box keeps what sizes and paints it — margin, the flex
+item props, `width`/`height`/`minHeight`, `bg`, `radius`, the border — and the
+scrolling content takes what arranges the children: padding, `direction`,
+`gap`, `align`, `justify`, `wrap`. The known gap is in
+[NATIVE-NOTES.md](./NATIVE-NOTES.md).

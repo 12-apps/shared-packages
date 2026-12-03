@@ -79,9 +79,9 @@
     "kind": "exempt",
     "why": "the glass frame's radius is a px number built from theme values that already scale (the theme's field radius, remPx of its padding, the theme spacing and the hairline), kept numeric so it stays concentric with the buttons it wraps"
   },
-  "packages/ui/src/components/layout/Box/box-layout.ts — raw-number-length ×3": {
+  "packages/ui/src/components/layout/Box/box-layout.ts — raw-number-length ×5": {
     "kind": "exempt",
-    "why": "the platform-neutral resolver shared with Box.native (dp on native); radius is theme.radius, and width/height are converted at the web read in Box.tsx"
+    "why": "the platform-neutral resolver shared with Box.native (dp on native); radius is theme.radius, and width/height/minHeight/flexBasis are converted at the web read in Box.tsx"
   },
   "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×1": {
     "kind": "exempt",

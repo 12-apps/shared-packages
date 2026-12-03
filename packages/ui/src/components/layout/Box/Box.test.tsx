@@ -68,6 +68,29 @@ describe('Box (web)', () => {
     expect(screen.getByTestId('host')).toHaveStyle({ paddingTop: '8px', borderRadius: '12px' });
   });
 
+  it('writes the flex-item longhands and the floor, basis and floor in rem like width', () => {
+    expect(layoutToSx({ flexGrow: 0, flexShrink: 1, flexBasis: 250, minHeight: 152 }, createTheme())).toEqual({
+      flexGrow: 0,
+      flexShrink: 1,
+      flexBasis: '15.625rem',
+      minHeight: '9.5rem',
+    });
+    render(<Box grow={1} shrink={0} basis="auto" minHeight={0} dataTestId="item" />);
+    expect(screen.getByTestId('item')).toHaveStyle({ flexGrow: '1', flexShrink: '0', flexBasis: 'auto', minHeight: '0rem' });
+  });
+
+  it('scrolls itself, vertically, only when asked', () => {
+    render(
+      <>
+        <Box scroll dataTestId="scroll" />
+        <Box dataTestId="still" />
+      </>,
+    );
+    expect(screen.getByTestId('scroll')).toHaveStyle({ overflowY: 'auto' });
+    expect(screen.getByTestId('still')).not.toHaveStyle({ overflowY: 'auto' });
+    expect(screen.getByTestId('scroll')).not.toHaveAttribute('scroll');
+  });
+
   it('lets the caller sx win over the resolved layout', () => {
     render(<Box p={2} sx={{ paddingTop: '1px' }} dataTestId="sx" />);
     expect(screen.getByTestId('sx')).toHaveStyle({ paddingTop: '1px', paddingLeft: '16px' });
