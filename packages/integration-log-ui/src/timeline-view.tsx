@@ -1,0 +1,173 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Select from '@mui/material/Select';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
+import { useState, type JSX } from 'react';
+
+import type { IntegrationDiagnosticsClient } from './client';
+import { correlationRefs } from './format';
+import type { IntegrationDiagnosticsMessages } from './messages';
+import { OutcomeChip, isRefusedInbound } from './outcome-chip';
+import { StateMessage } from './state-message';
+import { useTimeline, type TimelineState } from './use-diagnostics-data';
+
+export interface TimelineViewProps {
+  client: IntegrationDiagnosticsClient;
+  /** The attempt the timeline is opened from: its correlation ids are the choices. */
+  attempt: IntegrationAttempt;
+  messages: IntegrationDiagnosticsMessages;
+  integrationName: (integration: string) => string;
+  correlationLabel: (ref: CorrelationRef) => string;
+}
+
+interface RowProps {
+  item: IntegrationAttempt;
+  current: boolean;
+  messages: IntegrationDiagnosticsMessages;
+  integrationName: (integration: string) => string;
+}
+
+function TimelineRow({ item, current, messages, integrationName }: RowProps): JSX.Element {
+  const refusedInbound = isRefusedInbound(item.outcome, item.direction);
+  const refused = item.outcome === 'refused';
+  return (
+    <Box
+      component="li"
+      data-testid="integration-timeline-row"
+      data-outcome={item.outcome}
+      aria-current={current ? 'true' : undefined}
+      sx={{
+        display: 'flex',
+        gap: 1.25,
+        alignItems: 'flex-start',
+        py: 1,
+        px: refused ? 1 : 0,
+        borderBottom: '1px dashed',
+        borderBottomColor: 'divider',
+        borderLeft: refused ? 4 : 0,
+        borderLeftColor: 'warning.main',
+        bgcolor: (theme) => (refused ? alpha(theme.palette.warning.main, 0.12) : 'transparent'),
+        fontWeight: current ? 700 : 400,
+      }}
+    >
+      <Typography component="span" color="text.secondary" sx={{ width: 64, flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
+        {messages.time(item.startedAt)}
+      </Typography>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography component="span" fontWeight={700}>
+          {integrationName(item.integration)}
+        </Typography>{' '}
+        · {item.operation}{' '}
+        <Typography component="span" variant="body2" color="text.secondary">
+          {[messages.durationMs(item.durationMs), item.attempt > 1 ? messages.attemptNumber(item.attempt) : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Typography>
+        {refusedInbound ? (
+          <Typography variant="body2" color="warning.dark" fontWeight={700} data-testid="integration-timeline-refused-note">
+            {messages.refusedInbound}
+          </Typography>
+        ) : null}
+      </Box>
+      <OutcomeChip outcome={item.outcome} messages={messages} />
+    </Box>
+  );
+}
+
+/** Every attempt for one of the attempt's correlation ids, in order, paged by the reader's cursor. */
+/** The rows, or the loading, error or empty state in their place. */
+function TimelineRows({ state, props }: { state: TimelineState; props: TimelineViewProps }): JSX.Element {
+  const { messages } = props;
+  if (state.status === 'loading') {
+    return <StateMessage kind="loading" text={messages.loading} testId="integration-timeline-loading" />;
+  }
+  if (state.status === 'error') {
+    return (
+      <StateMessage
+        kind="error"
+        text={messages.timelineLoadFailed}
+        action={{ label: messages.retry, onClick: state.retry }}
+        testId="integration-timeline-error"
+      />
+    );
+  }
+  if (state.attempts.length === 0) {
+    return <StateMessage kind="empty" text={messages.timelineEmpty} testId="integration-timeline-empty" />;
+  }
+  return (
+    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {state.attempts.map((item) => (
+        <TimelineRow
+          key={item.id}
+          item={item}
+          current={item.id === props.attempt.id}
+          messages={messages}
+          integrationName={props.integrationName}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** Which of the attempt's correlation ids the timeline follows; drawn only when there is a choice. */
+function RefPicker(props: {
+  refs: readonly CorrelationRef[];
+  picked: number;
+  onPick: (index: number) => void;
+  label: string;
+  correlationLabel: (ref: CorrelationRef) => string;
+}): JSX.Element | null {
+  if (props.refs.length < 2) return null;
+  return (
+    <Select
+      native
+      size="small"
+      value={String(props.picked)}
+      onChange={(event) => props.onPick(Number(event.target.value))}
+      inputProps={{ 'aria-label': props.label, 'data-testid': 'integration-timeline-ref' }}
+      sx={{ mb: 1 }}
+    >
+      {props.refs.map((option, index) => (
+        <option key={`${option.kind}:${option.value}`} value={String(index)}>
+          {props.correlationLabel(option)}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+/** Every attempt for one of the attempt's correlation ids, in order, paged by the reader's cursor. */
+export function TimelineView(props: TimelineViewProps): JSX.Element {
+  const { client, attempt, messages } = props;
+  const refs = correlationRefs(attempt);
+  const [picked, setPicked] = useState(0);
+  const ref = refs[Math.min(picked, refs.length - 1)] ?? null;
+  const state = useTimeline(client, ref, attempt.tenantId);
+
+  if (!ref) return <StateMessage kind="info" text={messages.noCorrelation} testId="integration-timeline-none" />;
+  return (
+    <Box data-testid="integration-timeline">
+      <RefPicker
+        refs={refs}
+        picked={picked}
+        onPick={setPicked}
+        label={messages.correlationLabel}
+        correlationLabel={props.correlationLabel}
+      />
+      <TimelineRows state={state} props={props} />
+      {state.canLoadMore || state.loadingMore ? (
+        <Button
+          variant="outlined"
+          disabled={state.loadingMore}
+          onClick={state.loadMore}
+          sx={{ mt: 1.5, textTransform: 'none' }}
+          data-testid="integration-timeline-load-more"
+        >
+          {state.loadingMore ? messages.loading : messages.loadMore}
+        </Button>
+      ) : null}
+    </Box>
+  );
+}

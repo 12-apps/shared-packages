@@ -399,6 +399,46 @@
     "kind": "exempt",
     "why": "ships no web surface: the diagnostics screen is the host's, drawn over the reader's timeline, list and failure summary"
   },
+  "@12-apps/integration-log-ui :: areas": {
+    "kind": "exempt",
+    "why": "suggests no nav rows: the diagnostics screen is platform-only (never a store's own back office), and where it sits in a platform console is that host's layout; an admin row would invite the mount the owner ruled out"
+  },
+  "@12-apps/integration-log-ui :: db": {
+    "kind": "exempt",
+    "why": "owns no models: the attempts it shows live in @12-apps/integration-log's partial, read through the client the host implements"
+  },
+  "@12-apps/integration-log-ui :: e2e": {
+    "kind": "exempt",
+    "why": "ships no packaged journeys: the screen's journey is the adopting platform host's, driven against its own mount; the views are proved by unit suites against a stub client"
+  },
+  "@12-apps/integration-log-ui :: email": {
+    "kind": "exempt",
+    "why": "sends no mail: a failing integration is something an operator looks at on this screen, and alerting over it is host policy"
+  },
+  "@12-apps/integration-log-ui :: env": {
+    "kind": "exempt",
+    "why": "reads no process.env: the client, the copy, the clock and the clipboard all arrive as props"
+  },
+  "@12-apps/integration-log-ui :: http": {
+    "kind": "exempt",
+    "why": "answers no routes: the screen reads through an IntegrationDiagnosticsClient the host implements over its own endpoint and authorization"
+  },
+  "@12-apps/integration-log-ui :: jobs": {
+    "kind": "exempt",
+    "why": "owns no periodic work: the prune of the rows it shows is @12-apps/integration-log's function, scheduled by the host"
+  },
+  "@12-apps/integration-log-ui :: mcp": {
+    "kind": "exempt",
+    "why": "declares no tool set: exposing diagnostics to an agent is a host decision over the reader, never a screen package's"
+  },
+  "@12-apps/integration-log-ui :: notifications": {
+    "kind": "exempt",
+    "why": "raises no alerts: which failure rate deserves attention is host policy over the failure summary, worded in the host's copy"
+  },
+  "@12-apps/integration-log-ui :: permissions": {
+    "kind": "exempt",
+    "why": "contributes no permission ids: who may open diagnostics is the host's catalog, checked where the host serves the client; the screen assumes no cross-store scope"
+  },
   "@12-apps/jobs :: areas": {
     "kind": "exempt",
     "why": "no routed screens to suggest: nothing in a worker runtime is user-navigable"

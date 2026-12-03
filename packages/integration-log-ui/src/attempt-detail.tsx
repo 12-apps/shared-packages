@@ -1,0 +1,152 @@
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Paper from '@mui/material/Paper';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
+import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
+import type { JSX, ReactNode } from 'react';
+
+import type { IntegrationDiagnosticsClient } from './client';
+import { ExchangePair } from './exchange-pair';
+import { correlationRefs } from './format';
+import type { IntegrationDiagnosticsMessages } from './messages';
+import { OutcomeChip, isRefusedInbound } from './outcome-chip';
+import { SEGMENT_SX } from './segmented';
+import { StateMessage } from './state-message';
+import { TimelineView } from './timeline-view';
+import type { LatestAttemptState } from './use-diagnostics-data';
+
+export type DetailTab = 'exchange' | 'timeline';
+
+export interface AttemptDetailProps {
+  client: IntegrationDiagnosticsClient;
+  state: LatestAttemptState;
+  messages: IntegrationDiagnosticsMessages;
+  tab: DetailTab;
+  onTab: (tab: DetailTab) => void;
+  integrationName: (integration: string) => string;
+  correlationLabel: (ref: CorrelationRef) => string;
+  tenantName: (tenantId: string) => string | undefined;
+  /** Present when the detail is drawn OVER the list (a phone): the way back. */
+  onBack?: () => void;
+}
+
+function metaLine(attempt: IntegrationAttempt, props: AttemptDetailProps): string {
+  const { messages } = props;
+  const parts = [
+    messages.time(attempt.startedAt),
+    messages.durationMs(attempt.durationMs),
+    attempt.attempt > 1 ? messages.attemptNumber(attempt.attempt) : null,
+    ...correlationRefs(attempt).map(props.correlationLabel),
+    attempt.tenantId ? (props.tenantName(attempt.tenantId) ?? attempt.tenantId) : null,
+  ];
+  return parts.filter(Boolean).join(' · ');
+}
+
+/** Small scalar facts (an inbound verdict, a provider code): metadata only, never message text. */
+function factsLine(attempt: IntegrationAttempt): string | null {
+  const entries = Object.entries(attempt.meta ?? {});
+  return entries.length > 0 ? entries.map(([key, value]) => `${key}: ${String(value)}`).join(' · ') : null;
+}
+
+function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: AttemptDetailProps }): JSX.Element {
+  const { messages } = props;
+  const status = attempt.response?.status;
+  const title = [
+    props.integrationName(attempt.integration),
+    attempt.operation,
+    status === undefined ? null : messages.httpStatus(status),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const facts = factsLine(attempt);
+  return (
+    <Box data-testid="integration-attempt" data-outcome={attempt.outcome}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Typography component="h2" fontWeight={700} sx={{ flex: 1, fontSize: 'inherit' }}>
+          {title}
+        </Typography>
+        <OutcomeChip outcome={attempt.outcome} messages={messages} testId="integration-attempt-outcome" />
+      </Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: facts ? 0 : 1.5 }}>
+        {metaLine(attempt, props)}
+      </Typography>
+      {facts ? (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }} data-testid="integration-attempt-meta">
+          {facts}
+        </Typography>
+      ) : null}
+      {isRefusedInbound(attempt.outcome, attempt.direction) ? (
+        <Alert severity="warning" variant="filled" sx={{ mb: 1.5 }} data-testid="integration-attempt-refused">
+          {messages.refusedInbound}
+        </Alert>
+      ) : null}
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        color="primary"
+        value={props.tab}
+        onChange={(_event, value: DetailTab | null) => {
+          if (value) props.onTab(value);
+        }}
+        sx={{ mb: 1.5, width: '100%', maxWidth: 360, '& .MuiToggleButton-root': { ...SEGMENT_SX, flex: 1, whiteSpace: 'normal' } }}
+      >
+        <ToggleButton value="exchange" data-testid="integration-tab-exchange">
+          {messages.tabExchange}
+        </ToggleButton>
+        <ToggleButton value="timeline" data-testid="integration-tab-timeline">
+          {messages.tabTimeline}
+        </ToggleButton>
+      </ToggleButtonGroup>
+      {props.tab === 'exchange' ? (
+        <ExchangePair attempt={attempt} messages={messages} />
+      ) : (
+        <TimelineView
+          key={attempt.id}
+          client={props.client}
+          attempt={attempt}
+          messages={messages}
+          integrationName={props.integrationName}
+          correlationLabel={props.correlationLabel}
+        />
+      )}
+    </Box>
+  );
+}
+
+function content(props: AttemptDetailProps): ReactNode {
+  const { state, messages } = props;
+  if (state.status === 'loading') {
+    return <StateMessage kind="loading" text={messages.loading} testId="integration-attempt-loading" />;
+  }
+  if (state.status === 'error') {
+    return (
+      <StateMessage
+        kind="error"
+        text={messages.attemptLoadFailed}
+        action={{ label: messages.retry, onClick: state.retry }}
+        testId="integration-attempt-error"
+      />
+    );
+  }
+  if (!state.attempt) {
+    return <StateMessage kind="info" text={messages.attemptMissing} testId="integration-attempt-missing" />;
+  }
+  return <AttemptBody attempt={state.attempt} props={props} />;
+}
+
+/** The latest attempt of the chosen group: its header, then the exchange or the timeline. */
+export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
+  return (
+    <Paper variant="outlined" sx={{ p: 1.75, minWidth: 0 }} data-testid="integration-detail">
+      {props.onBack ? (
+        <Button variant="outlined" onClick={props.onBack} sx={{ mb: 1.25, textTransform: 'none' }} data-testid="integration-detail-back">
+          {props.messages.back}
+        </Button>
+      ) : null}
+      {content(props)}
+    </Paper>
+  );
+}
