@@ -16,7 +16,7 @@ import type {
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "../core/types";
-import { IFOOD_LINKING, createIfoodAdapter } from "../ifood";
+import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { createMemoryDb } from "./memory-db";
 import { scriptedHttp } from "./scripted-http";
@@ -46,7 +46,7 @@ const open = (sealed: string): string => {
 
 interface HarnessOptions {
   adapters?: readonly MarketplaceAdapter[];
-  /** iFood links through the DISTRIBUTED app's codes (FUT-5613) instead of the centralized app (FUT-5798). */
+  /** iFood links through the DISTRIBUTED app's codes (FUT-5613): the centralized half (FUT-5798) is taken off. */
   codeLinking?: boolean;
   http?: ReturnType<typeof scriptedHttp>;
   /** The host refuses to create orders (its database is down). */
@@ -93,7 +93,7 @@ interface HarnessOptions {
 function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
   const adapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
   if (!codeLinking) return adapter;
-  return { ...adapter, appLinking: undefined, linking: IFOOD_LINKING };
+  return { ...adapter, appLinking: undefined };
 }
 
 export function createHarness(options: HarnessOptions = {}) {

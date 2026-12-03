@@ -5,6 +5,7 @@ import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_APP_LINKING } from "./app-linking";
+import { IFOOD_LINKING } from "./linking";
 import { normalizeIfoodEvent, readIfoodPresence, verifyIfoodSignature } from "./normalize";
 import {
   IFOOD_ACKNOWLEDGEMENT,
@@ -108,9 +109,11 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     // The Merchant API's interruptions: an id and an end per closure (FUT-4851).
     availability: IFOOD_AVAILABILITY,
     // The CENTRALIZED app (FUT-5798): a store authorizes the software's app on the portal and picks
-    // its store from the app's list; iFood's webhook serves centralized apps only. The distributed
-    // flow (`IFOOD_LINKING`, FUT-5613) stays exported for a host that composes it.
+    // its store from the app's list; iFood's webhook serves centralized apps only. It wins at every
+    // entry point. The distributed half (FUT-5613) stays declared: a store linked through it keeps
+    // refreshing its own token until it links again.
     appLinking: IFOOD_APP_LINKING,
+    linking: IFOOD_LINKING,
     // iFood's fleet: the pickup-code check and the courier's tracking (FUT-5665).
     courier: IFOOD_COURIER,
     // No per-order deep link is known, so the portal, where a live order is

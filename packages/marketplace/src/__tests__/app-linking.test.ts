@@ -180,9 +180,20 @@ describe("checking for the authorization", () => {
     expect(http.requests).toHaveLength(asked);
   });
 
+  it("renews a live attempt on every read, so a card left open keeps being checked (R2)", async () => {
+    const h = createHarness({ http: ifood({ merchants: json([]) }), appCredentials });
+    await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
+    later(h, 20 * 60);
+    await h.engine.linkState({ clientId: TENANT, provider: "IFOOD" });
+    later(h, 5);
+    const state = await h.engine.linkState({ clientId: TENANT, provider: "IFOOD" });
+    expect(state.pending?.expiresAt).toEqual(new Date(h.clock.at.getTime() + 30 * 60_000));
+  });
+
   it("leaves the attempt as it was when the read's own check fails", async () => {
     const h = createHarness({ http: ifood({ merchants: { status: 503, body: "" } }), appCredentials });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
+    // Only renewed: no list came, so neither seen nor checked.
     expect(await h.engine.linkState({ clientId: TENANT, provider: "IFOOD" })).toMatchObject({ available: true, pending: { seenAt: null, checkedAt: null } });
   });
 });
@@ -300,6 +311,31 @@ describe("picking the store", () => {
 
     expect((await h.engine.integrations(TENANT))[0]).toMatchObject({ authMode: "LINKED", archivedAt: null });
     expect(h.audited.map((entry) => entry.action)).toEqual(["marketplace.integration.archive", "marketplace.integration.unarchive"]);
+  });
+});
+
+describe("a store linked through the code flow before FUT-5798", () => {
+  it("still refreshes its own token on the shipped adapter, once the access token is gone", async () => {
+    const refreshed = (request: MarketplaceHttpRequest) =>
+      form(request).grantType === "refresh_token"
+        ? json({ accessToken: "store-access-2", type: "bearer", expiresIn: 21600 })
+        : json({ accessToken: "app-token", type: "bearer", expiresIn: 21600 });
+    const http = ifood({ token: refreshed });
+    const h = createHarness({ http, appCredentials });
+    const sealed = `sealed:${Buffer.from(JSON.stringify({ clientId: "", clientSecret: "", webhookSecret: null, refreshToken: "refresh-1" })).toString("base64")}`;
+    await h.memory.tables.marketplaceIntegration.create({
+      data: { clientId: TENANT, provider: "IFOOD", credentials: sealed, authMode: "LINKED", environment: "PRODUCTION", status: "VERIFIED", enabled: true, externalMerchantId: "merchant-IFOOD", ackSlaSeconds: 300 },
+    });
+    const outcome = await deliverIfood(h, ifoodPlaced("ext-9"));
+    if (outcome.kind !== "ingested") throw new Error(outcome.kind);
+    await h.engine.decide({ clientId: TENANT, orderId: outcome.orderId, decision: "ACCEPT" });
+
+    expect(await h.engine.runOutbound({ clientId: TENANT, orderId: outcome.orderId, action: "confirm" }, { attempt: 1, maxAttempts: 3 })).toEqual({
+      kind: "done",
+      action: "confirm",
+    });
+    expect(form(http.requests.find((request) => request.url.includes("/oauth/token")))).toMatchObject({ grantType: "refresh_token", refreshToken: "refresh-1" });
+    expect(http.requests.at(-1)?.headers.Authorization).toBe("Bearer store-access-2");
   });
 });
 

@@ -362,8 +362,10 @@ software's own app"). What the host binds and decides:
 ### 9.1 iFood links through the CENTRALIZED app (FUT-5798)
 
 iFood offers its webhook only to centralized apps, so the iFood adapter now
-declares `appLinking` instead of `linking` (the distributed flow stays
-exported as `IFOOD_LINKING` for a host that composes it on purpose). Nothing
+declares `appLinking` beside `linking`, and `appLinking` wins at every entry
+point: every new link is centralized. `linking` (`IFOOD_LINKING`) stays
+declared so a store linked through the code flow keeps refreshing its own
+token until it links again. Nothing
 is typed or pasted: the store authorizes the software's app on the Portal do
 Parceiro, the app's own `client_credentials` token lists every store that
 authorized it, and the store picks its own. Additive for a host:
@@ -383,8 +385,9 @@ authorized it, and the store picks its own. Additive for a host:
 - **The job.** `marketplace.link-check` ticks each minute and queues one
   half-minute pass while a store waits (`enqueue` with `delayMs`), so a
   waiting attempt is asked every 30 seconds without a sub-minute scheduler.
-  `GET …/link` also asks once when its last check is 30 s old, for a host
-  with no worker.
+  `GET …/link` also asks once when its last check is 30 s old (on every
+  driver: at most one list call per 30 s per attempt), which is what a host
+  with no worker relies on. Every read of a live attempt renews it.
 - **The hint.** Bind the optional port `publishLinkSeen(clientId, provider)`
   to tell that store's open screen to read again; payload-free. The screen
   should not poll.
@@ -392,7 +395,7 @@ authorized it, and the store picks its own. Additive for a host:
   its calls use the app's client-credentials token, from the same cache key
   as every other call of that app. A LINKED row from the distributed flow
   keeps its refresh-token path.
-- **Migration** `20261203120000_marketplace_app_link_check` adds
+- **Migration** `20261203180000_marketplace_app_link_check` adds
   `marketplace_link_attempts.seen_at`, `.checked_at` and an index on
   `expires_at`: additive.
 

@@ -50,7 +50,7 @@ const merchantSchema = z.object({
 
 const BASE = "/admin/{tenantSlug}/marketplace/link";
 
-/** The seven linking tools, over the connection schema the connection tools answer. */
+/** The five code-flow linking tools, over the connection schema the connection tools answer. */
 export function marketplaceLinkTools<P extends z.ZodType, I extends z.ZodType>(params: P, integration: I) {
   return [
     {
@@ -112,6 +112,12 @@ export function marketplaceLinkTools<P extends z.ZodType, I extends z.ZodType>(p
       response: z.object({ data: z.object({ integration }) }),
       annotations: { readOnly: false, destructive: false, openWorld: true },
     },
+  ] as const satisfies readonly WireMcpTool<z.ZodType>[];
+}
+
+/** The centralized app's two tools (FUT-5798): ask the list now, and Cancelar. */
+export function marketplaceAppLinkTools<P extends z.ZodType>(params: P) {
+  return [
     {
       operationId: "checkMarketplaceLink",
       method: "POST",

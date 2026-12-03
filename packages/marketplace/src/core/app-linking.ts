@@ -120,19 +120,36 @@ async function listFor(
   const taken = await takenAmong(await ctx.ports.db(), input.clientId, input.provider, listed.value.map((merchant) => merchant.id));
   const judged = listed.value.map((merchant) => ({ ...merchant, taken: taken.has(merchant.id) }));
   if (!input.addresses) return judged;
-  // An address is a courtesy: one that does not answer leaves the card with the name and the id.
-  return Promise.all(
-    judged.map(async (merchant) => {
-      const answer = await ready.linking.address(ready.call, merchant.id).catch(() => null);
-      return { ...merchant, address: answer?.kind === "ok" ? answer.value : null };
-    }),
-  );
+  return withAddresses(ready, judged);
 }
 
+/** How many merchant details one list asks at once. */
+const ADDRESS_CONCURRENCY = 4;
+
+/**
+ * Each store this one may pick, with its address line; a taken store is shown
+ * by name only and costs no call. An address is a courtesy: one that does not
+ * answer leaves the card with the name and the id.
+ */
+async function withAddresses(ready: Ready, judged: LinkedMerchant[]): Promise<LinkedMerchant[]> {
+  const out = judged.map((merchant) => ({ ...merchant, address: null as string | null }));
+  const queue = out.filter((merchant) => merchant.taken !== true);
+  const worker = async (): Promise<void> => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const answer = await ready.linking.address(ready.call, next.id).catch(() => null);
+      next.address = answer?.kind === "ok" ? answer.value : null;
+    }
+  };
+  await Promise.all(Array.from({ length: ADDRESS_CONCURRENCY }, worker));
+  return out;
+}
+
+const pickable = (merchants: readonly LinkedMerchant[]): boolean => merchants.some((merchant) => merchant.taken !== true);
+
 /** Stamp a check on the attempt: renewed, asked now, and seen now if this is the first list with a store to pick. */
-async function stamp(ready: Ready, row: AttemptRow, merchants: readonly LinkedMerchant[], renew: boolean): Promise<AttemptRow> {
+async function stamp(ready: Ready, row: AttemptRow, canPick: boolean, renew: boolean): Promise<AttemptRow> {
   const now = ready.call.now;
-  const seen = row.seenAt ?? (merchants.some((merchant) => merchant.taken !== true) ? now : null);
+  const seen = row.seenAt ?? (canPick ? now : null);
   const data = { checkedAt: now, seenAt: seen, ...(renew ? { expiresAt: renewed(now) } : {}) };
   // Only the attempt that was read: a Cancelar or a new Conectar meanwhile is left as it is.
   await ready.attempts.updateMany?.({ where: { clientId: row.clientId, provider: row.provider, verifier: row.verifier }, data });
@@ -148,13 +165,20 @@ export async function appLinkState(
   if (!ready) return { available: false, pending: null };
   const row = await liveAttempt(ready, input.clientId, input.provider);
   if (!row) return { available: true, pending: null };
+  // Every read of a live attempt renews it: a store that leaves the card open keeps being checked (R2).
   // A host with no periodic job (an inline driver) still sees the authorization arrive on the screen's next read.
   const stale = row.seenAt == null && (row.checkedAt == null || ready.call.now.getTime() - row.checkedAt.getTime() >= CHECK_EVERY_SECONDS * 1000);
-  if (!stale) return { available: true, pending: pendingOf(ready.linking, row) };
-  const listed = await listFor(ctx, ready, { ...input, addresses: false });
-  // An automatic check that fails changes nothing on the screen (FUT-5798 E15).
-  const checked = Array.isArray(listed) ? await stamp(ready, row, listed, false) : row;
+  const listed = stale ? await listFor(ctx, ready, { ...input, addresses: false }) : null;
+  // An automatic check that fails changes nothing on the screen but the renewal (FUT-5798 E15).
+  const checked = Array.isArray(listed) ? await stamp(ready, row, pickable(listed), true) : await renew(ready, row);
   return { available: true, pending: pendingOf(ready.linking, checked) };
+}
+
+/** Renew a live attempt read with no list asked: only that attempt, as {@link stamp} does. */
+async function renew(ready: Ready, row: AttemptRow): Promise<AttemptRow> {
+  const data = { expiresAt: renewed(ready.call.now) };
+  await ready.attempts.updateMany?.({ where: { clientId: row.clientId, provider: row.provider, verifier: row.verifier }, data });
+  return { ...row, ...data };
 }
 
 /** Open (or open again) this store's attempt: Conectar, Reconectar. Asks nothing of the marketplace. */
@@ -203,7 +227,7 @@ export async function checkAppLink(
   if (!ready) return refused("UNAVAILABLE");
   const merchants = await listFor(ctx, ready, { ...input, addresses: true });
   if (!Array.isArray(merchants)) return merchants;
-  const row = isLive(stored, ready.call.now) ? await stamp(ready, stored, merchants, true) : null;
+  const row = isLive(stored, ready.call.now) ? await stamp(ready, stored, pickable(merchants), true) : null;
   return { kind: "checked", pending: row ? pendingOf(ready.linking, row) : null, merchants };
 }
 
@@ -227,35 +251,53 @@ export async function sweepAppLinks(
   const attempts = (await ctx.ports.db()).marketplaceLinkAttempt;
   if (!attempts?.findMany) return { seen: [], waiting: 0 };
   const now = ctx.ports.clock.now();
+  const rows = await dueAttempts(attempts, now);
+  const seen: { clientId: string; provider: string }[] = [];
+  for (const group of groupByApp(rows).values()) seen.push(...(await sweepGroup(ctx, group)));
+  for (const store of seen) ctx.ports.publishLinkSeen?.(store.clientId, store.provider);
+  // The schedule ticks each minute; the half-minute pass is queued by the tick itself, only while a store waits.
+  if (!input.half && rows.length > seen.length) await queueHalfPass(ctx, now);
+  return { seen, waiting: rows.length - seen.length };
+}
+
+/** The attempts a pass checks: alive, not seen, last asked over 30 s ago; the oldest expiries first. */
+async function dueAttempts(attempts: MarketplaceLinkAttemptDelegate, now: Date): Promise<AttemptRow[]> {
   const due = new Date(now.getTime() - CHECK_EVERY_SECONDS * 1000);
-  const rows = (await attempts.findMany({
+  return (await attempts.findMany!({
     where: { expiresAt: { gte: now }, seenAt: null, OR: [{ checkedAt: null }, { checkedAt: { lt: due } }] },
     orderBy: { expiresAt: "asc" },
     take: SWEEP_BATCH,
   })) as AttemptRow[];
-  const seen: { clientId: string; provider: string }[] = [];
+}
+
+/** The attempts by marketplace and environment: one app, one list. */
+function groupByApp(rows: readonly AttemptRow[]): Map<string, AttemptRow[]> {
   const groups = new Map<string, AttemptRow[]>();
   for (const row of rows) {
     const key = `${row.provider}:${environmentOf(row.environment)}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
-  for (const group of groups.values()) {
-    const first = group[0]!;
-    const ready = await readyOf(ctx, first.provider, environmentOf(first.environment));
-    // One list per marketplace and environment, whatever the number of stores waiting.
-    const listed = ready ? await ready.linking.merchants(ready.call) : null;
-    if (!ready || listed?.kind !== "ok") continue;
-    const held = await heldBy(await ctx.ports.db(), first.provider, listed.value.map((merchant) => merchant.id));
-    for (const row of group) {
-      const judged = listed.value.map((merchant) => ({ ...merchant, taken: (held.get(merchant.id) ?? row.clientId) !== row.clientId }));
-      const checked = await stamp(ready, row, judged, false);
-      if (checked.seenAt) seen.push({ clientId: row.clientId, provider: row.provider });
-    }
+  return groups;
+}
+
+/**
+ * One app's pass: ONE list, whatever the number of stores waiting. A store may
+ * pick when the list holds a store nobody holds, or one it holds itself.
+ */
+async function sweepGroup(ctx: EngineContext, group: readonly AttemptRow[]): Promise<{ clientId: string; provider: string }[]> {
+  const first = group[0]!;
+  const ready = await readyOf(ctx, first.provider, environmentOf(first.environment));
+  const listed = ready ? await ready.linking.merchants(ready.call) : null;
+  if (!ready || listed?.kind !== "ok") return [];
+  const held = await heldBy(await ctx.ports.db(), first.provider, listed.value.map((merchant) => merchant.id));
+  const anyFree = listed.value.some((merchant) => !held.has(merchant.id));
+  const holders = new Set(held.values());
+  const seen: { clientId: string; provider: string }[] = [];
+  for (const row of group) {
+    const checked = await stamp(ready, row, anyFree || holders.has(row.clientId), false);
+    if (checked.seenAt) seen.push({ clientId: row.clientId, provider: row.provider });
   }
-  for (const store of seen) ctx.ports.publishLinkSeen?.(store.clientId, store.provider);
-  // The schedule ticks each minute; the half-minute pass is queued by the tick itself, only while a store waits.
-  if (!input.half && rows.length > seen.length) await queueHalfPass(ctx, now);
-  return { seen, waiting: rows.length - seen.length };
+  return seen;
 }
 
 /** The job that runs the check: each minute, and once more half a minute later while a store waits. */

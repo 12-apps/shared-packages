@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { WireMcpTool } from "@12-apps/wiring";
 
-import { marketplaceLinkTools } from "./mcp-link";
+import { marketplaceAppLinkTools, marketplaceLinkTools } from "./mcp-link";
 
 /**
  * The marketplace tool surface — authored ONCE, beside the route descriptors
@@ -314,4 +314,5 @@ export const MARKETPLACE_MCP_TOOLS = [
     annotations: { readOnly: false, destructive: true, openWorld: true },
   },
   ...marketplaceLinkTools(marketplaceParams, integrationSchema),
+  ...marketplaceAppLinkTools(marketplaceParams),
 ] as const satisfies readonly WireMcpTool<z.ZodType>[];
