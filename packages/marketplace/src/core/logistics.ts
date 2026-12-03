@@ -54,6 +54,11 @@ export interface InformLogisticsInput {
   step: LogisticsStep;
   /** The move's instant: it keys the job and owns the claims it makes. */
   at: Date;
+  /**
+   * Hold the job this long (the host's undo window): a move undone inside it
+   * leaves the order with no courier, and the job then sends nothing.
+   */
+  delayMs?: number;
 }
 
 /** The status-table step a Logistics claim is stored under. */
@@ -77,7 +82,11 @@ async function informLogistics(ctx: EngineContext, input: InformLogisticsInput):
     claimKey: `${input.step}:${input.at.getTime()}`,
   };
   try {
-    const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_OUTBOUND_JOB, payload, { dedupeKey: logisticsDedupeKey(input.step, input.orderId, input.at) });
+    const options = {
+      dedupeKey: logisticsDedupeKey(input.step, input.orderId, input.at),
+      ...(input.delayMs === undefined ? {} : { delayMs: input.delayMs }),
+    };
+    const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_OUTBOUND_JOB, payload, options);
     if (!outcome.enqueued) ctx.ports.logger.warn(`${MARKETPLACE_OUTBOUND_JOB}: logistics ${input.step} for order ${input.orderId} was not queued`);
     return outcome.enqueued;
   } catch (error) {
@@ -182,6 +191,8 @@ interface ChainRun {
   row: LogisticsJobRow;
   call: AdapterCallContext;
   logistics: MarketplaceLogistics;
+  /** The courier the host names now, read once before any claim. */
+  driver: LogisticsDriver;
   key: string;
   deps: LogisticsJobDeps;
 }
@@ -200,9 +211,7 @@ async function waitOrSkip(run: ChainRun, target: LogisticsStep, reason: string):
 /** Send one step under a claim this run holds. */
 async function send(run: ChainRun, step: LogisticsStep): Promise<OutboundResult | { kind: "invalid"; reason: string }> {
   if (step !== "ASSIGNED") return run.logistics.step(run.call, run.deps.ref, step);
-  const driver = await run.ctx.ports.order.logisticsDriver?.call(run.ctx.ports.order, run.payload.clientId, run.row.orderId);
-  if (!driver) return { kind: "invalid", reason: "the host names no courier for this order" };
-  return run.logistics.assignDriver(run.call, run.deps.ref, driver);
+  return run.logistics.assignDriver(run.call, run.deps.ref, run.driver);
 }
 
 /** Stamp a step's answer: SENT, a thrown retry, or FAILED (which stops the chain). */
@@ -285,7 +294,11 @@ export async function runLogistics(
     ctx.ports.logger.info(`${MARKETPLACE_OUTBOUND_JOB}: logistics ${target} for order ${row.orderId} not sent: ${call}`);
     return skipped(call);
   }
-  return runChain({ ctx, table, payload, row, call, logistics: adapter.logistics!, key: payload.claimKey ?? "", deps }, chainTo(target));
+  // Read before any claim: an order with no courier now (a dispatch undone in
+  // the host's window) is skipped, never failed, so a later dispatch still sends.
+  const driver = await ctx.ports.order.logisticsDriver?.call(ctx.ports.order, payload.clientId, row.orderId);
+  if (!driver) return skipped("the host names no courier for this order");
+  return runChain({ ctx, table, payload, row, call, logistics: adapter.logistics!, driver, key: payload.claimKey ?? "", deps }, chainTo(target));
 }
 
 /**

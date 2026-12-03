@@ -62,6 +62,12 @@ const rows = (h: Harness) =>
   h.memory.tables.marketplaceStatusUpdate.rows.filter((row) => String(row.step).startsWith("LOGISTICS_")).map((row) => `${row.step}:${row.state}`);
 
 describe("informLogistics", () => {
+  it("holds the job for the host's undo window", async () => {
+    const h = harness(iFood());
+    expect(await h.engine.informLogistics({ clientId: TENANT, orderId: "o1", step: "DISPATCHED", at: new Date(5), delayMs: 15_000 })).toBe(true);
+    expect(h.enqueued.at(-1)).toMatchObject({ delayMs: 15_000 });
+  });
+
   it("queues one logistics job under the move's own key", async () => {
     const h = createHarness();
     const at = new Date("2026-12-03T12:00:00.000Z");
@@ -170,14 +176,14 @@ describe("the logistics job", () => {
     expect(logisticsCalls(http)).toEqual([]);
   });
 
-  it("fails ASSIGNED when the host names no courier, without calling iFood", async () => {
+  it("skips, claiming nothing, when the host names no courier now (a dispatch undone)", async () => {
     const http = iFood();
     const h = harness(http, { driver: false });
     const orderId = await acceptedOrder(h);
 
-    expect((await h.engine.runOutbound(job(orderId, "ASSIGNED"), FIRST)).kind).toBe("failed");
+    expect((await h.engine.runOutbound(job(orderId, "DISPATCHED"), FIRST)).kind).toBe("skipped");
     expect(logisticsCalls(http)).toEqual([]);
-    expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:FAILED"]);
+    expect(rows(h)).toEqual([]);
   });
 
   it.each<[string, Record<string, unknown>]>([
@@ -209,6 +215,8 @@ describe("the logistics job", () => {
     const http = iFood();
     const h = harness(http, { driver: "throws" });
     const orderId = await acceptedOrder(h);
+    // An earlier attempt of this same run claimed ASSIGNED before the host's read began to throw.
+    await h.seedStatus({ orderId, step: "LOGISTICS_ASSIGNED", source: "STORE", state: "SENDING", claimKey: "k1" });
 
     expect(await h.engine.runOutbound(job(orderId, "DISPATCHED"), LAST)).toMatchObject({ kind: "failed", action: "logistics" });
     expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:FAILED"]);

@@ -804,6 +804,10 @@ So a step is never sent twice, and a run waits while another run holds a
 step's claim. A claim left SENDING is re-queued by the outbound sweep as a
 `logistics` job up to its own step.
 
+- The job reads the courier (`order.logisticsDriver`) before it claims anything.
+  No courier now is a skip, not a failure: pass the board's undo window as
+  `delayMs`, and a dispatch undone inside it sends nothing, while a later
+  dispatch (a new `at`) still does.
 - A final refusal, an invalid driver or the last attempt marks the step FAILED and
   stops the chain: the marketplace would refuse a later step out of order.
 - A 429, 5xx or timeout is retried.
