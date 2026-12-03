@@ -5,11 +5,12 @@ import { expect } from 'vitest';
  *
  * A wall-clock ceiling fails on a slow CI runner while proving nothing on a fast
  * laptop, so the bound is relative: the same work on an 8x larger input may cost
- * at most 24x (linear is ~8x, quadratic ~64x). The gap is wide on purpose: a CI
- * runner measured 17.7x for a linear scan at a 4x step. The best of three runs
+ * at most 32x (linear is ~8x, quadratic ~64x). The gap is wide on purpose: a CI
+ * runner measured 17.7x for a linear scan at a 4x step, and 26.6x at
+ * this 8x step (FUT-6161), so 24x was too tight. The best of five runs
  * per size damps scheduler and GC noise. An absolute ceiling still catches a hang.
  * `build(2)` is the largest input; `build(0.25)` is one eighth of it. Half the
- * megabyte the redactor is specified for, so the eight scans of a case fit a busy
+ * megabyte the redactor is specified for, so the twelve scans of a case fit a busy
  * runner (FUT-6161: at 1 MB they passed vitest's 5 s default on main's CI).
  */
 
@@ -27,9 +28,9 @@ export function expectLinearTime(build: (scale: number) => string, run: (text: s
     // eslint-disable-next-line test-flakiness/no-random-data -- see above
     return performance.now() - started;
   };
-  const best = (text: string): number => Math.min(once(text), once(text), once(text));
+  const best = (text: string): number => Math.min(once(text), once(text), once(text), once(text), once(text));
   const smallMs = Math.max(best(small), 0.5);
   const largeMs = best(large);
   expect(largeMs).toBeLessThan(10_000);
-  expect(largeMs / smallMs).toBeLessThan(24);
+  expect(largeMs / smallMs).toBeLessThan(32);
 }
