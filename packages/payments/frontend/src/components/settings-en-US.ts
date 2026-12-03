@@ -187,7 +187,7 @@ export const EN_US_PAYMENTS_SETTINGS_COPY: PaymentsSettingsCopy = {
     // Both sides of the switch say what it COSTS, which is the point of the
     // pair: one names the risk, the other names the default.
     retryDeclinedOn:
-      'A decline moves on to the next in the list. This can raise transaction costs and fraud signals.',
+      'A decline with no known reason moves on to the next in the list. With a reason (no funds or limit, a wrong or expired card, fraud, the bank refused), the charge ends and the buyer reads why. This can raise costs and fraud signals.',
     retryDeclinedOff:
       'Default: a decline ends the charge. Only technical failures move on to the next.',
   },

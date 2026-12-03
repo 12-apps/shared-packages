@@ -173,7 +173,7 @@ export const PT_BR_PAYMENTS_SETTINGS_COPY: PaymentsSettingsCopy = {
       'Nenhum provedor está ativo. O checkout não conseguirá cobrar até que você ative ao menos um.',
     retryDeclinedLabel: 'Tentar cartão **recusado** no próximo provedor',
     retryDeclinedOn:
-      'Uma recusa passa para o próximo da lista. Isso pode aumentar custos de transação e sinais de fraude.',
+      'Uma recusa sem motivo conhecido passa para o próximo da lista. Com motivo (sem saldo ou limite, cartão errado ou vencido, fraude, recusa do banco), a cobrança termina e o comprador vê o motivo. Pode aumentar custos e sinais de fraude.',
     retryDeclinedOff:
       'Padrão: uma recusa encerra a cobrança. Só falhas técnicas passam para o próximo.',
   },

@@ -66,10 +66,26 @@ interface Skipped {
 
 
 /**
+ * Whether a decline may move on to the next provider under the cascade
+ * policy (FUT-6189): only when nobody can say why it was refused — no reason
+ * at all, `UNKNOWN`, or the acquirer's own fault (`PROVIDER_ERROR`).
+ *
+ * Every other reason is KNOWN — no funds or limit, a wrong or blocked card, an
+ * expired one, fraud, the bank's refusal — and the buyer must read it beside
+ * the card. Cascading it hid "sem limite" behind the next provider's hosted
+ * page, so the buyer landed on a second way to pay without ever learning why
+ * the first card failed; a second acquirer asks the same bank anyway.
+ */
+export function declineMayCascade(reason: DeclineReason | undefined): boolean {
+  return reason === undefined || reason === 'UNKNOWN' || reason === 'PROVIDER_ERROR';
+}
+
+/**
  * Handle a provider that worked and said no. Under the default policy a
  * decline is a RESULT: it is persisted and returned, and the chain stops —
  * a second acquirer must not silently see the same card. Only an explicit
- * cascade policy advances, and then the declined snapshot is deliberately
+ * cascade policy advances, and only for an unexplained decline
+ * ({@link declineMayCascade}); then the declined snapshot is deliberately
  * NOT persisted, because doing so would consume the idempotency key that the
  * next provider's success needs.
  */
@@ -87,8 +103,10 @@ async function handleDecline(
    * overwritten here by a literal — so a caller deciding whether to retry
    * could not tell no-funds from a stolen card on the one path where the
    * snapshot is absent and the error is all it has.
+   * Absent when nothing named one (a bare 402), which is what lets an
+   * unexplained decline still cascade.
    */
-  reason: DeclineReason = 'CARD_DECLINED',
+  reason?: DeclineReason,
 ): Promise<StepResult> {
   await recordAttempt(
     deps,
@@ -104,13 +122,15 @@ async function handleDecline(
     // The issuer's own code reaches the operator's report, not just "declined" (FUT-5585).
     snapshot?.declineCodes,
   );
-  if (policy === 'TECHNICAL_AND_DECLINE') {
+  // A snapshot's own reason wins; a thrown decline carries it on the error.
+  const named = snapshot ? snapshot.declineReason : reason;
+  if (policy === 'TECHNICAL_AND_DECLINE' && declineMayCascade(named)) {
     return { kind: 'ADVANCE', failure: { provider, message, kind: 'FAILURE' } };
   }
   if (snapshot) return { kind: 'DONE', charge: await persist(deps, ctx, snapshot) };
   // The adapter threw rather than returning a DECLINED snapshot, so there is
   // nothing to persist; surface it as the typed decline the host expects.
-  throw new ChargeDeclinedError(provider, reason, message);
+  throw new ChargeDeclinedError(provider, reason ?? 'CARD_DECLINED', message);
 }
 
 /** Resolve the adapter + credentials for one provider, or explain why not. */
