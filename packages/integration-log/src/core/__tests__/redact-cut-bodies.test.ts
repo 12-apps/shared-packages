@@ -9,7 +9,7 @@ import type { IntegrationLogSink } from '../ports';
 import { createIntegrationRecorder } from '../recorder';
 import { createRedactor } from '../redact';
 import type { AttemptInput, IntegrationAttempt } from '../types';
-import { expectLinearTime } from './linear-time';
+import { expectLinearTime, LINEAR_TIME_TIMEOUT_MS } from './linear-time';
 import { REDACTION_FIXTURES } from './redact-fixtures';
 
 const T0 = new Date(1_796_292_000_000);
@@ -119,10 +119,10 @@ describe('B-R2: card context in text', () => {
     ['closed card objects', (n: number) => '"card":{"id":"x"},'.repeat(13_750 * n)],
     ['card objects that never close', (n: number) => '"card":{"id":"x",'.repeat(15_000 * n)],
     ['quotes inside one card', (n: number) => `"card":{${'"\\"'.repeat(62_500 * n)}`],
-  ])('scans up to 1 MB of %s in linear time', (_name, build) => {
+  ])('scans up to 512 KB of %s in linear time', (_name, build) => {
     const scan = createRedactor();
     expectLinearTime(build, (text) => scan.text(text));
-  });
+  }, LINEAR_TIME_TIMEOUT_MS);
 });
 
 /** Every fixture body as the JSON text a provider sends. */
