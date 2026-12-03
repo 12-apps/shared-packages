@@ -133,7 +133,7 @@ export function marketplaceLinkTools<P extends z.ZodType, I extends z.ZodType>(p
       params,
       query: cancelLinkQuery,
       response: z.object({ data: z.object({ cancelled: z.literal(true) }) }),
-      annotations: { readOnly: false, destructive: false },
+      annotations: { readOnly: false, destructive: false, openWorld: false },
     },
   ] as const satisfies readonly WireMcpTool<z.ZodType>[];
 }
