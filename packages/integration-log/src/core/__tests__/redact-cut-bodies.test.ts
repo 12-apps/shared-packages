@@ -9,6 +9,7 @@ import type { IntegrationLogSink } from '../ports';
 import { createIntegrationRecorder } from '../recorder';
 import { createRedactor } from '../redact';
 import type { AttemptInput, IntegrationAttempt } from '../types';
+import { expectLinearTime } from './linear-time';
 import { REDACTION_FIXTURES } from './redact-fixtures';
 
 const T0 = new Date(1_796_292_000_000);
@@ -40,8 +41,13 @@ function streamOf(text: string): ReadableStream<Uint8Array> {
   });
 }
 
+/**
+ * The secrets found in what the redactor wrote. The attempt id is left out: a
+ * random UUID holds a fixture's three-digit CVV ("737", "314") about once in
+ * 140 records, which is what made this suite fail intermittently in CI.
+ */
 function leaked(record: IntegrationAttempt | undefined, secrets: readonly string[]): string[] {
-  const serialized = JSON.stringify(record);
+  const serialized = JSON.stringify({ ...record, id: undefined });
   return secrets.filter((secret) => serialized.includes(secret));
 }
 
@@ -52,7 +58,7 @@ const cases = REDACTION_FIXTURES.flatMap((fixture) =>
 describe('B-R2: a 500 KB response streamed through wrapFetch in 16 KB chunks', () => {
   it.each(cases)('%s, padding %s the fields, stores none of its secrets', async (_name, where, fixture) => {
     const sink = captureSink();
-    const recorder = createIntegrationRecorder({ sinks: [sink], clock: () => T0 });
+    const recorder = createIntegrationRecorder({ sinks: [sink], clock: () => T0, generateId: () => 'att-1' });
     const text = JSON.stringify(paddedResponse(fixture.input, 500_000, where));
     const response = {
       status: fixture.input.response?.status ?? 200,
@@ -69,7 +75,7 @@ describe('B-R2: a 500 KB response streamed through wrapFetch in 16 KB chunks', (
 describe('B-R2: the same bodies through record(), judged as text', () => {
   async function recordedBody(body: string, fixture: AttemptInput): Promise<IntegrationAttempt | undefined> {
     const sink = captureSink();
-    const recorder = createIntegrationRecorder({ sinks: [sink], clock: () => T0 });
+    const recorder = createIntegrationRecorder({ sinks: [sink], clock: () => T0, generateId: () => 'att-1' });
     recorder.record({ ...fixture, request: undefined, error: undefined, response: { status: 200, body } });
     await recorder.flush();
     return sink.records[0];
@@ -110,15 +116,66 @@ describe('B-R2: card context in text', () => {
   });
 
   it.each([
-    ['closed card objects', '"card":{"id":"x"},'.repeat(55_000)],
-    ['card objects that never close', '"card":{"id":"x",'.repeat(60_000)],
-    ['quotes inside one card', `"card":{${'"\\"'.repeat(250_000)}`],
-  ])('scans 1 MB of %s in bounded time', (_name, text) => {
+    ['closed card objects', (n: number) => '"card":{"id":"x"},'.repeat(13_750 * n)],
+    ['card objects that never close', (n: number) => '"card":{"id":"x",'.repeat(15_000 * n)],
+    ['quotes inside one card', (n: number) => `"card":{${'"\\"'.repeat(62_500 * n)}`],
+  ])('scans up to 1 MB of %s in linear time', (_name, build) => {
     const scan = createRedactor();
-    // eslint-disable-next-line test-flakiness/no-random-data -- the elapsed time IS the requirement (B1 for card spans)
-    const started = performance.now();
-    scan.text(text);
-    // eslint-disable-next-line test-flakiness/no-random-data -- see above
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expectLinearTime(build, (text) => scan.text(text));
+  });
+});
+
+/** Every fixture body as the JSON text a provider sends. */
+const fixtureTexts = REDACTION_FIXTURES.flatMap((fixture) =>
+  (['request', 'response'] as const)
+    .map((part) => fixture.input[part]?.body)
+    .filter((body) => body !== undefined)
+    .map((body) => ({ fixture, text: typeof body === 'string' ? body : JSON.stringify(body) })),
+).filter(({ text }) => text.startsWith('{'));
+
+/** A full secret, or the first nine digits of a card number, in what was stored. */
+function cutLeaks(record: IntegrationAttempt | undefined, secrets: readonly string[]): string[] {
+  const panHeads = secrets.filter((secret) => /^\d{13,19}$/.test(secret)).map((pan) => pan.slice(0, 9));
+  return leaked(record, [...secrets, ...panHeads]);
+}
+
+describe('a cut body stores the same nothing wherever the read stopped', () => {
+  it('record(): every fixture body cut at EVERY offset leaks no secret', async () => {
+    const found: string[] = [];
+    for (const { fixture, text } of fixtureTexts) {
+      for (let cut = 1; cut < text.length; cut += 1) {
+        const sink = captureSink();
+        const recorder = createIntegrationRecorder({ sinks: [sink], clock: () => T0, generateId: () => 'att-1' });
+        recorder.record({ ...fixture.input, request: undefined, error: undefined, response: { status: 200, body: text.slice(0, cut) } });
+        await recorder.flush();
+        for (const secret of cutLeaks(sink.records[0], fixture.secrets)) found.push(`${fixture.input.integration}@${cut}: ${secret}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('wrapFetch: a PagBank body that stalls at EVERY offset is stored clean when the read budget expires', async () => {
+    vi.useFakeTimers();
+    try {
+      const pagbank = fixtureTexts.filter(({ fixture }) => fixture.input.integration === 'pagbank');
+      const found: string[] = [];
+      for (const { fixture, text } of pagbank) {
+        for (let cut = 1; cut < text.length; cut += 1) {
+          const sink = captureSink();
+          const recorder = createIntegrationRecorder({ sinks: [sink], clock: () => T0, generateId: () => 'att-1' });
+          const head = new TextEncoder().encode(text.slice(0, cut));
+          // The first `cut` bytes arrive, then nothing: only the 5 s budget ends the read.
+          const stalled = () => new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(head) });
+          const response = { status: 200, headers: { 'content-type': 'application/json' }, clone: () => ({ text: async () => text, body: stalled() }) };
+          await recorder.wrapFetch(async () => response, { integration: 'pagbank', operation: 'stall' })();
+          await vi.advanceTimersByTimeAsync(5_000);
+          await vi.waitFor(() => expect(sink.records).toHaveLength(1));
+          for (const secret of cutLeaks(sink.records[0], fixture.secrets)) found.push(`${cut}: ${secret}`);
+        }
+      }
+      expect(found).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
