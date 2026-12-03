@@ -37,6 +37,10 @@ export {
   type SaveHomologationInput,
 } from './homologacao-record';
 export {
+  createPrismaHomologationRecordStore,
+  type HomologationRecordDelegate,
+} from './homologacao-record-prisma';
+export {
   buildPlatformHomologacaoAnexo,
   type HomologacaoAnexo,
   type HomologacaoAnexoFailure,
