@@ -68,16 +68,17 @@ interface Skipped {
 /**
  * Whether a decline may move on to the next provider under the cascade
  * policy (FUT-6189): only when nobody can say why it was refused — no reason
- * at all, `UNKNOWN`, or the acquirer's own fault (`PROVIDER_ERROR`).
+ * at all, or `UNKNOWN`.
  *
  * Every other reason is KNOWN — no funds or limit, a wrong or blocked card, an
- * expired one, fraud, the bank's refusal — and the buyer must read it beside
- * the card. Cascading it hid "sem limite" behind the next provider's hosted
+ * expired one, fraud, the bank's refusal, the acquirer's own `PROVIDER_ERROR`
+ * — and the buyer must read it beside the card. `PROVIDER_ERROR` is known too:
+ * a wrong CVV once reached production classified as one (FUT-4401). Cascading it hid "sem limite" behind the next provider's hosted
  * page, so the buyer landed on a second way to pay without ever learning why
  * the first card failed; a second acquirer asks the same bank anyway.
  */
 export function declineMayCascade(reason: DeclineReason | undefined): boolean {
-  return reason === undefined || reason === 'UNKNOWN' || reason === 'PROVIDER_ERROR';
+  return reason === undefined || reason === 'UNKNOWN';
 }
 
 /**

@@ -40,9 +40,10 @@ import type { DeclineReason } from '../core/types';
  *         101). An earlier version of this comment concluded from the folded
  *         code that `EXPIRED_CARD` was unreachable on PagBank. It is not: the
  *         distinction is published, it just is not in the column we read.
- *   20017 is mapped to `PROVIDER_ERROR` for COMERCIANTE INVÁLIDO (3), but the
- *         same code carries CARTÃO PERDIDO (41) and CARTÃO ROUBADO (43) — a
- *         stolen card reported to the tenant as a fault in our own system.
+ *   20017 carries COMERCIANTE INVÁLIDO (3), the one merchant-side row, beside
+ *         CARTÃO PERDIDO (41) and CARTÃO ROUBADO (43). The code alone reads
+ *         as the bank's refusal (FUT-6189); only reason code 3 reads as a
+ *         fault in our own account.
  *   20039 is mapped to `FRAUD_SUSPECTED`, and carries CONTA ENCERRADA (46) —
  *         "we suspect fraud" for an account that simply no longer exists.
  *
@@ -93,8 +94,14 @@ export const PAGBANK_DECLINE_CODES: Readonly<Record<string, PagBankDecline>> = {
   /** Installment amount invalid — a request problem, not a card problem. */
   '20008': { reason: 'PROVIDER_ERROR', retriable: false },
   '20012': { reason: 'PROVIDER_ERROR', retriable: false },
-  /** COMERCIANTE INVALIDO — the merchant account, not the buyer's card. */
-  '20017': { reason: 'PROVIDER_ERROR', retriable: false },
+  /**
+   * TRANSAÇÃO NÃO PERMITIDA. Mostly the card: lost (41), stolen (43), fraud
+   * (83). Read as the bank's refusal unless the issuer named the one
+   * merchant-side row, COMERCIANTE INVÁLIDO (3), in {@link ISSUER_REASONS}:
+   * a lost or stolen card must never read as "unknown" and move on to a
+   * second acquirer (FUT-6189).
+   */
+  '20017': { reason: 'CARD_DECLINED', retriable: false },
   /** Retain card (no fraud) — the issuer has withdrawn it. */
   '20018': { reason: 'INVALID_CARD', retriable: false },
   /** EMISSOR FORA DO AR — pure availability, the textbook backoff case. */
@@ -179,6 +186,8 @@ const ISSUER_REASONS: Readonly<Record<string, Readonly<Record<string, DeclineRea
     '79': 'EXPIRED_CARD',
   },
   '20017': {
+    /** COMERCIANTE INVÁLIDO — the merchant account, not the buyer's card. */
+    '3': 'PROVIDER_ERROR',
     /** CARTÃO PERDIDO — the card, not the merchant account. */
     '41': 'INVALID_CARD',
     /** CARTÃO ROUBADO. */
