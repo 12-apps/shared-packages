@@ -26,7 +26,7 @@ export const linkMerchantsQuery = z.strictObject({ provider });
 /** Centralized linking (FUT-5798): ask the app's list now. */
 export const checkLinkBody = z.strictObject({ provider });
 /** Cancelar: end the linking in progress. */
-export const cancelLinkQuery = z.strictObject({ provider });
+export const cancelLinkBody = z.strictObject({ provider });
 /** Which of them this store is. */
 export const selectLinkMerchantBody = z.strictObject({ provider, merchantId: z.string().trim().min(1).max(200) });
 
@@ -126,12 +126,12 @@ export function marketplaceLinkTools<P extends z.ZodType, I extends z.ZodType>(p
     },
     {
       operationId: "cancelMarketplaceLink",
-      method: "DELETE",
-      path: BASE,
+      method: "POST",
+      path: `${BASE}/cancel`,
       summary: "End a store's linking in progress in one call (Cancelar). A connection already linked stays as it is.",
       tags: ["marketplace"],
       params,
-      query: cancelLinkQuery,
+      body: cancelLinkBody,
       response: z.object({ data: z.object({ cancelled: z.literal(true) }) }),
       annotations: { readOnly: false, destructive: false, openWorld: false },
     },

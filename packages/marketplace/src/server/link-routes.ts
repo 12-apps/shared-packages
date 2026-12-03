@@ -5,7 +5,7 @@ import type { LinkFailure, LinkPendingView, LinkRefusalCode } from "../core/link
 import { MARKETPLACE_MANAGE } from "./contribution";
 import { iso, ok, parse, refuse, type MarketplaceActor, type MarketplaceApiConfig } from "./http";
 import {
-  cancelLinkQuery,
+  cancelLinkBody,
   checkLinkBody,
   finishLinkBody,
   linkMerchantsQuery,
@@ -24,7 +24,7 @@ import {
  * - `GET  …/marketplace/link/merchants?provider=` — the marketplace stores the grant covers;
  * - `PUT  …/marketplace/link/merchant` — which of them this store is;
  * - `POST …/marketplace/link/check` — centralized linking (FUT-5798): ask the app's list now;
- * - `DELETE …/marketplace/link?provider=` — Cancelar: end the linking in progress.
+ * - `POST …/marketplace/link/cancel` — Cancelar: end the linking in progress.
  *
  * No answer ever carries a token, a verifier or the app's credentials.
  */
@@ -171,11 +171,11 @@ function appRoutes(config: MarketplaceApiConfig): WireRoute<MarketplaceActor>[] 
       },
     },
     {
-      method: "DELETE",
-      path: BASE,
+      method: "POST",
+      path: `${BASE}/cancel`,
       permission: MARKETPLACE_MANAGE,
-      handle: async ({ actor, query }) => {
-        const parsed = parse(cancelLinkQuery, query, copy);
+      handle: async ({ actor, body }) => {
+        const parsed = parse(cancelLinkBody, body, copy);
         if (!parsed.ok) return parsed.response;
         const refusal = unknown(config, parsed.value.provider);
         if (refusal) return refusal;

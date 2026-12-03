@@ -77,7 +77,7 @@ describe("the linking routes", () => {
       "POST /finish",
       "PUT /merchant",
       "POST /check",
-      "DELETE /",
+      "POST /cancel",
     ]);
     expect(new Set(routes.map((candidate) => candidate.permission))).toEqual(new Set([MARKETPLACE_MANAGE]));
   });
@@ -211,7 +211,7 @@ describe("the centralized linking routes (FUT-5798)", () => {
       return { status: 200, body: JSON.stringify({ address: { street: "Rua A", number: "1", district: "Centro" } }) };
     });
 
-  it("start answers the portal with no code; check answers the list and when it was seen; DELETE cancels", async () => {
+  it("start answers the portal with no code; check answers the list and when it was seen; cancel ends it", async () => {
     const h = createHarness({ http: app(), appCredentials: () => APP });
 
     const started = data(await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } }));
@@ -225,7 +225,7 @@ describe("the centralized linking routes (FUT-5798)", () => {
     });
     expect(JSON.stringify(checked.body)).not.toMatch(/app-token|app-secret/);
 
-    expect(data(await call(h, "DELETE", LINK, { query: { provider: "IFOOD" } }))).toEqual({ cancelled: true });
+    expect(data(await call(h, "POST", `${LINK}/cancel`, { body: { provider: "IFOOD" } }))).toEqual({ cancelled: true });
     expect(data(await call(h, "GET", LINK, { query: { provider: "IFOOD" } }))).toEqual({ available: true, pending: null });
   });
 
@@ -233,7 +233,7 @@ describe("the centralized linking routes (FUT-5798)", () => {
     const h = createHarness({ http: app(), appCredentials: () => APP });
     expect((await call(h, "POST", `${LINK}/check`, { body: { provider: "NOPE" } })).status).toBe(422);
     expect((await call(h, "POST", `${LINK}/check`, { body: { provider: "IFOOD", extra: 1 } })).status).toBe(422);
-    expect((await call(h, "DELETE", LINK, { query: { provider: "IFOOD", extra: "1" } })).status).toBe(422);
+    expect((await call(h, "POST", `${LINK}/cancel`, { body: { provider: "IFOOD", extra: "1" } })).status).toBe(422);
   });
 
   it("the pick answers the LINKED connection; a code exchange is refused", async () => {

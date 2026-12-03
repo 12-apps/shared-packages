@@ -375,7 +375,7 @@ authorized it, and the store picks its own. Additive for a host:
   `address`; `pending.seenAt` is when a store to pick first appeared).
   `GET …/link/merchants` is the same list. `PUT …/link/merchant` writes the
   LINKED connection (refused `UNKNOWN_MERCHANT`, `MERCHANT_TAKEN`).
-  `DELETE …/link?provider=` is Cancelar. `POST …/link/finish` answers 409
+  `POST …/link/cancel` is Cancelar. `POST …/link/finish` answers 409
   `UNAVAILABLE` for a centralized adapter.
 - **No ownership proof beyond the portal.** iFood exposes no CNPJ in the list
   or the detail; the authorization is the proof. Only a store another

@@ -143,7 +143,7 @@ describe("the authenticated routes", () => {
       `POST ${BASE}/link/finish -> marketplace:manage`,
       `PUT ${BASE}/link/merchant -> marketplace:manage`,
       `POST ${BASE}/link/check -> marketplace:manage`,
-      `DELETE ${BASE}/link -> marketplace:manage`,
+      `POST ${BASE}/link/cancel -> marketplace:manage`,
       `GET ${BASE}/menu-links -> marketplace:manage`,
       `PUT ${BASE}/menu-links -> marketplace:manage`,
       `GET ${BASE}/acceptances -> marketplace:decide`,
