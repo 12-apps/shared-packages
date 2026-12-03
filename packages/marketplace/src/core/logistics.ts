@@ -261,7 +261,7 @@ async function runChain(run: ChainRun, chain: readonly LogisticsStep[]): Promise
     if (claim === "sent") continue;
     if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, chain.at(-1)!, claim.wait) : stopChain(run, chain, claim.stop);
     const failed = await settle(run, step, await send(run, step));
-    if (failed) return { kind: "failed", action: "logistics", reason: failed };
+    if (failed) return stopChain(run, chain, failed);
   }
   return { kind: "done", action: "logistics" };
 }
