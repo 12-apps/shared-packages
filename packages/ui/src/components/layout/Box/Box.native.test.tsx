@@ -111,6 +111,8 @@ describe('Box (native)', () => {
     expect(body).not.toHaveStyle({ paddingTop: '8px' });
     expect(viewport.parentElement).toBe(body);
     expect(viewport).toHaveStyle({ overflowY: 'auto', overflowX: 'hidden' });
+    // An auto basis, not 0: a box with no height of its own takes its content's.
+    expect(viewport).toHaveStyle({ flexBasis: 'auto', flexGrow: '1', flexShrink: '1', minHeight: '0px' });
     const content = screen.getByTestId('tall').parentElement!;
     expect(content).toHaveStyle({ paddingTop: '8px', gap: '8px', alignItems: 'center', flexGrow: '1' });
     expect(body).not.toHaveAttribute('scroll');

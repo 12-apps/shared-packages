@@ -1,2 +1,3 @@
 - `scroll` puts the children in a `ScrollView`, whose content is never bounded by the box: children that shrink (`shrink`, `minHeight`) keep their basis inside it rather than giving way first. The web scrolls only once they are at their floors; native scrolls as soon as their bases overflow the box.
 - The box that `scroll` renders is a `View` around the `ScrollView`, so a `ref` reaches the `View` (as on a box that does not scroll), not the scroller; `scrollTo` and the scroll events are not reachable through `Box`.
+- A web `scroll` box is `overflowX: auto`, so content wider than the box scrolls sideways; the native `ScrollView` is vertical only and clips it.

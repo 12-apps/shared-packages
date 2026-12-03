@@ -135,6 +135,21 @@ export const ScrollsWhenItOverflows: Story = {
   },
 };
 
+export const ScrollFitsWhatItHolds: Story = {
+  name: '📏 Scroll Fits What It Holds',
+  render: () => (
+    <Box scroll width={200} dataTestId="fits">
+      <Box height={60} bg="primary" dataTestId="held" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // With no height of its own, a scrolling box is as tall as what it holds.
+    await expect(Math.round(canvas.getByTestId('fits').getBoundingClientRect().height)).toBe(60);
+    await expect(Math.round(canvas.getByTestId('held').getBoundingClientRect().height)).toBe(60);
+  },
+};
+
 export const BlockByDefault: Story = {
   name: '⬛ Block By Default',
   render: () => (

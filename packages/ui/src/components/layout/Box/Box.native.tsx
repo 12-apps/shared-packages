@@ -7,8 +7,14 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 // The scroller fills the box, and its content is at least the box's height, as
-// the web's single scrolling element lays its children out against its own.
-const styles = StyleSheet.create({ fill: { flexGrow: 1, flexShrink: 1, flexBasis: 0 }, content: { flexGrow: 1 } });
+// the web's single scrolling element lays its children out against its own. Its
+// basis is its content (`auto`), so a box with no height of its own is as tall
+// as what it holds, as on the web; `minHeight: 0` lets a bounded box shrink it
+// below that, and the content scrolls.
+const styles = StyleSheet.create({
+  fill: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 0 },
+  content: { flexGrow: 1 },
+});
 
 /**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
