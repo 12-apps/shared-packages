@@ -745,3 +745,34 @@ host), the mapping is:
    exports `normalizedLineTotalCents`, `NormalizedLineOption`,
    `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
    `NormalizedOrderFee`.
+
+## 14. iFood Logistics: the store's own motoboy reported to iFood (FUT-5988)
+
+When the store's own motoboy carries an iFood order (`deliveredBy: MERCHANT`),
+iFood's **Logistics** module lets the software report the delivery, so the
+customer follows it in the iFood app. `@12-apps/marketplace/ifood` exports the
+wire client (`src/ifood/logistics.ts`); which step is sent when, and the job
+that sends it, are the host's.
+
+- **A second app.** Logistics is its own iFood app (category Logística,
+  centralized), so the call context carries THAT app's client id and secret,
+  never the store's PDV credentials and never a linked store's grant. Its token
+  is cached under its own client id, apart from the PDV app's.
+- **`ifoodLogisticsAssignDriver(ctx, orderId, driver)`**: name, phone (sent as
+  digits, 10 to 13 of them) and one of `IFOOD_LOGISTICS_VEHICLES`. An invalid
+  driver answers `{ kind: "invalid" }` and nothing is sent. A second
+  assignment is iFood's 409, a `refused`.
+- **`ifoodLogisticsStep(ctx, orderId, step)`**: `GOING_TO_ORIGIN`,
+  `ARRIVED_AT_ORIGIN`, `DISPATCHED`, `ARRIVED_AT_DESTINATION`. iFood takes them
+  asynchronously (202) and only in that order: out of order is 409.
+  `ifoodLogisticsStepsTo(lastSent, target)` names the steps still owed, in
+  order, so a host that reaches `DISPATCHED` straight from the assignment sends
+  the two origin steps first.
+- **`ifoodLogisticsVerifyDeliveryCode(ctx, orderId, code)`**: `verified`,
+  `wrong-code` (iFood's `success: false` or 422: the motoboy may type it
+  again), `not-requested` (412: the order never asked for a code), or the
+  usual `refused` / `retry`. The code is never logged.
+- **No live location.** iFood's guides have no endpoint for the motoboy's
+  position or route (read 2026-12-01).
+- Every result is an `OutboundResult` shape: 429, 408 and 5xx are retries, a
+  401 renews the token once inside the call.
