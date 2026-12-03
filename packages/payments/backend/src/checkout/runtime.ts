@@ -5,6 +5,8 @@ import { providerCorrelationId } from '../core/client-view';
 import type { PaymentsGateway } from '../core/gateway';
 import type { ChargeQueryStore, ChargeStore, CredentialStore } from '../core/ports';
 import type { ProviderRegistry } from '../core/registry';
+import { withIntegrationLog } from '../core/exchange-adapters';
+import type { PaymentsIntegrationLog } from '../core/exchange-log';
 import type { ChargeSnapshot, MerchantRef, PaymentMethodKind } from '../core/types';
 
 import { resolvePaymentsCopy, type PaymentsCopySource } from '../copy-source';
@@ -48,6 +50,12 @@ export interface PaymentFlowsBEConfig<Caller, View extends object, Display = unk
    * omitted, only an explicit `browserKey` port can do it.
    */
   providers?: ProviderRegistry;
+  /**
+   * The recorder the gateway takes (FUT-572). Given, the calls this runtime
+   * makes to `providers` itself (the 3DS debit session, the browser-key mint)
+   * are recorded under the merchant's tenant, as the gateway's are.
+   */
+  integrationLog?: PaymentsIntegrationLog;
 
   /**
    * Host auth, run BEFORE anything else with the parsed intent — and ONLY for
@@ -199,8 +207,9 @@ export interface CheckoutRuntime<Caller, View extends object, Display = unknown>
 export function createRuntime<Caller, View extends object, Display>(
   config: PaymentFlowsBEConfig<Caller, View, Display>,
 ): CheckoutRuntime<Caller, View, Display> {
+  const providers = withIntegrationLog(config.providers, config.integrationLog);
   return {
-    config,
+    config: providers === config.providers ? config : { ...config, providers },
     gateway: async () =>
       typeof config.gateway === 'function' ? config.gateway() : config.gateway,
     charges: config.charges,

@@ -1,4 +1,5 @@
 import { ProviderRequestError } from '../core/errors';
+import { observedExchange } from '../core/exchange-log';
 import type {
   ChargeSnapshot,
   NormalizedWebhookEvent,
@@ -150,10 +151,11 @@ async function fetchNotificationXml(
   const { email, token } = legacyCredentials(credentials);
   const base = credentials.environment === 'PRODUCTION' ? LEGACY_HOSTS.PRODUCTION : LEGACY_HOSTS.SANDBOX;
   const query = new URLSearchParams({ email, token });
-  const res = await fetch(
-    `${base}/v3/transactions/notifications/${encodeURIComponent(notificationCode)}?${query.toString()}`,
-    { method: 'GET', headers: { Accept: 'application/xml' }, ...(signal ? { signal } : {}) },
-  );
+  const url = `${base}/v3/transactions/notifications/${encodeURIComponent(notificationCode)}?${query.toString()}`;
+  const init = { method: 'GET', headers: { Accept: 'application/xml' }, ...(signal ? { signal } : {}) };
+  // Recorded without its answer (FUT-572): the XML is the buyer's record, with
+  // the document and address under names no key-based redaction can know.
+  const res = await observedExchange(url, init, () => fetch(url, init), { responseBody: false });
   const text = await res.text().catch(() => '');
   if (!res.ok) {
     throw new ProviderRequestError(

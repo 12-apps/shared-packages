@@ -39,6 +39,7 @@ import {
 } from './enablement';
 import { applySaveCredentials } from './save-credentials';
 import { resolveWebhookUrl, type SettingsServiceOptions } from './settings-options';
+import { inMerchantExchange } from '../core/exchange-adapters';
 import { runVerify, type VerifiedProviderConfig } from './verify';
 
 export type { SettingsServiceOptions } from './settings-options';
@@ -324,7 +325,9 @@ export function createSettingsService(
       const config = await load(merchant, provider);
       const notificationUrl = await resolveWebhookUrl(options, merchant, provider);
       const target = environment ?? config.environment;
-      return runVerify(providers.get(provider), store, merchant, config, target, allowStubMode, masked(merchant), notificationUrl);
+      // Under the merchant's tenant id in the integration log, when one is wired (FUT-572).
+      return inMerchantExchange(merchant, () =>
+        runVerify(providers.get(provider), store, merchant, config, target, allowStubMode, masked(merchant), notificationUrl));
     },
   };
 }

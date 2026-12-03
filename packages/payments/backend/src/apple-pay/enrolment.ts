@@ -1,4 +1,6 @@
 import type { CredentialStore } from '../core/credential-store';
+import { inMerchantExchange, withIntegrationLog } from '../core/exchange-adapters';
+import type { PaymentsIntegrationLog } from '../core/exchange-log';
 import type { ProviderRegistry } from '../core/registry';
 import type { MerchantRef } from '../core/types';
 import type { ApplePayActivation, ApplePayCsr } from '../core/wallet-types';
@@ -19,16 +21,23 @@ export interface ApplePayEnrolment {
 }
 
 export async function applePayEnrolmentFor(
-  deps: { providers: ProviderRegistry; credentials: Pick<CredentialStore, 'getCredentials'> },
+  deps: {
+    providers: ProviderRegistry;
+    credentials: Pick<CredentialStore, 'getCredentials'>;
+    /** The recorder the gateway takes (FUT-572): the round trip is recorded under the merchant's tenant. */
+    integrationLog?: PaymentsIntegrationLog;
+  },
   merchant: MerchantRef,
   provider: string,
 ): Promise<ApplePayEnrolment | null> {
-  if (!deps.providers.has(provider)) return null;
-  const applePay = deps.providers.get(provider).applePay;
+  const providers = withIntegrationLog(deps.providers, deps.integrationLog);
+  if (!providers.has(provider)) return null;
+  const applePay = providers.get(provider).applePay;
   const credentials = await deps.credentials.getCredentials(merchant, provider);
   if (!applePay || !credentials) return null;
   return {
-    requestCsr: () => applePay.requestCsr(credentials),
-    activateCertificate: (certificate) => applePay.activateCertificate(certificate, credentials),
+    requestCsr: () => inMerchantExchange(merchant, () => applePay.requestCsr(credentials)),
+    activateCertificate: (certificate) =>
+      inMerchantExchange(merchant, () => applePay.activateCertificate(certificate, credentials)),
   };
 }

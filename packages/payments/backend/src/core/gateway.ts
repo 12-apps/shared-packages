@@ -24,6 +24,9 @@ import type { SettlementHints } from './settlement-hints';
 import type { ProviderRegistry } from './registry';
 import { providersStillWalkedPast } from './walk-history';
 import { runWebhookPipeline, type WebhookPipelineObserver } from './webhook-pipeline';
+import { withIntegrationLog, withMerchantExchanges } from './exchange-adapters';
+import type { PaymentsIntegrationLog } from './exchange-log';
+import { recordWebhookDelivery } from './exchange-webhook';
 import { withDeliveryHandler, type WebhookDeliveryOptions } from './webhook-delivery';
 import {
   replayRetryableWebhooks,
@@ -116,6 +119,12 @@ export interface PaymentsGatewayConfig<P extends string = string> {
    * a throw is contained. See `core/provider-failure.ts`.
    */
   onProviderFailure?: ProviderFailureReporter;
+  /**
+   * The host's integration-log recorder (FUT-572): every provider exchange and
+   * inbound delivery, redacted and correlated (`core/exchange-log.ts`).
+   * Best-effort; omitted, nothing is recorded and nothing else changes.
+   */
+  integrationLog?: PaymentsIntegrationLog;
 }
 
 export interface ChargeOptions<P extends string = string> {
@@ -303,8 +312,9 @@ function manualDepsOf<P extends string>(config: PaymentsGatewayConfig<P>) {
 }
 
 export function createPaymentsGateway<P extends string>(
-  config: PaymentsGatewayConfig<P>,
+  given: PaymentsGatewayConfig<P>,
 ): PaymentsGateway<P> & Required<InstallmentQuoteMethods<P>> {
+  const config = { ...given, providers: withIntegrationLog(given.providers, given.integrationLog) };
   const resolve = makeResolver(config);
   const walkDeps = walkDepsOf(config);
   // Same-process single-flight per (merchant, idempotencyKey): concurrent
@@ -314,7 +324,7 @@ export function createPaymentsGateway<P extends string>(
   const inFlight = new Map<string, Promise<StoredCharge>>();
 
   // Spread over, not wrapped: a quote is a read the walk's reporter never sees.
-  return { quoteInstallments: quoteInstallmentsAt(resolve), ...withProviderFailureReports(config.onProviderFailure, {
+  const gateway = { quoteInstallments: quoteInstallmentsAt(resolve), ...withProviderFailureReports(config.onProviderFailure, {
     async charge(merchant, input, options = {}) {
       if (!input.idempotencyKey) return walkChargeChain(walkDeps, merchant, input, options);
       // JSON tuple, not delimiter concatenation — distinct (merchant, key)
@@ -375,7 +385,9 @@ export function createPaymentsGateway<P extends string>(
     },
 
     stillWalkedPast: (merchant, key) => providersStillWalkedPast(config.attempts, config.health, merchant, key),
-    handleWebhook: (m, d, options) => runWebhookPipeline(withDeliveryHandler(config, options), (p) => resolve(m, p), m, d),
+    handleWebhook: (m, d, options) => recordWebhookDelivery(config, m, d, (webhookObserver) =>
+      runWebhookPipeline(withDeliveryHandler({ ...config, webhookObserver }, options), (p) => resolve(m, p), m, d)),
     replayWebhooks: (options) => replayRetryableWebhooks(config, options),
   }) };
+  return config.integrationLog ? withMerchantExchanges(gateway) : gateway;
 }

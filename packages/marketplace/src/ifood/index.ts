@@ -132,3 +132,16 @@ export { IFOOD_APP_LINKING, IFOOD_APPS_PORTAL_URL, ifoodAddressLine } from "./ap
 export { IFOOD_COURIER, readIfoodCourierEvent } from "./courier";
 export { IFOOD_IMAGE_BASE_URL } from "./catalogue-snapshot";
 export { IFOOD_AVAILABILITY, ifoodLocalTime, ifoodPause, ifoodResume } from "./pause";
+export {
+  IFOOD_LOGISTICS_STEPS,
+  IFOOD_LOGISTICS_VEHICLES,
+  ifoodLogisticsAssignDriver,
+  ifoodLogisticsStep,
+  ifoodLogisticsStepsTo,
+  ifoodLogisticsVerifyDeliveryCode,
+  type IfoodDeliveryCodeResult,
+  type IfoodLogisticsDriver,
+  type IfoodLogisticsInvalid,
+  type IfoodLogisticsStep,
+  type IfoodLogisticsVehicle,
+} from "./logistics";

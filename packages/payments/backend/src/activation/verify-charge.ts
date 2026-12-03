@@ -1,3 +1,4 @@
+import { inActivationExchange } from '../core/exchange-adapters';
 import { mintBrowserKey, storedBrowserKey } from '../config/browser-key';
 import { stubResolvedFor } from '../core/stub-mode';
 import { classifyFailure } from '../core/failover';
@@ -148,7 +149,7 @@ interface CardPhase {
  * a second one on it — and an attempt that cannot be resolved right now
  * leaves its record for the settings-screen heal and the reconcile sweep.
  */
-export async function verifyProviderCharge(
+async function verifyProviderChargeNow(
   ctx: ActivationContext,
   merchant: MerchantRef,
   provider: string,
@@ -367,4 +368,9 @@ function stillUnaccounted(
     // is the right action for an outage and the wrong one for a refusal.
     ...(failure.transport ? { reason: phase.copy.unreachable(displayName) } : {}),
   };
+}
+
+/** {@link verifyProviderChargeNow}, its provider exchanges recorded as activation steps (FUT-572). */
+export function verifyProviderCharge(ctx: ActivationContext, merchant: MerchantRef, provider: string, input: VerifyChargeInput): Promise<VerifyChargeResult> {
+  return inActivationExchange(merchant, () => verifyProviderChargeNow(ctx, merchant, provider, input));
 }

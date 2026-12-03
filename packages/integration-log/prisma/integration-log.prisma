@@ -1,0 +1,82 @@
+// @12-apps/integration-log — canonical host-agnostic Prisma partial.
+//
+// One row per attempt against an external integration, already redacted and
+// capped by the recorder. The tenant id is stored by value, for filtering
+// only: there is no relation to any host table, so the partial composes into
+// any schema.
+//
+// `expires_at` is computed when the row is written (successes 24 h, failures
+// 48 h by default), so the prune a host schedules is one delete over its index.
+model IntegrationAttempt {
+  id              String    @id
+  integration     String
+  operation       String
+  // outbound | inbound
+  direction       String
+  // ok | failure | timeout | refused
+  outcome         String
+  attemptNumber   Int       @default(1) @map("attempt_number")
+  tenantId        String?   @map("tenant_id")
+  // The full correlation map as recorded, for display; lookups go through
+  // IntegrationAttemptCorrelation.
+  correlation     Json      @default("{}")
+  // Small scalar facts the caller adds (an inbound delivery's verdict,
+  // reason, signer), redacted like everything else. Null when none.
+  meta            Json?
+  startedAt       DateTime  @map("started_at")
+  durationMs      Int       @map("duration_ms")
+  requestMethod   String?   @map("request_method")
+  requestUrl      String?   @map("request_url")
+  requestHeaders  Json?     @map("request_headers")
+  requestBody     Json?     @map("request_body")
+  responseStatus  Int?      @map("response_status")
+  responseHeaders Json?     @map("response_headers")
+  responseBody    Json?     @map("response_body")
+  errorClass      String?   @map("error_class")
+  errorMessage    String?   @map("error_message")
+  errorCode       String?   @map("error_code")
+  expiresAt       DateTime  @map("expires_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  correlations IntegrationAttemptCorrelation[]
+
+  // Each index serves one read the package makes (EXPLAINed on 200k rows in
+  // tests/integration/schema.test.ts):
+  // - list filtered by integration, newest first;
+  @@index([integration, startedAt])
+  // - the failure summary and the list filtered by outcome: failures are a
+  //   small share of the rows, and `outcome IN (failure, timeout, refused)`
+  //   reads only theirs. (A partial index would be smaller still, but a
+  //   Prisma schema cannot declare one, and the host's next `migrate dev`
+  //   would drop an index its schema does not declare.)
+  @@index([outcome, startedAt])
+  // - list filtered by tenant, newest first;
+  @@index([tenantId, startedAt])
+  // - the unfiltered newest-first list;
+  @@index([startedAt])
+  // - the prune.
+  @@index([expiresAt])
+  @@map("integration_attempts")
+}
+
+// One row per correlation key of an attempt: `(kind, value)` → attempt.
+//
+// A separate table rather than a JSONB column with a GIN index, because the
+// timeline query needs ORDER BY started_at LIMIT n for one key. A GIN index
+// answers containment but not order, so every matching attempt would be read
+// and sorted before the limit applied; the btree on (kind, value, started_at)
+// is a range scan that stops at the limit. `started_at` is copied here for
+// exactly that, and `tenant_id` so a tenant-scoped timeline filters without a
+// join.
+model IntegrationAttemptCorrelation {
+  attemptId String             @map("attempt_id")
+  kind      String
+  value     String
+  tenantId  String?            @map("tenant_id")
+  startedAt DateTime           @map("started_at")
+  attempt   IntegrationAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, kind])
+  @@index([kind, value, startedAt])
+  @@map("integration_attempt_correlations")
+}
