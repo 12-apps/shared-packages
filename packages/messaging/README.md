@@ -177,6 +177,7 @@ with `setTranscript` (it is deleted with the text), and drop the buffer.
 |---|---|
 | `@12-apps/messaging` | `createMessagingEngine`, the ports, the store port with `createPrismaMessagingStore` and `createMemoryMessagingStore`, the adapter interface, the errors, the types. |
 | `@12-apps/messaging/whatsapp` | `createWhatsAppAdapter`, and standalone: `verifyMetaSignature`, `verifyMetaSubscription`, `parseWhatsAppPayload`, `parseWhatsAppStatuses`, `isOptOutText`, the Graph sender, `downloadWhatsAppMedia`, and the Embedded Signup helpers `exchangeSignupCode`, `readSignupAccounts`, `subscribeAppToWaba`. |
+| `@12-apps/messaging/whatsapp-web` | UNOFFICIAL. `createWhatsAppWebSession` (a linked device over Baileys), `createWhatsAppWebAdapter` (the same `ChannelAdapter`), `createMemoryAuthStateStore`, and the pure `normalizeUpsert`, `normalizeUpdates`, `encodeEnvelope`, `parseEnvelope`. See below. |
 | `@12-apps/messaging/inbound-guard` | `normalizeInbound`, `screenInbound`, `DEFAULT_INBOUND_RULES`, `wrapForAgent`, `parseClassification`: the screen a host runs on untrusted inbound text before a model reads it. Pure, no I/O, no channel. |
 | `@12-apps/messaging/server` | `createApiMessaging` (the webhook route pair, in `@12-apps/wiring`'s `WireRoute` shape) and `MESSAGING_JOBS`. |
 | `@12-apps/messaging/manifest`, `/manifest/server` | The wiring manifests. |
@@ -184,6 +185,44 @@ with `setTranscript` (it is deleted with the text), and drop the buffer.
 The signature check and the receipt parser are exported on their own because a
 host that sends WhatsApp messages some other way (a platform notification
 number) needs exactly those two and nothing else.
+
+## WhatsApp Web (unofficial)
+
+`@12-apps/messaging/whatsapp-web` is a second transport for WhatsApp. It is a linked device over the WhatsApp Web protocol, through [Baileys](https://github.com/WhiskeySockets/Baileys) (MIT). It sits beside the Cloud API adapter and has the same `ChannelAdapter` contract, so a host switches a number between the two by mounting one adapter or the other.
+
+**Read this before using it:**
+- **It is not Meta's API.** WhatsApp's terms forbid unofficial clients, and the number it runs on can be banned. Never put a store's only number on it without the store owner's informed yes.
+- **A linked session's keys are the whole account.** Whoever holds the auth state reads and sends every chat. The package writes no key itself: the host passes an `AuthStateStore` and decides where it lives (an encrypted column, a secrets manager). Nothing is logged or put in an error.
+- **A personal account carries other people's messages.** Where they are kept, and for how long, is the host's decision.
+
+**Baileys is not a dependency.** The host installs `baileys` (v7) and passes the module in. The package never imports it, and a test fails if a source file does.
+
+```ts
+import * as baileys from "baileys";
+import { createWhatsAppWebAdapter, createWhatsAppWebSession } from "@12-apps/messaging/whatsapp-web";
+
+const session = createWhatsAppWebSession({
+  baileys,
+  authStore,                                            // the host's, sealed
+  deliver: (rawBody) => engine.receive("whatsapp", rawBody),
+  onStatus: (status) => showPairing(status),            // qr | pairing-code | open | logged-out | failed …
+});
+await session.start();
+const engine = createMessagingEngine({ adapters: [createWhatsAppWebAdapter({ sessions: session })], /* … */ });
+```
+
+| | |
+|---|---|
+| **Pairing** | `onStatus` reports `qr`: show it on the phone under *Linked devices › Link a device*. With `pairingPhoneNumber`, the session asks ONCE for a code instead (`pairing-code`). After pairing, `creds.update` is saved on every change, and the next `start()` resumes without pairing. |
+| **Inbound** | Each live socket event is normalized into the SAME `NormalizedEvent`s the Cloud parser produces, then handed to `deliver` as a small JSON envelope, in socket order. The envelope holds no Baileys objects and no media keys. The inbox, dedupe, processing job and retention are the engine's, unchanged. A failed `deliver` is reported through `onError`, because a socket does not redeliver. |
+| **What is skipped** | Groups, broadcasts, Status, channels, the account's own messages (`fromMe`), history sync (`append`) and protocol messages. The engine's conversation is one contact. |
+| **Outbound** | `send` goes through the session's socket. Personal accounts have no buttons or lists, so `BUTTONS` and `LIST` become numbered lines under the text, and the answer arrives as `TEXT`. Failures are `ChannelSendFailure`: `NOT_CONNECTED`, the socket's code, or `NO_MESSAGE_ID`. |
+| **Receipts** | `messages.update` on our own messages maps to `SENT` / `DELIVERED` / `READ` / `FAILED`. |
+| **Media** | The last `mediaCacheSize` (200) audio messages stay in memory. `fetchMedia` downloads by message id, with the size cap and the deadline. After a restart an older audio is `NOT_FOUND`. |
+| **Reconnects** | An unexpected close reconnects with exponential backoff (5 attempts from 2 s), and 515 (restart after pairing) reconnects at once. 401 (logged out) clears the keys and stops. 440 (replaced) and 403 stop. |
+| **Webhook** | None. `verify` fails closed, so the webhook route answers 401 to any POST for the channel. |
+| **Policy** | No service window by default (`OPEN_SEND_POLICY`); the 24 h window is a Business API rule. |
+| **Channel key** | `whatsapp` by default, so the switch keeps the connections and conversations. Pass `kind: "whatsapp-web"` to run both side by side. The connection's credential is unused: the keys live in the auth store. |
 
 ## Screening inbound text before a model reads it
 
