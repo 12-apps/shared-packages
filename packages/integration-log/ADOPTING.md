@@ -94,14 +94,23 @@ and counted in `stats().correlationRejected`, because correlation values are
 stored unredacted — they are what the timeline is searched by.
 
 For an integration whose bodies are a person's words, record metadata only:
-`captureBodies: false` on `wrapFetch`, or no `body` at all.
+`policy: { integrations: { 'chat-channel': { captureBodies: false } } }` on
+the recorder, which every recording path honours, or no `body` at all.
+
+Provider object ids (`pi_…`, `ch_…`, `evt_…`) are valid correlation values;
+a client secret (`pi_…_secret_…`) or a secret key is refused.
 
 ## 4. Schedule the prune
 
 ```ts
 // Hourly is plenty: the windows are 24 and 48 hours.
-const { deleted } = await db.prune(); // DELETE … WHERE expires_at <= now(), one indexed statement
+const { deleted, done } = await db.prune(); // batches of 1,000, at most 100 per call
 ```
+
+Each batch is an indexed `DELETE … WHERE expires_at <= <the batch's last
+row>`, so a backlog never becomes one long transaction. `done: false` means
+the call stopped at `maxBatches`; the next run continues. Tune both with
+`prune({ batchSize, maxBatches })`.
 
 The correlation rows go with their attempt (`ON DELETE CASCADE`). Report
 `deleted` beside `integrationLog.stats()` — written, dropped, sampled out,
@@ -117,7 +126,7 @@ behind the host's own permission check (diagnostics are usually
 platform-staff only):
 
 ```ts
-await db.reader.timeline({ kind: 'payment', value: paymentId });
+await db.reader.timeline({ kind: 'payment', value: paymentId }, { tenantId, order: 'desc', cursor });
 await db.reader.list({ integration, operation, outcome, tenantId, from, to }, { cursor, limit });
 await db.reader.failureSummary({ from, to }, { integration });
 ```
