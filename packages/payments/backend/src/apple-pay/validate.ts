@@ -1,4 +1,5 @@
 import { PaymentsError } from '../core/errors';
+import { observedExchange, recordPaymentExchanges, tenantOf, type PaymentsIntegrationLog } from '../core/exchange-log';
 import type { MerchantRef } from '../core/types';
 import type { ProviderTransport } from '../providers/http';
 import { identityProblem, mtlsTransport, type ClientIdentity } from '../providers/mtls';
@@ -62,6 +63,11 @@ export interface ApplePayValidationDeps {
   timeoutMs?: number;
   /** The wire, for tests. Defaults to `mtlsTransport` — a real client-certificate handshake. */
   transport?: (identity: ClientIdentity) => ProviderTransport;
+  /**
+   * The recorder the gateway takes (FUT-572). Given, the validation call is
+   * recorded as `apple-pay.merchant-validation` under the merchant's tenant.
+   */
+  integrationLog?: PaymentsIntegrationLog;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -207,7 +213,22 @@ export async function validateApplePayMerchant(
   const problem = identityProblem(client);
   if (problem) fail('IDENTITY_UNUSABLE', `The merchant identity certificate is unusable (${problem})`);
 
-  const transport = (deps.transport ?? mtlsTransport)(client);
-  const response = await send(transport, url, sessionRequestBody(identity, domain), deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const transport = transportFor(deps, client);
+  const response = await recordPaymentExchanges(
+    deps.integrationLog,
+    () => send(transport, url, sessionRequestBody(identity, domain), deps.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    { integration: 'apple-pay', operation: 'apple-pay.merchant-validation', tenantId: tenantOf(input.merchant) },
+  );
   return { status: 'VALIDATED', session: await sessionOf(response, url.hostname) };
+}
+
+/**
+ * The wire. `mtlsTransport` records its own exchange when a recorder is in
+ * context; an injected transport is observed here instead, so the call is
+ * recorded once either way.
+ */
+function transportFor(deps: ApplePayValidationDeps, client: ClientIdentity): ProviderTransport {
+  if (!deps.transport) return mtlsTransport(client);
+  const injected = deps.transport(client);
+  return (url, init) => observedExchange(url, init, () => injected(url, init));
 }

@@ -2,6 +2,7 @@ import { AdapterContractError } from '../core/errors';
 
 import type { PaymentProviderAdapter } from '../core/provider';
 import { credentialSchemaOf } from '../core/credential-schema';
+import { inMerchantExchange } from '../core/exchange-adapters';
 import type { ProviderRegistry } from '../core/registry';
 import type { MerchantRef, ResolvedCredentials } from '../core/types';
 import type { ProviderConfigStore } from './types';
@@ -123,7 +124,7 @@ export async function mintBrowserKey(
   const capability = adapter.browserKey;
   if (!capability) return null;
 
-  const minted = await capability.mint(credentials);
+  const minted = await inMerchantExchange(merchant, () => capability.mint(credentials));
   if (!minted) return null;
 
   await cacheFetchedField(deps, merchant, provider, capability.field, minted).catch(() => undefined);
