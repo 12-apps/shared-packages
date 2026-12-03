@@ -180,7 +180,9 @@ export type {
 } from "./core/dispute-port";
 export {
   MARKETPLACE_DISPUTE_ANSWER_JOB,
+  disputeView,
   type DisputeAnswerView,
+  type DisputeRow,
   type DisputeStatus,
   type MarketplaceDisputeView,
 } from "./core/dispute-store";
