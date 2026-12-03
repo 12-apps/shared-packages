@@ -1,0 +1,227 @@
+/**
+ * The review's inputs (IL1 round 1, B1–B5, B7, N6, N14): each one leaked or
+ * stalled on d28f30d. They are kept verbatim so the class cannot return.
+ */
+import { describe, expect, it } from 'vitest';
+
+import type { IntegrationLogSink } from '../ports';
+import { createIntegrationRecorder } from '../recorder';
+import { createRedactor } from '../redact';
+import type { AttemptInput, IntegrationAttempt } from '../types';
+
+const T0 = new Date(1_796_292_000_000);
+
+/** Fake credentials assembled at run time, so no credential-shaped literal sits in the source. */
+const fake = (...parts: string[]) => parts.join('_');
+
+function input(overrides: Partial<AttemptInput>): AttemptInput {
+  return {
+    integration: 'acme-pay',
+    operation: 'charge.create',
+    direction: 'outbound',
+    startedAt: T0,
+    durationMs: 3,
+    outcome: 'failure',
+    ...overrides,
+  };
+}
+
+async function recorded(attempt: AttemptInput): Promise<IntegrationAttempt> {
+  const received: IntegrationAttempt[] = [];
+  const sink: IntegrationLogSink = { name: 'capture', write: (record) => void received.push(record) };
+  const recorder = createIntegrationRecorder({ sinks: [sink], generateId: () => 'att-1', clock: () => T0 });
+  recorder.record(attempt);
+  await recorder.flush();
+  const [record] = received;
+  if (!record) throw new Error(`nothing recorded: ${JSON.stringify(recorder.stats())}`);
+  return record;
+}
+
+describe('B1: redaction is bounded and never blocks the caller', () => {
+  const base64Like = 'QUJD'.repeat(262_144); // 1 MiB, one unbroken run
+
+  it('record() with a 1 MiB base64-like body returns in under 50 ms', () => {
+    const recorder = createIntegrationRecorder({ sinks: [{ name: 'noop', write: () => undefined }] });
+    const started = performance.now();
+    recorder.record(input({ response: { status: 502, body: base64Like } }));
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+
+  it.each([
+    ['a run of one letter', 'a'.repeat(1_000_000)],
+    ['a base64-like run', base64Like],
+    ['dash-separated words', 'ab-'.repeat(333_334)],
+    ['digits and spaces', '1 '.repeat(500_000)],
+    ['at signs', 'a@'.repeat(500_000)],
+    ['key-value noise', 'k=v&'.repeat(250_000)],
+  ])('the redactor scans 1 MB of %s in bounded time', (_name, text) => {
+    const redactor = createRedactor();
+    const started = performance.now();
+    redactor.text(text);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it('a large body is truncated BEFORE it is redacted, and the stored size is the real one', async () => {
+    const body = `{"note":"${'x'.repeat(200_000)}","password":"hunter2"}`;
+    const record = await recorded(input({ response: { status: 500, body } }));
+    expect(record.response?.body).toMatchObject({ $truncated: true, bytes: body.length });
+    expect(JSON.stringify(record)).not.toContain('hunter2');
+  });
+
+  it('a secret cut in half by the truncation does not leave its head behind', async () => {
+    const body = `${'x '.repeat(16_378)}4111111111111111`; // the cut lands after 12 digits
+    const record = await recorded(input({ response: { status: 500, body } }));
+    expect(JSON.stringify(record)).not.toMatch(/4111111111/);
+  });
+});
+
+describe('B2: a card number next to more digits is still a card number', () => {
+  const redactor = createRedactor();
+  it.each([
+    ['card 4111111111111111 123 ok', ['4111111111111111', ' 123 ']],
+    ['pan 4111111111111111 12 30', ['4111111111111111', '12 30']],
+    ['card4111111111111111', ['4111111111111111']],
+    ['4111 1111 1111 1111 737', ['1111 1111 1111', '737']],
+    ['ref:4111111111111111123', ['4111111111111111']],
+  ])('%s', (text, forbidden) => {
+    const output = redactor.text(text);
+    for (const part of forbidden) expect(output).not.toContain(part);
+    expect(output).toContain('last4=1111');
+  });
+
+  it('keeps long numeric identifiers that are not card numbers (a 44-digit fiscal key, a ms timestamp)', () => {
+    const fiscalKey = '35231212345678000190550010000001231000001234';
+    expect(redactor.text(`key ${fiscalKey}`)).toBe(`key ${fiscalKey}`);
+    expect(redactor.text('at 1796292000000')).toBe('at 1796292000000');
+  });
+});
+
+describe('B3: form-encoded bodies are parsed whatever their key and value shape', () => {
+  const redactor = createRedactor();
+  it('Stripe bracket keys, card first', () => {
+    const body = 'card[number]=4242424242424242&card[cvc]=123&card[exp_month]=12&card[exp_year]=2031&amount=100';
+    const output = redactor.value(body) as Record<string, string>;
+    expect(JSON.stringify(output)).not.toMatch(/4242424242424242|"123"|"12"|2031/);
+    expect(output.amount).toBe('100');
+  });
+
+  it('a value with spaces, plus signs and percent-encoding', () => {
+    const output = redactor.value('password=hunter2&note=hello world&memo=a+b%20c') as Record<string, string>;
+    expect(output.password).toMatch(/^\[redacted:secret/);
+    expect(output.note).toBe('hello world');
+    expect(output.memo).toBe('a b c');
+  });
+
+  it('the same through record()', async () => {
+    const record = await recorded(input({ request: { body: 'card[number]=4242424242424242&card[cvc]=123&password=hunter2&x=1 2' } }));
+    expect(JSON.stringify(record)).not.toMatch(/4242424242424242|hunter2|"123"/);
+  });
+});
+
+describe('B4: one key classifier, deny by default, on every path', () => {
+  const redactor = createRedactor();
+  const sensitive = [
+    'key', 'auth', 'pass', 'pwd', 'passphrase', 'client_key', 'x-merchant-key', 'x-auth', 'x-client-key',
+    'ocp-apim-subscription-key', 'card_pin', 'document', 'cpf', 'cnpj', 'tax_id', 'secretKey', 'Merchant-Key',
+  ];
+  const value = 'Zq8vulnerable0value';
+
+  it.each(sensitive)('%s is removed from a header, a JSON body, a form, a query and free text', (name) => {
+    expect(JSON.stringify(redactor.headers({ [name]: value }))).not.toContain(value);
+    expect(JSON.stringify(redactor.value({ outer: { [name]: value } }))).not.toContain(value);
+    expect(JSON.stringify(redactor.value(`${name}=${value}&a=1`))).not.toContain(value);
+    expect(redactor.url(`https://h.test/api?${name}=${value}`)).not.toContain(value);
+    expect(redactor.text(`failed: ${name}=${value}`)).not.toContain(value);
+    expect(redactor.text(`failed: "${name}": "${value}"`)).not.toContain(value);
+    expect(redactor.text(`${name}: ${value}`)).not.toContain(value);
+    expect(redactor.text(`<${name}>${value}</${name}>`)).not.toContain(value);
+  });
+
+  it('an OAuth code in a query or a form is removed', () => {
+    expect(redactor.url('https://h.test/cb?code=AbC123xyz&state=s1')).not.toContain('AbC123xyz');
+    expect(JSON.stringify(redactor.value('grant_type=authorization_code&code=AbC123xyz'))).not.toContain('AbC123xyz');
+  });
+
+  it('JSON inside an error message, and the fiscal XML shape', () => {
+    const message = 'Bad request: {"client_secret":"abcdef0123456789","api_key":"zzzz-1111"}';
+    expect(redactor.text(message)).not.toMatch(/abcdef0123456789|zzzz-1111/);
+    const xml = '<infNFe><dest><CPF>12345678909</CPF><CNPJ>12345678000195</CNPJ></dest><password>hunter2</password></infNFe>';
+    expect(redactor.text(xml)).not.toMatch(/12345678909|12345678000195|hunter2/);
+    expect(redactor.text(xml)).toContain('<infNFe><dest><CPF>');
+  });
+
+  it('keeps the keys that only look alike: idempotency keys, authors, error codes in JSON', () => {
+    expect(redactor.headers({ 'x-idempotency-key': 'idem-1' })).toEqual({ 'x-idempotency-key': 'idem-1' });
+    expect(redactor.value({ author: 'ana', code: 'card_declined' })).toEqual({ author: 'ana', code: 'card_declined' });
+  });
+});
+
+describe('B5: a caller RegExp is never used statefully', () => {
+  it('a /g key rule matches every key, not every other one', () => {
+    const output = createRedactor({ keys: [/merchant/g] }).value({ merchant_a: 'x', merchant_b: 'y', merchant_c: 'z' });
+    expect(JSON.stringify(output)).not.toMatch(/"[xyz]"/);
+  });
+
+  it('a /y value rule matches anywhere', () => {
+    const redactor = createRedactor({ values: [/secretword/y] });
+    expect(redactor.text('a secretword b')).not.toContain('secretword');
+    expect(redactor.text('c secretword d')).not.toContain('secretword');
+  });
+});
+
+describe('B7: provider object ids are ids, not secrets', () => {
+  const ids = [
+    'pi_3MtwBwLkdIwHu7ix28a3tqPa',
+    'ch_3MmlLrLkdIwHu7ix0snN0B15',
+    'evt_1NG8Du2eZvKYlo2CUI79vXWy',
+    're_3MtwBwLkdIwHu7ix0t8fJk6n',
+    'cus_NffrFeUfNV2Hib',
+    'CHAR_8A7B6C5D-4E3F-2A1B-0C9D-8E7F6A5B4C3D',
+    'ORDE_1A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D',
+    '3f1e9c2a-7b4d-4e8f-9a1c-2d3e4f5a6b7c',
+  ];
+
+  it.each(ids)('%s survives in a body', (id) => {
+    expect(createRedactor().value({ id, payment_intent: id })).toEqual({ id, payment_intent: id });
+  });
+
+  it.each(ids)('%s is kept as a correlation value', async (id) => {
+    const record = await recorded(input({ correlation: { payment: id } }));
+    expect(record.correlation).toEqual({ payment: id });
+  });
+
+  it('secret keys and client secrets stay redacted', () => {
+    const redactor = createRedactor();
+    for (const secret of [
+      fake('sk', 'live', '51NzQ8rLkJ2hG4fD6sA8pO0iU'),
+      fake('rk', 'test', '51NzQ8rLkJ2hG4fD6sA8pO0iU'),
+      fake('whsec', '5257a869e7ecebeda32affa62cdca3fa'),
+      fake('pi', '3MtwBwLkdIwHu7ix28a3tqPa', 'secret', 'YrKJUKribcBjcG8HVhfZluoGH'),
+      fake('ghp', '16C7e42F292c6912E7710c838347Ae178B4a'),
+    ]) {
+      expect(redactor.text(`value ${secret} end`)).not.toContain(secret);
+    }
+  });
+});
+
+describe('N6: every body serializes', () => {
+  it('a BigInt becomes a string and a shared (non-circular) reference is kept', async () => {
+    const shared = { brand: 'visa' };
+    const record = await recorded(input({ request: { body: { amount: 10n, a: shared, b: shared, at: T0 } } }));
+    expect(record.request?.body).toEqual({ amount: '10', a: { brand: 'visa' }, b: { brand: 'visa' }, at: T0.toISOString() });
+    expect(() => JSON.stringify(record)).not.toThrow();
+  });
+
+  it('a body with a BigInt past the cap is still capped', async () => {
+    const record = await recorded(input({ request: { body: { n: 1n, filler: 'x'.repeat(40_000) } } }));
+    expect(record.request?.body).toMatchObject({ $truncated: true });
+  });
+});
+
+describe('N14: unformatted tax ids in free text', () => {
+  it('a CPF and a CNPJ whose check digits hold are removed; other 11- and 14-digit numbers are kept', () => {
+    const redactor = createRedactor();
+    expect(redactor.text('customer 12345678909 merchant 11222333000181')).not.toMatch(/12345678909|11222333000181/);
+    expect(redactor.text('ref 12345678901 batch 11222333000100')).toBe('ref 12345678901 batch 11222333000100');
+  });
+});

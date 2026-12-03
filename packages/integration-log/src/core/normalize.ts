@@ -3,8 +3,7 @@
  * before it is handed to any sink.
  */
 import { statusError } from './capture';
-import type { ResolvedPolicy } from './policy';
-import { capBody, capHeaders } from './policy';
+import { capBody, capHeaders, precapBody } from './policy';
 import type { Redactor } from './redact';
 import { redactExchange } from './redact';
 import type { AttemptError, AttemptInput, AttemptRequest, AttemptResponse, CorrelationIds } from './types';
@@ -67,34 +66,69 @@ export function cleanCorrelation(
       typeof value === 'string' &&
       value.length > 0 &&
       value.length <= MAX_CORRELATION_VALUE &&
-      !redactor.isSensitiveText(value);
+      !redactor.isSensitiveText(value, { heuristics: false });
     if (valid) output[kind] = value;
     else counters.correlationRejected += 1;
   }
   return output;
 }
 
+type Exchange = { request?: AttemptRequest; response?: AttemptResponse; error?: AttemptError };
+
+function cutBody<T extends AttemptRequest | AttemptResponse>(part: T | undefined, maxBodyBytes: number): { part: T | undefined; bytes?: number } {
+  if (part?.body === undefined) return { part };
+  const { body, bytes } = precapBody(part.body, maxBodyBytes);
+  return { part: { ...part, body }, bytes };
+}
+
+function withoutBody<T extends AttemptRequest | AttemptResponse>(part: T | undefined): T | undefined {
+  if (!part) return part;
+  const copy: { body?: unknown } = { ...part };
+  delete copy.body;
+  return copy as T;
+}
+
+/** Each body cut to its head before redaction, with the real size kept for the stored preview. */
+function precapped(exchange: Exchange, maxBodyBytes: number): { exchange: Exchange; bytes: { request?: number; response?: number } } {
+  const cut = <T extends AttemptRequest | AttemptResponse>(part: T | undefined) => cutBody(part, maxBodyBytes);
+  const request = cut(exchange.request);
+  const response = cut(exchange.response);
+  return {
+    exchange: { request: request.part, response: response.part, error: exchange.error },
+    bytes: { request: request.bytes, response: response.bytes },
+  };
+}
+
+/**
+ * Bodies cut, then redacted, then capped. `captureBodies: false` removes the
+ * bodies before anything reads them: metadata only.
+ */
 export function cappedExchange(
   input: AttemptInput,
   redactor: Redactor,
-  policy: ResolvedPolicy,
-): { request?: AttemptRequest; response?: AttemptResponse; error?: AttemptError } {
+  policy: { readonly maxBodyBytes: number; readonly captureBodies: boolean },
+): Exchange {
   const error = input.error ?? (input.outcome !== 'ok' && input.response?.status !== undefined
     ? statusError(input.response.status)
     : undefined);
-  const redacted = redactExchange({ request: input.request, response: input.response, error }, redactor);
-  const cap = <T extends AttemptRequest | AttemptResponse>(part: T | undefined): T | undefined =>
+  const withoutBodies = <T extends AttemptRequest | AttemptResponse>(part: T | undefined): T | undefined =>
+    policy.captureBodies ? part : withoutBody(part);
+  const { exchange, bytes } = precapped(
+    { request: withoutBodies(input.request), response: withoutBodies(input.response), error },
+    policy.maxBodyBytes,
+  );
+  const redacted = redactExchange(exchange, redactor);
+  const cap = <T extends AttemptRequest | AttemptResponse>(part: T | undefined, originalBytes: number | undefined): T | undefined =>
     part && {
       ...part,
       ...(part.headers !== undefined ? { headers: capHeaders(part.headers) } : {}),
-      ...(part.body !== undefined ? { body: capBody(part.body, policy.maxBodyBytes) } : {}),
+      ...(part.body !== undefined ? { body: capBody(part.body, policy.maxBodyBytes, originalBytes) } : {}),
     };
-  const request = cap(redacted.request);
-  const response = cap(redacted.response);
+  const request = cap(redacted.request, bytes.request);
+  const response = cap(redacted.response, bytes.response);
   return {
     ...(request ? { request } : {}),
     ...(response ? { response } : {}),
     ...(redacted.error ? { error: redacted.error } : {}),
   };
 }
-

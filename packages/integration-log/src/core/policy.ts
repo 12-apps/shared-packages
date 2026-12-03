@@ -7,13 +7,15 @@
  * - SAMPLING keeps every failure, always. Only `ok` attempts are sampled, at
  *   `successSampleRate` (default 1: keep everything — the success window is
  *   only 24 hours). No configuration can sample a failure out.
- * - BODY CAPS apply at record time, after redaction: a body larger than
- *   `maxBodyBytes` is stored as a truncated preview with its real size.
+ * - BODY CAPS apply twice: a body past twice `maxBodyBytes` is cut to its
+ *   head BEFORE redaction (so redaction is bounded), and the redacted body
+ *   past `maxBodyBytes` is stored as a truncated preview with its real size.
  * - RETENTION is a window per outcome class — successes 24 hours, failures
  *   48 hours by default, overridable per integration. The window is turned
  *   into an `expiresAt` on the record when it is written, so the prune a host
  *   schedules is one indexed delete of rows past `now`.
  */
+import type { RedactionRules } from './redact';
 import type { AttemptOutcome, HeaderMap } from './types';
 import { isFailureOutcome } from './types';
 
@@ -37,6 +39,14 @@ export interface IntegrationPolicyOverride {
   readonly retention?: Partial<RetentionWindows>;
   /** 0..1; applies to `ok` attempts only. */
   readonly successSampleRate?: number;
+  /**
+   * False records metadata only for this integration — method, URL, headers,
+   * status, timing, outcome — on EVERY path: `record`, `recordExchange`,
+   * `recordInbound`, walks and `wrapFetch`. For bodies that are a person's words.
+   */
+  readonly captureBodies?: boolean;
+  /** Redaction rules ADDED for this integration, on top of the recorder's. */
+  readonly redaction?: RedactionRules;
 }
 
 /** What a host may configure. Every field has a default. */
@@ -46,6 +56,8 @@ export interface IntegrationLogPolicy {
   readonly successSampleRate?: number;
   /** Per-integration overrides, keyed by the attempt's `integration`. */
   readonly integrations?: Readonly<Record<string, IntegrationPolicyOverride>>;
+  /** Default true. False records no body for any integration (metadata only). */
+  readonly captureBodies?: boolean;
   /** Cap on one serialized body, in UTF-8 bytes. */
   readonly maxBodyBytes?: number;
   /** How long one sink may take on one record before it is counted as timed out. */
@@ -53,15 +65,21 @@ export interface IntegrationLogPolicy {
   /**
    * Records whose fan-out has not settled. Past this, new records are
    * dropped (and counted) rather than queued: a hanging sink must not grow
-   * the caller's memory without bound.
+   * the caller's memory without bound. Successes are refused first: once
+   * {@link SUCCESS_SHARE_OF_IN_FLIGHT} of the bound is taken, only failures
+   * are still accepted, so a burst of successes never crowds a failure out.
    */
   readonly maxInFlight?: number;
 }
+
+/** The share of `maxInFlight` successes may take; the rest is kept for failures. */
+export const SUCCESS_SHARE_OF_IN_FLIGHT = 0.8;
 
 export interface ResolvedPolicy {
   readonly retention: RetentionWindows;
   readonly successSampleRate: number;
   readonly integrations: Readonly<Record<string, IntegrationPolicyOverride>>;
+  readonly captureBodies: boolean;
   readonly maxBodyBytes: number;
   readonly sinkTimeoutMs: number;
   readonly maxInFlight: number;
@@ -104,6 +122,7 @@ export function resolvePolicy(policy: IntegrationLogPolicy = {}): ResolvedPolicy
     },
     successSampleRate: rate(policy.successSampleRate, DEFAULT_SUCCESS_SAMPLE_RATE, 'successSampleRate'),
     integrations: { ...(policy.integrations ?? {}) },
+    captureBodies: policy.captureBodies !== false,
     maxBodyBytes: Math.floor(positive(policy.maxBodyBytes, DEFAULT_MAX_BODY_BYTES, 'maxBodyBytes')),
     sinkTimeoutMs: positive(policy.sinkTimeoutMs, DEFAULT_SINK_TIMEOUT_MS, 'sinkTimeoutMs'),
     maxInFlight: Math.floor(positive(policy.maxInFlight, DEFAULT_MAX_IN_FLIGHT, 'maxInFlight')),
@@ -118,14 +137,24 @@ export function retentionMs(policy: ResolvedPolicy, integration: string, outcome
     : (override?.successMs ?? policy.retention.successMs);
 }
 
-/** When a record started at `startedAt` stops being kept. */
+/**
+ * When a record stops being kept: its window counted from when it was
+ * RECORDED (`recordedAt`, the recorder's clock), never from the caller's
+ * `startedAt` — a start in the future (clock skew, a wrong field) would
+ * otherwise dodge every prune, and an old event time would expire at once.
+ */
 export function expiresAtFor(
   policy: ResolvedPolicy,
   integration: string,
   outcome: AttemptOutcome,
-  startedAt: Date,
+  recordedAt: Date,
 ): Date {
-  return new Date(startedAt.getTime() + retentionMs(policy, integration, outcome));
+  return new Date(recordedAt.getTime() + retentionMs(policy, integration, outcome));
+}
+
+/** Whether this integration's bodies are recorded. */
+export function capturesBodies(policy: ResolvedPolicy, integration: string): boolean {
+  return policy.integrations[integration]?.captureBodies ?? policy.captureBodies;
 }
 
 /** Whether a stored record is past its window at `now`. Prune deletes exactly these. */
@@ -174,26 +203,71 @@ export interface TruncatedBody {
   readonly preview: string;
 }
 
-function serialize(body: unknown): string {
+/** JSON with BigInt as a string; `undefined` when the value cannot be serialized (a cycle). */
+function serialize(body: unknown): string | undefined {
   if (typeof body === 'string') return body;
   try {
-    return JSON.stringify(body) ?? String(body);
+    return JSON.stringify(body, (_key, value: unknown) => (typeof value === 'bigint' ? String(value) : value));
   } catch {
-    return String(body);
+    return undefined;
   }
 }
 
-/** Cap one (already redacted) body at `maxBytes` UTF-8 bytes. */
-export function capBody(body: unknown, maxBytes: number): unknown {
-  if (body === undefined || body === null) return body;
+const TOKEN_CHAR = /[A-Za-z0-9._%+@:/=~-]/;
+const MAX_TAIL = 64;
+
+/**
+ * Drop a token the truncation cut in half: up to 64 trailing token
+ * characters (and the single spaces or dashes between digit groups), so the
+ * first twelve digits of a card number cannot survive as an unrecognizable
+ * fragment. A longer run is a blob, judged whole by the patterns.
+ */
+function isTokenPart(text: string, at: number): boolean {
+  const char = text[at - 1]!;
+  if (TOKEN_CHAR.test(char)) return true;
+  return (char === ' ' || char === '-') && /\d/.test(text[at - 2] ?? '') && /\d/.test(text[at] ?? '');
+}
+
+function dropCutToken(text: string): string {
+  let at = text.length;
+  while (at > 0 && text.length - at < MAX_TAIL) {
+    if (!isTokenPart(text, at)) return text.slice(0, at);
+    at -= 1;
+  }
+  return at === 0 ? '' : text;
+}
+
+/** What redaction gets: the body, or its serialized head when it is far past the cap. */
+export interface PrecappedBody {
+  readonly body: unknown;
+  /** Set when truncated: the real serialized size, in UTF-8 bytes. */
+  readonly bytes?: number;
+}
+
+/**
+ * Bound a body BEFORE it is redacted: past twice the cap, only its head is
+ * scanned. Redaction runs on the caller's stack, so its input must be
+ * bounded whatever the provider sent.
+ */
+export function precapBody(body: unknown, maxBytes: number): PrecappedBody {
+  if (body === undefined || body === null || body instanceof Uint8Array || body instanceof ArrayBuffer) return { body };
+  const limit = maxBytes * 2;
   const serialized = serialize(body);
+  if (serialized === undefined || serialized.length <= limit) return { body };
+  return { body: dropCutToken(serialized.slice(0, limit)), bytes: utf8Length(serialized) };
+}
+
+/** Cap one (already redacted) body at `maxBytes` UTF-8 bytes; `originalBytes` marks one precapped. */
+export function capBody(body: unknown, maxBytes: number, originalBytes?: number): unknown {
+  if (body === undefined || body === null) return body;
+  const serialized = serialize(body) ?? String(body);
   const bytes = utf8Length(serialized);
-  if (bytes <= maxBytes) return body;
+  if (bytes <= maxBytes && originalBytes === undefined) return body;
   let preview = serialized.slice(0, maxBytes);
   while (preview.length > 0 && utf8Length(preview) > maxBytes) {
     preview = preview.slice(0, Math.floor(preview.length * 0.9));
   }
-  const truncated: TruncatedBody = { $truncated: true, bytes, preview };
+  const truncated: TruncatedBody = { $truncated: true, bytes: originalBytes ?? bytes, preview };
   return truncated;
 }
 
