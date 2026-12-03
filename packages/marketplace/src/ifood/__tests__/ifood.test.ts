@@ -277,6 +277,8 @@ describe("the iFood adapter", () => {
       webhookAnswerStatus: 202,
       marketplaceConfirms: true,
       statusAfterConfirm: true,
+      // FUT-6099: the Negotiation Platform's disputes.
+      disputes: true,
     });
     expect(adapter.appLink({ externalOrderId: "ord-1", externalDisplayId: "4821" })).toMatch(/^https:\/\//);
   });

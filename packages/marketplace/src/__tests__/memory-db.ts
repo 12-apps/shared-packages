@@ -18,6 +18,7 @@ const COMPOUND_KEYS: Record<string, readonly string[]> = {
   clientId_provider_externalSku: ["clientId", "provider", "externalSku"],
   clientId_provider_productId: ["clientId", "provider", "productId"],
   clientId_provider_name: ["clientId", "provider", "name"],
+  provider_disputeId: ["provider", "disputeId"],
 };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -278,6 +279,24 @@ export function createMemoryDb() {
     marketplaceStatusUpdate: new MemoryTable("status", {
       defaults: () => ({ createdAt: EPOCH, updatedAt: EPOCH }),
       unique: [["orderId", "step"]],
+    }),
+    marketplaceDispute: new MemoryTable("dispute", {
+      defaults: () => ({
+        status: "OPEN",
+        answer: null,
+        answerReasonCode: null,
+        answerAlternativeId: null,
+        answerAmountCents: null,
+        answerMinutes: null,
+        answeredAt: null,
+        answerFailure: null,
+        settlement: null,
+        settledAt: null,
+        settledAmountCents: null,
+        createdAt: EPOCH,
+        updatedAt: EPOCH,
+      }),
+      unique: [["provider", "disputeId"]],
     }),
     marketplaceStorePause: new MemoryTable("pause", {
       defaults: () => ({

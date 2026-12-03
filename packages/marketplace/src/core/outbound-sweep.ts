@@ -1,5 +1,6 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
 import { sweepCatalogue } from "./catalogue-sweep";
+import { sweepDisputes } from "./dispute-job";
 import { cancellationWindowMs, failedRequestData, requestsFirst, tellCancellationFailed } from "./cancellation-outcome";
 import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, type OutboundAction } from "./outbound-queue";
 import { statusTable, type StatusRowStep } from "./status-store";
@@ -214,5 +215,12 @@ export async function sweepOutbound(ctx: EngineContext, now: Date): Promise<Outb
   if (givenUp > 0) ctx.ports.logger.error(`marketplace.outbound-sweep: gave up on ${givenUp} cancellation request(s).`);
   const catalogueRequeued = await sweepCatalogue(ctx, now);
   const status = await sweepStatus(ctx, now);
-  return { requeued: requeued + status.requeued, givenUp: givenUp + status.givenUp, timedOut, catalogueRequeued };
+  // A dispute's answer still owed (FUT-6099): re-queued, or given back after a day.
+  const disputes = await sweepDisputes(ctx, now);
+  return {
+    requeued: requeued + status.requeued + disputes.requeued,
+    givenUp: givenUp + status.givenUp + disputes.givenUp,
+    timedOut,
+    catalogueRequeued,
+  };
 }

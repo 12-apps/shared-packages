@@ -1,3 +1,5 @@
+import type { NormalizedDisputeEvent } from "./dispute-port";
+
 /**
  * The canonical shape every marketplace adapter normalizes INTO.
  *
@@ -348,4 +350,10 @@ export interface NormalizedEvent {
    * host's admit, with no confirm sent back. Carries no order body.
    */
   marketplaceConfirmed?: boolean;
+  /**
+   * OPTIONAL (FUT-6099). A dispute the marketplace opened or closed on this
+   * order (iFood's HSD / HSS). Carries no order body, and never moves the
+   * order or its acceptance.
+   */
+  dispute?: NormalizedDisputeEvent | null;
 }

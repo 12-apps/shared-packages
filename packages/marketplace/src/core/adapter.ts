@@ -1,5 +1,6 @@
 import type { MarketplaceCatalogue } from "./catalogue-port";
 import type { MarketplaceCourierApi } from "./courier-port";
+import type { MarketplaceDisputeApi } from "./dispute-port";
 import type { CatalogueReader } from "./catalogue-read-port";
 import type { MarketplaceLinking } from "./linking-port";
 import type { MarketplaceAvailability } from "./pause-port";
@@ -112,6 +113,8 @@ export interface MarketplaceCapabilities {
    * it has not confirmed). Absent: steps never wait on the confirm.
    */
   statusAfterConfirm?: boolean;
+  /** OPTIONAL (FUT-6099). The buyer's disputes arrive as events and are answered through `disputes`. */
+  disputes?: boolean;
 }
 
 /**
@@ -343,6 +346,8 @@ export interface MarketplaceAdapter {
    * and the tracking read. Absent: neither is offered, and the host says so.
    */
   readonly courier?: MarketplaceCourierApi;
+  /** OPTIONAL (FUT-6099). Answering the buyer's disputes; present with `capabilities.disputes`. */
+  readonly disputes?: MarketplaceDisputeApi;
   /** Where "open it on the marketplace" goes: the order when `perOrderAppLink`, else the portal. Always https. */
   appLink(order: Pick<OutboundOrderRef, "externalOrderId" | "externalDisplayId">): string;
 }

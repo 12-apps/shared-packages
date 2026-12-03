@@ -31,6 +31,7 @@ const TABLES = {
   marketplaceStorePause: "marketplace_store_pauses",
   marketplaceStatusUpdate: "marketplace_status_updates",
   marketplaceLinkAttempt: "marketplace_link_attempts",
+  marketplaceDispute: "marketplace_disputes",
 } as const;
 
 const COMPOUND_KEYS: Record<string, readonly string[]> = {
@@ -175,6 +176,7 @@ export function pgliteDb(pg: PGlite) {
     marketplaceStorePause: delegate(conn, TABLES.marketplaceStorePause, true),
     marketplaceStatusUpdate: delegate(conn, TABLES.marketplaceStatusUpdate, true),
     marketplaceLinkAttempt: delegate(conn, TABLES.marketplaceLinkAttempt, true),
+    marketplaceDispute: delegate(conn, TABLES.marketplaceDispute, true),
   } as unknown as MarketplaceDb;
   async function transaction<T>(fn: (tx: MarketplaceDb) => Promise<T>): Promise<T> {
     return pg.transaction(async (tx) => {
