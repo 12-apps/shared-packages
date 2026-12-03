@@ -382,3 +382,18 @@ export const buttonEmphasisStyles = (
   ...(glow ? glowStyles(theme, palette) : {}),
   ...(pulse ? pulseStyles(theme, palette) : {}),
 });
+
+/**
+ * `underline` (FUT-6094): the label underlined in its own ink, on the root so
+ * the label stays the caller's plain string and keeps the button's own type —
+ * weight, letter-spacing, line-height. MUI's root writes
+ * `&:hover { text-decoration: none }` (a link-shaped button loses its line on
+ * hover), so the hover is restated under its own key: a plain `'&:hover'` key
+ * here would replace the variant's hover object when the two are spread.
+ * The line is `currentColor`, so a disabled button greys it with the label; a
+ * loading label is transparent under its spinner, and so is its line.
+ */
+export const buttonUnderlineStyles: CSSObject = {
+  textDecoration: 'underline',
+  '&:hover, &:focus-visible, &:active': { textDecoration: 'underline' },
+};

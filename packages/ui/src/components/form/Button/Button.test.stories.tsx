@@ -244,6 +244,84 @@ export const KeepFocusOnPress: Story = {
   },
 };
 
+/** The element that draws a label's text: the button itself on the web, its `Text` on native. */
+function labelOf(button: HTMLElement, text: string): HTMLElement {
+  return within(button).queryByText(text) ?? button;
+}
+
+/** The label's type, as the renderer draws it. */
+function labelType(button: HTMLElement, text: string) {
+  const style = window.getComputedStyle(labelOf(button, text));
+  return {
+    letterSpacing: style.letterSpacing,
+    lineHeight: style.lineHeight,
+    fontWeight: style.fontWeight,
+    fontSize: style.fontSize,
+    color: style.color,
+  };
+}
+
+const underlined = (button: HTMLElement, text: string): boolean =>
+  window.getComputedStyle(labelOf(button, text)).textDecorationLine.includes('underline');
+
+/**
+ * FUT-6094: `underline` underlines the label and changes nothing else about
+ * it — the same letter-spacing, line-height, weight, size and ink as the same
+ * button without it, on both renderers. Disabled greys it like the plain
+ * disabled button; busy keeps the spinner over a transparent label.
+ */
+export const UnderlineKeepsLabelType: Story = {
+  name: '🔗 underline keeps the label type',
+  render: () => (
+    <Box direction="column" gap={2}>
+      <Box direction="row" gap={2}>
+        <Button variant="text" dataTestId="plain">
+          Desfazer
+        </Button>
+        <Button variant="text" underline dataTestId="under">
+          Desfazer
+        </Button>
+      </Box>
+      <Box direction="row" gap={2}>
+        <Button variant="text" disabled dataTestId="plain-off">
+          Desfazer
+        </Button>
+        <Button variant="text" underline disabled dataTestId="under-off">
+          Desfazer
+        </Button>
+      </Box>
+      <Button variant="text" underline loading dataTestId="under-busy">
+        Desfazer
+      </Button>
+    </Box>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const plain = canvas.getByTestId('plain');
+    const under = canvas.getByTestId('under');
+
+    await step('The underlined label keeps the plain label type', async () => {
+      await expect(underlined(under, 'Desfazer')).toBe(true);
+      await expect(underlined(plain, 'Desfazer')).toBe(false);
+      await expect(labelType(under, 'Desfazer')).toEqual(labelType(plain, 'Desfazer'));
+    });
+
+    await step('Disabled greys the underlined label like the plain one', async () => {
+      const off = canvas.getByTestId('under-off');
+      await expect(underlined(off, 'Desfazer')).toBe(true);
+      await expect(labelType(off, 'Desfazer')).toEqual(labelType(canvas.getByTestId('plain-off'), 'Desfazer'));
+      await expect(labelType(off, 'Desfazer').color).not.toBe(labelType(under, 'Desfazer').color);
+    });
+
+    await step('Busy: the spinner stands over a transparent label', async () => {
+      await expect(canvas.getByTestId('under-busy-loading')).toBeInTheDocument();
+      const label = canvas.getByTestId('under-busy-busy-label');
+      await expect(window.getComputedStyle(label).opacity).toBe('0');
+      await expect(within(label).getByText('Desfazer')).toBeInTheDocument();
+    });
+  },
+};
+
 // ============================================================================
 // ACCESSIBILITY TESTS
 // ============================================================================

@@ -66,6 +66,7 @@ import { Button } from '@procurement/ui';
 | `ripple`     | `boolean`                                                                     | `true`      | Enables/disables ripple effect on click (web only; a native press shows the pressed paint) |
 | `active`     | `boolean`                                                                     | `false`     | Indicates active state (used with text) |
 | `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
+| `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Makes button take full width of container |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -131,6 +132,33 @@ keyboard still reaches the button with Tab and presses it with Enter or Space.
 On React Native the prop does nothing: a press on a device does not take the
 focus from a text input (`NATIVE-NOTES.md`). Story: `Form/Button/Tests` ›
 "keepFocus leaves the focus in the field".
+
+## Underlined label
+
+A text action such as "Desfazer" reads as a link-like action when it is
+underlined. `underline` draws that line and changes nothing else about the
+label:
+
+```tsx
+<Button variant="text" underline onClick={undo}>Desfazer</Button>
+```
+
+The label stays a plain string, so it is still the button's accessible name,
+and it keeps the button's own type — the same weight, letter-spacing,
+line-height and ink as the same button without the prop. Wrapping the label in
+`<Text underline>` instead sets it in Text's type (on the web 0.15px letter-
+spacing and a 24px line against the button's 0.457px and 28px) and needs its
+own ink.
+
+- **Web:** `text-decoration: underline` on the button root, restated for
+  `:hover`, `:focus-visible` and `:active` because MUI's root writes
+  `&:hover { text-decoration: none }`.
+- **React Native:** `textDecorationLine: 'underline'` on the label `Text`.
+- **Disabled:** the line is drawn in the label's ink, so it greys with it.
+- **Loading:** the spinner stands over the transparent label, as on any button.
+
+Stories: `Form/Button` › "Underline"; `Form/Button/Tests` › "underline keeps the
+label type".
 
 ## Keyboard focus ring
 

@@ -356,3 +356,88 @@ describe('Button — keepFocus leaves the focus where it was', () => {
     expect(button).not.toHaveAttribute('aria-disabled');
   });
 });
+
+/**
+ * FUT-6094: `underline` underlines the label in the button's own type, so a
+ * text action can stay a plain string (its accessible name).
+ */
+describe('Button — underline', () => {
+  /** Every CSS rule emotion wrote for this element's classes. */
+  const rulesFor = (element: HTMLElement): string[] => {
+    const classes = Array.from(element.classList).filter((c) => c.startsWith('css-'));
+    return Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .map((rule) => rule.cssText)
+      .filter((text) => classes.some((c) => text.includes(`.${c}`)));
+  };
+
+  it('underlines the label and keeps it a plain string with the plain button type', () => {
+    render(
+      <>
+        <Button variant="text" dataTestId="plain">
+          Desfazer
+        </Button>
+        <Button variant="text" underline dataTestId="under">
+          Desfazer
+        </Button>
+      </>,
+    );
+    const plain = screen.getByTestId('plain');
+    const under = screen.getByTestId('under');
+    expect(under).toHaveStyle({ textDecoration: 'underline' });
+    expect(plain).not.toHaveStyle({ textDecoration: 'underline' });
+    expect(under).toHaveAccessibleName('Desfazer');
+    expect(under.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+    expect(under).not.toHaveAttribute('underline');
+    const type = (el: HTMLElement) => {
+      const s = window.getComputedStyle(el);
+      return [s.fontWeight, s.letterSpacing, s.lineHeight, s.fontSize, s.color];
+    };
+    expect(type(under)).toEqual(type(plain));
+  });
+
+  it('keeps the underline on hover, where MUI writes text-decoration: none', () => {
+    render(
+      <Button variant="text" underline dataTestId="under">
+        Desfazer
+      </Button>,
+    );
+    const hover = rulesFor(screen.getByTestId('under')).filter((rule) => rule.includes(':hover'));
+    expect(hover.some((rule) => /text-decoration:\s*none/.test(rule))).toBe(true);
+    const last = hover.filter((rule) => /text-decoration:/.test(rule)).at(-1);
+    expect(last).toMatch(/text-decoration:\s*underline/);
+  });
+
+  it('greys with a disabled button, like the plain disabled one', () => {
+    render(
+      <>
+        <Button variant="text" disabled dataTestId="plain-off">
+          Desfazer
+        </Button>
+        <Button variant="text" underline disabled dataTestId="under-off">
+          Desfazer
+        </Button>
+        <Button variant="text" underline dataTestId="under-on">
+          Desfazer
+        </Button>
+      </>,
+    );
+    const off = screen.getByTestId('under-off');
+    expect(off).toBeDisabled();
+    expect(off).toHaveStyle({ textDecoration: 'underline' });
+    const color = (id: string) => window.getComputedStyle(screen.getByTestId(id)).color;
+    expect(color('under-off')).toBe(color('plain-off'));
+    expect(color('under-off')).not.toBe(color('under-on'));
+  });
+
+  it('busy: the spinner stands over the transparent label', () => {
+    render(
+      <Button variant="text" underline loading dataTestId="busy">
+        Desfazer
+      </Button>,
+    );
+    expect(screen.getByTestId('busy-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('busy-busy-label')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByTestId('busy-busy-label')).toHaveTextContent('Desfazer');
+  });
+});

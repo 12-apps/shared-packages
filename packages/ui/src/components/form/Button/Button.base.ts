@@ -79,6 +79,16 @@ export interface ButtonBaseProps {
    */
   keepFocus?: boolean;
 
+  /**
+   * Underlines the label, keeping the button's own label type — its weight,
+   * letter-spacing, line-height and ink — so a text action ("Desfazer") can
+   * stay a plain string, which is also its accessible name. The line is drawn
+   * in the label's ink, so it greys with a disabled button; while loading the
+   * spinner stands over the label as usual. Web: `text-decoration: underline`,
+   * hover included; native: `textDecorationLine: 'underline'` on the label.
+   */
+  underline?: boolean;
+
   children?: React.ReactNode;
 
   /**

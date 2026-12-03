@@ -20,12 +20,13 @@ import {
   buttonInk,
   buttonSize,
   rippleUnderLabelStyles,
+  buttonUnderlineStyles,
 } from './Button.styles';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
   shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy'].indexOf(
+    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline'].indexOf(
       prop as string,
     ) === -1,
 })<{
@@ -37,7 +38,8 @@ const StyledButton = styled(MuiButton, {
   progressing?: boolean;
   held?: boolean;
   busy?: boolean;
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy }) => {
+  underline?: boolean;
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
@@ -58,6 +60,7 @@ const StyledButton = styled(MuiButton, {
     // Loading keeps keyboard focus now (FUT-5466), so it needs a ring the
     // disabled look does not draw — the same one a held button gets.
     ...(busy ? heldFocusRing(theme) : {}),
+    ...(underline ? buttonUnderlineStyles : {}),
   };
 });
 
@@ -245,6 +248,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       pulse,
       ripple,
       active,
+      underline,
       children,
       disabled,
       progress,
@@ -286,6 +290,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         progressing={progress != null}
         held={press.held}
         busy={press.busy}
+        underline={underline}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.
