@@ -1,4 +1,5 @@
 import { CredentialsError, UnknownProviderError } from '../core/errors';
+import { withMerchantExchanges } from '../core/exchange-adapters';
 import type { PaymentProviderAdapter } from '../core/provider';
 import type { ProviderRegistry } from '../core/registry';
 import type { MerchantRef, PaymentEnvironment, ProviderName, ResolvedCredentials } from '../core/types';
@@ -301,7 +302,8 @@ export function createOAuthConnectService(
 
   const deps: OAuthDeps = { adapterOf, appCreds, store, reportRevokeFailure: onRevokeFailure };
 
-  return {
+  // Each step runs under the merchant's tenant id in the integration log (FUT-572).
+  return withMerchantExchanges<OAuthConnectService>({
     async begin(merchant, provider, ctx) {
       const adapter = adapterOf(provider);
       const environment = ctx.environment ?? 'PRODUCTION';
@@ -314,5 +316,5 @@ export function createOAuthConnectService(
     complete: (merchant, provider, ctx) => completeConnect(deps, merchant, provider, ctx),
     refresh: (merchant, provider) => refreshConnect(deps, merchant, provider),
     disconnect: (merchant, provider) => disconnectConnect(deps, merchant, provider),
-  };
+  });
 }

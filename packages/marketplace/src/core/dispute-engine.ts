@@ -4,7 +4,7 @@ import { answerDispute, type AnswerDisputeResult, type DisputeAnswerInput } from
 import type { EngineContext } from "./ports";
 
 /**
- * The engine's dispute calls (FUT-6099), bound to its context. ADOPTING §14
+ * The engine's dispute calls (FUT-6099), bound to its context. ADOPTING §15
  * is the host's contract.
  */
 export interface MarketplaceDisputeEngine {

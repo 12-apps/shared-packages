@@ -218,6 +218,24 @@
         "playwright-bdd"
       ]
     },
+    "packages/integration-log": {
+      "entry": [
+        "src/index.ts",
+        "// The published subpaths, each reached only by a consumer import.",
+        "src/sinks/index.ts",
+        "src/sinks/file.ts",
+        "src/query/index.ts",
+        "src/manifest/index.ts"
+      ]
+    },
+    "packages/integration-log-ui": {
+      "entry": [
+        "src/index.ts",
+        "// The published manifest subpaths, each reached only by a consumer import.",
+        "src/manifest/index.ts",
+        "src/manifest/web.ts"
+      ]
+    },
     "packages/jobs": {
       "entry": [
         "src/index.ts",

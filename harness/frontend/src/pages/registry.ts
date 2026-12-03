@@ -11,6 +11,7 @@ import { EmailPreviewsPage } from './email-previews';
 import { EntitlementsPlanPage } from './entitlements-plan';
 import { FeatureFlagsPage } from './feature-flags';
 import { ImpersonationPage } from './impersonation';
+import { IntegrationDiagnosticsPage } from './integration-diagnostics';
 import { LifecycleAdminPage } from './lifecycle-admin';
 import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
@@ -323,5 +324,14 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/notifications',
     group: 'backoffice',
     Component: EmailPreviewsPage,
+  },
+  // @12-apps/integration-log-ui: the platform's integration failures. Backoffice
+  // because only platform operators read it, never a store or a buyer.
+  {
+    slug: 'integration-diagnostics',
+    title: 'Integration diagnostics',
+    pkg: '@12-apps/integration-log-ui',
+    group: 'backoffice',
+    Component: IntegrationDiagnosticsPage,
   },
 ];

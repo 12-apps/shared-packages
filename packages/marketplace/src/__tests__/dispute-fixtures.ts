@@ -1,7 +1,7 @@
 /**
  * iFood's Negotiation Platform payloads (FUT-6099), as iFood's handshake guide
  * is commonly documented (ESTIMATED: the portal answers 403 to our reader, see
- * ADOPTING §14.3): `HANDSHAKE_DISPUTE` (HSD) opens a dispute and
+ * ADOPTING §15.3): `HANDSHAKE_DISPUTE` (HSD) opens a dispute and
  * `HANDSHAKE_SETTLEMENT` (HSS) closes it, each naming the order and carrying
  * its facts in `metadata`; money is cents in a string.
  */

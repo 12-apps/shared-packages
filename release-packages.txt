@@ -94,3 +94,10 @@ packages/card-terminal
 packages/tenant
 # The scale reader and its transport interfaces have no runtime dependencies.
 packages/scales
+# `@12-apps/integration-log` needs nothing here at runtime (no dependencies;
+# wiring is an optional type-only peer), so its position is free. It sits last
+# because it is the newest.
+packages/integration-log
+# `@12-apps/integration-log-ui` depends on integration-log (its types and read
+# limits), so it is released after it.
+packages/integration-log-ui

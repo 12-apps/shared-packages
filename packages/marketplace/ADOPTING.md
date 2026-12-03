@@ -746,7 +746,38 @@ host), the mapping is:
    `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
    `NormalizedOrderFee`.
 
-## 14. Buyer disputes: iFood's Negotiation Platform (FUT-6099)
+## 14. iFood Logistics: the store's own motoboy reported to iFood (FUT-5988)
+
+When the store's own motoboy carries an iFood order (`deliveredBy: MERCHANT`),
+iFood's **Logistics** module lets the software report the delivery, so the
+customer follows it in the iFood app. `@12-apps/marketplace/ifood` exports the
+wire client (`src/ifood/logistics.ts`); which step is sent when, and the job
+that sends it, are the host's.
+
+- **A second app.** Logistics is its own iFood app (category Logística,
+  centralized), so the call context carries THAT app's client id and secret,
+  never the store's PDV credentials and never a linked store's grant. Its token
+  is cached under its own client id, apart from the PDV app's.
+- **`ifoodLogisticsAssignDriver(ctx, orderId, driver)`**: name, phone (sent as
+  digits, 10 to 13 of them) and one of `IFOOD_LOGISTICS_VEHICLES`. An invalid
+  driver answers `{ kind: "invalid" }` and nothing is sent. A second
+  assignment is iFood's 409, a `refused`.
+- **`ifoodLogisticsStep(ctx, orderId, step)`**: `GOING_TO_ORIGIN`,
+  `ARRIVED_AT_ORIGIN`, `DISPATCHED`, `ARRIVED_AT_DESTINATION`. iFood takes them
+  asynchronously (202) and only in that order: out of order is 409.
+  `ifoodLogisticsStepsTo(lastSent, target)` names the steps still owed, in
+  order, so a host that reaches `DISPATCHED` straight from the assignment sends
+  the two origin steps first.
+- **`ifoodLogisticsVerifyDeliveryCode(ctx, orderId, code)`**: `verified`,
+  `wrong-code` (iFood's `success: false` or 422: the motoboy may type it
+  again), `not-requested` (412: the order never asked for a code), or the
+  usual `refused` / `retry`. The code is never logged.
+- **No live location.** iFood's guides have no endpoint for the motoboy's
+  position or route (read 2026-12-01).
+- Every result is an `OutboundResult` shape: 429, 408 and 5xx are retries, a
+  401 renews the token once inside the call.
+
+## 15. Buyer disputes: iFood's Negotiation Platform (FUT-6099)
 
 A buyer asks the marketplace, after ordering, for a refund or a change (iFood's
 "Plataforma de Negociação", handshake disputes), and the store answers:
@@ -758,7 +789,7 @@ composes no table keeps its orders as before: a dispute event fails its inbox
 row (FAILED), is retried by the reconcile pass, then retired by the attempt
 bound.
 
-### 14.1 The cases
+### 15.1 The cases
 
 Every case is a test in `src/__tests__/disputes.test.ts` (and the PGlite case
 in `migration.test.ts`); on `main` (`7dc036c3`) the file did not import: no
@@ -783,7 +814,7 @@ dispute module existed.
 | D13 | a marketplace without disputes (99Food, Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
 | D14 | an answer still SENDING | the `marketplace.outbound-sweep` re-queues it after 10 minutes (counted in `requeued`), and gives it back OPEN, UNREACHABLE after a day (counted in `givenUp`) |
 
-### 14.2 Invariants
+### 15.2 Invariants
 
 - **No call to the marketplace in a request.** The webhook records and applies
   the event; `answerDispute` claims and queues. Only the
@@ -796,7 +827,7 @@ dispute module existed.
 - **The engine writes no sentence.** `MarketplaceDisputeView` carries codes,
   numbers and the marketplace's own words; every sentence is the host's.
 
-### 14.3 What is still ESTIMATED
+### 15.3 What is still ESTIMATED
 
 iFood's developer portal answered 403 (Cloudflare) to curl and WebFetch on
 2026-12-02, so `src/ifood/disputes.ts` follows four independent public
@@ -810,7 +841,7 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
   `allowedsAdditionalTimeInMinutes`, `selectedDisputeAlternative`), money as
   cents in `{ value }`, and the success code (201 or 202: any 2xx is taken).
 
-### 14.4 What the host binds
+### 15.4 What the host binds
 
 | | |
 |---|---|

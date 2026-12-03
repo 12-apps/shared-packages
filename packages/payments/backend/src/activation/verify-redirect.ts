@@ -1,3 +1,4 @@
+import { inActivationExchange } from '../core/exchange-adapters';
 import { reportActivationFailure } from './report';
 import type { PendingVerification } from '../config/types';
 import type { ChargeInput, MerchantRef } from '../core/types';
@@ -78,7 +79,7 @@ async function isChargeProven(
   return Boolean(stored?.chargeVerifiedAt);
 }
 
-export async function startRedirectVerification(
+async function startRedirectVerificationNow(
   ctx: ActivationContext,
   merchant: MerchantRef,
   provider: string,
@@ -228,7 +229,7 @@ function mergedHints(
  * reference that was never created, so a partial question is not a weaker
  * one, it is indistinguishable from nonsense.
  */
-export async function pollRedirectVerification(
+async function pollRedirectVerificationNow(
   ctx: ActivationContext,
   merchant: MerchantRef,
   provider: string,
@@ -369,4 +370,14 @@ function readPolledSnapshot(
       ? copy.chargeDeclined(snapshot.declineReason)
       : copy.chargeNotApproved(snapshot.status),
   };
+}
+
+/** {@link startRedirectVerificationNow}, its provider exchanges recorded as activation steps (FUT-572). */
+export function startRedirectVerification(ctx: ActivationContext, merchant: MerchantRef, provider: string, payer: { name?: string; email?: string } = {}): Promise<RedirectStart> {
+  return inActivationExchange(merchant, () => startRedirectVerificationNow(ctx, merchant, provider, payer));
+}
+
+/** {@link pollRedirectVerificationNow}, its provider exchanges recorded as activation steps (FUT-572). */
+export function pollRedirectVerification(ctx: ActivationContext, merchant: MerchantRef, provider: string, returned: { transactionNsu?: string; slug?: string } = {}): Promise<VerifyChargeResult & PollFlags> {
+  return inActivationExchange(merchant, () => pollRedirectVerificationNow(ctx, merchant, provider, returned));
 }

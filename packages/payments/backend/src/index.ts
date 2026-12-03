@@ -109,11 +109,7 @@ export {
  * per method, validate collected values against it, and union a chain's
  * requirements for an up-front form. The types travel via `core/types`.
  */
-export {
-  customerFieldsFor,
-  unionCustomerFields,
-  validateCustomer,
-} from './core/customer-schema';
+export { customerFieldsFor, unionCustomerFields, validateCustomer } from './core/customer-schema';
 // The walk's TYPED failure channel (FUT-563): "nobody was asked — the buyer
 // is missing a field" versus "a provider was asked and refused".
 export { gateIssuesOf, nothingWasAttempted } from './core/walk-failure';
@@ -121,6 +117,9 @@ export type { WalkFailure, WalkFailureKind } from './core/walk-failure';
 // Every provider failure, reported to the host (FUT-4074) — `core/provider-failure.ts`.
 export { describeProviderFailure, redactProviderText } from './core/provider-failure';
 export type { ProviderFailurePath, ProviderFailureReport, ProviderFailureReporter, ProviderFailureSeverity, ProviderFailureSilence } from './core/provider-failure';
+// Every provider exchange, in the host's integration log (FUT-572) — `core/exchange-log.ts`.
+export { inMerchantExchange, withIntegrationLog } from './core/exchange-adapters';
+export { recordPaymentExchanges, withExchangeContext, type ExchangeContext, type PaymentsIntegrationLog } from './core/exchange-log';
 export {
   AdapterContractError,
   AmbiguousChargeError,

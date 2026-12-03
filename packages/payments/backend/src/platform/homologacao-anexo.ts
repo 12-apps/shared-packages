@@ -17,6 +17,7 @@
  * environment or a database. Server-only.
  */
 
+import { observedExchange, withExchangeContext } from '../core/exchange-log';
 import { pagbankApiBase } from '../providers/pagbank-api-base';
 
 /** Sandbox-only by construction — see the header. */
@@ -135,7 +136,8 @@ async function callSandbox(
   path: string,
   body?: unknown,
 ): Promise<{ status: string; json: unknown }> {
-  const res = await fetch(`${apiBase}${path}`, {
+  const url = `${apiBase}${path}`;
+  const init = {
     method,
     headers: {
       Accept: 'application/json',
@@ -144,7 +146,11 @@ async function callSandbox(
       'x-idempotency-key': `homolog-${pathSafeKey(path)}-${Date.now()}`,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  };
+  // Outside `recordedFetch` on purpose (the anexo is its own evidence), so it
+  // reaches the integration log here, under a host's `recordPaymentExchanges`.
+  const res = await withExchangeContext({ integration: 'pagbank', operation: 'homologation.anexo' }, () =>
+    observedExchange(url, init, () => fetch(url, init)));
   const json: unknown = await res.json().catch(() => ({}));
   return { status: `${res.status} ${res.statusText}`, json };
 }

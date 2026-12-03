@@ -13,7 +13,7 @@ import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Ha
    rule reads a call on that local as a write to shared state. */
 
 /**
- * The engine's half of FUT-6099 (ADOPTING §14.1, the cases by id): iFood's
+ * The engine's half of FUT-6099 (ADOPTING §15.1, the cases by id): iFood's
  * Negotiation Platform. A dispute opens on HSD, is kept per order, is answered
  * through a durable job (accept, reject with one of iFood's reasons, or one of
  * the alternatives iFood sent), and closes on HSS. Every case failed on `main`:

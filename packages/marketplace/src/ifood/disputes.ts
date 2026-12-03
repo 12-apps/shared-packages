@@ -29,7 +29,7 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
  * - `POST /order/v1.0/disputes/{disputeId}/accept` and `/reject` (`{ reason }`);
  * - the proposal: `POST …/disputes/{disputeId}/alternatives/{alternativeId}` with
  *   `{ type, metadata }` (the sources disagree; the other reading is
- *   `POST …/alternative` with the type in the body: ADOPTING §14.3, U1);
+ *   `POST …/alternative` with the type in the body: ADOPTING §15.3, U1);
  * - whether accept takes a reason (U2): sent only when iFood lists accept
  *   reasons for the dispute, the first of them.
  */
