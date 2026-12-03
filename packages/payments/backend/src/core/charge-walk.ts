@@ -9,6 +9,7 @@ import {
   step,
 } from './charge-attempt';
 import { chainInCurrency } from './currency';
+import { withExchangeContext } from './exchange-log';
 import { AmbiguousChargeError, CredentialsError, NoProviderSucceededError } from './errors';
 import type { StoredCharge } from './ports';
 import { firstTaking } from './method-head';
@@ -48,7 +49,7 @@ interface History {
    * ledger is the only trace, and without recovering from it the retry would
    * create a second charge for the same order.
    */
-  unfinished: { provider: ProviderName; providerChargeId: string } | null;
+  unfinished: { provider: ProviderName; providerChargeId: string; attemptNo: number } | null;
 }
 
 const NO_HISTORY: History = {
@@ -106,7 +107,7 @@ async function loadHistory(
     // this key, so a recorded SUCCEEDED/ADOPTED means the local write failed
     // after the provider had already created the charge.
     if ((row.outcome === 'SUCCEEDED' || row.outcome === 'ADOPTED') && row.providerChargeId) {
-      unfinished = { provider: row.provider, providerChargeId: row.providerChargeId };
+      unfinished = { provider: row.provider, providerChargeId: row.providerChargeId, attemptNo: row.attemptNo };
     }
   }
   return { tried, lastAttemptNo, stopped, unfinished };
@@ -311,7 +312,9 @@ async function runChain(deps: ChargeWalkDeps, run: RunContext): Promise<StoredCh
   for (const provider of run.chain) {
     if (run.history.tried.has(provider)) continue;
     run.cursor.attemptNo += 1;
-    const result = await step(deps, run.ctxFor(), provider, run.policy, run.pinned, run.chainHead);
+    // The attempt number every exchange of this turn is recorded under (FUT-572).
+    const result = await withExchangeContext({ attempt: run.cursor.attemptNo }, () =>
+      step(deps, run.ctxFor(), provider, run.policy, run.pinned, run.chainHead));
     if (result.kind === 'DONE') return result.charge;
     failures.push(result.failure);
     // A pinned call has nowhere to advance to; report its one failure.
@@ -370,15 +373,18 @@ export async function walkChargeChain(
   // A charge we KNOW exists outranks everything else: recover it before any
   // probing or charging, or this walk creates its duplicate.
   if (history.unfinished) {
-    return recoverUnfinished(deps, ctxFor(), history.unfinished);
+    const unfinished = history.unfinished;
+    return withExchangeContext({ attempt: unfinished.attemptNo }, () => recoverUnfinished(deps, ctxFor(), unfinished));
   }
 
-  if (history.stopped) {
+  const stopped = history.stopped;
+  if (stopped) {
     cursor.attemptNo += 1;
     // Note this can return a charge on a DIFFERENT provider than the pinned
     // one. That is correct and not a substitution: adopting a charge that
     // already exists always beats creating a second one.
-    const adopted = await settleStopped(deps, ctxFor(), history.stopped);
+    const adopted = await withExchangeContext({ attempt: cursor.attemptNo }, () =>
+      settleStopped(deps, ctxFor(), stopped));
     if (adopted) return adopted;
   }
 

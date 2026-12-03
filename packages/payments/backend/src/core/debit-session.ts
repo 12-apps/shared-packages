@@ -1,4 +1,5 @@
 import type { CredentialStore } from './credential-store';
+import { inMerchantExchange } from './exchange-adapters';
 import { firstTaking } from './method-head';
 import type { ProviderRegistry } from './registry';
 import type { MerchantRef, ThreeDSecureSession } from './types';
@@ -30,5 +31,7 @@ export async function debitSessionFor(
   if (!adapter.capabilities.debit || !adapter.debit) return null;
   const credentials = await deps.credentials.getCredentials(merchant, provider);
   if (!credentials) return null;
-  return { provider, session: await adapter.debit.createSession(credentials) };
+  const debit = adapter.debit;
+  // Recorded under the merchant's tenant when the registry is logged (FUT-572).
+  return { provider, session: await inMerchantExchange(merchant, () => debit.createSession(credentials)) };
 }

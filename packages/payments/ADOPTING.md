@@ -295,6 +295,86 @@ If your router needs a literal file per URL — an MCP or RBAC scanner that
 resolves an advertised path to a real route file cannot follow a catch-all —
 mount `routes.handlers.<kind>` per file instead. Each is still a one-line mount.
 
+### The integration log — every provider exchange, recorded (FUT-572)
+
+Optional. Give the gateway an integration-log recorder and every wire call to
+a provider, and every inbound delivery, is handed to it with its request and
+response, its timing and the ids that tie it to the payment. The package
+declares the port structurally (`PaymentsIntegrationLog`: `recordExchange` and
+`recordInbound`); `@12-apps/integration-log`'s recorder satisfies it as is,
+and it is that recorder's job to redact, sample, cap and fan out — the package
+hands it the raw exchange and never redacts on its own.
+
+```ts
+import { createPaymentsGateway, withIntegrationLog } from '@12-apps/payments-backend';
+
+const gateway = createPaymentsGateway({ ...ports, integrationLog });
+// The checkout runtime calls the 3DS session and the browser-key mint itself:
+createPaymentFlowsBE({ ...checkoutConfig, providers, integrationLog }); // debit.3ds-session, public-key.mint
+// The flows that call adapters outside the gateway take the logged registry:
+const logged = withIntegrationLog(providers, integrationLog);
+createSettingsService(logged, configStore, options);   // credential.verify
+createOAuthConnectService(logged, configStore, appCreds); // oauth.*
+const activation = { ...activationContext, providers: logged }; // activation.*
+// Apple Pay (`@12-apps/payments-backend/apple-pay`):
+applePayEnrolmentFor({ providers, credentials, integrationLog }, merchant, provider); // apple-pay.csr|activate
+createApplePayMerchantValidation({ ...options, integrationLog }); // apple-pay.merchant-validation
+```
+
+**Every entry point that takes a registry or calls a provider, and what it
+needs** — an entry point not given the log records nothing:
+
+| entry point | give it | records |
+|---|---|---|
+| `createPaymentsGateway` | `integrationLog` | charges, refunds, cancels, captures, probes, refreshes, verify, webhooks |
+| `createPaymentFlowsBE` (the checkout runtime) | `integrationLog` beside `providers` | `debit.3ds-session`, `public-key.mint` |
+| `createSettingsService`, `createOAuthConnectService` | `withIntegrationLog(providers, log)` | `credential.verify`, `oauth.*` |
+| the activation context | `providers: withIntegrationLog(providers, log)` | `activation.*` |
+| `applePayEnrolmentFor` | `integrationLog` in its deps | `apple-pay.csr`, `apple-pay.activate` |
+| `validateApplePayMerchant`, `createApplePayMerchantValidation` | `integrationLog` in its options | `apple-pay.merchant-validation` |
+| the homologação anexo, the Connect application lookup | `recordPaymentExchanges(log, fn)` around the call | `homologation.anexo`, `platform.connect-application` |
+
+Every one runs its provider calls under the merchant's tenant id.
+
+- **Operations**: `charge.create`, `charge.probe`, `charge.refresh`,
+  `charge.cancel`, `charge.capture`, `refund`, `credential.verify`,
+  `oauth.begin|complete|refresh|revoke`, `vault.*`, `debit.3ds-session`,
+  `public-key.mint`, `installments.quote`, `apple-pay.*`, `webhook.verify` and
+  `webhook.parse` (a provider asked back about a delivery), and inbound
+  `webhook.delivery`. Activation steps are `activation.<operation>`.
+- **Correlation**: `order` (the charge reference), `charge` (the provider's
+  charge id — on a create, the one its answer minted), `idempotency`, `refund`;
+  `tenantId` is the merchant's id for a `TENANT`; a walk's attempts carry their
+  attempt number. Add your own ids (a payment row's id) around any call with
+  `withExchangeContext({ correlation: { payment: id } }, fn)`.
+- **Flows outside the registry** (the platform's homologação anexo, its Connect
+  application lookup): wrap them in `recordPaymentExchanges(integrationLog, fn)`.
+- **Webhooks.** The calls a delivery makes back to the provider
+  (`webhook.verify`, `webhook.parse`, PagBank's legacy lookup) carry the ids
+  of the payment the delivery names, so the payment's timeline holds them; on
+  a refused delivery, the order the adapter reads from the body
+  (`referenceOfDelivery`), when it can. A delivery naming several payments is
+  recorded once per payment (the log keeps one id per kind); its ask-backs
+  once each, under the first payment's ids.
+- **A refused delivery is anyone's POST**: it is recorded as metadata only
+  (method, content type, size, reason), never its body — but it is still one
+  row per request, kept for the log's retention. **Rate-limit and size-limit
+  the webhook routes** in the host, as for any unauthenticated endpoint.
+- **Response bodies** are read from a clone, at most 64 KiB and 5 s; a larger
+  one is recorded as a marker, and a non-text one not at all.
+- **One log per registry.** `withIntegrationLog` is idempotent for the same
+  log; a registry already recorded on ANOTHER log throws (at
+  `withIntegrationLog` or `createPaymentsGateway`) rather than silently record
+  on one of them.
+- **Node >= 22.3** (the package's `engines`): the per-call context is an
+  `AsyncLocalStorage` taken from `process.getBuiltinModule`. A runtime without
+  it records nothing, and says so once (`console.warn`) when a log is given.
+- **Best-effort.** A recorder that throws, or never returns, changes nothing:
+  the charge path does not await it, and every call into it is guarded.
+  Omitted, nothing is created and every path is the plain call.
+- `PaymentChargeAttempt` stays the failover walk's resume index; the log is
+  the diagnostic record beside it.
+
 ### Apple Pay merchant validation (`@12-apps/payments-backend/apple-pay`, FUT-3686)
 
 Apple Pay on the web needs a server step before the sheet opens: the page

@@ -1,6 +1,7 @@
 import type { OAuthAppCredentialsResolver } from '../config/oauth';
 import type { OAuthAppValues } from '../config/oauth-env';
 import type { PaymentEnvironment } from '../core/types';
+import { withExchangeContext } from '../core/exchange-log';
 import { recordedFetch } from '../core/traffic-recorder';
 import { pagbankApiBase } from '../providers/pagbank-api-base';
 
@@ -246,10 +247,13 @@ async function fetchApplication(
   accountToken: string,
   copy: ConnectApplicationCopy,
 ): Promise<{ application: RegisteredConnectApplication } | { error: string }> {
-  const res = await recordedFetch(`${apiBase}/oauth2/application/${encodeURIComponent(clientId ?? '')}`, {
-    headers: { Accept: 'application/json', Authorization: `Bearer ${accountToken}` },
-    signal: AbortSignal.timeout(CONSULT_TIMEOUT_MS),
-  });
+  const url = `${apiBase}/oauth2/application/${encodeURIComponent(clientId ?? '')}`;
+  // Named for the integration log, when a host records this flow (FUT-572).
+  const res = await withExchangeContext({ integration: 'pagbank', operation: 'platform.connect-application' }, () =>
+    recordedFetch(url, {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${accountToken}` },
+      signal: AbortSignal.timeout(CONSULT_TIMEOUT_MS),
+    }));
   if (!res.ok) return { error: await consultFailure(res, copy) };
   const body: unknown = await res.json().catch(() => null);
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
