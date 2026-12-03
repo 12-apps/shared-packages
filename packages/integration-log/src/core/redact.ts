@@ -29,7 +29,7 @@
  */
 import type { KeyClassifier, KeyContext, RedactionKind } from './redact-keys';
 import { createKeyClassifier, isCardContainer, normalizeKey, OAUTH_SIBLING_KEYS } from './redact-keys';
-import { CardSpanCursor } from './redact-spans';
+import { CardSpanCursor, closingBracketAfter } from './redact-spans';
 import type { ValuePattern } from './redact-values';
 import {
   BASE_VALUE_PATTERNS,
@@ -196,14 +196,16 @@ class RuleRedactor implements Redactor {
     match: RegExpExecArray,
     input: string,
     inCard: boolean,
-  ): { kind: RedactionKind | null; value: string; valueStart: number; quote: string | null } {
+  ): { kind: RedactionKind | null; value: string; valueStart: number; quote: string | null; opens: boolean } {
     const [whole, keyQuote, name, doubleQuoted, singleQuoted, bare] = match;
     const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : null;
     const value = doubleQuoted ?? singleQuoted ?? bare ?? '';
     const valueStart = match.index + whole.length - value.length;
-    // An object or array opens here: its own keys are judged one by one.
-    if (value === '' || isMarker(value) || (quote === null && '{['.includes(value[0]!))) return { kind: null, value, valueStart, quote };
-    return { kind: this.keys.classifyPath(name!, contextAt(input, match.index, keyQuote), inCard), value, valueStart, quote };
+    // An object or array opens here. Under a sensitive key it goes whole, as in
+    // the object walk; under any other key its own keys are judged one by one.
+    const opens = quote === null && value !== '' && '{['.includes(value[0]!);
+    if (value === '' || isMarker(value)) return { kind: null, value, valueStart, quote, opens };
+    return { kind: this.keys.classifyPath(name!, contextAt(input, match.index, keyQuote), inCard), value, valueStart, quote, opens };
   }
 
   /**
@@ -223,13 +225,14 @@ class RuleRedactor implements Redactor {
         pattern.lastIndex = markerEnd;
         continue;
       }
-      const { kind, valueStart, quote } = this.judge(match, input, cards.contains(match.index));
+      const { kind, valueStart, quote, opens } = this.judge(match, input, cards.contains(match.index));
       if (!kind) {
         pattern.lastIndex = Math.max(valueStart - (quote ? 1 : 0), match.index + 1);
         continue;
       }
-      const valueEnd = valueEndAt(input, valueStart, quote);
-      output += `${input.slice(copied, valueStart)}${redactionMarker(kind, input.slice(valueStart, valueEnd))}`;
+      const valueEnd = opens ? closingBracketAfter(input, valueStart) : valueEndAt(input, valueStart, quote);
+      const marker = opens ? redactionMarker(kind, input[valueStart] === '[' ? [] : {}) : redactionMarker(kind, input.slice(valueStart, valueEnd));
+      output += `${input.slice(copied, valueStart)}${marker}`;
       copied = valueEnd;
       pattern.lastIndex = Math.max(valueEnd, match.index + 1);
     }

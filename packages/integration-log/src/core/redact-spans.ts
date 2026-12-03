@@ -15,23 +15,27 @@ import { isCardContainer, normalizeKey } from './redact-keys';
 /** `"card": {`, `card={`, `'cartao': {` — a key, a separator, an opening brace. */
 const OBJECT_OPENER = /(?<![A-Za-z0-9_.[\]-])(["']?)([A-Za-z_][A-Za-z0-9_-]{0,63})\1[ \t]*[:=][ \t]*\{/g;
 
-/** The index after the brace that closes the one at `open`, or the end of the text when it never closes. */
-function closingBraceAfter(input: string, open: number): number {
+/**
+ * The index after the bracket that closes the `{` or `[` at `open`, or the end
+ * of the text when it never closes (a cut body). Brackets inside strings do
+ * not count.
+ */
+export function closingBracketAfter(input: string, open: number): number {
   let depth = 0;
-  let inString = false;
   for (let at = open; at < input.length; at += 1) {
-    const char = input[at];
-    if (inString) {
-      if (char === '\\') at += 1;
-      else if (char === '"') inString = false;
-    } else if (char === '"') {
-      inString = true;
-    } else if (char === '{') {
-      depth += 1;
-    } else if (char === '}') {
-      depth -= 1;
-      if (depth === 0) return at + 1;
-    }
+    const char = input[at]!;
+    if (char === '"') at = stringEndAfter(input, at);
+    else if (char === '{' || char === '[') depth += 1;
+    else if ((char === '}' || char === ']') && --depth === 0) return at + 1;
+  }
+  return input.length;
+}
+
+/** The index of the quote that closes the string opening at `quote`, skipping escapes (the end, when cut). */
+function stringEndAfter(input: string, quote: number): number {
+  for (let at = quote + 1; at < input.length; at += 1) {
+    if (input[at] === '\\') at += 1;
+    else if (input[at] === '"') return at;
   }
   return input.length;
 }
@@ -43,7 +47,7 @@ function cardSpans(input: string): (readonly [number, number])[] {
   for (let match = pattern.exec(input); match; match = pattern.exec(input)) {
     if (!isCardContainer(normalizeKey(match[2]!))) continue;
     const open = match.index + match[0].length - 1;
-    const end = closingBraceAfter(input, open);
+    const end = closingBracketAfter(input, open);
     spans.push([open, end]);
     pattern.lastIndex = end;
   }
