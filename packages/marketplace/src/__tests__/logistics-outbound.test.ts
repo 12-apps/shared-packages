@@ -242,5 +242,33 @@ describe("the outbound sweep and a stale Logistics claim", () => {
     expect(await h.engine.runOutbound(queued!.payload as OutboundJobPayload, FIRST)).toEqual({ kind: "done", action: "logistics" });
     expect(logisticsCalls(http)).toEqual(["assignDriver", "goingToOrigin", "arrivedAtOrigin", "dispatch"]);
   });
+
+  it("two stale claims of one order taken in one pass send each step once", async () => {
+    const http = iFood();
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    const stale = { orderId, source: "STORE", state: "SENDING", ageMs: OUTBOUND_STALE_MS + 1_000 } as const;
+    await h.seedStatus({ ...stale, step: "LOGISTICS_ASSIGNED", claimKey: "dead-run" });
+    await h.seedStatus({ ...stale, step: "LOGISTICS_DISPATCHED", claimKey: "waiting-run" });
+    h.enqueued.length = 0;
+
+    expect((await h.engine.sweepOutbound()).requeued).toBe(2);
+    // The two re-queued jobs run at once, as two workers would take them.
+    await Promise.all(h.enqueued.map((queued) => h.engine.runOutbound(queued.payload as OutboundJobPayload, LAST)));
+
+    expect(logisticsCalls(http).filter((call) => call === "assignDriver")).toEqual(["assignDriver"]);
+  });
+
+  it("a re-queued step behind a FAILED one is failed, not left owed", async () => {
+    const http = iFood();
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    await h.seedStatus({ orderId, step: "LOGISTICS_ASSIGNED", source: "STORE", state: "FAILED", claimKey: "earlier" });
+    await h.seedStatus({ orderId, step: "LOGISTICS_DISPATCHED", source: "STORE", state: "SENDING", claimKey: "swept" });
+
+    expect((await h.engine.runOutbound(job(orderId, "DISPATCHED", "swept"), FIRST)).kind).toBe("failed");
+    expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:FAILED", "LOGISTICS_DISPATCHED:FAILED"]);
+    expect(logisticsCalls(http)).toEqual([]);
+  });
 });
 

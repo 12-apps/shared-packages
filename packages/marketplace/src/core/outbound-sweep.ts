@@ -170,10 +170,12 @@ async function sweepStatus(ctx: EngineContext, now: Date): Promise<{ requeued: n
   })) as OwedRow[];
   // The stale claim is TAKEN OVER under a fresh key, predicated on the old one, before the job
   // is queued under the new: a job still alive under the old key can then settle or fail
-  // nothing, and a second sweep pass finds nothing to take.
+  // nothing, and a second sweep pass finds nothing to take. The key names the row's step: two
+  // rows of one order taken over in one pass must not share a claim (a logistics chain owns
+  // every SENDING row under its own key, so a shared one would send the overlap twice).
   const claimed: OwedRow[] = [];
   for (const row of owed) {
-    const fresh = `sweep:${now.getTime()}`;
+    const fresh = `sweep:${now.getTime()}:${row.step}`;
     const taken = await table.updateMany({
       where: { orderId: row.orderId, step: row.step, state: "SENDING", claimKey: row.claimKey, updatedAt: { lt: stale } },
       data: { claimKey: fresh },

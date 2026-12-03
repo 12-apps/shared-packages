@@ -247,13 +247,19 @@ async function callContextOf(ctx: EngineContext, payload: OutboundJobPayload, ro
   return { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), environment: connection.environment, credentials: app };
 }
 
+/** An earlier step FAILED: fail what this run still holds of the chain, so the sweep stops re-queuing it. */
+async function stopChain(run: ChainRun, chain: readonly LogisticsStep[], reason: string): Promise<LogisticsJobOutcome> {
+  for (const step of chain) await settleStatusRow(run.table, { orderId: run.row.orderId, step: rowStep(step), claimKey: run.key }, "FAILED");
+  return { kind: "failed", action: "logistics", reason };
+}
+
 /** Claim and send each step of the chain in order; stops at the first failure or wait. */
 async function runChain(run: ChainRun, chain: readonly LogisticsStep[]): Promise<LogisticsJobOutcome> {
   const rows = await readStatusRows(run.table, run.row.orderId, chain.map(rowStep));
   for (const step of chain) {
     const claim = await claimStep(run, step, rows.find((found) => found.step === rowStep(step)));
     if (claim === "sent") continue;
-    if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, chain.at(-1)!, claim.wait) : { kind: "failed", action: "logistics", reason: claim.stop };
+    if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, chain.at(-1)!, claim.wait) : stopChain(run, chain, claim.stop);
     const failed = await settle(run, step, await send(run, step));
     if (failed) return { kind: "failed", action: "logistics", reason: failed };
   }
