@@ -195,6 +195,25 @@ function keepingFocus<P extends KeepFocusProps>({ keepFocus, ...props }: P): Omi
   };
 }
 
+/** The icon, wrapped in its test-id slot; none while the button shows progress. */
+function iconSlot({
+  icon,
+  progress,
+  loading,
+  theme,
+  testId,
+}: Pick<ButtonProps, 'icon' | 'progress' | 'loading'> & {
+  theme: Theme;
+  testId: (suffix: string) => string | undefined;
+}): React.ReactElement | undefined {
+  if (!icon || progress) return undefined;
+  return (
+    <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
+      {icon}
+    </span>
+  );
+}
+
 /**
  * An icon and nothing else — the shape that should render square.
  *
@@ -264,12 +283,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const theme = useTheme();
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
-    // Wrap icon with testId if provided
-    const iconWithTestId = icon && !progress ? (
-      <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
-        {icon}
-      </span>
-    ) : undefined;
+    const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
