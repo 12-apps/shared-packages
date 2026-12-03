@@ -13,6 +13,10 @@
       "types": "./dist/whatsapp/index.d.ts",
       "default": "./dist/whatsapp/index.js"
     },
+    "./whatsapp-web": {
+      "types": "./dist/whatsapp-web/index.d.ts",
+      "default": "./dist/whatsapp-web/index.js"
+    },
     "./inbound-guard": {
       "types": "./dist/inbound-guard/index.d.ts",
       "default": "./dist/inbound-guard/index.js"
