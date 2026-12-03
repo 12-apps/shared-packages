@@ -16,7 +16,7 @@ import type {
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "../core/types";
-import { createIfoodAdapter } from "../ifood";
+import { IFOOD_LINKING, createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { createMemoryDb } from "./memory-db";
 import { scriptedHttp } from "./scripted-http";
@@ -46,6 +46,8 @@ const open = (sealed: string): string => {
 
 interface HarnessOptions {
   adapters?: readonly MarketplaceAdapter[];
+  /** iFood links through the DISTRIBUTED app's codes (FUT-5613) instead of the centralized app (FUT-5798). */
+  codeLinking?: boolean;
   http?: ReturnType<typeof scriptedHttp>;
   /** The host refuses to create orders (its database is down). */
   failCreate?: boolean;
@@ -87,6 +89,13 @@ interface HarnessOptions {
   store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
 }
 
+/** The iFood adapter, linking through the centralized app (today's) or through codes (FUT-5613's suites). */
+function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
+  const adapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+  if (!codeLinking) return adapter;
+  return { ...adapter, appLinking: undefined, linking: IFOOD_LINKING };
+}
+
 export function createHarness(options: HarnessOptions = {}) {
   const memory = createMemoryDb();
   const http = options.http ?? scriptedHttp([{ status: 500, body: "unscripted" }]);
@@ -106,6 +115,8 @@ export function createHarness(options: HarnessOptions = {}) {
   const queued: { name: string; payload: unknown; dedupeKey?: string }[] = [];
   const queueKeys = new Set<string>();
   const published: string[] = [];
+  /** The centralized links whose authorization the periodic check saw (FUT-5798). */
+  const linkSeen: string[] = [];
   const logged: { level: string; message: string }[] = [];
   const catalog = new Set<string>(["menu-1", "menu-2"]);
   const audited: MarketplaceAuditEntry[] = [];
@@ -237,13 +248,14 @@ export function createHarness(options: HarnessOptions = {}) {
       error: (message) => logged.push({ level: "error", message }),
     },
     publishChanged: (clientId) => published.push(clientId),
+    publishLinkSeen: (clientId, provider) => linkSeen.push(`${clientId}:${provider}`),
     defaultAckSlaSeconds: 300,
     reconcileBatchSize: 50,
     maxInboxAttempts: 5,
     ...(options.cancellationWindowMs === undefined ? {} : { cancellationWindowMs: options.cancellationWindowMs }),
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
-    adapters: options.adapters ?? [createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US })],
+    adapters: options.adapters ?? [ifoodAdapterFor(options.codeLinking === true)],
   });
 
   /** Connect a provider for the tenant, with credentials, enabled. */
@@ -373,6 +385,7 @@ export function createHarness(options: HarnessOptions = {}) {
     autoAcceptAsked,
     queued,
     published,
+    linkSeen,
     logged,
     catalog,
     audited,

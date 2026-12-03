@@ -347,6 +347,12 @@ export interface MarketplacePorts {
    */
   publishChanged: (clientId: string) => void;
   /**
+   * OPTIONAL (FUT-5798). The periodic check saw the authorization of a store's
+   * centralized link arrive: the host hints that store's open screen to read
+   * its link again. Payload-free; absent, the screen sees it on its next read.
+   */
+  publishLinkSeen?: (clientId: string, provider: string) => void;
+  /**
    * OPTIONAL. How long a store's cancellation request may wait for the
    * marketplace's answer before the outbound sweep fails it as TIMEOUT, in
    * milliseconds, for every adapter. Absent: each adapter's own

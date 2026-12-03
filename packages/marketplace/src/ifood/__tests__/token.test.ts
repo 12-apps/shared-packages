@@ -85,7 +85,7 @@ describe("a linked store's grant", () => {
       }
       return { status: 200, body: JSON.stringify([{ id: "m-1", name: "L" }]) };
     });
-    const h = createHarness({ http, appCredentials: () => app });
+    const h = createHarness({ codeLinking: true, http, appCredentials: () => app });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
     await h.engine.finishLink({ clientId: TENANT, provider: "IFOOD", authorizationCode: "C", actorId: null, enabled: true });
 

@@ -23,6 +23,10 @@ export const finishLinkBody = z.strictObject({
 });
 /** The marketplace stores a linked connection's grant covers. */
 export const linkMerchantsQuery = z.strictObject({ provider });
+/** Centralized linking (FUT-5798): ask the app's list now. */
+export const checkLinkBody = z.strictObject({ provider });
+/** Cancelar: end the linking in progress. */
+export const cancelLinkQuery = z.strictObject({ provider });
 /** Which of them this store is. */
 export const selectLinkMerchantBody = z.strictObject({ provider, merchantId: z.string().trim().min(1).max(200) });
 
@@ -31,13 +35,22 @@ const pendingSchema = z.object({
   verificationUrl: z.string(),
   verificationUrlComplete: z.string(),
   expiresAt: z.string(),
+  mode: z.enum(["code", "app"]).optional(),
+  seenAt: z.string().nullable().optional(),
+  checkedAt: z.string().nullable().optional(),
 });
 
-const merchantSchema = z.object({ id: z.string(), name: z.string().nullable(), corporateName: z.string().nullable() });
+const merchantSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  corporateName: z.string().nullable(),
+  address: z.string().nullable().optional(),
+  taken: z.boolean().optional(),
+});
 
 const BASE = "/admin/{tenantSlug}/marketplace/link";
 
-/** The five linking tools, over the connection schema the connection tools answer. */
+/** The seven linking tools, over the connection schema the connection tools answer. */
 export function marketplaceLinkTools<P extends z.ZodType, I extends z.ZodType>(params: P, integration: I) {
   return [
     {
@@ -98,6 +111,29 @@ export function marketplaceLinkTools<P extends z.ZodType, I extends z.ZodType>(p
       body: selectLinkMerchantBody,
       response: z.object({ data: z.object({ integration }) }),
       annotations: { readOnly: false, destructive: false, openWorld: true },
+    },
+    {
+      operationId: "checkMarketplaceLink",
+      method: "POST",
+      path: `${BASE}/check`,
+      summary:
+        "Ask the marketplace now, in one call, which stores the software's centralized app is authorized for (each `taken` when another store's connection holds it, with its address), and renew the linking in progress; `pending.seenAt` says when a store to pick first appeared. 409 UNAVAILABLE for a marketplace that links with a code.",
+      tags: ["marketplace"],
+      params,
+      body: checkLinkBody,
+      response: z.object({ data: z.object({ pending: pendingSchema.nullable(), merchants: z.array(merchantSchema) }) }),
+      annotations: { readOnly: false, destructive: false, openWorld: true },
+    },
+    {
+      operationId: "cancelMarketplaceLink",
+      method: "DELETE",
+      path: BASE,
+      summary: "End a store's linking in progress in one call (Cancelar). A connection already linked stays as it is.",
+      tags: ["marketplace"],
+      params,
+      query: cancelLinkQuery,
+      response: z.object({ data: z.object({ cancelled: z.literal(true) }) }),
+      annotations: { readOnly: false, destructive: false },
     },
   ] as const satisfies readonly WireMcpTool<z.ZodType>[];
 }

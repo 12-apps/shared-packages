@@ -58,11 +58,15 @@ export interface LinkGrant {
   refreshToken: string | null;
 }
 
-/** One marketplace store the grant covers. */
+/** One marketplace store the grant (or, centralized, the app's authorization) covers. */
 export interface LinkedMerchant {
   id: string;
   name: string | null;
   corporateName: string | null;
+  /** One line of the store's address, read off its detail (centralized linking, FUT-5798); absent when not asked. */
+  address?: string | null;
+  /** Another store's live connection already holds it (centralized linking, FUT-5798); absent when not judged. */
+  taken?: boolean;
 }
 
 /**
@@ -92,9 +96,39 @@ export type MarketplaceAppCredentialsPort = (
   environment: "SANDBOX" | "PRODUCTION",
 ) => MarketplaceCredentials | null | Promise<MarketplaceCredentials | null>;
 
+/**
+ * LINKING through the software's CENTRALIZED app (FUT-5798): the store
+ * authorizes the app on the marketplace's portal, and that is all. No code is
+ * typed, nothing is pasted, no token is the store's: the app's own
+ * client-credentials token sees every store that authorized it, and the store
+ * picks its own from that list. A linked connection then talks to the
+ * marketplace with the app's token, and the app's webhook brings its orders.
+ *
+ * The adapter's half is the wire format of the list and nothing else; the
+ * attempt, the claim and the rows are the engine's (`./app-linking.ts`).
+ */
+export interface MarketplaceAppLinking {
+  /** The portal page where the store authorizes the app. Always https. */
+  readonly portalUrl: string;
+  /** Every store the app is authorized for, through the app's own token. */
+  merchants(ctx: AppLinkCallContext): Promise<LinkResult<LinkedMerchant[]>>;
+  /** One line of a store's address, for the person to recognise it; null when the detail carries none. */
+  address(ctx: AppLinkCallContext, merchantId: string): Promise<LinkResult<string | null>>;
+}
+
+/** What a centralized linking call is handed: the APP's credentials and the engine's token cache. */
+export interface AppLinkCallContext extends LinkCallContext {
+  /** The engine's per-process token cache: the app's token is shared with its outbound calls, never bought early. */
+  tokens: Map<string, { token: string; expiresAt: number }>;
+}
+
 /** The link-attempt delegate the engine reads and writes (the `MarketplaceLinkAttempt` model). */
 export interface MarketplaceLinkAttemptDelegate {
   findUnique(args: unknown): Promise<unknown>;
   upsert(args: unknown): Promise<unknown>;
   deleteMany(args: unknown): Promise<{ count: number }>;
+  /** The live attempts the periodic check walks (FUT-5798). Absent: the check finds none. */
+  findMany?(args: unknown): Promise<unknown[]>;
+  /** Stamp a check on an attempt (FUT-5798). */
+  updateMany?(args: unknown): Promise<{ count: number }>;
 }

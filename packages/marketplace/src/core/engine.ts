@@ -71,6 +71,17 @@ import {
   type LinkPendingView,
 } from "./linking";
 import type { LinkedMerchant } from "./linking-port";
+import {
+  appLinkState,
+  cancelAppLink,
+  checkAppLink,
+  hasAppLinking,
+  selectAppMerchant,
+  startAppLink,
+  sweepAppLinks,
+  type AppLinkPendingView,
+} from "./app-linking";
+
 import { guardMerchantClaim, resolveTenantByMerchant } from "./merchant-claim";
 import { listMarketplaceMenuLinks, type MarketplaceMenuLinkView } from "./menu-links";
 import { runOutbound, type OutboundAttempt, type OutboundOutcome } from "./outbound";
@@ -98,6 +109,17 @@ import type { EngineContext, MarketplaceEngineConfig } from "./ports";
 import { createAdapterRegistry, suggestReason } from "./registry";
 import { readOrderStates, type MarketplaceOrderState } from "./state";
 import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
+
+/** A centralized attempt in the one pending shape the routes answer. */
+const appPendingView = (pending: AppLinkPendingView): LinkPendingView => ({
+  userCode: "",
+  verificationUrl: pending.portalUrl,
+  verificationUrlComplete: pending.portalUrl,
+  expiresAt: pending.expiresAt,
+  mode: "app",
+  seenAt: pending.seenAt,
+  checkedAt: pending.checkedAt,
+});
 
 /** Everything the mounted engine can do, with the ports and adapters bound in. */
 export interface MarketplaceEngine extends MarketplaceCourierEngine, MarketplaceConformityEngine {
@@ -190,7 +212,27 @@ export interface MarketplaceEngine extends MarketplaceCourierEngine, Marketplace
     clientId: string;
     provider: MarketplaceProvider;
     merchantId: string;
+    /** Who picked it, for the audit line of a connection unarchived by the pick (centralized linking). */
+    actorId?: string | null;
   }): Promise<{ kind: "selected"; integration: MarketplaceIntegrationView } | LinkFailure>;
+  /**
+   * Centralized linking (FUT-5798): ask the app's list NOW ("Já autorizei ·
+   * verificar agora", the screen's first read and every read after a hint),
+   * renewing the attempt. Refused UNAVAILABLE for a marketplace that links
+   * through codes.
+   */
+  checkLink(input: {
+    clientId: string;
+    provider: MarketplaceProvider;
+  }): Promise<{ kind: "checked"; pending: LinkPendingView | null; merchants: LinkedMerchant[] } | LinkFailure>;
+  /** End this store's linking in progress (Cancelar). Nothing else changes. */
+  cancelLink(input: { clientId: string; provider: MarketplaceProvider }): Promise<void>;
+  /**
+   * The host's periodic job (every 30 s): every centralized attempt still
+   * waiting asks the app's list; answers the stores whose authorization this
+   * pass saw, for the host to hint their screens. Asks nothing when none waits.
+   */
+  sweepLinks(input?: { half?: boolean }): Promise<{ seen: { clientId: string; provider: string }[]; waiting: number }>;
 
   /** The SKU map. `unmappedOnly` is the store's attention list; `ids` narrows. */
   menuLinks(input: {
@@ -351,11 +393,34 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
         saveMarketplaceIntegration(ctx, input, await ports.db()),
       ),
     upsertIntegrations: (input) => upsertIntegrations(ctx, input),
-    linkState: (input) => linkState(ctx, input),
-    startLink: (input) => startLink(ctx, input),
-    finishLink: (input) => finishLink(ctx, input),
-    linkedMerchants: (input) => linkedMerchants(ctx, input),
-    selectLinkedMerchant: (input) => selectLinkedMerchant(ctx, input),
+    linkState: async (input) => {
+      if (!hasAppLinking(ctx, input.provider)) return linkState(ctx, input);
+      const state = await appLinkState(ctx, input);
+      return { available: state.available, pending: state.pending ? appPendingView(state.pending) : null };
+    },
+    startLink: async (input) => {
+      if (!hasAppLinking(ctx, input.provider)) return startLink(ctx, input);
+      const started = await startAppLink(ctx, input);
+      return started.kind === "started" ? { kind: "started", pending: appPendingView(started.pending) } : started;
+    },
+    finishLink: (input) =>
+      hasAppLinking(ctx, input.provider)
+        ? Promise.resolve<LinkFailure>({ kind: "refused", code: "UNAVAILABLE", status: null, message: "this marketplace links without a code" })
+        : finishLink(ctx, input),
+    linkedMerchants: async (input) => {
+      if (!hasAppLinking(ctx, input.provider)) return linkedMerchants(ctx, input);
+      const checked = await checkAppLink(ctx, input);
+      return checked.kind === "checked" ? { kind: "listed", merchants: checked.merchants } : checked;
+    },
+    selectLinkedMerchant: (input) =>
+      hasAppLinking(ctx, input.provider) ? selectAppMerchant(ctx, input) : selectLinkedMerchant(ctx, input),
+    checkLink: async (input) => {
+      if (!hasAppLinking(ctx, input.provider)) return { kind: "refused", code: "UNAVAILABLE", status: null, message: null };
+      const checked = await checkAppLink(ctx, input);
+      return checked.kind === "checked" ? { ...checked, pending: checked.pending ? appPendingView(checked.pending) : null } : checked;
+    },
+    cancelLink: (input) => cancelAppLink(ctx, input),
+    sweepLinks: (input) => sweepAppLinks(ctx, input),
 
     menuLinks: (input) => listMarketplaceMenuLinks(ctx, input),
     upsertMenuLinks: (input) => upsertMenuLinks(ctx, input),

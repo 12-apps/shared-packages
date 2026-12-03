@@ -359,6 +359,43 @@ software's own app"). What the host binds and decides:
 - **A view** gains `authMode`; a host that switches on it treats an absent
   value as `CREDENTIALS`.
 
+### 9.1 iFood links through the CENTRALIZED app (FUT-5798)
+
+iFood offers its webhook only to centralized apps, so the iFood adapter now
+declares `appLinking` instead of `linking` (the distributed flow stays
+exported as `IFOOD_LINKING` for a host that composes it on purpose). Nothing
+is typed or pasted: the store authorizes the software's app on the Portal do
+Parceiro, the app's own `client_credentials` token lists every store that
+authorized it, and the store picks its own. Additive for a host:
+
+- **Routes.** `POST …/link/start` opens an attempt (30 minutes, renewed by
+  each read) and asks iFood nothing; its `pending` has `mode: "app"`, an empty
+  `userCode`, the portal as `verificationUrl`, and `seenAt` / `checkedAt`.
+  `POST …/link/check` asks the list now (`merchants`, each with `taken` and
+  `address`; `pending.seenAt` is when a store to pick first appeared).
+  `GET …/link/merchants` is the same list. `PUT …/link/merchant` writes the
+  LINKED connection (refused `UNKNOWN_MERCHANT`, `MERCHANT_TAKEN`).
+  `DELETE …/link?provider=` is Cancelar. `POST …/link/finish` answers 409
+  `UNAVAILABLE` for a centralized adapter.
+- **No ownership proof beyond the portal.** iFood exposes no CNPJ in the list
+  or the detail; the authorization is the proof. Only a store another
+  account's live connection holds is refused (the claim guard).
+- **The job.** `marketplace.link-check` ticks each minute and queues one
+  half-minute pass while a store waits (`enqueue` with `delayMs`), so a
+  waiting attempt is asked every 30 seconds without a sub-minute scheduler.
+  `GET …/link` also asks once when its last check is 30 s old, for a host
+  with no worker.
+- **The hint.** Bind the optional port `publishLinkSeen(clientId, provider)`
+  to tell that store's open screen to read again; payload-free. The screen
+  should not poll.
+- **Outbound.** A centralized link's blob holds no token (`{ app: true }`):
+  its calls use the app's client-credentials token, from the same cache key
+  as every other call of that app. A LINKED row from the distributed flow
+  keeps its refresh-token path.
+- **Migration** `20261203120000_marketplace_app_link_check` adds
+  `marketplace_link_attempts.seen_at`, `.checked_at` and an index on
+  `expires_at`: additive.
+
 ## 10. The marketplace's own courier and the pickup code (FUT-5665)
 
 When the marketplace's fleet carries a bag (`deliveredBy: "MARKETPLACE"`;

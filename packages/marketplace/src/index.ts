@@ -261,14 +261,17 @@ export {
 } from "./core/pause-store";
 export type { AvailabilitySweepResult } from "./core/pause-sweep";
 export type {
+  AppLinkCallContext,
   LinkCallContext,
   LinkCode,
   LinkGrant,
   LinkResult,
   LinkedMerchant,
   MarketplaceAppCredentialsPort,
+  MarketplaceAppLinking,
   MarketplaceLinkAttemptDelegate,
   MarketplaceLinking,
 } from "./core/linking-port";
+export { MARKETPLACE_LINK_CHECK_JOB, ATTEMPT_MINUTES as LINK_ATTEMPT_MINUTES, CHECK_EVERY_SECONDS as LINK_CHECK_EVERY_SECONDS, type AppLinkPendingView } from "./core/app-linking";
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";

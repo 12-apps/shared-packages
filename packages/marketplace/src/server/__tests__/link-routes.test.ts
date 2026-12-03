@@ -68,7 +68,7 @@ const data = (response: WireResponse) => (response.body as { data: Record<string
 
 describe("the linking routes", () => {
   it("are all gated by marketplace:manage", () => {
-    const h = createHarness();
+    const h = createHarness({ codeLinking: true });
     const routes = api(h).routes.filter((candidate) => candidate.path.startsWith(LINK));
     expect(routes.map((candidate) => `${candidate.method} ${candidate.path.slice(LINK.length) || "/"}`)).toEqual([
       "GET /",
@@ -76,12 +76,14 @@ describe("the linking routes", () => {
       "POST /start",
       "POST /finish",
       "PUT /merchant",
+      "POST /check",
+      "DELETE /",
     ]);
     expect(new Set(routes.map((candidate) => candidate.permission))).toEqual(new Set([MARKETPLACE_MANAGE]));
   });
 
   it("say linking is unavailable with no app configured, in the host's words", async () => {
-    const h = createHarness({ http: ifoodHttp() });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp() });
 
     expect(data(await call(h, "GET", LINK, { query: { provider: "IFOOD" } }))).toEqual({ available: false, pending: null });
     const refused = await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
@@ -92,7 +94,7 @@ describe("the linking routes", () => {
   });
 
   it("start answers the code and the portal link, and never the verifier", async () => {
-    const h = createHarness({ http: ifoodHttp(), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
 
     const started = await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
 
@@ -108,7 +110,7 @@ describe("the linking routes", () => {
   });
 
   it("finish links the store, with no secret in the answer", async () => {
-    const h = createHarness({ http: ifoodHttp(), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
     await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
 
     const finished = await call(h, "POST", `${LINK}/finish`, { body: { provider: "IFOOD", authorizationCode: " AUTH-1 ", enabled: true } });
@@ -120,7 +122,7 @@ describe("the linking routes", () => {
 
   it("finish answers a refused code 422 with iFood's own words beside the host's sentence", async () => {
     const refused = { status: 401, body: JSON.stringify({ error: { code: "Unauthorized", message: "Bad credentials" } }) };
-    const h = createHarness({ http: ifoodHttp(refused), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(refused), appCredentials: () => APP });
     await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
 
     const answer = await call(h, "POST", `${LINK}/finish`, { body: { provider: "IFOOD", authorizationCode: "WRONG" } });
@@ -130,13 +132,13 @@ describe("the linking routes", () => {
   });
 
   it("refuses a body that does not parse, and an unknown marketplace", async () => {
-    const h = createHarness({ appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, appCredentials: () => APP });
     expect((await call(h, "POST", `${LINK}/finish`, { body: { provider: "IFOOD" } })).status).toBe(422);
     expect((await call(h, "POST", `${LINK}/start`, { body: { provider: "NOPE" } })).body).toMatchObject({ code: "UNKNOWN_PROVIDER" });
   });
 
   it("lists the merchants of a linked store and takes its choice", async () => {
-    const h = createHarness({ http: ifoodHttp(), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
     await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
     await call(h, "POST", `${LINK}/finish`, { body: { provider: "IFOOD", authorizationCode: "AUTH-1" } });
 
@@ -158,7 +160,7 @@ describe("the linking routes", () => {
 
 describe("the app's webhook address", () => {
   async function linkedHarness() {
-    const h = createHarness({ http: ifoodHttp(), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
     await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
     await call(h, "POST", `${LINK}/finish`, { body: { provider: "IFOOD", authorizationCode: "AUTH-1", enabled: true } });
     return h;
@@ -198,5 +200,47 @@ describe("the app's webhook address", () => {
     expect((await post(h, ifoodPlaced("ext-1"), "guess")).status).toBe(401);
     expect((await post(h, { ...ifoodPlaced("ext-2"), merchantId: "stranger" })).status).toBe(401);
     expect(h.created).toEqual([]);
+  });
+});
+
+describe("the centralized linking routes (FUT-5798)", () => {
+  const app = () =>
+    scriptedHttp((request) => {
+      if (request.url.includes("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "app-token", expiresIn: 21600 }) };
+      if (request.url.includes("/merchants?")) return { status: 200, body: JSON.stringify([{ id: "merchant-IFOOD", name: "Loja", corporateName: null }]) };
+      return { status: 200, body: JSON.stringify({ address: { street: "Rua A", number: "1", district: "Centro" } }) };
+    });
+
+  it("start answers the portal with no code; check answers the list and when it was seen; DELETE cancels", async () => {
+    const h = createHarness({ http: app(), appCredentials: () => APP });
+
+    const started = data(await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } }));
+    expect(started).toMatchObject({ userCode: "", verificationUrl: "https://portal.ifood.com.br/apps", mode: "app", seenAt: null, checkedAt: null });
+
+    const checked = await call(h, "POST", `${LINK}/check`, { body: { provider: "IFOOD" } });
+    expect(checked.status).toBe(200);
+    expect(data(checked)).toMatchObject({
+      pending: { mode: "app", seenAt: h.clock.at.toISOString() },
+      merchants: [{ id: "merchant-IFOOD", name: "Loja", taken: false, address: "Rua A, 1 · Centro" }],
+    });
+    expect(JSON.stringify(checked.body)).not.toMatch(/app-token|app-secret/);
+
+    expect(data(await call(h, "DELETE", LINK, { query: { provider: "IFOOD" } }))).toEqual({ cancelled: true });
+    expect(data(await call(h, "GET", LINK, { query: { provider: "IFOOD" } }))).toEqual({ available: true, pending: null });
+  });
+
+  it("refuses an unknown provider and an unknown key on both new routes", async () => {
+    const h = createHarness({ http: app(), appCredentials: () => APP });
+    expect((await call(h, "POST", `${LINK}/check`, { body: { provider: "NOPE" } })).status).toBe(422);
+    expect((await call(h, "POST", `${LINK}/check`, { body: { provider: "IFOOD", extra: 1 } })).status).toBe(422);
+    expect((await call(h, "DELETE", LINK, { query: { provider: "IFOOD", extra: "1" } })).status).toBe(422);
+  });
+
+  it("the pick answers the LINKED connection; a code exchange is refused", async () => {
+    const h = createHarness({ http: app(), appCredentials: () => APP });
+    await call(h, "POST", `${LINK}/start`, { body: { provider: "IFOOD" } });
+    const picked = await call(h, "PUT", `${LINK}/merchant`, { body: { provider: "IFOOD", merchantId: "merchant-IFOOD" } });
+    expect(data(picked)).toMatchObject({ integration: { authMode: "LINKED", externalMerchantId: "merchant-IFOOD" } });
+    expect((await call(h, "POST", `${LINK}/finish`, { body: { provider: "IFOOD", authorizationCode: "X" } })).status).toBe(409);
   });
 });

@@ -11,7 +11,7 @@ import { AvailabilityRetryError } from "../core/pause-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
 
 /**
- * The engine's ten jobs, declared here because every number in them is the
+ * The engine's eleven jobs, declared here because every number in them is the
  * engine's knowledge, not a host's:
  *
  * - `expire-acceptances`, every minute: the unit being measured is minutes (a
@@ -53,8 +53,8 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * `marketplace.expire-acceptances`, `marketplace.reconcile-inbox`,
  * `marketplace.outbound`, `marketplace.fetch-order`, `marketplace.acknowledge`,
  * `marketplace.cancellation-reasons`, `marketplace.catalogue`,
- * `marketplace.outbound-sweep`, `marketplace.availability` and
- * `marketplace.availability-sweep`.
+ * `marketplace.outbound-sweep`, `marketplace.availability`,
+ * `marketplace.availability-sweep` and `marketplace.link-check`.
  */
 
 /** What the host closes over at bind time: the mounted engine. */
@@ -73,6 +73,7 @@ export interface MarketplaceJobDeps {
     | "sweepOutbound"
     | "runAvailability"
     | "sweepAvailability"
+    | "sweepLinks"
   >;
 }
 
@@ -290,6 +291,26 @@ const availabilitySweep: WireJobBlueprint<void, MarketplaceJobDeps> = {
   },
 };
 
+/**
+ * `link-check` (FUT-5798), each minute and once more half a minute later
+ * (queued by the tick, only while a store waits): every centralized link
+ * attempt still waiting asks the app's list, and a store whose authorization
+ * arrived is hinted. Never retried: the next pass re-finds it from the rows.
+ */
+const linkCheck: WireJobBlueprint<{ half?: boolean } | undefined, MarketplaceJobDeps> = {
+  name: "link-check",
+  queue: MARKETPLACE_SWEEP_QUEUE,
+  concurrency: 1,
+  schedule: { pattern: "* * * * *", timezone: "UTC" },
+  attempts: 1,
+  lease: { ttlMs: SWEEP_LEASE_MS },
+  handle: async (payload, deps, context) => {
+    const result = await deps.engine.sweepLinks({ half: payload?.half === true });
+    if (result.seen.length === 0) return;
+    context.logger.info(`marketplace.link-check: saw the authorization of ${result.seen.length} store(s); ${result.waiting} still waiting.`);
+  },
+};
+
 /** The jobs contribution. */
 export const MARKETPLACE_JOBS = {
   namespace: "marketplace",
@@ -304,5 +325,6 @@ export const MARKETPLACE_JOBS = {
     "outbound-sweep": outboundSweep,
     availability,
     "availability-sweep": availabilitySweep,
+    "link-check": linkCheck,
   },
 } as const satisfies JobsContribution<MarketplaceJobDeps>;
