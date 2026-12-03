@@ -397,7 +397,7 @@
   },
   "@12-apps/integration-log :: surface": {
     "kind": "exempt",
-    "why": "ships no web surface: the diagnostics screen is the host's, drawn over the reader's timeline, list and failure summary"
+    "why": "ships no web surface: the diagnostics screen is the sibling @12-apps/integration-log-ui, which reads through a client the host implements over this reader"
   },
   "@12-apps/integration-log-ui :: areas": {
     "kind": "exempt",

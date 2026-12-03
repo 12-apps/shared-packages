@@ -94,6 +94,7 @@ function withDefaults(props: IntegrationDiagnosticsScreenProps) {
 function useSelection(groups: readonly FailureGroup[], stacked: boolean) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [returnKey, setReturnKey] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('exchange');
   const selected = useMemo(() => {
     const match = groups.find((group) => groupKey(group) === selectedKey);
@@ -110,7 +111,12 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean) {
       setTab('exchange');
       setDetailOpen(true);
     },
-    back: (): void => setDetailOpen(false),
+    // Back on the list, focus returns to the row that was opened (and scrolls it into view).
+    focusKey: stacked ? returnKey : null,
+    back: (): void => {
+      setReturnKey(selectedKey);
+      setDetailOpen(false);
+    },
   };
 }
 
@@ -185,6 +191,7 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
             hours={hours}
             selectedKey={selection.selected ? groupKey(selection.selected) : null}
             onSelect={selection.select}
+            focusKey={selection.focusKey}
             integrationName={integrationName}
             tenantName={nameOf(tenants, tenantId)}
             now={now()}

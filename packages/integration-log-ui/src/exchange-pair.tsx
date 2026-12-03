@@ -34,7 +34,7 @@ function Block({ text, testId }: { text: string; testId: string }): JSX.Element 
 function Column({ label, text, testId }: { label: string; text: string; testId: string }): JSX.Element {
   return (
     <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary" component="div">
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: '0.75rem' }}>
         {label}
       </Typography>
       <Block text={text} testId={testId} />

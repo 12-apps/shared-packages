@@ -6,7 +6,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
-import type { JSX, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 
 import type { IntegrationDiagnosticsClient } from './client';
 import { ExchangePair } from './exchange-pair';
@@ -79,7 +79,13 @@ function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: A
         </Typography>
       ) : null}
       {isRefusedInbound(attempt.outcome, attempt.direction) ? (
-        <Alert severity="warning" variant="filled" sx={{ mb: 1.5 }} data-testid="integration-attempt-refused">
+        <Alert
+          severity="warning"
+          variant="filled"
+          // Dark ink on amber: white on it is 3.1:1, under WCAG AA.
+          sx={{ mb: 1.5, color: 'common.black', '& .MuiAlert-icon': { color: 'common.black' } }}
+          data-testid="integration-attempt-refused"
+        >
           {messages.refusedInbound}
         </Alert>
       ) : null}
@@ -139,10 +145,30 @@ function content(props: AttemptDetailProps): ReactNode {
 
 /** The latest attempt of the chosen group: its header, then the exchange or the timeline. */
 export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
+  // While the next group loads, the pane keeps the height it had: the list beside it does not jump.
+  const pane = useRef<HTMLDivElement>(null);
+  const lastHeight = useRef(0);
+  const loading = props.state.status === 'loading';
+  useLayoutEffect(() => {
+    if (!loading && pane.current) lastHeight.current = pane.current.getBoundingClientRect().height;
+  });
   return (
-    <Paper variant="outlined" sx={{ p: 1.75, minWidth: 0 }} data-testid="integration-detail">
+    <Paper
+      ref={pane}
+      variant="outlined"
+      aria-busy={loading}
+      sx={{ p: 1.75, minWidth: 0, minHeight: loading && lastHeight.current > 0 ? `${lastHeight.current}px` : undefined }}
+      data-testid="integration-detail"
+    >
       {props.onBack ? (
-        <Button variant="outlined" onClick={props.onBack} sx={{ mb: 1.25, textTransform: 'none' }} data-testid="integration-detail-back">
+        <Button
+          // Drawn over the list: focus lands on the way back, which also scrolls the detail into view.
+          autoFocus
+          variant="outlined"
+          onClick={props.onBack}
+          sx={{ mb: 1.25, minHeight: 40, textTransform: 'none' }}
+          data-testid="integration-detail-back"
+        >
           {props.messages.back}
         </Button>
       ) : null}

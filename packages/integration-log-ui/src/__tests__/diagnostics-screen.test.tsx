@@ -123,7 +123,11 @@ describe('the narrow layout', () => {
 
     await screen.findByTestId('integration-attempt');
     await waitFor(() => expect(screen.queryByTestId('integration-failures-list')).toBeNull());
+    // Focus goes to the next action: the way back, not the top of the page.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('integration-detail-back')));
     fireEvent.click(screen.getByTestId('integration-detail-back'));
+    // ...and returns to the row that was opened.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByTestId('integration-failure-group')[0]));
     expect(screen.getByTestId('integration-failures-list')).not.toBeNull();
     await waitFor(() => expect(screen.queryByTestId('integration-detail')).toBeNull());
   });

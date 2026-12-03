@@ -37,7 +37,8 @@ export function OutcomeChip({ outcome, messages, testId }: OutcomeChipProps): JS
       label={messages.outcome[outcome]}
       data-testid={testId}
       data-outcome={outcome}
-      sx={{ fontWeight: refused ? 700 : 400, flex: 'none' }}
+      // Dark ink on the solid amber: white on it is 3.1:1, under WCAG AA.
+      sx={{ fontWeight: refused ? 700 : 400, flex: 'none', ...(refused ? { color: 'common.black' } : {}) }}
     />
   );
 }

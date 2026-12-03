@@ -23,7 +23,7 @@ export function StateMessage({ kind, text, action, testId }: StateMessageProps):
       {kind === 'loading' ? <CircularProgress size={24} aria-hidden /> : null}
       <Typography color={kind === 'error' ? 'error' : 'text.secondary'}>{text}</Typography>
       {action ? (
-        <Button variant="outlined" onClick={action.onClick} sx={{ textTransform: 'none' }}>
+        <Button variant="outlined" onClick={action.onClick} sx={{ minHeight: 40, textTransform: 'none' }}>
           {action.label}
         </Button>
       ) : null}

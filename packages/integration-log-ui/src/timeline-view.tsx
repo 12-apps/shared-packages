@@ -10,6 +10,7 @@ import type { IntegrationDiagnosticsClient } from './client';
 import { correlationRefs } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
+import { SELECT_FIELD_SX } from './segmented';
 import { StateMessage } from './state-message';
 import { useTimeline, type TimelineState } from './use-diagnostics-data';
 
@@ -66,7 +67,7 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
             .join(' · ')}
         </Typography>
         {refusedInbound ? (
-          <Typography variant="body2" color="warning.dark" fontWeight={700} data-testid="integration-timeline-refused-note">
+          <Typography variant="body2" color="text.primary" fontWeight={700} data-testid="integration-timeline-refused-note">
             {messages.refusedInbound}
           </Typography>
         ) : null}
@@ -127,7 +128,7 @@ function RefPicker(props: {
       value={String(props.picked)}
       onChange={(event) => props.onPick(Number(event.target.value))}
       inputProps={{ 'aria-label': props.label, 'data-testid': 'integration-timeline-ref' }}
-      sx={{ mb: 1 }}
+      sx={{ ...SELECT_FIELD_SX, mb: 1 }}
     >
       {props.refs.map((option, index) => (
         <option key={`${option.kind}:${option.value}`} value={String(index)}>
@@ -162,7 +163,7 @@ export function TimelineView(props: TimelineViewProps): JSX.Element {
           variant="outlined"
           disabled={state.loadingMore}
           onClick={state.loadMore}
-          sx={{ mt: 1.5, textTransform: 'none' }}
+          sx={{ mt: 1.5, minHeight: 40, textTransform: 'none' }}
           data-testid="integration-timeline-load-more"
         >
           {state.loadingMore ? messages.loading : messages.loadMore}

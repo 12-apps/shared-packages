@@ -22,6 +22,8 @@ interface FailureListProps {
   /** The chosen store's name, shown on every row while the list is filtered to it. */
   tenantName: string | undefined;
   now: Date;
+  /** The row focus returns to when the detail drawn over the list closes. */
+  focusKey?: string | null;
 }
 
 interface GroupRowProps {
@@ -32,6 +34,7 @@ interface GroupRowProps {
   integrationName: (integration: string) => string;
   tenantName: string | undefined;
   now: Date;
+  focus: boolean;
 }
 
 function GroupRow(props: GroupRowProps): JSX.Element {
@@ -40,6 +43,7 @@ function GroupRow(props: GroupRowProps): JSX.Element {
   return (
     <ButtonBase
       onClick={() => props.onSelect(group)}
+      autoFocus={props.focus}
       aria-pressed={selected}
       data-testid="integration-failure-group"
       sx={{
@@ -58,7 +62,13 @@ function GroupRow(props: GroupRowProps): JSX.Element {
         <Typography component="span" fontWeight={700} sx={{ flex: 1 }}>
           {integrationName(group.integration)} · {group.operation}
         </Typography>
-        <Chip size="small" color="error" variant="outlined" label={messages.failureCount(group.count)} />
+        <Chip
+          size="small"
+          variant="outlined"
+          label={messages.failureCount(group.count)}
+          // error.dark keeps 4.5:1 on the selected row's grey too.
+          sx={{ color: 'error.dark', borderColor: 'error.dark' }}
+        />
       </Box>
       <Typography variant="body2">{messages.errorClass(group.errorClass)}</Typography>
       <Typography variant="body2" color="text.secondary">
@@ -96,6 +106,7 @@ export function FailureList(props: FailureListProps): JSX.Element {
             key={key}
             group={group}
             selected={key === props.selectedKey}
+            focus={key === props.focusKey}
             onSelect={props.onSelect}
             messages={messages}
             integrationName={props.integrationName}
@@ -111,7 +122,7 @@ export function FailureList(props: FailureListProps): JSX.Element {
             variant="outlined"
             disabled={state.loadingMore}
             onClick={state.loadMore}
-            sx={{ textTransform: 'none' }}
+            sx={{ minHeight: 40, textTransform: 'none' }}
             data-testid="integration-failures-load-more"
           >
             {state.loadingMore ? messages.loading : messages.loadMore}
