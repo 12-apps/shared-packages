@@ -295,6 +295,46 @@ If your router needs a literal file per URL — an MCP or RBAC scanner that
 resolves an advertised path to a real route file cannot follow a catch-all —
 mount `routes.handlers.<kind>` per file instead. Each is still a one-line mount.
 
+### The integration log — every provider exchange, recorded (FUT-572)
+
+Optional. Give the gateway an integration-log recorder and every wire call to
+a provider, and every inbound delivery, is handed to it with its request and
+response, its timing and the ids that tie it to the payment. The package
+declares the port structurally (`PaymentsIntegrationLog`: `recordExchange` and
+`recordInbound`); `@12-apps/integration-log`'s recorder satisfies it as is,
+and it is that recorder's job to redact, sample, cap and fan out — the package
+hands it the raw exchange and never redacts on its own.
+
+```ts
+import { createPaymentsGateway, withIntegrationLog } from '@12-apps/payments-backend';
+
+const gateway = createPaymentsGateway({ ...ports, integrationLog });
+// The flows that call adapters outside the gateway take the logged registry:
+const logged = withIntegrationLog(providers, integrationLog);
+createSettingsService(logged, configStore, options);   // credential.verify
+createOAuthConnectService(logged, configStore, appCreds); // oauth.*
+const activation = { ...activationContext, providers: logged }; // activation.*
+```
+
+- **Operations**: `charge.create`, `charge.probe`, `charge.refresh`,
+  `charge.cancel`, `charge.capture`, `refund`, `credential.verify`,
+  `oauth.begin|complete|refresh|revoke`, `vault.*`, `debit.3ds-session`,
+  `public-key.mint`, `installments.quote`, `apple-pay.*`, `webhook.verify` and
+  `webhook.parse` (a provider asked back about a delivery), and inbound
+  `webhook.delivery`. Activation steps are `activation.<operation>`.
+- **Correlation**: `order` (the charge reference), `charge` (the provider's
+  charge id — on a create, the one its answer minted), `idempotency`, `refund`;
+  `tenantId` is the merchant's id for a `TENANT`; a walk's attempts carry their
+  attempt number. Add your own ids (a payment row's id) around any call with
+  `withExchangeContext({ correlation: { payment: id } }, fn)`.
+- **Flows outside the registry** (the platform's homologação anexo, its Connect
+  application lookup): wrap them in `recordPaymentExchanges(integrationLog, fn)`.
+- **Best-effort.** A recorder that throws, or never returns, changes nothing:
+  the charge path does not await it, and every call into it is guarded.
+  Omitted, nothing is created and every path is the plain call.
+- `PaymentChargeAttempt` stays the failover walk's resume index; the log is
+  the diagnostic record beside it.
+
 ### Apple Pay merchant validation (`@12-apps/payments-backend/apple-pay`, FUT-3686)
 
 Apple Pay on the web needs a server step before the sheet opens: the page

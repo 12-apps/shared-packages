@@ -118,9 +118,9 @@ describe('integration log: a failing walk across two providers', () => {
   it('is ONE timeline by order reference, covering both attempts, numbered and tenant-scoped', async () => {
     stubFetch(pagbankDownInfinitePayUp);
     const log = stubLog();
-    const { gateway } = world(log);
+    const walkWorld = world(log);
 
-    const stored = await gateway.charge(TENANT, { ...pixInput('order-walk-1'), idempotencyKey: 'idem-walk-1' });
+    const stored = await walkWorld.gateway.charge(TENANT, { ...pixInput('order-walk-1'), idempotencyKey: 'idem-walk-1' });
     expect(stored.snapshot.provider).toBe('infinitepay');
 
     await vi.waitFor(() => expect(timeline(log.records, 'order', 'order-walk-1')).toHaveLength(3));
@@ -160,15 +160,15 @@ describe('integration log: a failing walk across two providers', () => {
   });
 
   it('records a refresh under the charge id, so the timeline by charge joins the create', async () => {
-    stubFetch((url, init) => {
-      if (url.endsWith('/links')) return { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } };
-      if (url.endsWith('/payment_check')) return { status: 200, body: { success: true, paid: true, amount: 12_50, paid_amount: 12_50 } };
-      return pagbankDownInfinitePayUp(url, init);
+    stubFetch((address, init) => {
+      if (address.endsWith('/links')) return { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } };
+      if (address.endsWith('/payment_check')) return { status: 200, body: { success: true, paid: true, amount: 12_50, paid_amount: 12_50 } };
+      return pagbankDownInfinitePayUp(address, init);
     });
     const log = stubLog();
-    const { gateway } = world(log);
-    const stored = await gateway.charge(TENANT, pixInput('order-refresh-1'), { provider: 'infinitepay' });
-    await gateway.refreshCharge(TENANT, 'infinitepay', stored.providerChargeId);
+    const refreshWorld = world(log);
+    const stored = await refreshWorld.gateway.charge(TENANT, pixInput('order-refresh-1'), { provider: 'infinitepay' });
+    await refreshWorld.gateway.refreshCharge(TENANT, 'infinitepay', stored.providerChargeId);
 
     await vi.waitFor(() => expect(timeline(log.records, 'charge', stored.providerChargeId).length).toBeGreaterThanOrEqual(2));
     const operations = timeline(log.records, 'charge', stored.providerChargeId).map((record) => record.meta.operation);
@@ -178,7 +178,7 @@ describe('integration log: a failing walk across two providers', () => {
 
 describe('integration log: credential verify', () => {
   it('records a REJECTED probe with its request/response pair, under the tenant', async () => {
-    stubFetch((url) => (url.includes('verify-credentials-probe') ? { status: 401, body: { error_messages: [{ code: 'UNAUTHORIZED' }] } } : undefined));
+    stubFetch((address) => (address.includes('verify-credentials-probe') ? { status: 401, body: { error_messages: [{ code: 'UNAUTHORIZED' }] } } : undefined));
     const log = stubLog();
     const configStore = createMemoryProviderConfigStore();
     const providers = withIntegrationLog(defineProviders({ pagbank: pagbankProvider(PT_BR_PAGBANK_COPY) } as const), log);
@@ -265,7 +265,7 @@ describe('integration log: inbound deliveries', () => {
   const delivery = (body: Record<string, unknown>) => ({ provider: 'infinitepay', rawBody: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
 
   it('records an ACCEPTED delivery with its order, and the payment_check it made as webhook.verify', async () => {
-    stubFetch((url) => (url.endsWith('/payment_check') ? { status: 200, body: { success: true, paid: true, amount: 12_50 } } : undefined));
+    stubFetch((address) => (address.endsWith('/payment_check') ? { status: 200, body: { success: true, paid: true, amount: 12_50 } } : undefined));
     const log = stubLog();
     await world(log).gateway.handleWebhook(TENANT, delivery({ order_nsu: 'order-hook-1', transaction_nsu: 'tx-1', slug: 'sl', invoice_slug: 'sl' }));
 
@@ -279,19 +279,19 @@ describe('integration log: inbound deliveries', () => {
   });
 
   it('records a REFUSED delivery as refused, and the host observer still hears it', async () => {
-    stubFetch((url) => (url.endsWith('/payment_check') ? { status: 200, body: { success: false, paid: false } } : undefined));
+    stubFetch((address) => (address.endsWith('/payment_check') ? { status: 200, body: { success: false, paid: false } } : undefined));
     const log = stubLog();
-    const { gateway, observed } = world(log);
-    await expect(gateway.handleWebhook(TENANT, delivery({ order_nsu: 'order-hook-2', paid: true }))).rejects.toThrow();
+    const refusing = world(log);
+    await expect(refusing.gateway.handleWebhook(TENANT, delivery({ order_nsu: 'order-hook-2', paid: true }))).rejects.toThrow();
 
     const inbound = log.records.find((record) => record.direction === 'inbound');
     expect(inbound?.capture.outcome).toBe('refused');
     expect(inbound?.capture.error).toBeDefined();
-    expect(observed).toHaveLength(1);
+    expect(refusing.observed).toHaveLength(1);
   });
 
   it('a recorder that throws on a delivery changes nothing about the answer', async () => {
-    stubFetch((url) => (url.endsWith('/payment_check') ? { status: 200, body: { success: false, paid: false } } : undefined));
+    stubFetch((address) => (address.endsWith('/payment_check') ? { status: 200, body: { success: false, paid: false } } : undefined));
     const plain = world();
     const broken = world(brokenLog);
     const reasonOf = async (run: Promise<unknown>) => run.then(() => 'accepted', (error: unknown) => String(error));
@@ -304,7 +304,7 @@ describe('integration log: inbound deliveries', () => {
 
 describe('integration log: the homologação traffic recorder keeps working beside it', () => {
   it('a recorded run returns the same calls, and the log still gets its own record', async () => {
-    stubFetch((url) => (url.endsWith('/links') ? { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } } : undefined));
+    stubFetch((address) => (address.endsWith('/links') ? { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } } : undefined));
     const log = stubLog();
     const adapter = withIntegrationLog(defineProviders({ infinitepay: infinitePayProvider(PT_BR_INFINITEPAY_COPY) } as const), log).get('infinitepay');
 
@@ -318,7 +318,7 @@ describe('integration log: the homologação traffic recorder keeps working besi
 
 describe('integration log: naming', () => {
   it('an activation step is named under activation.*', async () => {
-    stubFetch((url) => (url.endsWith('/links') ? { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } } : undefined));
+    stubFetch((address) => (address.endsWith('/links') ? { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } } : undefined));
     const log = stubLog();
     const adapter = withIntegrationLog(defineProviders({ infinitepay: infinitePayProvider(PT_BR_INFINITEPAY_COPY) } as const), log).get('infinitepay');
 
@@ -328,10 +328,11 @@ describe('integration log: naming', () => {
   });
 
   it('wrapping a registry twice records each exchange once', async () => {
-    stubFetch((url) => (url.endsWith('/links') ? { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } } : undefined));
+    stubFetch((address) => (address.endsWith('/links') ? { status: 200, body: { url: 'https://checkout.infinitepay.io/abc' } } : undefined));
     const log = stubLog();
     const once = withIntegrationLog(defineProviders({ infinitepay: infinitePayProvider(PT_BR_INFINITEPAY_COPY) } as const), log);
-    const gateway = createPaymentsGateway({
+    expect(withIntegrationLog(once, log).get('infinitepay')).toBe(once.get('infinitepay'));
+    const twiceGateway = createPaymentsGateway({
       providers: once,
       credentials: chainOf(['infinitepay']),
       charges: createMemoryChargeStore(),
@@ -339,9 +340,7 @@ describe('integration log: naming', () => {
       attempts: createMemoryAttemptLedger(),
       integrationLog: log,
     });
-    await gateway.charge(TENANT, pixInput('order-twice-1'));
-    await vi.waitFor(() => expect(timeline(log.records, 'order', 'order-twice-1').length).toBeGreaterThan(0));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(timeline(log.records, 'order', 'order-twice-1')).toHaveLength(1);
+    await twiceGateway.charge(TENANT, pixInput('order-twice-1'));
+    await vi.waitFor(() => expect(timeline(log.records, 'order', 'order-twice-1')).toHaveLength(1));
   });
 });

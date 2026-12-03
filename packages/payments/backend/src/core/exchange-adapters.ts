@@ -174,13 +174,29 @@ function isFixed(object: object, property: string): boolean {
   return descriptor !== undefined && descriptor.configurable === false && descriptor.writable === false;
 }
 
-function loggedObject<T extends object>(
-  target: T,
-  operations: Readonly<Record<string, Operation>>,
-  log: PaymentsIntegrationLog,
-  integration: () => string,
-  nested: Readonly<Record<string, Readonly<Record<string, Operation>>>> = {},
-): T {
+interface LoggedShape {
+  readonly operations: Readonly<Record<string, Operation>>;
+  readonly nested: Readonly<Record<string, Readonly<Record<string, Operation>>>>;
+  readonly log: PaymentsIntegrationLog;
+  readonly integration: () => string;
+}
+
+/** What `object[property]` is handed out as: wrapped when it is an operation or a nested group. */
+function loggedValue(object: object, property: string, value: unknown, shape: LoggedShape): unknown {
+  const operation = shape.operations[property];
+  if (operation && typeof value === 'function') {
+    const method = value as AnyFunction;
+    return (...args: unknown[]) =>
+      runOperation(shape.log, shape.integration(), operation, () => method.apply(object, args), args);
+  }
+  const children = shape.nested[property];
+  if (children && typeof value === 'object') {
+    return loggedObject(value as object, { ...shape, operations: children, nested: {} });
+  }
+  return value;
+}
+
+function loggedObject<T extends object>(target: T, shape: LoggedShape): T {
   const cache = new Map<string, unknown>();
   return new Proxy(target, {
     get(object, property) {
@@ -189,19 +205,8 @@ function loggedObject<T extends object>(
       if (typeof property !== 'string' || value === null || value === undefined || isFixed(object, property)) {
         return value;
       }
-      const cached = cache.get(property);
-      if (cached !== undefined) return cached;
-      const operation = operations[property];
-      const children = nested[property];
-      let wrapped: unknown = value;
-      if (operation && typeof value === 'function') {
-        const method = value as AnyFunction;
-        wrapped = (...args: unknown[]) => runOperation(log, integration(), operation, () => method.apply(object, args), args);
-      } else if (children && typeof value === 'object') {
-        wrapped = loggedObject(value, children, log, integration);
-      }
-      cache.set(property, wrapped);
-      return wrapped;
+      if (!cache.has(property)) cache.set(property, loggedValue(object, property, value, shape));
+      return cache.get(property);
     },
   });
 }
@@ -209,7 +214,7 @@ function loggedObject<T extends object>(
 /** One adapter whose provider exchanges are recorded on `log`. Idempotent. */
 export function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLog): PaymentProviderAdapter {
   if ((adapter as unknown as Record<symbol, unknown>)[LOGGED]) return adapter;
-  return loggedObject(adapter, TOP_LEVEL, log, () => adapter.name, NESTED);
+  return loggedObject(adapter, { operations: TOP_LEVEL, nested: NESTED, log, integration: () => adapter.name });
 }
 
 /**
