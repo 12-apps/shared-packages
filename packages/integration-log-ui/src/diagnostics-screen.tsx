@@ -12,7 +12,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
 import type { FailureGroup } from '@12-apps/integration-log/query';
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 
 import { AttemptDetail, type DetailTab } from './attempt-detail';
 import type { IntegrationDiagnosticsClient, TenantOption } from './client';
@@ -43,6 +43,7 @@ export interface IntegrationDiagnosticsScreenProps {
 }
 
 const defaultNow = (): Date => new Date();
+const NO_GROUPS: readonly FailureGroup[] = [];
 const identity = (value: string): string => value;
 const defaultCorrelationLabel = (ref: CorrelationRef): string => `${ref.kind} ${ref.value}`;
 
@@ -89,107 +90,192 @@ function withDefaults(props: IntegrationDiagnosticsScreenProps) {
 /**
  * Which group is open. Wide: the first group sits beside the list until
  * another is clicked. Narrow: nothing is open until tapped, and the detail
- * closes back onto the list.
+ * closes back onto the list, at the exact scroll it was opened from.
+ * Only a READY list selects: while a new window loads, or after it failed,
+ * no detail of the old window stays on screen.
  */
 function useSelection(groups: readonly FailureGroup[], stacked: boolean) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('exchange');
+  const scrollAtOpen = useRef<number | null>(null);
   const selected = useMemo(() => {
     const match = groups.find((group) => groupKey(group) === selectedKey);
     if (match) return match;
     return stacked ? null : (groups[0] ?? null);
   }, [groups, selectedKey, stacked]);
+  const back = useCallback((): void => {
+    setReturnKey(selectedKey);
+    setDetailOpen(false);
+  }, [selectedKey]);
+  const showDetail = selected !== null && (!stacked || detailOpen);
+  // Back on the list: the scroll the row was opened from, exactly (the row takes focus without scrolling).
+  useLayoutEffect(() => {
+    if (showDetail || scrollAtOpen.current === null) return;
+    window.scrollTo(0, scrollAtOpen.current);
+    scrollAtOpen.current = null;
+  }, [showDetail]);
   return {
     selected,
     tab,
     setTab,
-    showDetail: selected !== null && (!stacked || detailOpen),
+    showDetail,
     select: (group: FailureGroup): void => {
+      if (stacked) scrollAtOpen.current = window.scrollY;
       setSelectedKey(groupKey(group));
       setTab('exchange');
       setDetailOpen(true);
     },
-    // Back on the list, focus returns to the row that was opened (and scrolls it into view).
-    focusKey: stacked ? returnKey : null,
-    back: (): void => {
-      setReturnKey(selectedKey);
+    /** A new window or filter: the old window's choice does not carry over. */
+    reset: (): void => {
+      setSelectedKey(null);
       setDetailOpen(false);
+      setReturnKey(null);
+      scrollAtOpen.current = null;
     },
+    focusKey: stacked ? returnKey : null,
+    back,
   };
 }
 
+/** Escape closes the detail drawn over the list, as its back button does. */
+function useEscapeBack(back: (() => void) | undefined): void {
+  useEffect(() => {
+    if (!back) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented) back();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [back]);
+}
+
 /** "Copy for support": one tap, and its outcome shown until another attempt is on screen. */
-function useCopyForSupport(
-  attempt: IntegrationAttempt | null,
-  copyText: (text: string) => Promise<void>,
-  tenantName: (id: string) => string | undefined,
-) {
+function useCopyForSupport(attempt: IntegrationAttempt | null, copyText: (text: string) => Promise<void>) {
   const [copy, setCopy] = useState<{ id: string | null; state: CopyState }>({ id: null, state: 'idle' });
   const onCopy = (): void => {
     if (!attempt) return;
     const id = attempt.id;
-    const text = supportText(attempt, attempt.tenantId ? tenantName(attempt.tenantId) : undefined);
-    copyText(text).then(
-      () => setCopy({ id, state: 'copied' }),
-      () => setCopy({ id, state: 'failed' }),
-    );
+    // A host writer that throws instead of rejecting still reads as "could not copy".
+    Promise.resolve()
+      .then(() => copyText(supportText(attempt)))
+      .then(
+        () => setCopy({ id, state: 'copied' }),
+        () => setCopy({ id, state: 'failed' }),
+      );
   };
   const copyState: CopyState = attempt && copy.id === attempt.id ? copy.state : 'idle';
   return { copyState, onCopy };
 }
 
-export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreenProps): JSX.Element {
-  const { client, messages } = props;
-  const { now, integrationName, correlationLabel, copyText, initialHours } = withDefaults(props);
-  const stacked = useStackedLayout(props.layout);
+/** The window and the two filters; changing any of them clears the open group. */
+function useQuestion(initialHours: WindowHours, onChange: () => void) {
   const [hours, setHours] = useState<WindowHours>(initialHours);
   const [tenantId, setTenantId] = useState<string | undefined>(undefined);
   const [integration, setIntegration] = useState<string | undefined>(undefined);
+  return {
+    hours,
+    tenantId,
+    integration,
+    setHours: (next: WindowHours): void => {
+      onChange();
+      setHours(next);
+    },
+    setTenantId: (next: string | undefined): void => {
+      onChange();
+      setTenantId(next);
+    },
+    setIntegration: (next: string | undefined): void => {
+      onChange();
+      setIntegration(next);
+    },
+  };
+}
 
+/** List beside detail: 320px for the list up to 1200px wide, so the pair sits side by side at 1024. */
+const SPLIT_COLUMNS = { md: '320px minmax(0, 1fr)', lg: '380px minmax(0, 1fr)' } as const;
+
+/** Everything the screen reads and holds, wired together: the body below only draws it. */
+function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: ReturnType<typeof withDefaults>) {
+  const { client } = props;
+  const stacked = useStackedLayout(props.layout);
+  const resetRef = useRef<() => void>(() => undefined);
+  const question = useQuestion(defaults.initialHours, () => resetRef.current());
+  const { hours, tenantId, integration } = question;
   const tenants = useTenants(client);
-  const tenantName = (id: string): string | undefined => nameOf(tenants, id);
-  const groupsState = useFailureGroups({ client, hours, tenantId, integration, now });
+  const groupsState = useFailureGroups({ client, hours, tenantId, integration, now: defaults.now });
   const integrations = useSeenIntegrations(groupsState.groups, props.integrations);
-  const selection = useSelection(groupsState.groups, stacked);
+  const selection = useSelection(groupsState.status === 'ready' ? groupsState.groups : NO_GROUPS, stacked);
+  resetRef.current = selection.reset;
   const latest = useLatestAttempt(client, selection.selected, groupsState.window, tenantId);
   const attempt = selection.selected && latest.status === 'ready' ? latest.attempt : null;
-  const { copyState, onCopy } = useCopyForSupport(attempt, copyText, tenantName);
-  // Loading, empty and error take the whole width: no blank pane beside them.
-  const twoColumns = !stacked && selection.showDetail;
+  const copy = useCopyForSupport(attempt, defaults.copyText);
+  const overList = stacked && selection.showDetail;
+  useEscapeBack(overList ? selection.back : undefined);
+  return {
+    stacked,
+    question,
+    tenants,
+    groupsState,
+    integrations,
+    selection,
+    latest,
+    attempt,
+    copy,
+    overList,
+    // Loading, empty and error take the whole width: no blank pane beside them.
+    twoColumns: !stacked && selection.showDetail,
+    selectedKey: selection.selected ? groupKey(selection.selected) : null,
+  };
+}
+
+export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreenProps): JSX.Element {
+  const { client, messages } = props;
+  const defaults = withDefaults(props);
+  const { now, integrationName, correlationLabel } = defaults;
+  const view = useDiagnostics(props, defaults);
+  const { stacked, question, tenants, selection, twoColumns } = view;
+  const { hours, tenantId } = question;
 
   return (
     <Box sx={{ bgcolor: 'background.default', minHeight: '100%' }} data-testid="integration-diagnostics">
-      <HeaderBar messages={messages} canCopy={attempt !== null} copyState={copyState} onCopy={onCopy} />
+      <HeaderBar
+        messages={messages}
+        canCopy={view.attempt !== null}
+        copyState={view.copy.copyState}
+        onCopy={view.copy.onCopy}
+        sticky={stacked}
+      />
       <FilterBar
         messages={messages}
         hours={hours}
-        onHours={setHours}
+        onHours={question.setHours}
         tenants={tenants}
         tenantId={tenantId}
-        onTenant={setTenantId}
-        integrations={integrations}
-        integration={integration}
-        onIntegration={setIntegration}
+        onTenant={question.setTenantId}
+        integrations={view.integrations}
+        integration={question.integration}
+        onIntegration={question.setIntegration}
         integrationName={integrationName}
       />
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: twoColumns ? '380px minmax(0, 1fr)' : '1fr',
+          gridTemplateColumns: twoColumns ? SPLIT_COLUMNS : 'minmax(0, 1fr)',
           alignItems: 'start',
           gap: 1.5,
-          px: 2,
+          px: { xs: 1.5, sm: 2 },
           pb: 2,
         }}
       >
-        {stacked && selection.showDetail ? null : (
+        {view.overList ? null : (
           <FailureList
-            state={groupsState}
+            state={view.groupsState}
             messages={messages}
             hours={hours}
-            selectedKey={selection.selected ? groupKey(selection.selected) : null}
+            onHours={question.setHours}
+            selectedKey={view.selectedKey}
             onSelect={selection.select}
             focusKey={selection.focusKey}
             integrationName={integrationName}
@@ -200,14 +286,15 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
         {selection.showDetail ? (
           <AttemptDetail
             client={client}
-            state={latest}
+            state={view.latest}
             messages={messages}
             tab={selection.tab}
             onTab={selection.setTab}
             integrationName={integrationName}
             correlationLabel={correlationLabel}
-            tenantName={tenantName}
+            tenantName={(id) => nameOf(tenants, id)}
             onBack={stacked ? selection.back : undefined}
+            sticky={twoColumns}
           />
         ) : null}
       </Box>

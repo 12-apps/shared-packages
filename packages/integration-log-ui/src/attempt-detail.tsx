@@ -6,7 +6,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
-import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { IntegrationDiagnosticsClient } from './client';
 import { ExchangePair } from './exchange-pair';
@@ -31,6 +31,63 @@ interface AttemptDetailProps {
   tenantName: (tenantId: string) => string | undefined;
   /** Present when the detail is drawn OVER the list (a phone): the way back. */
   onBack?: () => void;
+  /** Beside the list: the pane stays in view while the list scrolls under it. */
+  sticky?: boolean;
+}
+
+/** Long ids, names and messages break anywhere rather than push the page sideways. */
+const WRAP = { overflowWrap: 'anywhere', minWidth: 0 } as const;
+
+const TABS: readonly DetailTab[] = ['exchange', 'timeline'];
+
+/** The tab pattern's arrow keys: Left and Right move between the two tabs and focus the new one. */
+function onTabKey(event: KeyboardEvent<HTMLElement>, tab: DetailTab, onTab: (tab: DetailTab) => void): void {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? tab;
+  onTab(next);
+  const list = event.currentTarget;
+  requestAnimationFrame(() => list.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus());
+}
+
+function DetailTabs({ props, panelId }: { props: AttemptDetailProps; panelId: string }): JSX.Element {
+  const { messages, tab } = props;
+  const labels: Record<DetailTab, string> = { exchange: messages.tabExchange, timeline: messages.tabTimeline };
+  return (
+    <ToggleButtonGroup
+      exclusive
+      size="small"
+      color="primary"
+      value={tab}
+      role="tablist"
+      aria-label={messages.tabsLabel}
+      onKeyDown={(event) => onTabKey(event, tab, props.onTab)}
+      onChange={(_event, value: DetailTab | null) => {
+        if (value) props.onTab(value);
+      }}
+      sx={{
+        mb: 1.5,
+        maxWidth: '100%',
+        '& .MuiToggleButton-root': { ...SEGMENT_SX, flex: '0 1 auto', px: 1, fontSize: '0.8125rem' },
+      }}
+    >
+      {TABS.map((value) => (
+        <ToggleButton
+          key={value}
+          value={value}
+          role="tab"
+          aria-pressed={undefined}
+          aria-selected={tab === value}
+          aria-controls={panelId}
+          tabIndex={tab === value ? 0 : -1}
+          data-tab={value}
+          data-testid={`integration-tab-${value}`}
+        >
+          {labels[value]}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  );
 }
 
 function metaLine(attempt: IntegrationAttempt, props: AttemptDetailProps): string {
@@ -62,19 +119,20 @@ function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: A
     .filter(Boolean)
     .join(' · ');
   const facts = factsLine(attempt);
+  const panelId = `integration-detail-panel-${attempt.id}`;
   return (
-    <Box data-testid="integration-attempt" data-outcome={attempt.outcome}>
+    <Box data-testid="integration-attempt" data-outcome={attempt.outcome} sx={{ minWidth: 0 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography component="h2" fontWeight={700} sx={{ flex: 1, fontSize: 'inherit' }}>
+        <Typography component="h2" fontWeight={700} sx={{ flex: 1, fontSize: 'inherit', ...WRAP }}>
           {title}
         </Typography>
         <OutcomeChip outcome={attempt.outcome} messages={messages} testId="integration-attempt-outcome" />
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: facts ? 0 : 1.5 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: facts ? 0 : 1.5, ...WRAP }}>
         {metaLine(attempt, props)}
       </Typography>
       {facts ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }} data-testid="integration-attempt-meta">
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, ...WRAP }} data-testid="integration-attempt-meta">
           {facts}
         </Typography>
       ) : null}
@@ -89,35 +147,21 @@ function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: A
           {messages.refusedInbound}
         </Alert>
       ) : null}
-      <ToggleButtonGroup
-        exclusive
-        size="small"
-        color="primary"
-        value={props.tab}
-        onChange={(_event, value: DetailTab | null) => {
-          if (value) props.onTab(value);
-        }}
-        sx={{ mb: 1.5, width: '100%', maxWidth: 360, '& .MuiToggleButton-root': { ...SEGMENT_SX, flex: 1, whiteSpace: 'normal' } }}
-      >
-        <ToggleButton value="exchange" data-testid="integration-tab-exchange">
-          {messages.tabExchange}
-        </ToggleButton>
-        <ToggleButton value="timeline" data-testid="integration-tab-timeline">
-          {messages.tabTimeline}
-        </ToggleButton>
-      </ToggleButtonGroup>
-      {props.tab === 'exchange' ? (
-        <ExchangePair attempt={attempt} messages={messages} />
-      ) : (
-        <TimelineView
-          key={attempt.id}
-          client={props.client}
-          attempt={attempt}
-          messages={messages}
-          integrationName={props.integrationName}
-          correlationLabel={props.correlationLabel}
-        />
-      )}
+      <DetailTabs props={props} panelId={panelId} />
+      <Box id={panelId} role="tabpanel" aria-label={props.tab === 'exchange' ? messages.tabExchange : messages.tabTimeline}>
+        {props.tab === 'exchange' ? (
+          <ExchangePair attempt={attempt} messages={messages} />
+        ) : (
+          <TimelineView
+            key={attempt.id}
+            client={props.client}
+            attempt={attempt}
+            messages={messages}
+            integrationName={props.integrationName}
+            correlationLabel={props.correlationLabel}
+          />
+        )}
+      </Box>
     </Box>
   );
 }
@@ -132,7 +176,7 @@ function content(props: AttemptDetailProps): ReactNode {
       <StateMessage
         kind="error"
         text={messages.attemptLoadFailed}
-        action={{ label: messages.retry, onClick: state.retry }}
+        actions={[{ label: messages.retry, onClick: state.retry }]}
         testId="integration-attempt-error"
       />
     );
@@ -157,7 +201,14 @@ export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
       ref={pane}
       variant="outlined"
       aria-busy={loading}
-      sx={{ p: 1.75, minWidth: 0, minHeight: loading && lastHeight.current > 0 ? `${lastHeight.current}px` : undefined }}
+      sx={{
+        p: { xs: 1.25, sm: 1.75 },
+        minWidth: 0,
+        minHeight: loading && lastHeight.current > 0 ? `${lastHeight.current}px` : undefined,
+        // Beside the list: pinned to the top of the viewport with its own scroll, so a row
+        // far down the list opens a detail the person can see.
+        ...(props.sticky ? { position: 'sticky', top: 8, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : {}),
+      }}
       data-testid="integration-detail"
     >
       {props.onBack ? (

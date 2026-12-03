@@ -41,6 +41,7 @@ export const PT_BR_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
   retry: 'Tentar novamente',
   loadMore: 'Carregar mais',
   empty: (hours) => (hours === 1 ? 'Nenhuma falha na última 1 h' : `Nenhuma falha nas últimas ${hours} h`),
+  widenWindow: (hours) => `Ver ${hours} h`,
 
   failureCount: (count) => `${count}×`,
   ago,
@@ -48,6 +49,7 @@ export const PT_BR_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
     errorClass === null ? 'Sem erro estruturado' : (ERROR_CLASSES[errorClass] ?? errorClass),
 
   back: '‹ Falhas',
+  tabsLabel: 'Detalhe da tentativa',
   tabExchange: 'Requisição e resposta',
   tabTimeline: 'Linha do tempo',
   requestSent: 'Requisição enviada (redigida)',

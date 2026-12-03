@@ -31,6 +31,7 @@ export function group(overrides: Partial<FailureGroup> = {}): FailureGroup {
     integration: 'pagbank',
     operation: 'charge.create',
     errorClass: 'http_4xx_auth',
+    outcome: 'refused',
     count: 14,
     lastSeen: minutesAgo(3),
     ...overrides,

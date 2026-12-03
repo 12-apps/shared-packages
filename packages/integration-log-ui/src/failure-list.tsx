@@ -4,18 +4,23 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
+import type { Theme } from '@mui/material/styles';
 import type { FailureGroup } from '@12-apps/integration-log/query';
-import type { JSX } from 'react';
+import { useEffect, useRef, type JSX } from 'react';
 
-import { groupKey } from './format';
+import { WINDOW_HOURS, groupKey, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { OutcomeChip } from './outcome-chip';
+import { INSET_FOCUS_RING } from './segmented';
 import { StateMessage } from './state-message';
 import type { FailureGroupsState } from './use-diagnostics-data';
 
 interface FailureListProps {
   state: FailureGroupsState;
   messages: IntegrationDiagnosticsMessages;
-  hours: number;
+  hours: WindowHours;
+  /** The empty state's next step: a wider window. */
+  onHours: (hours: WindowHours) => void;
   selectedKey: string | null;
   onSelect: (group: FailureGroup) => void;
   integrationName: (integration: string) => string;
@@ -37,48 +42,101 @@ interface GroupRowProps {
   focus: boolean;
 }
 
-function GroupRow(props: GroupRowProps): JSX.Element {
-  const { group, selected, messages, integrationName, tenantName, now } = props;
-  const when = messages.ago(Math.max(0, now.getTime() - group.lastSeen.getTime()));
+/** One line cut with an ellipsis; the whole value stays readable as the tooltip. */
+function Line(props: { text: string; strong?: boolean; secondary?: boolean }): JSX.Element {
   return (
-    <ButtonBase
-      onClick={() => props.onSelect(group)}
-      autoFocus={props.focus}
-      aria-pressed={selected}
-      data-testid="integration-failure-group"
-      sx={{
-        display: 'block',
-        width: '100%',
-        textAlign: 'left',
-        px: 1.75,
-        py: 1.5,
-        borderBottom: 1,
-        borderColor: 'divider',
-        bgcolor: selected ? 'action.selected' : 'background.paper',
-        boxShadow: (theme) => (selected ? `inset 3px 0 ${theme.palette.primary.main}` : 'none'),
-      }}
+    <Typography
+      component="span"
+      display="block"
+      noWrap
+      title={props.text}
+      variant={props.strong ? 'body1' : 'body2'}
+      fontWeight={props.strong ? 700 : 400}
+      color={props.secondary ? 'text.secondary' : 'text.primary'}
+      sx={{ minWidth: 0, flex: 1 }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography component="span" fontWeight={700} sx={{ flex: 1 }}>
-          {integrationName(group.integration)} · {group.operation}
-        </Typography>
-        <Chip
-          size="small"
-          variant="outlined"
-          label={messages.failureCount(group.count)}
-          // error.dark keeps 4.5:1 on the selected row's grey too.
-          sx={{ color: 'error.dark', borderColor: 'error.dark' }}
-        />
-      </Box>
-      <Typography variant="body2">{messages.errorClass(group.errorClass)}</Typography>
-      <Typography variant="body2" color="text.secondary">
-        {[when, tenantName].filter(Boolean).join(' · ')}
-      </Typography>
-    </ButtonBase>
+      {props.text}
+    </Typography>
   );
 }
 
-/** The failures list: one row per integration + operation + error, as the reader orders them. */
+/** The count in solid failure red, white ink: 4.5:1 on any row, light or night. A refusal's count is neutral. */
+function countSx(refused: boolean) {
+  if (refused) return { flex: 'none' };
+  return {
+    flex: 'none',
+    bgcolor: 'error.dark',
+    color: (theme: Theme) => theme.palette.getContrastText(theme.palette.error.dark),
+  };
+}
+
+function GroupRow(props: GroupRowProps): JSX.Element {
+  const { group, selected, messages, integrationName, tenantName, now } = props;
+  const row = useRef<HTMLButtonElement>(null);
+  const refused = group.outcome === 'refused';
+  const when = messages.ago(Math.max(0, now.getTime() - group.lastSeen.getTime()));
+  useEffect(() => {
+    // Back from the detail: focus without scrolling, the screen restores the exact scroll itself.
+    if (props.focus) row.current?.focus({ preventScroll: true });
+  }, [props.focus]);
+  return (
+    <Box component="li" sx={{ m: 0, p: 0 }}>
+      <ButtonBase
+        ref={row}
+        onClick={() => props.onSelect(group)}
+        aria-current={selected ? 'true' : undefined}
+        data-testid="integration-failure-group"
+        data-outcome={group.outcome}
+        sx={{
+          display: 'block',
+          width: '100%',
+          minWidth: 0,
+          textAlign: 'left',
+          px: 1.75,
+          py: 1.5,
+          borderBottom: 1,
+          borderColor: 'divider',
+          bgcolor: selected ? 'action.selected' : 'background.paper',
+          boxShadow: (theme) => (selected ? `inset 3px 0 ${theme.palette.primary.main}` : 'none'),
+          ...INSET_FOCUS_RING,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <Line text={`${integrationName(group.integration)} · ${group.operation}`} strong />
+          {refused ? <OutcomeChip outcome="refused" messages={messages} testId="integration-failure-group-refused" /> : null}
+          <Chip size="small" label={messages.failureCount(group.count)} sx={countSx(refused)} />
+        </Box>
+        <Line text={messages.errorClass(group.errorClass)} />
+        <Line text={[when, tenantName].filter(Boolean).join(' · ')} secondary />
+      </ButtonBase>
+    </Box>
+  );
+}
+
+/** The windows wider than the chosen one: the empty state's next step. */
+function widerWindows(hours: WindowHours): readonly WindowHours[] {
+  return WINDOW_HOURS.filter((candidate) => candidate > hours);
+}
+
+function LoadMore({ state, messages }: { state: FailureGroupsState; messages: IntegrationDiagnosticsMessages }): JSX.Element | null {
+  if (!state.canLoadMore && !state.loadingMore) return null;
+  return (
+    <Box sx={{ p: 1.5 }}>
+      <Button
+        fullWidth
+        variant="outlined"
+        disabled={state.loadingMore}
+        onClick={state.loadMore}
+        sx={{ minHeight: 40, textTransform: 'none' }}
+        data-testid="integration-failures-load-more"
+      >
+        {state.loadingMore ? messages.loading : messages.loadMore}
+      </Button>
+    </Box>
+  );
+}
+
+/** The failures list: one row per integration + operation + error + outcome, as the reader orders them. */
 export function FailureList(props: FailureListProps): JSX.Element {
   const { state, messages } = props;
   if (state.status === 'loading') {
@@ -89,46 +147,40 @@ export function FailureList(props: FailureListProps): JSX.Element {
       <StateMessage
         kind="error"
         text={messages.loadFailed}
-        action={{ label: messages.retry, onClick: state.retry }}
+        actions={[{ label: messages.retry, onClick: state.retry }]}
         testId="integration-failures-error"
       />
     );
   }
   if (state.groups.length === 0) {
-    return <StateMessage kind="empty" text={messages.empty(props.hours)} testId="integration-failures-empty" />;
+    const actions = widerWindows(props.hours).map((hours) => ({
+      label: messages.widenWindow(hours),
+      onClick: () => props.onHours(hours),
+      testId: `integration-failures-widen-${hours}`,
+    }));
+    return <StateMessage kind="empty" text={messages.empty(props.hours)} actions={actions} testId="integration-failures-empty" />;
   }
   return (
-    <Paper variant="outlined" sx={{ overflow: 'hidden' }} data-testid="integration-failures-list">
-      {state.groups.map((group) => {
-        const key = groupKey(group);
-        return (
-          <GroupRow
-            key={key}
-            group={group}
-            selected={key === props.selectedKey}
-            focus={key === props.focusKey}
-            onSelect={props.onSelect}
-            messages={messages}
-            integrationName={props.integrationName}
-            tenantName={props.tenantName}
-            now={props.now}
-          />
-        );
-      })}
-      {state.canLoadMore || state.loadingMore ? (
-        <Box sx={{ p: 1.5 }}>
-          <Button
-            fullWidth
-            variant="outlined"
-            disabled={state.loadingMore}
-            onClick={state.loadMore}
-            sx={{ minHeight: 40, textTransform: 'none' }}
-            data-testid="integration-failures-load-more"
-          >
-            {state.loadingMore ? messages.loading : messages.loadMore}
-          </Button>
-        </Box>
-      ) : null}
+    <Paper variant="outlined" sx={{ overflow: 'hidden', minWidth: 0 }} data-testid="integration-failures-list">
+      <Box component="ul" aria-label={messages.title} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {state.groups.map((group) => {
+          const key = groupKey(group);
+          return (
+            <GroupRow
+              key={key}
+              group={group}
+              selected={key === props.selectedKey}
+              focus={key === props.focusKey}
+              onSelect={props.onSelect}
+              messages={messages}
+              integrationName={props.integrationName}
+              tenantName={props.tenantName}
+              now={props.now}
+            />
+          );
+        })}
+      </Box>
+      <LoadMore state={state} messages={messages} />
     </Paper>
   );
 }

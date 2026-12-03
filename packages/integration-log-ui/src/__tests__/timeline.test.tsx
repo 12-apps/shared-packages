@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { IntegrationDiagnosticsScreen } from '../diagnostics-screen';
 import { PT_BR_INTEGRATION_DIAGNOSTICS_MESSAGES as PT } from '../pt-BR';
-import { attempt, fakeClient, group, minutesAgo, now } from './fake-client';
+import { attempt, deferred, fakeClient, group, minutesAgo, now } from './fake-client';
 
 /**
  * The timeline tab: every attempt for one correlation id of the latest
@@ -154,5 +154,58 @@ describe('the timeline tab', () => {
       'Esta tentativa não tem ids de correlação.',
     );
     expect(timeline).not.toHaveBeenCalled();
+  });
+  it('never puts a slow "load more" of one correlation id into another id\'s timeline', async () => {
+    const orderPage2 = deferred<ReturnType<typeof page>>();
+    const timeline = vi.fn((ref: CorrelationRef, options: { cursor: string | null }) => {
+      if (ref.kind === 'order') {
+        return options.cursor === null
+          ? Promise.resolve(page([CURRENT], 'cA'))
+          : orderPage2.promise;
+      }
+      return Promise.resolve({ ...page([FAILOVER]), correlation: ref });
+    });
+    renderScreen(timeline);
+    await openTimeline();
+    fireEvent.click(await screen.findByTestId('integration-timeline-load-more'));
+
+    fireEvent.change(screen.getByTestId('integration-timeline-ref'), { target: { value: '1' } });
+    await waitFor(() => expect(screen.getAllByTestId('integration-timeline-row')).toHaveLength(1));
+    await act(async () => {
+      orderPage2.resolve(page([attempt({ id: 'order-page-2', operation: 'order.page2' })]));
+    });
+
+    const rows = screen.getAllByTestId('integration-timeline-row');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain('infinitepay');
+    await waitFor(() => expect(screen.queryByText(/order\.page2/)).toBeNull());
+    // Nor does the payment timeline inherit the order's cursor.
+    await waitFor(() => expect(screen.queryByTestId('integration-timeline-load-more')).toBeNull());
+  });
+
+  it('keeps the loaded rows when "load more" fails, with the error and a retry under them', async () => {
+    const timeline = vi
+      .fn()
+      .mockResolvedValueOnce(page([CURRENT, FAILOVER], 'cA'))
+      .mockRejectedValueOnce(new Error('502'))
+      .mockResolvedValueOnce(page([FORGED]));
+    renderScreen(timeline);
+    await openTimeline();
+    fireEvent.click(await screen.findByTestId('integration-timeline-load-more'));
+
+    expect((await screen.findByTestId('integration-timeline-more-error')).textContent).toContain(
+      'Não foi possível carregar a linha do tempo.',
+    );
+    expect(screen.getAllByTestId('integration-timeline-row')).toHaveLength(2);
+    const retry = screen.getByTestId('integration-timeline-load-more');
+    expect(retry.textContent).toBe('Tentar novamente');
+
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getAllByTestId('integration-timeline-row')).toHaveLength(3));
+    expect(timeline).toHaveBeenLastCalledWith(
+      { kind: 'order', value: '1841' },
+      { order: 'asc', limit: 100, cursor: 'cA', tenantId: 't_entrega' },
+    );
+    await waitFor(() => expect(screen.queryByTestId('integration-timeline-more-error')).toBeNull());
   });
 });

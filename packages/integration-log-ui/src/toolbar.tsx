@@ -28,10 +28,12 @@ interface HeaderBarProps {
   canCopy: boolean;
   copyState: CopyState;
   onCopy: () => void;
+  /** On a phone the bar stays on screen, so "copy" is one tap from anywhere in a long detail. */
+  sticky?: boolean;
 }
 
 /** The prototype's top bar: the title and "Copiar p/ suporte". */
-export function HeaderBar({ messages, canCopy, copyState, onCopy }: HeaderBarProps): JSX.Element {
+export function HeaderBar({ messages, canCopy, copyState, onCopy, sticky }: HeaderBarProps): JSX.Element {
   const label =
     copyState === 'copied' ? messages.copied : copyState === 'failed' ? messages.copyFailed : messages.copyForSupport;
   return (
@@ -45,6 +47,7 @@ export function HeaderBar({ messages, canCopy, copyState, onCopy }: HeaderBarPro
         bgcolor: 'background.paper',
         borderBottom: 1,
         borderColor: 'divider',
+        ...(sticky ? { position: 'sticky', top: 0, zIndex: 2 } : {}),
       }}
     >
       <Typography component="h1" variant="h6" fontWeight={600} sx={{ flex: 1, minWidth: 0 }}>
@@ -86,7 +89,9 @@ const SELECT_SX = { ...SELECT_FIELD_SX, flex: 1, minWidth: 0, bgcolor: 'backgrou
 export function FilterBar(props: FilterBarProps): JSX.Element {
   const { messages } = props;
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1.25 }}>
+    // Two questions: the window, then the filters. Each keeps its options on one line; at 320 the
+    // filters take a line of their own, wide enough to read which select is which.
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, px: { xs: 1.5, sm: 2 }, py: 1.25 }}>
       <ToggleButtonGroup
         exclusive
         size="small"
@@ -104,38 +109,40 @@ export function FilterBar(props: FilterBarProps): JSX.Element {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      {props.tenants.length > 0 ? (
+      <Box sx={{ display: 'flex', gap: 1, flex: '1 1 200px', minWidth: 0 }}>
+        {props.tenants.length > 0 ? (
+          <Select
+            native
+            size="small"
+            value={props.tenantId ?? ''}
+            onChange={(event) => props.onTenant(event.target.value || undefined)}
+            inputProps={{ 'aria-label': messages.tenantFilterLabel, 'data-testid': 'integration-filter-tenant' }}
+            sx={SELECT_SX}
+          >
+            <option value="">{messages.allTenants}</option>
+            {props.tenants.map((tenant) => (
+              <option key={tenant.id} value={tenant.id}>
+                {tenant.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <Select
           native
           size="small"
-          value={props.tenantId ?? ''}
-          onChange={(event) => props.onTenant(event.target.value || undefined)}
-          inputProps={{ 'aria-label': messages.tenantFilterLabel, 'data-testid': 'integration-filter-tenant' }}
+          value={props.integration ?? ''}
+          onChange={(event) => props.onIntegration(event.target.value || undefined)}
+          inputProps={{ 'aria-label': messages.integrationFilterLabel, 'data-testid': 'integration-filter-integration' }}
           sx={SELECT_SX}
         >
-          <option value="">{messages.allTenants}</option>
-          {props.tenants.map((tenant) => (
-            <option key={tenant.id} value={tenant.id}>
-              {tenant.name}
+          <option value="">{messages.allIntegrations}</option>
+          {props.integrations.map((integration) => (
+            <option key={integration} value={integration}>
+              {props.integrationName(integration)}
             </option>
           ))}
         </Select>
-      ) : null}
-      <Select
-          native
-          size="small"
-        value={props.integration ?? ''}
-        onChange={(event) => props.onIntegration(event.target.value || undefined)}
-        inputProps={{ 'aria-label': messages.integrationFilterLabel, 'data-testid': 'integration-filter-integration' }}
-        sx={SELECT_SX}
-      >
-        <option value="">{messages.allIntegrations}</option>
-        {props.integrations.map((integration) => (
-          <option key={integration} value={integration}>
-            {props.integrationName(integration)}
-          </option>
-        ))}
-      </Select>
+      </Box>
     </Box>
   );
 }

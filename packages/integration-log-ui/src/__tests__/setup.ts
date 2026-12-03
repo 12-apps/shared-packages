@@ -32,4 +32,13 @@
 if (typeof document !== 'undefined') {
   const { configure } = await import('@testing-library/react');
   configure({ asyncUtilTimeout: 15_000 });
+  // jsdom has no layout: "back" restores the scroll through this, and jsdom only logs "not implemented".
+  const { afterEach, beforeEach, vi } = await import('vitest');
+  const scroll: { spy?: { mockRestore(): void } } = {};
+  beforeEach(() => {
+    scroll.spy = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    scroll.spy?.mockRestore();
+  });
 }

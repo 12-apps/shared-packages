@@ -132,4 +132,53 @@ describe('the failures list', () => {
     expect(failureSummary).toHaveBeenLastCalledWith(expect.anything(), {}, { limit: 100 });
     await waitFor(() => expect(screen.queryByTestId('integration-failures-load-more')).toBeNull());
   });
+  it('marks a refused group in the list with the amber "recusado" chip, and a failure group with none', async () => {
+    render(
+      <IntegrationDiagnosticsScreen
+        client={fakeClient({
+          failureSummary: () =>
+            Promise.resolve([
+              group({ operation: 'webhook.charge', outcome: 'refused' }),
+              group({ integration: 'ifood', operation: 'orders.poll', errorClass: 'timeout', outcome: 'timeout' }),
+            ]),
+          list: latest,
+        })}
+        messages={PT}
+        layout="split"
+        now={now}
+      />,
+    );
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const [refused, failed] = rows();
+    expect(refused?.getAttribute('data-outcome')).toBe('refused');
+    expect(within(refused as HTMLElement).getByTestId('integration-failure-group-refused').textContent).toBe('recusado');
+    expect(failed?.getAttribute('data-outcome')).toBe('timeout');
+    await waitFor(() => expect(within(failed as HTMLElement).queryByTestId('integration-failure-group-refused')).toBeNull());
+    // A list of rows, named, for a screen reader.
+    expect(within(screen.getByRole('list', { name: PT.title })).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('offers the wider windows as the empty state\'s next step', async () => {
+    const failureSummary = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([group()]);
+    render(
+      <IntegrationDiagnosticsScreen
+        client={fakeClient({ failureSummary, list: latest })}
+        messages={PT}
+        layout="split"
+        now={now}
+      />,
+    );
+
+    const empty = await screen.findByTestId('integration-failures-empty');
+    expect(within(empty).getAllByRole('button').map((button) => button.textContent)).toEqual(['Ver 24 h', 'Ver 48 h']);
+    fireEvent.click(within(empty).getByRole('button', { name: 'Ver 24 h' }));
+
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(failureSummary).toHaveBeenLastCalledWith({ from: new Date(NOW.getTime() - 24 * 3_600_000), to: NOW }, {}, { limit: 50 });
+    expect(screen.getByTestId('integration-window-24').getAttribute('aria-pressed')).toBe('true');
+  });
 });

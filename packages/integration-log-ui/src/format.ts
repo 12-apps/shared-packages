@@ -4,7 +4,6 @@
  * messages pack, and these only arrange record data.
  */
 import type {
-  AttemptOutcome,
   AttemptRequest,
   AttemptResponse,
   CorrelationRef,
@@ -17,25 +16,23 @@ import type { FailureGroup, SummaryWindow } from '@12-apps/integration-log/query
 export const WINDOW_HOURS = [1, 24, 48] as const;
 export type WindowHours = (typeof WINDOW_HOURS)[number];
 
-/** The outcomes a failure group is made of: every one but `ok`. */
-export const FAILURE_OUTCOMES: readonly AttemptOutcome[] = ['failure', 'timeout', 'refused'];
-
 const HOUR_MS = 60 * 60 * 1000;
 
 export function windowRange(hours: WindowHours, now: Date): SummaryWindow {
   return { from: new Date(now.getTime() - hours * HOUR_MS), to: now };
 }
 
-/** A stable key for one failure group: integration + operation + error class. */
-export function groupKey(group: Pick<FailureGroup, 'integration' | 'operation' | 'errorClass'>): string {
-  return JSON.stringify([group.integration, group.operation, group.errorClass]);
+/** A stable key for one failure group: integration + operation + error class + outcome. */
+export function groupKey(group: Pick<FailureGroup, 'integration' | 'operation' | 'errorClass' | 'outcome'>): string {
+  return JSON.stringify([group.integration, group.operation, group.errorClass, group.outcome]);
 }
 
-/** True when an attempt belongs to the group (the reader groups by these three). */
+/** True when an attempt belongs to the group (the reader groups by these four). */
 export function belongsToGroup(attempt: IntegrationAttempt, group: FailureGroup): boolean {
   return (
     attempt.integration === group.integration &&
     attempt.operation === group.operation &&
+    attempt.outcome === group.outcome &&
     (attempt.error?.class ?? null) === group.errorClass
   );
 }
@@ -76,7 +73,7 @@ export function responseHead(response: AttemptResponse | undefined): string | nu
   return lines.length > 0 ? lines.join('\n') : null;
 }
 
-function supportLines(attempt: IntegrationAttempt, tenantName: string | undefined): string[] {
+function supportLines(attempt: IntegrationAttempt): string[] {
   const lines = [
     `integration: ${attempt.integration}`,
     `operation: ${attempt.operation}`,
@@ -87,7 +84,7 @@ function supportLines(attempt: IntegrationAttempt, tenantName: string | undefine
     `startedAt: ${attempt.startedAt.toISOString()}`,
     `durationMs: ${attempt.durationMs}`,
   ];
-  if (attempt.tenantId) lines.push(`tenant: ${attempt.tenantId}${tenantName ? ` (${tenantName})` : ''}`);
+  if (attempt.tenantId) lines.push(`tenant: ${attempt.tenantId}`);
   for (const ref of correlationRefs(attempt)) lines.push(`correlation.${ref.kind}: ${ref.value}`);
   if (attempt.error) {
     const code = attempt.error.code ? ` [${attempt.error.code}]` : '';
@@ -100,10 +97,11 @@ function supportLines(attempt: IntegrationAttempt, tenantName: string | undefine
 /**
  * What "copy for support" puts on the clipboard: the attempt's identity, its
  * correlation ids and its REDACTED exchange (the record is redacted before any
- * sink sees it, so nothing here can leak more than the screen shows).
+ * sink sees it, so nothing here can leak more than the screen shows). Only
+ * the record: the store is its id, never a name the host's store list adds.
  */
-export function supportText(attempt: IntegrationAttempt, tenantName?: string): string {
-  const sections = [supportLines(attempt, tenantName).join('\n')];
+export function supportText(attempt: IntegrationAttempt): string {
+  const sections = [supportLines(attempt).join('\n')];
   const request = [requestHead(attempt.request), bodyText(attempt.request?.body)].filter(Boolean);
   if (request.length > 0) sections.push(`--- request\n${request.join('\n\n')}`);
   const status = attempt.response?.status;

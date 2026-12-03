@@ -12,6 +12,13 @@ export const SEGMENT_SX = {
   fontSize: '0.875rem',
   color: 'text.primary',
   '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText' },
+  // Drawn OUTSIDE the part: on the solid chosen part a ring in its own colour would not show.
+  '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px', zIndex: 1 },
+} as const;
+
+/** A keyboard focus ring drawn inside the element, for rows in a clipped list. */
+export const INSET_FOCUS_RING = {
+  '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-3px' },
 } as const;
 
 /** A small native select whose control is still a 40px touch target. */

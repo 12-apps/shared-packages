@@ -14,7 +14,7 @@ import {
 } from '@12-apps/integration-log/query';
 
 import type { IntegrationDiagnosticsClient, TenantOption } from './client';
-import { FAILURE_OUTCOMES, belongsToGroup, windowRange, type WindowHours } from './format';
+import { belongsToGroup, groupKey, windowRange, type WindowHours } from './format';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -44,6 +44,17 @@ export interface FailureGroupsState {
   retry(): void;
 }
 
+interface GroupsResult {
+  /** The question (window and filters) this result answers. */
+  readonly question: string;
+  readonly status: LoadStatus;
+  readonly groups: readonly FailureGroup[];
+  readonly window: SummaryWindow | null;
+  readonly limit: number;
+}
+
+const groupsLoading = (question: string): GroupsResult => ({ question, status: 'loading', groups: [], window: null, limit: 0 });
+
 export function useFailureGroups(input: FailureGroupsInput): FailureGroupsState {
   const { client, hours, tenantId, integration } = input;
   // Read through a ref: a host passing an inline clock must not refetch on every render.
@@ -54,32 +65,29 @@ export function useFailureGroups(input: FailureGroupsInput): FailureGroupsState 
   const [paging, setPaging] = useState({ question, limit: GROUP_PAGE });
   const limit = paging.question === question ? paging.limit : GROUP_PAGE;
   const [retries, setRetries] = useState(0);
-  const [result, setResult] = useState<{
-    status: LoadStatus;
-    groups: readonly FailureGroup[];
-    window: SummaryWindow | null;
-    limit: number;
-  }>({ status: 'loading', groups: [], window: null, limit: 0 });
+  const [stored, setResult] = useState<GroupsResult>(() => groupsLoading(question));
 
   useEffect(() => {
     let live = true;
     const range = windowRange(hours, nowRef.current());
-    // Loading more keeps the rows on screen; a new question shows the loading state.
-    if (limit === GROUP_PAGE) setResult((current) => ({ ...current, status: 'loading' }));
+    // Loading more keeps the rows on screen; a new question (or a retry) starts empty.
+    if (limit === GROUP_PAGE) setResult(groupsLoading(question));
     const filters = { ...(tenantId ? { tenantId } : {}), ...(integration ? { integration } : {}) };
     client.failureSummary(range, filters, { limit }).then(
       (groups) => {
-        if (live) setResult({ status: 'ready', groups, window: range, limit });
+        if (live) setResult({ question, status: 'ready', groups, window: range, limit });
       },
       () => {
-        if (live) setResult((current) => ({ ...current, status: 'error' }));
+        if (live) setResult({ ...groupsLoading(question), status: 'error' });
       },
     );
     return () => {
       live = false;
     };
-  }, [client, hours, tenantId, integration, limit, retries]);
+  }, [client, question, hours, tenantId, integration, limit, retries]);
 
+  // The render between a new question and its effect must not show the old window's rows.
+  const result = stored.question === question ? stored : groupsLoading(question);
   const loadingMore = result.status === 'ready' && result.limit < limit;
   const canLoadMore =
     result.status === 'ready' &&
@@ -114,7 +122,7 @@ async function findLatest(
   const filters = {
     integration: group.integration,
     operation: group.operation,
-    outcome: FAILURE_OUTCOMES,
+    outcome: [group.outcome],
     from: window.from,
     to: window.to,
     ...(tenantId ? { tenantId } : {}),
@@ -130,36 +138,48 @@ async function findLatest(
   return null;
 }
 
+interface LatestResult {
+  /** The group, window and store this result answers. */
+  readonly key: string | null;
+  readonly status: LoadStatus;
+  readonly attempt: IntegrationAttempt | null;
+}
+
 export function useLatestAttempt(
   client: IntegrationDiagnosticsClient,
   group: FailureGroup | null,
   window: SummaryWindow | null,
   tenantId: string | undefined,
 ): LatestAttemptState {
-  const [state, setState] = useState<{ status: LoadStatus; attempt: IntegrationAttempt | null }>({
-    status: 'loading',
-    attempt: null,
-  });
-  const [attempt, setAttempt] = useState(0);
+  // Keyed by value: a refetched summary with the same group does not re-read the attempt.
+  const key =
+    group && window
+      ? JSON.stringify([groupKey(group), window.from.getTime(), window.to.getTime(), tenantId ?? null])
+      : null;
+  const [stored, setState] = useState<LatestResult>({ key: null, status: 'loading', attempt: null });
+  const [retries, setRetries] = useState(0);
 
   useEffect(() => {
     if (!group || !window) return undefined;
     let live = true;
-    setState({ status: 'loading', attempt: null });
+    setState({ key, status: 'loading', attempt: null });
     findLatest(client, group, window, tenantId).then(
       (found) => {
-        if (live) setState({ status: 'ready', attempt: found });
+        if (live) setState({ key, status: 'ready', attempt: found });
       },
       () => {
-        if (live) setState({ status: 'error', attempt: null });
+        if (live) setState({ key, status: 'error', attempt: null });
       },
     );
     return () => {
       live = false;
     };
-  }, [client, group, window, tenantId, attempt]);
+    // `key` carries the group, the window and the store by value.
+  }, [client, key, retries]);
 
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
+  // Never the previous group's attempt under the new selection, not even for one frame.
+  const current = stored.key === key ? stored : { status: 'loading' as const, attempt: null };
+  return { status: current.status, attempt: current.attempt, retry: () => setRetries((n) => n + 1) };
 }
 
 export interface TimelineState {
@@ -167,18 +187,30 @@ export interface TimelineState {
   readonly attempts: readonly IntegrationAttempt[];
   readonly canLoadMore: boolean;
   readonly loadingMore: boolean;
+  /** The last "load more" failed: the rows stay, and loading more again retries it. */
+  readonly moreFailed: boolean;
   loadMore(): void;
   retry(): void;
 }
 
 interface TimelineData {
+  /** The correlation id and store this data was read for. */
+  identity: string | null;
   status: LoadStatus;
   attempts: readonly IntegrationAttempt[];
   nextCursor: string | null;
   loadingMore: boolean;
+  moreFailed: boolean;
 }
 
-const TIMELINE_LOADING: TimelineData = { status: 'loading', attempts: [], nextCursor: null, loadingMore: false };
+const timelineLoading = (identity: string | null): TimelineData => ({
+  identity,
+  status: 'loading',
+  attempts: [],
+  nextCursor: null,
+  loadingMore: false,
+  moreFailed: false,
+});
 
 /** Every attempt for one correlation id, oldest first; idle while `ref` is null. */
 export function useTimeline(
@@ -186,10 +218,13 @@ export function useTimeline(
   ref: CorrelationRef | null,
   tenantId: string | null,
 ): TimelineState {
-  const [data, setData] = useState<TimelineData>(TIMELINE_LOADING);
-  const [attempt, setAttempt] = useState(0);
   const kind = ref?.kind;
   const value = ref?.value;
+  const identity = kind === undefined ? null : JSON.stringify([kind, value, tenantId]);
+  const [stored, setData] = useState<TimelineData>(() => timelineLoading(identity));
+  const [retries, setRetries] = useState(0);
+  // Bumped by every first-page read: a page (first or more) from an older read is dropped.
+  const generation = useRef(0);
 
   const read = useCallback(
     (cursor: string | null) =>
@@ -201,35 +236,45 @@ export function useTimeline(
   );
 
   useEffect(() => {
-    if (kind === undefined) return undefined;
-    let live = true;
-    setData(TIMELINE_LOADING);
+    if (identity === null) return undefined;
+    generation.current += 1;
+    const mine = generation.current;
+    setData(timelineLoading(identity));
     read(null).then(
       (page) => {
-        if (live) setData({ status: 'ready', attempts: page.attempts, nextCursor: page.nextCursor, loadingMore: false });
+        if (generation.current !== mine) return;
+        setData({ ...timelineLoading(identity), status: 'ready', attempts: page.attempts, nextCursor: page.nextCursor });
       },
       () => {
-        if (live) setData({ ...TIMELINE_LOADING, status: 'error' });
+        if (generation.current === mine) setData({ ...timelineLoading(identity), status: 'error' });
       },
     );
     return () => {
-      live = false;
+      // A read whose id or store changed, or that unmounted, is never applied.
+      generation.current += 1;
     };
-  }, [read, kind, attempt]);
+  }, [read, identity, retries]);
+
+  const data = stored.identity === identity ? stored : timelineLoading(identity);
 
   const loadMore = (): void => {
     const cursor = data.nextCursor;
     if (!cursor || data.loadingMore) return;
-    setData((current) => ({ ...current, loadingMore: true }));
+    const mine = generation.current;
+    setData((current) => ({ ...current, loadingMore: true, moreFailed: false }));
     read(cursor).then(
-      (page) =>
+      (page) => {
+        if (generation.current !== mine) return;
         setData((current) => ({
-          status: 'ready',
+          ...current,
           attempts: [...current.attempts, ...page.attempts],
           nextCursor: page.nextCursor,
           loadingMore: false,
-        })),
-      () => setData((current) => ({ ...current, status: 'error', loadingMore: false })),
+        }));
+      },
+      () => {
+        if (generation.current === mine) setData((current) => ({ ...current, loadingMore: false, moreFailed: true }));
+      },
     );
   };
 
@@ -238,8 +283,9 @@ export function useTimeline(
     attempts: data.attempts,
     canLoadMore: data.status === 'ready' && data.nextCursor !== null,
     loadingMore: data.loadingMore,
+    moreFailed: data.moreFailed,
     loadMore,
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => setRetries((n) => n + 1),
   };
 }
 

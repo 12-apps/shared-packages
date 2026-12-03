@@ -6,12 +6,18 @@ import type { JSX } from 'react';
 import { bodyText, requestHead, responseHead } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 
-/** A monospace block that wraps instead of scrolling sideways: the prototype's `pre`. */
-function Block({ text, testId }: { text: string; testId: string }): JSX.Element {
+/**
+ * A monospace block that wraps instead of scrolling sideways: the prototype's
+ * `pre`. Its height is capped and it scrolls on its own, so a large request
+ * never buries the response under it; it takes keyboard focus to be scrolled.
+ */
+function Block({ text, label, testId }: { text: string; label: string; testId: string }): JSX.Element {
   return (
     <Box
       component="pre"
       data-testid={testId}
+      tabIndex={0}
+      aria-label={label}
       sx={{
         m: 0,
         p: 1.25,
@@ -19,7 +25,10 @@ function Block({ text, testId }: { text: string; testId: string }): JSX.Element 
         fontSize: '0.75rem',
         lineHeight: 1.5,
         whiteSpace: 'pre-wrap',
-        wordBreak: 'break-word',
+        overflowWrap: 'anywhere',
+        maxHeight: { xs: '45vh', md: '60vh' },
+        overflowY: 'auto',
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '1px' },
         bgcolor: 'action.hover',
         border: 1,
         borderColor: 'divider',
@@ -33,11 +42,12 @@ function Block({ text, testId }: { text: string; testId: string }): JSX.Element 
 
 function Column({ label, text, testId }: { label: string; text: string; testId: string }): JSX.Element {
   return (
-    <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
+    // 240px: two columns fit side by side in the detail from 900px wide (1024 included).
+    <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
       <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: '0.75rem' }}>
         {label}
       </Typography>
-      <Block text={text} testId={testId} />
+      <Block text={text} label={label} testId={testId} />
     </Box>
   );
 }
@@ -57,7 +67,8 @@ function responseText(attempt: IntegrationAttempt, messages: IntegrationDiagnost
     status === undefined ? messages.noResponse : messages.httpStatus(status),
     messages.durationMs(attempt.durationMs),
   ].join('  ·  ');
-  const errorLine = error ? [error.class, error.code, error.message].filter(Boolean).join(' · ') : null;
+  // The error class as the person reads it; the raw class stays in the copied text for support.
+  const errorLine = error ? [messages.errorClass(error.class), error.code, error.message].filter(Boolean).join(' · ') : null;
   const parts = [statusLine, errorLine, responseHead(response)].filter(Boolean);
   if (response) parts.push(bodyText(response.body) ?? messages.noBody);
   return parts.join('\n\n');
@@ -70,7 +81,7 @@ interface ExchangePairProps {
 
 /**
  * The redacted request and the response side by side; they stack when the
- * pane is narrower than two 280px columns. An inbound delivery's labels say
+ * pane is narrower than two 240px columns. An inbound delivery's labels say
  * who sent what: the provider sent the request, we sent the response.
  */
 export function ExchangePair({ attempt, messages }: ExchangePairProps): JSX.Element {

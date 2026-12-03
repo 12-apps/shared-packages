@@ -41,6 +41,7 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
       aria-current={current ? 'true' : undefined}
       sx={{
         display: 'flex',
+        flexWrap: 'wrap',
         gap: 1.25,
         alignItems: 'flex-start',
         py: 1,
@@ -56,7 +57,7 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
       <Typography component="span" color="text.secondary" sx={{ width: 64, flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
         {messages.time(item.startedAt)}
       </Typography>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography component="span" fontWeight={700}>
           {integrationName(item.integration)}
         </Typography>{' '}
@@ -66,18 +67,24 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
             .filter(Boolean)
             .join(' · ')}
         </Typography>
-        {refusedInbound ? (
-          <Typography variant="body2" color="text.primary" fontWeight={700} data-testid="integration-timeline-refused-note">
-            {messages.refusedInbound}
-          </Typography>
-        ) : null}
       </Box>
       <OutcomeChip outcome={item.outcome} messages={messages} />
+      {refusedInbound ? (
+        // The row's full width, under the time, the call and the chip: never one word per line.
+        <Typography
+          variant="body2"
+          color="text.primary"
+          fontWeight={700}
+          sx={{ flexBasis: '100%' }}
+          data-testid="integration-timeline-refused-note"
+        >
+          {messages.refusedInbound}
+        </Typography>
+      ) : null}
     </Box>
   );
 }
 
-/** Every attempt for one of the attempt's correlation ids, in order, paged by the reader's cursor. */
 /** The rows, or the loading, error or empty state in their place. */
 function TimelineRows({ state, props }: { state: TimelineState; props: TimelineViewProps }): JSX.Element {
   const { messages } = props;
@@ -89,7 +96,7 @@ function TimelineRows({ state, props }: { state: TimelineState; props: TimelineV
       <StateMessage
         kind="error"
         text={messages.timelineLoadFailed}
-        action={{ label: messages.retry, onClick: state.retry }}
+        actions={[{ label: messages.retry, onClick: state.retry }]}
         testId="integration-timeline-error"
       />
     );
@@ -128,7 +135,7 @@ function RefPicker(props: {
       value={String(props.picked)}
       onChange={(event) => props.onPick(Number(event.target.value))}
       inputProps={{ 'aria-label': props.label, 'data-testid': 'integration-timeline-ref' }}
-      sx={{ ...SELECT_FIELD_SX, mb: 1 }}
+      sx={{ ...SELECT_FIELD_SX, mb: 1, maxWidth: '100%' }}
     >
       {props.refs.map((option, index) => (
         <option key={`${option.kind}:${option.value}`} value={String(index)}>
@@ -158,6 +165,11 @@ export function TimelineView(props: TimelineViewProps): JSX.Element {
         correlationLabel={props.correlationLabel}
       />
       <TimelineRows state={state} props={props} />
+      {state.moreFailed ? (
+        <Typography role="alert" color="error" sx={{ mt: 1.5 }} data-testid="integration-timeline-more-error">
+          {messages.timelineLoadFailed}
+        </Typography>
+      ) : null}
       {state.canLoadMore || state.loadingMore ? (
         <Button
           variant="outlined"
@@ -166,7 +178,7 @@ export function TimelineView(props: TimelineViewProps): JSX.Element {
           sx={{ mt: 1.5, minHeight: 40, textTransform: 'none' }}
           data-testid="integration-timeline-load-more"
         >
-          {state.loadingMore ? messages.loading : messages.loadMore}
+          {state.loadingMore ? messages.loading : state.moreFailed ? messages.retry : messages.loadMore}
         </Button>
       ) : null}
     </Box>

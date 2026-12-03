@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { IntegrationDiagnosticsClient } from '../client';
 import { IntegrationDiagnosticsScreen } from '../diagnostics-screen';
 import { PT_BR_INTEGRATION_DIAGNOSTICS_MESSAGES as PT } from '../pt-BR';
-import { NOW, attempt, fakeClient, group, now } from './fake-client';
+import { NOW, attempt, deferred, fakeClient, group, now } from './fake-client';
 
 /**
  * The screen's controls: the 1/24/48 h window, the store filter (drawn only
@@ -130,5 +130,118 @@ describe('the narrow layout', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getAllByTestId('integration-failure-group')[0]));
     expect(screen.getByTestId('integration-failures-list')).not.toBeNull();
     await waitFor(() => expect(screen.queryByTestId('integration-detail')).toBeNull());
+  });
+});
+
+describe('the narrow layout, by keyboard', () => {
+  it('closes the detail with Escape, back onto the row that was opened', async () => {
+    render(
+      <IntegrationDiagnosticsScreen
+        client={fakeClient({ failureSummary: () => Promise.resolve([group(), IFOOD]), list: latest })}
+        messages={PT}
+        layout="stacked"
+        now={now}
+      />,
+    );
+    await waitFor(() => expect(screen.getAllByTestId('integration-failure-group')).toHaveLength(2));
+    fireEvent.click(screen.getAllByTestId('integration-failure-group')[1] as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('integration-detail-back')));
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByTestId('integration-failure-group')[1]));
+    await waitFor(() => expect(screen.queryByTestId('integration-detail')).toBeNull());
+  });
+});
+
+describe('a window or filter switch', () => {
+  it('leaves no detail of the old window beside the new one\'s loading or error, and nothing to copy', async () => {
+    const second = deferred<ReturnType<typeof group>[]>();
+    const failureSummary = vi
+      .fn<IntegrationDiagnosticsClient['failureSummary']>()
+      .mockResolvedValueOnce([group()])
+      .mockReturnValueOnce(second.promise);
+    render(
+      <IntegrationDiagnosticsScreen
+        client={fakeClient({ failureSummary, list: latest })}
+        messages={PT}
+        layout="split"
+        now={now}
+      />,
+    );
+    await screen.findByTestId('integration-attempt');
+
+    fireEvent.click(screen.getByTestId('integration-window-48'));
+
+    // Loading: the old window's detail is gone, and copy has nothing to act on.
+    await screen.findByTestId('integration-failures-loading');
+    await waitFor(() => expect(screen.queryByTestId('integration-attempt')).toBeNull());
+    expect(screen.getByTestId('integration-copy-support').hasAttribute('disabled')).toBe(true);
+
+    await act(async () => {
+      second.reject(new Error('503'));
+    });
+    await screen.findByTestId('integration-failures-error');
+    await waitFor(() => expect(screen.queryByTestId('integration-detail')).toBeNull());
+    expect(screen.getByTestId('integration-copy-support').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('drops a slow latest attempt of the group clicked BEFORE the current one', async () => {
+    const slow = deferred<{ items: ReturnType<typeof attempt>[]; nextCursor: null }>();
+    const list = vi.fn<IntegrationDiagnosticsClient['list']>((filters) =>
+      filters?.integration === 'pagbank'
+        ? slow.promise
+        : Promise.resolve({
+            items: [attempt({ id: 'poll', integration: 'ifood', operation: 'orders.poll', outcome: 'refused', error: { class: 'timeout', message: 't' } })],
+            nextCursor: null,
+          }),
+    );
+    render(
+      <IntegrationDiagnosticsScreen
+        client={fakeClient({ failureSummary: () => Promise.resolve([group(), IFOOD]), list })}
+        messages={PT}
+        layout="split"
+        now={now}
+      />,
+    );
+    await screen.findByTestId('integration-attempt-loading');
+
+    fireEvent.click(screen.getAllByTestId('integration-failure-group')[1] as HTMLElement);
+    await waitFor(() => expect(screen.getByTestId('integration-attempt').textContent).toContain('ifood · orders.poll'));
+    await act(async () => {
+      slow.resolve({ items: [attempt()], nextCursor: null });
+    });
+
+    expect(screen.getByTestId('integration-attempt').textContent).toContain('ifood · orders.poll');
+  });
+
+  it('drops a "load more" that answers after the window changed', async () => {
+    const more = deferred<ReturnType<typeof group>[]>();
+    const page = (count: number, prefix: string) =>
+      Array.from({ length: count }, (_unused, index) => group({ operation: `${prefix}.${index}` }));
+    const failureSummary = vi
+      .fn<IntegrationDiagnosticsClient['failureSummary']>()
+      .mockResolvedValueOnce(page(50, 'h1'))
+      .mockReturnValueOnce(more.promise)
+      .mockResolvedValueOnce(page(1, 'h24'));
+    render(
+      <IntegrationDiagnosticsScreen
+        client={fakeClient({ failureSummary, list: () => Promise.resolve({ items: [], nextCursor: null }) })}
+        messages={PT}
+        layout="split"
+        now={now}
+      />,
+    );
+    await waitFor(() => expect(screen.getAllByTestId('integration-failure-group')).toHaveLength(50));
+    fireEvent.click(screen.getByTestId('integration-failures-load-more'));
+
+    fireEvent.click(screen.getByTestId('integration-window-24'));
+    await waitFor(() => expect(screen.getAllByTestId('integration-failure-group')).toHaveLength(1));
+    await act(async () => {
+      more.resolve(page(100, 'h1'));
+    });
+
+    expect(screen.getAllByTestId('integration-failure-group')).toHaveLength(1);
+    expect(screen.getByTestId('integration-failure-group').textContent).toContain('h24.0');
   });
 });

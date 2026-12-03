@@ -42,7 +42,7 @@ describe('copy for support', () => {
     expect(screen.getByTestId('integration-copy-support').hasAttribute('disabled')).toBe(true);
   });
 
-  it('copies the attempt with its correlation ids in one tap and confirms it', async () => {
+  it('copies the attempt with its correlation ids in one tap and confirms it, the store as its id only', async () => {
     const copyText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
     renderScreen(copyText);
     await screen.findByTestId('integration-attempt');
@@ -53,10 +53,25 @@ describe('copy for support', () => {
     await waitFor(() => expect(screen.getByTestId('integration-copy-support').textContent).toBe('Copiado'));
     expect(copyText).toHaveBeenCalledTimes(1);
     const text = copyText.mock.calls[0]?.[0];
-    expect(text).toBe(supportText(attempt(), 'Loja Centro'));
+    expect(text).toBe(supportText(attempt()));
     expect(text).toContain('correlation.order: 1841');
     expect(text).toContain('correlation.payment: pay_7Hq1');
-    expect(text).toContain('tenant: t_entrega (Loja Centro)');
+    // Only the record: the store list's name is on screen, never added to the copied text.
+    expect(text).toContain('tenant: t_entrega');
+    expect(text).not.toContain('Loja Centro');
+  });
+
+  it('says it could not copy when the host writer throws instead of rejecting', async () => {
+    renderScreen(() => {
+      throw new Error('no clipboard permission');
+    });
+    await screen.findByTestId('integration-attempt');
+
+    fireEvent.click(screen.getByTestId('integration-copy-support'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('integration-copy-support').textContent).toBe('Não foi possível copiar'),
+    );
   });
 
   it('says so when the clipboard refuses', async () => {

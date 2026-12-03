@@ -15,7 +15,7 @@ import { NOW, attempt, fakeClient, group, now } from './fake-client';
 afterEach(cleanup);
 
 const PAGBANK = group();
-const IFOOD = group({ integration: 'ifood', operation: 'orders.poll', errorClass: 'timeout', count: 9 });
+const IFOOD = group({ integration: 'ifood', operation: 'orders.poll', errorClass: 'timeout', outcome: 'timeout', count: 9 });
 
 function renderScreen(list: ReturnType<typeof vi.fn>, groups = [PAGBANK, IFOOD]) {
   return render(
@@ -44,7 +44,7 @@ describe('the attempt detail', () => {
       {
         integration: 'pagbank',
         operation: 'charge.create',
-        outcome: ['failure', 'timeout', 'refused'],
+        outcome: ['refused'],
         from: new Date(NOW.getTime() - 3_600_000),
         to: NOW,
       },
@@ -95,7 +95,7 @@ describe('the attempt detail', () => {
     await waitFor(() => expect(screen.getByTestId('integration-attempt').textContent).toContain('ifood · orders.poll'));
     expect(screen.getByTestId('integration-attempt-outcome').textContent).toBe('timeout');
     expect(screen.getByTestId('integration-exchange-response').textContent).toContain('aborted after 10000 ms');
-    expect(screen.getAllByTestId('integration-failure-group')[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByTestId('integration-failure-group')[1]?.getAttribute('aria-current')).toBe('true');
   });
 
   it('records no message text for a metadata-only integration and says so', async () => {
@@ -159,5 +159,25 @@ describe('the attempt detail', () => {
 
     const missing = await screen.findByTestId('integration-attempt-missing');
     expect(missing.textContent).toContain('A última tentativa deste grupo não está mais disponível.');
+  });
+  it('names its two tabs as a tab list, and moves between them with the arrow keys', async () => {
+    renderScreen(vi.fn(() => Promise.resolve({ items: [attempt()], nextCursor: null })));
+    await screen.findByTestId('integration-attempt');
+
+    const tabs = within(screen.getByRole('tablist', { name: 'Detalhe da tentativa' })).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+    expect(screen.getByRole('tabpanel').textContent).toContain('Requisição enviada (redigida)');
+
+    fireEvent.keyDown(tabs[0] as HTMLElement, { key: 'ArrowRight' });
+
+    await waitFor(() => expect(screen.getByTestId('integration-tab-timeline').getAttribute('aria-selected')).toBe('true'));
+  });
+
+  it('reads the error class in the person\'s words in the response, the raw class only in the copied text', async () => {
+    renderScreen(vi.fn(() => Promise.resolve({ items: [attempt()], nextCursor: null })));
+
+    const response = await screen.findByTestId('integration-exchange-response');
+    expect(response.textContent).toContain('HTTP 4xx · autenticação · UNAUTHORIZED · invalid token');
+    expect(response.textContent).not.toContain('http_4xx_auth');
   });
 });

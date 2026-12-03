@@ -36,6 +36,7 @@ export const EN_US_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
   retry: 'Try again',
   loadMore: 'Load more',
   empty: (hours) => `No failures in the last ${hours} h`,
+  widenWindow: (hours) => `See ${hours} h`,
 
   failureCount: (count) => `${count}×`,
   ago,
@@ -43,6 +44,7 @@ export const EN_US_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
     errorClass === null ? 'No structured error' : (ERROR_CLASSES[errorClass] ?? errorClass),
 
   back: '‹ Failures',
+  tabsLabel: 'Attempt detail',
   tabExchange: 'Request and response',
   tabTimeline: 'Timeline',
   requestSent: 'Request sent (redacted)',

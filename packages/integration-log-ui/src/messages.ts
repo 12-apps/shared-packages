@@ -29,6 +29,8 @@ export interface IntegrationDiagnosticsMessages {
   loadMore: string;
   /** Nothing failed in the chosen window: "Nenhuma falha nas últimas 24 h". */
   empty: (hours: number) => string;
+  /** The empty state's next step, a wider window: "Ver 24 h". */
+  widenWindow: (hours: number) => string;
 
   failureCount: (count: number) => string;
   /** How long ago, from milliseconds: "há 3 min". */
@@ -37,6 +39,8 @@ export interface IntegrationDiagnosticsMessages {
   errorClass: (errorClass: string | null) => string;
 
   back: string;
+  /** Names the detail's two tabs for a screen reader. */
+  tabsLabel: string;
   tabExchange: string;
   tabTimeline: string;
   requestSent: string;
