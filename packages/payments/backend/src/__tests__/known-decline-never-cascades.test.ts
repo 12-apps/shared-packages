@@ -18,8 +18,16 @@ import { STUB_CREDS, TENANT, pixInput } from './fixtures';
  * `TECHNICAL_AND_DECLINE`, only a decline nobody can explain may move on.
  */
 
-const KNOWN: DeclineReason[] = ['INSUFFICIENT_FUNDS', 'INVALID_CARD', 'EXPIRED_CARD', 'FRAUD_SUSPECTED', 'CARD_DECLINED'];
-const UNEXPLAINED: (DeclineReason | undefined)[] = [undefined, 'UNKNOWN', 'PROVIDER_ERROR'];
+const KNOWN: DeclineReason[] = [
+  'INSUFFICIENT_FUNDS',
+  'INVALID_CARD',
+  'EXPIRED_CARD',
+  'FRAUD_SUSPECTED',
+  'CARD_DECLINED',
+  // A wrong CVV once reached production as PROVIDER_ERROR (FUT-4401).
+  'PROVIDER_ERROR',
+];
+const UNEXPLAINED: (DeclineReason | undefined)[] = [undefined, 'UNKNOWN'];
 
 type Answer = (input: ChargeInput) => Promise<ChargeSnapshot>;
 
@@ -139,7 +147,7 @@ describe('an unexplained decline under TECHNICAL_AND_DECLINE', () => {
     expect(second.calls).toHaveLength(1);
   });
 
-  it.each(['UNKNOWN', 'PROVIDER_ERROR'] as const)('still moves a thrown %s on to the next provider', async (reason) => {
+  it.each(['UNKNOWN'] as const)('still moves a thrown %s on to the next provider', async (reason) => {
     const first = provider('alpha', async () => {
       throw new ChargeDeclinedError('alpha', reason, `declined: ${reason}`);
     });

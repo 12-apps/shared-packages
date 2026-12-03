@@ -94,6 +94,10 @@ describe('pagbankDecline', () => {
     // Both arrive as "TRANSACAO NAO PERMITIDA", whose base mapping is
     // PROVIDER_ERROR — correct for the merchant, absurd for the card.
     expect(pagbankDecline('20017', { reason_code: '3' }).reason).toBe('PROVIDER_ERROR');
+    // With no reason code, or one we cannot resolve, the bank refused the card:
+    // never "unknown", so it never cascades to a second acquirer (FUT-6189).
+    expect(pagbankDecline('20017')).toEqual({ reason: 'CARD_DECLINED', retriable: false });
+    expect(pagbankDecline('20017', { reason_code: '58' }).reason).toBe('CARD_DECLINED');
     expect(pagbankDecline('20017', { reason_code: '41' }).reason).toBe('INVALID_CARD');
     expect(pagbankDecline('20017', { reason_code: '43' }).reason).toBe('FRAUD_SUSPECTED');
     expect(pagbankDecline('20017', { reason_code: '83' }).reason).toBe('FRAUD_SUSPECTED');
