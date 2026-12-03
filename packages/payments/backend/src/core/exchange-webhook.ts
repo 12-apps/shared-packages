@@ -55,7 +55,7 @@ function idsOfEvent(event: NormalizedWebhookEvent): Record<string, string> {
 }
 
 /** Each distinct id set the events name, in order; one empty set when none names any. */
-export function idSetsOf(events: readonly NormalizedWebhookEvent[]): Record<string, string>[] {
+function idSetsOf(events: readonly NormalizedWebhookEvent[]): Record<string, string>[] {
   const seen = new Map<string, Record<string, string>>();
   for (const event of events) {
     const ids = idsOfEvent(event);
@@ -128,7 +128,7 @@ function record(
 }
 
 /** Where a delivery is recorded, and how its adapter names a refused one's order. */
-export interface WebhookRecording {
+interface WebhookRecording {
   readonly integrationLog?: PaymentsIntegrationLog;
   readonly webhookObserver?: WebhookPipelineObserver;
   readonly providers?: ProviderRegistry;
