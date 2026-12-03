@@ -14,20 +14,28 @@ import type { ActivationProofStore, OutstandingActivation } from './reconcile';
  * neither a database NULL nor a JSON `null` counts as outstanding.
  */
 
-/** The provider-config table, as much of it as the outstanding list reads. */
+/**
+ * The provider-config table, as much of it as the outstanding list reads. Its
+ * own type rather than a `Pick` of `ProviderConfigDelegate`: that delegate's
+ * `findMany` takes no `select` and returns whole rows, so it cannot spell this
+ * query. Same table, same columns — rename one, rename both.
+ */
 export interface ActivationConfigDelegate {
   findMany(args: {
     where: {
       merchantKind: 'TENANT';
       chargeVerifiedAt: null;
-      pendingVerification: { not: unknown };
+      pendingVerification: { not: object };
     };
     take: number;
     select: { merchantId: true; provider: true; pendingVerification: true };
   }): Promise<{ merchantId: string; provider: string; pendingVerification: unknown }[]>;
 }
 
-/** The webhook inbox, as much of it as the proof lookup reads. */
+/**
+ * The webhook inbox, as much of it as the proof lookup reads — its own type
+ * for the same reason (`WebhookEventDelegate` has no `findFirst` with `select`).
+ */
 export interface ActivationWebhookDelegate {
   findFirst(args: {
     where: {
@@ -46,8 +54,12 @@ export interface PrismaActivationProofDeps {
   providerConfig: ActivationConfigDelegate;
   /** `prisma.paymentWebhookEvent`. */
   webhookEvents: ActivationWebhookDelegate;
-  /** `Prisma.AnyNull` from the host's generated client. */
-  anyNull: unknown;
+  /**
+   * `Prisma.AnyNull` from the host's generated client — an object sentinel, so
+   * a bare `null` is refused here; `JsonNull` or `DbNull` would narrow which
+   * rows count as outstanding and must not be passed.
+   */
+  anyNull: object;
 }
 
 /** The stored reference, when the pending JSON holds a string one. */

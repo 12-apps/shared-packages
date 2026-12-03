@@ -11,7 +11,12 @@ import type {
  * cast to {@link HomologationRecordDelegate} where it builds the service.
  */
 
-/** The row shape read back from the host's `platform_homologations` table. */
+/**
+ * The row shape the store reads and writes. The package ships no model for it:
+ * the host owns the table, which needs a unique `provider` key plus exactly
+ * these columns (`status`, `protocol`, `notes`, `submittedAt`, `decidedAt`,
+ * `updatedBy`, and an auto-set `updatedAt`).
+ */
 interface HomologationRow {
   provider: string;
   status: string;
