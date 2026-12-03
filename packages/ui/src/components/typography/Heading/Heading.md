@@ -111,6 +111,11 @@ subset of the steps, and any subset of one step's metrics — what you do not na
 keeps the package default, so changing a size does not silently drop the
 tracking that made it readable.
 
+With `UiProvider`, the scale is the `UiTheme`'s `typography.heading` (px
+numbers): the web provider writes every step into MUI's
+`typography.headingScale`, so a themed heading draws the same size on the web
+and on native. With your own MUI theme, set `headingScale` directly:
+
 ```ts
 import { createTheme } from '@mui/material/styles';
 

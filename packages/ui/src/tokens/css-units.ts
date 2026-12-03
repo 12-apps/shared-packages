@@ -26,3 +26,11 @@ export function cssTrackingToEm(value: string | undefined): number | undefined {
   if (Number.isNaN(parsed)) return undefined;
   return value.endsWith('px') ? parsed / ROOT_PX : parsed;
 }
+
+/**
+ * The way back for `cssLengthToPx`: 24 → `'1.5rem'`, against the same 16px
+ * root, so a number read off a `rem` string turns into the string it came from.
+ */
+export function pxToCssRem(px: number): string {
+  return `${px / ROOT_PX}rem`;
+}

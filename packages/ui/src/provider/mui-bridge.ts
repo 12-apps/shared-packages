@@ -1,6 +1,6 @@
 import type { PaletteColor, Theme, ThemeOptions } from '@mui/material/styles/index.js';
 
-import { cssLengthToPx, cssTrackingToEm } from '../tokens/css-units';
+import { cssLengthToPx, cssTrackingToEm, pxToCssRem } from '../tokens/css-units';
 import {
   checkboxRadioDensityOverrides,
   chipDensityOverrides,
@@ -27,7 +27,12 @@ import {
   type UiPaletteColor,
   type UiTheme,
 } from '../tokens/theme';
-import { HEADING_LEVELS, headingMetrics, type HeadingLevel } from '../tokens/typography';
+import {
+  HEADING_LEVELS,
+  headingMetrics,
+  type HeadingLevel,
+  type HeadingScaleOverrides,
+} from '../tokens/typography';
 
 /**
  * THE TWO DIRECTIONS BETWEEN MUI'S THEME AND OURS. Web only.
@@ -64,6 +69,31 @@ function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
       ];
     }),
   ) as Record<HeadingLevel, UiHeadingStep>;
+}
+
+/**
+ * The reverse of `headingSteps`: a `UiTheme`'s heading scale as the
+ * `typography.headingScale` the web `Heading` reads. Every step is written,
+ * not only the ones that differ from `HEADING_SCALE`, so the web draws exactly
+ * the numbers the native `Heading` reads off the same `UiTheme`.
+ */
+function headingScaleFrom(steps: Record<HeadingLevel, UiHeadingStep>): HeadingScaleOverrides {
+  return Object.fromEntries(
+    HEADING_LEVELS.map((level) => {
+      const step = steps[level];
+      return [
+        level,
+        {
+          fontSize: pxToCssRem(step.fontSize),
+          lineHeight: step.lineHeight,
+          // `normal`, never left out: the web merges a step over `HEADING_SCALE`
+          // per metric, so a missing key would bring the default's tracking back.
+          letterSpacing: step.letterSpacing === undefined ? 'normal' : `${step.letterSpacing}em`,
+          normalWeight: step.normalWeight,
+        },
+      ];
+    }),
+  ) as HeadingScaleOverrides;
 }
 
 /** The host's MUI theme in the shape the native renderer reads. */
@@ -180,6 +210,9 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
       // density mode moves (`./tokens/relative.ts`). `htmlFontSize` stays
       // untouched: that is a reader's own zoom/accessibility setting, not this.
       fontSize: densityFontSize(ui.density.factor),
+      // The heading scale the native `Heading` reads off `ui`; without it the
+      // web fell back to `HEADING_SCALE` and a themed heading drew two sizes.
+      headingScale: headingScaleFrom(ui.typography.heading),
     },
     zIndex: { ...ui.zIndex },
   };
