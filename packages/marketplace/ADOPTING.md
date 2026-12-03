@@ -754,8 +754,9 @@ accept, reject with one of the marketplace's reasons, or offer one of the
 alternatives the marketplace sent for THAT dispute. The engine keeps each
 dispute per order, sends the answer from a job and closes the dispute on the
 marketplace's settlement. Everything is additive and optional: a host that
-composes no table and binds no hook behaves as before (the events stay
-IGNORED-free: they are deferred, then retired by the inbox's attempt bound).
+composes no table keeps its orders as before: a dispute event fails its inbox
+row (FAILED), is retried by the reconcile pass, then retired by the attempt
+bound.
 
 ### 14.1 The cases
 
@@ -774,9 +775,9 @@ dispute module existed.
 | D6 | `answerDispute` ACCEPT | judged, claimed OPEN → SENDING (`updateMany … status: "OPEN"`, so two tablets never both answer), `marketplace.dispute-answer` `{ clientId, disputeId }` queued (key `…:<disputeId>:<answered at ms>`), no call; the job `POST /order/v1.0/disputes/{id}/accept` with no body → ANSWERED |
 | D6b | ACCEPT when iFood listed accept reasons | the FIRST listed is sent (`{ reason }`); a person gives none (owner, 2026-12-03: no PIN, no reason) |
 | D7 | REJECT | only a code iFood sent for THIS dispute (`INVALID_REASON` otherwise); `POST …/reject` `{ reason }` |
-| D8 | ALTERNATIVE refund / benefit | a positive whole number of cents, at most the alternative's `maxAmount` (`INVALID_AMOUNT`); an id iFood did not send is `INVALID_ALTERNATIVE`; `POST …/alternatives/{alternativeId}` `{ type, metadata: { amount: { value: "<cents>", currency: "BRL" } } }` |
+| D8 | ALTERNATIVE refund / benefit (an alternative whose stated `maxAmount` is not whole cents is not offered at all) | a positive whole number of cents, at most the alternative's `maxAmount` (`INVALID_AMOUNT`); an id iFood did not send is `INVALID_ALTERNATIVE`; `POST …/alternatives/{alternativeId}` `{ type, metadata: { amount: { value: "<cents>", currency: "BRL" } } }` |
 | D9 | ALTERNATIVE more time | positive minutes, one of those iFood allows when it lists some (`INVALID_MINUTES`); `{ type: "ADDITIONAL_TIME", metadata: { additionalTimeInMinutes } }` |
-| D10 | an unknown dispute / past `expiresAt` / already answered | `NOT_FOUND` / `EXPIRED` / `ALREADY_ANSWERED`, refused locally, nothing queued |
+| D10 | an unknown dispute (or one of another order than the `orderId` given) / past `expiresAt` / already answered | `NOT_FOUND` / `EXPIRED` / `ALREADY_ANSWERED`, refused locally, nothing claimed, nothing queued |
 | D11 | the job's answer | 2xx → ANSWERED; `422 DISPUTE_ALREADY_ANSWERED` → ANSWERED with `failure: ALREADY_ANSWERED` (another device or iFood's portal answered first); `404`, `400 INVALID_REASON` / `INVALID_AMOUNT`, any other final 4xx → back to OPEN with that code and the answer cleared, so a person answers again; 408/429/5xx/timeout retried (3 attempts from 10 s), the last → OPEN, UNREACHABLE; a row no longer SENDING → skipped, no call |
 | D12 | `disputes({ clientId, settledSince })` | one statement: every dispute OPEN, SENDING or ANSWERED, plus those settled since then (the board's shift); `disputes({ clientId, orderIds })` the orders' own |
 | D13 | a marketplace without disputes (99Food, Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
@@ -817,5 +818,5 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
 | **Job** | `marketplace.dispute-answer` arrives with `MARKETPLACE_JOBS` (bind `{ engine }`); allow it through any job allow-list in front of the queue. |
 | **Hook** | OPTIONAL `order.onDispute(clientId, orderId, { kind: "opened" \| "settled", disputeId })`, after the commit: refresh the board, tell a person. A throw is logged. `publishChanged` is called either way. |
 | **Read** | `engine.disputes({ clientId, settledSince })` for the board (the host's own shift start), `{ orderIds }` for an order. Draw `status` OPEN (with `expiresAt`'s countdown; past it, the host's "deadline gone" line and no answer), SENDING / ANSWERED (what was sent, `answer`, and "waiting on the marketplace"; `failure: ALREADY_ANSWERED` means another answer stood), SETTLED (`settlement.outcome`). A `failure` on an OPEN dispute is the last answer's refusal: say so beside the answer controls. |
-| **Answer** | `engine.answerDispute({ clientId, disputeId, answer })` with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
+| **Answer** | `engine.answerDispute({ clientId, disputeId, orderId, answer })` (pass the order the person acted on: a dispute of another order is NOT_FOUND before anything is claimed) with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
 | **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood only). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |

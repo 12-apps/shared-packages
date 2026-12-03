@@ -196,6 +196,8 @@ export async function findDispute(
   table: MarketplaceDisputeDelegate,
   clientId: string,
   disputeId: string,
+  orderId?: string,
 ): Promise<DisputeRow | null> {
-  return (await table.findFirst({ where: { clientId, disputeId } })) as DisputeRow | null;
+  // With `orderId`, a dispute of another order is not found: never claimed, never sent.
+  return (await table.findFirst({ where: { clientId, disputeId, ...(orderId === undefined ? {} : { orderId }) } })) as DisputeRow | null;
 }

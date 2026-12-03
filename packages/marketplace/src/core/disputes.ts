@@ -244,11 +244,11 @@ export async function enqueueDisputeAnswer(ctx: EngineContext, row: { clientId: 
  */
 export async function answerDispute(
   ctx: EngineContext,
-  input: { clientId: string; disputeId: string; answer: DisputeAnswerInput; now?: Date },
+  input: { clientId: string; disputeId: string; orderId?: string; answer: DisputeAnswerInput; now?: Date },
 ): Promise<AnswerDisputeResult> {
   const now = input.now ?? ctx.ports.clock.now();
   const table = await disputeTable(ctx);
-  const row = table ? await findDispute(table, input.clientId, input.disputeId) : null;
+  const row = table ? await findDispute(table, input.clientId, input.disputeId, input.orderId) : null;
   if (!table || !row) return { kind: "refused", code: "NOT_FOUND" };
   const closed = closedFor(ctx, row, now);
   if (closed) return { kind: "refused", code: closed };

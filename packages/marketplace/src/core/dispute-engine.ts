@@ -14,8 +14,11 @@ export interface MarketplaceDisputeEngine {
    * marketplace, plus those settled since then. One statement.
    */
   disputes(input: { clientId: string; orderIds?: readonly string[]; settledSince?: Date }): Promise<MarketplaceDisputeView[]>;
-  /** The store's answer: judged, claimed and queued; refused locally with a code. No call to the marketplace. */
-  answerDispute(input: { clientId: string; disputeId: string; answer: DisputeAnswerInput; now?: Date }): Promise<AnswerDisputeResult>;
+  /**
+   * The store's answer: judged, claimed and queued; refused locally with a code. No call to the marketplace.
+   * With `orderId`, a dispute of another order is NOT_FOUND, before anything is claimed.
+   */
+  answerDispute(input: { clientId: string; disputeId: string; orderId?: string; answer: DisputeAnswerInput; now?: Date }): Promise<AnswerDisputeResult>;
   /** Send one claimed answer (the `marketplace.dispute-answer` job's body). */
   runDisputeAnswer(payload: DisputeAnswerJobPayload, attempt: { attempt: number; maxAttempts: number }): Promise<DisputeAnswerOutcome>;
 }

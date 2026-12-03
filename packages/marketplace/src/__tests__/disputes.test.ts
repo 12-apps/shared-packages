@@ -344,3 +344,31 @@ describe("D12–D14: the board's read, other marketplaces, the sweep", () => {
     expect(disputeRow(h)).toMatchObject({ status: "OPEN", answerFailure: "UNREACHABLE" });
   });
 });
+
+describe("round 1 (code review): the order an answer names, and a cap that cannot be read", () => {
+  it("B2: an answer naming another order is NOT_FOUND, with nothing claimed and nothing queued", async () => {
+    const h = createHarness();
+    await disputed(h);
+
+    const result = await h.engine.answerDispute({ clientId: TENANT, disputeId: DISPUTE_ID, orderId: "another-order", answer: { kind: "ACCEPT" } });
+
+    expect(result).toEqual({ kind: "refused", code: "NOT_FOUND" });
+    expect(disputeRow(h)).toMatchObject({ status: "OPEN", answer: null });
+    expect(answerJobs(h)).toHaveLength(0);
+  });
+
+  it("an answer naming its own order is claimed as before", async () => {
+    const h = createHarness();
+    const orderId = await disputed(h);
+    expect(await h.engine.answerDispute({ clientId: TENANT, disputeId: DISPUTE_ID, orderId, answer: { kind: "ACCEPT" } })).toMatchObject({ kind: "queued" });
+  });
+
+  it("NB3: a refund alternative whose stated maxAmount is not whole cents is not offered", async () => {
+    const h = createHarness();
+    const orderId = await disputed(h, {
+      alternatives: [{ id: "alt-refund", type: "REFUND", metadata: { maxAmount: { value: "14.90", currency: "BRL" } } }],
+    });
+    const [view] = await h.engine.disputes({ clientId: TENANT, orderIds: [orderId] });
+    expect(view?.alternatives).toEqual([]);
+  });
+});

@@ -78,6 +78,10 @@ function readAlternative(entry: unknown): DisputeAlternative[] {
   const type = firstString(entry, [["type"]])?.toUpperCase();
   if (!id || !type || !ALTERNATIVE_TYPES.has(type)) return [];
   const metadata = pick(entry, "metadata");
+  const stated = pick(metadata, "maxAmount");
+  const maxAmountCents = centsOf(stated);
+  // A cap iFood stated and we cannot read is never "no cap": the alternative is not offered.
+  if (stated !== undefined && stated !== null && maxAmountCents === null) return [];
   const minutes = listOf(metadata, "allowedsAdditionalTimeInMinutes")
     .map(Number)
     .filter((value) => Number.isInteger(value) && value > 0);
@@ -85,7 +89,7 @@ function readAlternative(entry: unknown): DisputeAlternative[] {
     {
       id,
       type: type as DisputeAlternative["type"],
-      maxAmountCents: centsOf(pick(metadata, "maxAmount")),
+      maxAmountCents,
       allowedMinutes: minutes,
     },
   ];

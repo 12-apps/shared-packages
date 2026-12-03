@@ -115,9 +115,9 @@ export interface MarketplaceDb {
     create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
   };
-  marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate;
+  marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
   /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203120000_marketplace_disputes`. */
-  marketplaceDispute?: MarketplaceDisputeDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
+  marketplaceDispute?: MarketplaceDisputeDelegate;
 }
 
 /** One decision as the host's admission sees it, BEFORE the claim commits. */

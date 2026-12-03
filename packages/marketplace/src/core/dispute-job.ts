@@ -111,6 +111,9 @@ export async function runDisputeAnswer(
   return settleSend(ctx, table, row, result, attempt);
 }
 
+/** At most this many owed answers per pass: the next pass takes the rest. */
+const SWEEP_BATCH = 100;
+
 /** An answer still SENDING past this is owed: the job's three attempts are long over. */
 const DISPUTE_STALE_MS = 10 * 60_000;
 /** Past this the marketplace has long settled it on its own clock: given back OPEN, UNREACHABLE. */
@@ -126,7 +129,7 @@ export async function sweepDisputes(ctx: EngineContext, now: Date): Promise<{ re
   if (!table) return { requeued: 0, givenUp: 0 };
   const stale = new Date(now.getTime() - DISPUTE_STALE_MS);
   const giveUp = new Date(now.getTime() - DISPUTE_GIVE_UP_MS);
-  const rows = (await table.findMany({ where: { status: "SENDING", answeredAt: { lt: stale } } })) as DisputeRow[];
+  const rows = (await table.findMany({ where: { status: "SENDING", answeredAt: { lt: stale } }, orderBy: { answeredAt: "asc" }, take: SWEEP_BATCH })) as DisputeRow[];
   let requeued = 0;
   let givenUp = 0;
   for (const row of rows) {
