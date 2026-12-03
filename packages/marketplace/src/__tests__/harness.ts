@@ -16,6 +16,7 @@ import type {
 } from "../core/ports";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
+import type { MarketplaceDisputeChange } from "../core/disputes";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "../core/types";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
@@ -47,6 +48,8 @@ const open = (sealed: string): string => {
 
 interface HarnessOptions {
   adapters?: readonly MarketplaceAdapter[];
+  /** iFood links through the DISTRIBUTED app's codes (FUT-5613): the centralized half (FUT-5798) is taken off. */
+  codeLinking?: boolean;
   http?: ReturnType<typeof scriptedHttp>;
   /** The host refuses to create orders (its database is down). */
   failCreate?: boolean;
@@ -87,8 +90,17 @@ interface HarnessOptions {
   courier?: readonly (MarketplaceCourierAnswer | Error)[];
   /** Bind `onPickupCodeValidated` (FUT-5665); `"throw"` makes it throw. */
   pickupCodeHook?: true | "throw";
+  /** Bind `onDispute` (FUT-6099): the host hears a dispute open or close. */
+  disputeHook?: true;
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
+}
+
+/** The iFood adapter, linking through the centralized app (today's) or through codes (FUT-5613's suites). */
+function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
+  const adapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+  if (!codeLinking) return adapter;
+  return { ...adapter, appLinking: undefined };
 }
 
 export function createHarness(options: HarnessOptions = {}) {
@@ -110,6 +122,8 @@ export function createHarness(options: HarnessOptions = {}) {
   const queued: { name: string; payload: unknown; dedupeKey?: string }[] = [];
   const queueKeys = new Set<string>();
   const published: string[] = [];
+  /** The centralized links whose authorization the periodic check saw (FUT-5798). */
+  const linkSeen: string[] = [];
   const logged: { level: string; message: string }[] = [];
   const catalog = new Set<string>(["menu-1", "menu-2"]);
   const audited: MarketplaceAuditEntry[] = [];
@@ -122,6 +136,7 @@ export function createHarness(options: HarnessOptions = {}) {
   const holdsAsked: { orderId: string; step: StatusStep }[] = [];
   const courierCalls: { orderId: string; event: NormalizedCourierEvent; facts: MarketplaceCourierFacts }[] = [];
   const pickupCodeVerdicts: { orderId: string; validation: PickupCodeValidation }[] = [];
+  const disputeCalls: { orderId: string; change: MarketplaceDisputeChange }[] = [];
   const courierHooks = {
     ...(options.courier
       ? {
@@ -130,6 +145,13 @@ export function createHarness(options: HarnessOptions = {}) {
             const answer = options.courier![Math.min(courierCalls.length - 1, options.courier!.length - 1)]!;
             if (answer instanceof Error) throw answer;
             return answer;
+          },
+        }
+      : {}),
+    ...(options.disputeHook
+      ? {
+          onDispute: async (_c: string, orderId: string, change: MarketplaceDisputeChange) => {
+            disputeCalls.push({ orderId, change });
           },
         }
       : {}),
@@ -242,6 +264,7 @@ export function createHarness(options: HarnessOptions = {}) {
       error: (message) => logged.push({ level: "error", message }),
     },
     publishChanged: (clientId) => published.push(clientId),
+    publishLinkSeen: (clientId, provider) => linkSeen.push(`${clientId}:${provider}`),
     defaultAckSlaSeconds: 300,
     reconcileBatchSize: 50,
     maxInboxAttempts: 5,
@@ -249,7 +272,7 @@ export function createHarness(options: HarnessOptions = {}) {
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
-    adapters: options.adapters ?? [createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US })],
+    adapters: options.adapters ?? [ifoodAdapterFor(options.codeLinking === true)],
   });
 
   /** Connect a provider for the tenant, with credentials, enabled. */
@@ -379,6 +402,7 @@ export function createHarness(options: HarnessOptions = {}) {
     autoAcceptAsked,
     queued,
     published,
+    linkSeen,
     logged,
     catalog,
     audited,
@@ -390,6 +414,7 @@ export function createHarness(options: HarnessOptions = {}) {
     holdsAsked,
     courierCalls,
     pickupCodeVerdicts,
+    disputeCalls,
     connect,
     acceptance,
   };

@@ -1,5 +1,5 @@
 import type { AdapterGrant, MarketplaceCredentials } from "./adapter";
-import { appCredentialsOf, linkGrant, openLinkRefreshToken, type MarketplaceAuthMode } from "./link-store";
+import { appCredentialsOf, isAppLinkBlob, linkGrant, openLinkRefreshToken, type MarketplaceAuthMode } from "./link-store";
 import { assertMerchantFree } from "./merchant-claim";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -383,6 +383,8 @@ export async function readSealedOutboundConnection(
   // Linked: the software's app speaks for the store, with the store's refresh token.
   const app = await appCredentialsOf(ctx, provider, environment);
   if (!app) throw new Error(`No app credentials are configured for ${provider}.`);
+  // Linked through the CENTRALIZED app (FUT-5798): the app's own token speaks for every store that authorized it.
+  if (isAppLinkBlob(ctx, sealed)) return { connection: { environment, credentials: app }, sealed };
   const refreshToken = openLinkRefreshToken(ctx, sealed);
   const link = { clientId, provider, environment, refreshToken, app, sealed };
   return { connection: { environment, credentials: app, grant: linkGrant(ctx, link) }, sealed };

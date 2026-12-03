@@ -63,7 +63,7 @@ async function linked(h: Harness) {
 describe("linking availability", () => {
   it("is unavailable with no app configured, and the store's own credentials connect unchanged", async () => {
     const http = ifood();
-    const h = createHarness({ http });
+    const h = createHarness({ codeLinking: true, http });
 
     expect(await h.engine.linkState({ clientId: TENANT, provider: "IFOOD" })).toEqual({ available: false, pending: null });
     expect(await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" })).toMatchObject({ kind: "refused", code: "UNAVAILABLE" });
@@ -74,10 +74,10 @@ describe("linking availability", () => {
   });
 
   it("is unavailable for a marketplace the app has no credentials on, or a host without the link table", async () => {
-    const h = createHarness({ http: ifood(), appCredentials: () => null });
+    const h = createHarness({ codeLinking: true, http: ifood(), appCredentials: () => null });
     expect((await h.engine.linkState({ clientId: TENANT, provider: "IFOOD" })).available).toBe(false);
 
-    const bare = createHarness({ http: ifood(), appCredentials });
+    const bare = createHarness({ codeLinking: true, http: ifood(), appCredentials });
     delete (bare.memory.db as { marketplaceLinkAttempt?: unknown }).marketplaceLinkAttempt;
     expect((await bare.engine.linkState({ clientId: TENANT, provider: "IFOOD" })).available).toBe(false);
   });
@@ -86,7 +86,7 @@ describe("linking availability", () => {
 describe("starting a link", () => {
   it("asks iFood for a code with the app's client id and keeps the verifier sealed, never in the answer", async () => {
     const http = ifood();
-    const h = createHarness({ http, appCredentials });
+    const h = createHarness({ codeLinking: true, http, appCredentials });
 
     const started = await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
 
@@ -108,7 +108,7 @@ describe("starting a link", () => {
   });
 
   it("replaces an earlier attempt, and no longer shows one whose ten minutes are over", async () => {
-    const h = createHarness({ http: ifood(), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood(), appCredentials });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toHaveLength(1);
@@ -121,7 +121,7 @@ describe("starting a link", () => {
 describe("finishing a link", () => {
   it("exchanges the pasted code with the kept verifier and stores a LINKED, verified connection", async () => {
     const http = ifood();
-    const h = createHarness({ http, appCredentials });
+    const h = createHarness({ codeLinking: true, http, appCredentials });
 
     const finished = await linked(h);
 
@@ -150,7 +150,7 @@ describe("finishing a link", () => {
 
   it("selects no merchant when the grant covers several, and the store chooses one of them", async () => {
     const two = { status: 200, body: JSON.stringify([{ id: "m-a", name: "A" }, { id: "m-b", name: "B" }]) };
-    const h = createHarness({ http: ifood({ merchants: two }), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood({ merchants: two }), appCredentials });
 
     const finished = await linked(h);
     expect(finished.integration.externalMerchantId).toBeNull();
@@ -164,7 +164,7 @@ describe("finishing a link", () => {
   });
 
   it("never selects a merchant another store's live connection holds", async () => {
-    const h = createHarness({ http: ifood(), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood(), appCredentials });
     await h.engine.saveIntegration({ clientId: "tenant-2", provider: "IFOOD", externalMerchantId: "merchant-IFOOD" });
 
     const finished = await linked(h);
@@ -177,7 +177,7 @@ describe("finishing a link", () => {
 
   it("keeps the attempt when iFood refuses the code, so the person can paste again", async () => {
     const refused = { status: 401, body: JSON.stringify({ error: { code: "Unauthorized", message: "Bad credentials" } }) };
-    const h = createHarness({ http: ifood({ token: refused }), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood({ token: refused }), appCredentials });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
 
     const answer = await h.engine.finishLink({ clientId: TENANT, provider: "IFOOD", authorizationCode: "WRONG", actorId: null });
@@ -189,7 +189,7 @@ describe("finishing a link", () => {
 
   it("refuses a finish with no start, and one past the code's ten minutes, without calling iFood", async () => {
     const http = ifood();
-    const h = createHarness({ http, appCredentials });
+    const h = createHarness({ codeLinking: true, http, appCredentials });
     const finish = () => h.engine.finishLink({ clientId: TENANT, provider: "IFOOD", authorizationCode: "A", actorId: null });
 
     expect(await finish()).toMatchObject({ code: "NO_LINK_IN_PROGRESS" });
@@ -200,7 +200,7 @@ describe("finishing a link", () => {
   });
 
   it("saves the tokens even when the merchant list fails: the code is spent", async () => {
-    const h = createHarness({ http: ifood({ merchants: { status: 503, body: "" } }), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood({ merchants: { status: 503, body: "" } }), appCredentials });
 
     const finished = await linked(h);
 
@@ -209,7 +209,7 @@ describe("finishing a link", () => {
   });
 
   it("reconnects a disconnected store: the connection is unarchived with its audit line", async () => {
-    const h = createHarness({ http: ifood(), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood(), appCredentials });
     await linked(h);
     await h.engine.upsertIntegrations({ clientId: TENANT, actorId: "user-1", rows: [{ operation: "archive", provider: "IFOOD" }] });
     expect(await h.engine.integrations(TENANT)).toEqual([]);
@@ -221,7 +221,7 @@ describe("finishing a link", () => {
   });
 
   it("goes back to the store's own app when its credentials are typed again", async () => {
-    const h = createHarness({ http: ifood(), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood(), appCredentials });
     await linked(h);
 
     await h.connect();
@@ -243,7 +243,7 @@ describe("a linked connection's calls", () => {
 
   it("uses the token the exchange bought, with no grant of any kind", async () => {
     const http = ifood();
-    const h = createHarness({ http, appCredentials });
+    const h = createHarness({ codeLinking: true, http, appCredentials });
     const orderId = await acceptedOrder(h);
     const before = http.requests.length;
 
@@ -265,7 +265,7 @@ describe("a linked connection's calls", () => {
       };
     };
     const http = ifood({ token });
-    const h = createHarness({ http, appCredentials });
+    const h = createHarness({ codeLinking: true, http, appCredentials });
     const orderId = await acceptedOrder(h);
     h.setNow(new Date(h.clock.at.getTime() + 21_600_000));
     const before = http.requests.length;
@@ -285,7 +285,7 @@ describe("a linked connection's calls", () => {
       form(request).grantType === "refresh_token"
         ? { status: 401, body: JSON.stringify({ error: { code: "Unauthorized", message: "Bad credentials" } }) }
         : { status: 200, body: JSON.stringify({ accessToken: "access-1", expiresIn: 21600, refreshToken: "refresh-1" }) };
-    const h = createHarness({ http: ifood({ token }), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood({ token }), appCredentials });
     const orderId = await acceptedOrder(h);
     h.setNow(new Date(h.clock.at.getTime() + 21_600_000));
 
@@ -295,7 +295,7 @@ describe("a linked connection's calls", () => {
   });
 
   it("verifies deliveries with the app's webhook key", async () => {
-    const h = createHarness({ http: ifood(), appCredentials });
+    const h = createHarness({ codeLinking: true, http: ifood(), appCredentials });
     await linked(h);
 
     expect((await h.engine.target(TENANT, "IFOOD"))?.webhookSecret).toBe("app-hook");

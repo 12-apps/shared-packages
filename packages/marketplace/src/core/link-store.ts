@@ -29,6 +29,21 @@ export function openLinkRefreshToken(ctx: EngineContext, sealed: string): string
   return token;
 }
 
+/** The blob of a connection linked through the CENTRALIZED app (FUT-5798): no token of the store's; the app's speaks for it. */
+export function sealAppLink(ctx: EngineContext): string {
+  return ctx.ports.secrets.seal(JSON.stringify({ clientId: "", clientSecret: "", webhookSecret: null, app: true }));
+}
+
+/** Whether a linked connection's blob is a centralized link. */
+export function isAppLinkBlob(ctx: EngineContext, sealed: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(ctx.ports.secrets.open(sealed));
+    return typeof parsed === "object" && parsed !== null && (parsed as { app?: unknown }).app === true;
+  } catch {
+    return false;
+  }
+}
+
 /** The software's own app on this marketplace, or null when the host configured none. */
 export async function appCredentialsOf(
   ctx: EngineContext,

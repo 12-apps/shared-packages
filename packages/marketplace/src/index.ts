@@ -162,6 +162,37 @@ export type {
   PickupCodeValidation,
   ValidatePickupCodeInput,
 } from "./core/courier-port";
+export type {
+  DisputeAlternative,
+  DisputeAlternativeType,
+  DisputeAnswer,
+  DisputeAnswerResult,
+  DisputeFailureCode,
+  DisputeItem,
+  DisputeOutcome,
+  DisputeReason,
+  MarketplaceDisputeApi,
+  MarketplaceDisputeChange,
+  MarketplaceDisputeDelegate,
+  NormalizedDisputeEvent,
+  NormalizedDisputeOpened,
+  NormalizedDisputeSettled,
+} from "./core/dispute-port";
+export {
+  MARKETPLACE_DISPUTE_ANSWER_JOB,
+  disputeView,
+  type DisputeAnswerView,
+  type DisputeRow,
+  type DisputeStatus,
+  type MarketplaceDisputeView,
+} from "./core/dispute-store";
+export type { AnswerDisputeResult, DisputeAnswerInput, DisputeRefusalCode } from "./core/disputes";
+export type { MarketplaceDisputeEngine } from "./core/dispute-engine";
+export {
+  DisputeAnswerRetryError,
+  type DisputeAnswerJobPayload,
+  type DisputeAnswerOutcome,
+} from "./core/dispute-job";
 export {
   FetchOrderRetryError,
   MARKETPLACE_FETCH_ORDER_JOB,
@@ -261,15 +292,18 @@ export {
 } from "./core/pause-store";
 export type { AvailabilitySweepResult } from "./core/pause-sweep";
 export type {
+  AppLinkCallContext,
   LinkCallContext,
   LinkCode,
   LinkGrant,
   LinkResult,
   LinkedMerchant,
   MarketplaceAppCredentialsPort,
+  MarketplaceAppLinking,
   MarketplaceLinkAttemptDelegate,
   MarketplaceLinking,
 } from "./core/linking-port";
+export { MARKETPLACE_LINK_CHECK_JOB, ATTEMPT_MINUTES as LINK_ATTEMPT_MINUTES, CHECK_EVERY_SECONDS as LINK_CHECK_EVERY_SECONDS, type AppLinkPendingView } from "./core/app-linking";
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";
 export {
