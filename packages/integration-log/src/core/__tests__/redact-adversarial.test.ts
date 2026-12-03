@@ -42,13 +42,13 @@ async function recorded(attempt: AttemptInput): Promise<IntegrationAttempt> {
 describe('B1: redaction is bounded and never blocks the caller', () => {
   const base64Like = 'QUJD'.repeat(262_144); // 1 MiB, one unbroken run
 
-  it('record() with a 1 MiB base64-like body returns in under 50 ms', () => {
+  it('record() with a 1 MiB base64-like body returns in under 250 ms (the scan of it alone takes seconds)', () => {
     const noop = createIntegrationRecorder({ sinks: [{ name: 'noop', write: () => undefined }] });
-    // eslint-disable-next-line test-flakiness/no-random-data -- the elapsed time IS the requirement (B1); the bound is 50x the measured cost
+    // eslint-disable-next-line test-flakiness/no-random-data -- the elapsed time IS the requirement (B1); the bound sits far below the seconds an uncut scan would take, and far above a busy runner's noise (FUT-6161: 52.8 ms against 50)
     const started = performance.now();
     noop.record(input({ response: { status: 502, body: base64Like } }));
     // eslint-disable-next-line test-flakiness/no-random-data -- see above
-    expect(performance.now() - started).toBeLessThan(50);
+    expect(performance.now() - started).toBeLessThan(250);
   });
 
   it.each([
