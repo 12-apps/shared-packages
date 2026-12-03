@@ -151,7 +151,7 @@ const log = createPrismaIntegrationLog({
 await log.reader.timeline({ kind: 'payment', value: paymentId });      // ordered, across integrations
 await log.reader.timeline(ref, { order: 'desc', cursor, tenantId });    // the next page: `nextCursor`
 await log.reader.list({ integration: 'acme-pay', outcome: ['failure', 'timeout'] }, { limit: 50 });
-await log.reader.failureSummary({ from, to });                          // by integration + operation + error class
+await log.reader.failureSummary({ from, to });                          // by integration + operation + error class + outcome
 await log.prune({ batchSize: 1000, maxBatches: 100 });                 // host-scheduled: { deleted, done }
 ```
 

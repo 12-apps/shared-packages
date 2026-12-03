@@ -12,13 +12,15 @@
  *   costs what page 1 costs; the page size is capped.
  * - `failureSummary` reads `outcome IN (failure, timeout, refused)` over
  *   the `(outcome, started_at)` index — only the failures, however many
- *   successes the window holds — refuses a window wider than 7 days and
- *   returns at most 200 groups.
+ *   successes the window holds — groups them by integration, operation,
+ *   error class AND outcome (so a refusal is never folded into a failure),
+ *   refuses a window wider than 7 days and returns at most 200 groups.
  */
 import type {
   AttemptFilters,
   AttemptPage,
   FailureGroup,
+  FailureOutcome,
   IntegrationLogReader,
   ListOptions,
   SummaryWindow,
@@ -184,7 +186,7 @@ export function createPrismaReader(delegates: IntegrationLogDelegates): Integrat
       checkWindow(window);
       const limit = bounded(options.limit, DEFAULT_SUMMARY_GROUPS, MAX_SUMMARY_GROUPS);
       const rows = await delegates.attempts.groupBy({
-        by: ['integration', 'operation', 'errorClass'],
+        by: ['integration', 'operation', 'errorClass', 'outcome'],
         where: {
           ...filterWhere({ ...filters, from: window.from, to: window.to }),
           outcome: { in: [...FAILURE_OUTCOMES] },
@@ -199,6 +201,7 @@ export function createPrismaReader(delegates: IntegrationLogDelegates): Integrat
           integration: row.integration,
           operation: row.operation,
           errorClass: row.errorClass,
+          outcome: row.outcome as FailureOutcome,
           count: row._count._all,
           lastSeen: row._max.startedAt ?? window.from,
         }))

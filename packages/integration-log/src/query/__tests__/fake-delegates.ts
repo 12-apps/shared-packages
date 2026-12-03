@@ -140,11 +140,12 @@ export function createFakeDelegates(): FakeDelegates {
         calls.push({ method: 'attempts.groupBy', args: { where, take } });
         const groups = new Map<string, IntegrationAttemptGroupRow>();
         for (const row of rows.filter((candidate) => matchesWhere(candidate, where))) {
-          const key = JSON.stringify([row.integration, row.operation, row.errorClass]);
+          const key = JSON.stringify([row.integration, row.operation, row.errorClass, row.outcome]);
           const group = groups.get(key) ?? {
             integration: row.integration,
             operation: row.operation,
             errorClass: row.errorClass,
+            outcome: row.outcome,
             _count: { _all: 0 },
             _max: { startedAt: null },
           };
