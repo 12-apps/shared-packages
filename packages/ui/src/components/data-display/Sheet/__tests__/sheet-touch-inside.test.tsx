@@ -16,7 +16,7 @@ import { Sheet } from '../Sheet';
 
 afterEach(cleanup);
 
-/** Every error the touch handler throws reaches window 'error' in a real browser; jsdom rethrows it from dispatch. */
+/** A touch on `target`; returns what dispatch threw, if anything. A listener's own throw reaches window 'error' instead. */
 function touchStartOn(target: Element): unknown {
   try {
     act(() => {
