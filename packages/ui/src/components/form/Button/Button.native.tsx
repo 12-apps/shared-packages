@@ -254,7 +254,7 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, style } = props;
+  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -277,6 +277,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       lineHeight: metrics.fontSize * BUTTON_LINE_HEIGHT,
       fontWeight: String(BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
       textAlign: 'center',
+      // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
+      ...(underline ? { textDecorationLine: 'underline' as const } : null),
       ...paint.label,
     },
     container: (state) => [
@@ -317,7 +319,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, style: _st, ...pressable } = rest;
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, style: _st, ...pressable } =
+    rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);

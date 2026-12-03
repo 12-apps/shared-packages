@@ -20,12 +20,13 @@ import {
   buttonInk,
   buttonSize,
   rippleUnderLabelStyles,
+  buttonUnderlineStyles,
 } from './Button.styles';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
   shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy'].indexOf(
+    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline'].indexOf(
       prop as string,
     ) === -1,
 })<{
@@ -37,7 +38,8 @@ const StyledButton = styled(MuiButton, {
   progressing?: boolean;
   held?: boolean;
   busy?: boolean;
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy }) => {
+  underline?: boolean;
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
@@ -58,6 +60,7 @@ const StyledButton = styled(MuiButton, {
     // Loading keeps keyboard focus now (FUT-5466), so it needs a ring the
     // disabled look does not draw — the same one a held button gets.
     ...(busy ? heldFocusRing(theme) : {}),
+    ...(underline ? buttonUnderlineStyles : {}),
   };
 });
 
@@ -192,6 +195,25 @@ function keepingFocus<P extends KeepFocusProps>({ keepFocus, ...props }: P): Omi
   };
 }
 
+/** The icon, wrapped in its test-id slot; none while the button shows progress. */
+function iconSlot({
+  icon,
+  progress,
+  loading,
+  theme,
+  testId,
+}: Pick<ButtonProps, 'icon' | 'progress' | 'loading'> & {
+  theme: Theme;
+  testId: (suffix: string) => string | undefined;
+}): React.ReactElement | undefined {
+  if (!icon || progress) return undefined;
+  return (
+    <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
+      {icon}
+    </span>
+  );
+}
+
 /**
  * An icon and nothing else — the shape that should render square.
  *
@@ -245,6 +267,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       pulse,
       ripple,
       active,
+      underline,
       children,
       disabled,
       progress,
@@ -260,12 +283,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const theme = useTheme();
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
-    // Wrap icon with testId if provided
-    const iconWithTestId = icon && !progress ? (
-      <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
-        {icon}
-      </span>
-    ) : undefined;
+    const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
@@ -286,6 +304,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         progressing={progress != null}
         held={press.held}
         busy={press.busy}
+        underline={underline}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.

@@ -228,6 +228,28 @@ export const KeepFocus: Story = {
   ),
 };
 
+/**
+ * `underline` (FUT-6094): a text action ("Desfazer") underlined in the
+ * button's own label type — weight, letter-spacing, line-height and ink — with
+ * the label left a plain string. Disabled greys the line with the label; busy
+ * puts the spinner over it as on any button.
+ */
+export const Underline: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="center">
+      <Button variant="text" underline>
+        Desfazer
+      </Button>
+      <Button variant="text" underline disabled>
+        Desfazer
+      </Button>
+      <Button variant="text" underline loading>
+        Desfazer
+      </Button>
+    </Box>
+  ),
+};
+
 export const LoadingStates: Story = {
   render: () => (
     <Stack spacing={2} direction="row" useFlexGap sx={{ flexWrap: 'wrap' }}>

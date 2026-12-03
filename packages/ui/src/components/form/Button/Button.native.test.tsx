@@ -218,4 +218,45 @@ describe('Button (native)', () => {
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+  it('underline: the label is underlined in the plain label type, greys when disabled, and stays off the element', () => {
+    render(
+      <>
+        <Button variant="text" dataTestId="plain">
+          Desfazer
+        </Button>
+        <Button variant="text" underline dataTestId="under">
+          Desfazer
+        </Button>
+        <Button variant="text" disabled dataTestId="plain-off">
+          Desfazer
+        </Button>
+        <Button variant="text" underline disabled dataTestId="under-off">
+          Desfazer
+        </Button>
+      </>,
+    );
+    const type = (testId: string) => {
+      const { fontWeight, letterSpacing, lineHeight, fontSize, color } = labelOf(testId).style;
+      return { fontWeight, letterSpacing, lineHeight, fontSize, color };
+    };
+    // react-native-web writes `textDecorationLine` as the `text-decoration` shorthand.
+    expect(labelOf('under').style.textDecoration).toBe('underline');
+    expect(labelOf('plain').style.textDecoration).toBe('');
+    expect(type('under')).toEqual(type('plain'));
+    expect(labelOf('under-off').style.textDecoration).toBe('underline');
+    expect(type('under-off')).toEqual(type('plain-off'));
+    expect(type('under-off').color).not.toBe(type('under').color);
+    expect(screen.getByTestId('under')).not.toHaveAttribute('underline');
+  });
+
+  it('underline while loading: the spinner stands over the transparent label', () => {
+    render(
+      <Button variant="text" underline loading dataTestId="busy">
+        Desfazer
+      </Button>,
+    );
+    expect(screen.getByTestId('busy-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('busy-busy-label')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByTestId('busy-busy-label')).toHaveTextContent('Desfazer');
+  });
 });
