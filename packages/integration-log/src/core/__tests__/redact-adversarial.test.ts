@@ -147,6 +147,18 @@ describe('B4: one key classifier, deny by default, on every path', () => {
     expect(JSON.stringify(oauth.value('grant_type=authorization_code&code=AbC123xyz'))).not.toContain('AbC123xyz');
   });
 
+  const oauthFields = ['code', 'code_verifier', 'refresh_token', 'id_token', 'client_assertion'];
+
+  it.each(oauthFields)('the OAuth %s is removed from a JSON body, a form body and a query string', (name) => {
+    const token = createRedactor();
+    const secret = 'Qx7oauthvalue0secret';
+    const json = token.value({ grant_type: 'authorization_code', redirect_uri: 'https://h.test/cb', [name]: secret });
+    expect(JSON.stringify(json)).not.toContain(secret);
+    expect(JSON.stringify(json)).toContain('authorization_code');
+    expect(JSON.stringify(token.value(`grant_type=authorization_code&${name}=${secret}`))).not.toContain(secret);
+    expect(token.url(`https://h.test/token?${name}=${secret}&state=s1`)).not.toContain(secret);
+  });
+
   it('JSON inside an error message, and the fiscal XML shape', () => {
     const scrubber = createRedactor();
     const message = 'Bad request: {"client_secret":"abcdef0123456789","api_key":"zzzz-1111"}';
@@ -160,6 +172,19 @@ describe('B4: one key classifier, deny by default, on every path', () => {
     const lookalike = createRedactor();
     expect(lookalike.headers({ 'x-idempotency-key': 'idem-1' })).toEqual({ 'x-idempotency-key': 'idem-1' });
     expect(lookalike.value({ author: 'ana', code: 'card_declined' })).toEqual({ author: 'ana', code: 'card_declined' });
+  });
+});
+
+describe('IL4a: a customer document (CPF/CNPJ) is removed wherever a provider puts it', () => {
+  it('customer.document in JSON, and the legacy <document> XML element', async () => {
+    const record = await recorded(
+      input({
+        request: { body: { customer: { name: 'A', document: '12345678909', document_type: 'CPF' } } },
+        response: { status: 400, body: '<errors><customer><document>11222333000181</document></customer></errors>' },
+      }),
+    );
+    expect(JSON.stringify(record)).not.toMatch(/12345678909|11222333000181/);
+    expect(record.request?.body).toMatchObject({ customer: { document: '[redacted:pii:len=11]', document_type: 'CPF' } });
   });
 });
 

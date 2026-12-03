@@ -28,7 +28,7 @@
  * card number the last four digits (`[redacted:card:len=16:last4=4242]`).
  */
 import type { KeyClassifier, KeyContext, RedactionKind } from './redact-keys';
-import { createKeyClassifier } from './redact-keys';
+import { createKeyClassifier, normalizeKey, OAUTH_SIBLING_KEYS } from './redact-keys';
 import type { ValuePattern } from './redact-values';
 import {
   BASE_VALUE_PATTERNS,
@@ -119,6 +119,11 @@ function scalar(input: number | bigint): unknown {
 /** A name right after `?` or `&` is a query parameter, where `code` is an OAuth code. */
 function contextAt(input: string, index: number, quote: string | undefined): KeyContext {
   return !quote && '?&'.includes(input[index - 1] ?? '') ? 'query' : 'structured';
+}
+
+/** An OAuth request body in JSON judges `code` as its form-encoded twin would. */
+function keyContextOf(entries: readonly (readonly [string, unknown])[]): KeyContext {
+  return entries.some(([key]) => OAUTH_SIBLING_KEYS.has(normalizeKey(key))) ? 'query' : 'structured';
 }
 
 const NOT_A_LEAF = Symbol('not-a-leaf');
@@ -263,9 +268,11 @@ class RuleRedactor implements Redactor {
 
   private walkObject(input: Record<string, unknown>, depth: number, inCard: boolean, state: WalkState): Record<string, unknown> {
     const output: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(input)) {
-      const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const kind = this.keys.classify(normalized, 'structured', inCard);
+    const entries = Object.entries(input);
+    const context = keyContextOf(entries);
+    for (const [key, value] of entries) {
+      const normalized = normalizeKey(key);
+      const kind = this.keys.classify(normalized, context, inCard);
       output[key] =
         kind && isRedactable(value)
           ? redactionMarker(kind, value)

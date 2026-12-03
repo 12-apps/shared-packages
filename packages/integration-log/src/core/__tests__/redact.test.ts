@@ -126,6 +126,60 @@ describe('property: no generated secret survives, whatever its key and depth', (
   });
 });
 
+describe('property (N13): key VARIANTS no list spells, in every shape a key travels in', () => {
+  /** Credential names as words; none of these spellings is in a rule list as such. */
+  const words: readonly (readonly string[])[] = [
+    ['api', 'key'], ['client', 'secret'], ['merchant', 'key'], ['card', 'pin'], ['x', 'auth'], ['access', 'token'],
+    ['refresh', 'token'], ['user', 'password'], ['webhook', 'signature'], ['private', 'key'], ['subscription', 'key'],
+    ['pass', 'phrase'], ['security', 'code'], ['partner', 'key'], ['db', 'pwd'], ['basic', 'auth'], ['login', 'pass'],
+    ['app', 'secret', 'value'], ['signing', 'key'], ['session', 'token'], ['tax', 'id'], ['customer', 'email'],
+  ];
+  const casings: readonly ((word: string, index: number) => string)[] = [
+    (word) => word,
+    (word) => word.toUpperCase(),
+    (word, index) => (index === 0 ? word : word[0]!.toUpperCase() + word.slice(1)),
+    (word) => word[0]!.toUpperCase() + word.slice(1),
+  ];
+  const separators = ['_', '-', '.', ''];
+  const prefixes = ['', 'x-', 'provider_', 'Ext'];
+
+  function keyVariant(run: number): string {
+    const parts = words[run % words.length]!.map(casings[(run >> 2) % casings.length]!);
+    return `${prefixes[(run >> 4) % prefixes.length]}${parts.join(separators[(run >> 1) % separators.length])}`;
+  }
+
+  /** A value no value pattern matches on its own: only the key can catch it. */
+  const secretOf = (run: number) => `v${(run * 7919).toString(36)}q${'z'.repeat(run % 9)}`;
+
+  const shapes: readonly (readonly [string, (key: string, secret: string) => Partial<AttemptInput>])[] = [
+    ['JSON body', (key, secret) => ({ request: { body: { data: { [key]: secret } } } })],
+    ['JSON text body', (key, secret) => ({ request: { body: JSON.stringify({ items: [{ [key]: secret }] }) } })],
+    ['form body', (key, secret) => ({ request: { body: `amount=1&${key}=${secret}&note=a b` } })],
+    ['query', (key, secret) => ({ request: { url: `https://gen.test/x?a=1&${encodeURIComponent(key)}=${secret}` } })],
+    ['header', (key, secret) => ({ request: { headers: { [key]: secret } } })],
+    ['JSON in an error message', (key, secret) => ({ error: { class: 'E', message: `rejected {"${key}":"${secret}"}` } })],
+    ['name=value in an error message', (key, secret) => ({ error: { class: 'E', message: `rejected: ${key}=${secret}` } })],
+    ['XML in a response', (key, secret) => ({ response: { status: 400, body: `<r><${key}>${secret}</${key}></r>` } })],
+  ];
+
+  it.each(shapes)('holds in a %s for 176 key variants', async (_shape, place) => {
+    for (let run = 0; run < 176; run += 1) {
+      const key = keyVariant(run);
+      const secret = secretOf(run);
+      const record = await recorded({
+        integration: 'gen',
+        operation: 'op',
+        direction: 'outbound',
+        startedAt: new Date(0),
+        durationMs: 1,
+        outcome: 'failure',
+        ...place(key, secret),
+      });
+      expect(leaks(record, [secret]), `key ${key}: ${JSON.stringify(record)}`).toEqual([]);
+    }
+  });
+});
+
 describe('redactor details', () => {
   const redactor = () => createRedactor();
 

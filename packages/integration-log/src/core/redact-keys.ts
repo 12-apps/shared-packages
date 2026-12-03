@@ -47,6 +47,10 @@ const EXACT_KEYS: ReadonlyMap<string, RedactionKind> = new Map([
   ['authvalue', 'secret'],
   ['authheader', 'secret'],
   ['passcode', 'secret'],
+  // OAuth client authentication and token exchange (RFC 7521/7523, RFC 8693).
+  ['assertion', 'secret'],
+  ['clientassertion', 'secret'],
+  ['samlassertion', 'secret'],
   ['document', 'pii'],
   ['documento', 'pii'],
   ['documentnumber', 'pii'],
@@ -60,8 +64,20 @@ const EXACT_KEYS: ReadonlyMap<string, RedactionKind> = new Map([
   ['cardexpiry', 'pii'],
 ]);
 
-/** Only in a query string or a form body. */
+/**
+ * Only in a query string, a form body, or a JSON object that is an OAuth
+ * request (see `OAUTH_SIBLING_KEYS`): elsewhere `code` is an error code.
+ */
 const QUERY_KEYS: ReadonlyMap<string, RedactionKind> = new Map([['code', 'secret']]);
+
+/** A JSON object holding one of these is an OAuth request, and its keys are judged as a query string's. */
+export const OAUTH_SIBLING_KEYS: ReadonlySet<string> = new Set([
+  'granttype',
+  'redirecturi',
+  'codeverifier',
+  'codechallenge',
+  'clientassertiontype',
+]);
 
 /** Normalized key FRAGMENTS: a key containing one of these is removed. */
 const KEY_FRAGMENTS: readonly (readonly [string, RedactionKind])[] = [
