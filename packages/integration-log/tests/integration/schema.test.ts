@@ -141,7 +141,20 @@ describe('the integration-log migration', () => {
 describe('every read is index-backed at volume', () => {
   const ROWS = 200_000;
 
+  // Seeded in chunks: one PGlite call is one synchronous WASM run, and a single
+  // 200k-row insert held the worker past vitest's 60 s RPC timeout on a busy
+  // runner ("Timeout calling onTaskUpdate", FUT-6161).
+  const CHUNK = 20_000;
+
   async function seed(): Promise<void> {
+    for (let from = 1; from <= ROWS; from += CHUNK) {
+      const to = Math.min(from + CHUNK - 1, ROWS);
+      await seedRange(from, to);
+    }
+    await db.exec('ANALYZE;');
+  }
+
+  async function seedRange(from: number, to: number): Promise<void> {
     await db.exec(`
       INSERT INTO integration_attempts
         (id, integration, operation, direction, outcome, tenant_id, started_at, duration_ms, error_class, expires_at)
@@ -156,12 +169,11 @@ describe('every read is index-backed at volume', () => {
         10,
         CASE WHEN i % 100 = 0 THEN 'http_5xx' END,
         timestamp '2026-12-02 00:00:00' + (i * interval '864 milliseconds')
-      FROM generate_series(1, ${ROWS}) AS i;
+      FROM generate_series(${from}, ${to}) AS i;
       INSERT INTO integration_attempt_correlations (attempt_id, kind, value, tenant_id, started_at)
       SELECT 'att-' || i, 'payment', 'pay-' || (i % 50000), 't-' || (i % 200),
         timestamp '2026-12-01 00:00:00' + (i * interval '864 milliseconds')
-      FROM generate_series(1, ${ROWS}) AS i;
-      ANALYZE;
+      FROM generate_series(${from}, ${to}) AS i;
     `);
   }
 
