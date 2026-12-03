@@ -19,13 +19,13 @@ import { FAILURE_OUTCOMES, belongsToGroup, windowRange, type WindowHours } from 
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
 /** Groups asked for per page; "load more" widens the limit up to the reader's cap. */
-export const GROUP_PAGE = 50;
+const GROUP_PAGE = 50;
 /** The latest attempt of a group is looked for in at most this many list pages. */
 const LATEST_ATTEMPT_PAGES = 3;
 const LATEST_ATTEMPT_PAGE_SIZE = 50;
 const TIMELINE_PAGE = 100;
 
-export interface FailureGroupsInput {
+interface FailureGroupsInput {
   readonly client: IntegrationDiagnosticsClient;
   readonly hours: WindowHours;
   readonly tenantId: string | undefined;

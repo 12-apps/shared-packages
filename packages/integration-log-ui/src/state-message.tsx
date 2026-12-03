@@ -4,7 +4,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { JSX } from 'react';
 
-export interface StateMessageProps {
+interface StateMessageProps {
   kind: 'loading' | 'empty' | 'error' | 'info';
   text: string;
   action?: { label: string; onClick: () => void };

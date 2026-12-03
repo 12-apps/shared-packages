@@ -23,7 +23,7 @@ const VISUALLY_HIDDEN = {
 
 export type CopyState = 'idle' | 'copied' | 'failed';
 
-export interface HeaderBarProps {
+interface HeaderBarProps {
   messages: IntegrationDiagnosticsMessages;
   canCopy: boolean;
   copyState: CopyState;
@@ -67,7 +67,7 @@ export function HeaderBar({ messages, canCopy, copyState, onCopy }: HeaderBarPro
   );
 }
 
-export interface FilterBarProps {
+interface FilterBarProps {
   messages: IntegrationDiagnosticsMessages;
   hours: WindowHours;
   onHours: (hours: WindowHours) => void;

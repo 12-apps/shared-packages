@@ -16,7 +16,7 @@ export function isRefusedInbound(outcome: AttemptOutcome, direction: AttemptDire
   return outcome === 'refused' && direction === 'inbound';
 }
 
-export interface OutcomeChipProps {
+interface OutcomeChipProps {
   outcome: AttemptOutcome;
   messages: IntegrationDiagnosticsMessages;
   testId?: string;

@@ -12,7 +12,7 @@ import type { IntegrationDiagnosticsMessages } from './messages';
 import { StateMessage } from './state-message';
 import type { FailureGroupsState } from './use-diagnostics-data';
 
-export interface FailureListProps {
+interface FailureListProps {
   state: FailureGroupsState;
   messages: IntegrationDiagnosticsMessages;
   hours: number;

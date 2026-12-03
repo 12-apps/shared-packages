@@ -13,7 +13,7 @@ import { OutcomeChip, isRefusedInbound } from './outcome-chip';
 import { StateMessage } from './state-message';
 import { useTimeline, type TimelineState } from './use-diagnostics-data';
 
-export interface TimelineViewProps {
+interface TimelineViewProps {
   client: IntegrationDiagnosticsClient;
   /** The attempt the timeline is opened from: its correlation ids are the choices. */
   attempt: IntegrationAttempt;

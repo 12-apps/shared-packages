@@ -20,7 +20,7 @@ import type { LatestAttemptState } from './use-diagnostics-data';
 
 export type DetailTab = 'exchange' | 'timeline';
 
-export interface AttemptDetailProps {
+interface AttemptDetailProps {
   client: IntegrationDiagnosticsClient;
   state: LatestAttemptState;
   messages: IntegrationDiagnosticsMessages;

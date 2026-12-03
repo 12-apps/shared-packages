@@ -63,7 +63,7 @@ function responseText(attempt: IntegrationAttempt, messages: IntegrationDiagnost
   return parts.join('\n\n');
 }
 
-export interface ExchangePairProps {
+interface ExchangePairProps {
   attempt: IntegrationAttempt;
   messages: IntegrationDiagnosticsMessages;
 }
