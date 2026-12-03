@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { declineMayCascade } from '../core/charge-attempt';
-import { ChargeDeclinedError } from '../core/errors';
+import { ChargeDeclinedError, ProviderRequestError } from '../core/errors';
 import { createPaymentsGateway } from '../core/gateway';
 import type { PaymentProviderAdapter } from '../core/provider';
 import { defineProviders } from '../core/registry';
@@ -23,7 +23,11 @@ const UNEXPLAINED: (DeclineReason | undefined)[] = [undefined, 'UNKNOWN', 'PROVI
 
 type Answer = (input: ChargeInput) => Promise<ChargeSnapshot>;
 
-function provider(name: string, answer?: Answer): { adapter: PaymentProviderAdapter; calls: string[] } {
+function provider(
+  name: string,
+  answer?: Answer,
+  probe?: (reference: string) => Promise<ChargeSnapshot | null>,
+): { adapter: PaymentProviderAdapter; calls: string[] } {
   const calls: string[] = [];
   const snapshot = (input: ChargeInput): ChargeSnapshot => ({
     provider: name,
@@ -54,6 +58,7 @@ function provider(name: string, answer?: Answer): { adapter: PaymentProviderAdap
     webhook: { verify: async () => true, parse: async () => [] },
     clientConfig: () => ({ provider: name, tokenization: 'PUBLIC_KEY' }),
   };
+  if (probe) adapter.findChargeByReference = probe;
   return { adapter, calls };
 }
 
@@ -137,6 +142,66 @@ describe('an unexplained decline under TECHNICAL_AND_DECLINE', () => {
   it.each(['UNKNOWN', 'PROVIDER_ERROR'] as const)('still moves a thrown %s on to the next provider', async (reason) => {
     const first = provider('alpha', async () => {
       throw new ChargeDeclinedError('alpha', reason, `declined: ${reason}`);
+    });
+    const second = provider('beta');
+    const w = cascadingWorld(first.adapter, second.adapter);
+
+    const charge = await w.gateway.charge(TENANT, pixInput());
+
+    expect(charge.provider).toBe('beta');
+  });
+});
+
+/** On the wire and lost: the walk must probe before it may move on. */
+function headersTimeout(): Error {
+  return Object.assign(new TypeError('fetch failed'), {
+    cause: Object.assign(new Error('headers timeout'), { code: 'UND_ERR_HEADERS_TIMEOUT' }),
+  });
+}
+
+describe('the other paths into a decline under TECHNICAL_AND_DECLINE', () => {
+  const lostThenFound = (reason: DeclineReason | undefined) =>
+    provider(
+      'alpha',
+      async () => {
+        throw headersTimeout();
+      },
+      async (reference) => ({
+        provider: 'alpha',
+        providerChargeId: `alpha_${reference}`,
+        status: 'DECLINED',
+        amount: pixInput().amount,
+        method: 'PIX',
+        ...(reason === undefined ? {} : { declineReason: reason }),
+      }),
+    );
+
+  it('ends a known decline the probe found, persisted on the first provider', async () => {
+    const first = lostThenFound('INSUFFICIENT_FUNDS');
+    const second = provider('beta');
+    const w = cascadingWorld(first.adapter, second.adapter);
+
+    const charge = await w.gateway.charge(TENANT, pixInput());
+
+    expect(charge.provider).toBe('alpha');
+    expect(charge.snapshot.declineReason).toBe('INSUFFICIENT_FUNDS');
+    expect(w.charges.all()).toHaveLength(1);
+    expect(second.calls).toHaveLength(0);
+  });
+
+  it('moves an unexplained decline the probe found on to the next provider', async () => {
+    const first = lostThenFound(undefined);
+    const second = provider('beta');
+    const w = cascadingWorld(first.adapter, second.adapter);
+
+    const charge = await w.gateway.charge(TENANT, pixInput());
+
+    expect(charge.provider).toBe('beta');
+  });
+
+  it('moves a bare 402, which names no reason, on to the next provider', async () => {
+    const first = provider('alpha', async () => {
+      throw new ProviderRequestError('alpha', 'payment required', { httpStatus: 402 });
     });
     const second = provider('beta');
     const w = cascadingWorld(first.adapter, second.adapter);
