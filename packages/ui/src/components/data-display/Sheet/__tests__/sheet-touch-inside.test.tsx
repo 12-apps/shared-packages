@@ -1,0 +1,61 @@
+/**
+ * A touch inside an open swipeable sheet must not throw (FUT-4664).
+ *
+ * MUI's SwipeableDrawer listens for `touchstart` on the document and, while the
+ * drawer is open, asks `paperRef.current.contains(target)`. It sets that ref by
+ * forking `PaperProps.ref` into `slotProps.paper` — merged under the caller's
+ * own paper props, so the sheet's `ref` there replaced the fork and `paperRef`
+ * stayed undefined. Every touch inside the panel then threw "Cannot read
+ * properties of undefined (reading 'contains')": swipe handling died and
+ * Sentry took one error per tap (PALADIRA-STORE-FRONTEND-9, -E).
+ */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { Sheet } from '../Sheet';
+
+afterEach(cleanup);
+
+/** Every error the touch handler throws reaches window 'error' in a real browser; jsdom rethrows it from dispatch. */
+function touchStartOn(target: Element): unknown {
+  try {
+    act(() => {
+      fireEvent.touchStart(target, { touches: [{ clientX: 40, clientY: 600, pageX: 40, pageY: 600 }] });
+    });
+    return null;
+  } catch (error) {
+    return error;
+  }
+}
+
+describe('Sheet touch inside an open swipeable sheet', () => {
+  it('does not throw when a touch starts inside the panel', () => {
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    try {
+      render(
+        <Sheet open position="bottom" swipeable dataTestId="sheet">
+          <button type="button">Descrição</button>
+        </Sheet>,
+      );
+      const thrown = touchStartOn(screen.getByRole('button', { name: 'Descrição' }));
+      expect(thrown).toBeNull();
+      expect(errors).toEqual([]);
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  });
+
+  it('still renders the click catcher that closes the sheet on an outside tap', () => {
+    render(
+      <Sheet open position="bottom" swipeable dataTestId="sheet">
+        Body
+      </Sheet>,
+    );
+    expect(screen.getByTestId('sheet-click-catcher')).toBeInTheDocument();
+  });
+});

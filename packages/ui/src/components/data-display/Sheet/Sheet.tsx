@@ -127,6 +127,23 @@ const modalPropsOf = (testId: string | undefined) => ({
   BackdropProps: { 'data-testid': testId ? `${testId}-click-catcher` : undefined } as Partial<BackdropProps>,
 });
 
+/**
+ * The paper's props for SwipeableDrawer, split so its own ref survives
+ * (FUT-4664). SwipeableDrawer forks `PaperProps.ref` with its internal
+ * `paperRef` and hands that fork to the paper through `slotProps.paper`, merged
+ * UNDER whatever the caller put there — so a `ref` among the paper props
+ * replaced the fork, `paperRef` was never set, and its document `touchstart`
+ * handler threw "Cannot read properties of undefined (reading 'contains')" on
+ * every touch inside an open sheet: swipe handling died and the storefront and
+ * admin reported one error per tap (PALADIRA-STORE-FRONTEND-9, -E). So the
+ * sheet's ref goes alone in `PaperProps`, where it is forked, and the rest goes
+ * in `slotProps.paper`, with no ref to win the merge.
+ */
+const swipeablePaperOf = (sheetRef: React.Ref<HTMLDivElement>, paper: object) => ({
+  PaperProps: { ref: sheetRef },
+  slotProps: { paper },
+});
+
 /** The veil one below the drawer it dims. */
 const veilStyleOf = (zIndex: number | undefined) => (zIndex === undefined ? undefined : { zIndex: zIndex - 1 });
 
@@ -163,12 +180,11 @@ export const Sheet: React.FC<SheetProps> = (props) => {
     // is switched off below so the key never closes twice or past the flag.
     onClose: (_event?: object, reason?: 'backdropClick' | 'escapeKeyDown') =>
       reason === 'backdropClick' ? handleOverlayClick() : handleClose(),
-    PaperProps: {
-      ref: sheetRef,
-      ...dialogAriaOf(resolved, titleId),
-      sx: panelSx({ ...resolved, ...orientation, theme, currentHeight, isDragging, isAnimating }),
-    },
     ModalProps: modalPropsOf(testId),
+  };
+  const paper = {
+    ...dialogAriaOf(resolved, titleId),
+    sx: panelSx({ ...resolved, ...orientation, theme, currentHeight, isDragging, isAnimating }),
   };
 
   const body = (
@@ -196,6 +212,7 @@ export const Sheet: React.FC<SheetProps> = (props) => {
       {isSwipeable ? (
         <SwipeableDrawer
           {...drawerProps}
+          {...swipeablePaperOf(sheetRef, paper)}
           onOpen={handleSwipeOpen}
           disableSwipeToOpen={false}
           swipeAreaWidth={20}
@@ -203,7 +220,9 @@ export const Sheet: React.FC<SheetProps> = (props) => {
           {body}
         </SwipeableDrawer>
       ) : (
-        <Drawer {...drawerProps}>{body}</Drawer>
+        <Drawer {...drawerProps} PaperProps={{ ref: sheetRef, ...paper }}>
+          {body}
+        </Drawer>
       )}
     </>
   );
