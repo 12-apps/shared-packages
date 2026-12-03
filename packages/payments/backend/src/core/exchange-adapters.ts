@@ -255,7 +255,7 @@ function refuseSecondLog(value: object, log: PaymentsIntegrationLog): boolean {
  * One adapter whose provider exchanges are recorded on `log`. Idempotent for
  * the same log; an adapter already recorded on a DIFFERENT log throws.
  */
-export function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLog): PaymentProviderAdapter {
+function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLog): PaymentProviderAdapter {
   if (refuseSecondLog(adapter, log)) return adapter;
   return loggedObject(adapter, { operations: TOP_LEVEL, nested: NESTED, log, integration: () => adapter.name });
 }

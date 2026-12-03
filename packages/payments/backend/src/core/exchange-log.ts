@@ -183,7 +183,7 @@ export function tenantOf(merchant: { kind: string; id: string }): string | null 
 }
 
 /** The record's operation: the context's own, under its prefix. */
-export function operationOf(context: ExchangeContext): string {
+function operationOf(context: ExchangeContext): string {
   const operation = context.operation ?? 'http';
   return context.operationPrefix ? `${context.operationPrefix}.${operation}` : operation;
 }
@@ -220,13 +220,13 @@ export function emitExchange(
 }
 
 /** The wire call's request, as `fetch` and the mTLS transport both take it. */
-export interface ExchangeInit {
+interface ExchangeInit {
   readonly method?: string;
   readonly headers?: unknown;
   readonly body?: unknown;
 }
 
-export interface ExchangeOptions {
+interface ExchangeOptions {
   /**
    * Default true. False records status and timing without the response body —
    * for an answer that is a person's record rather than a payment's (the

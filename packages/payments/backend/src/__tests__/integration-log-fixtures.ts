@@ -18,7 +18,7 @@ import { PT_BR_INFINITEPAY_COPY, PT_BR_PAGBANK_COPY } from '../providers/pt-BR';
  * the real gateway over the real PagBank and InfinitePay adapters.
  */
 
-export interface Recorded {
+interface Recorded {
   direction: 'outbound' | 'inbound';
   meta: ExchangeMeta;
   capture: ExchangeCapture;
@@ -48,7 +48,7 @@ export function timeline(records: readonly Recorded[], kind: string, value: stri
   return records.filter((record) => record.meta.correlation?.[kind] === value);
 }
 
-export type Route = (url: string, init: RequestInit) => { status: number; body: unknown } | undefined;
+type Route = (url: string, init: RequestInit) => { status: number; body: unknown } | undefined;
 
 export function stubFetch(route: Route): string[] {
   const urls: string[] = [];
