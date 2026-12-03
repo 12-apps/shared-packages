@@ -22,7 +22,7 @@ import { deriveOutcome, toAttemptError } from './capture';
 import { fanOut } from './fanout';
 import type { SinkOutcome } from './fanout';
 import type { MutableCounters } from './normalize';
-import { cappedExchange, cleanCorrelation, defaultId, isValidInput } from './normalize';
+import { cappedExchange, cleanCorrelation, cleanMeta, defaultId, isValidInput } from './normalize';
 import type { IntegrationLogPolicy, ResolvedPolicy } from './policy';
 import { SUCCESS_SHARE_OF_IN_FLIGHT, capturesBodies, expiresAtFor, resolvePolicy, shouldKeep } from './policy';
 import type { IntegrationLogSink } from './ports';
@@ -31,6 +31,7 @@ import { createRedactor } from './redact';
 import type {
   AttemptDirection,
   AttemptInput,
+  AttemptMetaFields,
   AttemptRequest,
   AttemptResponse,
   CorrelationIds,
@@ -83,6 +84,8 @@ export interface RecorderStats {
   readonly dropped: number;
   /** Correlation entries removed for an invalid key or a value that looked sensitive. */
   readonly correlationRejected: number;
+  /** `meta` entries removed: an invalid key, a non-scalar or over-long value, past 16 keys. */
+  readonly metaRejected: number;
   /** Successful sink writes, all sinks together. */
   readonly written: number;
   readonly sinkFailed: number;
@@ -111,6 +114,8 @@ export interface ExchangeCapture {
   readonly durationMs?: number;
   /** Defaults to what the status and error say (see `deriveOutcome`). */
   readonly outcome?: AttemptInput['outcome'];
+  /** Small scalar facts: an inbound delivery's `verdict`, `reason`, `signer`. */
+  readonly meta?: AttemptMetaFields;
 }
 
 export interface AttemptWalk {
@@ -141,6 +146,7 @@ function freshCounters(): MutableCounters {
     sampledOut: 0,
     dropped: 0,
     correlationRejected: 0,
+    metaRejected: 0,
     written: 0,
     sinkFailed: 0,
     sinkTimedOut: 0,
@@ -162,6 +168,10 @@ function integrationRedactors(policy: ResolvedPolicy, base: RedactionRules | und
     );
   }
   return redactors;
+}
+
+function optionalMeta(meta: AttemptMetaFields | undefined): { meta?: AttemptMetaFields } {
+  return meta ? { meta } : {};
 }
 
 /** Postgres INT4: a duration or an attempt number past it would make the insert fail. */
@@ -231,6 +241,7 @@ class Recorder implements IntegrationRecorder {
       durationMs: clampInt(input.durationMs, 0),
       outcome: input.outcome,
       ...cappedExchange(input, redactor, policy),
+      ...optionalMeta(cleanMeta(input.meta, redactor, this.counters)),
       expiresAt: expiresAtFor(this.policy, input.integration, input.outcome, this.clock()),
     };
   }
@@ -302,6 +313,7 @@ class Recorder implements IntegrationRecorder {
       ...(exchange.request ? { request: exchange.request } : {}),
       ...(exchange.response ? { response: exchange.response } : {}),
       ...(error ? { error } : {}),
+      ...(exchange.meta ? { meta: exchange.meta } : {}),
     };
   }
 

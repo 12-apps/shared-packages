@@ -61,12 +61,25 @@ export interface AttemptResponse {
 
 /** A structured error: never a stack, never the raw thrown object. */
 export interface AttemptError {
-  /** The error's class or a stable category (`TypeError`, `HttpStatus`). */
+  /**
+   * What failures are grouped by: `timeout`, `network`, `http_4xx_auth`,
+   * `http_4xx`, `http_5xx`, or the error's own class (`StripeCardError`).
+   */
   readonly class: string;
   readonly message: string;
   /** A provider or transport code, when there is one. */
   readonly code?: string;
 }
+
+/**
+ * Small scalar facts about one attempt that are neither request nor
+ * response: an inbound delivery's verdict (`{ verdict: 'refused', reason:
+ * 'bad_signature', signer: 'v1' }`), a provider's decision code. At most 16
+ * keys; values are strings (up to 256 characters), numbers, booleans or
+ * null. Redacted like everything else: a key that names a credential loses
+ * its value.
+ */
+export type AttemptMetaFields = Readonly<Record<string, string | number | boolean | null>>;
 
 /** What a caller hands to `record()`. Missing ids and numbers are filled. */
 export interface AttemptInput {
@@ -88,6 +101,7 @@ export interface AttemptInput {
   readonly request?: AttemptRequest;
   readonly response?: AttemptResponse;
   readonly error?: AttemptError;
+  readonly meta?: AttemptMetaFields;
 }
 
 /**
@@ -108,6 +122,8 @@ export interface IntegrationAttempt {
   readonly request?: AttemptRequest;
   readonly response?: AttemptResponse;
   readonly error?: AttemptError;
+  /** Present only when the caller gave at least one valid field. */
+  readonly meta?: AttemptMetaFields;
   /** When the retention window ends; a prune deletes rows past it. */
   readonly expiresAt: Date;
 }

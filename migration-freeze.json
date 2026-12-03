@@ -18,7 +18,7 @@
   "packages/fiscal/prisma/migrations/20261118120000_fiscal_link_payment_event/migration.sql": "7d7ff0c2529f0e5e5020a86f1aca248b009bbc3ba2babd588faaf0bc77ba0756",
   "packages/fiscal/prisma/migrations/20261118180000_fiscal_contingency_blocks/migration.sql": "afa59c237668dba7961bbc6167c0e6a8d411c82ba98b77ab8c544d8da4febed0",
   "packages/i18n/prisma/migrations/20260826170000_locale_preferences/migration.sql": "e691c1d79a4499f17f3a9bd0cd326882c4c108511e798f2fb0f2bd4d30d16eeb",
-  "packages/integration-log/prisma/migrations/20261203120000_integration_log/migration.sql": "fc042480033d3d868738f3e8a92af15cf2dcc3c30fce6a4b80dd00c6cb662ec3",
+  "packages/integration-log/prisma/migrations/20261203120000_integration_log/migration.sql": "11440d71e2844ff0b1db2e538bf7384946dc0115ca0895a9a2a51b910d64cd77",
   "packages/jobs/prisma/migrations/20260727190000_sweep_leases/migration.sql": "c5c5441ea0d6629d9b32b066e5fb01ce76ff109db3f5c3d3df55eba628378997",
   "packages/marketplace/prisma/migrations/20261111200000_marketplace_engine/migration.sql": "c79de2b44c34670ac60a2d91754ff5e741c821e5af7f7a015c3b4dff23c6ffae",
   "packages/marketplace/prisma/migrations/20261112120000_marketplace_cancellation_failure/migration.sql": "55d8da43c54bbe6db1e1e3b8ed918933eb8a66bcd899818ad358dca887724780",

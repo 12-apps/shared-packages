@@ -147,6 +147,45 @@ describe('N12: wrapFetch never reads a long-lived stream to its end', () => {
   });
 });
 
+describe('meta: small scalar facts on any attempt (the inbound verdict)', () => {
+  it('keeps valid scalars, redacts credential-named ones, and counts what it refuses', async () => {
+    const sink = memorySink();
+    const recorder = recorderWith(sink);
+    recorder.recordInbound(
+      { integration: 'acme-pay', operation: 'webhook.charge' },
+      {
+        startedAt: T0,
+        response: { status: 401 },
+        meta: {
+          verdict: 'refused',
+          reason: 'bad_signature',
+          attempts: 3,
+          api_key: 'abc123',
+          'bad key': 'x',
+          long: 'x'.repeat(300),
+          nested: { a: 1 } as unknown as string,
+        },
+      },
+    );
+    await recorder.flush();
+    expect(sink.records[0]?.meta).toEqual({
+      verdict: 'refused',
+      reason: 'bad_signature',
+      attempts: 3,
+      api_key: '[redacted:secret:len=6]',
+    });
+    expect(recorder.stats().metaRejected).toBe(3);
+  });
+
+  it('an attempt without meta has no meta field', async () => {
+    const sink = memorySink();
+    const recorder = recorderWith(sink);
+    recorder.record(attempt({ meta: {} }));
+    await recorder.flush();
+    expect(sink.records[0]).not.toHaveProperty('meta');
+  });
+});
+
 describe('N15: counters', () => {
   it('an invalid success counts as dropped, not sampled out', () => {
     const recorder = recorderWith(memorySink(), { policy: { successSampleRate: 0 } });

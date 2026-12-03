@@ -84,6 +84,7 @@ function attemptContext(record: IntegrationAttempt): Record<string, unknown> {
     requestBody: asText(request.body),
     responseHeaders: asText(response.headers),
     responseBody: asText(response.body),
+    meta: asText(record.meta),
   });
 }
 

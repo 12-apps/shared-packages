@@ -20,6 +20,9 @@ model IntegrationAttempt {
   // The full correlation map as recorded, for display; lookups go through
   // IntegrationAttemptCorrelation.
   correlation     Json      @default("{}")
+  // Small scalar facts the caller adds (an inbound delivery's verdict,
+  // reason, signer), redacted like everything else. Null when none.
+  meta            Json?
   startedAt       DateTime  @map("started_at")
   durationMs      Int       @map("duration_ms")
   requestMethod   String?   @map("request_method")
@@ -37,12 +40,21 @@ model IntegrationAttempt {
 
   correlations IntegrationAttemptCorrelation[]
 
-  // "What is failing": filter by integration/operation/outcome in a window.
-  @@index([integration, operation, outcome, startedAt])
+  // Each index serves one read the package makes (EXPLAINed on 200k rows in
+  // tests/integration/schema.test.ts):
+  // - list filtered by integration, newest first;
+  @@index([integration, startedAt])
+  // - the failure summary and the list filtered by outcome: failures are a
+  //   small share of the rows, and `outcome IN (failure, timeout, refused)`
+  //   reads only theirs. (A partial index would be smaller still, but a
+  //   Prisma schema cannot declare one, and the host's next `migrate dev`
+  //   would drop an index its schema does not declare.)
+  @@index([outcome, startedAt])
+  // - list filtered by tenant, newest first;
   @@index([tenantId, startedAt])
-  // The unfiltered newest-first list and the global failure summary.
+  // - the unfiltered newest-first list;
   @@index([startedAt])
-  // The prune.
+  // - the prune.
   @@index([expiresAt])
   @@map("integration_attempts")
 }
@@ -54,11 +66,13 @@ model IntegrationAttempt {
 // answers containment but not order, so every matching attempt would be read
 // and sorted before the limit applied; the btree on (kind, value, started_at)
 // is a range scan that stops at the limit. `started_at` is copied here for
-// exactly that.
+// exactly that, and `tenant_id` so a tenant-scoped timeline filters without a
+// join.
 model IntegrationAttemptCorrelation {
   attemptId String             @map("attempt_id")
   kind      String
   value     String
+  tenantId  String?            @map("tenant_id")
   startedAt DateTime           @map("started_at")
   attempt   IntegrationAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
 

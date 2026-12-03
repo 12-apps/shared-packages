@@ -3,9 +3,10 @@
  * the query shapes the sink and the reader emit — equality, `in`, `not`,
  * date ranges, `AND`/`OR`, ordering, `take`, `groupBy` and the cascading
  * delete — so the reader's logic is tested without a database. The SQL half
- * (indexes, cascade, checks) is `tests/schema.test.ts`, on PGlite.
+ * (indexes, cascade, checks) is `tests/integration/schema.test.ts`, on PGlite.
  */
 import type {
+  IntegrationAttemptCorrelationWhere,
   IntegrationAttemptCreateData,
   IntegrationAttemptGroupRow,
   IntegrationAttemptRow,
@@ -17,6 +18,7 @@ interface CorrelationRow {
   attemptId: string;
   kind: string;
   value: string;
+  tenantId: string | null;
   startedAt: Date;
 }
 
@@ -36,6 +38,7 @@ function matchesCondition(value: Comparable, condition: unknown): boolean {
     return cmp(value, condition as Comparable) === 0;
   }
   const ops = condition as Record<string, unknown>;
+  if ('gt' in ops && cmp(value, ops.gt as Comparable) <= 0) return false;
   if ('in' in ops && !(ops.in as Comparable[]).includes(value)) return false;
   if ('not' in ops && cmp(value, ops.not as Comparable) === 0) return false;
   if ('gte' in ops && cmp(value, ops.gte as Comparable) < 0) return false;
@@ -53,6 +56,18 @@ function matchesWhere(row: IntegrationAttemptRow, where: IntegrationAttemptWhere
     if (!matchesCondition(row[key as keyof IntegrationAttemptRow] as Comparable, condition)) return false;
   }
   return true;
+}
+
+/** The correlation `where`: equality on kind/value/tenant, and the cursor's `OR` of keyset conditions. */
+function matchesCorrelation(row: CorrelationRow, where: IntegrationAttemptCorrelationWhere): boolean {
+  if (row.kind !== where.kind || row.value !== where.value) return false;
+  if (where.tenantId !== undefined && row.tenantId !== where.tenantId) return false;
+  if (!where.OR) return true;
+  return where.OR.some((condition) =>
+    Object.entries(condition).every(([key, expected]) =>
+      matchesCondition(row[key as keyof CorrelationRow] as Comparable, expected),
+    ),
+  );
 }
 
 function sortBy<T>(rows: T[], orderBy: Record<string, 'asc' | 'desc'>[]): T[] {
@@ -87,6 +102,7 @@ export function createFakeDelegates(): FakeDelegates {
       attemptNumber: data.attemptNumber,
       tenantId: data.tenantId,
       correlation: data.correlation,
+      meta: data.meta ?? null,
       startedAt: data.startedAt,
       durationMs: data.durationMs,
       requestMethod: data.requestMethod ?? null,
@@ -115,9 +131,10 @@ export function createFakeDelegates(): FakeDelegates {
         for (const correlation of data.correlations.create) correlationRows.push({ attemptId: data.id, ...correlation });
         return {};
       },
-      async findMany({ where, orderBy, take }) {
-        calls.push({ method: 'attempts.findMany', args: { where, orderBy, take } });
-        return sortBy(rows.filter((row) => matchesWhere(row, where)), orderBy as Record<string, 'asc' | 'desc'>[]).slice(0, take);
+      async findMany({ where, orderBy, take, skip = 0 }) {
+        calls.push({ method: 'attempts.findMany', args: { where, orderBy, take, skip } });
+        const sorted = sortBy(rows.filter((row) => matchesWhere(row, where)), orderBy as Record<string, 'asc' | 'desc'>[]);
+        return sorted.slice(skip, skip + take);
       },
       async groupBy({ where, take }) {
         calls.push({ method: 'attempts.groupBy', args: { where, take } });
@@ -155,10 +172,14 @@ export function createFakeDelegates(): FakeDelegates {
     correlations: {
       async findMany({ where, orderBy, take }) {
         calls.push({ method: 'correlations.findMany', args: { where, orderBy, take } });
-        const hits = correlationRows.filter((row) => row.kind === where.kind && row.value === where.value);
+        const hits = correlationRows.filter((row) => matchesCorrelation(row, where));
         return sortBy(hits, orderBy as Record<string, 'asc' | 'desc'>[])
           .slice(0, take)
-          .map((hit) => ({ attempt: rows.find((row) => row.id === hit.attemptId)! }));
+          .map((hit) => ({
+            attemptId: hit.attemptId,
+            startedAt: hit.startedAt,
+            attempt: rows.find((row) => row.id === hit.attemptId)!,
+          }));
       },
     },
   };

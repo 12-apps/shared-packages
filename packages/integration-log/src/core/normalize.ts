@@ -6,7 +6,14 @@ import { statusError } from './capture';
 import { capBody, capHeaders, precapBody } from './policy';
 import type { Redactor } from './redact';
 import { redactExchange } from './redact';
-import type { AttemptError, AttemptInput, AttemptRequest, AttemptResponse, CorrelationIds } from './types';
+import type {
+  AttemptError,
+  AttemptInput,
+  AttemptMetaFields,
+  AttemptRequest,
+  AttemptResponse,
+  CorrelationIds,
+} from './types';
 import { ATTEMPT_OUTCOMES } from './types';
 
 export interface MutableCounters {
@@ -15,6 +22,7 @@ export interface MutableCounters {
   sampledOut: number;
   dropped: number;
   correlationRejected: number;
+  metaRejected: number;
   written: number;
   sinkFailed: number;
   sinkTimedOut: number;
@@ -103,6 +111,33 @@ function precapped(exchange: Exchange, maxBodyBytes: number): { exchange: Exchan
  * Bodies cut, then redacted, then capped. `captureBodies: false` removes the
  * bodies before anything reads them: metadata only.
  */
+const MAX_META_KEYS = 16;
+const MAX_META_STRING = 256;
+
+function isMetaValue(value: unknown): value is string | number | boolean | null {
+  return (
+    value === null ||
+    typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value)) ||
+    (typeof value === 'string' && value.length <= MAX_META_STRING)
+  );
+}
+
+/** Valid keys and scalar values only, then redacted (key classifier and value patterns). */
+export function cleanMeta(
+  input: AttemptMetaFields | undefined,
+  redactor: Redactor,
+  counters: MutableCounters,
+): AttemptMetaFields | undefined {
+  const kept: Record<string, string | number | boolean | null> = {};
+  for (const [key, value] of Object.entries(input ?? {})) {
+    if (Object.keys(kept).length < MAX_META_KEYS && CORRELATION_KEY.test(key) && isMetaValue(value)) kept[key] = value;
+    else counters.metaRejected += 1;
+  }
+  if (Object.keys(kept).length === 0) return undefined;
+  return redactor.value(kept) as AttemptMetaFields;
+}
+
 export function cappedExchange(
   input: AttemptInput,
   redactor: Redactor,

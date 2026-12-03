@@ -14,6 +14,7 @@ CREATE TABLE "integration_attempts" (
     "attempt_number" INTEGER NOT NULL DEFAULT 1,
     "tenant_id" TEXT,
     "correlation" JSONB NOT NULL DEFAULT '{}',
+    "meta" JSONB,
     "started_at" TIMESTAMP(3) NOT NULL,
     "duration_ms" INTEGER NOT NULL,
     "request_method" TEXT,
@@ -45,13 +46,17 @@ CREATE TABLE "integration_attempt_correlations" (
     "attempt_id" TEXT NOT NULL,
     "kind" TEXT NOT NULL,
     "value" TEXT NOT NULL,
+    "tenant_id" TEXT,
     "started_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "integration_attempt_correlations_pkey" PRIMARY KEY ("attempt_id","kind")
 );
 
 -- CreateIndex
-CREATE INDEX "integration_attempts_integration_operation_outcome_started__idx" ON "integration_attempts"("integration", "operation", "outcome", "started_at");
+CREATE INDEX "integration_attempts_integration_started_at_idx" ON "integration_attempts"("integration", "started_at");
+
+-- CreateIndex
+CREATE INDEX "integration_attempts_outcome_started_at_idx" ON "integration_attempts"("outcome", "started_at");
 
 -- CreateIndex
 CREATE INDEX "integration_attempts_tenant_id_started_at_idx" ON "integration_attempts"("tenant_id", "started_at");

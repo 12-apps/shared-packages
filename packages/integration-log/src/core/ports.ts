@@ -42,14 +42,22 @@ export interface AttemptFilters {
 export interface TimelineOptions {
   /** Defaults to 200, capped at {@link MAX_TIMELINE_LIMIT}. */
   readonly limit?: number;
+  /** `asc` (default): oldest first. `desc`: newest first — the latest attempts on the first page. */
+  readonly order?: 'asc' | 'desc';
+  /** The `nextCursor` of the previous page (same `order`). */
+  readonly cursor?: string | null;
+  /** Only this tenant's attempts: ids are not unique across tenants. */
+  readonly tenantId?: string;
 }
 
 export interface Timeline {
   readonly correlation: CorrelationRef;
-  /** Ascending by start, then attempt number, then id. */
+  /** In the requested order: by start, then attempt number, then id. */
   readonly attempts: readonly IntegrationAttempt[];
-  /** True when more attempts matched than the limit returned. */
+  /** True when more attempts matched than this page returned. */
   readonly truncated: boolean;
+  /** Null on the last page. */
+  readonly nextCursor: string | null;
 }
 
 export interface ListOptions {

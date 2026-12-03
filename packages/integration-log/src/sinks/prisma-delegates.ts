@@ -17,6 +17,7 @@ export interface IntegrationAttemptRow {
   attemptNumber: number;
   tenantId: string | null;
   correlation: unknown;
+  meta: unknown;
   startedAt: Date;
   durationMs: number;
   requestMethod: string | null;
@@ -50,6 +51,7 @@ export interface IntegrationAttemptCreateData {
   attemptNumber: number;
   tenantId: string | null;
   correlation: Record<string, string>;
+  meta?: Record<string, string | number | boolean | null>;
   startedAt: Date;
   durationMs: number;
   requestMethod?: string;
@@ -63,7 +65,7 @@ export interface IntegrationAttemptCreateData {
   errorMessage?: string;
   errorCode?: string;
   expiresAt: Date;
-  correlations: { create: { kind: string; value: string; startedAt: Date }[] };
+  correlations: { create: { kind: string; value: string; tenantId: string | null; startedAt: Date }[] };
 }
 
 type Range = { gte?: Date; lt?: Date; lte?: Date };
@@ -88,12 +90,15 @@ export interface IntegrationAttemptGroupRow {
   _max: { startedAt: Date | null };
 }
 
+type Order = 'asc' | 'desc';
+
 export interface IntegrationAttemptDelegate {
   create(args: { data: IntegrationAttemptCreateData }): Promise<unknown>;
   findMany(args: {
     where: IntegrationAttemptWhere;
-    orderBy: ({ startedAt: 'asc' | 'desc' } | { id: 'asc' | 'desc' })[];
+    orderBy: ({ startedAt: Order } | { id: Order } | { expiresAt: Order })[];
     take: number;
+    skip?: number;
   }): Promise<IntegrationAttemptRow[]>;
   groupBy(args: {
     by: ['integration', 'operation', 'errorClass'];
@@ -106,13 +111,27 @@ export interface IntegrationAttemptDelegate {
   deleteMany(args: { where: IntegrationAttemptWhere }): Promise<{ count: number }>;
 }
 
+/** The keyset condition past a timeline cursor, in the page's direction. */
+export type CorrelationAfter =
+  | { startedAt: { gt: Date } }
+  | { startedAt: { lt: Date } }
+  | { startedAt: Date; attemptId: { gt: string } }
+  | { startedAt: Date; attemptId: { lt: string } };
+
+export interface IntegrationAttemptCorrelationWhere {
+  kind: string;
+  value: string;
+  tenantId?: string;
+  OR?: CorrelationAfter[];
+}
+
 export interface IntegrationAttemptCorrelationDelegate {
   findMany(args: {
-    where: { kind: string; value: string };
-    orderBy: ({ startedAt: 'asc' } | { attemptId: 'asc' })[];
+    where: IntegrationAttemptCorrelationWhere;
+    orderBy: ({ startedAt: Order } | { attemptId: Order })[];
     take: number;
     include: { attempt: true };
-  }): Promise<{ attempt: IntegrationAttemptRow }[]>;
+  }): Promise<{ attemptId: string; startedAt: Date; attempt: IntegrationAttemptRow }[]>;
 }
 
 export interface IntegrationLogDelegates {
@@ -125,6 +144,11 @@ function headerMap(value: unknown): Record<string, string> | undefined {
   const output: Record<string, string> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) output[key] = String(item);
   return output;
+}
+
+function metaOfRow(value: unknown): IntegrationAttempt['meta'] {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  return value as IntegrationAttempt['meta'];
 }
 
 function present<T>(value: T | null | undefined): value is T {
@@ -166,6 +190,7 @@ export function rowToAttempt(row: IntegrationAttemptRow): IntegrationAttempt {
   const request = requestOfRow(row);
   const response = responseOfRow(row);
   const error = errorOfRow(row);
+  const meta = metaOfRow(row.meta);
   return {
     id: row.id,
     integration: row.integration,
@@ -180,6 +205,7 @@ export function rowToAttempt(row: IntegrationAttemptRow): IntegrationAttempt {
     ...(request ? { request } : {}),
     ...(response ? { response } : {}),
     ...(error ? { error } : {}),
+    ...(meta ? { meta } : {}),
     expiresAt: row.expiresAt,
   };
 }

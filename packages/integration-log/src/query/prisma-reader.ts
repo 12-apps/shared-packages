@@ -4,13 +4,16 @@
  * Every query is bounded and index-backed:
  *
  * - `timeline` reads `integration_attempt_correlations` by `(kind, value)`
- *   in `started_at` order — a range scan of that one index, stopped by the
- *   limit — and joins each hit to its attempt by primary key.
+ *   in `started_at` order, either way — a range scan of that one index,
+ *   stopped by the limit — and joins each hit to its attempt by primary key.
+ *   It is keyset-paginated on `(started_at, attempt_id)`, and `order: 'desc'`
+ *   puts the newest attempts on the first page.
  * - `list` is keyset-paginated on `(started_at, id)` descending, so page N
  *   costs what page 1 costs; the page size is capped.
- * - `failureSummary` refuses a window wider than 7 days (retention is 48
- *   hours by default, so that is every failure kept) and returns at most
- *   200 groups.
+ * - `failureSummary` reads `outcome IN (failure, timeout, refused)` over
+ *   the `(outcome, started_at)` index — only the failures, however many
+ *   successes the window holds — refuses a window wider than 7 days and
+ *   returns at most 200 groups.
  */
 import type {
   AttemptFilters,
@@ -20,6 +23,7 @@ import type {
   ListOptions,
   SummaryWindow,
   Timeline,
+  TimelineOptions,
 } from '../core/ports';
 import {
   MAX_PAGE_SIZE,
@@ -28,7 +32,12 @@ import {
   MAX_TIMELINE_LIMIT,
 } from '../core/ports';
 import type { CorrelationRef, IntegrationAttempt } from '../core/types';
-import type { IntegrationAttemptWhere, IntegrationLogDelegates } from '../sinks/prisma-delegates';
+import type {
+  CorrelationAfter,
+  IntegrationAttemptCorrelationWhere,
+  IntegrationAttemptWhere,
+  IntegrationLogDelegates,
+} from '../sinks/prisma-delegates';
 import { rowToAttempt } from '../sinks/prisma-delegates';
 
 /** A query the reader refuses: a bad cursor, window or correlation. */
@@ -96,6 +105,25 @@ function checkWindow(window: SummaryWindow): void {
   }
 }
 
+const FAILURE_OUTCOMES = ['failure', 'timeout', 'refused'];
+
+/** Past a cursor, in the page's direction. */
+function correlationAfter(cursor: string, order: 'asc' | 'desc'): CorrelationAfter[] {
+  const after = decodeCursor(cursor);
+  return order === 'asc'
+    ? [{ startedAt: { gt: after.startedAt } }, { startedAt: after.startedAt, attemptId: { gt: after.id } }]
+    : [{ startedAt: { lt: after.startedAt } }, { startedAt: after.startedAt, attemptId: { lt: after.id } }];
+}
+
+function timelineWhere(correlation: CorrelationRef, options: TimelineOptions, order: 'asc' | 'desc'): IntegrationAttemptCorrelationWhere {
+  return {
+    kind: correlation.kind,
+    value: correlation.value,
+    ...(options.tenantId !== undefined ? { tenantId: options.tenantId } : {}),
+    ...(options.cursor ? { OR: correlationAfter(options.cursor, order) } : {}),
+  };
+}
+
 function checkCorrelation(correlation: CorrelationRef): void {
   if (!correlation.kind || !correlation.value) {
     throw new IntegrationLogQueryError('a timeline needs a correlation kind and value');
@@ -107,14 +135,25 @@ export function createPrismaReader(delegates: IntegrationLogDelegates): Integrat
     async timeline(correlation, options = {}): Promise<Timeline> {
       checkCorrelation(correlation);
       const limit = bounded(options.limit, DEFAULT_TIMELINE_LIMIT, MAX_TIMELINE_LIMIT);
+      const order = options.order === 'desc' ? 'desc' : 'asc';
       const rows = await delegates.correlations.findMany({
-        where: { kind: correlation.kind, value: correlation.value },
-        orderBy: [{ startedAt: 'asc' }, { attemptId: 'asc' }],
+        where: timelineWhere(correlation, options, order),
+        orderBy: [{ startedAt: order }, { attemptId: order }],
         take: limit + 1,
         include: { attempt: true },
       });
-      const attempts = rows.slice(0, limit).map((row) => rowToAttempt(row.attempt)).sort(compareTimeline);
-      return { correlation, attempts, truncated: rows.length > limit };
+      const page = rows.slice(0, limit);
+      const sorted = page.map((row) => rowToAttempt(row.attempt)).sort(compareTimeline);
+      const attempts = order === 'asc' ? sorted : sorted.reverse();
+      // The cursor follows the QUERY order (started_at, attempt_id), not the in-page tie-break.
+      const last = page[page.length - 1];
+      const truncated = rows.length > limit;
+      return {
+        correlation,
+        attempts,
+        truncated,
+        nextCursor: truncated && last ? encodeCursor({ startedAt: last.startedAt, id: last.attemptId }) : null,
+      };
     },
 
     async list(filters = {}, options: ListOptions = {}): Promise<AttemptPage> {
@@ -148,7 +187,7 @@ export function createPrismaReader(delegates: IntegrationLogDelegates): Integrat
         by: ['integration', 'operation', 'errorClass'],
         where: {
           ...filterWhere({ ...filters, from: window.from, to: window.to }),
-          outcome: { not: 'ok' },
+          outcome: { in: [...FAILURE_OUTCOMES] },
         },
         _count: { _all: true },
         _max: { startedAt: true },

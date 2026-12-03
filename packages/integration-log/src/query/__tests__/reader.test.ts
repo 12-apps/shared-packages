@@ -14,11 +14,17 @@ async function seeded(inputs: AttemptInput[]) {
   const delegates = createFakeDelegates();
   const log = createPrismaIntegrationLog(delegates);
   const ids = Array.from({ length: inputs.length }, (_unused, index) => `att-${String(index + 1).padStart(3, '0')}`);
+  // Each attempt is recorded at its own start, so its expiry is start + window.
+  const recordedAt = { value: T0 };
   const recorder = createIntegrationRecorder({
     sinks: [log.sink],
     generateId: () => ids.shift() ?? 'att-overflow',
+    clock: () => recordedAt.value,
   });
-  for (const input of inputs) recorder.record(input);
+  for (const input of inputs) {
+    recordedAt.value = input.startedAt;
+    recorder.record(input);
+  }
   await recorder.flush();
   expect(recorder.stats().written).toBe(inputs.length);
   return { delegates, log };
@@ -58,7 +64,7 @@ describe('timeline', () => {
       [2, 'timeout'],
       [3, 'ok'],
     ]);
-    expect(timeline.attempts[0]?.error).toEqual({ class: 'HttpStatus', message: 'HTTP 502', code: '502' });
+    expect(timeline.attempts[0]?.error).toEqual({ class: 'http_5xx', message: 'HTTP 502', code: '502' });
   });
 
   it('interleaves a correlation id spanning two integrations by start time', async () => {
@@ -162,8 +168,8 @@ describe('failureSummary', () => {
     const groups = await log.reader.failureSummary({ from: at(0), to: at(3600) });
     expect(groups).toEqual([
       { integration: 'acme-pay', operation: 'charge.create', errorClass: 'TimeoutError', count: 1, lastSeen: at(20) },
-      { integration: 'courier', operation: 'dispatch.create', errorClass: 'HttpStatus', count: 1, lastSeen: at(15) },
-      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'HttpStatus', count: 2, lastSeen: at(10) },
+      { integration: 'courier', operation: 'dispatch.create', errorClass: 'http_4xx', count: 1, lastSeen: at(15) },
+      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'http_5xx', count: 2, lastSeen: at(10) },
     ]);
     const onlyCourier = await log.reader.failureSummary({ from: at(0), to: at(3600) }, { integration: 'courier' });
     expect(onlyCourier).toHaveLength(1);
@@ -187,14 +193,88 @@ describe('prune', () => {
     ]);
     const { delegates } = store;
     const prune = store.log.prune;
-    expect(await prune(at(30 * 3600))).toEqual({ deleted: 1 });
+    expect(await prune(at(30 * 3600))).toEqual({ deleted: 1, done: true });
     expect(delegates.rows.map((row) => [row.outcome, row.startedAt])).toEqual([
       ['failure', at(0)],
       ['ok', at(3600 * 20)],
     ]);
     expect(delegates.correlationRows).toHaveLength(2);
-    expect(await prune(at(49 * 3600))).toEqual({ deleted: 2 });
+    expect(await prune(at(49 * 3600))).toEqual({ deleted: 2, done: true });
     expect(delegates.rows).toHaveLength(0);
     expect(delegates.correlationRows).toHaveLength(0);
+  });
+
+  it('N3: deletes in bounded batches and says when rows remain', async () => {
+    const store = await seeded(
+      Array.from({ length: 5 }, (_unused, index) => attempt('acme-pay', 'charge.create', index, 'ok')),
+    );
+    const now = at(48 * 3600);
+    expect(await store.log.prune(now, { batchSize: 2, maxBatches: 1 })).toEqual({ deleted: 2, done: false });
+    expect(store.delegates.rows).toHaveLength(3);
+    expect(await store.log.prune(now, { batchSize: 2, maxBatches: 5 })).toEqual({ deleted: 3, done: true });
+    expect(store.delegates.rows).toHaveLength(0);
+    const deletes = store.delegates.calls.filter((call) => call.method === 'attempts.deleteMany');
+    expect(deletes).toHaveLength(3);
+  });
+});
+
+describe('N2: timeline pages, either way, and filters by tenant', () => {
+  async function walk() {
+    const payment = { payment: 'pi_3MtwBwLkdIwHu7ix28a3tqPa' };
+    return seeded(
+      Array.from({ length: 5 }, (_unused, index) =>
+        attempt('acme-pay', 'charge.create', index, 'failure', {
+          correlation: payment,
+          attempt: index + 1,
+          tenantId: index === 2 ? 't_other' : 't_1',
+        }),
+      ),
+    );
+  }
+
+  it('oldest first, two per page, reaches every attempt once', async () => {
+    const { log } = await walk();
+    const ref = { kind: 'payment', value: 'pi_3MtwBwLkdIwHu7ix28a3tqPa' };
+    const first = await log.reader.timeline(ref, { limit: 2 });
+    const second = await log.reader.timeline(ref, { limit: 2, cursor: first.nextCursor });
+    const third = await log.reader.timeline(ref, { limit: 2, cursor: second.nextCursor });
+    expect([first, second, third].map((page) => page.attempts.map((item) => item.attempt))).toEqual([[1, 2], [3, 4], [5]]);
+    expect(third.nextCursor).toBeNull();
+    expect(first.truncated).toBe(true);
+  });
+
+  it('newest first puts the latest attempts on the first page', async () => {
+    const { log } = await walk();
+    const ref = { kind: 'payment', value: 'pi_3MtwBwLkdIwHu7ix28a3tqPa' };
+    const first = await log.reader.timeline(ref, { limit: 2, order: 'desc' });
+    const second = await log.reader.timeline(ref, { limit: 2, order: 'desc', cursor: first.nextCursor });
+    expect(first.attempts.map((item) => item.attempt)).toEqual([5, 4]);
+    expect(second.attempts.map((item) => item.attempt)).toEqual([3, 2]);
+  });
+
+  it('a tenant sees only its own attempts', async () => {
+    const { log } = await walk();
+    const timeline = await log.reader.timeline({ kind: 'payment', value: 'pi_3MtwBwLkdIwHu7ix28a3tqPa' }, { tenantId: 't_1' });
+    expect(timeline.attempts.map((item) => item.attempt)).toEqual([1, 2, 4, 5]);
+  });
+});
+
+describe('meta round-trips through the database sink, redacted', () => {
+  it('an inbound verdict is stored and read back; a credential-named field is not', async () => {
+    const { log } = await seeded([
+      attempt('acme-pay', 'webhook.charge', 0, 'refused', {
+        direction: 'inbound',
+        correlation: { payment: 'pay_1' },
+        meta: { verdict: 'refused', reason: 'bad_signature', signer: 'v1', retried: false, webhook_secret: 'whk-1' },
+      }),
+    ]);
+    const [item] = (await log.reader.timeline({ kind: 'payment', value: 'pay_1' })).attempts;
+    expect(item?.meta).toEqual({
+      verdict: 'refused',
+      reason: 'bad_signature',
+      signer: 'v1',
+      retried: false,
+      webhook_secret: '[redacted:secret:len=5]',
+    });
   });
 });
