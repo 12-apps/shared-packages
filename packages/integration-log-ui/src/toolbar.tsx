@@ -9,7 +9,7 @@ import type { JSX } from 'react';
 import type { TenantOption } from './client';
 import { WINDOW_HOURS, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
-import { SEGMENT_SX, SELECT_FIELD_SX } from './segmented';
+import { BUTTON_FOCUS_RING, SEGMENT_SX, SELECT_FIELD_SX } from './segmented';
 
 /** Read out by screen readers, never drawn (a number in `sx` would mean 100%). */
 const VISUALLY_HIDDEN = {
@@ -58,7 +58,7 @@ export function HeaderBar({ messages, canCopy, copyState, onCopy, sticky }: Head
         color={copyState === 'failed' ? 'error' : 'primary'}
         disabled={!canCopy}
         onClick={onCopy}
-        sx={{ flex: 'none', minHeight: 40, textTransform: 'none' }}
+        sx={{ flex: 'none', minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
         data-testid="integration-copy-support"
       >
         {label}

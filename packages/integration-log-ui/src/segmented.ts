@@ -16,6 +16,11 @@ export const SEGMENT_SX = {
   '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px', zIndex: 1 },
 } as const;
 
+/** The same ring on a plain button, whose only keyboard cue was MUI's ripple. */
+export const BUTTON_FOCUS_RING = {
+  '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' },
+} as const;
+
 /** A keyboard focus ring drawn inside the element, for rows in a clipped list. */
 export const INSET_FOCUS_RING = {
   '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-3px' },

@@ -13,7 +13,7 @@ import { ExchangePair } from './exchange-pair';
 import { correlationRefs } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
-import { SEGMENT_SX } from './segmented';
+import { BUTTON_FOCUS_RING, SEGMENT_SX } from './segmented';
 import { StateMessage } from './state-message';
 import { TimelineView } from './timeline-view';
 import type { LatestAttemptState } from './use-diagnostics-data';
@@ -217,7 +217,7 @@ export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
           autoFocus
           variant="outlined"
           onClick={props.onBack}
-          sx={{ mb: 1.25, minHeight: 40, textTransform: 'none' }}
+          sx={{ mb: 1.25, minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
           data-testid="integration-detail-back"
         >
           {props.messages.back}

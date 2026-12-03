@@ -5,6 +5,8 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { JSX } from 'react';
 
+import { BUTTON_FOCUS_RING } from './segmented';
+
 interface StateAction {
   label: string;
   onClick: () => void;
@@ -39,7 +41,7 @@ export function StateMessage({ kind, text, actions = [], testId }: StateMessageP
               key={action.label}
               variant="outlined"
               onClick={action.onClick}
-              sx={{ minHeight: 40, textTransform: 'none' }}
+              sx={{ minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
               data-testid={action.testId}
             >
               {action.label}

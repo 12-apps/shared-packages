@@ -9,8 +9,9 @@ import { useState, type JSX } from 'react';
 import type { IntegrationDiagnosticsClient } from './client';
 import { correlationRefs } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { Breakable } from './breakable';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
-import { SELECT_FIELD_SX } from './segmented';
+import { BUTTON_FOCUS_RING, SELECT_FIELD_SX } from './segmented';
 import { StateMessage } from './state-message';
 import { useTimeline, type TimelineState } from './use-diagnostics-data';
 
@@ -59,9 +60,9 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
       </Typography>
       <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography component="span" fontWeight={700}>
-          {integrationName(item.integration)}
+          <Breakable text={integrationName(item.integration)} />
         </Typography>{' '}
-        · {item.operation}{' '}
+        · <Breakable text={item.operation} />{' '}
         <Typography component="span" variant="body2" color="text.secondary">
           {[messages.durationMs(item.durationMs), item.attempt > 1 ? messages.attemptNumber(item.attempt) : null]
             .filter(Boolean)
@@ -175,7 +176,7 @@ export function TimelineView(props: TimelineViewProps): JSX.Element {
           variant="outlined"
           disabled={state.loadingMore}
           onClick={state.loadMore}
-          sx={{ mt: 1.5, minHeight: 40, textTransform: 'none' }}
+          sx={{ mt: 1.5, minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
           data-testid="integration-timeline-load-more"
         >
           {state.loadingMore ? messages.loading : state.moreFailed ? messages.retry : messages.loadMore}

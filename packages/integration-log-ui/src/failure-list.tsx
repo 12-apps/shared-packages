@@ -10,8 +10,9 @@ import { useEffect, useRef, type JSX } from 'react';
 
 import { WINDOW_HOURS, groupKey, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { Breakable } from './breakable';
 import { OutcomeChip } from './outcome-chip';
-import { INSET_FOCUS_RING } from './segmented';
+import { BUTTON_FOCUS_RING, INSET_FOCUS_RING } from './segmented';
 import { StateMessage } from './state-message';
 import type { FailureGroupsState } from './use-diagnostics-data';
 
@@ -42,20 +43,21 @@ interface GroupRowProps {
   focus: boolean;
 }
 
-/** One line cut with an ellipsis; the whole value stays readable as the tooltip. */
+/**
+ * One line of a row. It WRAPS, never cuts: a phone has no tooltip, so nothing
+ * may hide behind one (draft ADR 0350). Ids break after a `.` before mid-word.
+ */
 function Line(props: { text: string; strong?: boolean; secondary?: boolean }): JSX.Element {
   return (
     <Typography
       component="span"
       display="block"
-      noWrap
-      title={props.text}
       variant={props.strong ? 'body1' : 'body2'}
       fontWeight={props.strong ? 700 : 400}
       color={props.secondary ? 'text.secondary' : 'text.primary'}
-      sx={{ minWidth: 0, flex: 1 }}
+      sx={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}
     >
-      {props.text}
+      <Breakable text={props.text} />
     </Typography>
   );
 }
@@ -101,12 +103,15 @@ function GroupRow(props: GroupRowProps): JSX.Element {
           ...INSET_FOCUS_RING,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
           <Line text={`${integrationName(group.integration)} · ${group.operation}`} strong />
-          {refused ? <OutcomeChip outcome="refused" messages={messages} testId="integration-failure-group-refused" /> : null}
           <Chip size="small" label={messages.failureCount(group.count)} sx={countSx(refused)} />
         </Box>
-        <Line text={messages.errorClass(group.errorClass)} />
+        {/* The refusal sits on the error's line, so the name line keeps its whole width. */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, mt: refused ? 0.5 : 0 }}>
+          {refused ? <OutcomeChip outcome="refused" messages={messages} testId="integration-failure-group-refused" /> : null}
+          <Line text={messages.errorClass(group.errorClass)} />
+        </Box>
         <Line text={[when, tenantName].filter(Boolean).join(' · ')} secondary />
       </ButtonBase>
     </Box>
@@ -127,7 +132,7 @@ function LoadMore({ state, messages }: { state: FailureGroupsState; messages: In
         variant="outlined"
         disabled={state.loadingMore}
         onClick={state.loadMore}
-        sx={{ minHeight: 40, textTransform: 'none' }}
+        sx={{ minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
         data-testid="integration-failures-load-more"
       >
         {state.loadingMore ? messages.loading : messages.loadMore}
