@@ -1,2 +1,2 @@
 export { Text } from './Text';
-export type { TextBaseProps, TextProps, TextVariant, TextWeight } from './Text.types';
+export type { TextAlign, TextBaseProps, TextProps, TextVariant, TextWeight } from './Text.types';

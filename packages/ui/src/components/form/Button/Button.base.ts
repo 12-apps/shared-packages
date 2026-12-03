@@ -69,6 +69,16 @@ export interface ButtonBaseProps {
 
   disabled?: boolean;
 
+  /**
+   * A press leaves the keyboard focus where it was. On the web the button
+   * cancels its `mousedown`'s default — the step that moves focus onto it —
+   * so the field the person (or a card reader typing into it) was writing in
+   * keeps the caret, while the click still fires and Tab and Enter still reach
+   * the button as before. On native it does nothing: a press on a device does
+   * not take the focus from a text input (see `NATIVE-NOTES.md`).
+   */
+  keepFocus?: boolean;
+
   children?: React.ReactNode;
 
   /**

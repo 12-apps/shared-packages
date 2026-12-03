@@ -293,8 +293,21 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
 
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
-  // `ripple` is web-only: kept out of `others` so it never reaches the Pressable (see overflowOf).
-  const { loading, loadingLabel, icon, iconPosition, pulse, ripple: _ripple, children, onClick, onPress, ...others } = resolved;
+  // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
+  // reach the Pressable (see overflowOf, and NATIVE-NOTES.md for `keepFocus`).
+  const {
+    loading,
+    loadingLabel,
+    icon,
+    iconPosition,
+    pulse,
+    ripple: _ripple,
+    keepFocus: _keepFocus,
+    children,
+    onClick,
+    onPress,
+    ...others
+  } = resolved;
   const theme = useUiTheme();
   const look = buttonLook(theme, resolved);
 

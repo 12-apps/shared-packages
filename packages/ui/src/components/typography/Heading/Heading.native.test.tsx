@@ -149,6 +149,20 @@ describe('Heading (native)', () => {
     expect(heading).toHaveAttribute('aria-level', '5');
     expect(heading.style.fontSize).toBe('11px');
   });
+
+  it('aligns its lines with `align`: start and end are left and right', () => {
+    render(
+      <>
+        <Heading align="start" dataTestId="start">x</Heading>
+        <Heading align="center" dataTestId="center">x</Heading>
+        <Heading align="end" dataTestId="end">x</Heading>
+      </>,
+    );
+    expect(screen.getByTestId('start').style.textAlign).toBe('left');
+    expect(screen.getByTestId('center').style.textAlign).toBe('center');
+    expect(screen.getByTestId('end').style.textAlign).toBe('right');
+    expect(headingStyle(createUiTheme(), base({})).textAlign).toBeUndefined();
+  });
 });
 
 function base(over: Partial<Parameters<typeof headingStyle>[1]>): Parameters<typeof headingStyle>[1] {

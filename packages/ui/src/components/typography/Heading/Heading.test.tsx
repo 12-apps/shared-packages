@@ -70,4 +70,19 @@ describe('Heading (web)', () => {
     expect(background).toContain('0%');
     expect(background).toContain('100%');
   });
+
+  it('aligns its lines with `align`, in CSS\'s own start/center/end', () => {
+    render(
+      <>
+        <Heading align="start" dataTestId="start">x</Heading>
+        <Heading align="center" dataTestId="center">x</Heading>
+        <Heading align="end" dataTestId="end">x</Heading>
+      </>,
+    );
+    expect(screen.getByTestId('start')).toHaveStyle({ textAlign: 'start' });
+    expect(screen.getByTestId('center')).toHaveStyle({ textAlign: 'center' });
+    expect(screen.getByTestId('end')).toHaveStyle({ textAlign: 'end' });
+    expect(screen.getByTestId('center')).not.toHaveAttribute('align');
+    expect(screen.getByTestId('center')).not.toHaveAttribute('customAlign');
+  });
 });

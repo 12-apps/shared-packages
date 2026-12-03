@@ -12,10 +12,11 @@ import {
   CODE_RADIUS_FACTOR,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
+  NATIVE_TEXT_ALIGN,
   TEXT_SIZES,
   TEXT_WEIGHTS,
 } from './Text.metrics';
-import type { TextProps, TextVariant, TextWeight } from './Text.types.native';
+import type { TextAlign, TextProps, TextVariant, TextWeight } from './Text.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
@@ -50,6 +51,7 @@ interface TextStyleArgs {
   italic: boolean;
   underline: boolean;
   strikethrough: boolean;
+  align?: TextAlign;
 }
 
 const monospace = (theme: UiTheme): string | undefined =>
@@ -61,6 +63,11 @@ const monospace = (theme: UiTheme): string | undefined =>
  * or `em` unit — the web keeps them relative and the browser does this step.
  */
 export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
+  const variant = variantStyle(theme, a);
+  return a.align ? { ...variant, textAlign: NATIVE_TEXT_ALIGN[a.align] } : variant;
+}
+
+function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const step = TEXT_SIZES[a.size];
   const base: TextStyle = {
     color: inkFor(theme, a.color),
@@ -119,6 +126,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       italic = false,
       underline = false,
       strikethrough = false,
+      align,
       children,
       style,
       ...others
@@ -128,8 +136,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough],
+      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, align }),
+      [theme, variant, color, size, weight, italic, underline, strikethrough, align],
     );
 
     return (

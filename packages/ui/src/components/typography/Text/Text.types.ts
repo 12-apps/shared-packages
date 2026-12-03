@@ -2,7 +2,7 @@ import type React from 'react';
 
 import type { TextBaseProps } from './Text.base';
 
-export type { TextBaseProps, TextVariant, TextWeight } from './Text.base';
+export type { TextAlign, TextBaseProps, TextVariant, TextWeight } from './Text.base';
 
 export interface TextProps
   extends TextBaseProps,

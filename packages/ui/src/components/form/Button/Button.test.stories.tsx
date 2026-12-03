@@ -7,6 +7,8 @@ import * as React from 'react';
 import { must } from '../../../test-utils/must';
 
 import { Button } from './Button';
+import { Box } from '../../layout/Box/Box';
+import { Input } from '../Input/Input';
 
 /**
  * Unavailable while loading, on both platforms: the web Button is aria-disabled
@@ -178,6 +180,66 @@ export const LoadingKeepsFocus: Story = {
       await userEvent.keyboard(' ');
       await expect(submitted).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(button).toHaveFocus());
+    });
+  },
+};
+
+/**
+ * FUT-6094: a card reader types into the focused field; a press on a
+ * `keepFocus` button must not take the focus from it. The click still fires,
+ * and the keyboard still reaches the button. A button without the prop takes
+ * the focus, as before.
+ */
+export const KeepFocusOnPress: Story = {
+  name: '🎯 keepFocus leaves the focus in the field',
+  // Web only: the native Button ignores `keepFocus` (NATIVE-NOTES.md), and
+  // react-native-web's Pressable takes the focus on a mouse press.
+  tags: ['native-skip'],
+  args: { onClick: fn() },
+  render: (args) => (
+    <Box direction="column" gap={2} width={320}>
+      <Input label="Cartão" dataTestId="reader" />
+      <Box direction="row" gap={1}>
+        <Button keepFocus dataTestId="weigh" onClick={args.onClick}>
+          Pesar
+        </Button>
+        <Button variant="text" dataTestId="plain">
+          Comum
+        </Button>
+      </Box>
+    </Box>
+  ),
+  play: async ({ canvasElement, step, args }) => {
+    const canvas = within(canvasElement);
+    const reader = canvas.getByTestId('reader');
+    const weigh = canvas.getByTestId('weigh');
+    const pressed = must(args.onClick) as ReturnType<typeof fn>;
+
+    await step('The reader types into the focused field', async () => {
+      await userEvent.click(reader);
+      await userEvent.keyboard('12');
+      await waitFor(() => expect(reader).toHaveFocus());
+    });
+
+    await step('A press on the keepFocus button clicks it and leaves the focus in the field', async () => {
+      await userEvent.click(weigh);
+      await expect(pressed).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(reader).toHaveFocus());
+      await userEvent.keyboard('34');
+      await expect(reader).toHaveValue('1234');
+    });
+
+    await step('Tab and Enter still reach it', async () => {
+      await userEvent.tab();
+      await waitFor(() => expect(weigh).toHaveFocus());
+      await userEvent.keyboard('{Enter}');
+      await expect(pressed).toHaveBeenCalledTimes(2);
+    });
+
+    await step('A button without the prop takes the focus', async () => {
+      await userEvent.click(reader);
+      await userEvent.click(canvas.getByTestId('plain'));
+      await waitFor(() => expect(canvas.getByTestId('plain')).toHaveFocus());
     });
   },
 };

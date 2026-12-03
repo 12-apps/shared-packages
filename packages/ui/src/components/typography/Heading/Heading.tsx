@@ -10,7 +10,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 const styledHeading = () =>
   styled('h1', {
     shouldForwardProp: (prop) =>
-      !['customSize', 'customColor', 'customWeight', 'gradient'].includes(prop as string),
+      !['customSize', 'customColor', 'customWeight', 'gradient', 'customAlign'].includes(prop as string),
   })<HeadingFlags>(({ theme, ...flags }) => ({ ...headingSx(theme, flags) }));
 
 /**
@@ -46,6 +46,7 @@ export const Heading = React.forwardRef<globalThis.HTMLHeadingElement, HeadingPr
       color = HEADING_DEFAULT_COLOR,
       weight = HEADING_DEFAULT_WEIGHT,
       gradient = false,
+      align,
       children,
       ...others
     },
@@ -65,6 +66,7 @@ export const Heading = React.forwardRef<globalThis.HTMLHeadingElement, HeadingPr
         customColor={color}
         customWeight={weight}
         gradient={gradient}
+        customAlign={align}
         {...props}
       >
         {children}

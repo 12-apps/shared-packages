@@ -47,6 +47,7 @@ import { Text } from '@procurement/ui';
 | `italic`        | `boolean`                                                                     | `false`     | Apply italic styling                    |
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
 | `strikethrough` | `boolean`                                                                     | `false`     | Apply strikethrough decoration          |
+| `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors
@@ -104,6 +105,18 @@ Monospace text with background styling for inline code snippets.
 <Text variant="body" size="md">Body text content goes here.</Text>
 <Text variant="caption" size="sm" color="secondary">Additional details</Text>
 ```
+
+### Alignment
+
+```tsx
+// Centred, on the web and on React Native alike — no `sx`, no `style`.
+<Text align="center">Aproxime o cartão do leitor</Text>
+```
+
+`align` uses `Box`'s words (`start`, `center`, `end`). On the web it is CSS
+`text-align`, and the Text becomes a block, since alignment needs a line box of
+its own; on native it is the style's `textAlign`, with `start`/`end` as React
+Native's `left`/`right`.
 
 ### Inline Code
 

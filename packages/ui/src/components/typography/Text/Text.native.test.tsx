@@ -89,6 +89,22 @@ describe('Text (native)', () => {
     render(<Text variant="heading">Título</Text>);
     expect(screen.getByRole('heading')).toHaveTextContent('Título');
   });
+
+  it('aligns its lines with `align`: start and end are left and right', () => {
+    render(
+      <>
+        <Text align="start" dataTestId="start">x</Text>
+        <Text align="center" dataTestId="center">x</Text>
+        <Text align="end" dataTestId="end">x</Text>
+        <Text dataTestId="unset">x</Text>
+      </>,
+    );
+    expect(screen.getByTestId('start').style.textAlign).toBe('left');
+    expect(screen.getByTestId('center').style.textAlign).toBe('center');
+    expect(screen.getByTestId('end').style.textAlign).toBe('right');
+    expect(textStyle(theme, base({})).textAlign).toBeUndefined();
+    expect(textStyle(theme, base({ variant: 'code', align: 'center' })).textAlign).toBe('center');
+  });
 });
 
 function base(over: Partial<Parameters<typeof textStyle>[1]>): Parameters<typeof textStyle>[1] {

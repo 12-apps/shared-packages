@@ -10,6 +10,7 @@ import {
 import { neutralTones } from '../../../tokens/ink';
 import { headingMetrics } from '../../../tokens/typography';
 import type { ColorValue } from '../../../tokens/scales';
+import type { HeadingAlign } from './Heading.base';
 
 // Exhaustive over ColorValue, and deliberately without a fallback. The map
 // happened to hold all seven already, but it was `Record<string, string>` with
@@ -75,10 +76,12 @@ export interface HeadingFlags {
   customColor?: ColorValue;
   customWeight?: string;
   gradient?: boolean;
+  /** `align`: CSS's own `start`/`center`/`end`. Unset declares nothing, so the line inherits. */
+  customAlign?: HeadingAlign;
 }
 
 export const headingSx = (theme: Theme, flags: HeadingFlags): CSSObject => {
-  const { customSize, customColor = HEADING_DEFAULT_COLOR, customWeight = HEADING_DEFAULT_WEIGHT, gradient } = flags;
+  const { customSize, customColor = HEADING_DEFAULT_COLOR, customWeight = HEADING_DEFAULT_WEIGHT, gradient, customAlign } = flags;
   // From the THEME, with the package default underneath — never from a table in
   // this file. A host's `createTheme({ typography: { headingScale } })` is what
   // sets the house scale now; see `tokens/typography.ts` for why it is our own
@@ -91,6 +94,7 @@ export const headingSx = (theme: Theme, flags: HeadingFlags): CSSObject => {
     transition: 'all 0.2s ease',
     ...metrics,
     fontWeight: headingWeight(customWeight, normalWeight),
+    ...(customAlign ? { textAlign: customAlign } : {}),
   };
 
   if (!gradient) {

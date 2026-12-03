@@ -65,6 +65,7 @@ import { Button } from '@procurement/ui';
 | `pulse`      | `boolean`                                                                     | `false`     | Adds pulse animation effect               |
 | `ripple`     | `boolean`                                                                     | `true`      | Enables/disables ripple effect on click (web only; a native press shows the pressed paint) |
 | `active`     | `boolean`                                                                     | `false`     | Indicates active state (used with text) |
+| `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Makes button take full width of container |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -111,6 +112,25 @@ exists because `ghost` renders as MUI's `contained` and `gradient`, `glass` and
 
 A `data-variant` you pass yourself wins over the mark. The attribute is stable
 API: it is never renamed or dropped without a major.
+
+## Keeping the focus where it is
+
+A scale station's card reader "types" into whichever field has the focus, so a
+touch on Tarar or Pesar must not take the focus from that field. `keepFocus`
+says so:
+
+```tsx
+<Input label="Cartão" />
+<Button keepFocus onClick={tare}>Tarar</Button>
+```
+
+On the web the button cancels its `mousedown`'s default — the step that moves
+focus onto it — so the field keeps the caret. Nothing else changes: `onClick`
+fires, the ripple draws, a caller's own `onMouseDown` still runs, and the
+keyboard still reaches the button with Tab and presses it with Enter or Space.
+On React Native the prop does nothing: a press on a device does not take the
+focus from a text input (`NATIVE-NOTES.md`). Story: `Form/Button/Tests` ›
+"keepFocus leaves the focus in the field".
 
 ## Keyboard focus ring
 

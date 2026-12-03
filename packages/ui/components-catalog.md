@@ -410,7 +410,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -875,7 +875,7 @@ Components for text formatting and display.
 ### Heading
 **Purpose**: Section headings (web AND React Native)
 **Use Cases**: Page titles, section headers, hierarchy
-**Features**: Multiple levels (h1-h6), variants, responsive sizing
+**Features**: Multiple levels (h1-h6), variants, responsive sizing, `align` (`start`/`center`/`end`, both renderers)
 **Location**: `src/components/typography/Heading`
 **Docs**: `src/components/typography/Heading/Heading.md`
 **Native**: yes — `@12-apps/ui/typography/Heading` resolves to `Heading.native.tsx` under Metro (`role="heading"` + `aria-level`); `gradient` paints its first stop flat.
@@ -891,7 +891,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants, weight, color, truncation
+**Features**: Size variants, weight, color, truncation, `align` (`start`/`center`/`end`, both renderers)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 

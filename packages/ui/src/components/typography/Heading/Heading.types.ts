@@ -8,7 +8,7 @@ import type { HeadingBaseProps } from './Heading.base';
  * two lists nothing kept in step — the failure `tokens/scales.ts` was written
  * to end.
  */
-export type { HeadingBaseProps, HeadingLevel, HeadingWeight } from './Heading.base';
+export type { HeadingAlign, HeadingBaseProps, HeadingLevel, HeadingWeight } from './Heading.base';
 
 /** The web `Heading`: the shared contract, plus everything an `<h1>`…`<h6>` accepts. */
 export interface HeadingProps

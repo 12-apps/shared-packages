@@ -9,6 +9,8 @@ import React from 'react';
 import { must } from '../../../test-utils/must';
 
 import { Heading } from './Heading';
+import { Box as LayoutBox } from '../../layout/Box/Box';
+import { lineBoxes } from '../../../test-utils/line-boxes';
 import { COLOR_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Heading> = {
@@ -250,6 +252,30 @@ const IntegrationTestComponent = () => {
 };
 
 // Basic Interaction Tests
+/**
+ * FUT-6094: `align="center"` on a heading that wraps in a 240px column. Every
+ * line is centred — on the web and on native alike.
+ */
+export const AlignCentresAWrappedLine: Story = {
+  name: '↔️ Align centres a wrapped line',
+  render: () => (
+    <LayoutBox direction="column" width={240}>
+      <Heading level="h2" align="center" dataTestId="centred">
+        Coloque o prato na balança
+      </Heading>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const centred = within(canvasElement).getByTestId('centred');
+    await expect(Math.round(centred.getBoundingClientRect().width)).toBe(240);
+    const lines = lineBoxes(centred);
+    await expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      await expect(Math.abs(line.left - line.right)).toBeLessThanOrEqual(1);
+    }
+  },
+};
+
 export const BasicInteraction: Story = {
   render: () => <BasicInteractionComponent />,
   play: async ({ canvasElement }) => {

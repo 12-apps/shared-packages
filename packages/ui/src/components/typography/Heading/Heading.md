@@ -11,6 +11,7 @@ A flexible heading component supporting semantic HTML heading levels (h1-h6) and
 | `color`    | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Theme color variant                                                     |
 | `weight`   | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold'`                     | `'bold'`    | Font weight                                                             |
 | `gradient` | `boolean`                                                                     | `false`     | Enable gradient text effect                                             |
+| `align`    | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits. Web: `text-align`; native: `textAlign` (`left`/`center`/`right`). |
 | `children` | `React.ReactNode`                                                             | -           | Heading content                                                         |
 
 ## Usage Examples
@@ -51,6 +52,13 @@ import { Heading } from '@procurement/ui';
 <Heading level="h2" color="success" gradient>
   Success Message
 </Heading>
+```
+
+### Alignment
+
+```tsx
+// Centred on both renderers, from the prop alone.
+<Heading level="h2" align="center">Coloque o prato na balança</Heading>
 ```
 
 ### Responsive Headings

@@ -8,6 +8,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Heading } from './Heading';
+import { TEXT_ALIGN_VALUES } from '../Text/Text.base';
+import { Box as LayoutBox } from '../../layout/Box/Box';
 import { COLOR_VALUES, HEADING_LEVELS } from '../../../tokens/scales';
 
 const meta: Meta<typeof Heading> = {
@@ -50,6 +52,11 @@ const meta: Meta<typeof Heading> = {
     gradient: {
       control: 'boolean',
       description: "Paint the glyphs with the colour's two-stop gradient",
+    },
+    align: {
+      control: { type: 'select' },
+      options: TEXT_ALIGN_VALUES,
+      description: 'Where each line sits across the box (start, center, end)',
     },
   },
 };
@@ -172,6 +179,22 @@ export const AlignmentOptions: Story = {
         </Heading>
       </Paper>
     </Stack>
+  ),
+};
+
+/**
+ * `align`, the prop both renderers read (FUT-6094): a heading that wraps in a
+ * 240px column, on the start side, centred and on the end side.
+ */
+export const Align: Story = {
+  render: () => (
+    <LayoutBox direction="column" gap={2} width={240}>
+      {TEXT_ALIGN_VALUES.map((align) => (
+        <Heading key={align} level="h3" align={align} dataTestId={`align-${align}`}>
+          Coloque o prato na balança
+        </Heading>
+      ))}
+    </LayoutBox>
   ),
 };
 

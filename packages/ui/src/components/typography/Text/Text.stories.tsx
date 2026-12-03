@@ -7,6 +7,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Text } from './Text';
+import { TEXT_ALIGN_VALUES } from './Text.base';
+import { Box as LayoutBox } from '../../layout/Box/Box';
 import { COLOR_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Text> = {
@@ -49,6 +51,11 @@ const meta: Meta<typeof Text> = {
     strikethrough: {
       control: 'boolean',
       description: 'Strikethrough text',
+    },
+    align: {
+      control: { type: 'select' },
+      options: TEXT_ALIGN_VALUES,
+      description: 'Where each line sits across the box (start, center, end)',
     },
   },
 };
@@ -146,6 +153,22 @@ export const TextAlignment: Story = {
         </Text>
       </Paper>
     </Stack>
+  ),
+};
+
+/**
+ * `align`, the prop both renderers read (FUT-6094). A 240px column so the
+ * line wraps: every wrapped line sits on the start side, the centre or the end.
+ */
+export const Align: Story = {
+  render: () => (
+    <LayoutBox direction="column" gap={2} width={240}>
+      {TEXT_ALIGN_VALUES.map((align) => (
+        <Text key={align} align={align} dataTestId={`align-${align}`}>
+          Aproxime o cartão do leitor e coloque o prato na balança para pesar
+        </Text>
+      ))}
+    </LayoutBox>
   ),
 };
 

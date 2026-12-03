@@ -1,2 +1,2 @@
 export { Heading } from './Heading';
-export type { HeadingBaseProps, HeadingLevel, HeadingProps, HeadingWeight } from './Heading.types';
+export type { HeadingAlign, HeadingBaseProps, HeadingLevel, HeadingProps, HeadingWeight } from './Heading.types';
