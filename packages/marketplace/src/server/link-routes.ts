@@ -4,7 +4,15 @@ import type { MarketplaceIntegrationView } from "../core/integration";
 import type { LinkFailure, LinkPendingView, LinkRefusalCode } from "../core/linking";
 import { MARKETPLACE_MANAGE } from "./contribution";
 import { iso, ok, parse, refuse, type MarketplaceActor, type MarketplaceApiConfig } from "./http";
-import { finishLinkBody, linkMerchantsQuery, linkStateQuery, selectLinkMerchantBody, startLinkBody } from "./mcp-link";
+import {
+  cancelLinkBody,
+  checkLinkBody,
+  finishLinkBody,
+  linkMerchantsQuery,
+  linkStateQuery,
+  selectLinkMerchantBody,
+  startLinkBody,
+} from "./mcp-link";
 
 /**
  * Linking a store through the software's own marketplace app (FUT-5613), as
@@ -14,7 +22,9 @@ import { finishLinkBody, linkMerchantsQuery, linkStateQuery, selectLinkMerchantB
  * - `POST …/marketplace/link/start` — a new portal code (the verifier stays on the server);
  * - `POST …/marketplace/link/finish` — the pasted authorization code, for the store's tokens;
  * - `GET  …/marketplace/link/merchants?provider=` — the marketplace stores the grant covers;
- * - `PUT  …/marketplace/link/merchant` — which of them this store is.
+ * - `PUT  …/marketplace/link/merchant` — which of them this store is;
+ * - `POST …/marketplace/link/check` — centralized linking (FUT-5798): ask the app's list now;
+ * - `POST …/marketplace/link/cancel` — Cancelar: end the linking in progress.
  *
  * No answer ever carries a token, a verifier or the app's credentials.
  */
@@ -45,7 +55,15 @@ function failed(config: MarketplaceApiConfig, failure: LinkFailure): WireRespons
   });
 }
 
-const pendingOut = (pending: LinkPendingView | null) => (pending ? { ...pending, expiresAt: pending.expiresAt.toISOString() } : null);
+const pendingOut = (pending: LinkPendingView | null) =>
+  pending
+    ? {
+        ...pending,
+        expiresAt: pending.expiresAt.toISOString(),
+        ...(pending.seenAt === undefined ? {} : { seenAt: iso(pending.seenAt) }),
+        ...(pending.checkedAt === undefined ? {} : { checkedAt: iso(pending.checkedAt) }),
+      }
+    : null;
 
 function connectionOut(row: MarketplaceIntegrationView) {
   return { ...row, lastEventAt: iso(row.lastEventAt), lastVerifiedAt: iso(row.lastVerifiedAt), archivedAt: iso(row.archivedAt) };
@@ -127,8 +145,42 @@ function writeRoutes(config: MarketplaceApiConfig): WireRoute<MarketplaceActor>[
         if (!parsed.ok) return parsed.response;
         const refusal = unknown(config, parsed.value.provider);
         if (refusal) return refusal;
-        const result = await engine.selectLinkedMerchant({ clientId: actor.clientId, ...parsed.value });
+        const result = await engine.selectLinkedMerchant({ clientId: actor.clientId, actorId: actor.userId ?? null, ...parsed.value });
         return result.kind === "selected" ? ok({ integration: connectionOut(result.integration) }) : failed(config, result);
+      },
+    },
+    ...appRoutes(config),
+  ];
+}
+
+/** Centralized linking (FUT-5798): the manual check, and Cancelar. */
+function appRoutes(config: MarketplaceApiConfig): WireRoute<MarketplaceActor>[] {
+  const { engine, copy } = config;
+  return [
+    {
+      method: "POST",
+      path: `${BASE}/check`,
+      permission: MARKETPLACE_MANAGE,
+      handle: async ({ actor, body }) => {
+        const parsed = parse(checkLinkBody, body, copy);
+        if (!parsed.ok) return parsed.response;
+        const refusal = unknown(config, parsed.value.provider);
+        if (refusal) return refusal;
+        const result = await engine.checkLink({ clientId: actor.clientId, provider: parsed.value.provider });
+        return result.kind === "checked" ? ok({ pending: pendingOut(result.pending), merchants: result.merchants }) : failed(config, result);
+      },
+    },
+    {
+      method: "POST",
+      path: `${BASE}/cancel`,
+      permission: MARKETPLACE_MANAGE,
+      handle: async ({ actor, body }) => {
+        const parsed = parse(cancelLinkBody, body, copy);
+        if (!parsed.ok) return parsed.response;
+        const refusal = unknown(config, parsed.value.provider);
+        if (refusal) return refusal;
+        await engine.cancelLink({ clientId: actor.clientId, provider: parsed.value.provider });
+        return ok({ cancelled: true });
       },
     },
   ];

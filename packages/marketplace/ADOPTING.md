@@ -359,6 +359,46 @@ software's own app"). What the host binds and decides:
 - **A view** gains `authMode`; a host that switches on it treats an absent
   value as `CREDENTIALS`.
 
+### 9.1 iFood links through the CENTRALIZED app (FUT-5798)
+
+iFood offers its webhook only to centralized apps, so the iFood adapter now
+declares `appLinking` beside `linking`, and `appLinking` wins at every entry
+point: every new link is centralized. `linking` (`IFOOD_LINKING`) stays
+declared so a store linked through the code flow keeps refreshing its own
+token until it links again. Nothing
+is typed or pasted: the store authorizes the software's app on the Portal do
+Parceiro, the app's own `client_credentials` token lists every store that
+authorized it, and the store picks its own. Additive for a host:
+
+- **Routes.** `POST …/link/start` opens an attempt (30 minutes, renewed by
+  each read) and asks iFood nothing; its `pending` has `mode: "app"`, an empty
+  `userCode`, the portal as `verificationUrl`, and `seenAt` / `checkedAt`.
+  `POST …/link/check` asks the list now (`merchants`, each with `taken` and
+  `address`; `pending.seenAt` is when a store to pick first appeared).
+  `GET …/link/merchants` is the same list. `PUT …/link/merchant` writes the
+  LINKED connection (refused `UNKNOWN_MERCHANT`, `MERCHANT_TAKEN`).
+  `POST …/link/cancel` is Cancelar. `POST …/link/finish` answers 409
+  `UNAVAILABLE` for a centralized adapter.
+- **No ownership proof beyond the portal.** iFood exposes no CNPJ in the list
+  or the detail; the authorization is the proof. Only a store another
+  account's live connection holds is refused (the claim guard).
+- **The job.** `marketplace.link-check` ticks each minute and queues one
+  half-minute pass while a store waits (`enqueue` with `delayMs`), so a
+  waiting attempt is asked every 30 seconds without a sub-minute scheduler.
+  `GET …/link` also asks once when its last check is 30 s old (on every
+  driver: at most one list call per 30 s per attempt), which is what a host
+  with no worker relies on. Every read of a live attempt renews it.
+- **The hint.** Bind the optional port `publishLinkSeen(clientId, provider)`
+  to tell that store's open screen to read again; payload-free. The screen
+  should not poll.
+- **Outbound.** A centralized link's blob holds no token (`{ app: true }`):
+  its calls use the app's client-credentials token, from the same cache key
+  as every other call of that app. A LINKED row from the distributed flow
+  keeps its refresh-token path.
+- **Migration** `20261203180000_marketplace_app_link_check` adds
+  `marketplace_link_attempts.seen_at`, `.checked_at` and an index on
+  `expires_at`: additive.
+
 ## 10. The marketplace's own courier and the pickup code (FUT-5665)
 
 When the marketplace's fleet carries a bag (`deliveredBy: "MARKETPLACE"`;
@@ -776,3 +816,78 @@ that sends it, are the host's.
   position or route (read 2026-12-01).
 - Every result is an `OutboundResult` shape: 429, 408 and 5xx are retries, a
   401 renews the token once inside the call.
+
+## 15. Buyer disputes: iFood's Negotiation Platform (FUT-6099)
+
+A buyer asks the marketplace, after ordering, for a refund or a change (iFood's
+"Plataforma de Negociação", handshake disputes), and the store answers:
+accept, reject with one of the marketplace's reasons, or offer one of the
+alternatives the marketplace sent for THAT dispute. The engine keeps each
+dispute per order, sends the answer from a job and closes the dispute on the
+marketplace's settlement. Everything is additive and optional: a host that
+composes no table keeps its orders as before: a dispute event fails its inbox
+row (FAILED), is retried by the reconcile pass, then retired by the attempt
+bound.
+
+### 15.1 The cases
+
+Every case is a test in `src/__tests__/disputes.test.ts` (and the PGlite case
+in `migration.test.ts`); on `main` (`7dc036c3`) the file did not import: no
+dispute module existed.
+
+| id | event / call | this release |
+|---|---|---|
+| D1 | iFood `HANDSHAKE_DISPUTE` (HSD) on an order the engine holds | one `marketplace_disputes` row, OPEN, with what iFood sent: `action`, `handshakeType`, `reason`, `message`, the https photos (`evidences`, other schemes dropped), the disputed lines (`garnishItems`), the asked amount, `expiresAt`, `timeoutAction`, `alternatives` (REFUND / BENEFIT with `maxAmount`, ADDITIONAL_TIME with its allowed minutes), the rejection reasons (`negotiationReasons`) and the accept reasons (`acceptCancellationReasons`); inbox PROCESSED; `publishChanged` and `order.onDispute(…, { kind: "opened" })` after the commit; the acceptance row and the order untouched; no call to iFood; outcome `{ kind: "dispute", change: "opened" }` |
+| D2 | the same HSD redelivered / another event id for the same dispute | `duplicate` / `change: "unchanged"`, still one row (unique `(provider, dispute_id)`) |
+| D3 | HSD before its order | deferred PENDING (`dispute before its order`); the reconcile pass applies it once the order is ingested |
+| D4 | `HANDSHAKE_SETTLEMENT` (HSS) | SETTLED with `settlement` ACCEPTED / REJECTED / EXPIRED / ALTERNATIVE_REPLIED (OTHER for an unknown word), `settledAt`, the amount; `onDispute(…, { kind: "settled" })` |
+| D5 | HSS before its HSD | deferred PENDING (`settlement before its dispute`) |
+| D15 | HSD whatever the acceptance's status (delivered, cancelled, in preparation) | kept: a dispute never reads or moves the acceptance |
+| D6 | `answerDispute` ACCEPT | judged, claimed OPEN → SENDING (`updateMany … status: "OPEN"`, so two tablets never both answer), `marketplace.dispute-answer` `{ clientId, disputeId }` queued (key `…:<disputeId>:<answered at ms>`), no call; the job `POST /order/v1.0/disputes/{id}/accept` with no body → ANSWERED |
+| D6b | ACCEPT when iFood listed accept reasons | the FIRST listed is sent (`{ reason }`); a person gives none (owner, 2026-12-03: no PIN, no reason) |
+| D7 | REJECT | only a code iFood sent for THIS dispute (`INVALID_REASON` otherwise); `POST …/reject` `{ reason }` |
+| D8 | ALTERNATIVE refund / benefit (an alternative whose stated `maxAmount` is not whole cents is not offered at all) | a positive whole number of cents, at most the alternative's `maxAmount` (`INVALID_AMOUNT`); an id iFood did not send is `INVALID_ALTERNATIVE`; `POST …/alternatives/{alternativeId}` `{ type, metadata: { amount: { value: "<cents>", currency: "BRL" } } }` |
+| D9 | ALTERNATIVE more time | positive minutes, one of those iFood allows when it lists some (`INVALID_MINUTES`); `{ type: "ADDITIONAL_TIME", metadata: { additionalTimeInMinutes } }` |
+| D10 | an unknown dispute (or one of another order than the `orderId` given) / past `expiresAt` / already answered | `NOT_FOUND` / `EXPIRED` / `ALREADY_ANSWERED`, refused locally, nothing claimed, nothing queued |
+| D11 | the job's answer | 2xx → ANSWERED; `422 DISPUTE_ALREADY_ANSWERED` → ANSWERED with `failure: ALREADY_ANSWERED` (another device or iFood's portal answered first); `404`, `400 INVALID_REASON` / `INVALID_AMOUNT`, any other final 4xx → back to OPEN with that code and the answer cleared, so a person answers again; 408/429/5xx/timeout retried (3 attempts from 10 s), the last → OPEN, UNREACHABLE; a row no longer SENDING → skipped, no call |
+| D12 | `disputes({ clientId, settledSince })` | one statement: every dispute OPEN, SENDING or ANSWERED, plus those settled since then (the board's shift); `disputes({ clientId, orderIds })` the orders' own ; a host that folds the read into one of its own statements maps each `marketplace_disputes` row with the exported `disputeView(row: DisputeRow)` |
+| D13 | a marketplace without disputes (99Food, Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
+| D14 | an answer still SENDING | the `marketplace.outbound-sweep` re-queues it after 10 minutes (counted in `requeued`), and gives it back OPEN, UNREACHABLE after a day (counted in `givenUp`) |
+
+### 15.2 Invariants
+
+- **No call to the marketplace in a request.** The webhook records and applies
+  the event; `answerDispute` claims and queues. Only the
+  `marketplace.dispute-answer` job calls iFood, through the host's `http` port.
+- **One answer per dispute.** The claim is predicated on OPEN; the job sends
+  only from SENDING; a failure gives the dispute back OPEN with its code.
+- **Only what the marketplace offers.** Reasons, alternatives, amounts and
+  minutes are judged against the dispute's own row, never a static list.
+- **A dispute moves no order.** No admit, no claim, no `onRefused`, no stock.
+- **The engine writes no sentence.** `MarketplaceDisputeView` carries codes,
+  numbers and the marketplace's own words; every sentence is the host's.
+
+### 15.3 What is still ESTIMATED
+
+iFood's developer portal answered 403 (Cloudflare) to curl and WebFetch on
+2026-12-02, so `src/ifood/disputes.ts` follows four independent public
+write-ups of iFood's handshake guide, not iFood's page. Not verified live:
+
+- U1, the proposal endpoint: `POST …/disputes/{id}/alternatives/{alternativeId}`
+  with `{ type, metadata }`; the other reading is `POST …/disputes/{id}/alternative`
+  with the type in the body;
+- U2, whether accept takes a reason: sent only when iFood lists accept reasons;
+- the field names inside `metadata` (`garnishItems`, `negotiationReasons`,
+  `allowedsAdditionalTimeInMinutes`, `selectedDisputeAlternative`), money as
+  cents in `{ value }`, and the success code (201 or 202: any 2xx is taken).
+
+### 15.4 What the host binds
+
+| | |
+|---|---|
+| **Database** | Compose the partial (`MarketplaceDispute`) and run `20261203190000_marketplace_disputes` (one new table, additive) with the bump: sync the partial, `prisma generate`, migrate. `MarketplaceDb.marketplaceDispute` is OPTIONAL in the type: without it `disputes` answers `[]`, `answerDispute` `NOT_FOUND`, and a dispute event fails its inbox row (retried by the reconcile pass, then retired). A host that wants it adds `marketplace_disputes.order_id → <orders>(id) ON DELETE CASCADE`. |
+| **Job** | `marketplace.dispute-answer` arrives with `MARKETPLACE_JOBS` (bind `{ engine }`); allow it through any job allow-list in front of the queue. |
+| **Hook** | OPTIONAL `order.onDispute(clientId, orderId, { kind: "opened" \| "settled", disputeId })`, after the commit: refresh the board, tell a person. A throw is logged. `publishChanged` is called either way. |
+| **Read** | `engine.disputes({ clientId, settledSince })` for the board (the host's own shift start), `{ orderIds }` for an order. Draw `status` OPEN (with `expiresAt`'s countdown; past it, the host's "deadline gone" line and no answer), SENDING / ANSWERED (what was sent, `answer`, and "waiting on the marketplace"; `failure: ALREADY_ANSWERED` means another answer stood), SETTLED (`settlement.outcome`). A `failure` on an OPEN dispute is the last answer's refusal: say so beside the answer controls. |
+| **Answer** | `engine.answerDispute({ clientId, disputeId, orderId, answer })` (pass the order the person acted on: a dispute of another order is NOT_FOUND before anything is claimed) with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
+| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood only). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |

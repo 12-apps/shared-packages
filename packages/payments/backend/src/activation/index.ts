@@ -43,6 +43,12 @@ export {
   type ActivationReport,
   type OutstandingActivation,
 } from './reconcile';
+export {
+  createPrismaActivationProofStore,
+  type ActivationConfigDelegate,
+  type ActivationWebhookDelegate,
+  type PrismaActivationProofDeps,
+} from './prisma';
 export { settleActivationCharge } from './webhook';
 export {
   createActivationRouteExtensions,

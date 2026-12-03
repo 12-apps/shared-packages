@@ -3,7 +3,9 @@ import { IFOOD_REASON_CODES, type IfoodAdapterCopy, type IfoodReasonCode } from 
 import { IFOOD_CATALOGUE } from "./catalogue";
 import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
+import { IFOOD_DISPUTES } from "./disputes";
 import { ifoodFetchOrder } from "./fetch-order";
+import { IFOOD_APP_LINKING } from "./app-linking";
 import { IFOOD_LINKING } from "./linking";
 import { normalizeIfoodEvent, readIfoodPresence, verifyIfoodSignature } from "./normalize";
 import {
@@ -85,6 +87,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
       marketplaceConfirms: true,
       // A step is told only once iFood took the confirm (FUT-5673).
       statusAfterConfirm: true,
+      // The Negotiation Platform (FUT-6099): HSD / HSS events, answered through `disputes`.
+      disputes: true,
     },
     normalize: (payload) => normalizeIfoodEvent(payload, normalizeOptions),
     readSignature: (header) => header("x-ifood-signature") ?? header("x-signature"),
@@ -107,10 +111,16 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     orderCancellationReasons: ifoodOrderCancellationReasons,
     // The Merchant API's interruptions: an id and an end per closure (FUT-4851).
     availability: IFOOD_AVAILABILITY,
-    // The distributed-app authorization: a store links the software's own app (FUT-5613).
+    // The CENTRALIZED app (FUT-5798): a store authorizes the software's app on the portal and picks
+    // its store from the app's list; iFood's webhook serves centralized apps only. It wins at every
+    // entry point. The distributed half (FUT-5613) stays declared: a store linked through it keeps
+    // refreshing its own token until it links again.
+    appLinking: IFOOD_APP_LINKING,
     linking: IFOOD_LINKING,
     // iFood's fleet: the pickup-code check and the courier's tracking (FUT-5665).
     courier: IFOOD_COURIER,
+    // The buyer's disputes: accept, reject with iFood's reason, or one of its alternatives (FUT-6099).
+    disputes: IFOOD_DISPUTES,
     // No per-order deep link is known, so the portal, where a live order is
     // on the first screen.
     appLink: () => IFOOD_PORTAL_URL,
@@ -123,6 +133,7 @@ export { ifoodFetchOrder } from "./fetch-order";
 export { IFOOD_CATALOGUE, ifoodItemBody, ifoodItemId, ifoodProductId } from "./catalogue";
 export { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 export { IFOOD_LINKING } from "./linking";
+export { IFOOD_APP_LINKING, IFOOD_APPS_PORTAL_URL, ifoodAddressLine } from "./app-linking";
 export { IFOOD_COURIER, readIfoodCourierEvent } from "./courier";
 export { IFOOD_IMAGE_BASE_URL } from "./catalogue-snapshot";
 export { IFOOD_AVAILABILITY, ifoodLocalTime, ifoodPause, ifoodResume } from "./pause";

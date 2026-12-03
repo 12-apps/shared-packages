@@ -21,6 +21,7 @@ import {
   verifyHmacSha256Hex,
 } from "../core/payload-read";
 import { readIfoodCourierEvent } from "./courier";
+import { readIfoodDispute } from "./disputes";
 import { readIfoodAdditionalFees, readIfoodBuyerDocument, readIfoodOptions, readIfoodPayments } from "./order-details";
 
 /**
@@ -323,6 +324,8 @@ export function normalizeIfoodEvent(
     ...(LIFECYCLE_OF[eventType.toUpperCase()] ? { lifecycle: LIFECYCLE_OF[eventType.toUpperCase()] } : {}),
     ...optional("courier", readIfoodCourierEvent(payload, eventType) ?? undefined),
     ...(ORDER_CONFIRMED.has(eventType.toUpperCase()) ? { marketplaceConfirmed: true } : {}),
+    // The Negotiation Platform's HSD / HSS (FUT-6099): a dispute opened or closed, never an order body.
+    ...optional("dispute", readIfoodDispute(payload, eventType) ?? undefined),
   };
 }
 

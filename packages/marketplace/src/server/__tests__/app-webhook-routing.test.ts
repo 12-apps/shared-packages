@@ -64,7 +64,7 @@ const appPost = (h: Harness, payload: unknown, key: string | null = APP.webhookS
 
 describe("the app's address routes a delivery to exactly one store", () => {
   it("refuses another store's ordinary save of a merchant a linked store holds, so the linked store keeps its orders", async () => {
-    const h = createHarness({ http: ifoodHttp(), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
     await h.engine.saveIntegration({
       clientId: B,
       provider: "IFOOD",
@@ -86,7 +86,7 @@ describe("the app's address routes a delivery to exactly one store", () => {
 
   it("refuses a linked store's ordinary save of another linked store's merchant: the order never becomes its pedido", async () => {
     let merchants: { id: string; name: string }[] = [];
-    const h = createHarness({ http: ifoodHttp(() => merchants), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(() => merchants), appCredentials: () => APP });
     expect(await link(h, B)).toMatchObject({ integration: { externalMerchantId: null } });
     merchants = [{ id: "merchant-IFOOD", name: "Loja" }];
     expect(await link(h, TENANT)).toMatchObject({ integration: { externalMerchantId: "merchant-IFOOD" } });
@@ -100,7 +100,7 @@ describe("the app's address routes a delivery to exactly one store", () => {
   });
 
   it("refuses a delivery whose merchant two live connections hold (a host's rows from before the index), never picking one", async () => {
-    const h = createHarness({ http: ifoodHttp(), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
     await link(h, TENANT);
     const holder = h.memory.tables.marketplaceIntegration.rows[0]!;
     // A second live row with the same merchant, as a host's older data may hold it.
@@ -118,7 +118,7 @@ describe("a linked store's per-store address", () => {
 
   it("refuses an unsigned delivery when the app names no webhook key, and verifies with the client secret instead", async () => {
     for (const webhookSecret of [null, ""]) {
-      const h = createHarness({ http: ifoodHttp(), appCredentials: () => ({ ...APP, webhookSecret }) });
+      const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => ({ ...APP, webhookSecret }) });
       expect(await link(h, TENANT)).toMatchObject({ kind: "linked" });
 
       expect((await perStore(h, ifoodPlaced("forged-1"), null)).status).toBe(401);

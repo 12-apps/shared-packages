@@ -2,6 +2,7 @@ import type { AdapterRegistry } from "./registry";
 import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep } from "./adapter";
 import type { CatalogueImage, CatalogueItem } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
+import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
 import type {
@@ -115,6 +116,8 @@ export interface MarketplaceDb {
     updateMany(args: unknown): Promise<{ count: number }>;
   };
   marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
+  /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203190000_marketplace_disputes`. */
+  marketplaceDispute?: MarketplaceDisputeDelegate;
 }
 
 /** One decision as the host's admission sees it, BEFORE the claim commits. */
@@ -246,6 +249,12 @@ export interface MarketplaceOrderPort {
    * logged. Absent: the verdict is only logged.
    */
   onPickupCodeValidated?(clientId: string, orderId: string, validation: PickupCodeValidation): Promise<void>;
+  /**
+   * OPTIONAL (FUT-6099). A dispute opened or closed on this order, after its
+   * commit: the host refreshes its board and tells a person. A throw is
+   * logged. Absent: only `publishChanged` is called.
+   */
+  onDispute?(clientId: string, orderId: string, change: MarketplaceDisputeChange): Promise<void>;
   /** Queue facts for a batch of orders, keyed by id. Missing ids are dropped. */
   summarize(
     clientId: string,
@@ -346,6 +355,12 @@ export interface MarketplacePorts {
    * awaits it, and a dead bus costs latency, never a transition.
    */
   publishChanged: (clientId: string) => void;
+  /**
+   * OPTIONAL (FUT-5798). The periodic check saw the authorization of a store's
+   * centralized link arrive: the host hints that store's open screen to read
+   * its link again. Payload-free; absent, the screen sees it on its next read.
+   */
+  publishLinkSeen?: (clientId: string, provider: string) => void;
   /**
    * OPTIONAL. How long a store's cancellation request may wait for the
    * marketplace's answer before the outbound sweep fails it as TIMEOUT, in

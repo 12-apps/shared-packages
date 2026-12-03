@@ -8,10 +8,11 @@ import { CancellationReasonsRetryError, type CancellationReasonsJobPayload } fro
 import { OutboundRetryError } from "../core/outbound";
 import type { OutboundJobPayload } from "../core/outbound-queue";
 import { AvailabilityRetryError } from "../core/pause-job";
+import { DisputeAnswerRetryError, type DisputeAnswerJobPayload } from "../core/dispute-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
 
 /**
- * The engine's ten jobs, declared here because every number in them is the
+ * The engine's eleven jobs, declared here because every number in them is the
  * engine's knowledge, not a host's:
  *
  * - `expire-acceptances`, every minute: the unit being measured is minutes (a
@@ -42,6 +43,9 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * - `availability`, on demand: brings one marketplace in line with the host's
  *   last pause or resume ask for one store (FUT-4851). Three attempts with
  *   backoff; the last one stamps FAILED with a failure code.
+ * - `dispute-answer`, on demand: sends one store's answer to a buyer's
+ *   dispute (FUT-6099). Three attempts with backoff; the last gives the
+ *   answer back OPEN, and the outbound sweep re-queues one still owed.
  * - `availability-sweep`, every five minutes: resumes a pause past its
  *   `until` (the host stopped renewing it), re-queues an ask still owed, and
  *   gives up on one older than a day.
@@ -53,8 +57,9 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * `marketplace.expire-acceptances`, `marketplace.reconcile-inbox`,
  * `marketplace.outbound`, `marketplace.fetch-order`, `marketplace.acknowledge`,
  * `marketplace.cancellation-reasons`, `marketplace.catalogue`,
- * `marketplace.outbound-sweep`, `marketplace.availability` and
- * `marketplace.availability-sweep`.
+ * `marketplace.outbound-sweep`, `marketplace.availability`,
+ * `marketplace.availability-sweep`, `marketplace.link-check` and
+ * `marketplace.dispute-answer`.
  */
 
 /** What the host closes over at bind time: the mounted engine. */
@@ -73,6 +78,8 @@ export interface MarketplaceJobDeps {
     | "sweepOutbound"
     | "runAvailability"
     | "sweepAvailability"
+    | "sweepLinks"
+    | "runDisputeAnswer"
   >;
 }
 
@@ -290,6 +297,45 @@ const availabilitySweep: WireJobBlueprint<void, MarketplaceJobDeps> = {
   },
 };
 
+/**
+ * `link-check` (FUT-5798), each minute and once more half a minute later
+ * (queued by the tick, only while a store waits): every centralized link
+ * attempt still waiting asks the app's list, and a store whose authorization
+ * arrived is hinted. Never retried: the next pass re-finds it from the rows.
+ */
+const linkCheck: WireJobBlueprint<{ half?: boolean } | undefined, MarketplaceJobDeps> = {
+  name: "link-check",
+  queue: MARKETPLACE_SWEEP_QUEUE,
+  concurrency: 1,
+  schedule: { pattern: "* * * * *", timezone: "UTC" },
+  attempts: 1,
+  lease: { ttlMs: SWEEP_LEASE_MS },
+  handle: async (payload, deps, context) => {
+    const result = await deps.engine.sweepLinks({ half: payload?.half === true });
+    if (result.seen.length === 0) return;
+    context.logger.info(`marketplace.link-check: saw the authorization of ${result.seen.length} store(s); ${result.waiting} still waiting.`);
+  },
+};
+
+/** The dispute answer's attempts: the last one gives the answer back for a person to send again. */
+const MARKETPLACE_DISPUTE_ANSWER_ATTEMPTS = 3;
+
+const disputeAnswer: WireJobBlueprint<DisputeAnswerJobPayload, MarketplaceJobDeps> = {
+  name: "dispute-answer",
+  attempts: MARKETPLACE_DISPUTE_ANSWER_ATTEMPTS,
+  // Short: the marketplace's deadline is minutes, and a person waits on the card.
+  backoff: { type: "exponential", delayMs: 10_000 },
+  handle: async (payload, deps, context) => {
+    try {
+      const outcome = await deps.engine.runDisputeAnswer(payload, { attempt: context.attempt, maxAttempts: context.maxAttempts });
+      if (outcome.kind === "skipped") context.logger.info(`marketplace.dispute-answer: ${payload.disputeId} skipped: ${outcome.reason}`);
+    } catch (error) {
+      if (error instanceof DisputeAnswerRetryError) context.logger.warn(`marketplace.dispute-answer: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** The jobs contribution. */
 export const MARKETPLACE_JOBS = {
   namespace: "marketplace",
@@ -304,5 +350,7 @@ export const MARKETPLACE_JOBS = {
     "outbound-sweep": outboundSweep,
     availability,
     "availability-sweep": availabilitySweep,
+    "link-check": linkCheck,
+    "dispute-answer": disputeAnswer,
   },
 } as const satisfies JobsContribution<MarketplaceJobDeps>;
