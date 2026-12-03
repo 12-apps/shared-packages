@@ -10,7 +10,7 @@ import {
 import { readOutboundConnection, type OutboundConnection } from "./integration";
 import type { OutboundJobPayload } from "./outbound-queue";
 import { runPickupCode, tellPickupCode } from "./pickup-code";
-import { failStatusRow, runStatus } from "./status-job";
+import { failLogisticsJob, failStatusRow, runLogistics, runStatus } from "./status-job";
 import { failAsTimeout } from "./outbound-sweep";
 import type { CancellationFailureReason, EngineContext } from "./ports";
 import { resolveReason } from "./registry";
@@ -374,10 +374,9 @@ async function runOnce(ctx: EngineContext, payload: OutboundJobPayload, attempt:
   if (!adapter) return { kind: "skipped", reason: `no adapter for ${row.provider}` };
   const deps = { attempt, ref: refOf(row), retryError: (m: string) => new OutboundRetryError(m) };
   if (payload.action === "status") return runStatus(ctx, payload, row, adapter, deps);
+  if (payload.action === "logistics") return runLogistics(ctx, payload, row, adapter, deps);
   if (payload.action === "validatePickupCode") return runPickupCode(ctx, payload, row, adapter, deps);
-  return payload.action === "confirm"
-    ? runConfirm(ctx, payload, row, adapter, attempt)
-    : runCancellation(ctx, payload, row, adapter, attempt);
+  return payload.action === "confirm" ? runConfirm(ctx, payload, row, adapter, attempt) : runCancellation(ctx, payload, row, adapter, attempt);
 }
 
 /**
@@ -395,6 +394,6 @@ export async function runOutbound(
     return await runOnce(ctx, payload, attempt);
   } catch (error) {
     if (error instanceof OutboundRetryError || attempt.attempt < attempt.maxAttempts) throw error;
-    return stampLastAttemptFailure(ctx, payload, error);
+    return payload.action === "logistics" ? failLogisticsJob(ctx, payload, error) : stampLastAttemptFailure(ctx, payload, error);
   }
 }

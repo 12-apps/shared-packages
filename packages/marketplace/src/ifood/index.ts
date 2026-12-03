@@ -4,6 +4,7 @@ import { IFOOD_CATALOGUE } from "./catalogue";
 import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
 import { IFOOD_DISPUTES } from "./disputes";
+import { IFOOD_LOGISTICS } from "./logistics";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_APP_LINKING } from "./app-linking";
 import { IFOOD_LINKING } from "./linking";
@@ -121,6 +122,7 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     courier: IFOOD_COURIER,
     // The buyer's disputes: accept, reject with iFood's reason, or one of its alternatives (FUT-6099).
     disputes: IFOOD_DISPUTES,
+    logistics: IFOOD_LOGISTICS,
     // No per-order deep link is known, so the portal, where a live order is
     // on the first screen.
     appLink: () => IFOOD_PORTAL_URL,
@@ -138,6 +140,7 @@ export { IFOOD_COURIER, readIfoodCourierEvent } from "./courier";
 export { IFOOD_IMAGE_BASE_URL } from "./catalogue-snapshot";
 export { IFOOD_AVAILABILITY, ifoodLocalTime, ifoodPause, ifoodResume } from "./pause";
 export {
+  IFOOD_LOGISTICS,
   IFOOD_LOGISTICS_STEPS,
   IFOOD_LOGISTICS_VEHICLES,
   ifoodLogisticsAssignDriver,

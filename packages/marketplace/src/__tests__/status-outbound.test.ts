@@ -391,7 +391,7 @@ describe("[P13] the outbound sweep and a job that died after its claim", () => {
     const key = `marketplace.outbound:status:DISPATCHED:${orderId}:sweep:${h.clock.at.getTime()}`;
 
     expect(first.requeued).toBe(1);
-    const fresh = `sweep:${h.clock.at.getTime()}`;
+    const fresh = `sweep:${h.clock.at.getTime()}:DISPATCHED`;
     expect(h.enqueued).toEqual([
       expect.objectContaining({
         payload: { clientId: TENANT, orderId, action: "status", step: "DISPATCHED", claimKey: fresh },

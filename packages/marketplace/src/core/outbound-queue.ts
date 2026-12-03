@@ -1,4 +1,5 @@
 import type { MarketplaceAdapter, StatusStep } from "./adapter";
+import type { LogisticsStep } from "./logistics";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider } from "./types";
 
@@ -20,7 +21,7 @@ export const MARKETPLACE_OUTBOUND_JOB = "marketplace.outbound";
  * step of the order the store reached (`status`, FUT-4653), or the pickup code
  * the store checked at the hand-over (`validatePickupCode`, FUT-5665).
  */
-export type OutboundAction = "confirm" | "requestCancellation" | "status" | "validatePickupCode";
+export type OutboundAction = "confirm" | "requestCancellation" | "status" | "validatePickupCode" | "logistics";
 
 /** The outbound job's payload. Identifiers only. */
 export interface OutboundJobPayload {
@@ -40,6 +41,8 @@ export interface OutboundJobPayload {
    * job needs to send, which no log line prints.
    */
   code?: string;
+  /** OPTIONAL (FUT-6166). The step a `logistics` call sends up to; absent on every other action. */
+  logisticsStep?: LogisticsStep;
 }
 
 /** The dedupe key: at most one queued call per (order, action). */
@@ -57,6 +60,8 @@ function ableTo(adapter: MarketplaceAdapter, payload: OutboundJobPayload): boole
   switch (payload.action) {
     case "status":
       return Boolean(payload.step && adapter.capabilities.statusSteps?.includes(payload.step));
+    case "logistics":
+      return Boolean(adapter.logistics);
     case "confirm":
       return adapter.capabilities.apiConfirm;
     default:

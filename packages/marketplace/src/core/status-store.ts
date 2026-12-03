@@ -1,4 +1,5 @@
 import type { StatusStep } from "./adapter";
+import type { LogisticsStep } from "./logistics";
 import type { EngineContext, MarketplaceDb } from "./ports";
 
 /**
@@ -10,7 +11,7 @@ import type { EngineContext, MarketplaceDb } from "./ports";
  */
 
 /** A step as the table holds it: the three the store informs, and the one only a marketplace announces. */
-export type StatusRowStep = StatusStep | "CONCLUDED";
+export type StatusRowStep = StatusStep | "CONCLUDED" | `LOGISTICS_${LogisticsStep}`;
 
 /** Where a row stands. */
 export type StatusRowState = "SENDING" | "SENT" | "FAILED" | "NOTED";

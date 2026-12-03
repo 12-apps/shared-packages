@@ -76,6 +76,7 @@
     "20261202120000_marketplace_ifood_conformity",
     "20261203120000_integration_log",
     "20261203180000_marketplace_app_link_check",
-    "20261203190000_marketplace_disputes"
+    "20261203190000_marketplace_disputes",
+    "20261203200000_marketplace_status_logistics_steps"
   ]
 }

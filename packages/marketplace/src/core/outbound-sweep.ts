@@ -1,4 +1,5 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
+import { LOGISTICS_ROW_PREFIX, type LogisticsStep } from "./logistics";
 import { sweepCatalogue } from "./catalogue-sweep";
 import { sweepDisputes } from "./dispute-job";
 import { cancellationWindowMs, failedRequestData, requestsFirst, tellCancellationFailed } from "./cancellation-outcome";
@@ -86,14 +87,16 @@ function sweepDedupeKey(action: OutboundAction, orderId: string, now: Date, step
 async function requeue(ctx: EngineContext, rows: readonly OwedRow[], action: OutboundAction, now: Date): Promise<number> {
   let queued = 0;
   for (const row of rows) {
+    // A Logistics claim (FUT-6166) is the `logistics` job's, sent up to its own step.
+    const logistics = row.step?.startsWith(LOGISTICS_ROW_PREFIX) === true;
     const payload = {
       clientId: row.clientId,
       orderId: row.orderId,
-      action,
-      ...(row.step ? { step: row.step as StatusStep } : {}),
+      action: logistics ? ("logistics" as const) : action,
+      ...(logistics ? { logisticsStep: row.step!.slice(LOGISTICS_ROW_PREFIX.length) as LogisticsStep } : row.step ? { step: row.step as StatusStep } : {}),
       ...(row.claimKey === undefined ? {} : { claimKey: row.claimKey }),
     };
-    if (await enqueueOutbound(ctx, payload, row.provider, sweepDedupeKey(action, row.orderId, now, row.step))) queued += 1;
+    if (await enqueueOutbound(ctx, payload, row.provider, sweepDedupeKey(payload.action, row.orderId, now, row.step))) queued += 1;
   }
   return queued;
 }
@@ -168,10 +171,12 @@ async function sweepStatus(ctx: EngineContext, now: Date): Promise<{ requeued: n
   })) as OwedRow[];
   // The stale claim is TAKEN OVER under a fresh key, predicated on the old one, before the job
   // is queued under the new: a job still alive under the old key can then settle or fail
-  // nothing, and a second sweep pass finds nothing to take.
+  // nothing, and a second sweep pass finds nothing to take. The key names the row's step: two
+  // rows of one order taken over in one pass must not share a claim (a logistics chain owns
+  // every SENDING row under its own key, so a shared one would send the overlap twice).
   const claimed: OwedRow[] = [];
   for (const row of owed) {
-    const fresh = `sweep:${now.getTime()}`;
+    const fresh = `sweep:${now.getTime()}:${row.step}`;
     const taken = await table.updateMany({
       where: { orderId: row.orderId, step: row.step, state: "SENDING", claimKey: row.claimKey, updatedAt: { lt: stale } },
       data: { claimKey: fresh },

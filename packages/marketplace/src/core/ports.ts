@@ -5,6 +5,7 @@ import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValid
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
+import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type {
   CancellationFailureReason,
   MarketplaceAdmission,
@@ -114,6 +115,8 @@ export interface MarketplaceDb {
     findMany(args: unknown): Promise<unknown[]>;
     create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
+    /** OPTIONAL (FUT-6166): a Logistics run lets go of its claims when the order has no courier now. */
+    deleteMany?(args: unknown): Promise<{ count: number }>;
   };
   marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
   /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203190000_marketplace_disputes`. */
@@ -142,7 +145,7 @@ export interface MarketplaceAdmissionRequest {
  * transition has already been claimed and committed when they are called, and
  * a host that fails its half must not un-decide the acceptance.
  */
-export interface MarketplaceOrderPort {
+export interface MarketplaceOrderPort extends LogisticsOrderPort {
   /**
    * Judge a decision BEFORE its claim commits, inside the claim's
    * transaction: the stock check (and the draw) of an accept, anything the
@@ -333,7 +336,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts {
+export interface MarketplacePorts extends LogisticsPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client
