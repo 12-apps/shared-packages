@@ -20,6 +20,8 @@
  * {@link recordedFetch} is exactly `fetch`.
  */
 
+import { observedExchange } from './exchange-log';
+
 /** One call as it went over the wire, with every secret already removed. */
 export interface RecordedHttpCall {
   /** When the request left, ISO-8601 UTC. */
@@ -64,8 +66,15 @@ export function trafficContext(): TrafficContext | null {
   return context;
 }
 
-/** `fetch`, recorded when a recording is active. Same contract as `fetch`. */
-export async function recordedFetch(url: string, init: RequestInit = {}): Promise<Response> {
+/**
+ * `fetch`, recorded when a recording is active, and in the host's integration
+ * log when one is in context (`exchange-log.ts`). Same contract as `fetch`.
+ */
+export function recordedFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  return observedExchange(url, init, () => trafficRecordedFetch(url, init));
+}
+
+async function trafficRecordedFetch(url: string, init: RequestInit): Promise<Response> {
   const log = context?.getStore();
   if (!log) return fetch(url, init);
   const entry = requestEntry(url, init, context?.fingerprint);

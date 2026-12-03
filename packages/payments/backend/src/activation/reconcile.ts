@@ -1,3 +1,4 @@
+import { inActivationExchange } from '../core/exchange-adapters';
 import { isProviderEndpointFailure, type ProviderFailureReporter } from '../core/provider-failure';
 import { reportActivationFailure } from './report';
 import { resolvedFrom } from '../config/enablement';
@@ -349,7 +350,7 @@ export async function healStrandedActivation(
   if (!ownsVerificationReference(pendingReference, provider, merchant.id)) return false;
   const config = await ctx.config.get(merchant, provider);
   if (!config || config.chargeVerifiedAt) return false;
-  return settleIfProven(ctx, { merchant, provider, reference: pendingReference });
+  return inActivationExchange(merchant, () => settleIfProven(ctx, { merchant, provider, reference: pendingReference }));
 }
 
 /**
@@ -364,7 +365,7 @@ export async function reconcileActivationCharges(
 
   for (const row of stranded) {
     try {
-      if (await settleIfProven(ctx, row)) report.stamped += 1;
+      if (await inActivationExchange(row.merchant, () => settleIfProven(ctx, row))) report.stamped += 1;
     } catch (error) {
       // Only the PROVIDER's failures — a store error here is ours, not news to the owner.
       if (isProviderEndpointFailure(error)) {

@@ -1,6 +1,7 @@
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { request } from 'node:https';
 
+import { observedExchange } from '../core/exchange-log';
 import type { ProviderHttpInit, ProviderTransport } from './http';
 
 /**
@@ -61,6 +62,12 @@ export function identityProblem(identity: ClientIdentity, nowMs = Date.now()): I
  * shared retry rule — retry only what provably never left — holds unchanged.
  */
 export function mtlsTransport(identity: ClientIdentity, trust?: { ca: string }): ProviderTransport {
+  // It bypasses `recordedFetch`, so it records its own exchanges (FUT-572).
+  const send = mtlsSend(identity, trust);
+  return (url, init) => observedExchange(url, init, () => send(url, init));
+}
+
+function mtlsSend(identity: ClientIdentity, trust?: { ca: string }): ProviderTransport {
   return (url: string, init: ProviderHttpInit) =>
     new Promise<Response>((resolve, reject) => {
       const outgoing = request(
