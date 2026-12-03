@@ -86,6 +86,9 @@ const KEY_FRAGMENTS: readonly (readonly [string, RedactionKind])[] = [
   ['credential', 'secret'],
   ['cookie', 'secret'],
   ['signature', 'secret'],
+  ['cvv', 'secret'],
+  ['cvc', 'secret'],
+  ['securitycode', 'secret'],
   ['email', 'pii'],
   ['phone', 'pii'],
   ['mobile', 'pii'],
@@ -129,8 +132,21 @@ const BASE_VALUE_PATTERNS: readonly ValuePattern[] = [
     keepPrefix: /^\w+\s+/,
   },
   { pattern: /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g, kind: 'secret' },
+  {
+    // A credential-named parameter inside a URL that sits in a body or a message.
+    pattern: /[?&;][A-Za-z0-9_.-]*(?:token|secret|key|password|signature|auth)[A-Za-z0-9_.-]*=[^&#\s"']+/gi,
+    kind: 'secret',
+    keepPrefix: /^[?&;][^=]+=/,
+  },
   { pattern: /\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}/g, kind: 'secret' },
   { pattern: /\bwhsec_[A-Za-z0-9]{8,}/g, kind: 'secret' },
+  {
+    // An opaque high-entropy token: 24+ characters mixing lower case, upper
+    // case and digits. Lower-case hex ids (UUIDs) and upper-case references
+    // do not match, so ordinary identifiers survive.
+    pattern: /\b(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}/g,
+    kind: 'secret',
+  },
   { pattern: /\b(?:\d[ -]?){12,18}\d\b/g, kind: 'card', accept: passesLuhn },
   { pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, kind: 'pii' },
   { pattern: /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, kind: 'pii' },
