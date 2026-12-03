@@ -458,7 +458,7 @@ model MarketplaceStatusUpdate {
   orderId  String @map("order_id")
   provider String
 
-  /// READY | DISPATCHED | HANDED_OVER | CONCLUDED (CHECK).
+  /// READY | DISPATCHED | HANDED_OVER | CONCLUDED, or LOGISTICS_<STEP> (FUT-6166) (CHECK).
   step   String
   /// STORE | MARKETPLACE (CHECK).
   source String

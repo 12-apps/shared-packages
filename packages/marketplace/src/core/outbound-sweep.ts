@@ -1,4 +1,5 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
+import { LOGISTICS_ROW_PREFIX, type LogisticsStep } from "./logistics";
 import { sweepCatalogue } from "./catalogue-sweep";
 import { cancellationWindowMs, failedRequestData, requestsFirst, tellCancellationFailed } from "./cancellation-outcome";
 import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, type OutboundAction } from "./outbound-queue";
@@ -85,14 +86,16 @@ function sweepDedupeKey(action: OutboundAction, orderId: string, now: Date, step
 async function requeue(ctx: EngineContext, rows: readonly OwedRow[], action: OutboundAction, now: Date): Promise<number> {
   let queued = 0;
   for (const row of rows) {
+    // A Logistics claim (FUT-6166) is the `logistics` job's, sent up to its own step.
+    const logistics = row.step?.startsWith(LOGISTICS_ROW_PREFIX) === true;
     const payload = {
       clientId: row.clientId,
       orderId: row.orderId,
-      action,
-      ...(row.step ? { step: row.step as StatusStep } : {}),
+      action: logistics ? ("logistics" as const) : action,
+      ...(logistics ? { logisticsStep: row.step!.slice(LOGISTICS_ROW_PREFIX.length) as LogisticsStep } : row.step ? { step: row.step as StatusStep } : {}),
       ...(row.claimKey === undefined ? {} : { claimKey: row.claimKey }),
     };
-    if (await enqueueOutbound(ctx, payload, row.provider, sweepDedupeKey(action, row.orderId, now, row.step))) queued += 1;
+    if (await enqueueOutbound(ctx, payload, row.provider, sweepDedupeKey(payload.action, row.orderId, now, row.step))) queued += 1;
   }
   return queued;
 }

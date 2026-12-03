@@ -56,7 +56,10 @@ export interface InformLogisticsInput {
   at: Date;
 }
 
-const rowStep = (step: LogisticsStep): StatusRowStep => `LOGISTICS_${step}` as StatusRowStep;
+/** The status-table step a Logistics claim is stored under. */
+export const LOGISTICS_ROW_PREFIX = "LOGISTICS_";
+
+const rowStep = (step: LogisticsStep): StatusRowStep => `${LOGISTICS_ROW_PREFIX}${step}` as StatusRowStep;
 
 /** The dedupe key of one move. */
 export function logisticsDedupeKey(step: LogisticsStep, orderId: string, at: Date): string {
@@ -70,7 +73,8 @@ export async function informLogistics(ctx: EngineContext, input: InformLogistics
     orderId: input.orderId,
     action: "logistics",
     logisticsStep: input.step,
-    claimKey: String(input.at.getTime()),
+    // The step is in the key: two moves at one instant never share a claim.
+    claimKey: `${input.step}:${input.at.getTime()}`,
   };
   try {
     const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_OUTBOUND_JOB, payload, { dedupeKey: logisticsDedupeKey(input.step, input.orderId, input.at) });
@@ -101,6 +105,8 @@ export function logisticsEngine(ctx: EngineContext): MarketplaceLogisticsEngine 
 
 /** What the job reads of the acceptance row. */
 interface LogisticsJobRow {
+  confirmedAt?: Date | null;
+  confirmFailedAt?: Date | null;
   orderId: string;
   provider: string;
   status: string;
@@ -128,6 +134,18 @@ function orderSkip(row: LogisticsJobRow, adapter: MarketplaceAdapter): string | 
   if (row.status !== "ACCEPTED") return `the order is ${row.status}, not ACCEPTED`;
   const standing = row.cancellationStatus !== null && row.cancellationStatus !== "FAILED";
   return standing ? `a cancellation request is ${row.cancellationStatus}` : null;
+}
+
+/**
+ * As the status job (FUT-5673): a marketplace that wants its steps after the
+ * store's confirm gets none before it. Still owed: retried while attempts are
+ * left; failed or the last attempt: skipped.
+ */
+function confirmSkip(row: LogisticsJobRow, adapter: MarketplaceAdapter, deps: LogisticsJobDeps): string | null {
+  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
+  if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
+  if (deps.attempt.attempt < deps.attempt.maxAttempts) throw deps.retryError(`logistics for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);
+  return "the store's confirm has not reached the marketplace";
 }
 
 /** The Logistics app's credentials, or null when the host configured none. */
@@ -168,9 +186,14 @@ interface ChainRun {
   deps: LogisticsJobDeps;
 }
 
-/** Wait for another run's claim: retried while attempts are left. */
-function waitOrSkip(run: ChainRun, reason: string): LogisticsJobOutcome {
+/**
+ * Wait for another run's claim: retried while attempts are left. On the last
+ * attempt this run's own target is left owed (SENDING under its key), so the
+ * outbound sweep re-queues it once the other run is done, and no move is lost.
+ */
+async function waitOrSkip(run: ChainRun, target: LogisticsStep, reason: string): Promise<LogisticsJobOutcome> {
   if (run.deps.attempt.attempt < run.deps.attempt.maxAttempts) throw run.deps.retryError(`logistics for order ${run.row.orderId}: ${reason}`);
+  await claimStep(run, target, undefined);
   return skipped(reason);
 }
 
@@ -230,7 +253,7 @@ async function runChain(run: ChainRun, chain: readonly LogisticsStep[]): Promise
   for (const step of chain) {
     const claim = await claimStep(run, step, rows.find((found) => found.step === rowStep(step)));
     if (claim === "sent") continue;
-    if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, claim.wait) : { kind: "failed", action: "logistics", reason: claim.stop };
+    if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, chain.at(-1)!, claim.wait) : { kind: "failed", action: "logistics", reason: claim.stop };
     const failed = await settle(run, step, await send(run, step));
     if (failed) return { kind: "failed", action: "logistics", reason: failed };
   }
@@ -247,7 +270,7 @@ export async function runLogistics(
 ): Promise<LogisticsJobOutcome> {
   const target = payload.logisticsStep;
   if (!target || !LOGISTICS_STEPS.includes(target)) return skipped("a logistics call names no step");
-  const stopped = orderSkip(row, adapter);
+  const stopped = orderSkip(row, adapter) ?? confirmSkip(row, adapter, deps);
   if (stopped) return skipped(stopped);
   const table = statusTable(await ctx.ports.db());
   if (!table) return skipped("the host has not composed the status model");

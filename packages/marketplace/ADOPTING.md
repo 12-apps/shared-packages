@@ -797,9 +797,12 @@ The job runs only for an ACCEPTED order that the store carries
 (`deliveredBy: MERCHANT`) with no standing cancellation request, and only on
 an adapter with a `logistics` half (iFood). It sends every step not yet SENT,
 in order, up to the one named. Each step has its own claim row,
-`LOGISTICS_<STEP>`, in the status table. That needs no migration: `step` is a
-string column. So a step is never sent twice, and a run waits while another
-run holds a step's claim.
+`LOGISTICS_<STEP>`, in the status table. The table's `step` CHECK admits
+those five values from migration `20261203190000_marketplace_status_logistics_steps`,
+which the host takes in with `prisma:sync-partials` before it binds the job.
+So a step is never sent twice, and a run waits while another run holds a
+step's claim. A claim left SENDING is re-queued by the outbound sweep as a
+`logistics` job up to its own step.
 
 - A final refusal, an invalid driver or the last attempt marks the step FAILED and
   stops the chain: the marketplace would refuse a later step out of order.

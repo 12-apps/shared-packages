@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LogisticsStep } from "../core/logistics";
 import { OutboundRetryError } from "../core/outbound";
+import { OUTBOUND_STALE_MS } from "../core/outbound-sweep";
 import type { OutboundJobPayload } from "../core/outbound-queue";
 import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
 
@@ -34,11 +35,14 @@ const job = (orderId: string, logisticsStep: LogisticsStep, claimKey = "k1"): Ou
   claimKey,
 });
 
-function harness(http: ReturnType<typeof scriptedHttp>, options: { app?: boolean; driver?: boolean } = {}): Harness {
+function harness(http: ReturnType<typeof scriptedHttp>, options: { app?: boolean; driver?: boolean | "throws" } = {}): Harness {
   return createHarness({
     http,
     ...(options.app === false ? {} : { logisticsCredentials: () => LOGISTICS_APP }),
-    logisticsDriver: () => (options.driver === false ? null : DRIVER),
+    logisticsDriver: () => {
+      if (options.driver === "throws") throw new Error("the host's database is down");
+      return options.driver === false ? null : DRIVER;
+    },
   });
 }
 
@@ -66,7 +70,7 @@ describe("informLogistics", () => {
     const [queued] = h.enqueued;
     expect(h.enqueued).toHaveLength(1);
     expect(queued?.name).toBe("marketplace.outbound");
-    expect(queued?.payload).toEqual({ clientId: TENANT, orderId: "o1", action: "logistics", logisticsStep: "ARRIVED_AT_ORIGIN", claimKey: String(at.getTime()) });
+    expect(queued?.payload).toEqual({ clientId: TENANT, orderId: "o1", action: "logistics", logisticsStep: "ARRIVED_AT_ORIGIN", claimKey: `ARRIVED_AT_ORIGIN:${at.getTime()}` });
     expect(queued?.dedupeKey).toMatch(/:logistics:ARRIVED_AT_ORIGIN:o1:/);
   });
 
@@ -175,4 +179,68 @@ describe("the logistics job", () => {
     expect(logisticsCalls(http)).toEqual([]);
     expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:FAILED"]);
   });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["the order is not ACCEPTED", { status: "CANCELED" }],
+    ["a cancellation request stands", { cancellationStatus: "PENDING" }],
+    ["the store's confirm failed", { confirmedAt: null, confirmFailedAt: new Date(0) }],
+  ])("sends nothing when %s", async (_why, patch) => {
+    const http = iFood();
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    h.patchAcceptance(orderId, patch);
+
+    expect((await h.engine.runOutbound(job(orderId, "DISPATCHED"), FIRST)).kind).toBe("skipped");
+    expect(logisticsCalls(http)).toEqual([]);
+    expect(rows(h)).toEqual([]);
+  });
+
+  it("waits for the store's confirm to reach iFood before the first step", async () => {
+    const http = iFood();
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    h.patchAcceptance(orderId, { confirmedAt: null });
+
+    await expect(h.engine.runOutbound(job(orderId, "ASSIGNED"), FIRST)).rejects.toBeInstanceOf(OutboundRetryError);
+    expect(logisticsCalls(http)).toEqual([]);
+  });
+
+  it("a throw on the last attempt fails every claim the run holds", async () => {
+    const http = iFood();
+    const h = harness(http, { driver: "throws" });
+    const orderId = await acceptedOrder(h);
+
+    expect(await h.engine.runOutbound(job(orderId, "DISPATCHED"), LAST)).toMatchObject({ kind: "failed", action: "logistics" });
+    expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:FAILED"]);
+    expect(logisticsCalls(http)).toEqual([]);
+  });
+
+  it("on its last attempt a waiting run leaves its own step owed, for the sweep", async () => {
+    const http = iFood();
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    await h.seedStatus({ orderId, step: "LOGISTICS_ASSIGNED", source: "STORE", state: "SENDING", claimKey: "other" });
+
+    expect((await h.engine.runOutbound(job(orderId, "ARRIVED_AT_DESTINATION", "mine"), LAST)).kind).toBe("skipped");
+    expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:SENDING", "LOGISTICS_ARRIVED_AT_DESTINATION:SENDING"]);
+  });
 });
+
+describe("the outbound sweep and a stale Logistics claim", () => {
+  it("re-queues it as a logistics job up to its own step, under the fresh key", async () => {
+    const http = iFood();
+    const h = harness(http);
+    const orderId = await acceptedOrder(h);
+    await h.seedStatus({ orderId, step: "LOGISTICS_DISPATCHED", source: "STORE", state: "SENDING", ageMs: OUTBOUND_STALE_MS + 1_000, claimKey: "old" });
+    h.enqueued.length = 0;
+
+    expect((await h.engine.sweepOutbound()).requeued).toBe(1);
+    const [queued] = h.enqueued;
+    expect(queued?.payload).toMatchObject({ orderId, action: "logistics", logisticsStep: "DISPATCHED" });
+
+    // The re-queued job sends the whole chain, the swept step under its taken-over claim.
+    expect(await h.engine.runOutbound(queued!.payload as OutboundJobPayload, FIRST)).toEqual({ kind: "done", action: "logistics" });
+    expect(logisticsCalls(http)).toEqual(["assignDriver", "goingToOrigin", "arrivedAtOrigin", "dispatch"]);
+  });
+});
+
