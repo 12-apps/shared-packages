@@ -12,7 +12,7 @@ export type { ConsoleLike, ConsoleSinkOptions } from './console';
 export { createSentrySink, sentryContextFor, sentryMessageFor } from './sentry';
 export type { SentryCaptureContext, SentryLikeClient, SentrySinkOptions } from './sentry';
 export { attemptToCreateData, createPrismaIntegrationLog } from './prisma';
-export type { PrismaIntegrationLog, PrismaSinkOptions } from './prisma';
+export type { PrismaIntegrationLog, PrismaSinkOptions, PruneOptions, PruneResult } from './prisma';
 export { rowToAttempt } from './prisma-delegates';
 export type {
   IntegrationAttemptCorrelationDelegate,

@@ -238,7 +238,7 @@ function dropCutToken(text: string): string {
 }
 
 /** What redaction gets: the body, or its serialized head when it is far past the cap. */
-export interface PrecappedBody {
+interface PrecappedBody {
   readonly body: unknown;
   /** Set when truncated: the real serialized size, in UTF-8 bytes. */
   readonly bytes?: number;

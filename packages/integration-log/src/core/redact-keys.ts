@@ -159,7 +159,7 @@ function fragmentKind(normalized: string): RedactionKind | null {
 }
 
 /** A caller's RegExp, made stateless: `test()` on a /g or /y RegExp moves `lastIndex`. */
-export function statelessCopy(pattern: RegExp): RegExp {
+function statelessCopy(pattern: RegExp): RegExp {
   return new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''));
 }
 

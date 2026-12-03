@@ -39,7 +39,7 @@ export function redactionMarker(kind: RedactionKind, value: unknown): string {
   return `[redacted:${kind}:len=${text.length}]`;
 }
 
-export function passesLuhn(digits: string): boolean {
+function passesLuhn(digits: string): boolean {
   if (digits.length < 13 || digits.length > 19) return false;
   let sum = 0;
   for (let index = 0; index < digits.length; index += 1) {
@@ -139,7 +139,7 @@ function checkDigit(digits: string, weights: readonly number[]): number {
 }
 
 /** A Brazilian individual tax id (CPF) whose two check digits hold. */
-export function isCpf(digits: string): boolean {
+function isCpf(digits: string): boolean {
   if (!/^\d{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false;
   const first = checkDigit(digits, [10, 9, 8, 7, 6, 5, 4, 3, 2]);
   const second = checkDigit(digits, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
@@ -147,7 +147,7 @@ export function isCpf(digits: string): boolean {
 }
 
 /** A Brazilian company tax id (CNPJ) whose two check digits hold. */
-export function isCnpj(digits: string): boolean {
+function isCnpj(digits: string): boolean {
   if (!/^\d{14}$/.test(digits) || /^(\d)\1{13}$/.test(digits)) return false;
   const first = checkDigit(digits, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
   const second = checkDigit(digits, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);

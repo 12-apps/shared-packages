@@ -179,7 +179,7 @@ function metaFor<A extends unknown[]>(
   }
 }
 
-export interface FetchWrapperDeps {
+interface FetchWrapperDeps {
   readonly clock: () => Date;
   /** `recorder.recordExchange`, which never throws. */
   readonly emit: (meta: AttemptMeta, exchange: ExchangeCapture) => void;
