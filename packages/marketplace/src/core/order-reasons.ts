@@ -1,5 +1,6 @@
 import type { CancellationReason, OrderCancellationReason } from "./adapter";
 import { readOutboundConnection } from "./integration";
+import { applyDeferredConfirmations } from "./marketplace-confirmed";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import { reasonsForOrder, storedReasons } from "./registry";
 import type { MarketplaceProvider } from "./types";
@@ -11,6 +12,13 @@ import type { MarketplaceProvider } from "./types";
  * kept on the acceptance row (`cancellation_reasons`) for the order's life.
  * The adapter's static list is the fallback while, or when, that read did not
  * land: a refusal is never held on the marketplace.
+ *
+ * The same job, for an order the store did not auto-accept, first applies a
+ * confirmation on the marketplace that arrived before the order (FUT-5653's
+ * C5). It runs here, a few seconds after the ingest, rather than inside it, so
+ * the ingest pays no inbox read that almost always finds nothing (FUT-5984).
+ * A job that is late or lost loses nothing: the expiry sweep applies a deferred
+ * confirmation before it expires the order (`applyOwedConfirmations`).
  */
 
 /** The wire name, `<namespace>.<blueprint>`. */
@@ -20,6 +28,8 @@ export const MARKETPLACE_CANCELLATION_REASONS_JOB = "marketplace.cancellation-re
 export interface CancellationReasonsJobPayload {
   clientId: string;
   orderId: string;
+  /** Set for an order not auto-accepted: apply a confirmation that outran it first. */
+  deferredConfirmations?: true;
 }
 
 /** What one run did. */
@@ -36,13 +46,22 @@ export class CancellationReasonsRetryError extends Error {
   }
 }
 
-/** Queue the read of a new order's reasons, when its marketplace lists them per order. Never throws. */
+/**
+ * Queue the job after a new order's commit, when its marketplace lists reasons per
+ * order or (for an order not auto-accepted) confirms on its own side. Never throws.
+ */
 export async function enqueueOrderReasons(
   ctx: EngineContext,
-  input: { clientId: string; orderId: string; provider: MarketplaceProvider },
+  input: { clientId: string; orderId: string; provider: MarketplaceProvider; deferredConfirmations?: boolean },
 ): Promise<void> {
-  if (!ctx.registry.get(input.provider)?.orderCancellationReasons) return;
-  const payload: CancellationReasonsJobPayload = { clientId: input.clientId, orderId: input.orderId };
+  const adapter = ctx.registry.get(input.provider);
+  const deferred = input.deferredConfirmations === true && adapter?.capabilities.marketplaceConfirms === true;
+  if (!adapter?.orderCancellationReasons && !deferred) return;
+  const payload: CancellationReasonsJobPayload = {
+    clientId: input.clientId,
+    orderId: input.orderId,
+    ...(deferred ? { deferredConfirmations: true as const } : {}),
+  };
   const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_CANCELLATION_REASONS_JOB, payload, {
     dedupeKey: `${MARKETPLACE_CANCELLATION_REASONS_JOB}:${input.orderId}`,
   });
@@ -78,6 +97,28 @@ async function keep(
   return { kind: "done", count: reasons.length };
 }
 
+/**
+ * Apply a confirmation deferred before this order. A failure is logged, never
+ * thrown: the reasons read still runs, and the expiry sweep applies it later.
+ */
+async function applyEarlyConfirmations(ctx: EngineContext, clientId: string, row: ReasonsRow): Promise<void> {
+  try {
+    await applyDeferredConfirmations(ctx, { clientId, provider: row.provider, externalOrderId: row.externalOrderId });
+  } catch (error) {
+    ctx.ports.logger.warn(`${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${row.orderId}: a deferred confirmation was not applied; the expiry sweep applies it`, error);
+  }
+}
+
+/** The order's acceptance row; for an order not auto-accepted, its early confirmations applied first. */
+async function loadOrder(ctx: EngineContext, db: MarketplaceDb, payload: CancellationReasonsJobPayload): Promise<ReasonsRow | null> {
+  const row = (await db.marketplaceAcceptance.findFirst({
+    where: { orderId: payload.orderId, clientId: payload.clientId },
+    select: { orderId: true, provider: true, externalOrderId: true, cancellationReasons: true },
+  })) as ReasonsRow | null;
+  if (row && payload.deferredConfirmations) await applyEarlyConfirmations(ctx, payload.clientId, row);
+  return row;
+}
+
 /** Run one read. Throws {@link CancellationReasonsRetryError} for a retryable answer before the last attempt. */
 export async function runCancellationReasons(
   ctx: EngineContext,
@@ -85,10 +126,7 @@ export async function runCancellationReasons(
   attempt: { attempt: number; maxAttempts: number },
 ): Promise<CancellationReasonsOutcome> {
   const db = await ctx.ports.db();
-  const row = (await db.marketplaceAcceptance.findFirst({
-    where: { orderId: payload.orderId, clientId: payload.clientId },
-    select: { orderId: true, provider: true, externalOrderId: true, cancellationReasons: true },
-  })) as ReasonsRow | null;
+  const row = await loadOrder(ctx, db, payload);
   if (!row) return { kind: "skipped", reason: "no acceptance for this order" };
   if (storedReasons(row.cancellationReasons) !== null) return { kind: "skipped", reason: "the order's reasons are already kept" };
   const read = ctx.registry.get(row.provider)?.orderCancellationReasons;

@@ -53,7 +53,8 @@ describe("the live reasons are read in a job, never in the request", () => {
     expect(h.conformityJobs.filter((job) => job.name === MARKETPLACE_CANCELLATION_REASONS_JOB)).toEqual([
       {
         name: MARKETPLACE_CANCELLATION_REASONS_JOB,
-        payload: { clientId: TENANT, orderId },
+        // Not auto-accepted: the job also applies a confirmation that outran the order (C5).
+        payload: { clientId: TENANT, orderId, deferredConfirmations: true },
         dedupeKey: `${MARKETPLACE_CANCELLATION_REASONS_JOB}:${orderId}`,
         delayMs: undefined,
       },

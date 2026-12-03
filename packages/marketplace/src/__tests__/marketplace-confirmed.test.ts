@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MARKETPLACE_CANCELLATION_REASONS_JOB, type CancellationReasonsJobPayload } from "../core/order-reasons";
 import type { MarketplaceAdmissionResult } from "../core/ports";
 import { TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
 
@@ -33,6 +34,17 @@ function confirms(h: Harness): unknown[] {
 
 function inboxRow(h: Harness, eventId: string): Record<string, unknown> | undefined {
   return h.memory.tables.marketplaceInboxEvent.rows.find((row) => row.eventId === eventId);
+}
+
+/** Run the `marketplace.cancellation-reasons` job the ingest queued for this order; false when none was queued. */
+async function runQueuedReasonsJob(h: Harness, orderId: string): Promise<boolean> {
+  const job = h.conformityJobs.find(
+    (entry) => entry.name === MARKETPLACE_CANCELLATION_REASONS_JOB && (entry.payload as CancellationReasonsJobPayload).orderId === orderId,
+  );
+  if (!job) return false;
+  // The last attempt: with no reasons scripted, the read falls back to the static list instead of retrying.
+  await h.engine.runCancellationReasons(job.payload as CancellationReasonsJobPayload, { attempt: 3, maxAttempts: 3 });
+  return true;
 }
 
 describe("an iFood CFM is the marketplace's own acceptance", () => {
@@ -179,7 +191,7 @@ describe("CFM in any other state: ignored, as on main", () => {
 });
 
 describe("CFM before its order", () => {
-  it("[C5] is deferred PENDING, and applied the moment the order ingests", async () => {
+  it("[C5] is deferred PENDING, and applied by the cancellation-reasons job queued after the ingest", async () => {
     const h = createHarness();
     await h.connect();
 
@@ -189,6 +201,11 @@ describe("CFM before its order", () => {
 
     const placed = await deliverIfood(h, ifoodPlaced("ext-1"));
     if (placed.kind !== "ingested") throw new Error(placed.kind);
+    // The ingest itself leaves it deferred (FUT-5984: no inbox read on the ingest's path).
+    expect(h.acceptance(placed.orderId)).toMatchObject({ status: "AWAITING" });
+    expect(inboxRow(h, "evt-ext-1-CFM")).toMatchObject({ status: "PENDING" });
+
+    expect(await runQueuedReasonsJob(h, placed.orderId)).toBe(true);
 
     expect(h.acceptance(placed.orderId)).toMatchObject({ status: "ACCEPTED", confirmedAt: h.clock.at });
     expect(h.accepted).toEqual([placed.orderId]);
