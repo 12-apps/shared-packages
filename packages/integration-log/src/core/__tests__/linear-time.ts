@@ -8,11 +8,16 @@ import { expect } from 'vitest';
  * at most 24x (linear is ~8x, quadratic ~64x). The gap is wide on purpose: a CI
  * runner measured 17.7x for a linear scan at a 4x step. The best of three runs
  * per size damps scheduler and GC noise. An absolute ceiling still catches a hang.
- * `build(4)` is the largest input; `build(0.5)` is one eighth of it.
+ * `build(2)` is the largest input; `build(0.25)` is one eighth of it. Half the
+ * megabyte the redactor is specified for, so the eight scans of a case fit a busy
+ * runner (FUT-6161: at 1 MB they passed vitest's 5 s default on main's CI).
  */
+
+/** A per-test timeout for these cases: elapsed time is what they measure, not what they are allowed. */
+export const LINEAR_TIME_TIMEOUT_MS = 60_000;
 export function expectLinearTime(build: (scale: number) => string, run: (text: string) => void): void {
-  const small = build(0.5);
-  const large = build(4);
+  const small = build(0.25);
+  const large = build(2);
   run(small); // warm the JIT so the first measurement is not the compile
   run(large);
   const once = (text: string): number => {

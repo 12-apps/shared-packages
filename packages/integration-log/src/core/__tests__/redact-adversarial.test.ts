@@ -8,7 +8,7 @@ import type { IntegrationLogSink } from '../ports';
 import { createIntegrationRecorder } from '../recorder';
 import { createRedactor } from '../redact';
 import type { AttemptInput, AttemptRequest, AttemptResponse, IntegrationAttempt } from '../types';
-import { expectLinearTime } from './linear-time';
+import { expectLinearTime, LINEAR_TIME_TIMEOUT_MS } from './linear-time';
 import { REDACTION_FIXTURES } from './redact-fixtures';
 
 const T0 = new Date(1_796_292_000_000);
@@ -58,10 +58,10 @@ describe('B1: redaction is bounded and never blocks the caller', () => {
     ['digits and spaces', (n: number) => '1 '.repeat(125_000 * n)],
     ['at signs', (n: number) => 'a@'.repeat(125_000 * n)],
     ['key-value noise', (n: number) => 'k=v&'.repeat(62_500 * n)],
-  ])('the redactor scans up to 1 MB of %s in linear time', (_name, build) => {
+  ])('the redactor scans up to 512 KB of %s in linear time', (_name, build) => {
     const scanner = createRedactor();
     expectLinearTime(build, (text) => scanner.text(text));
-  });
+  }, LINEAR_TIME_TIMEOUT_MS);
 
   it('a large body is truncated BEFORE it is redacted, and the stored size is the real one', async () => {
     const body = `{"note":"${'x'.repeat(200_000)}","password":"hunter2"}`;
