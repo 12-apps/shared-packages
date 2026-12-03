@@ -6,6 +6,8 @@ import Stack from '@mui/material/Stack/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from './Button';
+import { Box } from '../../layout/Box/Box';
+import { Input } from '../Input/Input';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Button> = {
@@ -202,6 +204,27 @@ export const WithIcons: Story = {
         </Button>
       </Stack>
     </Stack>
+  ),
+};
+
+/**
+ * `keepFocus` (FUT-6094): a scale station's card reader types into the field,
+ * so pressing Tarar or Pesar must leave the caret where it is. Click the field,
+ * then the two `keepFocus` buttons: the field keeps the focus. "Comum" is a
+ * button without the prop, and takes it.
+ */
+export const KeepFocus: Story = {
+  render: () => (
+    <Box direction="column" gap={2} width={320}>
+      <Input label="Cartão" placeholder="Aproxime o cartão" dataTestId="reader" />
+      <Box direction="row" gap={1}>
+        <Button keepFocus variant="outline">
+          Tarar
+        </Button>
+        <Button keepFocus>Pesar</Button>
+        <Button variant="text">Comum</Button>
+      </Box>
+    </Box>
   ),
 };
 

@@ -7,6 +7,16 @@ export type TextVariant = 'body' | 'heading' | 'caption' | 'code';
 export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
 
 /**
+ * Where a line of text sits across its box. The same words `Box` uses for
+ * `align` and `justify`: `start` and `end` rather than `left` and `right`, so
+ * the value says the reading direction's side, not a physical one.
+ */
+export type TextAlign = 'start' | 'center' | 'end';
+
+/** The runtime list, for story controls; see `SIZE_VALUES` for why it sits beside the union. */
+export const TEXT_ALIGN_VALUES = ['start', 'center', 'end'] as const satisfies readonly TextAlign[];
+
+/**
  * The contract both renderers honour. Nothing here names a DOM or a React
  * Native type: the web adds `HTMLAttributes` and `as` below, the native side
  * adds `TextProps` from react-native in `Text.types.native.ts`.
@@ -19,6 +29,14 @@ export interface TextBaseProps {
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  /**
+   * Where each line sits across the text's box: `textAlign` on the web, the
+   * style's `textAlign` on native. Unset inherits on the web and is the
+   * platform's natural alignment on native — both the start side. Set, the web
+   * Text is a block of its own (alignment needs a line box the default
+   * `<span>` does not have), which the native Text already is.
+   */
+  align?: TextAlign;
   children: React.ReactNode;
   testID?: string;
   dataTestId?: string;

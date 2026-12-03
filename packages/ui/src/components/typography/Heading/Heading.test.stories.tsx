@@ -9,6 +9,10 @@ import React from 'react';
 import { must } from '../../../test-utils/must';
 
 import { Heading } from './Heading';
+import { Box as LayoutBox } from '../../layout/Box/Box';
+import { lineBoxes } from '../../../test-utils/line-boxes';
+import { UiProvider } from '../../../provider/UiProvider';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { COLOR_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Heading> = {
@@ -250,6 +254,67 @@ const IntegrationTestComponent = () => {
 };
 
 // Basic Interaction Tests
+/**
+ * FUT-6094: `align="center"` on a heading that wraps in a 240px column. Every
+ * line is centred — on the web and on native alike.
+ */
+export const AlignCentresAWrappedLine: Story = {
+  name: '↔️ Align centres a wrapped line',
+  render: () => (
+    <LayoutBox direction="column" width={240}>
+      <Heading level="h2" align="center" dataTestId="centred">
+        Coloque o prato na balança
+      </Heading>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const centred = within(canvasElement).getByTestId('centred');
+    await expect(Math.round(centred.getBoundingClientRect().width)).toBe(240);
+    const lines = lineBoxes(centred);
+    await expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      await expect(Math.abs(line.left - line.right)).toBeLessThanOrEqual(1);
+    }
+  },
+};
+
+/** The package theme with h1 at 40px and h3 at 18px. */
+function themedHeadings(): UiTheme {
+  const ui = createUiTheme();
+  const { heading } = ui.typography;
+  return {
+    ...ui,
+    typography: {
+      ...ui.typography,
+      heading: { ...heading, h1: { ...heading.h1, fontSize: 40 }, h3: { ...heading.h3, fontSize: 18 } },
+    },
+  };
+}
+
+/**
+ * FUT-6094: a `UiProvider` theme's heading scale. The native `Heading` reads
+ * it off the `UiTheme`; the web one reads MUI's `headingScale`, which the web
+ * `UiProvider` now writes. Both draw h1 at 40px and h3 at 18px; h2, which the
+ * theme leaves alone, stays at 28px.
+ */
+export const UiProviderHeadingScale: Story = {
+  name: '📏 UiProvider heading scale',
+  render: () => (
+    <UiProvider theme={themedHeadings()}>
+      <Heading level="h1" dataTestId="themed-h1">Balança</Heading>
+      <Heading level="h2" dataTestId="themed-h2">Pedido</Heading>
+      <Heading level="h3" dataTestId="themed-h3">Prato</Heading>
+    </UiProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const fontSize = (id: string) => window.getComputedStyle(canvas.getByTestId(id)).fontSize;
+    await expect(fontSize('themed-h1')).toBe('40px');
+    await expect(fontSize('themed-h2')).toBe('28px');
+    await expect(fontSize('themed-h3')).toBe('18px');
+  },
+};
+
 export const BasicInteraction: Story = {
   render: () => <BasicInteractionComponent />,
   play: async ({ canvasElement }) => {

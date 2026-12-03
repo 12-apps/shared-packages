@@ -1,3 +1,4 @@
+import type { TextAlign } from './Text.base';
 import { FONT_WEIGHTS, TYPE_SIZES } from '../../../tokens/theme';
 
 /**
@@ -28,3 +29,14 @@ export const CODE_BORDER_ALPHA = 0.12;
 export const CODE_PADDING = { vertical: 2, horizontal: 6 } as const;
 /** Half the theme's `md` radius, as `Text.tsx` has always drawn it. */
 export const CODE_RADIUS_FACTOR = 0.5;
+
+/**
+ * `align` on native. React Native's `textAlign` has no `start` or `end`, so
+ * they are its `left` and `right`; the web keeps CSS's own `start` and `end`.
+ * `Heading` reads the same table.
+ */
+export const NATIVE_TEXT_ALIGN: Readonly<Record<TextAlign, 'left' | 'center' | 'right'>> = {
+  start: 'left',
+  center: 'center',
+  end: 'right',
+};

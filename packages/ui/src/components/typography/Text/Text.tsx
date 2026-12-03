@@ -19,7 +19,7 @@ import {
   TEXT_SIZES,
   TEXT_WEIGHTS,
 } from './Text.metrics';
-import type { TextProps } from './Text.types';
+import type { TextAlign, TextProps } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
@@ -139,6 +139,7 @@ const StyledText = styled(Typography, {
       'italic',
       'underline',
       'strikethrough',
+      'customAlign',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -148,9 +149,14 @@ const StyledText = styled(Typography, {
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  customAlign?: TextAlign;
 }>((args) => {
-  const { theme } = args;
-  return textVariantStyles(theme, args, baseTextStyles(theme, args));
+  const { theme, customAlign } = args;
+  // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
+  // Alignment is a property of a line box, which the default `<span>` does not
+  // own, so an aligned Text is a block of its own — as the native Text is.
+  const aligned = customAlign ? { display: 'block', textAlign: customAlign } : {};
+  return { ...textVariantStyles(theme, args, baseTextStyles(theme, args)), ...aligned };
 });
 
 export const Text = React.forwardRef<HTMLElement, TextProps>(
@@ -164,6 +170,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       italic = false,
       underline = false,
       strikethrough = false,
+      align,
       children,
       ...others
     },
@@ -184,6 +191,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         italic={italic}
         underline={underline}
         strikethrough={strikethrough}
+        customAlign={align}
         {...(as && { as })}
         {...props}
       >

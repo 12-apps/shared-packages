@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
 
-import type { HeadingWeight } from './Heading.base';
+import type { HeadingAlign, HeadingWeight } from './Heading.base';
 import {
   HEADING_DEFAULT_COLOR,
   HEADING_DEFAULT_LEVEL,
@@ -12,6 +12,7 @@ import {
   stepOf,
 } from './Heading.metrics';
 import type { HeadingProps } from './Heading.types.native';
+import { NATIVE_TEXT_ALIGN } from '../Text/Text.metrics';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { HeadingLevel } from '../../../tokens/heading-scale';
@@ -28,6 +29,7 @@ export interface HeadingStyleArgs {
   color: ColorValue;
   weight: HeadingWeight;
   gradient: boolean;
+  align?: HeadingAlign;
 }
 
 /**
@@ -49,6 +51,7 @@ export function headingStyle(theme: UiTheme, a: HeadingStyleArgs): TextStyle {
     letterSpacing: step.letterSpacing === undefined ? undefined : step.letterSpacing * step.fontSize,
     fontWeight: String(headingWeight(a.weight, step.normalWeight)) as TextStyle['fontWeight'],
     color: a.gradient ? headingGradientStops(theme, a.color)[0] : inkFor(theme, a.color),
+    ...(a.align ? { textAlign: NATIVE_TEXT_ALIGN[a.align] } : {}),
   };
 }
 
@@ -60,6 +63,7 @@ export const Heading = React.forwardRef<RNText, HeadingProps>(
       color = HEADING_DEFAULT_COLOR,
       weight = HEADING_DEFAULT_WEIGHT,
       gradient = false,
+      align,
       children,
       style,
       onClick,
@@ -75,8 +79,8 @@ export const Heading = React.forwardRef<RNText, HeadingProps>(
     const rank = HEADING_RANK[stepOf(level)];
     const step = stepOf(size ?? level);
     const resolved = React.useMemo(
-      () => headingStyle(theme, { size: step, color, weight, gradient }),
-      [theme, step, color, weight, gradient],
+      () => headingStyle(theme, { size: step, color, weight, gradient, align }),
+      [theme, step, color, weight, gradient, align],
     );
     const handlePress =
       onClick || onPress

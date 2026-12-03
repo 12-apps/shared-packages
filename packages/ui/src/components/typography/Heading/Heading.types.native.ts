@@ -2,7 +2,7 @@ import type { GestureResponderEvent, StyleProp, TextProps as RNTextProps, TextSt
 
 import type { HeadingBaseProps } from './Heading.base';
 
-export type { HeadingBaseProps, HeadingLevel, HeadingWeight } from './Heading.base';
+export type { HeadingAlign, HeadingBaseProps, HeadingLevel, HeadingWeight } from './Heading.base';
 
 /**
  * The native `Heading`: the shared contract, plus a react-native `Text`'s own

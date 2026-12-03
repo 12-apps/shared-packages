@@ -316,3 +316,43 @@ describe('Button — a neutral outline writes in the theme\'s text ink', () => {
     expect(screen.getByTestId('coloured')).toHaveStyle({ color: theme.palette.primary.main });
   });
 });
+
+/**
+ * FUT-6094: a scale station's card reader types into a focused field, so a
+ * touch on an action button must not take the focus from it.
+ */
+describe('Button — keepFocus leaves the focus where it was', () => {
+  it('keepFocus: cancels the mousedown that would move focus, and still clicks', () => {
+    const onClick = vi.fn();
+    const onMouseDown = vi.fn();
+    render(
+      <>
+        <input data-testid="reader" />
+        <Button dataTestId="keeps" keepFocus onClick={onClick} onMouseDown={onMouseDown}>
+          Pesar
+        </Button>
+        <Button dataTestId="takes">Pesar</Button>
+      </>,
+    );
+    // fireEvent returns false when a handler called preventDefault.
+    expect(fireEvent.mouseDown(screen.getByTestId('keeps'))).toBe(false);
+    expect(onMouseDown).toHaveBeenCalledTimes(1);
+    expect(onMouseDown.mock.calls[0]?.[0].defaultPrevented).toBe(true);
+    fireEvent.click(screen.getByTestId('keeps'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    // Without the prop the mousedown keeps its default.
+    expect(fireEvent.mouseDown(screen.getByTestId('takes'))).toBe(true);
+    expect(screen.getByTestId('keeps')).not.toHaveAttribute('keepFocus');
+  });
+
+  it('keepFocus: the button stays enabled (Tab and Enter are pinned by the story)', () => {
+    render(
+      <Button dataTestId="keeps" keepFocus>
+        Pesar
+      </Button>,
+    );
+    const button = screen.getByTestId('keeps');
+    expect(button).not.toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+});

@@ -169,6 +169,29 @@ function ButtonLabel({
   );
 }
 
+interface KeepFocusProps {
+  keepFocus?: boolean;
+  onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
+}
+
+/**
+ * `keepFocus`, taken off the props MUI sees: with it, the mousedown's default
+ * — the step that moves focus onto the button — is cancelled; the press, the
+ * click and the ripple all still happen, and the caller's own `onMouseDown`
+ * runs either way.
+ */
+function keepingFocus<P extends KeepFocusProps>({ keepFocus, ...props }: P): Omit<P, 'keepFocus'> {
+  if (!keepFocus) return props;
+  const { onMouseDown } = props;
+  return {
+    ...props,
+    onMouseDown: (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      onMouseDown?.(event);
+    },
+  };
+}
+
 /**
  * An icon and nothing else — the shape that should render square.
  *
@@ -233,7 +256,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Every spelling of the test id the contract allows, mapped to the one the DOM reads.
     const ownTestId = resolveTestId(others, 'button');
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
-    const props = withoutTestIdProps(others);
+    const props = keepingFocus(withoutTestIdProps(others));
     const theme = useTheme();
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 

@@ -1,5 +1,6 @@
 import type React from 'react';
 
+import type { TextAlign } from '../Text/Text.base';
 import type { HeadingLevel } from '../../../tokens/heading-scale';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -15,6 +16,9 @@ import type { ColorValue } from '../../../tokens/vocabulary';
 export type { HeadingLevel };
 
 export type HeadingWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
+
+/** The same three words as `Text`'s `align`: a heading is a line of text. */
+export type HeadingAlign = TextAlign;
 
 export interface HeadingBaseProps {
   /**
@@ -49,6 +53,11 @@ export interface HeadingBaseProps {
   weight?: HeadingWeight;
   /** Paint the glyphs with the colour's two-stop gradient (the first stop, flat, on native). */
   gradient?: boolean;
+  /**
+   * Where each line sits across the heading's box: `textAlign` on the web, the
+   * style's `textAlign` on native. Unset is the start side on both.
+   */
+  align?: HeadingAlign;
   children: React.ReactNode;
   testID?: string;
   dataTestId?: string;

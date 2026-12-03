@@ -7,6 +7,8 @@ import { expect, userEvent, waitFor,within } from 'storybook/test';
 import { must } from '../../../test-utils/must';
 
 import { Text } from './Text';
+import { Box as LayoutBox } from '../../layout/Box/Box';
+import { lineBoxes } from '../../../test-utils/line-boxes';
 
 const meta: Meta<typeof Text> = {
   title: 'Typography/Text/Tests',
@@ -20,6 +22,39 @@ const meta: Meta<typeof Text> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/**
+ * FUT-6094: `align="center"` on a line that wraps. Every line is centred in
+ * the 240px column — the gap on its left equals the gap on its right — on
+ * the web (CSS `text-align: center`) and on native (`textAlign: 'center'`).
+ */
+export const AlignCentresAWrappedLine: Story = {
+  name: '↔️ Align centres a wrapped line',
+  render: () => (
+    <LayoutBox direction="column" gap={2} width={240}>
+      <Text align="center" dataTestId="centred">
+        Aproxime o cartão do leitor e coloque o prato na balança para pesar
+      </Text>
+      <Text align="end" dataTestId="ended">
+        Aproxime o cartão do leitor e coloque o prato na balança para pesar
+      </Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const centred = canvas.getByTestId('centred');
+    await expect(Math.round(centred.getBoundingClientRect().width)).toBe(240);
+    const lines = lineBoxes(centred);
+    await expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      await expect(Math.abs(line.left - line.right)).toBeLessThanOrEqual(1);
+    }
+    // `end` puts every line flush with the right edge (a left-to-right page).
+    for (const line of lineBoxes(canvas.getByTestId('ended'))) {
+      await expect(line.right).toBeLessThanOrEqual(1);
+    }
+  },
+};
 
 // Basic Interaction Tests
 export const BasicInteraction: Story = {

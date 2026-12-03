@@ -11,6 +11,7 @@ A flexible heading component supporting semantic HTML heading levels (h1-h6) and
 | `color`    | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Theme color variant                                                     |
 | `weight`   | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold'`                     | `'bold'`    | Font weight                                                             |
 | `gradient` | `boolean`                                                                     | `false`     | Enable gradient text effect                                             |
+| `align`    | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits. Web: `text-align`; native: `textAlign` (`left`/`center`/`right`). |
 | `children` | `React.ReactNode`                                                             | -           | Heading content                                                         |
 
 ## Usage Examples
@@ -51,6 +52,13 @@ import { Heading } from '@procurement/ui';
 <Heading level="h2" color="success" gradient>
   Success Message
 </Heading>
+```
+
+### Alignment
+
+```tsx
+// Centred on both renderers, from the prop alone.
+<Heading level="h2" align="center">Coloque o prato na balança</Heading>
 ```
 
 ### Responsive Headings
@@ -102,6 +110,11 @@ The scale is a theme variable, not a constant in the component. Override any
 subset of the steps, and any subset of one step's metrics — what you do not name
 keeps the package default, so changing a size does not silently drop the
 tracking that made it readable.
+
+With `UiProvider`, the scale is the `UiTheme`'s `typography.heading` (px
+numbers): the web provider writes every step into MUI's
+`typography.headingScale`, so a themed heading draws the same size on the web
+and on native. With your own MUI theme, set `headingScale` directly:
 
 ```ts
 import { createTheme } from '@mui/material/styles';

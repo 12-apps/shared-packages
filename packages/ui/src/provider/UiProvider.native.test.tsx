@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import { describe, expect, it } from 'vitest';
 
 import { UiProvider } from './UiProvider.native';
+import { Heading } from '../components/typography/Heading/Heading.native';
 import { useUiTheme } from './use-ui-theme.native';
 import { createUiTheme, DEFAULT_UI_THEME } from '../tokens/theme';
 
@@ -46,5 +47,27 @@ describe('UiProvider (native)', () => {
       </UiProvider>,
     );
     expect(screen.getByTestId('probe')).toHaveTextContent(/^light:/);
+  });
+
+  it('draws a themed heading at the theme\'s size (the web draws the same, see __tests__/UiProvider.heading.test.tsx)', () => {
+    const ui = createUiTheme();
+    const { heading } = ui.typography;
+    const themed = {
+      ...ui,
+      typography: {
+        ...ui.typography,
+        heading: { ...heading, h1: { ...heading.h1, fontSize: 40 }, h3: { ...heading.h3, fontSize: 18 } },
+      },
+    };
+    render(
+      <UiProvider theme={themed}>
+        <Heading level="h1" dataTestId="h1">Balança</Heading>
+        <Heading level="h3" dataTestId="h3">Prato</Heading>
+        <Heading level="h2" dataTestId="h2">Untouched</Heading>
+      </UiProvider>,
+    );
+    expect(screen.getByTestId('h1').style.fontSize).toBe('40px');
+    expect(screen.getByTestId('h3').style.fontSize).toBe('18px');
+    expect(screen.getByTestId('h2').style.fontSize).toBe('28px');
   });
 });

@@ -67,10 +67,23 @@ describe('the MUI bridge', () => {
 
   it('defaults the web font stack when the UiTheme names none', () => {
     const options = muiThemeOptionsFrom(createUiTheme());
-    expect(options.typography).toEqual({
+    expect(options.typography).toMatchObject({
       fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
       fontSize: 14,
     });
+  });
+
+  it('writes the UiTheme\'s heading scale as the headingScale the web Heading reads', () => {
+    const ui = createUiTheme();
+    const heading = { ...ui.typography.heading, h1: { ...ui.typography.heading.h1, fontSize: 40 } };
+    const themed = { ...ui, typography: { ...ui.typography, heading } };
+    const scale = (muiThemeOptionsFrom(themed).typography as { headingScale?: unknown }).headingScale;
+    expect(scale).toMatchObject({
+      h1: { fontSize: '2.5rem', lineHeight: 1.2, letterSpacing: '-0.02em', normalWeight: 700 },
+      h6: { fontSize: '1rem', lineHeight: 1.5, letterSpacing: 'normal', normalWeight: 600 },
+    });
+    // And back: what MUI builds from it reads as the same steps.
+    expect(uiThemeFromMui(createTheme(muiThemeOptionsFrom(themed))).typography.heading).toEqual(heading);
   });
 
   it(

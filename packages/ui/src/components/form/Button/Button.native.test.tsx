@@ -204,4 +204,18 @@ describe('Button (native)', () => {
     );
     await waitFor(() => expect(screen.queryByTestId('button-pulse')).not.toBeInTheDocument());
   });
+
+  it('keepFocus does nothing on native: the press still fires and the prop stays off the element', () => {
+    const onClick = vi.fn();
+    render(
+      <Button dataTestId="keeps" keepFocus onClick={onClick}>
+        Pesar
+      </Button>,
+    );
+    const button = screen.getByTestId('keeps');
+    expect(button).not.toHaveAttribute('keepFocus');
+    expect(button).not.toHaveAttribute('keepfocus');
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });

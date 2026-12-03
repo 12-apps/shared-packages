@@ -38,4 +38,19 @@ describe('Text (web)', () => {
     render(<Text as="p" dataTestId="p">x</Text>);
     expect(screen.getByTestId('p').tagName).toBe('P');
   });
+
+  it('aligns its lines with `align`, in CSS\'s own start/center/end', () => {
+    render(
+      <>
+        <Text align="start" dataTestId="start">x</Text>
+        <Text align="center" dataTestId="center">x</Text>
+        <Text align="end" dataTestId="end">x</Text>
+      </>,
+    );
+    expect(screen.getByTestId('start')).toHaveStyle({ textAlign: 'start' });
+    expect(screen.getByTestId('center')).toHaveStyle({ textAlign: 'center', display: 'block' });
+    expect(screen.getByTestId('end')).toHaveStyle({ textAlign: 'end' });
+    // A prop, not an attribute: MUI's Typography never sees it.
+    expect(screen.getByTestId('center')).not.toHaveAttribute('align');
+  });
 });
