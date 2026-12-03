@@ -5,7 +5,7 @@
 import { statusError } from './capture';
 import { capBody, capHeaders, precapBody } from './policy';
 import type { Redactor } from './redact';
-import { redactExchange } from './redact';
+import { redactExchange } from './redact-exchange';
 import type {
   AttemptError,
   AttemptInput,
@@ -152,7 +152,7 @@ export function cappedExchange(
     { request: withoutBodies(input.request), response: withoutBodies(input.response), error },
     policy.maxBodyBytes,
   );
-  const redacted = redactExchange(exchange, redactor);
+  const redacted = redactExchange(exchange, redactor, { maxChars: policy.maxBodyBytes * 2 });
   const cap = <T extends AttemptRequest | AttemptResponse>(part: T | undefined, originalBytes: number | undefined): T | undefined =>
     part && {
       ...part,

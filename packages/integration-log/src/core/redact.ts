@@ -35,11 +35,13 @@ import {
   KEY_VALUE_IN_TEXT,
   MarkerCursor,
   XML_ELEMENT_IN_TEXT,
+  dropCutToken,
   isCardNumber,
   isMarker,
   redactionMarker,
+  valueEndAt,
 } from './redact-values';
-import type { AttemptError, AttemptRequest, AttemptResponse, HeaderMap } from './types';
+import type { HeaderMap } from './types';
 
 export type { RedactionKind } from './redact-keys';
 export { normalizeKey } from './redact-keys';
@@ -58,9 +60,19 @@ export interface RedactionRules {
   readonly values?: readonly RegExp[];
 }
 
+/** How much of a value the walk reads: the string characters scanned across ALL its leaves. */
+export interface RedactBudget {
+  /** Default 1 MiB. Past it, a string leaf keeps only its head (marked `[truncated]`). */
+  readonly maxChars?: number;
+}
+
 export interface Redactor {
-  /** Any JSON-like value: objects and arrays are walked, strings scanned. */
-  value(input: unknown): unknown;
+  /**
+   * Any JSON-like value: objects and arrays are walked by key (at most
+   * 20,000 nodes, 32 deep, and `budget.maxChars` characters of strings),
+   * strings scanned.
+   */
+  value(input: unknown, budget?: RedactBudget): unknown;
   headers(input: HeaderMap | undefined): HeaderMap | undefined;
   url(input: string): string;
   text(input: string): string;
@@ -73,6 +85,7 @@ export interface Redactor {
 }
 
 const MAX_DEPTH = 32;
+const DEFAULT_MAX_WALK_CHARS = 1_048_576;
 /** Objects and arrays visited in one value; past it, the rest is `[truncated:size]`. */
 const MAX_NODES = 20_000;
 const MAX_URL = 8_192;
@@ -138,6 +151,12 @@ function leafOf(input: object): unknown {
 interface WalkState {
   readonly ancestors: Set<object>;
   nodes: number;
+  /** String characters the walk may still scan. */
+  chars: number;
+}
+
+function walkState(budget: RedactBudget | undefined): WalkState {
+  return { ancestors: new Set(), nodes: 0, chars: Math.max(0, budget?.maxChars ?? DEFAULT_MAX_WALK_CHARS) };
 }
 
 class RuleRedactor implements Redactor {
@@ -172,13 +191,13 @@ class RuleRedactor implements Redactor {
   }
 
   /** The value of one `name=value` match, and the kind it must be redacted as (null: keep it). */
-  private judge(match: RegExpExecArray, input: string): { kind: RedactionKind | null; value: string; valueStart: number; quoted: boolean } {
-    const [whole, quote, name, doubleQuoted, singleQuoted, bare] = match;
-    const quoted = doubleQuoted !== undefined || singleQuoted !== undefined;
+  private judge(match: RegExpExecArray, input: string): { kind: RedactionKind | null; value: string; valueStart: number; quote: string | null } {
+    const [whole, keyQuote, name, doubleQuoted, singleQuoted, bare] = match;
+    const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : null;
     const value = doubleQuoted ?? singleQuoted ?? bare ?? '';
-    const valueStart = match.index + whole.length - value.length - (quoted ? 1 : 0);
-    if (value === '' || isMarker(value)) return { kind: null, value, valueStart, quoted };
-    return { kind: this.keys.classifyPath(name!, contextAt(input, match.index, quote)), value, valueStart, quoted };
+    const valueStart = match.index + whole.length - value.length;
+    if (value === '' || isMarker(value)) return { kind: null, value, valueStart, quote };
+    return { kind: this.keys.classifyPath(name!, contextAt(input, match.index, keyQuote)), value, valueStart, quote };
   }
 
   /**
@@ -197,14 +216,15 @@ class RuleRedactor implements Redactor {
         pattern.lastIndex = markerEnd;
         continue;
       }
-      const { kind, value, valueStart, quoted } = this.judge(match, input);
+      const { kind, valueStart, quote } = this.judge(match, input);
       if (!kind) {
-        pattern.lastIndex = Math.max(valueStart - (quoted ? 1 : 0), match.index + 1);
+        pattern.lastIndex = Math.max(valueStart - (quote ? 1 : 0), match.index + 1);
         continue;
       }
-      output += `${input.slice(copied, valueStart)}${redactionMarker(kind, value)}`;
-      copied = valueStart + value.length;
-      pattern.lastIndex = match.index + match[0].length;
+      const valueEnd = valueEndAt(input, valueStart, quote);
+      output += `${input.slice(copied, valueStart)}${redactionMarker(kind, input.slice(valueStart, valueEnd))}`;
+      copied = valueEnd;
+      pattern.lastIndex = Math.max(valueEnd, match.index + 1);
     }
     return output + input.slice(copied);
   }
@@ -235,10 +255,21 @@ class RuleRedactor implements Redactor {
   }
 
   private walk(input: unknown, depth: number, inCard: boolean, state: WalkState): unknown {
-    if (typeof input === 'string') return this.text(input);
+    if (typeof input === 'string') return this.walkString(input, state);
     if (typeof input === 'number' || typeof input === 'bigint') return scalar(input);
     if (input === null || typeof input !== 'object') return typeof input === 'function' ? undefined : input;
     return this.walkNode(input, depth, inCard, state);
+  }
+
+  /** A string leaf, scanned within what is left of the budget; its cut tail is dropped, never scanned. */
+  private walkString(input: string, state: WalkState): string {
+    if (input.length <= state.chars) {
+      state.chars -= input.length;
+      return this.text(input);
+    }
+    const head = state.chars > 0 ? dropCutToken(input.slice(0, state.chars)) : '';
+    state.chars = 0;
+    return `${this.text(head)}[truncated]`;
   }
 
   private walkNode(input: object, depth: number, inCard: boolean, state: WalkState): unknown {
@@ -281,16 +312,16 @@ class RuleRedactor implements Redactor {
     return output;
   }
 
-  value(input: unknown): unknown {
-    if (typeof input === 'string') return this.stringValue(input);
-    return this.walk(input, 0, false, { ancestors: new Set(), nodes: 0 });
+  value(input: unknown, budget?: RedactBudget): unknown {
+    if (typeof input === 'string') return this.stringValue(input, budget);
+    return this.walk(input, 0, false, walkState(budget));
   }
 
-  private stringValue(input: string): unknown {
+  private stringValue(input: string, budget: RedactBudget | undefined): unknown {
     const trimmed = input.trim();
     if (looksLikeJson(trimmed)) {
       try {
-        return this.walk(JSON.parse(trimmed) as unknown, 0, false, { ancestors: new Set(), nodes: 0 });
+        return this.walk(JSON.parse(trimmed) as unknown, 0, false, walkState(budget));
       } catch {
         return this.text(input);
       }
@@ -348,49 +379,4 @@ class RuleRedactor implements Redactor {
 /** Build a redactor: the base rules plus the caller's additions. */
 export function createRedactor(extra: RedactionRules = {}): Redactor {
   return new RuleRedactor(extra);
-}
-
-const MAX_ERROR_MESSAGE = 2000;
-const MAX_ERROR_FIELD = 200;
-
-/** Truncate before scanning (twice the stored size), then again after. */
-function bounded(redactor: Redactor, value: unknown, max: number): string {
-  return redactor.text(String(value).slice(0, max * 2)).slice(0, max);
-}
-
-function redactRequest(request: AttemptRequest, redactor: Redactor): AttemptRequest {
-  return {
-    ...(request.method !== undefined ? { method: String(request.method).toUpperCase().slice(0, 16) } : {}),
-    ...(request.url !== undefined ? { url: redactor.url(String(request.url)) } : {}),
-    ...(request.headers !== undefined ? { headers: redactor.headers(request.headers) } : {}),
-    ...(request.body !== undefined ? { body: redactor.value(request.body) } : {}),
-  };
-}
-
-function redactResponse(response: AttemptResponse, redactor: Redactor): AttemptResponse {
-  return {
-    ...(response.status !== undefined ? { status: response.status } : {}),
-    ...(response.headers !== undefined ? { headers: redactor.headers(response.headers) } : {}),
-    ...(response.body !== undefined ? { body: redactor.value(response.body) } : {}),
-  };
-}
-
-function redactError(error: AttemptError, redactor: Redactor): AttemptError {
-  return {
-    class: bounded(redactor, error.class, MAX_ERROR_FIELD),
-    message: bounded(redactor, error.message, MAX_ERROR_MESSAGE),
-    ...(error.code !== undefined ? { code: bounded(redactor, error.code, MAX_ERROR_FIELD) } : {}),
-  };
-}
-
-/** The exchange half of an attempt, redacted. Used by the recorder only. */
-export function redactExchange(
-  exchange: { request?: AttemptRequest; response?: AttemptResponse; error?: AttemptError },
-  redactor: Redactor,
-): { request?: AttemptRequest; response?: AttemptResponse; error?: AttemptError } {
-  return {
-    ...(exchange.request ? { request: redactRequest(exchange.request, redactor) } : {}),
-    ...(exchange.response ? { response: redactResponse(exchange.response, redactor) } : {}),
-    ...(exchange.error ? { error: redactError(exchange.error, redactor) } : {}),
-  };
 }

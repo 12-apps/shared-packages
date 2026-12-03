@@ -132,6 +132,30 @@ function redactDigitRun(run: string): string {
   return out;
 }
 
+const TOKEN_CHAR = /[A-Za-z0-9._%+@:/=~-]/;
+const MAX_TAIL = 64;
+
+/**
+ * Drop a token the truncation cut in half: up to 64 trailing token
+ * characters (and the single spaces or dashes between digit groups), so the
+ * first twelve digits of a card number cannot survive as an unrecognizable
+ * fragment. A longer run is a blob, judged whole by the patterns.
+ */
+function isTokenPart(text: string, at: number): boolean {
+  const char = text[at - 1]!;
+  if (TOKEN_CHAR.test(char)) return true;
+  return (char === ' ' || char === '-') && /\d/.test(text[at - 2] ?? '') && /\d/.test(text[at] ?? '');
+}
+
+export function dropCutToken(text: string): string {
+  let at = text.length;
+  while (at > 0 && text.length - at < MAX_TAIL) {
+    if (!isTokenPart(text, at)) return text.slice(0, at);
+    at -= 1;
+  }
+  return at === 0 ? '' : text;
+}
+
 function checkDigit(digits: string, weights: readonly number[]): number {
   const sum = weights.reduce((total, weight, index) => total + Number(digits[index]) * weight, 0);
   const rest = sum % 11;
@@ -159,6 +183,17 @@ const keepUnless =
   (match: string): string =>
     accept(match) ? redactionMarker(kind, match) : match;
 
+/**
+ * Prefixes of provider OBJECT ids (Stripe's payment intent, charge, event,
+ * customer, refund, invoice, subscription, payment method, setup intent…):
+ * ids a timeline is searched by, never credentials. A prefix that names a
+ * credential (secret, live, test, key, token, api, sk, rk, whsec) never
+ * belongs here; `tok_` and `card_` stay out because they stand for a card.
+ */
+const PROVIDER_OBJECT_ID_PREFIXES: readonly string[] = [
+  'pi', 'ch', 'evt', 'cus', 're', 'in', 'sub', 'pm', 'seti', 'txn', 'py', 'po', 'tr', 'prod', 'price', 'acct', 'si', 'ii', 'cs', 'dp',
+];
+
 /** Shapes removed wherever they appear in a string. Order matters: specific before general. */
 export const BASE_VALUE_PATTERNS: readonly ValuePattern[] = [
   {
@@ -179,10 +214,14 @@ export const BASE_VALUE_PATTERNS: readonly ValuePattern[] = [
   {
     // An opaque high-entropy token: 24+ characters mixing lower case, upper
     // case and digits. Lower-case hex ids (UUIDs), upper-case references and
-    // provider OBJECT ids (`pi_…`, `ch_…`, `evt_…`: a short lower-case prefix,
-    // one underscore, letters and digits) do not match.
-    pattern:
-      /(?<![A-Za-z0-9_-])(?![a-z]{2,8}_[A-Za-z0-9]{6,}(?![A-Za-z0-9_-]))(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}/g,
+    // provider OBJECT ids do not match. The object ids are an explicit list of
+    // prefixes (`PROVIDER_OBJECT_ID_PREFIXES`): a free `word_` prefix would let
+    // `secret_…`, `live_…` or `token_…` through.
+    pattern: new RegExp(
+      `(?<![A-Za-z0-9_-])(?!(?:${PROVIDER_OBJECT_ID_PREFIXES.join('|')})_[A-Za-z0-9]{6,}(?![A-Za-z0-9_-]))` +
+        '(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*\\d)[A-Za-z0-9_-]{24,}',
+      'g',
+    ),
     kind: 'secret',
     heuristic: true,
   },
@@ -200,9 +239,36 @@ export const BASE_VALUE_PATTERNS: readonly ValuePattern[] = [
   },
 ];
 
-/** `name=value`, `name: value`, `"name": "value"` inside free text. The name is judged by the key classifier. */
+/**
+ * `name=value`, `name: value`, `"name": "value"` inside free text. The name is
+ * judged by the key classifier. The pattern reads at most 512 characters of
+ * the value (an escaped quote included); where a sensitive value goes on,
+ * {@link valueEndAt} finds its real end.
+ */
 export const KEY_VALUE_IN_TEXT =
-  /(?<![A-Za-z0-9_.[\]-])(["']?)([A-Za-z_][A-Za-z0-9_.[\]-]{0,63})\1[ \t]*[:=][ \t]*(?:"([^"\n]{0,512})"|'([^'\n]{0,512})'|([^\s"'&,;}<>]{1,512}))/g;
+  /(?<![A-Za-z0-9_.[\]-])(["']?)([A-Za-z_][A-Za-z0-9_.[\]-]{0,63})\1[ \t]*[:=][ \t]*(?:"((?:[^"\\\n]|\\.){0,512})|'((?:[^'\\\n]|\\.){0,512})|([^\s"'&,;}<>]{1,512}))/g;
+
+const BARE_VALUE_END = /[\s"'&,;}<>]/;
+
+/**
+ * Where a value that starts at `start` ends: the closing quote (skipping
+ * escaped ones) or the end of the line for a quoted value, the first
+ * delimiter for a bare one. Called once per sensitive value, and the scan
+ * resumes after it, so the whole text is still read once.
+ */
+export function valueEndAt(input: string, start: number, quote: string | null): number {
+  let at = start;
+  while (at < input.length) {
+    const char = input[at]!;
+    if (quote !== null && char === '\\') {
+      at += 2;
+      continue;
+    }
+    if (quote !== null ? char === quote || char === '\n' : BARE_VALUE_END.test(char)) break;
+    at += 1;
+  }
+  return Math.min(at, input.length);
+}
 
 /** `<name attr="…">value</name>`, with or without a namespace prefix (fiscal XML). */
 export const XML_ELEMENT_IN_TEXT = /<([A-Za-z_][\w.:-]{0,127})((?:\s[^<>]{0,512})?)>([^<]{1,4096})<\/\1\s*>/g;

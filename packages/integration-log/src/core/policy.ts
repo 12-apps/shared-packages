@@ -18,6 +18,7 @@
 import type { RedactionRules } from './redact';
 import type { AttemptOutcome, HeaderMap } from './types';
 import { isFailureOutcome } from './types';
+import { dropCutToken } from './redact-values';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -192,7 +193,54 @@ export function shouldKeep(
 }
 
 function utf8Length(text: string): number {
-  return new TextEncoder().encode(text).length;
+  // eslint-disable-next-line no-control-regex -- the ASCII range is the point: one byte per character
+  return /[^\x00-\x7f]/.test(text) ? new TextEncoder().encode(text).length : text.length;
+}
+
+const MAX_SIZED_NODES = 20_000;
+
+interface SizeWalk {
+  readonly ancestors: Set<object>;
+  nodes: number;
+}
+
+function scalarSize(value: unknown): number {
+  if (typeof value === 'string') return utf8Length(value) + 2;
+  return value === undefined ? 0 : String(value).length;
+}
+
+function entriesOf(value: object): readonly (readonly [string, unknown])[] {
+  return Array.isArray(value) ? value.map((entry: unknown) => ['', entry] as const) : Object.entries(value);
+}
+
+function containerSize(value: object, walk: SizeWalk): number | undefined {
+  if (walk.ancestors.has(value)) return undefined;
+  walk.nodes -= 1;
+  if (walk.nodes < 0) return 0;
+  walk.ancestors.add(value);
+  let size = 2;
+  for (const [key, item] of entriesOf(value)) {
+    const itemSize = sizeOf(item, walk);
+    if (itemSize === undefined) return undefined;
+    size += itemSize + 1 + (key === '' ? 0 : utf8Length(key) + 3);
+  }
+  walk.ancestors.delete(value);
+  return size;
+}
+
+function sizeOf(value: unknown, walk: SizeWalk): number | undefined {
+  if (value === null || typeof value !== 'object') return scalarSize(value);
+  return value instanceof Date ? 26 : containerSize(value, walk);
+}
+
+/**
+ * The size of a body as JSON, in UTF-8 bytes, without building the JSON (a
+ * 5 MB string field costs one character scan, not a copy). Escapes are not
+ * counted, and past 20,000 nodes the rest is not walked: it is the size a
+ * truncated body reports, not a checksum. `undefined` for a cycle.
+ */
+function jsonSize(value: unknown): number | undefined {
+  return sizeOf(value, { ancestors: new Set(), nodes: MAX_SIZED_NODES });
 }
 
 /** A body past the cap, as stored. */
@@ -213,48 +261,47 @@ function serialize(body: unknown): string | undefined {
   }
 }
 
-const TOKEN_CHAR = /[A-Za-z0-9._%+@:/=~-]/;
-const MAX_TAIL = 64;
-
-/**
- * Drop a token the truncation cut in half: up to 64 trailing token
- * characters (and the single spaces or dashes between digit groups), so the
- * first twelve digits of a card number cannot survive as an unrecognizable
- * fragment. A longer run is a blob, judged whole by the patterns.
- */
-function isTokenPart(text: string, at: number): boolean {
-  const char = text[at - 1]!;
-  if (TOKEN_CHAR.test(char)) return true;
-  return (char === ' ' || char === '-') && /\d/.test(text[at - 2] ?? '') && /\d/.test(text[at] ?? '');
-}
-
-function dropCutToken(text: string): string {
-  let at = text.length;
-  while (at > 0 && text.length - at < MAX_TAIL) {
-    if (!isTokenPart(text, at)) return text.slice(0, at);
-    at -= 1;
-  }
-  return at === 0 ? '' : text;
-}
-
-/** What redaction gets: the body, or its serialized head when it is far past the cap. */
+/** What redaction gets: the body to walk or scan, and its real size when that is past the cap. */
 interface PrecappedBody {
   readonly body: unknown;
-  /** Set when truncated: the real serialized size, in UTF-8 bytes. */
+  /** Set when the body is past twice the cap: the real serialized size, in UTF-8 bytes. */
   readonly bytes?: number;
 }
 
+/** A JSON string body up to this size is parsed and redacted by its keys; a larger one is scanned as text. */
+const MAX_PARSED_JSON_BODY = 1_048_576;
+
+function parsedJson(text: string): unknown {
+  const trimmed = text.trimStart();
+  if (text.length > MAX_PARSED_JSON_BODY || !(trimmed.startsWith('{') || trimmed.startsWith('['))) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Bound a body BEFORE it is redacted: past twice the cap, only its head is
- * scanned. Redaction runs on the caller's stack, so its input must be
- * bounded whatever the provider sent.
+ * Bound a body BEFORE it is redacted, without losing what its keys say.
+ * Redaction runs on the caller's stack, so its input must be bounded
+ * whatever the provider sent:
+ * - an object is NOT cut: the redactor walks it by key under a node and
+ *   character budget (`RedactBudget`), so a saved card's id or its holder
+ *   keeps its card context however large a sibling field is;
+ * - a JSON string past twice the cap is parsed (up to 1 MiB) and walked the same way;
+ * - any other string past twice the cap is cut to its head and scanned as text.
  */
 export function precapBody(body: unknown, maxBytes: number): PrecappedBody {
   if (body === undefined || body === null || body instanceof Uint8Array || body instanceof ArrayBuffer) return { body };
   const limit = maxBytes * 2;
-  const serialized = serialize(body);
-  if (serialized === undefined || serialized.length <= limit) return { body };
-  return { body: dropCutToken(serialized.slice(0, limit)), bytes: utf8Length(serialized) };
+  if (typeof body !== 'string') {
+    const size = jsonSize(body);
+    return size === undefined || size <= limit ? { body } : { body, bytes: size };
+  }
+  if (body.length <= limit) return { body };
+  const bytes = utf8Length(body);
+  const parsed = parsedJson(body);
+  return parsed === undefined ? { body: dropCutToken(body.slice(0, limit)), bytes } : { body: parsed, bytes };
 }
 
 /** Cap one (already redacted) body at `maxBytes` UTF-8 bytes; `originalBytes` marks one precapped. */

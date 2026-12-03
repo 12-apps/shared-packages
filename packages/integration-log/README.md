@@ -19,8 +19,12 @@ record(attempt) ──▶ validate ─▶ sample ─▶ REDACT ─▶ cap ─▶
   Sinks run in a microtask nobody awaits, each isolated with its own timeout
   and given its own deep-frozen copy of the record; every failure is counted
   in `recorder.stats()`, never propagated. Redaction is linear: every value
-  pattern is anchored and bounded, and a body past twice its cap is cut to
-  its head BEFORE it is redacted, so a 1 MB body costs milliseconds.
+  pattern is anchored and bounded. An object body (or a JSON string up to
+  1 MiB) is redacted by its keys first, walking at most 20,000 nodes and
+  twice the body cap in string characters, and only then capped, so a huge
+  sibling field never strips a card's id or holder of their card context.
+  Any other string body past twice its cap is cut to its head BEFORE it is
+  scanned as text. Three 5 MB bodies cost a few tens of milliseconds.
 - **Never persists a secret.** Redaction runs once, in the core, before
   fan-out — a sink cannot receive an unredacted record. It is deny-by-default
   (authorization and bearer headers, API keys, tokens, secrets, passwords,
@@ -125,7 +129,10 @@ without punctuation in free text is removed only when it is certain: an
 written with its `+` country code. A bare 10- or 11-digit phone number in a
 sentence is NOT removed: no rule tells it from an order number without
 removing those too. Put people's details under a named key (`phone`,
-`document`), where the key decides.
+`document`), where the key decides. A string body that is not JSON and is past twice the
+cap (or JSON past 1 MiB) is judged as text: `name=value`, `"name": "value"`
+and `<name>value</name>` shapes are still judged by their key, but a field
+whose meaning comes from its parent (a card's `id` or `holder.name`) is not.
 
 ## Reading
 

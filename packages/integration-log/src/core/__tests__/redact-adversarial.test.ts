@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import type { IntegrationLogSink } from '../ports';
 import { createIntegrationRecorder } from '../recorder';
 import { createRedactor } from '../redact';
-import type { AttemptInput, IntegrationAttempt } from '../types';
+import type { AttemptInput, AttemptRequest, AttemptResponse, IntegrationAttempt } from '../types';
+import { REDACTION_FIXTURES } from './redact-fixtures';
 
 const T0 = new Date(1_796_292_000_000);
 
@@ -232,6 +233,120 @@ describe('B7: provider object ids are ids, not secrets', () => {
       fake('ghp', '16C7e42F292c6912E7710c838347Ae178B4a'),
     ]) {
       expect(keys.text(`value ${secret} end`)).not.toContain(secret);
+    }
+  });
+});
+
+describe('R1 (round 3): only listed provider object-id prefixes are exempt from the token guess', () => {
+  it('a word_<token> is removed from free text and from a body, while pi_/ch_/evt_ ids survive', () => {
+    const wordTokens = [
+      fake('secret', 'AbCdEf1234567890AbCdEf1234567890abc'),
+      fake('live', 'AbCdEf1234567890AbCdEf12'),
+      fake('test', 'dHar9Kx2LmN5pQ7rS0tU3vW6'),
+    ];
+    const objectIds = ['pi_3MtwBwLkdIwHu7ix28a3tqPa', 'ch_3MmlLrLkdIwHu7ix0snN0B15', 'evt_1NG8Du2eZvKYlo2CUI79vXWy'];
+    const guess = createRedactor();
+    const text = guess.text(`data ${wordTokens.join(' ')} ${objectIds.join(' ')}`);
+    const body = JSON.stringify(guess.value({ data: `${wordTokens.join(' ')} ${objectIds.join(' ')}` }));
+    for (const token of wordTokens) {
+      expect(text).not.toContain(token);
+      expect(body).not.toContain(token);
+    }
+    for (const id of objectIds) {
+      expect(text).toContain(id);
+      expect(body).toContain(id);
+    }
+  });
+
+  it.each(['key', 'token', 'api', 'apikey', 'auth'])('a %s_<token> is removed too', (prefix) => {
+    const secret = fake(prefix, 'dHar9Kx2LmN5pQ7rS0tU3vW6');
+    expect(createRedactor().text(`got ${secret}`)).not.toContain(secret);
+  });
+});
+
+/** A body past twice the 16 KiB cap: the padding lands before or after the secrets. */
+const PADDING = 'lorem ipsum dolor sit amet '.repeat(1_500); // ~40 KB
+
+function parsedObject(body: string): unknown {
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A JSON string is padded inside its object (it stays JSON); a form body gets one more field. */
+function padded(body: unknown, where: 'first' | 'last'): unknown {
+  if (typeof body === 'string') {
+    const json = parsedObject(body);
+    if (json !== undefined) return JSON.stringify(padded(json, where));
+    return where === 'first' ? `note=${PADDING}&${body}` : `${body}&note=${PADDING}`;
+  }
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return body;
+  return where === 'first' ? { note: PADDING, ...body } : { ...body, note: PADDING };
+}
+
+function paddedInput(fixture: AttemptInput, where: 'first' | 'last', asJsonString: boolean): AttemptInput {
+  const pad = <T extends AttemptRequest | AttemptResponse>(part: T | undefined): T | undefined => {
+    if (part?.body === undefined) return part;
+    const body = padded(part.body, where);
+    return { ...part, body: asJsonString && typeof body === 'object' ? JSON.stringify(body) : body };
+  };
+  return { ...fixture, request: pad(fixture.request), response: pad(fixture.response) };
+}
+
+describe('R2 (round 3): a body past the cap is redacted by its keys before it is cut', () => {
+  const cases = REDACTION_FIXTURES.flatMap((fixture) =>
+    (['first', 'last'] as const).flatMap((where) =>
+      [false, true].map((asJsonString) => [fixture.name, where, asJsonString ? 'a JSON string' : 'an object', fixture, asJsonString] as const),
+    ),
+  );
+
+  it.each(cases)('%s, padding %s, as %s, leaks nothing', async (_name, where, _shape, fixture, asJsonString) => {
+    const record = await recorded(paddedInput(fixture.input, where, asJsonString));
+    const serialized = JSON.stringify(record);
+    expect(fixture.secrets.filter((secret) => serialized.includes(secret))).toEqual([]);
+  });
+
+  it('the review input: a saved card id and its holder next to a 40 KB note', async () => {
+    const charges = [{ payment_method: { card: { id: 'CARD_AB12CD34', holder: { name: 'ANA SOUZA' } } } }];
+    const note = 'x'.repeat(40_000);
+    const bodies = [{ charges, note }, { note, charges }];
+    for (const shape of [...bodies, ...bodies.map((body) => JSON.stringify(body))]) {
+      const record = await recorded(input({ request: { method: 'POST', body: shape } }));
+      expect(JSON.stringify(record)).not.toMatch(/CARD_AB12CD34|ANA SOUZA/);
+      expect(record.request?.body).toMatchObject({ $truncated: true });
+    }
+  });
+
+  it('three 5 MB bodies (an object, a JSON string, plain text) are recorded in under 100 ms', () => {
+    const huge = 'QUJD'.repeat(1_310_720);
+    const fast = createIntegrationRecorder({ sinks: [{ name: 'noop', write: () => undefined }] });
+    // eslint-disable-next-line test-flakiness/no-random-data -- the elapsed time IS the requirement (B1, R2)
+    const started = performance.now();
+    fast.record(input({ response: { status: 502, body: { note: huge, password: 'p' } } }));
+    fast.record(input({ response: { status: 502, body: JSON.stringify({ note: huge }) } }));
+    fast.record(input({ response: { status: 502, body: huge } }));
+    // eslint-disable-next-line test-flakiness/no-random-data -- see above
+    expect(performance.now() - started).toBeLessThan(100);
+  });
+});
+
+describe('round 3, non-blocking: quoted values in free text', () => {
+  it('an escaped quote does not end the value early', () => {
+    const quotes = createRedactor();
+    const out = quotes.text('failed: {"password": "ab\\"cdSECRETTAIL", "user": "u1"}');
+    expect(out).not.toContain('SECRETTAIL');
+    expect(out).toContain('"user": "u1"');
+  });
+
+  it('a quoted or bare value past 512 characters is removed whole', () => {
+    const long = createRedactor();
+    const value = `${'a'.repeat(600)}TAILSECRET`;
+    for (const text of [`"token": "${value}" next`, `token=${value} next`, `'token': '${value}' next`]) {
+      const out = long.text(text);
+      expect(out).not.toMatch(/TAILSECRET|aaaa/);
+      expect(out).toContain('next');
     }
   });
 });
