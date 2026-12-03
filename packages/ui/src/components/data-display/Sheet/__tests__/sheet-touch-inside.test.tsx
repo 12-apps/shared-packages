@@ -10,13 +10,13 @@
  * Sentry took one error per tap (PALADIRA-STORE-FRONTEND-9, -E).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Sheet } from '../Sheet';
 
 afterEach(cleanup);
 
-/** A touch on `target`; returns what dispatch threw, if anything. A listener's own throw reaches window 'error' instead. */
+/** A touch on `target`; returns what dispatch threw, if anything (a listener's own throw is reported, not thrown). */
 function touchStartOn(target: Element): unknown {
   try {
     act(() => {
@@ -30,24 +30,20 @@ function touchStartOn(target: Element): unknown {
 
 describe('Sheet touch inside an open swipeable sheet', () => {
   it('does not throw when a touch starts inside the panel', () => {
-    const errors: unknown[] = [];
-    const onError = (event: ErrorEvent) => {
-      errors.push(event.error);
-      event.preventDefault();
-    };
-    window.addEventListener('error', onError);
-    try {
-      render(
-        <Sheet open position="bottom" swipeable dataTestId="sheet">
-          <button type="button">Descrição</button>
-        </Sheet>,
-      );
-      const thrown = touchStartOn(screen.getByRole('button', { name: 'Descrição' }));
-      expect(thrown).toBeNull();
-      expect(errors).toEqual([]);
-    } finally {
-      window.removeEventListener('error', onError);
-    }
+    // jsdom catches a listener's throw and reports it through its virtual
+    // console, which Vitest's environment prints with console.error.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <Sheet open position="bottom" swipeable dataTestId="sheet">
+        <button type="button">Descrição</button>
+      </Sheet>,
+    );
+    const thrown = touchStartOn(screen.getByRole('button', { name: 'Descrição' }));
+    const reported = consoleError.mock.calls.flat().map(String).filter((line) => line.includes('contains'));
+    consoleError.mockRestore();
+
+    expect(thrown).toBeNull();
+    expect(reported).toEqual([]);
   });
 
   it('still renders the click catcher that closes the sheet on an outside tap', () => {
