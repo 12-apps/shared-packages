@@ -933,3 +933,31 @@ step's claim. A claim left SENDING is re-queued by the outbound sweep as a
   stops the chain: the marketplace would refuse a later step out of order.
 - A 429, 5xx or timeout is retried.
 - Nothing here touches the order.
+
+## 17. iFood Logistics: the customer's delivery code (FUT-6167)
+
+When the store's own courier carries an iFood order, iFood can ask the courier
+for the code the customer reads in the iFood app before the order counts as
+delivered (`DELIVERY_DROP_CODE_REQUESTED`, code `DDCR`). The engine has two
+halves for it; a host binds neither and nothing changes.
+
+- **`order.onDeliveryCodeRequested(clientId, orderId)`**, optional. The event
+  normalizes as `deliveryCodeRequested: true`. For an ACCEPTED order the
+  engine calls the hook, settles the event PROCESSED and publishes; the
+  outcome is `{ kind: "deliveryCodeRequested", orderId }`. The hook must be
+  idempotent (a redelivery calls it again). Before its order exists the event
+  is deferred like any other; for an order in another state it is IGNORED.
+  Store the request on the order, so the courier's close asks for the code.
+- **`engine.verifyDeliveryCode({ clientId, orderId, code })`**, called in the
+  courier's close request (the courier waits for it at the door, so it is
+  never a job). It runs on the Logistics app's credentials (§16) and never
+  throws. Its answer:
+  - `VERIFIED`: close.
+  - `WRONG_CODE`: iFood's 422 (or a code that is no code at all). Say so and
+    let the courier type it again.
+  - `NOT_REQUESTED`: iFood's 412, no code was asked for this order. Close.
+  - `UNAVAILABLE` with a reason: no such order, the store does not carry it, no
+    Logistics app, or iFood did not answer. **Close anyway and tell the
+    store**: a close is never refused because the marketplace is away.
+
+The code itself is never logged, stored or put in an error.

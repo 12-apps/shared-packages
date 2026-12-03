@@ -1,4 +1,4 @@
-import type { LogisticsVehicle, MarketplaceLogistics } from "../core/logistics";
+import type { DeliveryCodeAnswer, LogisticsVehicle, MarketplaceLogistics } from "../core/logistics";
 import { answered, outboundResultOf, type AdapterCallContext, type OutboundResult } from "../core/adapter";
 import { IFOOD_API, withIfoodToken } from "./outbound";
 
@@ -212,4 +212,22 @@ export const IFOOD_LOGISTICS: MarketplaceLogistics = {
   assignDriver: (ctx, order, driver) =>
     ifoodLogisticsAssignDriver(ctx, order.externalOrderId, { name: driver.name, phone: driver.phone, vehicle: VEHICLE[driver.vehicle] }),
   step: (ctx, order, step) => ifoodLogisticsStep(ctx, order.externalOrderId, step),
+  verifyDeliveryCode: async (ctx, order, code) => deliveryCodeAnswerOf(await ifoodLogisticsVerifyDeliveryCode(ctx, order.externalOrderId, code)),
 };
+
+/** iFood's answer to a code, as the engine's closed set (FUT-6167). */
+function deliveryCodeAnswerOf(result: IfoodDeliveryCodeResult): DeliveryCodeAnswer {
+  switch (result.kind) {
+    case "verified":
+      return { kind: "VERIFIED" };
+    case "wrong-code":
+    case "invalid":
+      return { kind: "WRONG_CODE" };
+    case "not-requested":
+      return { kind: "NOT_REQUESTED" };
+    case "refused":
+      return { kind: "UNAVAILABLE", reason: `refused ${result.status}` };
+    default:
+      return { kind: "UNAVAILABLE", reason: result.reason };
+  }
+}
