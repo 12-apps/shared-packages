@@ -93,8 +93,9 @@ describe('the adoption', () => {
     // Every descriptor is claimed by the mount, the webhook included.
     const claimed = marketplace.routes.map((r) => `${r.route.method} ${r.mountPath}${r.route.path}`);
     expect(unclaimedRoutes(marketplace.routes, claimed), renderWiringReport(marketplace.report)).toEqual([]);
-    // 7 before FUT-5613, plus its five link routes and the app-level webhook.
-    expect(marketplace.routes).toHaveLength(13);
+    // 7 before FUT-5613, plus its five link routes and the app-level webhook,
+    // plus the centralized app's check and cancel (FUT-5798).
+    expect(marketplace.routes).toHaveLength(15);
     // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
       'marketplace.acknowledge',
@@ -105,6 +106,7 @@ describe('the adoption', () => {
       'marketplace.dispute-answer',
       'marketplace.expire-acceptances',
       'marketplace.fetch-order',
+      'marketplace.link-check',
       'marketplace.outbound',
       'marketplace.outbound-sweep',
       'marketplace.reconcile-inbox',

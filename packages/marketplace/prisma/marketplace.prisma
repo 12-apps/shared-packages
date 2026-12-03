@@ -506,10 +506,16 @@ model MarketplaceLinkAttempt {
   verificationUrlComplete String @map("verification_url_complete")
   expiresAt               DateTime @map("expires_at")
 
+  /// Centralized linking (FUT-5798): when the app's list first showed a store
+  /// this one may pick (the authorization arrived), and when it was last asked.
+  seenAt    DateTime? @map("seen_at")
+  checkedAt DateTime? @map("checked_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@unique([clientId, provider])
+  @@index([expiresAt])
   @@map("marketplace_link_attempts")
 }
 

@@ -2,7 +2,7 @@ import type { MarketplaceCatalogue } from "./catalogue-port";
 import type { MarketplaceCourierApi } from "./courier-port";
 import type { MarketplaceDisputeApi } from "./dispute-port";
 import type { CatalogueReader } from "./catalogue-read-port";
-import type { MarketplaceLinking } from "./linking-port";
+import type { MarketplaceAppLinking, MarketplaceLinking } from "./linking-port";
 import type { MarketplaceAvailability } from "./pause-port";
 import type {
   MarketplaceDeliveredBy,
@@ -341,6 +341,12 @@ export interface MarketplaceAdapter {
    * marketplace (FUT-5613). Absent: a store connects with its own credentials only.
    */
   readonly linking?: MarketplaceLinking;
+  /**
+   * OPTIONAL. Linking a store through the software's CENTRALIZED app (FUT-5798):
+   * the store authorizes the app on the portal and picks its store from the
+   * app's list; no code, no token of its own. Wins over `linking` when both are set.
+   */
+  readonly appLinking?: MarketplaceAppLinking;
   /**
    * OPTIONAL. The marketplace's own courier (FUT-5665): the pickup-code check
    * and the tracking read. Absent: neither is offered, and the host says so.
