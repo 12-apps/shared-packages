@@ -516,7 +516,7 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
   },
   "Priorities/DeclineCascade": {
     testIds: ["payments-decline-policy"],
-    text: ["Uma recusa passa para o próximo da lista."],
+    text: ["Uma recusa sem motivo conhecido passa para o próximo da lista."],
   },
   // At rest the stale three-name list — the refusal is one driven arrow away.
   "Priorities/ReorderRejected": {
