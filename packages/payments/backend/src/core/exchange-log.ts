@@ -27,6 +27,10 @@
  * may fail, or wait, because logging did.
  */
 
+import { resolveLog, withPaymentCorrelation, type PaymentsIntegrationLogSource } from './exchange-payment-id';
+
+export { emitInbound, withPaymentCorrelation, type PaymentsIntegrationLogSource } from './exchange-payment-id';
+
 /** Header names lower-cased, one value each. */
 type ExchangeHeaders = Readonly<Record<string, string>>;
 
@@ -86,7 +90,7 @@ export interface ExchangeCollector {
 
 /** What the running call knows about the exchanges it makes. */
 export interface ExchangeContext {
-  readonly log?: PaymentsIntegrationLog;
+  readonly log?: PaymentsIntegrationLogSource;
   /** The provider (`pagbank`); absent, the wire call's host name stands in. */
   readonly integration?: string;
   readonly operation?: string;
@@ -168,7 +172,7 @@ export function withExchangeContext<T>(partial: ExchangeContext, fn: () => T): T
  * platform's homologação anexo, its Connect application lookup).
  */
 export function recordPaymentExchanges<T>(
-  log: PaymentsIntegrationLog | undefined,
+  log: PaymentsIntegrationLogSource | undefined,
   fn: () => T,
   context: Omit<ExchangeContext, 'log' | 'collector'> = {},
 ): T {
@@ -203,12 +207,13 @@ export function emitExchange(
   capture: ExchangeCapture,
   extraCorrelation: Readonly<Record<string, string>> = {},
 ): void {
+  if (!context.log) return;
   try {
-    context.log?.recordExchange(
+    resolveLog(context.log).recordExchange(
       {
         integration: integrationOf(context, capture.request?.url),
         operation: operationOf(context),
-        correlation: { ...context.correlation, ...extraCorrelation },
+        correlation: withPaymentCorrelation({ ...context.correlation, ...extraCorrelation }),
         tenantId: context.tenantId ?? null,
         ...(context.attempt ? { attempt: context.attempt } : {}),
       },

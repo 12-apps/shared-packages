@@ -41,7 +41,7 @@ describe('a webhook delivery: its ask-backs are on the payment timeline', () => 
     const operations = timeline(log.records, 'order', 'order-ask-1').map((record) => record.meta.operation);
     expect(operations).toEqual(expect.arrayContaining(['webhook.delivery', 'webhook.verify']));
     const inbound = log.records.find((record) => record.direction === 'inbound');
-    expect(inbound?.meta.correlation).toEqual({ order: 'order-ask-1', charge: 'order-ask-1' });
+    expect(inbound?.meta.correlation).toEqual({ order: 'order-ask-1', charge: 'order-ask-1', payment: 'order-ask-1' });
     expect(ofOperation(log.records, 'webhook.verify')[0]?.meta).toMatchObject({ tenantId: 'tenant-1', correlation: inbound?.meta.correlation });
   });
 
@@ -73,8 +73,8 @@ describe('a webhook delivery: its ask-backs are on the payment timeline', () => 
     await recordWebhookDelivery({ integrationLog: log }, TENANT, delivery, async () => [paid('ch-a', 'order-a'), paid('ch-b', 'order-b'), paid('ch-a', 'order-a')]);
 
     expect(log.records.map((record) => record.meta.correlation)).toEqual([
-      { charge: 'ch-a', order: 'order-a' },
-      { charge: 'ch-b', order: 'order-b' },
+      { charge: 'ch-a', order: 'order-a', payment: 'order-a' },
+      { charge: 'ch-b', order: 'order-b', payment: 'order-b' },
     ]);
     expect(log.records.every((record) => record.capture.response?.body !== undefined)).toBe(true);
   });
@@ -117,7 +117,7 @@ describe('a call whose first argument is an input object is recorded under the c
     await withIntegrationLog(defineProviders({ cancelling } as const), log).get('cancelling').cancelCharge?.('CHG_3', PAGBANK);
 
     await vi.waitFor(() => expect(ofOperation(log.records, 'charge.cancel')).toHaveLength(1));
-    expect(ofOperation(log.records, 'charge.cancel')[0]?.meta.correlation).toEqual({ charge: 'CHG_3', order: 'order-cancel-1' });
+    expect(ofOperation(log.records, 'charge.cancel')[0]?.meta.correlation).toEqual({ charge: 'CHG_3', order: 'order-cancel-1', payment: 'order-cancel-1' });
   });
 });
 

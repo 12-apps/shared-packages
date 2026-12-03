@@ -25,7 +25,7 @@ import type { ProviderRegistry } from './registry';
 import { providersStillWalkedPast } from './walk-history';
 import { runWebhookPipeline, type WebhookPipelineObserver } from './webhook-pipeline';
 import { withIntegrationLog, withMerchantExchanges } from './exchange-adapters';
-import type { PaymentsIntegrationLog } from './exchange-log';
+import type { PaymentsIntegrationLogSource } from './exchange-log';
 import { recordWebhookDelivery } from './exchange-webhook';
 import { withDeliveryHandler, type WebhookDeliveryOptions } from './webhook-delivery';
 import {
@@ -124,7 +124,7 @@ export interface PaymentsGatewayConfig<P extends string = string> {
    * inbound delivery, redacted and correlated (`core/exchange-log.ts`).
    * Best-effort; omitted, nothing is recorded and nothing else changes.
    */
-  integrationLog?: PaymentsIntegrationLog;
+  integrationLog?: PaymentsIntegrationLogSource;
 }
 
 export interface ChargeOptions<P extends string = string> {

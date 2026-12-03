@@ -1,5 +1,5 @@
 import { createExchangeCollector, inMerchantExchange, type SettlingCollector } from './exchange-adapters';
-import { tenantOf, withExchangeContext, type AttemptRequest, type PaymentsIntegrationLog } from './exchange-log';
+import { emitInbound, tenantOf, withExchangeContext, type AttemptRequest, type PaymentsIntegrationLogSource } from './exchange-log';
 import type { ProviderRegistry } from './registry';
 import type { MerchantRef, NormalizedWebhookEvent, WebhookDelivery } from './types';
 import type { WebhookPipelineObserver } from './webhook-pipeline';
@@ -102,7 +102,7 @@ function responseOf(outcome: DeliveryOutcome) {
 }
 
 function record(
-  log: PaymentsIntegrationLog,
+  log: PaymentsIntegrationLogSource,
   merchant: MerchantRef,
   delivery: WebhookDelivery,
   startedAt: Date,
@@ -111,25 +111,22 @@ function record(
 ): void {
   const refused = outcome.verdict.refusal !== undefined;
   for (const correlation of idSets) {
-    try {
-      log.recordInbound(
-        { integration: delivery.provider, operation: 'webhook.delivery', correlation, tenantId: tenantOf(merchant) },
-        {
-          startedAt,
-          request: requestOf(delivery, refused),
-          ...responseOf(outcome),
-          ...(outcome.error !== undefined ? { error: outcome.error, outcome: refused ? 'refused' : 'failure' } : {}),
-        },
-      );
-    } catch {
-      // Best-effort: the delivery's own answer never depends on its record.
-    }
+    emitInbound(
+      log,
+      { integration: delivery.provider, operation: 'webhook.delivery', correlation, tenantId: tenantOf(merchant) },
+      {
+        startedAt,
+        request: requestOf(delivery, refused),
+        ...responseOf(outcome),
+        ...(outcome.error !== undefined ? { error: outcome.error, outcome: refused ? 'refused' : 'failure' } : {}),
+      },
+    );
   }
 }
 
 /** Where a delivery is recorded, and how its adapter names a refused one's order. */
 interface WebhookRecording {
-  readonly integrationLog?: PaymentsIntegrationLog;
+  readonly integrationLog?: PaymentsIntegrationLogSource;
   readonly webhookObserver?: WebhookPipelineObserver;
   readonly providers?: ProviderRegistry;
 }

@@ -1,6 +1,6 @@
 import type { CredentialStore } from '../core/credential-store';
 import { inMerchantExchange, withIntegrationLog } from '../core/exchange-adapters';
-import type { PaymentsIntegrationLog } from '../core/exchange-log';
+import type { PaymentsIntegrationLogSource } from '../core/exchange-log';
 import type { ProviderRegistry } from '../core/registry';
 import type { MerchantRef } from '../core/types';
 import type { ApplePayActivation, ApplePayCsr } from '../core/wallet-types';
@@ -25,7 +25,7 @@ export async function applePayEnrolmentFor(
     providers: ProviderRegistry;
     credentials: Pick<CredentialStore, 'getCredentials'>;
     /** The recorder the gateway takes (FUT-572): the round trip is recorded under the merchant's tenant. */
-    integrationLog?: PaymentsIntegrationLog;
+    integrationLog?: PaymentsIntegrationLogSource;
   },
   merchant: MerchantRef,
   provider: string,

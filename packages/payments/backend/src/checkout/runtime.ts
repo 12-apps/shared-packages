@@ -6,7 +6,7 @@ import type { PaymentsGateway } from '../core/gateway';
 import type { ChargeQueryStore, ChargeStore, CredentialStore } from '../core/ports';
 import type { ProviderRegistry } from '../core/registry';
 import { withIntegrationLog } from '../core/exchange-adapters';
-import type { PaymentsIntegrationLog } from '../core/exchange-log';
+import type { PaymentsIntegrationLogSource } from '../core/exchange-log';
 import type { ChargeSnapshot, MerchantRef, PaymentMethodKind } from '../core/types';
 
 import { resolvePaymentsCopy, type PaymentsCopySource } from '../copy-source';
@@ -55,7 +55,7 @@ export interface PaymentFlowsBEConfig<Caller, View extends object, Display = unk
    * makes to `providers` itself (the 3DS debit session, the browser-key mint)
    * are recorded under the merchant's tenant, as the gateway's are.
    */
-  integrationLog?: PaymentsIntegrationLog;
+  integrationLog?: PaymentsIntegrationLogSource;
 
   /**
    * Host auth, run BEFORE anything else with the parsed intent — and ONLY for

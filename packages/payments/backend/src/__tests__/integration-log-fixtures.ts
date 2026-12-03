@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import type { CredentialStore } from '../core/credential-store';
-import type { ExchangeCapture, ExchangeMeta, PaymentsIntegrationLog } from '../core/exchange-log';
+import type { ExchangeCapture, ExchangeMeta, PaymentsIntegrationLog, PaymentsIntegrationLogSource } from '../core/exchange-log';
 import { createPaymentsGateway } from '../core/gateway';
 import { defineProviders } from '../core/registry';
 import { recordedFetch } from '../core/traffic-recorder';
@@ -76,7 +76,7 @@ export function chainOf(chain: ProviderName[]): CredentialStore {
   };
 }
 
-export function world(integrationLog?: PaymentsIntegrationLog) {
+export function world(integrationLog?: PaymentsIntegrationLogSource) {
   const providers = defineProviders({
     pagbank: pagbankProvider(PT_BR_PAGBANK_COPY),
     infinitepay: infinitePayProvider(PT_BR_INFINITEPAY_COPY),

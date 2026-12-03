@@ -7,7 +7,7 @@ import {
   type ExchangeCapture,
   type ExchangeCollector,
   type ExchangeContext,
-  type PaymentsIntegrationLog,
+  type PaymentsIntegrationLogSource,
 } from './exchange-log';
 import type { PaymentProviderAdapter } from './provider';
 import type { ProviderRegistry } from './registry';
@@ -140,7 +140,7 @@ function correlationOf(operation: Operation, args: Args): Record<string, string>
 
 /** Run one adapter method in its exchange context; its result and errors are untouched. */
 function runOperation(
-  log: PaymentsIntegrationLog,
+  log: PaymentsIntegrationLogSource,
   integration: string,
   operation: Operation,
   call: () => unknown,
@@ -194,7 +194,7 @@ function isFixed(object: object, property: string): boolean {
 interface LoggedShape {
   readonly operations: Readonly<Record<string, Operation>>;
   readonly nested: Readonly<Record<string, Readonly<Record<string, Operation>>>>;
-  readonly log: PaymentsIntegrationLog;
+  readonly log: PaymentsIntegrationLogSource;
   readonly integration: () => string;
 }
 
@@ -238,12 +238,12 @@ function loggedObject<T extends object>(target: T, shape: LoggedShape): T {
   });
 }
 
-function loggedWith(value: object): PaymentsIntegrationLog | undefined {
-  return (value as Record<symbol, PaymentsIntegrationLog | undefined>)[LOGGED];
+function loggedWith(value: object): PaymentsIntegrationLogSource | undefined {
+  return (value as Record<symbol, PaymentsIntegrationLogSource | undefined>)[LOGGED];
 }
 
 /** Wrapping again with ANOTHER log would record on one and silently drop the other: refused. */
-function refuseSecondLog(value: object, log: PaymentsIntegrationLog): boolean {
+function refuseSecondLog(value: object, log: PaymentsIntegrationLogSource): boolean {
   const known = loggedWith(value);
   if (known && known !== log) {
     throw new Error('payments: this registry already records on another integration log; pass one log only');
@@ -255,20 +255,20 @@ function refuseSecondLog(value: object, log: PaymentsIntegrationLog): boolean {
  * One adapter whose provider exchanges are recorded on `log`. Idempotent for
  * the same log; an adapter already recorded on a DIFFERENT log throws.
  */
-function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLog): PaymentProviderAdapter {
+function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLogSource): PaymentProviderAdapter {
   if (refuseSecondLog(adapter, log)) return adapter;
   return loggedObject(adapter, { operations: TOP_LEVEL, nested: NESTED, log, integration: () => adapter.name });
 }
 
 export function withIntegrationLog<R extends ProviderRegistry | undefined>(
   registry: R,
-  log: PaymentsIntegrationLog | undefined,
+  log: PaymentsIntegrationLogSource | undefined,
 ): R {
   if (!registry || !log || refuseSecondLog(registry, log)) return registry;
   enableExchangeContext();
   const base: ProviderRegistry = registry;
   const adapters = new Map<string, PaymentProviderAdapter>();
-  const logged: ProviderRegistry & { [LOGGED]: PaymentsIntegrationLog } = {
+  const logged: ProviderRegistry & { [LOGGED]: PaymentsIntegrationLogSource } = {
     ...base,
     [LOGGED]: log,
     names: base.names,

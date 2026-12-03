@@ -119,7 +119,7 @@ export { describeProviderFailure, redactProviderText } from './core/provider-fai
 export type { ProviderFailurePath, ProviderFailureReport, ProviderFailureReporter, ProviderFailureSeverity, ProviderFailureSilence } from './core/provider-failure';
 // Every provider exchange, in the host's integration log (FUT-572) — `core/exchange-log.ts`.
 export { inMerchantExchange, withIntegrationLog } from './core/exchange-adapters';
-export { recordPaymentExchanges, withExchangeContext, type ExchangeContext, type PaymentsIntegrationLog } from './core/exchange-log';
+export { recordPaymentExchanges, withExchangeContext, withPaymentCorrelation, type ExchangeContext, type PaymentsIntegrationLog, type PaymentsIntegrationLogSource } from './core/exchange-log';
 export {
   AdapterContractError,
   AmbiguousChargeError,

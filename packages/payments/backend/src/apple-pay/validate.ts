@@ -1,5 +1,5 @@
 import { PaymentsError } from '../core/errors';
-import { observedExchange, recordPaymentExchanges, tenantOf, type PaymentsIntegrationLog } from '../core/exchange-log';
+import { observedExchange, recordPaymentExchanges, tenantOf, type PaymentsIntegrationLogSource } from '../core/exchange-log';
 import type { MerchantRef } from '../core/types';
 import type { ProviderTransport } from '../providers/http';
 import { identityProblem, mtlsTransport, type ClientIdentity } from '../providers/mtls';
@@ -67,7 +67,7 @@ export interface ApplePayValidationDeps {
    * The recorder the gateway takes (FUT-572). Given, the validation call is
    * recorded as `apple-pay.merchant-validation` under the merchant's tenant.
    */
-  integrationLog?: PaymentsIntegrationLog;
+  integrationLog?: PaymentsIntegrationLogSource;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;

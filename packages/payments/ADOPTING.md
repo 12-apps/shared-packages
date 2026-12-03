@@ -302,7 +302,10 @@ a provider, and every inbound delivery, is handed to it with its request and
 response, its timing and the ids that tie it to the payment. The package
 declares the port structurally (`PaymentsIntegrationLog`: `recordExchange` and
 `recordInbound`); `@12-apps/integration-log`'s recorder satisfies it as is,
-and it is that recorder's job to redact, sample, cap and fan out — the package
+and every `integrationLog` / `withIntegrationLog` argument also takes a GETTER
+for it (`PaymentsIntegrationLogSource`), so a recorder built on first use is
+passed as the function itself — `withIntegrationLog(providers,
+integrationRecorder)` — and never built at import. It is that recorder's job to redact, sample, cap and fan out — the package
 hands it the raw exchange and never redacts on its own.
 
 ```ts
@@ -345,8 +348,12 @@ Every one runs its provider calls under the merchant's tenant id.
 - **Correlation**: `order` (the charge reference), `charge` (the provider's
   charge id — on a create, the one its answer minted), `idempotency`, `refund`;
   `tenantId` is the merchant's id for a `TENANT`; a walk's attempts carry their
-  attempt number. Add your own ids (a payment row's id) around any call with
-  `withExchangeContext({ correlation: { payment: id } }, fn)`.
+  attempt number. Every record that names an `order` also carries `payment`,
+  the payable's handle (`baseReference(order)`, the `--<n>` attempt suffix
+  removed), so a failover walk, its probes, the webhook back and a refund are
+  ONE timeline (kind `payment`, value your order id) rather than one per
+  attempt reference. A `payment` already in context wins: set your own around
+  any call with `withExchangeContext({ correlation: { payment: id } }, fn)`.
 - **Flows outside the registry** (the platform's homologação anexo, its Connect
   application lookup): wrap them in `recordPaymentExchanges(integrationLog, fn)`.
 - **Webhooks.** The calls a delivery makes back to the provider
