@@ -517,7 +517,7 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | A4 | an enqueue lost, or a job that gave up | — | the `marketplace.reconcile-inbox` pass also re-queues one job per (store, marketplace) with events still owed inside the window | same |
 | A5 | an event older than 8 h | — | never acknowledged (iFood keeps events 8 h) | same |
 | A6 | a marketplace whose adapter states no `acknowledgement` (99Food, Keeta, Rappi) | nothing | nothing | same |
-| R1 | an iFood order ingested | static reasons only, no call | `marketplace.cancellation-reasons` `{ clientId, orderId }` queued after the ingest's commit, key `…:<orderId>` | `__tests__/cancellation-reasons.test.ts` |
+| R1 | an iFood order ingested | static reasons only, no call | `marketplace.cancellation-reasons` `{ clientId, orderId }` queued after the ingest's commit, key `…:<orderId>`; an order not auto-accepted adds `deferredConfirmations: true` (C5) | `__tests__/cancellation-reasons.test.ts` |
 | R2 | the job | none exists | `GET /order/v1.0/orders/{id}/cancellationReasons` with the connection's bearer; `{ reasons: [{ code, description }] }` (or a bare array) is kept on the order (`marketplace_acceptances.cancellation_reasons`) for its life; a second run calls nobody. `engine.orderReasons(clientId, orderId)` and `orderStates(…).cancellationReasons` answer it, each code labelled by the pack when the pack names it, else by iFood's own `description` | same |
 | R3 | the read fails | — | retried (3 attempts); the last leaves the column null and the order's reasons are the adapter's static list (the fallback) | same |
 | R4 | the store refuses with a code of the order's list | the code must be in the static list; the body was `{ reason: <label>, cancellationCode: <code> }` | accepted; the body is exactly `{ "reason": "<code>" }` (`cancellation`: `-d '{"reason": "503"}'`) | same |
@@ -546,7 +546,7 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | C3 | an order accepted or stamped by CFM, past its deadline | expired | never expired: the expiry predicate adds `confirmed_at IS NULL` | same |
 | C4 | CFM of an ACCEPTED order whose confirm is stamped (our confirm's echo), or of a REJECTED or EXPIRED one | IGNORED | IGNORED, unchanged | same |
 | C9 | CFM of an ACCEPTED order whose confirm is not stamped (`confirmed_at` null, `confirm_failed_at` either way): a person's aceite raced the tablet's, or our confirm timed out but landed | IGNORED; the queued confirm is sent again (and a 4xx stamps `confirm_failed_at`, which S2 would then make stop every step) | `confirmed_at` stamped, no host call: the queued confirm skips ("already stamped"). With `confirm_failed_at` already set (the tablet confirmed, a person's aceite claimed it here, our duplicate confirm got a 4xx before the CFM landed) it is cleared too: iFood says the order IS confirmed, and leaving the failure would make S2 skip every later step of a confirmed order and the host show "não confirmou" (worse than `main`, where steps ignored the confirm) | same |
-| C5 | CFM before its order (the PLACED's fetch still running) | IGNORED, lost | DEFERRED (PENDING, `confirmed before its order`); when an adapter that `marketplaceConfirms` ingests that order, the deferred confirmation is applied right after the ingest's commit | same |
+| C5 | CFM before its order (the PLACED's fetch still running) | IGNORED, lost | DEFERRED (PENDING, `confirmed before its order`); when an adapter that `marketplaceConfirms` ingests that order and does not auto-accept it, the deferred confirmation is applied by the `marketplace.cancellation-reasons` job, a few seconds after the ingest's commit (FUT-5984: the ingest itself reads no inbox row; C7 covers a late job) | same, `__tests__/deferred-confirmation-job.test.ts` |
 | C6 | CFM while the store's cancellation request stands | IGNORED | `confirmed_at` stamped (the request's answer or window ends the order, not the clock); no admit, no claim | same |
 | C7 | a deferred CFM still PENDING when the clock runs out | expired | the expiry sweep applies it first (one inbox read, only when rows lapsed), so the order is accepted, not expired | same |
 | C8 | an AWAITING order with no CFM past its deadline | expired | expired, unchanged | same |
@@ -571,6 +571,9 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
   draw), never a bypass; a refused admit leaves the order for a person.
 - **The normal webhook path costs no new statement.** The answer status is an
   adapter constant; the acknowledge enqueue is a queue call.
+- **A deferred confirmation now applies in the `marketplace.cancellation-reasons`
+  job, a few seconds after ingest**, never inside the ingest (FUT-5984: 1.14.0's
+  inline read added one statement to every iFood ingest not auto-accepted).
 
 ### 12.3 What is still ESTIMATED
 

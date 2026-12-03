@@ -1,4 +1,3 @@
-import { applyDeferredConfirmations } from "./marketplace-confirmed";
 import { enqueueOrderReasons } from "./order-reasons";
 import { markMarketplaceEventSeen } from "./integration";
 import { resolveSkus } from "./menu-links";
@@ -209,10 +208,11 @@ export async function ingestMarketplaceOrder(
   }
 
   ctx.ports.publishChanged(clientId);
-  // After the commit: the order's own cancellation reasons are read by a job, and a
-  // confirmation on the marketplace that outran this order is applied (FUT-5984, FUT-5653).
-  await enqueueOrderReasons(ctx, { clientId, orderId, provider: order.provider });
-  if (!accepted) await applyDeferredConfirmations(ctx, { clientId, provider: order.provider, externalOrderId: order.externalOrderId });
+  // After the commit, in one job: the order's own cancellation reasons are read and,
+  // for an order nobody accepted yet, a confirmation on the marketplace that outran it
+  // is applied (FUT-5984, FUT-5653). Never inline: that read almost always finds
+  // nothing, and the expiry sweep applies what a late job has not yet.
+  await enqueueOrderReasons(ctx, { clientId, orderId, provider: order.provider, deferredConfirmations: !accepted });
 
   return { orderId, created: true, unmappedSkus, autoAccepted: accepted };
 }
