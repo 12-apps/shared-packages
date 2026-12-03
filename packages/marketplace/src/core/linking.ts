@@ -48,6 +48,14 @@ export interface LinkPendingView {
   verificationUrl: string;
   verificationUrlComplete: string;
   expiresAt: Date;
+  /**
+   * `app` for a centralized link (FUT-5798): no code (`userCode` is empty), the
+   * portal is `verificationUrl`, and `seenAt` / `checkedAt` say when the app's
+   * list first showed a store to pick and when it was last asked. Absent: a code.
+   */
+  mode?: "code" | "app";
+  seenAt?: Date | null;
+  checkedAt?: Date | null;
 }
 
 interface AttemptRow {

@@ -38,6 +38,8 @@ import type { CataloguePublicationView } from "./catalogue-store";
 import { courierEngine } from "./courier";
 import type { MarketplaceCourierEngine } from "./courier-port";
 import { conformityEngine, type MarketplaceConformityEngine } from "./conformity";
+import { linkEngine, type MarketplaceLinkEngine } from "./link-engine";
+import { disputeEngine, type MarketplaceDisputeEngine } from "./dispute-engine";
 import {
   runFetchOrder,
   type FetchOrderJobPayload,
@@ -60,17 +62,6 @@ import {
   type MarketplaceIntegrationView,
   type SaveMarketplaceIntegrationInput,
 } from "./integration";
-import {
-  finishLink,
-  linkState,
-  linkedMerchants,
-  selectLinkedMerchant,
-  startLink,
-  type LinkFailure,
-  type LinkFinished,
-  type LinkPendingView,
-} from "./linking";
-import type { LinkedMerchant } from "./linking-port";
 import { guardMerchantClaim, resolveTenantByMerchant } from "./merchant-claim";
 import { listMarketplaceMenuLinks, type MarketplaceMenuLinkView } from "./menu-links";
 import { runOutbound, type OutboundAttempt, type OutboundOutcome } from "./outbound";
@@ -101,7 +92,12 @@ import { readOrderStates, type MarketplaceOrderState } from "./state";
 import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
 /** Everything the mounted engine can do, with the ports and adapters bound in. */
-export interface MarketplaceEngine extends MarketplaceCourierEngine, MarketplaceConformityEngine, MarketplaceLogisticsEngine {
+export interface MarketplaceEngine
+  extends MarketplaceCourierEngine,
+    MarketplaceConformityEngine,
+    MarketplaceLinkEngine,
+    MarketplaceDisputeEngine,
+    MarketplaceLogisticsEngine {
   /** Every registered marketplace, in registration order. */
   providers(): readonly MarketplaceProvider[];
   /** Whether a provider id (a URL segment, a body field) names a registered adapter. */
@@ -155,43 +151,6 @@ export interface MarketplaceEngine extends MarketplaceCourierEngine, Marketplace
     rows: readonly IntegrationRowInput[];
     validateOnly?: boolean;
   }): Promise<BulkResult<MarketplaceIntegrationView>>;
-
-  /**
-   * Whether this store can link this marketplace through the software's own
-   * app (FUT-5613), and the linking it left in progress. `available` is false
-   * when the adapter links nothing, the host configured no app for it, or the
-   * link table is not composed: the store's own credentials still work.
-   */
-  linkState(input: {
-    clientId: string;
-    provider: MarketplaceProvider;
-    environment?: "SANDBOX" | "PRODUCTION";
-  }): Promise<{ available: boolean; pending: LinkPendingView | null }>;
-  /** Ask for the portal code; the verifier stays sealed server-side. Replaces an earlier attempt. */
-  startLink(input: {
-    clientId: string;
-    provider: MarketplaceProvider;
-    environment?: "SANDBOX" | "PRODUCTION";
-  }): Promise<{ kind: "started"; pending: LinkPendingView } | LinkFailure>;
-  /** Exchange the pasted authorization code for the store's tokens; select the merchant when only one. */
-  finishLink(input: {
-    clientId: string;
-    provider: MarketplaceProvider;
-    authorizationCode: string;
-    actorId: string | null;
-    enabled?: boolean;
-  }): Promise<LinkFinished | LinkFailure>;
-  /** The merchants a linked connection's grant covers. */
-  linkedMerchants(input: {
-    clientId: string;
-    provider: MarketplaceProvider;
-  }): Promise<{ kind: "listed"; merchants: LinkedMerchant[] } | LinkFailure>;
-  /** Choose the marketplace store of a linked connection whose grant covers several. */
-  selectLinkedMerchant(input: {
-    clientId: string;
-    provider: MarketplaceProvider;
-    merchantId: string;
-  }): Promise<{ kind: "selected"; integration: MarketplaceIntegrationView } | LinkFailure>;
 
   /** The SKU map. `unmappedOnly` is the store's attention list; `ids` narrows. */
   menuLinks(input: {
@@ -352,11 +311,6 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
         saveMarketplaceIntegration(ctx, input, await ports.db()),
       ),
     upsertIntegrations: (input) => upsertIntegrations(ctx, input),
-    linkState: (input) => linkState(ctx, input),
-    startLink: (input) => startLink(ctx, input),
-    finishLink: (input) => finishLink(ctx, input),
-    linkedMerchants: (input) => linkedMerchants(ctx, input),
-    selectLinkedMerchant: (input) => selectLinkedMerchant(ctx, input),
 
     menuLinks: (input) => listMarketplaceMenuLinks(ctx, input),
     upsertMenuLinks: (input) => upsertMenuLinks(ctx, input),
@@ -379,7 +333,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     runOutbound: (payload, attempt) => runOutbound(ctx, payload, attempt),
     runFetchOrder: (payload, attempt) => runFetchOrder(ctx, payload, attempt),
     informStatus: (input) => informStatus(ctx, input),
-    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...logisticsEngine(ctx) },
+    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx) },
 
     // Null too when the host bound no catalogue port: nothing could be published.
     catalogueMode: (provider) => (ports.catalogue ? (registry.get(provider)?.catalogue?.mode ?? null) : null),

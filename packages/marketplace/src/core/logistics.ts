@@ -2,6 +2,7 @@ import type { AdapterCallContext, MarketplaceAdapter, MarketplaceCredentials, Ou
 import type { OutboundConnection } from "./integration";
 import { readOutboundConnection } from "./integration";
 import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
+import type { MarketplaceAppCredentialsPort } from "./linking-port";
 import type { EngineContext } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow, type StatusRowStep } from "./status-store";
 
@@ -45,6 +46,33 @@ export interface LogisticsDriver {
 export interface MarketplaceLogistics {
   assignDriver(ctx: AdapterCallContext, order: OutboundOrderRef, driver: LogisticsDriver): Promise<OutboundResult | { kind: "invalid"; reason: string }>;
   step(ctx: AdapterCallContext, order: OutboundOrderRef, step: Exclude<LogisticsStep, "ASSIGNED">): Promise<OutboundResult>;
+}
+
+/** The adapter's Logistics half (`MarketplaceAdapter` extends it). */
+export interface LogisticsAdapter {
+  /** OPTIONAL (FUT-6166). The store's own courier reported to the marketplace. */
+  readonly logistics?: MarketplaceLogistics;
+}
+
+/** The order port's Logistics half (`MarketplaceOrderPort` extends it). */
+export interface LogisticsOrderPort {
+  /**
+   * OPTIONAL (FUT-6166). The store's courier carrying the order, read before a
+   * Logistics run claims anything while ASSIGNED is still owed, or null when none
+   * is. Null or absent: the run is skipped and claims nothing. Answer null after
+   * the host's undo of a dispatch (ADOPTING §16).
+   */
+  logisticsDriver?(clientId: string, orderId: string): Promise<LogisticsDriver | null>;
+}
+
+/** The host's Logistics ports (`MarketplacePorts` extends it). */
+export interface LogisticsPorts {
+  /**
+   * OPTIONAL (FUT-6166). The software's Logistics app on this marketplace (a
+   * separate app from the one that links stores), or null. Absent or null: no
+   * Logistics step is ever sent.
+   */
+  logisticsCredentials?: MarketplaceAppCredentialsPort;
 }
 
 /** What the host says when its courier reaches a step. */

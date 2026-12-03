@@ -2,9 +2,10 @@ import type { AdapterRegistry } from "./registry";
 import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep } from "./adapter";
 import type { CatalogueImage, CatalogueItem } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
+import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
-import type { LogisticsDriver } from "./logistics";
+import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type {
   CancellationFailureReason,
   MarketplaceAdmission,
@@ -118,6 +119,8 @@ export interface MarketplaceDb {
     deleteMany?(args: unknown): Promise<{ count: number }>;
   };
   marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
+  /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203190000_marketplace_disputes`. */
+  marketplaceDispute?: MarketplaceDisputeDelegate;
 }
 
 /** One decision as the host's admission sees it, BEFORE the claim commits. */
@@ -142,7 +145,7 @@ export interface MarketplaceAdmissionRequest {
  * transition has already been claimed and committed when they are called, and
  * a host that fails its half must not un-decide the acceptance.
  */
-export interface MarketplaceOrderPort {
+export interface MarketplaceOrderPort extends LogisticsOrderPort {
   /**
    * Judge a decision BEFORE its claim commits, inside the claim's
    * transaction: the stock check (and the draw) of an accept, anything the
@@ -229,13 +232,6 @@ export interface MarketplaceOrderPort {
    */
   statusHolds?(clientId: string, orderId: string, step: StatusStep): Promise<boolean>;
   /**
-   * OPTIONAL (FUT-6166). The store's courier carrying the order, read before a
-   * Logistics run claims anything while ASSIGNED is still owed, or null when none
-   * is. Null or absent: the run is skipped and claims nothing. Answer null after
-   * the host's undo of a dispatch (ADOPTING §15).
-   */
-  logisticsDriver?(clientId: string, orderId: string): Promise<LogisticsDriver | null>;
-  /**
    * OPTIONAL (FUT-5665). The marketplace's courier moved: named, on the way,
    * at the counter, holding the bag, or bringing it back. Store the facts on
    * the order; never move it (a `COLLECTED` moves through `onLifecycle`).
@@ -256,6 +252,12 @@ export interface MarketplaceOrderPort {
    * logged. Absent: the verdict is only logged.
    */
   onPickupCodeValidated?(clientId: string, orderId: string, validation: PickupCodeValidation): Promise<void>;
+  /**
+   * OPTIONAL (FUT-6099). A dispute opened or closed on this order, after its
+   * commit: the host refreshes its board and tells a person. A throw is
+   * logged. Absent: only `publishChanged` is called.
+   */
+  onDispute?(clientId: string, orderId: string, change: MarketplaceDisputeChange): Promise<void>;
   /** Queue facts for a batch of orders, keyed by id. Missing ids are dropped. */
   summarize(
     clientId: string,
@@ -334,7 +336,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts {
+export interface MarketplacePorts extends LogisticsPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client
@@ -357,6 +359,12 @@ export interface MarketplacePorts {
    */
   publishChanged: (clientId: string) => void;
   /**
+   * OPTIONAL (FUT-5798). The periodic check saw the authorization of a store's
+   * centralized link arrive: the host hints that store's open screen to read
+   * its link again. Payload-free; absent, the screen sees it on its next read.
+   */
+  publishLinkSeen?: (clientId: string, provider: string) => void;
+  /**
    * OPTIONAL. How long a store's cancellation request may wait for the
    * marketplace's answer before the outbound sweep fails it as TIMEOUT, in
    * milliseconds, for every adapter. Absent: each adapter's own
@@ -370,12 +378,6 @@ export interface MarketplacePorts {
    */
   catalogue?: MarketplaceCataloguePort;
   appCredentials?: MarketplaceAppCredentialsPort; // OPTIONAL. The software's own app, to link a store (FUT-5613).
-  /**
-   * OPTIONAL (FUT-6166). The software's Logistics app on this marketplace (a
-   * separate app from the one that links stores), or null. Absent or null: no
-   * Logistics step is ever sent.
-   */
-  logisticsCredentials?: MarketplaceAppCredentialsPort;
   /** The acceptance window a connection gets when it does not state its own. */
   defaultAckSlaSeconds: number;
   /** How many stored deliveries one reconciliation pass re-runs. */

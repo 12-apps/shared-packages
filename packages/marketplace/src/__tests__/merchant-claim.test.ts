@@ -37,7 +37,7 @@ async function link(h: Harness, clientId: string) {
 
 /** A store A (TENANT) linked to merchant-IFOOD. */
 async function holder(merchants: () => string[] = () => ["merchant-IFOOD"]) {
-  const h = createHarness({ http: ifoodHttp(merchants), appCredentials: () => APP });
+  const h = createHarness({ codeLinking: true, http: ifoodHttp(merchants), appCredentials: () => APP });
   expect(await link(h, TENANT)).toMatchObject({ integration: { externalMerchantId: "merchant-IFOOD" } });
   return h;
 }
@@ -70,7 +70,7 @@ describe("the bulk upsert and its MCP tool", () => {
   });
 
   it("refuse reviving an archived connection whose merchant another store now holds", async () => {
-    const h = createHarness({ http: ifoodHttp(() => ["merchant-IFOOD"]), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(() => ["merchant-IFOOD"]), appCredentials: () => APP });
     await h.engine.saveIntegration({ clientId: B, provider: "IFOOD", externalMerchantId: "merchant-IFOOD", credentials: OWN });
     await h.engine.upsertIntegrations({ clientId: B, actorId: null, rows: [{ operation: "archive", provider: "IFOOD" }] });
     await link(h, TENANT);
@@ -146,7 +146,7 @@ describe("the ordinary save", () => {
 describe("linking races another store for one merchant", () => {
   it("the merchant choice that lost the race is refused MERCHANT_TAKEN, and changes nothing", async () => {
     let merchants = ["merchant-IFOOD", "m-2"];
-    const h = createHarness({ http: ifoodHttp(() => merchants), appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(() => merchants), appCredentials: () => APP });
     expect(await link(h, B)).toMatchObject({ integration: { externalMerchantId: null } });
     merchants = ["merchant-IFOOD"];
     await link(h, TENANT);

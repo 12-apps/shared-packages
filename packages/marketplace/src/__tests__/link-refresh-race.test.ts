@@ -57,7 +57,7 @@ const row = (h: Harness) => h.memory.tables.marketplaceIntegration.rows[0];
 /** Linked, its access token expired, a refresh started with refresh-link1 and held; then the store links again. */
 async function staleRefreshAcrossRelink(late: MarketplaceHttpResponse) {
   const { http, gate } = slowRefresh(late);
-  const h = createHarness({ http, appCredentials: () => APP });
+  const h = createHarness({ codeLinking: true, http, appCredentials: () => APP });
   await link(h);
   h.setNow(new Date(h.clock.at.getTime() + 21_600_000));
   const stale = h.engine.linkedMerchants({ clientId: TENANT, provider: "IFOOD" });
@@ -114,7 +114,7 @@ describe("a finish in flight while the store starts again", () => {
       }
       return json([{ id: "m-1", name: "L" }]);
     });
-    const h = createHarness({ http, appCredentials: () => APP });
+    const h = createHarness({ codeLinking: true, http, appCredentials: () => APP });
     await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
     const finishing = h.engine.finishLink({ clientId: TENANT, provider: "IFOOD", authorizationCode: "C", actorId: null });
     await started.promise;
