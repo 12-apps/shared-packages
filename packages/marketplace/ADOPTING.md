@@ -903,7 +903,9 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
   store's courier on the order, `{ name, phone, vehicle }`, or null. It is read
   before the run claims anything, only while ASSIGNED is still owed, and is never
   carried in the job's payload. Null or absent: the run is skipped, logged at
-  info, and lets go of any claim it held. Answer null once the host's undo of a
+  info, and lets go of any claim it held (through the status table's
+  `deleteMany`, which a Prisma delegate has; without it the claim waits for the
+  sweep's give-up). Answer null once the host's undo of a
   dispatch took the courier off: that is the whole undo contract, since the
   engine asks the host nothing else before it sends a Logistics step.
 - **`engine.informLogistics({ clientId, orderId, step, at })`**: one enqueue of
