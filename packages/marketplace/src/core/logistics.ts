@@ -62,12 +62,12 @@ export const LOGISTICS_ROW_PREFIX = "LOGISTICS_";
 const rowStep = (step: LogisticsStep): StatusRowStep => `${LOGISTICS_ROW_PREFIX}${step}` as StatusRowStep;
 
 /** The dedupe key of one move. */
-export function logisticsDedupeKey(step: LogisticsStep, orderId: string, at: Date): string {
+function logisticsDedupeKey(step: LogisticsStep, orderId: string, at: Date): string {
   return `${MARKETPLACE_OUTBOUND_JOB}:logistics:${step}:${orderId}:${at.getTime()}`;
 }
 
 /** One enqueue, never a statement, never thrown (as `informStatus`). */
-export async function informLogistics(ctx: EngineContext, input: InformLogisticsInput): Promise<boolean> {
+async function informLogistics(ctx: EngineContext, input: InformLogisticsInput): Promise<boolean> {
   const payload: OutboundJobPayload = {
     clientId: input.clientId,
     orderId: input.orderId,
