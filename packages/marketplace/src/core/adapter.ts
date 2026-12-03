@@ -2,6 +2,7 @@ import type { MarketplaceCatalogue } from "./catalogue-port";
 import type { MarketplaceCourierApi } from "./courier-port";
 import type { CatalogueReader } from "./catalogue-read-port";
 import type { MarketplaceLinking } from "./linking-port";
+import type { MarketplaceLogistics } from "./logistics";
 import type { MarketplaceAvailability } from "./pause-port";
 import type {
   MarketplaceDeliveredBy,
@@ -343,6 +344,8 @@ export interface MarketplaceAdapter {
    * and the tracking read. Absent: neither is offered, and the host says so.
    */
   readonly courier?: MarketplaceCourierApi;
+  /** OPTIONAL (FUT-6166). The store's own courier reported to the marketplace (`./logistics.ts`). */
+  readonly logistics?: MarketplaceLogistics;
   /** Where "open it on the marketplace" goes: the order when `perOrderAppLink`, else the portal. Always https. */
   appLink(order: Pick<OutboundOrderRef, "externalOrderId" | "externalDisplayId">): string;
 }

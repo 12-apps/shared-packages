@@ -3,6 +3,7 @@ import { IFOOD_REASON_CODES, type IfoodAdapterCopy, type IfoodReasonCode } from 
 import { IFOOD_CATALOGUE } from "./catalogue";
 import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
+import { IFOOD_LOGISTICS } from "./logistics";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_LINKING } from "./linking";
 import { normalizeIfoodEvent, readIfoodPresence, verifyIfoodSignature } from "./normalize";
@@ -111,6 +112,7 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     linking: IFOOD_LINKING,
     // iFood's fleet: the pickup-code check and the courier's tracking (FUT-5665).
     courier: IFOOD_COURIER,
+    logistics: IFOOD_LOGISTICS,
     // No per-order deep link is known, so the portal, where a live order is
     // on the first screen.
     appLink: () => IFOOD_PORTAL_URL,
@@ -127,6 +129,7 @@ export { IFOOD_COURIER, readIfoodCourierEvent } from "./courier";
 export { IFOOD_IMAGE_BASE_URL } from "./catalogue-snapshot";
 export { IFOOD_AVAILABILITY, ifoodLocalTime, ifoodPause, ifoodResume } from "./pause";
 export {
+  IFOOD_LOGISTICS,
   IFOOD_LOGISTICS_STEPS,
   IFOOD_LOGISTICS_VEHICLES,
   ifoodLogisticsAssignDriver,

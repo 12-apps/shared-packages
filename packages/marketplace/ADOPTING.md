@@ -776,3 +776,32 @@ that sends it, are the host's.
   position or route (read 2026-12-01).
 - Every result is an `OutboundResult` shape: 429, 408 and 5xx are retries, a
   401 renews the token once inside the call.
+
+## 15. iFood Logistics: the job that reports the store's courier (FUT-6166)
+
+§14's wire client, driven by the engine. The host binds two ports and calls one method:
+
+- **`logisticsCredentials(provider, environment)`** (engine port, OPTIONAL): the
+  software's Logistics app, or null. It is a separate app from
+  `appCredentials`. Absent or null: no Logistics step is ever sent (logged at info).
+- **`order.logisticsDriver(clientId, orderId)`** (order port, OPTIONAL): the
+  store's courier on the order, `{ name, phone, vehicle }`, or null. It is read when
+  ASSIGNED is sent and is never carried in the job's payload. Null or absent:
+  ASSIGNED fails, and so does every later step.
+- **`engine.informLogistics({ clientId, orderId, step, at })`**: one enqueue of
+  `marketplace.outbound`, action `logistics`. It never throws. Steps:
+  `ASSIGNED`, `GOING_TO_ORIGIN`, `ARRIVED_AT_ORIGIN`, `DISPATCHED`,
+  `ARRIVED_AT_DESTINATION`.
+
+The job runs only for an ACCEPTED order that the store carries
+(`deliveredBy: MERCHANT`) with no standing cancellation request, and only on
+an adapter with a `logistics` half (iFood). It sends every step not yet SENT,
+in order, up to the one named. Each step has its own claim row,
+`LOGISTICS_<STEP>`, in the status table. That needs no migration: `step` is a
+string column. So a step is never sent twice, and a run waits while another
+run holds a step's claim.
+
+- A final refusal, an invalid driver or the last attempt marks the step FAILED and
+  stops the chain: the marketplace would refuse a later step out of order.
+- A 429, 5xx or timeout is retried.
+- Nothing here touches the order.

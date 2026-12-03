@@ -272,3 +272,11 @@ export type {
 } from "./core/linking-port";
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";
+export {
+  LOGISTICS_STEPS,
+  type InformLogisticsInput,
+  type LogisticsDriver,
+  type LogisticsStep,
+  type LogisticsVehicle,
+  type MarketplaceLogistics,
+} from "./core/logistics";

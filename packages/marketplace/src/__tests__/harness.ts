@@ -1,4 +1,5 @@
 import { createMarketplaceEngine } from "../core/engine";
+import type { LogisticsDriver } from "../core/logistics";
 import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
 import type { OutboundJobPayload } from "../core/outbound-queue";
 import type {
@@ -79,6 +80,9 @@ interface HarnessOptions {
   /** Whether the host says an order still holds a step; absent, `statusHolds` is not bound. */
   statusHolds?: (step: StatusStep) => boolean | Promise<boolean>;
   appCredentials?: MarketplaceAppCredentialsPort; // The software's own app (FUT-5613); absent, no linking.
+  logisticsCredentials?: MarketplaceAppCredentialsPort; // The Logistics app (FUT-6166); absent, no Logistics step.
+  /** The courier the host names for an order (FUT-6166); absent, `logisticsDriver` is not bound. */
+  logisticsDriver?: () => LogisticsDriver | null;
   /** The host's answers to courier events (FUT-5665), one per call (the last repeats); absent, `onCourier` is not bound. */
   courier?: readonly (MarketplaceCourierAnswer | Error)[];
   /** Bind `onPickupCodeValidated` (FUT-5665); `"throw"` makes it throw. */
@@ -189,6 +193,7 @@ export function createHarness(options: HarnessOptions = {}) {
             },
           }
         : {}),
+      ...(options.logisticsDriver ? { logisticsDriver: async () => options.logisticsDriver!() } : {}),
       ...(options.statusHolds
         ? {
             statusHolds: async (_clientId: string, orderId: string, step: StatusStep) => {
@@ -243,6 +248,7 @@ export function createHarness(options: HarnessOptions = {}) {
     ...(options.cancellationWindowMs === undefined ? {} : { cancellationWindowMs: options.cancellationWindowMs }),
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
+    ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
     adapters: options.adapters ?? [createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US })],
   });
 

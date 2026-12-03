@@ -1,3 +1,4 @@
+import type { LogisticsVehicle, MarketplaceLogistics } from "../core/logistics";
 import { answered, outboundResultOf, type AdapterCallContext, type OutboundResult } from "../core/adapter";
 import { IFOOD_API, withIfoodToken } from "./outbound";
 
@@ -193,3 +194,22 @@ export async function ifoodLogisticsVerifyDeliveryCode(
   if (result.kind === "refused" && result.status === 412) return { kind: "not-requested" };
   return result;
 }
+
+/** The engine's vehicles, as iFood names them. */
+const VEHICLE: Readonly<Record<LogisticsVehicle, IfoodLogisticsVehicle>> = {
+  MOTORCYCLE: "MOTORCYCLE",
+  CAR: "CAR",
+  BICYCLE: "BICYCLE",
+  ON_FOOT: "ONFOOT",
+  SCOOTER: "PATINETE",
+};
+
+/**
+ * The adapter's Logistics half (FUT-6166): the engine's steps on iFood's
+ * wire. An invalid driver is answered as the engine's `invalid`.
+ */
+export const IFOOD_LOGISTICS: MarketplaceLogistics = {
+  assignDriver: (ctx, order, driver) =>
+    ifoodLogisticsAssignDriver(ctx, order.externalOrderId, { name: driver.name, phone: driver.phone, vehicle: VEHICLE[driver.vehicle] }),
+  step: (ctx, order, step) => ifoodLogisticsStep(ctx, order.externalOrderId, step),
+};

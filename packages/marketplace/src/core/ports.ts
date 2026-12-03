@@ -4,6 +4,7 @@ import type { CatalogueImage, CatalogueItem } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
+import type { LogisticsDriver } from "./logistics";
 import type {
   CancellationFailureReason,
   MarketplaceAdmission,
@@ -226,6 +227,11 @@ export interface MarketplaceOrderPort {
    */
   statusHolds?(clientId: string, orderId: string, step: StatusStep): Promise<boolean>;
   /**
+   * OPTIONAL (FUT-6166). The store's courier carrying the order, read when the
+   * Logistics ASSIGNED step is sent, or null when none is. Absent: ASSIGNED fails.
+   */
+  logisticsDriver?(clientId: string, orderId: string): Promise<LogisticsDriver | null>;
+  /**
    * OPTIONAL (FUT-5665). The marketplace's courier moved: named, on the way,
    * at the counter, holding the bag, or bringing it back. Store the facts on
    * the order; never move it (a `COLLECTED` moves through `onLifecycle`).
@@ -360,6 +366,12 @@ export interface MarketplacePorts {
    */
   catalogue?: MarketplaceCataloguePort;
   appCredentials?: MarketplaceAppCredentialsPort; // OPTIONAL. The software's own app, to link a store (FUT-5613).
+  /**
+   * OPTIONAL (FUT-6166). The software's Logistics app on this marketplace (a
+   * separate app from the one that links stores), or null. Absent or null: no
+   * Logistics step is ever sent.
+   */
+  logisticsCredentials?: MarketplaceAppCredentialsPort;
   /** The acceptance window a connection gets when it does not state its own. */
   defaultAckSlaSeconds: number;
   /** How many stored deliveries one reconciliation pass re-runs. */

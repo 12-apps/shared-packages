@@ -5,6 +5,9 @@ import type { EngineContext, MarketplaceDb } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow } from "./status-store";
 import type { MarketplaceDeliveredBy } from "./types";
 
+// The Logistics job (FUT-6166) is dispatched beside this one by the outbound job.
+export { failLogisticsJob, runLogistics } from "./logistics";
+
 /**
  * The status job's body (FUT-4653), `marketplace.outbound` with action
  * `status`: tell the marketplace the order reached a step.
