@@ -1,3 +1,4 @@
+import { applyDeliveryCodeRequest } from "./delivery-code";
 import { cancelAcceptance } from "./acceptance";
 import { failCancellationRequest } from "./cancellation";
 import { awaitOrderBody, merchantMismatch, requeueOwedFetch } from "./fetch-order";
@@ -46,6 +47,8 @@ export type DeliveryOutcome =
   | { kind: "ingested"; orderId: string; unmappedSkus: string[] }
   /** A lifecycle event moved the order forward, through the host's `onLifecycle` (FUT-4653). */
   | { kind: "moved"; orderId: string; lifecycle: MarketplaceLifecycle }
+  /** The marketplace asked the customer's delivery code; the host stored it (FUT-6167). */
+  | { kind: "deliveryCodeRequested"; orderId: string }
   /** A courier event's facts were stored by the host's `onCourier` (FUT-5665). */
   | { kind: "courier"; orderId: string; step: MarketplaceCourierStep }
   /**
@@ -208,7 +211,9 @@ async function followMarketplace(
   const disputed = await applyDisputeEvent(ctx, inboxId, clientId, event);
   if (disputed) return disputed;
   const confirmed = await applyMarketplaceConfirmation(ctx, inboxId, clientId, event);
-  return confirmed ?? followCourierAndLifecycle(ctx, inboxId, clientId, event, settings);
+  if (confirmed) return confirmed;
+  const codeRequested = await applyDeliveryCodeRequest(ctx, inboxId, clientId, event);
+  return codeRequested ?? followCourierAndLifecycle(ctx, inboxId, clientId, event, settings);
 }
 
 /** An event with no order body is understood and ignored; one that carries an order is ingested. */

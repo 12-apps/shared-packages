@@ -43,6 +43,16 @@ const ORDER_PLACED = new Set(["PLC", "PLACED", "ORDER_PLACED"]);
 const ORDER_CANCELLED = new Set(["CAN", "CANCELLED", "ORDER_CANCELLED"]);
 /** The store accepted the order on iFood's own app (FUT-5653). Also the echo of our own confirm. */
 const ORDER_CONFIRMED = new Set(["CFM", "CONFIRMED"]);
+/** iFood asked the customer's delivery code (FUT-6167), by its code or its full code. */
+const DELIVERY_CODE_REQUESTED = new Set(["DDCR", "DELIVERY_DROP_CODE_REQUESTED"]);
+/** The event's yes-or-no facts, present only when true. */
+function flagsOf(code: string): Pick<NormalizedEvent, "marketplaceConfirmed" | "deliveryCodeRequested"> {
+  return {
+    ...(ORDER_CONFIRMED.has(code) ? { marketplaceConfirmed: true } : {}),
+    ...(DELIVERY_CODE_REQUESTED.has(code) ? { deliveryCodeRequested: true } : {}),
+  };
+}
+
 /** iFood's presence heartbeat (FUT-5984, `presence.md`): every 30 s, naming no order. */
 const KEEPALIVE = "KEEPALIVE";
 /** iFood refused the store's own cancellation request. */
@@ -323,7 +333,7 @@ export function normalizeIfoodEvent(
     cancellationOutcome: cancelled ? "CONFIRMED" : refusedRequest ? "FAILED" : null,
     ...(LIFECYCLE_OF[eventType.toUpperCase()] ? { lifecycle: LIFECYCLE_OF[eventType.toUpperCase()] } : {}),
     ...optional("courier", readIfoodCourierEvent(payload, eventType) ?? undefined),
-    ...(ORDER_CONFIRMED.has(eventType.toUpperCase()) ? { marketplaceConfirmed: true } : {}),
+    ...flagsOf(eventType.toUpperCase()),
     // The Negotiation Platform's HSD / HSS (FUT-6099): a dispute opened or closed, never an order body.
     ...optional("dispute", readIfoodDispute(payload, eventType) ?? undefined),
   };

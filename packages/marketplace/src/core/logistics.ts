@@ -46,7 +46,21 @@ export interface LogisticsDriver {
 export interface MarketplaceLogistics {
   assignDriver(ctx: AdapterCallContext, order: OutboundOrderRef, driver: LogisticsDriver): Promise<OutboundResult | { kind: "invalid"; reason: string }>;
   step(ctx: AdapterCallContext, order: OutboundOrderRef, step: Exclude<LogisticsStep, "ASSIGNED">): Promise<OutboundResult>;
+  /** OPTIONAL (FUT-6167). The customer's delivery code, typed by the courier at the door. */
+  verifyDeliveryCode?(ctx: AdapterCallContext, order: OutboundOrderRef, code: string): Promise<DeliveryCodeAnswer>;
 }
+
+/**
+ * What the marketplace said of the customer's delivery code (FUT-6167).
+ * UNAVAILABLE is never a refusal of the close: the host closes and records it.
+ */
+export type DeliveryCodeAnswer =
+  | { kind: "VERIFIED" }
+  /** Wrong, or not a code at all: the courier may type it again. */
+  | { kind: "WRONG_CODE" }
+  /** The marketplace never asked this order for a code. */
+  | { kind: "NOT_REQUESTED" }
+  | { kind: "UNAVAILABLE"; reason: string };
 
 /** The adapter's Logistics half (`MarketplaceAdapter` extends it). */
 export interface LogisticsAdapter {
@@ -63,6 +77,12 @@ export interface LogisticsOrderPort {
    * the host's undo of a dispatch (ADOPTING §16).
    */
   logisticsDriver?(clientId: string, orderId: string): Promise<LogisticsDriver | null>;
+  /**
+   * OPTIONAL (FUT-6167). The marketplace asked the customer's delivery code for
+   * an ACCEPTED order: store it, so the courier's close asks for the code.
+   * Idempotent: a redelivery calls it again. Absent: the event is ignored.
+   */
+  onDeliveryCodeRequested?(clientId: string, orderId: string): Promise<void>;
 }
 
 /** The host's Logistics ports (`MarketplacePorts` extends it). */
@@ -277,10 +297,10 @@ async function claimStep(run: ChainRun, step: LogisticsStep, found: StatusRow | 
 }
 
 /** The Logistics app's call context for this order, or why nothing is sent. */
-async function callContextOf(ctx: EngineContext, payload: OutboundJobPayload, row: LogisticsJobRow): Promise<AdapterCallContext | string> {
-  const connection = await environmentOf(ctx, payload.clientId, row.provider);
+export async function logisticsCallContext(ctx: EngineContext, clientId: string, provider: string): Promise<AdapterCallContext | string> {
+  const connection = await environmentOf(ctx, clientId, provider);
   if ("missing" in connection) return connection.missing;
-  const app = await logisticsAppOf(ctx, row.provider, connection.environment);
+  const app = await logisticsAppOf(ctx, provider, connection.environment);
   if (!app) return "no Logistics app credentials are configured";
   return { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), environment: connection.environment, credentials: app };
 }
@@ -341,7 +361,7 @@ export async function runLogistics(
   if (stopped) return skipped(stopped);
   const table = statusTable(await ctx.ports.db());
   if (!table) return skipped("the host has not composed the status model");
-  const call = await callContextOf(ctx, payload, row);
+  const call = await logisticsCallContext(ctx, payload.clientId, row.provider);
   if (typeof call === "string") {
     ctx.ports.logger.info(`${MARKETPLACE_OUTBOUND_JOB}: logistics ${target} for order ${row.orderId} not sent: ${call}`);
     return skipped(call);

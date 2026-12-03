@@ -1,3 +1,4 @@
+import { deliveryCodeEngine, type MarketplaceDeliveryCodeEngine } from "./delivery-code";
 import {
   cancelAcceptance,
   expireLapsedAcceptances,
@@ -97,7 +98,8 @@ export interface MarketplaceEngine
     MarketplaceConformityEngine,
     MarketplaceLinkEngine,
     MarketplaceDisputeEngine,
-    MarketplaceLogisticsEngine {
+    MarketplaceLogisticsEngine,
+    MarketplaceDeliveryCodeEngine {
   /** Every registered marketplace, in registration order. */
   providers(): readonly MarketplaceProvider[];
   /** Whether a provider id (a URL segment, a body field) names a registered adapter. */
@@ -333,7 +335,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     runOutbound: (payload, attempt) => runOutbound(ctx, payload, attempt),
     runFetchOrder: (payload, attempt) => runFetchOrder(ctx, payload, attempt),
     informStatus: (input) => informStatus(ctx, input),
-    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx) },
+    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx), ...deliveryCodeEngine(ctx) },
 
     // Null too when the host bound no catalogue port: nothing could be published.
     catalogueMode: (provider) => (ports.catalogue ? (registry.get(provider)?.catalogue?.mode ?? null) : null),

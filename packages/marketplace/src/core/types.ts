@@ -350,6 +350,8 @@ export interface NormalizedEvent {
    * host's admit, with no confirm sent back. Carries no order body.
    */
   marketplaceConfirmed?: boolean;
+  /** The marketplace asked the customer's delivery code for the order (FUT-6167). */
+  deliveryCodeRequested?: boolean;
   /**
    * OPTIONAL (FUT-6099). A dispute the marketplace opened or closed on this
    * order (iFood's HSD / HSS). Carries no order body, and never moves the

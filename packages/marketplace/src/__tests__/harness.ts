@@ -86,6 +86,8 @@ interface HarnessOptions {
   logisticsCredentials?: MarketplaceAppCredentialsPort; // The Logistics app (FUT-6166); absent, no Logistics step.
   /** The courier the host names for an order (FUT-6166); absent, `logisticsDriver` is not bound. */
   logisticsDriver?: () => LogisticsDriver | null;
+  /** Bind `onDeliveryCodeRequested` (FUT-6167): called with the host's order id. */
+  onDeliveryCodeRequested?: (orderId: string) => void;
   /** The host's answers to courier events (FUT-5665), one per call (the last repeats); absent, `onCourier` is not bound. */
   courier?: readonly (MarketplaceCourierAnswer | Error)[];
   /** Bind `onPickupCodeValidated` (FUT-5665); `"throw"` makes it throw. */
@@ -216,6 +218,9 @@ export function createHarness(options: HarnessOptions = {}) {
           }
         : {}),
       ...(options.logisticsDriver ? { logisticsDriver: async () => options.logisticsDriver!() } : {}),
+      ...(options.onDeliveryCodeRequested
+        ? { onDeliveryCodeRequested: async (_clientId: string, orderId: string) => options.onDeliveryCodeRequested!(orderId) }
+        : {}),
       ...(options.statusHolds
         ? {
             statusHolds: async (_clientId: string, orderId: string, step: StatusStep) => {
