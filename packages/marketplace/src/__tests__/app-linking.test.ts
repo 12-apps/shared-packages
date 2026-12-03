@@ -308,6 +308,8 @@ describe("the address line", () => {
     expect(ifoodAddressLine({ address: { street: "Rua A", number: "10", district: "Centro" } })).toBe("Rua A, 10 · Centro");
     expect(ifoodAddressLine({ address: { streetName: "Rua B", streetNumber: 7, neighborhood: "Lourdes" } })).toBe("Rua B, 7 · Lourdes");
     expect(ifoodAddressLine({ address: { street: "Rua C" } })).toBe("Rua C");
+    // The sandbox's detail of 2026-12-03: the street already names the number and the district.
+    expect(ifoodAddressLine({ address: { street: "Ramal Bujari, 122, Bujari", number: "122", district: "Bujari" } })).toBe("Ramal Bujari, 122, Bujari");
     expect(ifoodAddressLine({ address: {} })).toBeNull();
     expect(ifoodAddressLine({})).toBeNull();
   });

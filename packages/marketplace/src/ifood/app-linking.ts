@@ -92,8 +92,9 @@ export function ifoodAddressLine(body: unknown): string | null {
   if (!street) return null;
   const number = first(address, "number", "streetNumber");
   const district = first(address, "district", "neighborhood");
-  const line = number ? `${street}, ${number}` : street;
-  return district ? `${line} · ${district}` : line;
+  // The sandbox's street already carries the number and the district ("Ramal Bujari, 122, Bujari"): never twice.
+  const line = number && !street.includes(number) ? `${street}, ${number}` : street;
+  return district && !line.includes(district) ? `${line} · ${district}` : line;
 }
 
 /** Every store the app may act for, page by page until a short page. */
