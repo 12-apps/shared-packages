@@ -41,9 +41,11 @@ describe('B1: redaction is bounded and never blocks the caller', () => {
   const base64Like = 'QUJD'.repeat(262_144); // 1 MiB, one unbroken run
 
   it('record() with a 1 MiB base64-like body returns in under 50 ms', () => {
-    const recorder = createIntegrationRecorder({ sinks: [{ name: 'noop', write: () => undefined }] });
+    const noop = createIntegrationRecorder({ sinks: [{ name: 'noop', write: () => undefined }] });
+    // eslint-disable-next-line test-flakiness/no-random-data -- the elapsed time IS the requirement (B1); the bound is 50x the measured cost
     const started = performance.now();
-    recorder.record(input({ response: { status: 502, body: base64Like } }));
+    noop.record(input({ response: { status: 502, body: base64Like } }));
+    // eslint-disable-next-line test-flakiness/no-random-data -- see above
     expect(performance.now() - started).toBeLessThan(50);
   });
 
@@ -55,9 +57,11 @@ describe('B1: redaction is bounded and never blocks the caller', () => {
     ['at signs', 'a@'.repeat(500_000)],
     ['key-value noise', 'k=v&'.repeat(250_000)],
   ])('the redactor scans 1 MB of %s in bounded time', (_name, text) => {
-    const redactor = createRedactor();
+    const scanner = createRedactor();
+    // eslint-disable-next-line test-flakiness/no-random-data -- the elapsed time IS the requirement (B1); quadratic took 20 s on 200 KB
     const started = performance.now();
-    redactor.text(text);
+    scanner.text(text);
+    // eslint-disable-next-line test-flakiness/no-random-data -- see above
     expect(performance.now() - started).toBeLessThan(1_000);
   });
 
@@ -76,7 +80,6 @@ describe('B1: redaction is bounded and never blocks the caller', () => {
 });
 
 describe('B2: a card number next to more digits is still a card number', () => {
-  const redactor = createRedactor();
   it.each([
     ['card 4111111111111111 123 ok', ['4111111111111111', ' 123 ']],
     ['pan 4111111111111111 12 30', ['4111111111111111', '12 30']],
@@ -84,12 +87,13 @@ describe('B2: a card number next to more digits is still a card number', () => {
     ['4111 1111 1111 1111 737', ['1111 1111 1111', '737']],
     ['ref:4111111111111111123', ['4111111111111111']],
   ])('%s', (text, forbidden) => {
-    const output = redactor.text(text);
+    const output = createRedactor().text(text);
     for (const part of forbidden) expect(output).not.toContain(part);
     expect(output).toContain('last4=1111');
   });
 
   it('keeps long numeric identifiers that are not card numbers (a 44-digit fiscal key, a ms timestamp)', () => {
+    const redactor = createRedactor();
     const fiscalKey = '35231212345678000190550010000001231000001234';
     expect(redactor.text(`key ${fiscalKey}`)).toBe(`key ${fiscalKey}`);
     expect(redactor.text('at 1796292000000')).toBe('at 1796292000000');
@@ -97,8 +101,8 @@ describe('B2: a card number next to more digits is still a card number', () => {
 });
 
 describe('B3: form-encoded bodies are parsed whatever their key and value shape', () => {
-  const redactor = createRedactor();
   it('Stripe bracket keys, card first', () => {
+    const redactor = createRedactor();
     const body = 'card[number]=4242424242424242&card[cvc]=123&card[exp_month]=12&card[exp_year]=2031&amount=100';
     const output = redactor.value(body) as Record<string, string>;
     expect(JSON.stringify(output)).not.toMatch(/4242424242424242|"123"|"12"|2031/);
@@ -106,7 +110,7 @@ describe('B3: form-encoded bodies are parsed whatever their key and value shape'
   });
 
   it('a value with spaces, plus signs and percent-encoding', () => {
-    const output = redactor.value('password=hunter2&note=hello world&memo=a+b%20c') as Record<string, string>;
+    const output = createRedactor().value('password=hunter2&note=hello world&memo=a+b%20c') as Record<string, string>;
     expect(output.password).toMatch(/^\[redacted:secret/);
     expect(output.note).toBe('hello world');
     expect(output.memo).toBe('a b c');
@@ -119,7 +123,6 @@ describe('B3: form-encoded bodies are parsed whatever their key and value shape'
 });
 
 describe('B4: one key classifier, deny by default, on every path', () => {
-  const redactor = createRedactor();
   const sensitive = [
     'key', 'auth', 'pass', 'pwd', 'passphrase', 'client_key', 'x-merchant-key', 'x-auth', 'x-client-key',
     'ocp-apim-subscription-key', 'card_pin', 'document', 'cpf', 'cnpj', 'tax_id', 'secretKey', 'Merchant-Key',
@@ -127,6 +130,7 @@ describe('B4: one key classifier, deny by default, on every path', () => {
   const value = 'Zq8vulnerable0value';
 
   it.each(sensitive)('%s is removed from a header, a JSON body, a form, a query and free text', (name) => {
+    const redactor = createRedactor();
     expect(JSON.stringify(redactor.headers({ [name]: value }))).not.toContain(value);
     expect(JSON.stringify(redactor.value({ outer: { [name]: value } }))).not.toContain(value);
     expect(JSON.stringify(redactor.value(`${name}=${value}&a=1`))).not.toContain(value);
@@ -138,21 +142,24 @@ describe('B4: one key classifier, deny by default, on every path', () => {
   });
 
   it('an OAuth code in a query or a form is removed', () => {
-    expect(redactor.url('https://h.test/cb?code=AbC123xyz&state=s1')).not.toContain('AbC123xyz');
-    expect(JSON.stringify(redactor.value('grant_type=authorization_code&code=AbC123xyz'))).not.toContain('AbC123xyz');
+    const oauth = createRedactor();
+    expect(oauth.url('https://h.test/cb?code=AbC123xyz&state=s1')).not.toContain('AbC123xyz');
+    expect(JSON.stringify(oauth.value('grant_type=authorization_code&code=AbC123xyz'))).not.toContain('AbC123xyz');
   });
 
   it('JSON inside an error message, and the fiscal XML shape', () => {
+    const scrubber = createRedactor();
     const message = 'Bad request: {"client_secret":"abcdef0123456789","api_key":"zzzz-1111"}';
-    expect(redactor.text(message)).not.toMatch(/abcdef0123456789|zzzz-1111/);
+    expect(scrubber.text(message)).not.toMatch(/abcdef0123456789|zzzz-1111/);
     const xml = '<infNFe><dest><CPF>12345678909</CPF><CNPJ>12345678000195</CNPJ></dest><password>hunter2</password></infNFe>';
-    expect(redactor.text(xml)).not.toMatch(/12345678909|12345678000195|hunter2/);
-    expect(redactor.text(xml)).toContain('<infNFe><dest><CPF>');
+    expect(scrubber.text(xml)).not.toMatch(/12345678909|12345678000195|hunter2/);
+    expect(scrubber.text(xml)).toContain('<infNFe><dest><CPF>');
   });
 
   it('keeps the keys that only look alike: idempotency keys, authors, error codes in JSON', () => {
-    expect(redactor.headers({ 'x-idempotency-key': 'idem-1' })).toEqual({ 'x-idempotency-key': 'idem-1' });
-    expect(redactor.value({ author: 'ana', code: 'card_declined' })).toEqual({ author: 'ana', code: 'card_declined' });
+    const lookalike = createRedactor();
+    expect(lookalike.headers({ 'x-idempotency-key': 'idem-1' })).toEqual({ 'x-idempotency-key': 'idem-1' });
+    expect(lookalike.value({ author: 'ana', code: 'card_declined' })).toEqual({ author: 'ana', code: 'card_declined' });
   });
 });
 
@@ -163,9 +170,9 @@ describe('B5: a caller RegExp is never used statefully', () => {
   });
 
   it('a /y value rule matches anywhere', () => {
-    const redactor = createRedactor({ values: [/secretword/y] });
-    expect(redactor.text('a secretword b')).not.toContain('secretword');
-    expect(redactor.text('c secretword d')).not.toContain('secretword');
+    const sticky = createRedactor({ values: [/secretword/y] });
+    expect(sticky.text('a secretword b')).not.toContain('secretword');
+    expect(sticky.text('c secretword d')).not.toContain('secretword');
   });
 });
 
@@ -191,7 +198,7 @@ describe('B7: provider object ids are ids, not secrets', () => {
   });
 
   it('secret keys and client secrets stay redacted', () => {
-    const redactor = createRedactor();
+    const keys = createRedactor();
     for (const secret of [
       fake('sk', 'live', '51NzQ8rLkJ2hG4fD6sA8pO0iU'),
       fake('rk', 'test', '51NzQ8rLkJ2hG4fD6sA8pO0iU'),
@@ -199,7 +206,7 @@ describe('B7: provider object ids are ids, not secrets', () => {
       fake('pi', '3MtwBwLkdIwHu7ix28a3tqPa', 'secret', 'YrKJUKribcBjcG8HVhfZluoGH'),
       fake('ghp', '16C7e42F292c6912E7710c838347Ae178B4a'),
     ]) {
-      expect(redactor.text(`value ${secret} end`)).not.toContain(secret);
+      expect(keys.text(`value ${secret} end`)).not.toContain(secret);
     }
   });
 });
@@ -207,8 +214,9 @@ describe('B7: provider object ids are ids, not secrets', () => {
 describe('N6: every body serializes', () => {
   it('a BigInt becomes a string and a shared (non-circular) reference is kept', async () => {
     const shared = { brand: 'visa' };
-    const record = await recorded(input({ request: { body: { amount: 10n, a: shared, b: shared, at: T0 } } }));
-    expect(record.request?.body).toEqual({ amount: '10', a: { brand: 'visa' }, b: { brand: 'visa' }, at: T0.toISOString() });
+    const at = new Date(1_796_292_000_000);
+    const record = await recorded(input({ request: { body: { amount: 10n, a: shared, b: shared, at } } }));
+    expect(record.request?.body).toEqual({ amount: '10', a: { brand: 'visa' }, b: { brand: 'visa' }, at: '2026-12-03T10:00:00.000Z' });
     expect(() => JSON.stringify(record)).not.toThrow();
   });
 
@@ -220,8 +228,8 @@ describe('N6: every body serializes', () => {
 
 describe('N14: unformatted tax ids in free text', () => {
   it('a CPF and a CNPJ whose check digits hold are removed; other 11- and 14-digit numbers are kept', () => {
-    const redactor = createRedactor();
-    expect(redactor.text('customer 12345678909 merchant 11222333000181')).not.toMatch(/12345678909|11222333000181/);
-    expect(redactor.text('ref 12345678901 batch 11222333000100')).toBe('ref 12345678901 batch 11222333000100');
+    const taxIds = createRedactor();
+    expect(taxIds.text('customer 12345678909 merchant 11222333000181')).not.toMatch(/12345678909|11222333000181/);
+    expect(taxIds.text('ref 12345678901 batch 11222333000100')).toBe('ref 12345678901 batch 11222333000100');
   });
 });

@@ -130,8 +130,20 @@ describe('record() is best-effort', () => {
   it('drops new records once the in-flight bound is reached, so a hanging sink cannot grow memory', async () => {
     const hanging: IntegrationLogSink = { name: 'hanging', write: () => new Promise<void>(() => undefined) };
     const recorder = recorderWith([hanging], { policy: { maxInFlight: 2, sinkTimeoutMs: 20 } });
-    for (let index = 0; index < 5; index += 1) recorder.record(attempt());
+    for (let index = 0; index < 5; index += 1) recorder.record(attempt({ outcome: 'failure' }));
     expect(recorder.stats()).toMatchObject({ recorded: 2, dropped: 3, inFlight: 2 });
+    await recorder.flush();
+  });
+
+  it('N7: never drops a failure while a success still fits — successes stop at 80% of the bound', async () => {
+    const hanging: IntegrationLogSink = { name: 'hanging', write: () => new Promise<void>(() => undefined) };
+    const recorder = recorderWith([hanging], { policy: { maxInFlight: 5, sinkTimeoutMs: 20 } });
+    for (let index = 0; index < 6; index += 1) recorder.record(attempt());
+    expect(recorder.stats()).toMatchObject({ recorded: 4, dropped: 2, inFlight: 4 });
+    recorder.record(attempt({ outcome: 'failure' }));
+    expect(recorder.stats()).toMatchObject({ recorded: 5, dropped: 2, inFlight: 5 });
+    recorder.record(attempt({ outcome: 'timeout' }));
+    expect(recorder.stats()).toMatchObject({ recorded: 5, dropped: 3 });
     await recorder.flush();
   });
 
@@ -187,8 +199,9 @@ describe('the attempt shape round-trips through a stub sink', () => {
           body: { amount: 10 },
         },
         response: { status: 503, body: { message: 'unavailable' } },
-        error: { class: 'HttpStatus', message: 'HTTP 503', code: '503' },
-        expiresAt: new Date(T0_MS + 48 * 3600_000),
+        error: { class: 'http_5xx', message: 'HTTP 503', code: '503' },
+        // Counted from when it was recorded (the clock, T0 + 250 ms), not from startedAt.
+        expiresAt: new Date(T0_MS + 250 + 48 * 3600_000),
       },
     ]);
   });
@@ -202,8 +215,8 @@ describe('the attempt shape round-trips through a stub sink', () => {
     recorder.recordExchange(meta, { startedAt: T0, error: 'plain string' });
     await recorder.flush();
     expect(sink.records.map((record) => [record.outcome, record.error])).toEqual([
-      ['failure', { class: 'TypeError', message: 'fetch failed', code: 'ECONNRESET' }],
-      ['timeout', { class: 'AbortError', message: 'aborted', code: '20' }],
+      ['failure', { class: 'network', message: 'fetch failed', code: 'ECONNRESET' }],
+      ['timeout', { class: 'timeout', message: 'aborted', code: 'AbortError' }],
       ['failure', { class: 'NonError', message: 'plain string' }],
     ]);
   });
@@ -249,7 +262,7 @@ describe('the attempt shape round-trips through a stub sink', () => {
       headers: { 'x-hub-signature-256': '[redacted:secret:len=19]' },
     });
     expect(record?.request).not.toHaveProperty('body');
-    expect(record?.expiresAt).toEqual(new Date(T0_MS + 24 * 3600_000));
+    expect(record?.expiresAt).toEqual(new Date(T0_MS + 250 + 24 * 3600_000));
   });
 
   it('caps a body over the limit after redacting it', async () => {

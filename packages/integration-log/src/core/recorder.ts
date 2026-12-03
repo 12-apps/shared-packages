@@ -24,7 +24,7 @@ import type { SinkOutcome } from './fanout';
 import type { MutableCounters } from './normalize';
 import { cappedExchange, cleanCorrelation, defaultId, isValidInput } from './normalize';
 import type { IntegrationLogPolicy, ResolvedPolicy } from './policy';
-import { expiresAtFor, resolvePolicy, shouldKeep } from './policy';
+import { SUCCESS_SHARE_OF_IN_FLIGHT, capturesBodies, expiresAtFor, resolvePolicy, shouldKeep } from './policy';
 import type { IntegrationLogSink } from './ports';
 import type { RedactionRules, Redactor } from './redact';
 import { createRedactor } from './redact';
@@ -36,6 +36,7 @@ import type {
   CorrelationIds,
   IntegrationAttempt,
 } from './types';
+import { isFailureOutcome } from './types';
 import { createFetchWrapper } from './wrap-fetch';
 import type { FetchCallMeta, FetchLike, FetchResponseLike } from './wrap-fetch';
 
@@ -58,8 +59,11 @@ export interface RecorderOptions {
   readonly random?: () => number;
   /** Injected for tests; defaults to `crypto.randomUUID()`. */
   readonly generateId?: () => string;
-  /** Told about every sink failure. Its own errors are swallowed too. */
-  readonly onSinkError?: (event: SinkErrorEvent) => void;
+  /**
+   * Told about every sink failure. May be async; its own errors and
+   * rejections are swallowed too.
+   */
+  readonly onSinkError?: (event: SinkErrorEvent) => unknown;
 }
 
 export interface SinkCounters {
@@ -75,7 +79,7 @@ export interface RecorderStats {
   readonly recorded: number;
   /** Successes dropped by the sample rate. Never a failure. */
   readonly sampledOut: number;
-  /** Refused: invalid input, an internal error, or the in-flight bound. */
+  /** Refused: invalid input, an internal error, or the in-flight bound (successes first). */
   readonly dropped: number;
   /** Correlation entries removed for an invalid key or a value that looked sensitive. */
   readonly correlationRejected: number;
@@ -143,6 +147,30 @@ function freshCounters(): MutableCounters {
   };
 }
 
+/** One redactor per integration that adds rules: the recorder's rules plus its own. */
+function integrationRedactors(policy: ResolvedPolicy, base: RedactionRules | undefined): ReadonlyMap<string, Redactor> {
+  const redactors = new Map<string, Redactor>();
+  for (const [integration, override] of Object.entries(policy.integrations)) {
+    const extra = override.redaction;
+    if (!extra) continue;
+    redactors.set(
+      integration,
+      createRedactor({
+        keys: [...(base?.keys ?? []), ...(extra.keys ?? [])],
+        values: [...(base?.values ?? []), ...(extra.values ?? [])],
+      }),
+    );
+  }
+  return redactors;
+}
+
+/** Postgres INT4: a duration or an attempt number past it would make the insert fail. */
+const INT4_MAX = 2_147_483_647;
+
+function clampInt(value: number, min: number): number {
+  return Math.min(INT4_MAX, Math.max(min, Math.round(value)));
+}
+
 function countOutcome(counters: MutableCounters, result: SinkOutcome['result']): void {
   if (result === 'written') counters.written += 1;
   else if (result === 'failed') counters.sinkFailed += 1;
@@ -156,6 +184,7 @@ function countOutcome(counters: MutableCounters, result: SinkOutcome['result']):
 class Recorder implements IntegrationRecorder {
   private readonly policy: ResolvedPolicy;
   private readonly redactor: Redactor;
+  private readonly redactors: ReadonlyMap<string, Redactor>;
   private readonly sinks: readonly IntegrationLogSink[];
   private readonly clock: () => Date;
   private readonly random: () => number;
@@ -167,6 +196,7 @@ class Recorder implements IntegrationRecorder {
   constructor(private readonly options: RecorderOptions) {
     this.policy = resolvePolicy(options.policy);
     this.redactor = createRedactor(options.redaction);
+    this.redactors = integrationRedactors(this.policy, options.redaction);
     this.sinks = [...options.sinks];
     this.clock = options.clock ?? (() => new Date());
     this.random = options.random ?? Math.random;
@@ -174,29 +204,34 @@ class Recorder implements IntegrationRecorder {
     for (const sink of this.sinks) this.bySink[sink.name] = { written: 0, failed: 0, timedOut: 0 };
   }
 
+  /** Best-effort too: a throwing or rejecting observer is swallowed, never left unhandled. */
   private notify(event: SinkErrorEvent): void {
-    try {
-      this.options.onSinkError?.(event);
-    } catch {
-      // The observer is best-effort too.
-    }
+    const observer = this.options.onSinkError;
+    if (!observer) return;
+    void Promise.resolve()
+      .then(() => observer(event))
+      .catch(() => undefined);
   }
 
-  private build(input: AttemptInput): IntegrationAttempt | null {
-    if (!isValidInput(input)) return null;
+  private build(input: AttemptInput): IntegrationAttempt {
+    const redactor = this.redactors.get(input.integration) ?? this.redactor;
+    const policy = {
+      maxBodyBytes: this.policy.maxBodyBytes,
+      captureBodies: capturesBodies(this.policy, input.integration),
+    };
     return {
       id: input.id ?? this.generateId(),
       integration: input.integration,
       operation: input.operation,
-      correlation: cleanCorrelation(input.correlation, this.redactor, this.counters),
+      correlation: cleanCorrelation(input.correlation, redactor, this.counters),
       tenantId: input.tenantId ?? null,
-      attempt: input.attempt ?? 1,
+      attempt: clampInt(input.attempt ?? 1, 1),
       direction: input.direction,
       startedAt: input.startedAt,
-      durationMs: Math.max(0, Math.round(input.durationMs)),
+      durationMs: clampInt(input.durationMs, 0),
       outcome: input.outcome,
-      ...cappedExchange(input, this.redactor, this.policy),
-      expiresAt: expiresAtFor(this.policy, input.integration, input.outcome, input.startedAt),
+      ...cappedExchange(input, redactor, policy),
+      expiresAt: expiresAtFor(this.policy, input.integration, input.outcome, this.clock()),
     };
   }
 
@@ -212,16 +247,29 @@ class Recorder implements IntegrationRecorder {
     }
   }
 
+  /** Whether one more record fits: successes stop at their share, failures at the bound. */
+  private hasRoomFor(input: AttemptInput): boolean {
+    const limit = isFailureOutcome(input.outcome)
+      ? this.policy.maxInFlight
+      : Math.floor(this.policy.maxInFlight * SUCCESS_SHARE_OF_IN_FLIGHT);
+    return this.inFlight.size < limit;
+  }
+
+  /** Validate, sample, check room — all before redaction, which is the costly step. */
   private accept(input: AttemptInput): IntegrationAttempt | null {
-    if (input && !shouldKeep(this.policy, String(input.integration), input.outcome, this.random)) {
-      this.counters.sampledOut += 1;
-      return null;
-    }
-    const built = input ? this.build(input) : null;
-    if (!built || this.inFlight.size >= this.policy.maxInFlight) {
+    if (!input || !isValidInput(input)) {
       this.counters.dropped += 1;
       return null;
     }
+    if (!shouldKeep(this.policy, input.integration, input.outcome, this.random)) {
+      this.counters.sampledOut += 1;
+      return null;
+    }
+    if (this.sinks.length > 0 && !this.hasRoomFor(input)) {
+      this.counters.dropped += 1;
+      return null;
+    }
+    const built = this.build(input);
     this.counters.recorded += 1;
     return built;
   }
@@ -298,7 +346,13 @@ class Recorder implements IntegrationRecorder {
   readonly wrapFetch = <A extends unknown[], R extends FetchResponseLike>(
     fetch: FetchLike<A, R>,
     meta: FetchCallMeta | ((...args: A) => FetchCallMeta),
-  ): FetchLike<A, R> => createFetchWrapper(fetch, meta, this.clock, this.recordExchange);
+  ): FetchLike<A, R> =>
+    createFetchWrapper(fetch, meta, {
+      clock: this.clock,
+      emit: this.recordExchange,
+      capturesBodies: (integration) => capturesBodies(this.policy, integration),
+      readLimitBytes: this.policy.maxBodyBytes * 2,
+    });
 
   readonly flush = async (): Promise<void> => {
     while (this.inFlight.size > 0) await Promise.allSettled([...this.inFlight]);

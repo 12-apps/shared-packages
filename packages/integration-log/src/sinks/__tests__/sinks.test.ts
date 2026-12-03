@@ -187,8 +187,66 @@ describe('sink specifics', () => {
       'integration.error_class': 'HttpStatus',
       'integration.tenant': 't_1',
     });
-    expect(context.contexts.integration_attempt).toMatchObject({ request: FAILURE.request, response: FAILURE.response });
+    // N11: flat (depth 1), bodies and headers as strings, so Sentry's depth-3 normalization keeps them.
+    expect(context.contexts.integration_attempt).toMatchObject({
+      method: 'POST',
+      url: 'https://api.acme.test/charges',
+      status: 503,
+      requestBody: JSON.stringify(FAILURE.request?.body),
+      requestHeaders: JSON.stringify(FAILURE.request?.headers),
+      responseBody: 'upstream down',
+    });
+    for (const value of Object.values(context.contexts.integration_attempt ?? {})) {
+      expect(typeof value === 'object' && value !== null).toBe(false);
+    }
     expect(context.fingerprint).toEqual(['integration-log', 'acme-pay', 'charge.create', 'HttpStatus']);
+  });
+
+  it('N11: sentry tag keys stay within 32 characters', () => {
+    const captureMessage = vi.fn();
+    const longKind = 'a_correlation_kind_that_is_long';
+    void createSentrySink({ client: { captureMessage } }).write({ ...FAILURE, correlation: { [longKind]: 'v1' } });
+    const [, context] = captureMessage.mock.calls[0] as [string, SentryCaptureContext];
+    for (const key of Object.keys(context.tags)) expect(key.length).toBeLessThanOrEqual(32);
+    expect(Object.values(context.tags)).toContain('v1');
+  });
+
+  it('B6: an async client that rejects is counted as a failed write, and nothing is left unhandled', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      const sentry = createSentrySink({ client: { captureMessage: async () => Promise.reject(new Error('quota')) } });
+      const onSinkError = vi.fn(async () => Promise.reject(new Error('observer down')));
+      const recorder = createIntegrationRecorder({ sinks: [sentry], onSinkError });
+      recorder.record({ ...FAILURE, id: 'att-b6' });
+      await recorder.flush();
+      await vi.waitFor(() => expect(onSinkError).toHaveBeenCalledTimes(1));
+      // Node reports an unhandled rejection before the next macrotask runs.
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(recorder.stats().bySink['integration-log-sentry']).toEqual({ written: 0, failed: 1, timedOut: 0 });
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  it('N16: each sink gets its own frozen copy — one sink cannot change what the next one sees', async () => {
+    const seen: IntegrationAttempt[] = [];
+    const mutating: IntegrationLogSink = {
+      name: 'mutating',
+      write(record) {
+        seen.push(record);
+        (record.correlation as Record<string, string>).payment = 'tampered';
+      },
+    };
+    const reading: IntegrationLogSink = { name: 'reading', write: (record) => void seen.push(record) };
+    const recorder = createIntegrationRecorder({ sinks: [mutating, reading] });
+    recorder.record({ ...FAILURE, id: 'att-n16' });
+    await recorder.flush();
+    expect(recorder.stats().bySink.mutating).toMatchObject({ failed: 1 });
+    expect(seen[1]?.correlation.payment).toBe('pay_1');
+    expect(Object.isFrozen(seen[1]?.request?.body)).toBe(true);
+    expect(seen[0]).not.toBe(seen[1]);
   });
 
   it('prisma: writes the attempt and one correlation row per key, omitting empty JSON columns', async () => {

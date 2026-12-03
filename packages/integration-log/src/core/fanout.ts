@@ -5,6 +5,10 @@
  * timeout. A sink that throws synchronously, rejects, or never settles is
  * counted and left behind: it cannot stop the next sink, and it cannot stop
  * the caller, who never awaits any of this.
+ *
+ * A write that times out is counted `timedOut` and abandoned; if it lands
+ * later, nothing counts it again. Internal: nothing here is exported from
+ * the package, so no caller can hand a sink an unredacted record through it.
  */
 import type { IntegrationLogSink } from './ports';
 import type { IntegrationAttempt } from './types';
@@ -27,7 +31,7 @@ async function writeOnce(sink: IntegrationLogSink, record: IntegrationAttempt): 
 }
 
 /** Deliver one record to one sink, bounded by `timeoutMs`. Never rejects. */
-export async function deliverToSink(
+async function deliverToSink(
   sink: IntegrationLogSink,
   record: IntegrationAttempt,
   timeoutMs: number,
@@ -45,11 +49,37 @@ export async function deliverToSink(
   }
 }
 
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
+/**
+ * Each sink gets its OWN deep-frozen copy: a sink that mutates the record
+ * (or keeps it and mutates it later) cannot change what the next sink sees.
+ */
+function copyFor(record: IntegrationAttempt): IntegrationAttempt {
+  return deepFreeze(structuredClone(record));
+}
+
+async function deliverCopy(sink: IntegrationLogSink, record: IntegrationAttempt, timeoutMs: number): Promise<SinkOutcome> {
+  let copy: IntegrationAttempt;
+  try {
+    copy = copyFor(record);
+  } catch (error) {
+    return { sink: sink.name, result: 'failed', error };
+  }
+  return deliverToSink(sink, copy, timeoutMs);
+}
+
 /** Deliver one record to every sink at once. Never rejects. */
 export function fanOut(
   sinks: readonly IntegrationLogSink[],
   record: IntegrationAttempt,
   timeoutMs: number,
 ): Promise<readonly SinkOutcome[]> {
-  return Promise.all(sinks.map((sink) => deliverToSink(sink, record, timeoutMs)));
+  return Promise.all(sinks.map((sink) => deliverCopy(sink, record, timeoutMs)));
 }

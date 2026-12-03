@@ -48,7 +48,7 @@ export type {
 export type { FetchCallMeta, FetchLike, FetchResponseLike } from './core/wrap-fetch';
 export { deriveOutcome, normalizeHeaders, toAttemptError } from './core/capture';
 export type { HeadersInput } from './core/capture';
-export { createRedactor, normalizeKey, redactionMarker } from './core/redact';
+export { createRedactor } from './core/redact';
 export type { RedactionKind, RedactionRules, Redactor } from './core/redact';
 export {
   DEFAULT_FAILURE_RETENTION_MS,
@@ -58,20 +58,10 @@ export {
   DEFAULT_SUCCESS_RETENTION_MS,
   DEFAULT_SUCCESS_SAMPLE_RATE,
   IntegrationLogConfigError,
-  capBody,
-  expiresAtFor,
-  isExpired,
-  resolvePolicy,
-  retentionCutoffs,
-  retentionMs,
-  shouldKeep,
 } from './core/policy';
 export type {
   IntegrationLogPolicy,
   IntegrationPolicyOverride,
-  ResolvedPolicy,
   RetentionWindows,
   TruncatedBody,
 } from './core/policy';
-export { deliverToSink, fanOut } from './core/fanout';
-export type { SinkOutcome, SinkResult } from './core/fanout';
