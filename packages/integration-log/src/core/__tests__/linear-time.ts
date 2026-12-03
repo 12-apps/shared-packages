@@ -31,17 +31,14 @@ export function expectLinearTime(build: (scale: number) => string, run: (text: s
   // instead of being one timer tick: FUT-6161 measured 45.6x on main's runner
   // when the small case was a single sub-millisecond run against a 0.5 ms floor.
   const sample = (text: string): number => {
-    let runs = 0;
     // eslint-disable-next-line test-flakiness/no-random-data -- the growth of the elapsed time IS the requirement (B1)
     const started = performance.now();
-    let elapsed = 0;
-    do {
+    for (let runs = 1; ; runs++) {
       run(text);
-      runs += 1;
       // eslint-disable-next-line test-flakiness/no-random-data -- see above
-      elapsed = performance.now() - started;
-    } while (elapsed < BATCH_MS);
-    return elapsed / runs;
+      const elapsed = performance.now() - started;
+      if (elapsed >= BATCH_MS) return elapsed / runs;
+    }
   };
   const best = (text: string): number => Math.min(sample(text), sample(text), sample(text));
   const smallMs = best(small);
