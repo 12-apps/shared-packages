@@ -385,7 +385,7 @@ export function createPaymentsGateway<P extends string>(
     },
 
     stillWalkedPast: (merchant, key) => providersStillWalkedPast(config.attempts, config.health, merchant, key),
-    handleWebhook: (m, d, options) => recordWebhookDelivery(config.integrationLog, m, d, config.webhookObserver, (webhookObserver) =>
+    handleWebhook: (m, d, options) => recordWebhookDelivery(config, m, d, (webhookObserver) =>
       runWebhookPipeline(withDeliveryHandler({ ...config, webhookObserver }, options), (p) => resolve(m, p), m, d)),
     replayWebhooks: (options) => replayRetryableWebhooks(config, options),
   }) };

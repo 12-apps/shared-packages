@@ -75,9 +75,13 @@ export interface PaymentsIntegrationLog {
   recordInbound(meta: ExchangeMeta, delivery: ExchangeCapture): void;
 }
 
-/** Exchanges made while an adapter operation runs, emitted once it settles. */
+/**
+ * Exchanges made while an operation runs, held until it settles so the ids its
+ * answer names can join them. Each capture travels with the context it was
+ * made in (its own operation and ids).
+ */
 export interface ExchangeCollector {
-  add(capture: Promise<ExchangeCapture>): void;
+  add(capture: Promise<ExchangeCapture>, context: ExchangeContext): void;
 }
 
 /** What the running call knows about the exchanges it makes. */
@@ -118,6 +122,24 @@ function createStorage(): ContextStorage | null {
 /** Called wherever a recorder is configured: from then on, contexts are kept. */
 export function enableExchangeContext(): void {
   if (storage === undefined) storage = createStorage();
+  if (storage === null) warnUnavailable();
+}
+
+let warned = false;
+
+/** A recorder was given and nothing can be recorded: say so, once, rather than record nothing in silence. */
+function warnUnavailable(): void {
+  if (warned) return;
+  warned = true;
+  (globalThis as { console?: { warn?: (message: string) => void } }).console?.warn?.(
+    '[payments] integration log configured, but this runtime offers no AsyncLocalStorage ' +
+      '(process.getBuiltinModule needs Node >= 22.3, the engines floor): nothing will be recorded.',
+  );
+}
+
+/** Whether any recorder has been configured in this process (the absent-recorder invariant). */
+export function exchangeContextEnabled(): boolean {
+  return storage !== undefined;
 }
 
 /** The running call's context — undefined whenever no recorder was ever configured. */
@@ -238,20 +260,71 @@ function requestOf(url: string, init: ExchangeInit): AttemptRequest | undefined 
 }
 
 const BODY_READ_BUDGET_MS = 5_000;
+/**
+ * The most of a response body read for the log. Provider answers are a few KiB;
+ * a body past this is NOT cut (a truncated JSON document could no longer be
+ * redacted by key) but replaced by a marker, and the clone is cancelled.
+ */
+export const MAX_RECORDED_BODY_BYTES = 64 * 1024;
 const TEXTUAL = /(json|text|xml|x-www-form-urlencoded|javascript)/i;
 
-/** The response body as text, read from a clone within a budget; never throws. */
+type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
+
+function release(copy: Response, reader?: BodyReader): void {
+  void (reader ? reader.cancel() : copy.body?.cancel())?.catch(() => undefined);
+}
+
+/** Every chunk of the body up to the cap; null once the cap is passed (the reader is then cancelled). */
+async function chunksWithin(reader: BodyReader): Promise<Uint8Array[] | null> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return chunks;
+    size += value.byteLength;
+    if (size > MAX_RECORDED_BODY_BYTES) return null;
+    chunks.push(value);
+  }
+}
+
+function decode(chunks: Uint8Array[]): string {
+  const decoder = new TextDecoder();
+  return chunks.map((chunk) => decoder.decode(chunk, { stream: true })).join('') + decoder.decode();
+}
+
+async function readCapped(copy: Response, reader: BodyReader): Promise<string | undefined> {
+  const chunks = await chunksWithin(reader);
+  if (chunks === null) {
+    release(copy, reader);
+    return `[body over ${MAX_RECORDED_BODY_BYTES} bytes, not recorded]`;
+  }
+  const text = decode(chunks);
+  return text === '' ? undefined : text;
+}
+
+/**
+ * The response body as text, read from a clone within a time budget and a
+ * byte cap; never throws. A clone that will not be read (not text, past the
+ * budget, past the cap) is cancelled so the tee stops buffering it.
+ */
 async function bodyText(copy: Response | null): Promise<string | undefined> {
-  const type = copy?.headers.get('content-type');
-  if (!copy || (type && !TEXTUAL.test(type))) return undefined;
+  if (!copy) return undefined;
+  const type = copy.headers.get('content-type');
+  if ((type && !TEXTUAL.test(type)) || !copy.body) {
+    release(copy);
+    return undefined;
+  }
+  const reader = copy.body.getReader();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const budget = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), BODY_READ_BUDGET_MS);
+    timer = setTimeout(() => {
+      release(copy, reader);
+      resolve(undefined);
+    }, BODY_READ_BUDGET_MS);
     (timer as { unref?: () => void }).unref?.();
   });
   try {
-    const text = await Promise.race([copy.text(), budget]);
-    return text === '' ? undefined : text;
+    return await Promise.race([readCapped(copy, reader), budget]);
   } catch {
     return undefined;
   } finally {
@@ -281,7 +354,7 @@ async function responseOf(response: Response, copy: Response | null): Promise<At
 
 function deliver(context: ExchangeContext, capture: Promise<ExchangeCapture>): void {
   if (context.collector) {
-    context.collector.add(capture);
+    context.collector.add(capture, context);
     return;
   }
   void capture.then((settled) => emitExchange(context, settled), () => undefined);

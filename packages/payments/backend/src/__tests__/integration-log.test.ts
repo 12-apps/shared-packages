@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createSettingsService } from '../config/service';
-import type { CredentialStore } from '../core/credential-store';
 import { inActivationExchange, withIntegrationLog } from '../core/exchange-adapters';
-import type { ExchangeCapture, ExchangeMeta, PaymentsIntegrationLog } from '../core/exchange-log';
+import type { PaymentsIntegrationLog } from '../core/exchange-log';
 import { recordPaymentExchanges } from '../core/exchange-log';
 import { createPaymentsGateway } from '../core/gateway';
 import type { PaymentProviderAdapter } from '../core/provider';
 import { defineProviders } from '../core/registry';
 import { recordedFetch } from '../core/traffic-recorder';
-import type { ProviderName, ResolvedCredentials } from '../core/types';
 import { createMemoryAttemptLedger, createMemoryChargeStore, createMemoryProviderConfigStore } from '../memory';
 import { createMemoryWebhookInbox } from '../memory-webhook-inbox';
 import { recordTraffic } from '../platform/evidence/record';
@@ -18,6 +16,16 @@ import { pagbankProvider } from '../providers/pagbank';
 import { legacyNotificationKnown } from '../providers/pagbank-legacy-notifications';
 import { PT_BR_INFINITEPAY_COPY, PT_BR_PAGBANK_COPY } from '../providers/pt-BR';
 import { TENANT, pixInput } from './fixtures';
+import {
+  INFINITEPAY,
+  brokenLog,
+  chainOf,
+  pagbankDownInfinitePayUp,
+  stubFetch,
+  stubLog,
+  timeline,
+  world,
+} from './integration-log-fixtures';
 
 /**
  * FUT-572: every provider exchange reaches the host's integration-log
@@ -27,90 +35,6 @@ import { TENANT, pixInput } from './fixtures';
  * of the port that keeps what it is handed (redaction is the recorder's, and
  * `@12-apps/integration-log` is not a dependency this package may take).
  */
-
-interface Recorded {
-  direction: 'outbound' | 'inbound';
-  meta: ExchangeMeta;
-  capture: ExchangeCapture;
-}
-
-function stubLog(): PaymentsIntegrationLog & { records: Recorded[] } {
-  const records: Recorded[] = [];
-  return {
-    records,
-    recordExchange: (meta, capture) => records.push({ direction: 'outbound', meta, capture }),
-    recordInbound: (meta, capture) => records.push({ direction: 'inbound', meta, capture }),
-  };
-}
-
-/** What a recorder whose every sink is down looks like from here: it throws. */
-const brokenLog: PaymentsIntegrationLog = {
-  recordExchange: () => {
-    throw new Error('every sink is down');
-  },
-  recordInbound: () => {
-    throw new Error('every sink is down');
-  },
-};
-
-/** The timeline a database reader would answer for one correlation id. */
-function timeline(records: readonly Recorded[], kind: string, value: string): Recorded[] {
-  return records.filter((record) => record.meta.correlation?.[kind] === value);
-}
-
-type Route = (url: string, init: RequestInit) => { status: number; body: unknown } | undefined;
-
-function stubFetch(route: Route): string[] {
-  const urls: string[] = [];
-  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
-    const url = String(input);
-    urls.push(url);
-    const answer = route(url, init) ?? { status: 404, body: { error: 'not routed' } };
-    return new Response(JSON.stringify(answer.body), {
-      status: answer.status,
-      headers: { 'content-type': 'application/json' },
-    });
-  });
-  return urls;
-}
-
-const PAGBANK: ResolvedCredentials = { environment: 'PRODUCTION', fields: { token: 'pagbank-secret-token-123', webhookToken: 'wh-secret' } };
-const INFINITEPAY: ResolvedCredentials = { environment: 'PRODUCTION', fields: { handle: '$minhaloja' } };
-const CREDS: Record<string, ResolvedCredentials> = { pagbank: PAGBANK, infinitepay: INFINITEPAY };
-
-function chainOf(chain: ProviderName[]): CredentialStore {
-  return {
-    providerChain: async () => chain,
-    defaultProvider: async () => chain[0] ?? null,
-    getCredentials: async (_merchant, provider) => CREDS[provider] ?? null,
-  };
-}
-
-function world(integrationLog?: PaymentsIntegrationLog) {
-  const providers = defineProviders({
-    pagbank: pagbankProvider(PT_BR_PAGBANK_COPY),
-    infinitepay: infinitePayProvider(PT_BR_INFINITEPAY_COPY),
-  } as const);
-  const observed: string[] = [];
-  const gateway = createPaymentsGateway({
-    providers,
-    credentials: chainOf(['pagbank', 'infinitepay']),
-    charges: createMemoryChargeStore(),
-    webhooks: createMemoryWebhookInbox(),
-    attempts: createMemoryAttemptLedger(),
-    webhookObserver: { refused: (provider, reason) => observed.push(`refused ${provider}: ${reason}`) },
-    ...(integrationLog ? { integrationLog } : {}),
-  });
-  return { gateway, providers, observed };
-}
-
-/** PagBank answers the create with a 500 and the probe with no order; InfinitePay creates a link. */
-const pagbankDownInfinitePayUp: Route = (url, init) => {
-  if (url.includes('pagseguro') && url.includes('/orders?reference_id=')) return { status: 200, body: { orders: [] } };
-  if (url.includes('pagseguro') && init.method === 'POST') return { status: 500, body: { error_messages: [{ code: 'internal' }] } };
-  if (url.endsWith('/links')) return { status: 200, body: { url: 'https://checkout.infinitepay.io/abc', slug: 'sl-1' } };
-  return undefined;
-};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -209,14 +133,19 @@ describe('integration log: best-effort', () => {
     expect(logged.provider).toBe('infinitepay');
   });
 
-  it('a recorder that never returns from its sinks holds nothing up', async () => {
+  it('a recorder that never returns from its sinks holds nothing up: nobody awaits what it answers', async () => {
     stubFetch(pagbankDownInfinitePayUp);
-    const pending = new Promise<void>(() => undefined);
-    const hanging = {
-      recordExchange: () => pending,
-      recordInbound: () => pending,
-    } as unknown as PaymentsIntegrationLog;
+    // A thenable that never settles, and says so if anyone awaits it: awaiting
+    // calls `then`, so a recorder awaited where the port is called would both
+    // hang the walk AND be seen here.
+    const awaited = vi.fn();
+    const neverSettles = { then: awaited };
+    const handed = vi.fn(() => neverSettles);
+    const hanging = { recordExchange: handed, recordInbound: handed } as unknown as PaymentsIntegrationLog;
+
     await expect(world(hanging).gateway.charge(TENANT, pixInput('order-hang-1'))).resolves.toMatchObject({ provider: 'infinitepay' });
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledTimes(3));
+    expect(awaited).not.toHaveBeenCalled();
   });
 
   it('an adapter response with no clone() (a hand-built stub) is still returned untouched', async () => {
@@ -361,5 +290,9 @@ describe('integration log: naming', () => {
     });
     await twiceGateway.charge(TENANT, pixInput('order-twice-1'));
     await vi.waitFor(() => expect(timeline(log.records, 'order', 'order-twice-1')).toHaveLength(1));
+    // A duplicate would hang off the SAME capture as the first record, so it
+    // lands in the same microtask run: one macrotask later it would be here.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(timeline(log.records, 'order', 'order-twice-1')).toHaveLength(1);
   });
 });

@@ -1,5 +1,6 @@
-import { inMerchantExchange } from './exchange-adapters';
-import { tenantOf, type PaymentsIntegrationLog } from './exchange-log';
+import { createExchangeCollector, inMerchantExchange, type SettlingCollector } from './exchange-adapters';
+import { tenantOf, withExchangeContext, type AttemptRequest, type PaymentsIntegrationLog } from './exchange-log';
+import type { ProviderRegistry } from './registry';
 import type { MerchantRef, NormalizedWebhookEvent, WebhookDelivery } from './types';
 import type { WebhookPipelineObserver } from './webhook-pipeline';
 
@@ -13,6 +14,16 @@ import type { WebhookPipelineObserver } from './webhook-pipeline';
  * The record's "response" is what the pipeline answered: how many events it
  * applied, and which credential field signed the delivery when the adapter
  * can tell (`webhook.signer`).
+ *
+ * Ids. The log's correlation is one value per kind, so a delivery naming
+ * several payments is recorded once per distinct id set (the raw body in
+ * each). The calls the delivery makes back to the provider (`webhook.verify`,
+ * `webhook.parse`, PagBank's legacy lookup) are recorded ONCE each, with the
+ * first event's ids, or on a refusal with the order the adapter reads from the
+ * raw body (`referenceOfDelivery`), so the payment's timeline holds them.
+ *
+ * A REFUSED delivery is anyone's POST: it is recorded as metadata only (the
+ * method, the content type, the body's size and the reason), never its body.
  */
 
 interface DeliveryVerdict {
@@ -34,17 +45,60 @@ function teeObserver(base: WebhookPipelineObserver | undefined, verdict: Deliver
   };
 }
 
-/** The ids the applied events name: the first charge's (or refund's) ids. */
-function correlationOf(events: readonly NormalizedWebhookEvent[]): Record<string, string> {
+/** The ids one event names (its charge's, else its refund's). */
+function idsOfEvent(event: NormalizedWebhookEvent): Record<string, string> {
+  const subject = event.charge ?? event.refund;
   const out: Record<string, string> = {};
-  for (const event of events) {
-    const subject = event.charge ?? event.refund;
-    if (!subject) continue;
-    if (subject.providerChargeId) out['charge'] = subject.providerChargeId;
-    if (subject.reference) out['order'] = subject.reference;
-    break;
-  }
+  if (subject?.providerChargeId) out['charge'] = subject.providerChargeId;
+  if (subject?.reference) out['order'] = subject.reference;
   return out;
+}
+
+/** Each distinct id set the events name, in order; one empty set when none names any. */
+export function idSetsOf(events: readonly NormalizedWebhookEvent[]): Record<string, string>[] {
+  const seen = new Map<string, Record<string, string>>();
+  for (const event of events) {
+    const ids = idsOfEvent(event);
+    if (Object.keys(ids).length > 0) seen.set(JSON.stringify(ids), ids);
+  }
+  return seen.size > 0 ? [...seen.values()] : [{}];
+}
+
+/** The order a refused delivery names, as its adapter reads it; never throws. */
+function refusedIds(
+  providers: ProviderRegistry | undefined,
+  delivery: WebhookDelivery,
+): Record<string, string> {
+  try {
+    if (!providers?.has(delivery.provider)) return {};
+    const reference = providers.get(delivery.provider).referenceOfDelivery?.(delivery.rawBody);
+    return reference ? { order: reference } : {};
+  } catch {
+    return {};
+  }
+}
+
+/** What a delivery's record says it asked: the whole delivery, or a refused one's metadata. */
+function requestOf(delivery: WebhookDelivery, refused: boolean): AttemptRequest {
+  if (!refused) return { method: 'POST', headers: delivery.headers, body: delivery.rawBody };
+  const contentType = delivery.headers['content-type'];
+  return {
+    method: 'POST',
+    headers: contentType ? { 'content-type': contentType } : ({} as Record<string, string>),
+    body: { notRecorded: 'refused delivery', bytes: new TextEncoder().encode(delivery.rawBody).length },
+  };
+}
+
+interface DeliveryOutcome {
+  readonly events?: readonly NormalizedWebhookEvent[];
+  readonly verdict: DeliveryVerdict;
+  readonly error?: unknown;
+}
+
+function responseOf(outcome: DeliveryOutcome) {
+  if (!outcome.events) return {};
+  const signer = outcome.verdict.signer ? { signer: outcome.verdict.signer } : {};
+  return { response: { status: 200, body: { accepted: outcome.events.length, ...signer } } };
 }
 
 function record(
@@ -52,56 +106,65 @@ function record(
   merchant: MerchantRef,
   delivery: WebhookDelivery,
   startedAt: Date,
-  outcome: { events?: readonly NormalizedWebhookEvent[]; verdict: DeliveryVerdict; error?: unknown },
+  outcome: DeliveryOutcome,
+  idSets: readonly Record<string, string>[],
 ): void {
-  try {
-    const refused = outcome.verdict.refusal !== undefined;
-    log.recordInbound(
-      {
-        integration: delivery.provider,
-        operation: 'webhook.delivery',
-        correlation: correlationOf(outcome.events ?? []),
-        tenantId: tenantOf(merchant),
-      },
-      {
-        startedAt,
-        request: { method: 'POST', headers: delivery.headers, body: delivery.rawBody },
-        ...(outcome.events
-          ? {
-              response: {
-                status: 200,
-                body: { accepted: outcome.events.length, ...(outcome.verdict.signer ? { signer: outcome.verdict.signer } : {}) },
-              },
-            }
-          : {}),
-        ...(outcome.error !== undefined ? { error: outcome.error, outcome: refused ? 'refused' : 'failure' } : {}),
-      },
-    );
-  } catch {
-    // Best-effort: the delivery's own answer never depends on its record.
+  const refused = outcome.verdict.refusal !== undefined;
+  for (const correlation of idSets) {
+    try {
+      log.recordInbound(
+        { integration: delivery.provider, operation: 'webhook.delivery', correlation, tenantId: tenantOf(merchant) },
+        {
+          startedAt,
+          request: requestOf(delivery, refused),
+          ...responseOf(outcome),
+          ...(outcome.error !== undefined ? { error: outcome.error, outcome: refused ? 'refused' : 'failure' } : {}),
+        },
+      );
+    } catch {
+      // Best-effort: the delivery's own answer never depends on its record.
+    }
   }
 }
 
+/** Where a delivery is recorded, and how its adapter names a refused one's order. */
+export interface WebhookRecording {
+  readonly integrationLog?: PaymentsIntegrationLog;
+  readonly webhookObserver?: WebhookPipelineObserver;
+  readonly providers?: ProviderRegistry;
+}
+
+function settleRefused(collector: SettlingCollector, ids: Record<string, string>): Record<string, string>[] {
+  collector.settle(ids);
+  return [ids];
+}
+
 /**
- * Run the live pipeline for one delivery and record it. `log` absent: the
- * pipeline exactly as before, with the host's observer as given.
+ * Run the live pipeline for one delivery and record it. No log: the pipeline
+ * exactly as before, with the host's observer as given.
  */
 export async function recordWebhookDelivery(
-  log: PaymentsIntegrationLog | undefined,
+  recording: WebhookRecording,
   merchant: MerchantRef,
   delivery: WebhookDelivery,
-  observer: WebhookPipelineObserver | undefined,
   run: (observer: WebhookPipelineObserver | undefined) => Promise<NormalizedWebhookEvent[]>,
 ): Promise<NormalizedWebhookEvent[]> {
-  if (!log) return run(observer);
+  const log = recording.integrationLog;
+  if (!log) return run(recording.webhookObserver);
   const verdict: DeliveryVerdict = {};
   const startedAt = new Date();
+  const collector = createExchangeCollector();
   try {
-    const events = await inMerchantExchange(merchant, () => run(teeObserver(observer, verdict)));
-    record(log, merchant, delivery, startedAt, { events, verdict });
+    const events = await inMerchantExchange(merchant, () =>
+      withExchangeContext({ collector }, () => run(teeObserver(recording.webhookObserver, verdict))),
+    );
+    const idSets = idSetsOf(events);
+    collector.settle(idSets[0] ?? {});
+    record(log, merchant, delivery, startedAt, { events, verdict }, idSets);
     return events;
   } catch (error) {
-    record(log, merchant, delivery, startedAt, { verdict, error });
+    const idSets = settleRefused(collector, refusedIds(recording.providers, delivery));
+    record(log, merchant, delivery, startedAt, { verdict, error }, idSets);
     throw error;
   }
 }

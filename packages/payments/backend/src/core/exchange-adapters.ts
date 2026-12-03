@@ -5,6 +5,7 @@ import {
   tenantOf,
   withExchangeContext,
   type ExchangeCapture,
+  type ExchangeCollector,
   type ExchangeContext,
   type PaymentsIntegrationLog,
 } from './exchange-log';
@@ -33,7 +34,9 @@ type Args = readonly unknown[];
 type Correlate = (args: Args) => Record<string, string>;
 
 const none: Correlate = () => ({});
-const byChargeId: Correlate = ([id]) => idsOf({ charge: id });
+/** The charge id a call names: a bare id (`getCharge`, `cancelCharge`) or an input's `providerChargeId` (`captureCharge`, `refund`). */
+const byChargeId: Correlate = ([first]) =>
+  idsOf({ charge: typeof first === 'string' ? first : field(first, 'providerChargeId') });
 
 function idsOf(candidates: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -64,7 +67,7 @@ const TOP_LEVEL: Readonly<Record<string, Operation>> = {
   findChargeByReference: op('charge.probe', ([reference]) => idsOf({ order: reference })),
   cancelCharge: op('charge.cancel', byChargeId),
   captureCharge: op('charge.capture', byChargeId),
-  refund: op('refund', ([input]) => idsOf({ charge: field(input, 'providerChargeId') })),
+  refund: op('refund', byChargeId),
 };
 
 const NESTED: Readonly<Record<string, Readonly<Record<string, Operation>>>> = {
@@ -91,27 +94,34 @@ function idsOfResult(result: unknown): Record<string, string> {
   });
 }
 
+/** A collector its owner settles once the ids its answer names are known. */
+export interface SettlingCollector extends ExchangeCollector {
+  settle(extra: Record<string, string>): void;
+}
+
 /**
- * Holds the operation's wire calls until it settles. A call still made after
- * that (work the adapter left running) is emitted on its own, under the ids
- * the operation's arguments named.
+ * Holds wire calls until its operation settles, then joins the ids the answer
+ * named (the call's own ids win) and hands them on: to the enclosing collector
+ * when there is one (a webhook delivery, whose events name the payment only
+ * once parsed), else to the log. A call still made after settling (work left
+ * running) is handed on at once, with the same ids.
  */
-function collectorFor(): { add(capture: Promise<ExchangeCapture>): void; settle(context: ExchangeContext, result?: unknown): void } {
-  const pending: Promise<ExchangeCapture>[] = [];
-  let late: ((capture: Promise<ExchangeCapture>) => void) | null = null;
-  const emitAll = (captures: Promise<ExchangeCapture>[], context: ExchangeContext, extra: Record<string, string>) =>
-    void Promise.allSettled(captures).then((settled) => {
-      for (const entry of settled) {
-        if (entry.status === 'fulfilled') emitExchange(context, entry.value, extra);
-      }
-    });
+export function createExchangeCollector(parent?: ExchangeCollector): SettlingCollector {
+  const pending: [Promise<ExchangeCapture>, ExchangeContext][] = [];
+  let settledIds: Record<string, string> | null = null;
+  const forward = (capture: Promise<ExchangeCapture>, context: ExchangeContext, extra: Record<string, string>) => {
+    const joined: ExchangeContext = { ...context, correlation: { ...extra, ...context.correlation } };
+    if (parent) parent.add(capture, joined);
+    else void capture.then((settled) => emitExchange(joined, settled), () => undefined);
+  };
   return {
-    add: (capture) => (late ? late(capture) : pending.push(capture)),
-    settle(context, result) {
-      // Ids the operation's arguments named win over what its answer echoes.
-      const extra = { ...idsOfResult(result), ...context.correlation };
-      late = (capture) => emitAll([capture], context, extra);
-      if (pending.length > 0) emitAll(pending.splice(0), context, extra);
+    add(capture, context) {
+      if (settledIds) forward(capture, context, settledIds);
+      else pending.push([capture, context]);
+    },
+    settle(extra) {
+      settledIds = extra;
+      for (const [capture, context] of pending.splice(0)) forward(capture, context, extra);
     },
   };
 }
@@ -136,8 +146,8 @@ function runOperation(
   call: () => unknown,
   args: Args,
 ): unknown {
-  const collector = collectorFor();
   const outer = currentExchangeContext();
+  const collector = createExchangeCollector(outer?.collector);
   const own: ExchangeContext = {
     log,
     integration,
@@ -145,25 +155,24 @@ function runOperation(
     correlation: correlationOf(operation, args),
     collector,
   };
-  const context: ExchangeContext = { ...outer, ...own, correlation: { ...outer?.correlation, ...own.correlation } };
   let result: unknown;
   try {
     result = withExchangeContext(own, call);
   } catch (error) {
-    collector.settle(context);
+    collector.settle({});
     throw error;
   }
   if (!isThenable(result)) {
-    collector.settle(context, result);
+    collector.settle(idsOfResult(result));
     return result;
   }
   return Promise.resolve(result).then(
     (value) => {
-      collector.settle(context, value);
+      collector.settle(idsOfResult(value));
       return value;
     },
     (error: unknown) => {
-      collector.settle(context);
+      collector.settle({});
       throw error;
     },
   );
@@ -201,14 +210,24 @@ function loggedValue(object: object, property: string, value: unknown, shape: Lo
   if (children && typeof value === 'object') {
     return loggedObject(value as object, { ...shape, operations: children, nested: {} });
   }
-  return value;
+  return typeof value === 'function' ? boundToOriginal(value as AnyFunction, object) : value;
+}
+
+/**
+ * Any other method runs with `this` = the adapter itself, never the proxy, so
+ * a class adapter's `#private` fields still resolve. A function carrying
+ * properties of its own (a copy resolver with fields) is handed out as it is.
+ */
+function boundToOriginal(method: AnyFunction, object: object): unknown {
+  if (Object.keys(method).length > 0) return method;
+  return (...args: unknown[]) => method.apply(object, args);
 }
 
 function loggedObject<T extends object>(target: T, shape: LoggedShape): T {
   const cache = new Map<string, unknown>();
   return new Proxy(target, {
     get(object, property) {
-      if (property === LOGGED) return true;
+      if (property === LOGGED) return shape.log;
       const value: unknown = Reflect.get(object, property, object);
       if (typeof property !== 'string' || value === null || value === undefined || isFixed(object, property)) {
         return value;
@@ -219,39 +238,52 @@ function loggedObject<T extends object>(target: T, shape: LoggedShape): T {
   });
 }
 
-/** One adapter whose provider exchanges are recorded on `log`. Idempotent. */
-export function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLog): PaymentProviderAdapter {
-  if ((adapter as unknown as Record<symbol, unknown>)[LOGGED]) return adapter;
-  return loggedObject(adapter, { operations: TOP_LEVEL, nested: NESTED, log, integration: () => adapter.name });
+function loggedWith(value: object): PaymentsIntegrationLog | undefined {
+  return (value as Record<symbol, PaymentsIntegrationLog | undefined>)[LOGGED];
+}
+
+/** Wrapping again with ANOTHER log would record on one and silently drop the other: refused. */
+function refuseSecondLog(value: object, log: PaymentsIntegrationLog): boolean {
+  const known = loggedWith(value);
+  if (known && known !== log) {
+    throw new Error('payments: this registry already records on another integration log; pass one log only');
+  }
+  return known === log;
 }
 
 /**
- * The registry, with every adapter it hands out recorded on `log` — what a
- * host passes to the flows that call adapters outside the gateway: the
- * settings probe, OAuth connect, activation. `log` absent: the registry itself.
+ * One adapter whose provider exchanges are recorded on `log`. Idempotent for
+ * the same log; an adapter already recorded on a DIFFERENT log throws.
  */
-export function withIntegrationLog<P extends string>(
-  registry: ProviderRegistry<P>,
+export function loggedAdapter(adapter: PaymentProviderAdapter, log: PaymentsIntegrationLog): PaymentProviderAdapter {
+  if (refuseSecondLog(adapter, log)) return adapter;
+  return loggedObject(adapter, { operations: TOP_LEVEL, nested: NESTED, log, integration: () => adapter.name });
+}
+
+export function withIntegrationLog<R extends ProviderRegistry | undefined>(
+  registry: R,
   log: PaymentsIntegrationLog | undefined,
-): ProviderRegistry<P> {
-  if (!log) return registry;
+): R {
+  if (!registry || !log || refuseSecondLog(registry, log)) return registry;
   enableExchangeContext();
+  const base: ProviderRegistry = registry;
   const adapters = new Map<string, PaymentProviderAdapter>();
-  return {
-    ...registry,
-    names: registry.names,
+  const logged: ProviderRegistry & { [LOGGED]: PaymentsIntegrationLog } = {
+    ...base,
+    [LOGGED]: log,
+    names: base.names,
     get(name) {
-      const original = registry.get(name);
       const known = adapters.get(name);
       if (known) return known;
-      const logged = loggedAdapter(original, log);
-      adapters.set(name, logged);
-      return logged;
+      const wrapped = loggedAdapter(base.get(name), log);
+      adapters.set(name, wrapped);
+      return wrapped;
     },
-    has: (name): name is P => registry.has(name),
-    urlSlugOf: (name) => registry.urlSlugOf(name),
-    providerForUrlSlug: (slug) => registry.providerForUrlSlug(slug),
+    has: (name): name is string => base.has(name),
+    urlSlugOf: (name) => base.urlSlugOf(name),
+    providerForUrlSlug: (slug) => base.providerForUrlSlug(slug),
   };
+  return logged as ProviderRegistry as R;
 }
 
 function merchantOf(value: unknown): { kind: string; id: string } | null {
