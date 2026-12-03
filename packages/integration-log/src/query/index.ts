@@ -17,6 +17,7 @@ export type {
   AttemptFilters,
   AttemptPage,
   FailureGroup,
+  FailureOutcome,
   FailureSummaryOptions,
   IntegrationLogReader,
   ListOptions,

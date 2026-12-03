@@ -200,9 +200,9 @@ describe('every read is index-backed at volume', () => {
         /outcome_started_at_idx|integration_attempts_started_at_idx/,
       ],
       'failure summary': [
-        'SELECT integration, operation, error_class, count(*), max(started_at) FROM integration_attempts ' +
+        'SELECT integration, operation, error_class, outcome, count(*), max(started_at) FROM integration_attempts ' +
           "WHERE outcome IN ('failure', 'timeout', 'refused') AND started_at >= '2026-12-01' AND started_at < '2026-12-03' " +
-          'GROUP BY integration, operation, error_class ORDER BY max(started_at) DESC LIMIT 50',
+          'GROUP BY integration, operation, error_class, outcome ORDER BY max(started_at) DESC LIMIT 50',
         /outcome_started_at_idx/,
       ],
       'prune: the batch boundary': [
@@ -221,9 +221,9 @@ describe('every read is index-backed at volume', () => {
   it('the failure summary reads the failures, not the successes around them', async () => {
     await seed();
     const { rows } = await db.query<{ 'QUERY PLAN': string }>(
-      'EXPLAIN (ANALYZE, FORMAT TEXT) SELECT integration, operation, error_class, count(*) FROM integration_attempts ' +
+      'EXPLAIN (ANALYZE, FORMAT TEXT) SELECT integration, operation, error_class, outcome, count(*) FROM integration_attempts ' +
         "WHERE outcome IN ('failure', 'timeout', 'refused') AND started_at >= '2026-12-01' AND started_at < '2026-12-03' " +
-        'GROUP BY integration, operation, error_class',
+        'GROUP BY integration, operation, error_class, outcome',
     );
     const text = rows.map((row) => row['QUERY PLAN']).join('\n');
     const scanned = [...text.matchAll(/Index (?:Only )?Scan[^\n]*actual time=[^\n]*rows=(\d+)/g)].map((match) => Number(match[1]));

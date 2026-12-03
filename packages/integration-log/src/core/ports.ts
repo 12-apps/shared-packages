@@ -80,11 +80,20 @@ export interface SummaryWindow {
   readonly to: Date;
 }
 
+/** The outcomes a failure summary counts: every one but `ok`. */
+export type FailureOutcome = Exclude<AttemptOutcome, 'ok'>;
+
 export interface FailureGroup {
   readonly integration: string;
   readonly operation: string;
   /** `null` when the failing attempts carried no structured error. */
   readonly errorClass: string | null;
+  /**
+   * The outcome every attempt of the group shares. Part of the group key, so
+   * a delivery WE refused never shares a row with the provider failing the
+   * same operation with the same error class.
+   */
+  readonly outcome: FailureOutcome;
   readonly count: number;
   readonly lastSeen: Date;
 }

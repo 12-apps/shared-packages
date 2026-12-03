@@ -156,7 +156,7 @@ describe('list', () => {
 });
 
 describe('failureSummary', () => {
-  it('groups failures by integration + operation + error class, most recent first, and ignores successes', async () => {
+  it('groups failures by integration + operation + error class + outcome, most recent first, and ignores successes', async () => {
     const { log } = await seeded([
       attempt('acme-pay', 'charge.create', 0, 'failure', { response: { status: 503 } }),
       attempt('acme-pay', 'charge.create', 10, 'failure', { response: { status: 503 } }),
@@ -167,12 +167,27 @@ describe('failureSummary', () => {
     ]);
     const groups = await log.reader.failureSummary({ from: at(0), to: at(3600) });
     expect(groups).toEqual([
-      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'TimeoutError', count: 1, lastSeen: at(20) },
-      { integration: 'courier', operation: 'dispatch.create', errorClass: 'http_4xx', count: 1, lastSeen: at(15) },
-      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'http_5xx', count: 2, lastSeen: at(10) },
+      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'TimeoutError', outcome: 'timeout', count: 1, lastSeen: at(20) },
+      { integration: 'courier', operation: 'dispatch.create', errorClass: 'http_4xx', outcome: 'refused', count: 1, lastSeen: at(15) },
+      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'http_5xx', outcome: 'failure', count: 2, lastSeen: at(10) },
     ]);
     const onlyCourier = await log.reader.failureSummary({ from: at(0), to: at(3600) }, { integration: 'courier' });
     expect(onlyCourier).toHaveLength(1);
+  });
+
+  it('never folds a refusal into a failure of the same integration, operation and error class', async () => {
+    const auth = { response: { status: 401 } };
+    const { log } = await seeded([
+      attempt('acme-pay', 'webhook.charge', 0, 'failure', auth),
+      attempt('acme-pay', 'webhook.charge', 5, 'refused', { ...auth, direction: 'inbound' }),
+      attempt('acme-pay', 'webhook.charge', 6, 'refused', { ...auth, direction: 'inbound' }),
+    ]);
+    const groups = await log.reader.failureSummary({ from: at(0), to: at(3600) });
+    expect(groups.map((group) => [group.outcome, group.count])).toEqual([
+      ['refused', 2],
+      ['failure', 1],
+    ]);
+    expect(new Set(groups.map((group) => group.errorClass)).size).toBe(1);
   });
 
   it('refuses an empty, inverted or over-wide window', async () => {

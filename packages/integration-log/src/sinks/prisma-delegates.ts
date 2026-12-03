@@ -86,6 +86,7 @@ export interface IntegrationAttemptGroupRow {
   integration: string;
   operation: string;
   errorClass: string | null;
+  outcome: string;
   _count: { _all: number };
   _max: { startedAt: Date | null };
 }
@@ -101,7 +102,7 @@ export interface IntegrationAttemptDelegate {
     skip?: number;
   }): Promise<IntegrationAttemptRow[]>;
   groupBy(args: {
-    by: ['integration', 'operation', 'errorClass'];
+    by: ['integration', 'operation', 'errorClass', 'outcome'];
     where: IntegrationAttemptWhere;
     _count: { _all: true };
     _max: { startedAt: true };

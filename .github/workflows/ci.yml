@@ -77,6 +77,7 @@ env:
     packages/tenant
     packages/scales
     packages/integration-log
+    packages/integration-log-ui
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────
