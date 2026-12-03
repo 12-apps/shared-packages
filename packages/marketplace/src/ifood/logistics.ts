@@ -73,7 +73,10 @@ export function ifoodLogisticsStepsTo(lastSent: IfoodLogisticsStep | null, targe
 /** Who carries the order, as iFood shows them to the customer. */
 export interface IfoodLogisticsDriver {
   name: string;
-  /** Digits only once sent; anything else in it (spaces, `+`, dashes) is dropped. */
+  /**
+   * Digits only once sent; anything else in it (spaces, `+`, dashes) is
+   * dropped. 10 to 13 digits is this client's own bound, not iFood's.
+   */
   phone: string;
   vehicle: IfoodLogisticsVehicle;
 }
@@ -84,10 +87,29 @@ export interface IfoodLogisticsInvalid {
   reason: "DRIVER_NAME" | "DRIVER_PHONE" | "DRIVER_VEHICLE" | "CODE";
 }
 
+/**
+ * The context a Logistics call runs on: the Logistics app's own credentials,
+ * always through a client-credentials grant. A linked store's grant is the
+ * PDV app's, so it is dropped here, never used (and never forgotten on a 401).
+ */
+function logisticsApp(ctx: AdapterCallContext): AdapterCallContext {
+  return { http: ctx.http, credentials: ctx.credentials, environment: ctx.environment, tokens: ctx.tokens, now: ctx.now };
+}
+
+/**
+ * A result with iFood's answer body left out: a validation answer may echo the
+ * motoboy's phone or the customer's code, and a result's text reaches logs.
+ */
+function redacted(result: OutboundResult, status: number): OutboundResult {
+  if (result.kind === "refused") return { ...result, message: `iFood Logistics answered ${status}` };
+  if (result.kind === "retry") return { kind: "retry", reason: `iFood Logistics answered ${status}` };
+  return result;
+}
+
 function post(ctx: AdapterCallContext, url: string, body?: unknown): Promise<{ result: OutboundResult; body: string }> {
   let answer = "";
   return answered(async () => {
-    const response = await withIfoodToken(ctx, (token) =>
+    const response = await withIfoodToken(logisticsApp(ctx), (token) =>
       ctx.http({
         method: "POST",
         url,
@@ -98,7 +120,7 @@ function post(ctx: AdapterCallContext, url: string, body?: unknown): Promise<{ r
     if (response === null) return { kind: "retry", reason: "iFood refused the token" };
     if ("kind" in response) return response;
     answer = response.body;
-    return outboundResultOf(response);
+    return redacted(outboundResultOf(response), response.status);
   }).then((result) => ({ result, body: answer }));
 }
 
@@ -151,8 +173,8 @@ function successOf(body: string): boolean | null {
 
 /**
  * `verifyDeliveryCode`: the code the customer reads from the iFood app,
- * typed by the motoboy at the door. The code itself is never logged: it is
- * in the request body only.
+ * typed by the motoboy at the door. The code is in the request body only, and
+ * no result carries iFood's answer body, so nothing here puts it in a log.
  */
 export async function ifoodLogisticsVerifyDeliveryCode(
   ctx: AdapterCallContext,
