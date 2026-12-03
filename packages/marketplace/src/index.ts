@@ -162,6 +162,37 @@ export type {
   PickupCodeValidation,
   ValidatePickupCodeInput,
 } from "./core/courier-port";
+export type {
+  DisputeAlternative,
+  DisputeAlternativeType,
+  DisputeAnswer,
+  DisputeAnswerResult,
+  DisputeFailureCode,
+  DisputeItem,
+  DisputeOutcome,
+  DisputeReason,
+  MarketplaceDisputeApi,
+  MarketplaceDisputeChange,
+  MarketplaceDisputeDelegate,
+  NormalizedDisputeEvent,
+  NormalizedDisputeOpened,
+  NormalizedDisputeSettled,
+} from "./core/dispute-port";
+export {
+  MARKETPLACE_DISPUTE_ANSWER_JOB,
+  disputeView,
+  type DisputeAnswerView,
+  type DisputeRow,
+  type DisputeStatus,
+  type MarketplaceDisputeView,
+} from "./core/dispute-store";
+export type { AnswerDisputeResult, DisputeAnswerInput, DisputeRefusalCode } from "./core/disputes";
+export type { MarketplaceDisputeEngine } from "./core/dispute-engine";
+export {
+  DisputeAnswerRetryError,
+  type DisputeAnswerJobPayload,
+  type DisputeAnswerOutcome,
+} from "./core/dispute-job";
 export {
   FetchOrderRetryError,
   MARKETPLACE_FETCH_ORDER_JOB,

@@ -3,6 +3,7 @@ import { IFOOD_REASON_CODES, type IfoodAdapterCopy, type IfoodReasonCode } from 
 import { IFOOD_CATALOGUE } from "./catalogue";
 import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
+import { IFOOD_DISPUTES } from "./disputes";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_LINKING } from "./linking";
 import { normalizeIfoodEvent, readIfoodPresence, verifyIfoodSignature } from "./normalize";
@@ -85,6 +86,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
       marketplaceConfirms: true,
       // A step is told only once iFood took the confirm (FUT-5673).
       statusAfterConfirm: true,
+      // The Negotiation Platform (FUT-6099): HSD / HSS events, answered through `disputes`.
+      disputes: true,
     },
     normalize: (payload) => normalizeIfoodEvent(payload, normalizeOptions),
     readSignature: (header) => header("x-ifood-signature") ?? header("x-signature"),
@@ -111,6 +114,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     linking: IFOOD_LINKING,
     // iFood's fleet: the pickup-code check and the courier's tracking (FUT-5665).
     courier: IFOOD_COURIER,
+    // The buyer's disputes: accept, reject with iFood's reason, or one of its alternatives (FUT-6099).
+    disputes: IFOOD_DISPUTES,
     // No per-order deep link is known, so the portal, where a live order is
     // on the first screen.
     appLink: () => IFOOD_PORTAL_URL,
