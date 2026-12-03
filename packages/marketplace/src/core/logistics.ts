@@ -191,8 +191,8 @@ interface ChainRun {
   row: LogisticsJobRow;
   call: AdapterCallContext;
   logistics: MarketplaceLogistics;
-  /** The courier the host names now, read once before any claim. */
-  driver: LogisticsDriver;
+  /** The courier, read before any claim; null once ASSIGNED was SENT (no later step needs him). */
+  driver: LogisticsDriver | null;
   key: string;
   deps: LogisticsJobDeps;
 }
@@ -211,6 +211,7 @@ async function waitOrSkip(run: ChainRun, target: LogisticsStep, reason: string):
 /** Send one step under a claim this run holds. */
 async function send(run: ChainRun, step: LogisticsStep): Promise<OutboundResult | { kind: "invalid"; reason: string }> {
   if (step !== "ASSIGNED") return run.logistics.step(run.call, run.deps.ref, step);
+  if (!run.driver) return { kind: "invalid", reason: "the host names no courier for this order" };
   return run.logistics.assignDriver(run.call, run.deps.ref, run.driver);
 }
 
@@ -262,6 +263,29 @@ async function stopChain(run: ChainRun, chain: readonly LogisticsStep[], reason:
   return { kind: "failed", action: "logistics", reason };
 }
 
+/**
+ * The courier, read before any claim while ASSIGNED is still owed: once it went,
+ * the later steps need nobody (a host may clear the courier on a later move).
+ * "none": the order has no courier now, a dispatch undone in the host's window.
+ */
+async function courierWhileOwed(
+  ctx: EngineContext,
+  table: ChainRun["table"],
+  payload: OutboundJobPayload,
+  orderId: string,
+): Promise<LogisticsDriver | null | "none"> {
+  const [assigned] = await readStatusRows(table, orderId, [rowStep("ASSIGNED")]);
+  if (assigned?.state === "SENT") return null;
+  return (await ctx.ports.order.logisticsDriver?.call(ctx.ports.order, payload.clientId, orderId)) ?? "none";
+}
+
+/** No courier now: skipped, never failed, and this run lets go of its claims so a later dispatch sends. */
+async function releaseHeld(ctx: EngineContext, table: ChainRun["table"], orderId: string, chain: readonly LogisticsStep[], key: string): Promise<LogisticsJobOutcome> {
+  await table.deleteMany?.({ where: { orderId, step: { in: chain.map(rowStep) }, state: "SENDING", claimKey: key } });
+  ctx.ports.logger.info(`${MARKETPLACE_OUTBOUND_JOB}: logistics for order ${orderId} not sent: the host names no courier for it now`);
+  return skipped("the host names no courier for this order");
+}
+
 /** Claim and send each step of the chain in order; stops at the first failure or wait. */
 async function runChain(run: ChainRun, chain: readonly LogisticsStep[]): Promise<LogisticsJobOutcome> {
   const rows = await readStatusRows(run.table, run.row.orderId, chain.map(rowStep));
@@ -294,11 +318,11 @@ export async function runLogistics(
     ctx.ports.logger.info(`${MARKETPLACE_OUTBOUND_JOB}: logistics ${target} for order ${row.orderId} not sent: ${call}`);
     return skipped(call);
   }
-  // Read before any claim: an order with no courier now (a dispatch undone in
-  // the host's window) is skipped, never failed, so a later dispatch still sends.
-  const driver = await ctx.ports.order.logisticsDriver?.call(ctx.ports.order, payload.clientId, row.orderId);
-  if (!driver) return skipped("the host names no courier for this order");
-  return runChain({ ctx, table, payload, row, call, logistics: adapter.logistics!, driver, key: payload.claimKey ?? "", deps }, chainTo(target));
+  const chain = chainTo(target);
+  const key = payload.claimKey ?? "";
+  const driver = await courierWhileOwed(ctx, table, payload, row.orderId);
+  if (driver === "none") return releaseHeld(ctx, table, row.orderId, chain, key);
+  return runChain({ ctx, table, payload, row, call, logistics: adapter.logistics!, driver, key, deps }, chain);
 }
 
 /**

@@ -785,9 +785,12 @@ that sends it, are the host's.
   software's Logistics app, or null. It is a separate app from
   `appCredentials`. Absent or null: no Logistics step is ever sent (logged at info).
 - **`order.logisticsDriver(clientId, orderId)`** (order port, OPTIONAL): the
-  store's courier on the order, `{ name, phone, vehicle }`, or null. It is read when
-  ASSIGNED is sent and is never carried in the job's payload. Null or absent:
-  ASSIGNED fails, and so does every later step.
+  store's courier on the order, `{ name, phone, vehicle }`, or null. It is read
+  before the run claims anything, only while ASSIGNED is still owed, and is never
+  carried in the job's payload. Null or absent: the run is skipped, logged at
+  info, and lets go of any claim it held. Answer null once the host's undo of a
+  dispatch took the courier off: that is the whole undo contract, since the
+  engine asks the host nothing else before it sends a Logistics step.
 - **`engine.informLogistics({ clientId, orderId, step, at })`**: one enqueue of
   `marketplace.outbound`, action `logistics`. It never throws. Steps:
   `ASSIGNED`, `GOING_TO_ORIGIN`, `ARRIVED_AT_ORIGIN`, `DISPATCHED`,
@@ -804,10 +807,11 @@ So a step is never sent twice, and a run waits while another run holds a
 step's claim. A claim left SENDING is re-queued by the outbound sweep as a
 `logistics` job up to its own step.
 
-- The job reads the courier (`order.logisticsDriver`) before it claims anything.
+- While ASSIGNED is owed, the job reads the courier before it claims anything.
   No courier now is a skip, not a failure: pass the board's undo window as
   `delayMs`, and a dispatch undone inside it sends nothing, while a later
-  dispatch (a new `at`) still does.
+  dispatch (a new `at`) still does. Once ASSIGNED went, the later steps are sent
+  without asking, so a host may clear the courier on a later move.
 - A final refusal, an invalid driver or the last attempt marks the step FAILED and
   stops the chain: the marketplace would refuse a later step out of order.
 - A 429, 5xx or timeout is retried.

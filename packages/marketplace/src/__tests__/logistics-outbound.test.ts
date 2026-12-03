@@ -278,5 +278,27 @@ describe("the outbound sweep and a stale Logistics claim", () => {
     expect(rows(h)).toEqual(["LOGISTICS_ASSIGNED:FAILED", "LOGISTICS_DISPATCHED:FAILED"]);
     expect(logisticsCalls(http)).toEqual([]);
   });
+
+  it("sends the later steps once ASSIGNED went, even when the host names no courier now", async () => {
+    const http = iFood();
+    const h = harness(http, { driver: false });
+    const orderId = await acceptedOrder(h);
+    for (const step of ["ASSIGNED", "GOING_TO_ORIGIN", "ARRIVED_AT_ORIGIN", "DISPATCHED"]) {
+      await h.seedStatus({ orderId, step: `LOGISTICS_${step}`, source: "STORE", state: "SENT", claimKey: "earlier" });
+    }
+
+    expect((await h.engine.runOutbound(job(orderId, "ARRIVED_AT_DESTINATION"), FIRST)).kind).toBe("done");
+    expect(logisticsCalls(http)).toEqual(["arrivedAtDestination"]);
+  });
+
+  it("a run whose courier is gone lets go of the claims it held, so a later dispatch sends", async () => {
+    const http = iFood();
+    const h = harness(http, { driver: false });
+    const orderId = await acceptedOrder(h);
+    await h.seedStatus({ orderId, step: "LOGISTICS_DISPATCHED", source: "STORE", state: "SENDING", claimKey: "swept" });
+
+    expect((await h.engine.runOutbound(job(orderId, "DISPATCHED", "swept"), FIRST)).kind).toBe("skipped");
+    expect(rows(h)).toEqual([]);
+  });
 });
 

@@ -114,6 +114,8 @@ export interface MarketplaceDb {
     findMany(args: unknown): Promise<unknown[]>;
     create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
+    /** OPTIONAL (FUT-6166): a Logistics run lets go of its claims when the order has no courier now. */
+    deleteMany?(args: unknown): Promise<{ count: number }>;
   };
   marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
 }
@@ -227,8 +229,10 @@ export interface MarketplaceOrderPort {
    */
   statusHolds?(clientId: string, orderId: string, step: StatusStep): Promise<boolean>;
   /**
-   * OPTIONAL (FUT-6166). The store's courier carrying the order, read when the
-   * Logistics ASSIGNED step is sent, or null when none is. Absent: ASSIGNED fails.
+   * OPTIONAL (FUT-6166). The store's courier carrying the order, read before a
+   * Logistics run claims anything while ASSIGNED is still owed, or null when none
+   * is. Null or absent: the run is skipped and claims nothing. Answer null after
+   * the host's undo of a dispatch (ADOPTING §15).
    */
   logisticsDriver?(clientId: string, orderId: string): Promise<LogisticsDriver | null>;
   /**
