@@ -116,7 +116,7 @@ export interface MarketplaceDb {
     updateMany(args: unknown): Promise<{ count: number }>;
   };
   marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
-  /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203120000_marketplace_disputes`. */
+  /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203190000_marketplace_disputes`. */
   marketplaceDispute?: MarketplaceDisputeDelegate;
 }
 

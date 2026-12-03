@@ -105,7 +105,7 @@ async function keepOpened(
   dispute: NormalizedDisputeOpened,
 ): Promise<"opened" | "unchanged"> {
   const table = await disputeTable(ctx);
-  if (!table) throw new Error("marketplace disputes need migration 20261203120000_marketplace_disputes");
+  if (!table) throw new Error("marketplace disputes need migration 20261203190000_marketplace_disputes");
   const existing = await table.findFirst({ where: { provider: event.provider, disputeId: dispute.disputeId } });
   if (existing) return "unchanged";
   await table.create({ data: openedData(clientId, order.orderId, event, dispute, ctx.ports.clock.now()) });
