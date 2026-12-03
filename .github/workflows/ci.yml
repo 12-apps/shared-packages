@@ -76,6 +76,7 @@ env:
     packages/card-terminal
     packages/tenant
     packages/scales
+    packages/integration-log
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────

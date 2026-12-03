@@ -53,6 +53,8 @@ export type { RedactionKind, RedactionRules, Redactor } from './core/redact';
 export {
   DEFAULT_FAILURE_RETENTION_MS,
   DEFAULT_MAX_BODY_BYTES,
+  DEFAULT_MAX_IN_FLIGHT,
+  DEFAULT_SINK_TIMEOUT_MS,
   DEFAULT_SUCCESS_RETENTION_MS,
   DEFAULT_SUCCESS_SAMPLE_RATE,
   IntegrationLogConfigError,

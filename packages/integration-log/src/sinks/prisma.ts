@@ -16,7 +16,7 @@
 import type { IntegrationLogReader, IntegrationLogSink } from '../core/ports';
 import type { IntegrationAttempt } from '../core/types';
 import { createPrismaReader } from '../query/prisma-reader';
-import type { IntegrationAttemptCreateData, IntegrationLogDelegates } from './prisma-delegates';
+import type { IntegrationAttemptCreateData, IntegrationLogDelegates, JsonInput } from './prisma-delegates';
 
 export interface PrismaIntegrationLog {
   readonly sink: IntegrationLogSink & { readonly reader: IntegrationLogReader };
@@ -33,13 +33,23 @@ function optional<K extends string, V>(key: K, value: V | undefined | null): Par
   return value === undefined || value === null ? {} : ({ [key]: value } as Record<K, V>);
 }
 
+/** A redacted body as plain JSON (dates become strings, `undefined` disappears). */
+function jsonBody(body: unknown): JsonInput | undefined {
+  if (body === undefined || body === null) return undefined;
+  try {
+    return JSON.parse(JSON.stringify(body)) as JsonInput;
+  } catch {
+    return String(body);
+  }
+}
+
 function requestColumns(request: IntegrationAttempt['request']): Partial<IntegrationAttemptCreateData> {
   if (!request) return {};
   return {
     ...optional('requestMethod', request.method),
     ...optional('requestUrl', request.url),
     ...optional('requestHeaders', request.headers && { ...request.headers }),
-    ...optional('requestBody', request.body),
+    ...optional('requestBody', jsonBody(request.body)),
   };
 }
 
@@ -48,7 +58,7 @@ function responseColumns(response: IntegrationAttempt['response']): Partial<Inte
   return {
     ...optional('responseStatus', response.status),
     ...optional('responseHeaders', response.headers && { ...response.headers }),
-    ...optional('responseBody', response.body),
+    ...optional('responseBody', jsonBody(response.body)),
   };
 }
 

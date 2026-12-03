@@ -32,6 +32,14 @@ export interface IntegrationAttemptRow {
   expiresAt: Date;
 }
 
+/** A value Prisma accepts for a JSON column (its `InputJsonValue`, structurally). */
+export type JsonInput =
+  | string
+  | number
+  | boolean
+  | { readonly [key: string]: JsonInput | null }
+  | readonly (JsonInput | null)[];
+
 /** What `create` is given. JSON columns are omitted, never `null`, when empty. */
 export interface IntegrationAttemptCreateData {
   id: string;
@@ -47,10 +55,10 @@ export interface IntegrationAttemptCreateData {
   requestMethod?: string;
   requestUrl?: string;
   requestHeaders?: Record<string, string>;
-  requestBody?: unknown;
+  requestBody?: JsonInput;
   responseStatus?: number;
   responseHeaders?: Record<string, string>;
-  responseBody?: unknown;
+  responseBody?: JsonInput;
   errorClass?: string;
   errorMessage?: string;
   errorCode?: string;

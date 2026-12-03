@@ -7,7 +7,7 @@
  */
 import type { AttemptInput } from '../types';
 
-export interface RedactionFixture {
+interface RedactionFixture {
   readonly name: string;
   readonly input: AttemptInput;
   /** Every value that must not appear in the recorded attempt. */

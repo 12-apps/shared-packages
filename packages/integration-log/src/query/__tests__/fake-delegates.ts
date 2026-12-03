@@ -44,7 +44,7 @@ function matchesCondition(value: Comparable, condition: unknown): boolean {
   return true;
 }
 
-export function matchesWhere(row: IntegrationAttemptRow, where: IntegrationAttemptWhere): boolean {
+function matchesWhere(row: IntegrationAttemptRow, where: IntegrationAttemptWhere): boolean {
   for (const [key, condition] of Object.entries(where)) {
     if (condition === undefined) continue;
     if (key === 'AND' && !(condition as IntegrationAttemptWhere[]).every((part) => matchesWhere(row, part))) return false;
@@ -66,7 +66,7 @@ function sortBy<T>(rows: T[], orderBy: Record<string, 'asc' | 'desc'>[]): T[] {
   });
 }
 
-export interface FakeDelegates extends IntegrationLogDelegates {
+interface FakeDelegates extends IntegrationLogDelegates {
   readonly rows: IntegrationAttemptRow[];
   readonly correlationRows: CorrelationRow[];
   readonly calls: { method: string; args: unknown }[];
