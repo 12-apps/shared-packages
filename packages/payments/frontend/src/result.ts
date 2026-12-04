@@ -1,3 +1,5 @@
+import type { CheckoutDeclineReason } from "./components/checkout/decline";
+
 /**
  * Minimal `Result` shape for the browser payment surfaces. Lives in this
  * package (moved from `@12-apps/spa-shared` with the checkout, FUT-564) so the
@@ -13,12 +15,13 @@ export type Result<T> =
    * The MESSAGE is what the buyer reads; the code is what the surface uses to
    * decide how to PRESENT it, which a message cannot be parsed for.
    */
-  | { ok: false; error: string; code?: string };
+  | { ok: false; error: string; code?: string; declineReason?: CheckoutDeclineReason };
 
 export const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
 
-export const err = <T,>(error: string, code?: string): Result<T> => ({
+export const err = <T,>(error: string, code?: string, declineReason?: CheckoutDeclineReason): Result<T> => ({
   ok: false,
   error,
   ...(code ? { code } : {}),
+  ...(declineReason ? { declineReason } : {}),
 });

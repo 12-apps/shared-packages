@@ -28,6 +28,7 @@ import {
   handOverToChallenge,
   refusalSentence,
   reportResolved,
+  thrownRefusalOf,
   type CardRefusal,
   type ChallengeScope,
 } from "./card-outcome";
@@ -36,6 +37,7 @@ import { useCheckoutClientApi } from "./client-context";
 import { useCheckoutNavigate } from "./navigate-context";
 import { moneyFactOnFailure, statesMoneyFact, useKnownStatusFacts, useStatusFactsReporter } from "./status-facts-context";
 import type { CardChainLink } from "./method-capability";
+import type { CheckoutDeclineReason } from "./decline";
 import type { BuyerInfo, ChargeCardInput, CheckoutOrder, OnCheckoutResolved, OrderStatus } from "./types";
 import { authenticateDebit, type DebitAuthentication } from "./debit-charge";
 import type { CheckoutClient } from "./transport";
@@ -249,6 +251,14 @@ export function useCardSubmit(
   const { card: cardCopy, screens } = useCheckoutCopy();
   const ending = useSubmitEnding(screens.settling);
   const { setSubmitting, setSubmitted, fail, refuse } = ending;
+  // A failed charge ends beside the card: a classified decline the server THREW
+  // is worded by its reason like a FAILED snapshot (FUT-6219), anything else by
+  // the server's message.
+  const endFailed = (failure: { error: string; code?: string; declineReason?: CheckoutDeclineReason }): void => {
+    const thrown = thrownRefusalOf(failure);
+    if (thrown) refuse(thrown);
+    else fail(failure.error, failure.code ?? null);
+  };
 
   const { status, ...wait } = useCardWait(order.orderId, ending.state.submitted, pollIntervalMs);
   const failed = useCardFailure(client, order.orderId, refuse, onResolved);
@@ -281,7 +291,7 @@ export function useCardSubmit(
     // A transport/validation problem stays on the form. An UNRESOLVED charge is
     // not a decline: some provider may be holding the money, so the view must
     // not dress it as one (`./charge-states.tsx`) — hence the code.
-    if (!charged.ok) return fail(charged.error, charged.code ?? null);
+    if (!charged.ok) return endFailed(charged);
     // 3-D Secure (FUT-698): the buyer must finish on the provider's page.
     // `submitting` stays true on purpose — the tab is navigating away.
     if (charged.data.hostedCheckoutUrl) {
