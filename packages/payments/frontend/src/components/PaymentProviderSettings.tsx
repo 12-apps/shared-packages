@@ -3,26 +3,23 @@
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import { useCallback, type ReactNode } from 'react';
 
-import type { MaskedProviderConfig, MerchantSettingsView, ProviderSetupGuide } from '@12-apps/payments-backend';
+import type { MaskedProviderConfig, MerchantSettingsView } from '@12-apps/payments-backend';
 
 import type { PaymentsSettingsClient } from '../client';
 import { canAttemptCharge, sandboxRefused } from './connection-state';
 import { ProviderList } from './ProviderList';
 import { ActivePanel, type ActivePanelProps, type PrepareConnect } from './ProviderPanel';
+import { guideSlot, useProviderGuide } from './provider-guide';
 import {
   guideAwaitsConfirmation,
-  progressKeyOf,
   useCanonicalProviderSegment,
   useOpenProvider,
   useSelectedProvider,
   useSettingsState,
-  useSetupConfirmation,
-  useSetupGuide,
   type PaymentsSettingsErrorReporter,
-  type SetupGuideState,
   type ProviderChangeHandler,
 } from './settings-state';
-import { openSection, SetupGuideSection } from './SetupGuideSection';
+import { openSection } from './SetupGuideSection';
 import { useSettingsLive, type PaymentsSettingsLiveSignal } from './settings-live';
 import type { PaymentsSettingsCopy } from './settings-copy';
 import { PaymentsSettingsCopyProvider } from './settings-copy-context';
@@ -252,23 +249,6 @@ function verificationFor(io: VerificationInputs): ReactNode {
   });
 }
 
-/**
- * The walkthrough for the connection path the panel currently has open.
- *
- * A provider that accepts both a grant and pasted keys ships one guide with a
- * `credentialsPath` variant; everything else ships one guide, and both paths
- * get it. Only the SECTIONS are swapped — the variant mirrors the base's stage
- * count and confirmable index, which is what lets `blocked`/`hidden` above stay
- * computed from the base guide alone.
- */
-function guideForPath(
-  guide: ProviderSetupGuide | null,
-  path: 'oauth' | 'credentials',
-): ProviderSetupGuide | null {
-  if (!guide || path === 'oauth') return guide;
-  return guide.credentialsPath ? { ...guide.credentialsPath } : guide;
-}
-
 interface ProviderScreenProps extends ActivePanelProps {
   onBack: () => void;
 }
@@ -287,33 +267,6 @@ function ProviderScreen({ onBack, ...panel }: ProviderScreenProps) {
       </Button>
       <ActivePanel {...panel} />
     </Box>
-  );
-}
-
-/**
- * The walkthrough slot the panel renders, per the connection path it has open.
- *
- * Extracted for the size gate, and it reads better here anyway: the mount above
- * is about resolving WHICH provider is open, and this is about what its
- * walkthrough shows once one is.
- */
-function guideSlot(
-  guide: ProviderSetupGuide | null,
-  ack: { confirmed: boolean; confirm: () => void; withdraw: () => void },
-  unavailable: SetupGuideState['unavailable'],
-) {
-  return ({ path, ...slots }: Parameters<NonNullable<ProviderScreenProps['guide']>>[0]) => (
-    <SetupGuideSection
-      // Which walkthrough, per the path the panel has open. Only the SECTIONS
-      // differ; `blocked`/`hidden` at the call site stay computed from the base
-      // guide, which `credentialsPath` is required to mirror.
-      guide={guideForPath(guide, path)}
-      confirmed={ack.confirmed}
-      onConfirm={ack.confirm}
-      onReopen={ack.withdraw}
-      unavailable={unavailable}
-      {...slots}
-    />
   );
 }
 
@@ -355,13 +308,7 @@ export function PaymentProviderSettings({
   // A controlled segment that resolved through the alias gets respelled to the
   // adapter's canonical slug — the address bar is part of the contract.
   useCanonicalProviderSegment(selectedProvider, active, onProviderChange);
-  const { guide, shown, loaded, unavailable } = useSetupGuide(
-    client,
-    active?.name ?? null,
-    progressKeyOf(activeConfig),
-    onError,
-  );
-  const ack = useSetupConfirmation(client, active, activeConfig);
+  const { guide, shown, loaded, unavailable, ack } = useProviderGuide(client, active, activeConfig, onError);
 
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!view) return <CircularProgress data-testid="payments-settings-loading" />;

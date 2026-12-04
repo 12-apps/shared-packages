@@ -231,6 +231,81 @@ function useFocusAfterRetry(unavailable: SetupGuideSectionProps['unavailable'], 
   return { root, pressed };
 }
 
+/**
+ * What the walkthrough decides for this render: the stage the store is on, the
+ * step left open, and what the owner's confirmation contributes. All of it
+ * empty without a walkthrough, where the form is drawn on its own.
+ */
+function walkthroughOf(
+  guide: Guide | null,
+  { confirmed, editing, stored }: { confirmed: boolean; editing: boolean; stored: boolean },
+  fallbackLabel: string,
+) {
+  if (!guide) return { stage: 0, open: null, openId: null, confirmation: null };
+  const stage = effectiveStage(guide, confirmed, editing, stored);
+  const open = sectionAt(guide, stage);
+  return {
+    stage,
+    open,
+    openId: open?.id ?? null,
+    confirmation: confirmationOf(guide, { stage, confirmed, editing }, fallbackLabel),
+  };
+}
+
+/**
+ * Nothing to place: no walkthrough, no slots and no warning (the walkthrough
+ * slot on an OAuth manual path, with the form elsewhere).
+ */
+function nothingToPlace(
+  guide: Guide | null,
+  { rows, sectionFooter, unavailable }: Pick<SetupGuideSectionProps, 'rows' | 'sectionFooter' | 'unavailable'>,
+): boolean {
+  return !guide && !rows && !sectionFooter && !unavailable;
+}
+
+/** The confirm button's handler, for a walkthrough that asks for one. */
+function confirmActions(confirmation: ReturnType<typeof confirmationOf> | null, onConfirm: () => void) {
+  return confirmation
+    ? { [CHECKOUT_CONFIRM_ACTION]: { label: confirmation.label, run: onConfirm } }
+    : undefined;
+}
+
+/**
+ * What sits above the open step: the slots' rows, the step the owner already
+ * confirmed, and — after a failed read — the warning that reads it again.
+ */
+function beforeSectionsOf({
+  rows,
+  confirmation,
+  onReopen,
+  unavailable,
+  pressed,
+}: {
+  rows: ReactNode;
+  confirmation: ReturnType<typeof confirmationOf> | null;
+  onReopen: () => void;
+  unavailable: SetupGuideSectionProps['unavailable'];
+  pressed: { current: boolean };
+}) {
+  return (
+    <>
+      {rows}
+      {confirmation?.settledSection ? (
+        <ConfirmedRow section={confirmation.settledSection} onReopen={onReopen} />
+      ) : null}
+      {unavailable ? (
+        <GuideUnavailable
+          retrying={unavailable.retrying}
+          retry={() => {
+            pressed.current = true;
+            unavailable.retry();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function SetupGuideSection({
   guide,
   confirmed,
@@ -243,9 +318,12 @@ export function SetupGuideSection({
   unavailable = null,
 }: SetupGuideSectionProps): JSX.Element | null {
   const guideCopy = usePaymentsSettingsCopy().setupGuide;
-  const stage = guide ? effectiveStage(guide, confirmed, editing, stored) : 0;
-  const open = guide ? sectionAt(guide, stage) : null;
-  const { root, pressed } = useFocusAfterRetry(unavailable, open?.id ?? null);
+  const { stage, open, openId, confirmation } = walkthroughOf(
+    guide,
+    { confirmed, editing, stored },
+    guideCopy.defaultConfirmLabel,
+  );
+  const { root, pressed } = useFocusAfterRetry(unavailable, openId);
   // No walkthrough — PagBank ships none, because under Connect the platform is
   // reviewed centrally and the owner has nothing to follow. The SLOTS still
   // have to render: they are the credential form, and swallowing them left a
@@ -253,11 +331,7 @@ export function SetupGuideSection({
   // anything in. Nothing to place either (the walkthrough slot on an OAuth
   // manual path, with the form elsewhere): no box, so the stack around it
   // spaces nothing (FUT-4144).
-  if (!guide && !rows && !sectionFooter && !unavailable) return null;
-
-  const confirmation = guide
-    ? confirmationOf(guide, { stage, confirmed, editing }, guideCopy.defaultConfirmLabel)
-    : null;
+  if (nothingToPlace(guide, { rows, sectionFooter, unavailable })) return null;
 
   // ONE tree with a walkthrough or without, so the form never remounts when
   // one arrives, is refetched or fails (FUT-6180, `GuideFrame`): only this
@@ -278,28 +352,8 @@ export function SetupGuideSection({
       <GuideFrame
         guide={guide}
         activeStage={stage}
-        actions={
-          confirmation
-            ? { [CHECKOUT_CONFIRM_ACTION]: { label: confirmation.label, run: onConfirm } }
-            : undefined
-        }
-        beforeSections={
-          <>
-            {rows}
-            {confirmation?.settledSection ? (
-              <ConfirmedRow section={confirmation.settledSection} onReopen={onReopen} />
-            ) : null}
-            {unavailable ? (
-              <GuideUnavailable
-                retrying={unavailable.retrying}
-                retry={() => {
-                  pressed.current = true;
-                  unavailable.retry();
-                }}
-              />
-            ) : null}
-          </>
-        }
+        actions={confirmActions(confirmation, onConfirm)}
+        beforeSections={beforeSectionsOf({ rows, confirmation, onReopen, unavailable, pressed })}
         section={open}
         // A walkthrough with no step left open has nowhere to put the form.
         footer={guide && !open ? null : sectionFooter}

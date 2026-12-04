@@ -44,15 +44,13 @@ export function useSetupGuide(
   progressKey: string,
   onError?: PaymentsSettingsErrorReporter,
 ): SetupGuideState {
-  const [state, setState] = useState<{
-    guide: Guide | null;
-    loaded: boolean;
-    /** The latest read failed; `guide` is the one before it (FUT-6180). */
-    failed: boolean;
-    /** Whose walkthrough `guide` is: nothing else's is ever returned. */
-    provider: string | null;
-    client: PaymentsSettingsClient | null;
-  }>({ guide: null, loaded: false, failed: false, provider: null, client: null });
+  const [state, setState] = useState<GuideRead>({
+    guide: null,
+    loaded: false,
+    failed: false,
+    provider: null,
+    client: null,
+  });
   // "Tentar de novo": one more read of the same walkthrough.
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
@@ -98,6 +96,26 @@ export function useSetupGuide(
       current = false;
     };
   }, [client, provider, progressKey, attempt]);
+  return setupGuideStateOf(state, { provider, client }, retry);
+}
+
+/** The last walkthrough read `useSetupGuide` holds, and whose it is. */
+interface GuideRead {
+  guide: Guide | null;
+  loaded: boolean;
+  /** The latest read failed; `guide` is the one before it (FUT-6180). */
+  failed: boolean;
+  /** Whose walkthrough `guide` is: nothing else's is ever returned. */
+  provider: string | null;
+  client: PaymentsSettingsClient | null;
+}
+
+/** What `useSetupGuide` returns for `state`, read for the provider and client on screen. */
+function setupGuideStateOf(
+  state: GuideRead,
+  { provider, client }: { provider: string | null; client: PaymentsSettingsClient },
+  retry: () => void,
+): SetupGuideState {
   // State written for another provider or client is not this one's, even for
   // the one render before the effect above resets it — a `loaded` left over
   // from the previous provider would put its charge step on screen.

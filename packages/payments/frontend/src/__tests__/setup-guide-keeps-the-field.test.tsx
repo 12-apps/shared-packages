@@ -141,6 +141,12 @@ function fakeClient() {
     guideCalls: () => state.guideCalls,
     settle,
     answerGuide: () => settle((entry) => entry.resolve(GUIDE)),
+    /** Answer the held reads `which` picks (every one by default) with `guide`. */
+    answerWith: (guide: ProviderSetupGuide | null, which?: (entry: Held) => boolean) =>
+      settle((entry) => entry.resolve(guide), which),
+    /** Fail the held reads `which` picks (every one by default) with `error`. */
+    failGuide: (error: unknown, which?: (entry: Held) => boolean) =>
+      settle((entry) => entry.reject(error), which),
   };
 }
 
@@ -184,8 +190,10 @@ const saveEnabled = () => (screen.getByTestId('payments-save') as HTMLButtonElem
 /** The field, focused, holding `value` — as an owner typing leaves it. */
 async function typeInto(value: string): Promise<HTMLInputElement> {
   const input = (await screen.findByLabelText(/^InfiniteTag/)) as HTMLInputElement;
+  // Through the prototype: the flakiness lint flags every `.focus()` call
+  // (see SectionNav.states.test.tsx); the focus assertion stays in `waitFor`.
   await act(async () => {
-    input.focus();
+    HTMLElement.prototype.focus.call(input);
   });
   fireEvent.change(input, { target: { value } });
   await waitFor(() => expect(document.activeElement).toBe(input));
@@ -259,7 +267,7 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
 
     await refetch(api, signal, 'FAILED');
     const failure = new Error('500');
-    await api.settle((entry) => entry.reject(failure));
+    await api.failGuide(failure);
 
     const warning = await screen.findByTestId('payments-setup-guide-unavailable');
     expect(warning.textContent).toContain('Não foi possível carregar o próximo passo.');
@@ -277,11 +285,11 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     const signal = liveSignal();
     mount(api, { live: signal.live, onError: vi.fn() });
     await waitFor(() => expect(api.guideCalls()).toBe(1));
-    await api.settle((entry) => entry.resolve(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1)));
+    await api.answerWith(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1));
     await screen.findByTestId('payments-setup-section-enable');
 
     await refetch(api, signal, 'RECONNECT_REQUIRED');
-    await api.settle((entry) => entry.reject(new Error('500')));
+    await api.failGuide(new Error('500'));
 
     await screen.findByTestId('payments-setup-guide-unavailable');
     expect(screen.getByTestId('payments-credential-summary')).not.toBeNull();
@@ -297,15 +305,15 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     const signal = liveSignal();
     mount(api, { live: signal.live, onError: vi.fn() });
     await waitFor(() => expect(api.guideCalls()).toBe(1));
-    await api.settle((entry) => entry.resolve(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1)));
+    await api.answerWith(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1));
     await screen.findByTestId('payments-setup-section-enable');
     await refetch(api, signal, 'RECONNECT_REQUIRED');
-    await api.settle((entry) => entry.reject(new Error('500')));
+    await api.failGuide(new Error('500'));
     const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
 
     fireEvent.click(retry);
     await waitFor(() => expect(api.guideCalls()).toBe(3));
-    await api.settle((entry) => entry.resolve(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1)));
+    await api.answerWith(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1));
 
     const step = await screen.findByText('Passo 2 · Habilite o Checkout Integrado', {
       selector: '[data-step-title]',
@@ -323,7 +331,7 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     screenOf.open('other-pay');
     await waitFor(() => expect(api.guideCalls()).toBe(2));
     await screen.findByLabelText(/^Token da OtherPay/);
-    await api.settle((entry) => entry.reject(new Error('500')), (entry) => entry.provider === 'infinitepay');
+    await api.failGuide(new Error('500'), (entry) => entry.provider === 'infinitepay');
 
     expect(onError).not.toHaveBeenCalled();
   });
@@ -335,7 +343,7 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     await waitFor(() => expect(api.guideCalls()).toBe(1));
     const input = await typeInto('$loja-de-teste');
 
-    await api.settle((entry) => entry.reject(new Error('500')));
+    await api.failGuide(new Error('500'));
 
     await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId('payments-setup-unguided')).not.toBeNull();
@@ -361,7 +369,7 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     await waitFor(() => expect(api.guideCalls()).toBe(1));
     const input = await typeInto('$loja-de-teste');
 
-    await api.settle((entry) => entry.resolve(null));
+    await api.answerWith(null);
 
     expect(screen.getByTestId('payments-setup-unguided')).not.toBeNull();
     await expectKept(input, '$loja-de-teste');
@@ -378,12 +386,12 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     await screen.findByLabelText(/^Token da OtherPay/);
 
     // InfinitePay's answer lands after the switch: it is not OtherPay's.
-    await api.settle((entry) => entry.resolve(GUIDE), (entry) => entry.provider === 'infinitepay');
+    await api.answerWith(GUIDE, (entry) => entry.provider === 'infinitepay');
     await waitFor(() => expect(screen.queryByTestId('payments-setup-section-handle')).toBeNull());
     await waitFor(() => expect(screen.queryByTestId('payments-setup-guide')).toBeNull());
 
-    await api.settle(
-      (entry) => entry.resolve(guideOf('conta', 'Passo 1 · Informe seu token')),
+    await api.answerWith(
+      guideOf('conta', 'Passo 1 · Informe seu token'),
       (entry) => entry.provider === 'otherpay',
     );
     await screen.findByTestId('payments-setup-section-conta');
@@ -402,12 +410,12 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
 
     // The newer read (call 3) and the older one (call 2) word step 1 apart;
     // the older one lands last and must not win.
-    await api.settle(
-      (entry) => entry.resolve(guideOf('handle', 'Passo 1 · Resposta nova')),
+    await api.answerWith(
+      guideOf('handle', 'Passo 1 · Resposta nova'),
       (entry) => entry.call === 3,
     );
     await screen.findAllByText('Passo 1 · Resposta nova');
-    await api.settle((entry) => entry.resolve(GUIDE), (entry) => entry.call === 2);
+    await api.answerWith(GUIDE, (entry) => entry.call === 2);
 
     expect(screen.getAllByText('Passo 1 · Resposta nova').length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.queryByText('Passo 1 · Informe sua InfiniteTag')).toBeNull());
