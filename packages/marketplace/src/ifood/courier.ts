@@ -176,9 +176,10 @@ function plusSeconds(base: Date, seconds: number | null): Date | null {
  * The tracking body. Confirmed: latitude, longitude, `expectedDelivery`,
  * `trackDate`, and seconds to the pickup and to the delivery. ESTIMATED: the
  * names of the two second counts (`pickupEtaStart`, `deliveryEtaEnd`, or
- * `pickupEta`, `deliveryEta`), counted from `trackDate`.
+ * `pickupEta`, `deliveryEta`), counted from `trackDate`. The Shipping
+ * module's tracking (`./shipping.ts`) documents the same body, so it reads it too.
  */
-function readTracking(body: unknown, now: Date): MarketplaceCourierTracking {
+export function readIfoodTracking(body: unknown, now: Date): MarketplaceCourierTracking {
   const trackedAt = firstDate(body, [["trackDate"]]);
   const base = trackedAt ?? now;
   const pickupSeconds = numberAt(body, "pickupEtaStart") ?? numberAt(body, "pickupEta");
@@ -200,7 +201,7 @@ async function tracking(ctx: AdapterCallContext, order: OutboundOrderRef): Promi
     if (response.status === 404) return { kind: "notYet" };
     const read = outboundResultOf(response);
     if (read.kind !== "accepted") return read;
-    return { kind: "tracking", tracking: readTracking(parsed(response.body), ctx.now) };
+    return { kind: "tracking", tracking: readIfoodTracking(parsed(response.body), ctx.now) };
   } catch (error) {
     return retryOf(error);
   }

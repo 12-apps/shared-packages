@@ -973,3 +973,63 @@ halves for it; a host binds neither and nothing changes.
     store**: a close is never refused because the marketplace is away.
 
 The code itself is never logged, stored or put in an error.
+
+## 18. iFood Shipping: an iFood courier for a delivery (FUT-5667, FUT-5666)
+
+iFood's **Shipping** module ("Entrega Sob Demanda") puts an iFood courier on a
+delivery the store would otherwise carry. The engine ships the wire client
+only (`src/ifood/shipping*.ts`, exported from `./ifood`); when a call is made,
+the job that makes it and what the store sees are the host's.
+
+- **Which app.** Shipping is a module of the store's PDV (Delivery) app: the
+  same credentials as the order calls, a linked store's grant included, with
+  the `shipping` scope the store authorized. Never the Logistics app.
+- **Two kinds of order.** On the platform (an iFood order the store carries):
+  `ifoodShippingQuoteForOrder`, `ifoodRequestDriver`,
+  `ifoodCancelRequestDriver` (free, only before a courier accepts). Off the
+  platform (the store's own pedido): `ifoodShippingQuoteForAddress`,
+  `ifoodShippingCreateOrder` (answers iFood's id and `trackingUrl`),
+  `ifoodShippingCancellationReasons` (`not-cancellable` on iFood's 204) and
+  `ifoodShippingCancel`, the address calls (`ifoodShippingConfirmAddress`,
+  `ifoodShippingRequestAddressChange`, `ifoodShippingAcceptAddressChange`,
+  `ifoodShippingDenyAddressChange`) and `ifoodShippingSafeDelivery`. Both kinds
+  read `ifoodShippingTracking` (`notYet` before a courier is assigned).
+- **Money in cents** both ways. A quote carries `netCents` (what the store
+  pays) and `expiresAt`; an expired quote is refused here, never sent.
+- **Paid online only.** `ifoodShippingCreateOrder` never sends `payments`. A
+  customer phone with its area code is required (10 or 11 digits, `55`
+  optional; `invalid CUSTOMER_PHONE` otherwise) and goes as `type: CUSTOMER`.
+- **Addresses are never cut.** A field past iFood's documented length (street,
+  neighbourhood, city and complement 50, reference 70; city at least 2) is
+  `invalid ADDRESS`. Only an item name is cut to 50. A change request needs no
+  postal code and no street number.
+- **Idempotency.** Every state-changing call takes the host's
+  `idempotencyKey`, sent as `Idempotency-Key`. Make it stable for the logical
+  operation (the pedido and the act), never per attempt.
+- **Results.** `unavailable` carries iFood's documented code
+  (`IFOOD_SHIPPING_ERROR_CODES`, anything else `UNKNOWN`) and whether the
+  guides say to try later (`transient`). `retry`: nothing changed, ask again
+  after `ifoodShippingRetryDelayMs(attempt)` (immediate, 1, 2, 4, 8 s plus
+  jitter; null after the 5th): a read answered 408, 425, 429 or 5xx, a
+  state-changing call answered 425, 429 or 503, a lost read or token grant.
+  **`uncertain`**: a state-changing request left and may have been applied:
+  no answer came back, or it was answered 408, 500, 502, 504 (any 5xx but
+  503). iFood does not document that it drops a duplicate by key, so never
+  retry it as a new request: retry with the SAME key only once iFood confirms
+  it deduplicates, or wait for its event. Reasons are fixed strings: the
+  host's HTTP error text is never carried.
+- **Token.** A Shipping call renews a cached token within 5 minutes of its
+  expiry (`IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS`, the Shipping homologation),
+  and once on a 401. Shipping and the order calls share ONE token cache entry
+  per app, so that early renewal also renews the token the order calls use,
+  which the Order homologation says to renew only once expired (an open
+  question to iFood).
+- **Events.** `readIfoodShippingEvent(payload)` reads the Shipping events of
+  the stream the engine already polls and acknowledges: `REQUEST_DRIVER_*`,
+  `DELIVERY_*`, the cancellation and address-change events, and the
+  `ASSIGN_DRIVER` family through the courier reader. `salesChannel` is `POS`
+  for an off-platform order. `CANCELLATION_REQUEST_FAILED` carries iFood's
+  reason code. The drop code is never read.
+
+Not the engine's: the 8 s bound on a quote, the 30 s schedule of tracking,
+logs kept 30 days and the alert after 5 polling failures in a row.
