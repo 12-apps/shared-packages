@@ -76,20 +76,32 @@ A tap the row leaves alone:
   focusable wrapper still flips;
 - one that bubbled through a portal (a menu's backdrop is outside the row);
 - the end of a drag-select over the row's words, wherever the drag started, so
-  the summary can be copied. A double-click on the words selects a word and
-  flips once, as a double-click on a `<label>` does.
+  the summary can be copied. What counts is what the press did: one that
+  travelled more than 8 px and left the row's words selected (or a click with
+  no press on the row that finds them selected) is a selection. A press that
+  stays put is a tap, even on a word that is still selected.
+
+A double-click on the words selects a word, flips once and leaves focus on the
+switch: its second click only moves focus back, so it does not undo the first.
+The next single tap, on that selected word or anywhere else on the row, flips
+again.
 
 ## The switch's look
 
 The same look is drawn by `SettingGroup`'s main switch, which shares this
 block. On top of [`Switch`](../../form/Switch/Switch.md)'s own (FUT-6181):
 
-- **Resting track:** `fieldEdge(theme)`, the measured control boundary — 3:1
-  or more against `background.paper` in both modes (3.15:1 light, 3.07:1 dark
-  on the stock themes, against 2.12:1 and 2.67:1 before). The guarantee is
-  against `background.paper`, the card's own surface: a `row` placed on another
-  ground (a tinted panel) is not guaranteed 3:1 there. The checked track stays
-  the `color`'s `main`.
+- **Resting track:** the measured control boundary, resolved against BOTH
+  grounds the switch is drawn on — `background.paper` (a `card`) and
+  `background.default` (a `row` has no surface, so it sits on the page) — at
+  3:1 or more against each, in both modes. On the stock themes the page is the
+  paper and the tone is unchanged (3.15:1 light, 3.07:1 dark, against 2.12:1
+  and 2.67:1 before 6.128.0). On a tinted page under stock paper
+  (`#fdf8f2` / `#5e1113`) it is `#8f8f8f` (3.06:1 on the page, 3.23:1 on white)
+  and `#797979` (3.08:1 on the page, 4.30:1 on `#121212`), where a paper-only
+  tone measured 2.98:1 and 2.20:1. Both variants take the one tone. A `row`
+  on a third ground (a tinted panel that is neither) is not guaranteed 3:1
+  there. The checked track stays the `color`'s `main`.
 - **Keyboard focus:** a 2 px `text.primary` ring round the track, 2 px out, on
   `:focus-visible` only (16:1 light, 18:1 dark against the card).
 - **Hit box:** the hidden input covers the track and nothing past it, so a tap
