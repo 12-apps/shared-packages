@@ -4,7 +4,7 @@ import { parseWhatsAppPayload } from "../../whatsapp/parse";
 import { textMessage } from "../../__tests__/fixtures";
 import type { BaileysMessage } from "../baileys-port";
 import { ENVELOPE_FORMAT, encodeEnvelope, parseEnvelope } from "../envelope";
-import { addressJid, contactAddress, contentOf, longNumber, normalizeUpdates, normalizeUpsert, receiptOf } from "../normalize";
+import { addressJid, contactAddress, contentOf, longNumber, normalizeSentElsewhere, normalizeUpdates, normalizeUpsert, receiptOf } from "../normalize";
 
 /**
  * Recorded shapes: each message below is what Baileys 7 emits on
@@ -127,5 +127,27 @@ describe("the envelope", () => {
     expect(parseEnvelope(JSON.stringify({ object: "whatsapp_business_account", entry: [] }))).toEqual([]);
     expect(parseEnvelope(JSON.stringify({ format: ENVELOPE_FORMAT, events: [{ type: "message", accountId: ACCOUNT }, { type: "weird" }] }))).toEqual([]);
     expect(() => parseEnvelope("not json")).toThrow();
+  });
+});
+
+describe("messages the account sent itself", () => {
+  const mine = (id: string, body: object | null, key: Partial<BaileysMessage["key"]> = {}) =>
+    message({ key: { remoteJid: `${CONTACT}@s.whatsapp.net`, id, fromMe: true, ...key }, message: body });
+  const sent = (...messages: BaileysMessage[]) => normalizeSentElsewhere(ACCOUNT, { type: "notify", messages });
+
+  it("reads a fromMe text as a sent_elsewhere event, and normalizeUpsert still never reads it as inbound", () => {
+    const own = mine("M1", { extendedTextMessage: { text: "já vou" } });
+    expect(live(own)).toEqual([]);
+    expect(sent(own)).toEqual([{ type: "sent_elsewhere", accountId: ACCOUNT, contactId: CONTACT, externalId: "M1", sentAt: AT, content: { kind: "TEXT", text: "já vou" } }]);
+  });
+
+  it("carries media as OTHER, never its keys, and skips what is not one person's message", () => {
+    expect(sent(mine("A", { audioMessage: { mimetype: "audio/ogg", mediaKey: "SECRET" } }))).toMatchObject([{ content: { kind: "OTHER", channelType: "audio" } }]);
+    expect(sent(mine("I", { imageMessage: { mediaKey: "SECRET" } }))).toMatchObject([{ content: { kind: "OTHER", channelType: "image" } }]);
+    expect(JSON.stringify(sent(mine("I", { imageMessage: { mediaKey: "SECRET" } })))).not.toContain("SECRET");
+    expect(sent(mine("G", { conversation: "x" }, { remoteJid: "1203@g.us" }))).toEqual([]);
+    expect(sent(mine("P", { protocolMessage: { type: 0 } }))).toEqual([]);
+    expect(sent(message())).toEqual([]);
+    expect(normalizeSentElsewhere(ACCOUNT, { type: "append", messages: [mine("H", { conversation: "x" })] })).toEqual([]);
   });
 });

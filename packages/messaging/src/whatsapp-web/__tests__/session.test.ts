@@ -4,7 +4,8 @@ import { ChannelMediaFailure, ChannelSendFailure } from "../../core/channel";
 import { createHarness, TENANT } from "../../__tests__/harness";
 import { createWhatsAppWebAdapter } from "../adapter";
 import { createMemoryAuthStateStore, loadAuthState } from "../auth-state";
-import type { BaileysEventMap, BaileysMessage, BaileysModule, BaileysSocket } from "../baileys-port";
+import type { BaileysEventMap, BaileysMessage, BaileysMessageKey, BaileysModule, BaileysPresence, BaileysSocket } from "../baileys-port";
+import { parseEnvelope } from "../envelope";
 import { createWhatsAppWebSession, renderOutboundText, type WhatsAppWebSessionConfig, type WhatsAppWebStatus } from "../session";
 
 declare global {
@@ -26,6 +27,17 @@ class FakeSocket implements BaileysSocket {
   ended = false;
   loggedOut = false;
   sendError: unknown = null;
+  readonly presence: { type: BaileysPresence; jid: string | undefined }[] = [];
+  readonly reads: BaileysMessageKey[][] = [];
+  readonly historyCalls: { count: number; key: BaileysMessageKey; timestamp: number }[] = [];
+  /** What the next call of each of these does: throw this, instead of answering. */
+  callError: unknown = null;
+  /** The id a history request returns; the suite emits the answer itself. */
+  historyRequestId = "REQ-1";
+  /** Runs inside `fetchMessageHistory`, before it returns the request id: where the answer can beat the call. */
+  beforeHistoryResolves: (() => void) | null = null;
+  /** Runs inside `sendMessage`, after the message is sent and before it resolves: where an echo can arrive early. */
+  beforeSendResolves: ((message: BaileysMessage) => void) | null = null;
   readonly ev = {
     on: <E extends keyof BaileysEventMap>(event: E, listener: (data: BaileysEventMap[E]) => void) => {
       this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener as (data: unknown) => void]);
@@ -44,7 +56,23 @@ class FakeSocket implements BaileysSocket {
   async sendMessage(jid: string, content: { text: string }): Promise<BaileysMessage | undefined> {
     if (this.sendError) throw this.sendError;
     this.sent.push({ jid, content });
-    return { key: { remoteJid: jid, fromMe: true, id: `OUT-${this.sent.length}` } };
+    const message = { key: { remoteJid: jid, fromMe: true, id: `OUT-${this.sent.length}` } };
+    this.beforeSendResolves?.(message);
+    return message;
+  }
+  async sendPresenceUpdate(type: BaileysPresence, jid?: string): Promise<void> {
+    if (this.callError) throw this.callError;
+    this.presence.push({ type, jid });
+  }
+  async readMessages(keys: BaileysMessageKey[]): Promise<void> {
+    if (this.callError) throw this.callError;
+    this.reads.push(keys);
+  }
+  async fetchMessageHistory(count: number, key: BaileysMessageKey, timestamp: number): Promise<string> {
+    if (this.callError) throw this.callError;
+    this.historyCalls.push({ count, key, timestamp });
+    this.beforeHistoryResolves?.();
+    return this.historyRequestId;
   }
   async requestPairingCode(): Promise<string> {
     return "ABCD-1234";
@@ -101,6 +129,13 @@ function setup(overrides: Partial<WhatsAppWebSessionConfig> = {}, download?: () 
   });
   return { ...fake, authStore, session, bodies, statuses, errors, slept };
 }
+
+/** What the account's other device sent: `fromMe`, and not through this session. */
+const fromPhone = (id: string, text: string): BaileysMessage => ({
+  key: { remoteJid: `${CONTACT}@s.whatsapp.net`, fromMe: true, id },
+  message: { conversation: text },
+  messageTimestamp: AT.getTime() / 1000,
+});
 
 const inbound = (id: string, text: string): BaileysMessage => ({
   key: { remoteJid: `${CONTACT}@s.whatsapp.net`, fromMe: false, id },
@@ -256,6 +291,283 @@ describe("sending", () => {
     const failure = await t.session.send(CONTACT, { kind: "TEXT", text: "x" }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ChannelSendFailure);
     expect(failure).toMatchObject({ code: "428" });
+  });
+});
+
+/** A clock the suite moves by hand. */
+class TestClock {
+  constructor(private at: Date) {}
+  now = (): Date => this.at;
+  advance(ms: number): void {
+    this.at = new Date(this.at.getTime() + ms);
+  }
+}
+
+/** The events of every delivered envelope, in order. */
+const delivered = (bodies: readonly string[]) => bodies.flatMap((body) => parseEnvelope(body));
+
+describe("answering an offered choice by number or title", () => {
+  const BUTTONS = { kind: "BUTTONS", text: "Confirma?", buttons: [{ id: "yes", title: "Sim" }, { id: "no", title: "Não" }] } as const;
+
+  it("reads a typed number or title as the tap it stands for, and anything else stays text", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    await t.session.send(CONTACT, BUTTONS);
+    t.last().emit("messages.upsert", { type: "notify", messages: [inbound("IN-1", "talvez"), inbound("IN-2", " 2. ")] });
+    t.last().emit("messages.upsert", { type: "notify", messages: [inbound("IN-3", "2")] });
+    await settle();
+    expect(delivered(t.bodies).map((event) => (event.type === "message" ? event.content : null))).toEqual([
+      { kind: "TEXT", text: "talvez" },
+      { kind: "INTERACTIVE", replyId: "no", title: "Não" },
+      { kind: "TEXT", text: "2" },
+    ]);
+  });
+
+  it("does not read a number as a tap when nothing was offered, or the offer expired", async () => {
+    const clock = new TestClock(AT);
+    const t = setup({ now: () => clock.now(), choiceTtlMs: 1000 });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().emit("messages.upsert", { type: "notify", messages: [inbound("IN-1", "1")] });
+    await t.session.send(CONTACT, BUTTONS);
+    clock.advance(1001);
+    t.last().emit("messages.upsert", { type: "notify", messages: [inbound("IN-2", "1")] });
+    await settle();
+    expect(delivered(t.bodies).map((event) => (event.type === "message" ? event.content.kind : null))).toEqual(["TEXT", "TEXT"]);
+  });
+
+  it("keys the offer by the address the engine stores, for a LID contact too", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    await t.session.send("98765@lid", BUTTONS);
+    t.last().emit("messages.upsert", { type: "notify", messages: [{ ...inbound("IN-1", "sim"), key: { remoteJid: "98765@lid", fromMe: false, id: "IN-1" } }] });
+    await settle();
+    expect(delivered(t.bodies)[0]).toMatchObject({ contactId: "98765@lid", content: { kind: "INTERACTIVE", replyId: "yes" } });
+  });
+});
+
+describe("messages the account sent from another device", () => {
+  it("delivers a message typed on the phone as a sent_elsewhere event with its text and id", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().emit("messages.upsert", { type: "notify", messages: [fromPhone("PHONE-1", "Já vou separar")] });
+    await settle();
+    expect(delivered(t.bodies)).toEqual([
+      { type: "sent_elsewhere", accountId: ACCOUNT, contactId: CONTACT, externalId: "PHONE-1", sentAt: AT, content: { kind: "TEXT", text: "Já vou separar" } },
+    ]);
+  });
+
+  it("never delivers the echo of a send the session made: after the send resolved", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    const { externalId } = await t.session.send(CONTACT, { kind: "TEXT", text: "Olá" });
+    t.last().emit("messages.upsert", { type: "notify", messages: [fromPhone(externalId, "Olá")] });
+    await settle();
+    expect(t.bodies).toEqual([]);
+  });
+
+  it("never delivers the echo that arrives BEFORE the send resolved, and still delivers a phone message held beside it", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().beforeSendResolves = (sent) => {
+      t.last().emit("messages.upsert", { type: "notify", messages: [fromPhone("PHONE-9", "do celular"), fromPhone(sent.key.id!, "Olá")] });
+    };
+    await t.session.send(CONTACT, { kind: "TEXT", text: "Olá" });
+    await settle();
+    expect(delivered(t.bodies).map((event) => (event.type === "sent_elsewhere" ? event.externalId : null))).toEqual(["PHONE-9"]);
+  });
+
+  it("releases what it held when the send fails, and delivers it once", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().beforeSendResolves = () => {
+      t.last().emit("messages.upsert", { type: "notify", messages: [fromPhone("PHONE-8", "do celular")] });
+      throw new Error("boom");
+    };
+    await t.session.send(CONTACT, { kind: "TEXT", text: "Olá" }).catch(() => undefined);
+    await settle();
+    expect(delivered(t.bodies)).toHaveLength(1);
+  });
+
+  it("stores the phone's message once, as the store's, and keeps the agent's own reply out of it", async () => {
+    const t = setup();
+    const staff: string[] = [];
+    const harness = createHarness({
+      adapter: () => createWhatsAppWebAdapter({ sessions: t.session }),
+      hooks: { onStaffReply: ({ message }) => void staff.push(message.externalId ?? "") },
+    });
+    await harness.engine.connect({ tenantId: TENANT, channel: "whatsapp", externalAccountId: ACCOUNT, displayAddress: "+55 11 90000-0000", credential: "unused" });
+    await t.session.start();
+    t.last().open();
+    t.last().emit("messages.upsert", { type: "notify", messages: [inbound("IN-1", "Oi")] });
+    await settle();
+    await harness.engine.receive("whatsapp", t.bodies[0]!);
+    await harness.drain();
+    const conversation = harness.dump().conversations[0]!;
+    t.last().beforeSendResolves = (sent) => t.last().emit("messages.upsert", { type: "notify", messages: [fromPhone(sent.key.id!, "Claro!")] });
+    await harness.engine.send({ tenantId: TENANT, conversationId: conversation.id, content: { kind: "TEXT", text: "Claro!" }, author: { kind: "AGENT" } });
+    t.last().beforeSendResolves = null;
+    t.last().emit("messages.upsert", { type: "notify", messages: [fromPhone("PHONE-1", "Pode vir buscar")] });
+    await settle();
+    for (const body of t.bodies.slice(1)) await harness.engine.receive("whatsapp", body);
+    await harness.drain();
+    expect(staff).toEqual(["PHONE-1"]);
+    expect(harness.dump().messages.map((message) => [message.authorKind, message.externalId])).toEqual([
+      ["CONTACT", "IN-1"],
+      ["AGENT", "OUT-1"],
+      ["STAFF", "PHONE-1"],
+    ]);
+  });
+});
+
+describe("presence and read marks", () => {
+  it("sends presence and read marks to the contact's JID", async () => {
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    await t.session.sendPresence(CONTACT, "composing");
+    await t.session.sendPresence("98765@lid", "paused");
+    await t.session.markRead(CONTACT, ["IN-1", "IN-2"]);
+    await t.session.markRead(CONTACT, []);
+    expect(t.last().presence).toEqual([
+      { type: "composing", jid: `${CONTACT}@s.whatsapp.net` },
+      { type: "paused", jid: "98765@lid" },
+    ]);
+    expect(t.last().reads).toEqual([
+      [
+        { remoteJid: `${CONTACT}@s.whatsapp.net`, id: "IN-1", fromMe: false },
+        { remoteJid: `${CONTACT}@s.whatsapp.net`, id: "IN-2", fromMe: false },
+      ],
+    ]);
+  });
+
+  it("reports NOT_CONNECTED through onError when the socket is not open, and never throws", async () => {
+    const failures: unknown[] = [];
+    const t = setup({ onError: (error, where) => void failures.push([where, (error as { code?: string }).code]) });
+    await expect(t.session.sendPresence(CONTACT, "composing")).resolves.toBeUndefined();
+    await expect(t.session.markRead(CONTACT, ["IN-1"])).resolves.toBeUndefined();
+    await t.session.start();
+    await t.session.sendPresence(CONTACT, "composing");
+    expect(failures).toEqual([["presence", "NOT_CONNECTED"], ["mark-read", "NOT_CONNECTED"], ["presence", "NOT_CONNECTED"]]);
+  });
+
+  it("reports a socket failure through onError, and never throws", async () => {
+    const failures: unknown[] = [];
+    const t = setup({ onError: (_error, where) => void failures.push(where) });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().callError = new Error("closed");
+    await expect(t.session.sendPresence(CONTACT, "paused")).resolves.toBeUndefined();
+    await expect(t.session.markRead(CONTACT, ["IN-1"])).resolves.toBeUndefined();
+    expect(failures).toEqual(["presence", "mark-read"]);
+  });
+});
+
+describe("reading history on demand", () => {
+  const ANCHOR = { externalId: "IN-9", sentAt: AT, fromMe: false };
+  const history = (messages: BaileysMessage[], extra: Record<string, unknown> = {}) => ({ messages, syncType: 6, ...extra });
+  const earlier = (id: string, seconds: number, text: string, fromMe = false): BaileysMessage => ({ ...inbound(id, text), key: { remoteJid: `${CONTACT}@s.whatsapp.net`, fromMe, id }, messageTimestamp: seconds });
+
+  /** A deadline the test fires by hand. */
+  function deadline() {
+    const fire: (() => void)[] = [];
+    return { sleep: () => new Promise<void>((resolve) => void fire.push(resolve)), expire: () => fire.forEach((resolve) => resolve()) };
+  }
+
+  it("asks the phone for the messages before the anchor and resolves with that chat's, oldest first", async () => {
+    const t = setup({ sleep: deadline().sleep });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    const pending = t.session.fetchHistory(CONTACT, ANCHOR, 50, 3000);
+    await settle();
+    expect(t.last().historyCalls).toEqual([{ count: 50, key: { remoteJid: `${CONTACT}@s.whatsapp.net`, id: "IN-9", fromMe: false }, timestamp: 1794657600 }]);
+    t.last().emit(
+      "messaging-history.set",
+      history([earlier("B", 200, "segundo", true), earlier("A", 100, "primeiro"), { ...earlier("X", 150, "outro"), key: { remoteJid: "5511900000000@s.whatsapp.net", id: "X" } }], { peerDataRequestSessionId: "REQ-1" }),
+    );
+    expect(await pending).toEqual([
+      { externalId: "A", fromMe: false, sentAt: new Date(100_000), text: "primeiro", kind: "text" },
+      { externalId: "B", fromMe: true, sentAt: new Date(200_000), text: "segundo", kind: "text" },
+    ]);
+    // Never the inbox or the engine.
+    expect(t.bodies).toEqual([]);
+  });
+
+  it("takes an answer that beats the call's own return", async () => {
+    const t = setup({ sleep: deadline().sleep });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().beforeHistoryResolves = () => t.last().emit("messaging-history.set", history([earlier("A", 100, "cedo")]));
+    expect(await t.session.fetchHistory(CONTACT, ANCHOR, 10, 3000)).toHaveLength(1);
+  });
+
+  it("resolves [] when the phone does not answer in time, and drops the late answer", async () => {
+    const timer = deadline();
+    const t = setup({ sleep: timer.sleep });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    const pending = t.session.fetchHistory(CONTACT, ANCHOR, 10, 50);
+    await settle();
+    timer.expire();
+    expect(await pending).toEqual([]);
+    t.last().emit("messaging-history.set", history([earlier("A", 100, "tarde")]));
+    await settle();
+    expect(t.bodies).toEqual([]);
+  });
+
+  it("resolves [] without calling the phone when the session is not open, or the request fails", async () => {
+    const failures: unknown[] = [];
+    const t = setup({ sleep: deadline().sleep, onError: (_error, where) => void failures.push(where) });
+    expect(await t.session.fetchHistory(CONTACT, ANCHOR, 10, 50)).toEqual([]);
+    await t.session.start();
+    expect(await t.session.fetchHistory(CONTACT, ANCHOR, 10, 50)).toEqual([]);
+    t.last().open();
+    await settle();
+    expect(await t.session.fetchHistory(CONTACT, ANCHOR, 0, 50)).toEqual([]);
+    t.last().callError = new Error("closed");
+    expect(await t.session.fetchHistory(CONTACT, ANCHOR, 10, 50)).toEqual([]);
+    expect(failures).toEqual(["history"]);
+    expect(t.last().historyCalls).toEqual([]);
+  });
+
+  it("resolves [] when the socket closes while waiting", async () => {
+    const t = setup({ sleep: deadline().sleep });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    const pending = t.session.fetchHistory(CONTACT, ANCHOR, 10, 3000);
+    await settle();
+    await t.session.stop();
+    expect(await pending).toEqual([]);
+  });
+
+  it("keeps history out of the inbox: an on-demand answer is never an inbound message", async () => {
+    const t = setup({ sleep: deadline().sleep });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    t.last().emit("messages.upsert", { type: "append", messages: [earlier("A", 100, "antigo")] });
+    t.last().emit("messaging-history.set", history([earlier("A", 100, "antigo")]));
+    await settle();
+    expect(t.bodies).toEqual([]);
   });
 });
 

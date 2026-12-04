@@ -11,9 +11,12 @@ import {
   type BaileysModule,
   type BaileysSocket,
 } from "./baileys-port";
+import { applyChoices, ChoiceMemory } from "./choices";
 import { encodeEnvelope } from "./envelope";
+import { HistoryRequests, type HistoryAnchor, type WhatsAppWebHistoryMessage } from "./history";
+import { OwnSends } from "./own-sends";
 import { AudioCache, downloadAudio } from "./media";
-import { addressJid, jidUser, normalizeUpdates, normalizeUpsert } from "./normalize";
+import { addressJid, jidUser, normalizeSentElsewhere, normalizeUpdates, normalizeUpsert } from "./normalize";
 
 /**
  * ONE linked WhatsApp account, over Baileys: the socket, its pairing, its
@@ -56,7 +59,7 @@ export interface WhatsAppWebSessionConfig<Auth = BaileysAuthState, Msg extends B
   /** Every status change. Show the QR or the pairing code from here. */
   onStatus?(status: WhatsAppWebStatus): void;
   /** A failure the session could not hand to a caller: a delivery or a creds save. Never carries a key. */
-  onError?(error: unknown, where: "deliver" | "save-creds" | "pairing-code"): void;
+  onError?(error: unknown, where: "deliver" | "save-creds" | "pairing-code" | "presence" | "mark-read" | "history"): void;
   /** Pair with a code typed on the phone instead of a QR: the account's number, digits with country code. */
   pairingPhoneNumber?: string;
   /** Opt-out words, as the Cloud adapter's `optOutKeywords`. */
@@ -69,6 +72,10 @@ export interface WhatsAppWebSessionConfig<Auth = BaileysAuthState, Msg extends B
   reconnect?: { maxAttempts?: number; delayMs?: number };
   /** How many recent audio messages are kept in memory for `downloadMedia`. Default 200. */
   mediaCacheSize?: number;
+  /** How many contacts' last offered choices are kept to read a typed "1" as a tap. Default 500. */
+  choiceMemorySize?: number;
+  /** How long offered choices stay answerable by number or title. Default 24 hours. */
+  choiceTtlMs?: number;
   /** For tests. */
   now?(): Date;
   sleep?(ms: number): Promise<void>;
@@ -86,6 +93,20 @@ export interface WhatsAppWebSession {
   accountId(): string | null;
   /** Send one message. Throws `ChannelSendFailure`. */
   send(to: string, content: OutboundContent): Promise<{ externalId: string }>;
+  /**
+   * Show "digitando…" (`composing`) or its end (`paused`) to one contact. Fire and forget: it never
+   * rejects. A failure goes to `onError` (`presence`); a session that is not open reports `NOT_CONNECTED` there.
+   */
+  sendPresence(contactId: string, state: "composing" | "paused"): Promise<void>;
+  /** Mark messages of one contact read, by their ids. Same failure rules as `sendPresence` (`mark-read`). */
+  markRead(contactId: string, externalIds: readonly string[]): Promise<void>;
+  /**
+   * Read up to `count` messages of one chat that came BEFORE `anchor`, from the phone, on demand. Text only, both
+   * sides, media as a placeholder `kind`, oldest first. Nothing is stored here or delivered to the engine. Resolves
+   * `[]` when the session is not open, the phone does not answer within `timeoutMs`, or the call fails (`history`);
+   * a late answer is dropped.
+   */
+  fetchHistory(contactId: string, anchor: HistoryAnchor, count: number, timeoutMs: number): Promise<WhatsAppWebHistoryMessage[]>;
   /** Download a recent inbound audio by its media id (the message id). Throws `ChannelMediaFailure`. */
   downloadMedia(mediaId: string, options: { maxBytes: number; timeoutMs?: number }): Promise<ChannelMedia>;
 }
@@ -107,6 +128,9 @@ export function renderOutboundText(content: OutboundContent): string {
   return [content.text, ...sections.flat()].join("\n");
 }
 
+/** The key a contact's offered choices are kept under: the address the engine stores, whichever way the send named it. */
+const contactKey = (to: string): string => (to.endsWith("@s.whatsapp.net") ? jidUser(to) : to);
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The close codes after which the session stops for good, and how it reports each. */
@@ -124,9 +148,17 @@ class BaileysSession<Auth, Msg extends BaileysMessage> implements WhatsAppWebSes
   private pairingRequested = false;
   private deliveries: Promise<void> = Promise.resolve();
   private readonly audio: AudioCache<Msg>;
+  private readonly choices: ChoiceMemory;
+  private readonly history = new HistoryRequests();
+  private readonly ownSends = new OwnSends((events) => this.deliver(events));
 
   constructor(private readonly config: WhatsAppWebSessionConfig<Auth, Msg>) {
     this.audio = new AudioCache(config.mediaCacheSize ?? 200);
+    this.choices = new ChoiceMemory({
+      ...(config.choiceMemorySize !== undefined ? { maxContacts: config.choiceMemorySize } : {}),
+      ...(config.choiceTtlMs !== undefined ? { ttlMs: config.choiceTtlMs } : {}),
+      now: () => (config.now ?? (() => new Date()))(),
+    });
   }
 
   status = (): WhatsAppWebStatus => this.current;
@@ -162,6 +194,12 @@ class BaileysSession<Auth, Msg extends BaileysMessage> implements WhatsAppWebSes
   async send(to: string, content: OutboundContent): Promise<{ externalId: string }> {
     const sock = this.socket;
     if (!sock || this.current.state !== "open") throw new ChannelSendFailure("NOT_CONNECTED", "the WhatsApp Web session is not open");
+    const sent = await this.ownSends.track(() => this.dispatch(sock, to, content));
+    this.choices.offer(contactKey(to), content);
+    return sent;
+  }
+
+  private async dispatch(sock: BaileysSocket<Msg>, to: string, content: OutboundContent): Promise<{ externalId: string }> {
     const sent = await sock.sendMessage(addressJid(to), { text: renderOutboundText(content) }).catch((error: unknown) => {
       const code = disconnectCode({ error: error as Error });
       throw new ChannelSendFailure(code === null ? "SEND_FAILED" : String(code), "the WhatsApp Web socket refused the send");
@@ -169,6 +207,42 @@ class BaileysSession<Auth, Msg extends BaileysMessage> implements WhatsAppWebSes
     const externalId = sent?.key?.id;
     if (!externalId) throw new ChannelSendFailure("NO_MESSAGE_ID", "the WhatsApp Web socket returned no message id");
     return { externalId };
+  }
+
+  sendPresence(contactId: string, state: "composing" | "paused"): Promise<void> {
+    return this.fireAndForget("presence", (sock) => sock.sendPresenceUpdate(state, addressJid(contactId)));
+  }
+
+  markRead(contactId: string, externalIds: readonly string[]): Promise<void> {
+    if (externalIds.length === 0) return Promise.resolve();
+    const remoteJid = addressJid(contactId);
+    return this.fireAndForget("mark-read", (sock) => sock.readMessages(externalIds.map((id) => ({ remoteJid, id, fromMe: false }))));
+  }
+
+  /** One call on the open socket whose failure is reported, never thrown. */
+  private async fireAndForget(where: "presence" | "mark-read", call: (sock: BaileysSocket<Msg>) => Promise<void>): Promise<void> {
+    const sock = this.socket;
+    try {
+      if (!sock || this.current.state !== "open") throw new ChannelSendFailure("NOT_CONNECTED", "the WhatsApp Web session is not open");
+      await call(sock);
+    } catch (error) {
+      this.config.onError?.(error, where);
+    }
+  }
+
+  async fetchHistory(contactId: string, anchor: HistoryAnchor, count: number, timeoutMs: number): Promise<WhatsAppWebHistoryMessage[]> {
+    const sock = this.socket;
+    if (!sock || this.current.state !== "open" || count <= 0) return [];
+    // Registered BEFORE the call: the phone's answer can beat the call's own return.
+    const wait = this.history.wait(contactId, count, timeoutMs, this.config.sleep ?? defaultSleep);
+    const key = { remoteJid: addressJid(contactId), id: anchor.externalId, fromMe: anchor.fromMe };
+    try {
+      wait.setRequestId(await sock.fetchMessageHistory(count, key, Math.floor(anchor.sentAt.getTime() / 1000)));
+    } catch (error) {
+      wait.abandon();
+      this.config.onError?.(error, "history");
+    }
+    return wait.result;
   }
 
   downloadMedia(mediaId: string, options: { maxBytes: number; timeoutMs?: number }): Promise<ChannelMedia> {
@@ -190,6 +264,7 @@ class BaileysSession<Auth, Msg extends BaileysMessage> implements WhatsAppWebSes
     const sock = this.socket;
     this.socket = null;
     this.account = null;
+    this.history.flush();
     return sock;
   }
 
@@ -220,7 +295,12 @@ class BaileysSession<Auth, Msg extends BaileysMessage> implements WhatsAppWebSes
       const account = this.linked(sock);
       if (!account) return;
       if (upsert.type === "notify") upsert.messages.forEach((message) => this.audio.remember(message));
-      this.deliver(normalizeUpsert(account, upsert, this.config.optOutKeywords ? { optOutKeywords: this.config.optOutKeywords } : {}));
+      const options = this.config.optOutKeywords ? { optOutKeywords: this.config.optOutKeywords } : {};
+      const inbound = applyChoices(this.choices, normalizeUpsert(account, upsert, options));
+      this.deliver([...inbound, ...this.ownSends.accept(normalizeSentElsewhere(account, upsert))]);
+    });
+    sock.ev.on("messaging-history.set", (set) => {
+      if (sock === this.socket) this.history.answer(set);
     });
     sock.ev.on("messages.update", (updates) => {
       const account = this.linked(sock);
@@ -273,6 +353,7 @@ class BaileysSession<Auth, Msg extends BaileysMessage> implements WhatsAppWebSes
   private async onClose(code: number | null): Promise<void> {
     this.socket = null;
     this.account = null;
+    this.history.flush();
     if (this.stopping) return this.setStatus({ state: "stopped" });
     if (code === DISCONNECT.loggedOut) {
       await clearAuthState(this.config.authStore);
