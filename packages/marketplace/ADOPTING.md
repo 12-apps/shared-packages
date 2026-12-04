@@ -17,6 +17,7 @@ error at mount, never a default that quietly adopts another host's policy.
 | `order.create` | `(clientId, order: NormalizedMarketplaceOrder, lines: readonly ResolvedOrderLine[], db: MarketplaceDb) => Promise<string>` | Create the host's own order from a normalized one; return its id. `lines[i].subjectRef` is the mapped catalog id or null (never refuse the order for a null); `lines[i].variationRef` is the variation of it the SKU was mapped to, or null for the item alone. `db` is the ingest's transaction client: write the order through it, so the order and the acceptance row commit together (a lost race rolls the host's order back instead of leaving an orphan a redelivery would duplicate). |
 | `order.catalogHas` | `(clientId, subjectRef) => Promise<boolean>` | Does this catalog id exist and belong to this tenant? Asked before a SKU is mapped. |
 | `order.catalogHasVariation` (optional) | `(clientId, subjectRef, variationRef) => Promise<boolean>` | Is `variationRef` a variation of this tenant's catalog id `subjectRef`? Asked before a SKU is mapped to a variation, after `catalogHas`. Absent: a mapping that names a variation is refused (`CATALOG_ITEM_NOT_FOUND` at `variationId`). |
+| `order.resolveLinkTarget` (optional) | `(clientId, subjectRefs: readonly string[]) => Promise<ReadonlyMap<string, { menuItemId, variationId }>>` | Where a link naming these ids with no variation really points: each id that is a variation of another item, as that pair; an id left out is stored as named. Asked once per menu-link write, in bulk; the pair is then checked as any named one. Absent: links are stored as named ([§8](#8-mapping-a-sku-to-a-variation-fut-4927)). |
 | `order.onAccepted` | `(clientId, orderId) => Promise<void>` | The store accepted, or the connection auto-accepts. Start whatever accepting means here (the ticket, the board). Runs after the commit and AFTER the confirm is queued; a throw is logged and cannot un-accept or lose the confirm. Atomic work (the stock draw) belongs in `admit`. |
 | `order.mayAutoAccept` | OPTIONAL. `(clientId) => Promise<boolean>` | May a NEW order of this tenant be accepted automatically? Asked once per order, before the ingest's transaction, and only when the connection auto-accepts (never for a redelivery). `false` declines the automatic acceptance: the order lands exactly as with auto-accept off (AWAITING on the clock, no confirm queued, no `onAccepted`) and a person decides it; the order is never refused for it. A throw is logged and declines too. Not bound: every auto-accept proceeds, as before. It sits on every order's ingest, so answer it from something already in hand rather than a fresh query. |
 | `order.onRefused` | `(clientId, orderId, reason: "REJECTED" \| "EXPIRED" \| "CANCELLED") => Promise<void>` | Refuse/cancel the host order: the store refused on the clock, the clock lapsed, or the marketplace cancelled. After the commit and after the cancellation request is queued; a throw on a decision is logged. NOT called for `recordStoreCancellation`. A host that binds `onCancellationConfirmed` (request first) does not get `"REJECTED"` from `decide` either, nor `"CANCELLED"` for a cancellation the store asked for: `onCancellationConfirmed` replaces both. |
@@ -321,6 +322,17 @@ variation and an unmap clears both. A variation on an unmap is refused.
 variationRef)` to answer whether the variation is one of that item's and the
 tenant's. Without it every mapping that names a variation is refused, and
 mapping to the item works as it did.
+
+**Where a link really points (FUT-6258).** In a catalog where a variation is
+itself a catalog id, a write can name the variation's own id with no
+variation, and the link then names neither the item nor the variation the SKU
+means. Bind the optional `order.resolveLinkTarget(clientId, subjectRefs)` to
+answer, for each id that is a variation of another item, `{ menuItemId,
+variationId }`; ids left out are stored as named. The engine asks once per
+write, in bulk, before every link write it makes (`upsertMenuLinks`,
+`setMenuLink`, the publish auto-link), then checks the pair with `catalogHas`
+and `catalogHasVariation` as it checks any named pair. Not bound: every link is
+stored exactly as named.
 
 **The line.** `ResolvedOrderLine.variationRef` is the mapped variation, or
 null. Write it on the order line with `subjectRef`; a host that ignores it

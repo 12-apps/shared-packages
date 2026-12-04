@@ -10,6 +10,7 @@ import {
   type CatalogueRow,
   type CatalogueTable,
 } from "./catalogue-store";
+import { resolveLinkTargets } from "./menu-links";
 import type { EngineContext } from "./ports";
 
 /**
@@ -155,7 +156,8 @@ async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row
  * host's product, so those orders arrive mapped instead of on the attention
  * list — only when the SKU has no link yet, or an unmapped one: a store that
  * mapped it to another product on purpose keeps its own mapping. Kept on a
- * withdraw: an order placed before it still maps.
+ * withdraw: an order placed before it still maps. A product the host says is
+ * a variation of another (`order.resolveLinkTarget`) is linked as that pair.
  */
 async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: RunResult, name: string | undefined): Promise<void> {
   const sku = (result.kind === "published" ? result.sku : undefined) ?? row.productId;
@@ -165,10 +167,12 @@ async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: Ru
     menuItemId: string | null;
   }[];
   if (existing[0]?.menuItemId) return;
+  const [target] = await resolveLinkTargets(ctx, row.clientId, [{ menuItemId: row.productId, variationId: null }]);
+  const link = target?.variationId ? { menuItemId: target.menuItemId, variationId: target.variationId } : { menuItemId: row.productId };
   await db.marketplaceMenuLink.upsert({
     where: { clientId_provider_externalSku: key },
-    create: { ...key, externalName: name ?? null, menuItemId: row.productId, lastSeenAt: ctx.ports.clock.now() },
-    update: { menuItemId: row.productId },
+    create: { ...key, externalName: name ?? null, ...link, lastSeenAt: ctx.ports.clock.now() },
+    update: link,
   });
 }
 

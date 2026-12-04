@@ -5,7 +5,7 @@ import {
   type SaveMarketplaceIntegrationInput,
 } from "./integration";
 import { MarketplaceMerchantTakenError, isUniqueViolation, merchantHeldElsewhere } from "./merchant-claim";
-import { upsertLink, type MarketplaceMenuLinkView } from "./menu-links";
+import { resolveLinkTargets, upsertLink, type MarketplaceMenuLinkView } from "./menu-links";
 import type { EngineContext, MarketplaceAuditEntry, MarketplaceDb } from "./ports";
 
 /**
@@ -243,7 +243,11 @@ async function linkRowProblems(
   return belongs ? [] : [{ path: variationPath, code: "CATALOG_ITEM_NOT_FOUND" }];
 }
 
-/** Map or unmap many SKUs at once; every catalog id (and variation) must be the store's. */
+/**
+ * Map or unmap many SKUs at once; every catalog id (and variation) must be the store's.
+ * A row naming an id with no variation is first pointed where the host says
+ * that id really is (`order.resolveLinkTarget`), and the pair is checked.
+ */
 export async function upsertMenuLinks(
   ctx: EngineContext,
   input: { clientId: string; rows: readonly MenuLinkRowInput[]; validateOnly?: boolean },
@@ -252,13 +256,14 @@ export async function upsertMenuLinks(
     ...duplicates(input.rows, (row) => `${row.provider}\u0000${row.externalSku}`, "links", "externalSku"),
     ...unknownProviders(ctx, input.rows, "links"),
   ];
-  for (const [index, row] of input.rows.entries()) problems.push(...(await linkRowProblems(ctx, input.clientId, row, index)));
+  const targets = await resolveLinkTargets(ctx, input.clientId, input.rows);
+  for (const [index, row] of targets.entries()) problems.push(...(await linkRowProblems(ctx, input.clientId, row, index)));
   if (problems.length > 0) return { kind: "refused", problems };
 
   const validateOnly = input.validateOnly === true;
   const written = await inTransaction(ctx, validateOnly, async (db) => {
     const rows: MarketplaceMenuLinkView[] = [];
-    for (const row of input.rows) rows.push(await upsertLink(db, { clientId: input.clientId, ...row }));
+    for (const row of targets) rows.push(await upsertLink(db, { clientId: input.clientId, ...row }));
     return rows;
   });
   return { kind: "saved", validateOnly, rows: written ?? [] };

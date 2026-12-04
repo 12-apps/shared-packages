@@ -86,12 +86,17 @@ function hostCatalogue(products: Record<string, CatalogueItem> = { "p-1": BURGER
   };
 }
 
-function mount(responses = [{ status: 200, body: "{}" }], products?: Record<string, CatalogueItem>) {
+function mount(
+  responses = [{ status: 200, body: "{}" }],
+  products?: Record<string, CatalogueItem>,
+  linkTargets?: Record<string, { menuItemId: string; variationId: string }>,
+) {
   const http = scriptedHttp(responses);
   return createHarness({
     http,
     adapters: [fakeAdapter(PUSHY, pushCatalogue), fakeAdapter(PULLY, pullCatalogue), fakeAdapter(BARE)],
     catalogue: hostCatalogue(products),
+    ...(linkTargets ? { linkTargets } : {}),
   });
 }
 
@@ -150,6 +155,29 @@ describe("catalogue publishing, push", () => {
 
     const links = await h.engine.menuLinks({ clientId: TENANT, provider: PUSHY });
     expect(links.map((link) => [link.externalSku, link.menuItemId])).toEqual([["p-1", "p-1"]]);
+  });
+
+  it("maps a product the host says is a variation of another to that pair, asking once (FUT-6258)", async () => {
+    const h = mount(undefined, undefined, { "p-1": { menuItemId: "menu-1", variationId: "p-1" } });
+    await h.connect(PUSHY);
+
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+
+    const links = await h.engine.menuLinks({ clientId: TENANT, provider: PUSHY });
+    expect(links.map((link) => [link.externalSku, link.menuItemId, link.variationId])).toEqual([["p-1", "menu-1", "p-1"]]);
+    expect(h.linkTargetCalls).toEqual([["p-1"]]);
+  });
+
+  it("maps a product the host leaves out of its answer to itself, as before (FUT-6258)", async () => {
+    const h = mount(undefined, undefined, {});
+    await h.connect(PUSHY);
+
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+
+    const links = await h.engine.menuLinks({ clientId: TENANT, provider: PUSHY });
+    expect(links.map((link) => [link.externalSku, link.menuItemId, link.variationId])).toEqual([["p-1", "p-1", null]]);
   });
 
   it("never undoes a store's own mapping of that SKU to another product", async () => {
