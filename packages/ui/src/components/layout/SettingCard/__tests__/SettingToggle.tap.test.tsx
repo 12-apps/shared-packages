@@ -8,8 +8,9 @@
  * refused for the same reason, never moved focus back to the switch.
  *
  * What a press did is the question, not what the page holds: a press that
- * stayed put is a tap, whatever was selected before it; a press that moved
- * and left words selected is a drag-select, and stays one.
+ * left the selection as it found it is a tap, whatever was selected before
+ * it; a press that changed it and left words selected is a drag-select, and
+ * stays one, however close to its start it ended.
  *
  * jsdom draws no selection of its own on a double-click and never moves focus
  * on mousedown, so each test sets the selection and the focus a browser would
@@ -135,6 +136,21 @@ describe('SettingToggle row tap after a double-click (FUT-6181 N1)', () => {
 
     expect(onChange).not.toHaveBeenCalled();
     expect(window.getSelection()?.isCollapsed).toBe(false);
+  });
+
+  it.each([
+    ['out and back, ending where it went down', [10, 10], [12, 10]],
+    ['over one letter', [10, 10], [16, 10]],
+  ])('does not flip at the end of a short drag that selected words: %s', async (_name, at, to) => {
+    const onChange = renderToggle();
+
+    fireEvent.mouseDown(summary(), { clientX: at[0], clientY: at[1], detail: 1, button: 0 });
+    selectAWord();
+    fireEvent.mouseUp(summary(), { clientX: to[0], clientY: to[1], detail: 1, button: 0 });
+    fireEvent.click(summary(), { clientX: to[0], clientY: to[1], detail: 1, button: 0 });
+    await settle();
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('flips on a press that wobbled a few pixels and selected nothing', async () => {

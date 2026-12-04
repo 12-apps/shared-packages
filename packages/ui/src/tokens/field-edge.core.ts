@@ -117,6 +117,22 @@ const weakestContrast = (colour: string, grounds: readonly string[]): number => 
 };
 
 /**
+ * The first tone `away` from `seed`, in fine steps, that clears every ground,
+ * or `null` when none on that side does.
+ */
+const walkToClear = (
+  seed: string,
+  away: (colour: string, amount: number) => string,
+  grounds: readonly string[],
+): string | null => {
+  for (let step = 1; step <= FINE_STEPS; step += 1) {
+    const candidate = away(seed, step * FINE_STEP);
+    if (weakestContrast(candidate, grounds) >= MIN_UI_CONTRAST) return candidate;
+  }
+  return null;
+};
+
+/**
  * The resting boundary for a control that can sit on SEVERAL grounds — a
  * setting's switch, drawn on a card (`background.paper`) or flat on the page
  * (`background.default`) — at 3:1 or more against every one of them
@@ -161,11 +177,6 @@ export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [strin
   const seedLum = exactLuminance(seed);
   const firstLum = exactLuminance(first);
   const darker = seedLum === firstLum ? getLuminance(first) > 0.5 : seedLum < firstLum;
-  for (const away of darker ? [darken, lighten] : [lighten, darken]) {
-    for (let step = 1; step <= FINE_STEPS; step += 1) {
-      const candidate = away(seed, step * FINE_STEP);
-      if (weakestContrast(candidate, grounds) >= MIN_UI_CONTRAST) return candidate;
-    }
-  }
-  return own;
+  const [nearSide, farSide] = darker ? [darken, lighten] : [lighten, darken];
+  return walkToClear(seed, nearSide, grounds) ?? walkToClear(seed, farSide, grounds) ?? own;
 }

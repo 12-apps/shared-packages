@@ -42,14 +42,6 @@ export const SETTING_CARD = {
    */
   switchFocusRingWidth: 2,
   switchFocusRingOffset: 2,
-  /**
-   * How far a press on a toggle's row may travel, in CSS pixels, and still be
-   * a tap (FUT-6181). Past it, a press that leaves words of the row selected
-   * was a drag-select. A finger or a mouse wobbles a few pixels on a plain
-   * tap; selecting even one short word moves further than this. A pointer
-   * distance, measured in the event's client pixels, so not a rem.
-   */
-  rowTapSlop: 8,
 } as const;
 
 /** The grid's default gap, in theme SPACING units (not px): what `sx`'s `gap: 2` means. */

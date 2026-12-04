@@ -1,8 +1,6 @@
 import type { MouseEvent, RefObject } from 'react';
 import { useRef } from 'react';
 
-import { SETTING_CARD } from './SettingCard.metrics';
-
 /** ARIA widget roles: an element wearing one answers its own tap. */
 const WIDGET_ROLES = [
   'button', 'link', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'option', 'tab', 'checkbox', 'radio',
@@ -32,11 +30,27 @@ const selectsInside = (row: Element): boolean => {
   );
 };
 
-/** Where the press that a click ends went down, when it went down on this row. */
+/** The page's selection when a press on this row went down. */
 interface Press {
-  x: number;
-  y: number;
+  ranges: readonly Range[];
 }
+
+/** A copy of the document's selection, to tell later whether a press changed it. */
+const selectionOf = (row: Element): readonly Range[] => {
+  const selection = row.ownerDocument.getSelection();
+  if (!selection) return [];
+  return Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index).cloneRange());
+};
+
+const sameRange = (one: Range, other: Range): boolean =>
+  one.compareBoundaryPoints(Range.START_TO_START, other) === 0 &&
+  one.compareBoundaryPoints(Range.END_TO_END, other) === 0;
+
+/** Whether the selection is still the one the press went down on, range for range. */
+const unchangedSince = (row: Element, press: Press): boolean => {
+  const now = selectionOf(row);
+  return now.length === press.ranges.length && now.every((range, index) => sameRange(range, press.ranges[index] as Range));
+};
 
 /**
  * Whether a click landed on the row itself: not one a host control already
@@ -66,20 +80,21 @@ type RowClick = 'flip' | 'focus' | 'ignore';
  *   mousedown took away. Two quick clicks that select nothing (empty space, or
  *   a test's two `userEvent.click`s, which count up `detail`) flip twice, as
  *   two clicks on the label do.
- * - **Flip:** anything else. A drag-select is told by what THIS press did, not
- *   by whether the page holds a selection: a press that went down on the row
- *   and came up where it went down is a tap, even on a word a double-click left
- *   selected. Only a press that travelled and left words of the row selected —
- *   or a click with no press on the row at all (a drag from outside, or a
- *   synthetic click) that finds words selected — is a selection.
+ * - **Flip:** anything else. A drag-select is told by what THIS press did to
+ *   the selection, not by whether the page holds one or how far the pointer
+ *   ended from where it went down: a press that left the selection as it found
+ *   it is a tap, even on a word a double-click left selected; a press that
+ *   changed it and left words of the row selected is a selection, a drag out
+ *   and back or over one letter included. A click with no press on the row (a
+ *   drag from outside, or a synthetic click) that finds words selected is a
+ *   selection too.
  */
 const classify = (event: MouseEvent<HTMLElement>, press: Press | null): RowClick => {
   if (!landsOnRow(event)) return 'ignore';
   const row = event.currentTarget;
-  if (event.detail >= 2 && selectsInside(row)) return 'focus';
-  const stayed = press !== null && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= SETTING_CARD.rowTapSlop;
-  if (!stayed && selectsInside(row)) return 'ignore';
-  return 'flip';
+  if (!selectsInside(row)) return 'flip';
+  if (event.detail >= 2) return 'focus';
+  return press !== null && unchangedSince(row, press) ? 'flip' : 'ignore';
 };
 
 /**
@@ -91,8 +106,8 @@ const classify = (event: MouseEvent<HTMLElement>, press: Press | null): RowClick
 const FOCUS_AFTER_TAP: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: false };
 
 /**
- * The row's two handlers: `onMouseDown` remembers where a press on the row
- * went down, `onClick` decides what its click does (see {@link classify}) and
+ * The row's two handlers: `onMouseDown` remembers the selection a press on
+ * the row went down on, `onClick` decides what its click does (see {@link classify}) and
  * runs `flip` at most once. `inactive` (disabled, an inactive group, a save
  * pending) turns the row's tap off entirely.
  *
@@ -113,7 +128,7 @@ export function useRowTap({
 
   return {
     onMouseDown: (event) => {
-      press.current = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+      press.current = event.button === 0 ? { ranges: selectionOf(event.currentTarget) } : null;
     },
     onClick: (event) => {
       const started = press.current;
