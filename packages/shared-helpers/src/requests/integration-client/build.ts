@@ -14,10 +14,23 @@ function toParams(record: Record<string, IntegrationQueryValue | readonly Integr
   return params;
 }
 
+/** Slashes trimmed by index, not by a `/+$` pattern, which backtracks quadratically on a long run of slashes. */
+function trimSlashesEnd(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
+}
+
+function trimSlashesStart(value: string): string {
+  let start = 0;
+  while (start < value.length && value.charCodeAt(start) === 47) start += 1;
+  return value.slice(start);
+}
+
 /** `baseUrl` + `path` + `query`, with exactly one slash between the first two. */
 export function buildUrl(baseUrl: string, path: string, query?: IntegrationQuery): string {
-  const base = baseUrl.replace(/\/+$/, '');
-  const rel = path.replace(/^\/+/, '');
+  const base = trimSlashesEnd(baseUrl);
+  const rel = trimSlashesStart(path);
   const url = rel === '' ? base : `${base}/${rel}`;
   const search = query ? toParams(query).toString() : '';
   if (search === '') return url;

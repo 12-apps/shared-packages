@@ -388,3 +388,13 @@ describe('a query string written into path', () => {
     expect(error.message).not.toContain('secret');
   });
 });
+
+describe('buildUrl on long slash runs', () => {
+  it('joins with one slash whatever the runs', async () => {
+    const { buildUrl } = await import('./build');
+    expect(buildUrl(`https://api.acme.test/v1${'/'.repeat(10_000)}`, `${'/'.repeat(10_000)}messages`)).toBe(
+      'https://api.acme.test/v1/messages',
+    );
+    expect(buildUrl('https://api.acme.test/v1/', '')).toBe('https://api.acme.test/v1');
+  });
+});
