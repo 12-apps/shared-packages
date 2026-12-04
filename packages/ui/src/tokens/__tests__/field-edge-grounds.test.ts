@@ -117,6 +117,18 @@ describe('resolveFieldEdgeOnAll where the page is the paper, on any paper', () =
   });
 });
 
+describe('resolveFieldEdgeOnAll when the seed side cannot clear the page', () => {
+  it.each([
+    ['#808080', '#000000'],
+    ['#c8792c', '#4f001c'],
+  ])('crosses to the other side of %s to clear the page %s', (paper, page) => {
+    const edge = resolveFieldEdgeOnAll('#2e2e2e', [paper, page]);
+
+    expect(screenContrast(edge, paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+    expect(screenContrast(edge, page)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+  });
+});
+
 describe('resolveFieldEdgeOnAll on a tinted page', () => {
   it('lands on the reviewed tones: a neutral grey, not one tinted by the page', () => {
     expect(groundFieldEdge(tinted('light', '#fdf8f2'))).toBe('rgb(143, 143, 143)');

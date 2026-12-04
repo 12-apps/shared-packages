@@ -131,7 +131,7 @@ const weakestContrast = (colour: string, grounds: readonly string[]): number => 
  *   paper (or a page the edge already clears) sees nothing move.
  * - Otherwise the walk goes on from the seed in finer steps, away from the
  *   first surface on the seed's own side of it, to the nearest tone that
- *   clears them all. The finer step is
+ *   clears them all; failing that, on the other side. The finer step is
  *   what keeps the answer the NEAREST tone: one coarse step can overshoot a
  *   light ground by half a ratio point.
  * - Grounds on opposite sides of mid-grey (a white card on a near-black page)
@@ -154,15 +154,18 @@ export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [strin
   if (others.length === 0 || weakestContrast(own, others) >= MIN_UI_CONTRAST) return own;
 
   const seed = flatten(divider, first);
-  // Away from the first surface on the SEED's side of it, so a dark seed on a
-  // mid-tone paper darkens rather than crossing the paper to a light tone.
+  // Away from the first surface on the SEED's side of it first, so a dark seed
+  // on a mid-tone paper darkens rather than crossing the paper to a light tone;
+  // then the other side, for a page no tone on the seed's side can clear
+  // (`#2e2e2e` on `#808080` over a `#000000` page).
   const seedLum = exactLuminance(seed);
   const firstLum = exactLuminance(first);
   const darker = seedLum === firstLum ? getLuminance(first) > 0.5 : seedLum < firstLum;
-  const away = darker ? darken : lighten;
-  for (let step = 1; step <= FINE_STEPS; step += 1) {
-    const candidate = away(seed, step * FINE_STEP);
-    if (weakestContrast(candidate, grounds) >= MIN_UI_CONTRAST) return candidate;
+  for (const away of darker ? [darken, lighten] : [lighten, darken]) {
+    for (let step = 1; step <= FINE_STEPS; step += 1) {
+      const candidate = away(seed, step * FINE_STEP);
+      if (weakestContrast(candidate, grounds) >= MIN_UI_CONTRAST) return candidate;
+    }
   }
   return own;
 }
