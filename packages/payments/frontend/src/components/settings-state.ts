@@ -42,25 +42,27 @@ export function useSetupGuide(
   client: PaymentsSettingsClient,
   provider: string | null,
   progressKey: string,
-): { guide: Guide | null; loaded: boolean; known: boolean } {
+  onError?: PaymentsSettingsErrorReporter,
+): { guide: Guide | null; loaded: boolean } {
   const [state, setState] = useState<{
     guide: Guide | null;
     loaded: boolean;
-    /** This provider's walkthrough has answered at least once (FUT-6180). */
-    known: boolean;
+    /** Whose walkthrough `guide` is: nothing else's is ever returned. */
     provider: string | null;
-  }>({ guide: null, loaded: false, known: false, provider: null });
+    client: PaymentsSettingsClient | null;
+  }>({ guide: null, loaded: false, provider: null, client: null });
+  // The host's reporter by reference, so an inline handler does not refetch.
+  const report = useRef(onError);
   useEffect(() => {
-    // A REFETCH for the same provider keeps the walkthrough it has on screen
-    // until the new one answers (FUT-6180). Dropping it to null swapped the
-    // credential form out of the guide's step card into the unguided box and
-    // back: a new <input> each way, so a keystroke typed while the answer was
-    // in flight went into a field that no longer existed and "Salvar" stayed
-    // disabled. `loaded` still drops, which keeps the charge step withheld
-    // (`guideAwaitsConfirmation`, `hidden`) until the new answer is read.
+    report.current = onError;
+  });
+  useEffect(() => {
+    // The last walkthrough read is KEPT across a refetch for the same provider
+    // (FUT-6180), for the one case below that needs it: a refetch that fails.
+    // A different provider or client starts from nothing.
     setState((prev) => {
-      const same = prev.provider === provider;
-      return { guide: same ? prev.guide : null, loaded: false, known: same && prev.known, provider };
+      const same = prev.provider === provider && prev.client === client;
+      return { guide: same ? prev.guide : null, loaded: false, provider, client };
     });
     if (!provider) return;
     // Only the LATEST request may write: an older answer landing after a newer
@@ -73,14 +75,38 @@ export function useSetupGuide(
       // payment button is on screen — so for one frame after every load, a
       // store mid-setup was offered the charge before anything knew which step
       // it was on.
-      .then((guide) => current && setState({ guide, loaded: true, known: true, provider }))
-      .catch(() => current && setState({ guide: null, loaded: true, known: true, provider }));
+      .then((guide) => {
+        if (current) setState({ guide, loaded: true, provider, client });
+      })
+      .catch((err: unknown) => {
+        // A provider with no walkthrough answers `null` (the client maps the
+        // 404), so whatever lands here is unexpected and is reported. The
+        // screen then goes on with the last walkthrough it read: dropping it
+        // to null would offer the charge step the walkthrough was holding
+        // back. A first read that fails has none, and the form stands alone.
+        report.current?.(err, 'payments.setup-guide');
+        if (current) setState((prev) => ({ ...prev, loaded: true }));
+      });
     return () => {
       current = false;
     };
   }, [client, provider, progressKey]);
-  return { guide: state.guide, loaded: state.loaded, known: state.known };
+  // State written for another provider or client is not this one's, even for
+  // the one render before the effect above resets it — a `loaded` left over
+  // from the previous provider would put its charge step on screen.
+  const mine = state.provider === provider && state.client === client && state.loaded;
+  // While a read is in flight there is no walkthrough to show — the screen
+  // draws the form on its own, as it does for a provider that ships none — and
+  // it cannot move the field when the answer lands (`GuideFrame`).
+  return { guide: mine ? state.guide : null, loaded: mine };
 }
+
+/**
+ * How the host hears about a failure this screen handled on its own — the
+ * owner keeps a working screen, so nothing else would record it. `context` is
+ * a stable dotted token (`payments.setup-guide`) a host groups by.
+ */
+export type PaymentsSettingsErrorReporter = (error: unknown, context: string) => void;
 
 /**
  * The facts a guide branches on, flattened to a comparable string: which

@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 
 import type { ProviderSetupGuide as Guide, SetupSection, SetupStep } from '@12-apps/payments-backend';
 
@@ -311,6 +311,26 @@ const STAGE_LABEL_SX = {
   },
 } as const;
 
+/** The stage dots across the top of a walkthrough. */
+function GuideStepper({ guide, activeStage }: { guide: Guide; activeStage: number }) {
+  return (
+    <Stepper
+      activeStep={activeStage}
+      alternativeLabel
+      connector={<StageConnector />}
+      sx={{ px: '20px', pt: '6px', pb: '18px' }}
+    >
+      {guide.stages.map((stage, index) => (
+        <Step key={stage.id} completed={index < activeStage}>
+          <StepLabel slots={{ stepIcon: StageIcon }} sx={STAGE_LABEL_SX}>
+            {stage.label}
+          </StepLabel>
+        </Step>
+      ))}
+    </Stepper>
+  );
+}
+
 export function ProviderSetupGuide({
   guide,
   activeStage = 0,
@@ -320,20 +340,7 @@ export function ProviderSetupGuide({
 }: ProviderSetupGuideProps) {
   return (
     <Stack spacing={0} data-testid="payments-setup-guide">
-      <Stepper
-        activeStep={activeStage}
-        alternativeLabel
-        connector={<StageConnector />}
-        sx={{ px: '20px', pt: '6px', pb: '18px' }}
-      >
-        {guide.stages.map((stage, index) => (
-          <Step key={stage.id} completed={index < activeStage}>
-            <StepLabel slots={{ stepIcon: StageIcon }} sx={STAGE_LABEL_SX}>
-              {stage.label}
-            </StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+      <GuideStepper guide={guide} activeStage={activeStage} />
       {beforeSections}
       {guide.sections.map((section) => (
         <SectionCard key={section.id} section={section} actions={actions} footer={sectionFooter} />
@@ -342,12 +349,57 @@ export function ProviderSetupGuide({
   );
 }
 
+/**
+ * One open step around a live control, or — with no walkthrough — the control
+ * on its own, in the SAME React tree either way (FUT-6180).
+ *
+ * The credential form used to sit in a bare box until the walkthrough
+ * answered and inside the step card after, which are two different trees: the
+ * answer mounted a NEW `<input>`, so whatever the owner was typing went into
+ * the one being removed and "Salvar" stayed disabled. Here the walkthrough is
+ * chrome drawn AROUND the footer — the stepper, the card's header and its
+ * steps switch on and off as siblings, and every element between this stack
+ * and the footer keeps its type, its place and its key — so a late answer, a
+ * refetch or a failed one changes the frame and never the field. Kept apart
+ * from `ProviderSetupGuide`, whose sections are keyed and remount on purpose.
+ */
+export function GuideFrame({
+  guide,
+  activeStage = 0,
+  actions,
+  beforeSections,
+  section,
+  footer,
+}: {
+  guide: Guide | null;
+  activeStage?: number;
+  actions?: StepActions;
+  beforeSections?: ReactNode;
+  /** The open step, or null: no walkthrough, or none left to show. */
+  section: SetupSection | null;
+  footer?: ReactNode;
+}) {
+  return (
+    <Stack spacing={0} data-testid={guide ? 'payments-setup-guide' : undefined}>
+      {guide ? <GuideStepper guide={guide} activeStage={activeStage} /> : null}
+      {beforeSections}
+      <SectionCard section={section} actions={actions} footer={footer} />
+    </Stack>
+  );
+}
+
+/**
+ * A step's card. With no section it draws no chrome at all — the same
+ * elements, unstyled — so the footer is in the same place in both
+ * (`GuideFrame`). What belongs to one section is keyed by its id, so a step's
+ * own state (a revealed copy field, a "copied ✓") does not leak into the next.
+ */
 function SectionCard({
   section,
   actions,
   footer,
 }: {
-  section: SetupSection;
+  section: SetupSection | null;
   actions: StepActions;
   footer?: ReactNode;
 }) {
@@ -355,38 +407,48 @@ function SectionCard({
   // instructions — it is what this panel is FOR. It moves to the action bar, so
   // the control the owner is working toward is the last thing in the block and
   // stays on screen while they read the steps above it.
-  const asks = section.steps.filter((step) => step.action !== undefined);
-  const reads = section.steps.filter((step) => step.action === undefined);
+  const steps = section?.steps ?? [];
+  const asks = steps.filter((step) => step.action !== undefined);
+  const reads = steps.filter((step) => step.action === undefined);
+  const id = section?.id ?? '';
 
   return (
     <Box
-      sx={PANEL_SX}
+      sx={section ? PANEL_SX : undefined}
       // Which section is showing is now a FACT about the store's progress, not
       // a constant, so it needs to be assertable by id rather than by matching
       // the prose inside it.
-      data-testid={`payments-setup-section-${section.id}`}
+      data-testid={section ? `payments-setup-section-${section.id}` : undefined}
     >
-      <Box sx={{ px: '18px', pt: '15px' }}>
-        <Typography sx={{ fontSize: '14.5px', fontWeight: 700, color: T.ink }}>
-          {section.title}
-        </Typography>
-        {section.intro ? (
-          <Typography sx={{ fontSize: '12.5px', color: T.ink3, mt: '5px', lineHeight: 1.5 }}>
-            {richText(section.intro)}
-          </Typography>
+      <Fragment key={`head-${id}`}>
+        {section ? (
+          <Box sx={{ px: '18px', pt: '15px' }}>
+            <Typography sx={{ fontSize: '14.5px', fontWeight: 700, color: T.ink }}>
+              {section.title}
+            </Typography>
+            {section.intro ? (
+              <Typography sx={{ fontSize: '12.5px', color: T.ink3, mt: '5px', lineHeight: 1.5 }}>
+                {richText(section.intro)}
+              </Typography>
+            ) : null}
+          </Box>
         ) : null}
-      </Box>
-      <Box sx={{ px: '18px', pt: '14px', pb: '18px' }}>
-        <Stack spacing={1.5}>
-          {reads.map((step, index) => (
-            <StepRow key={index} step={step} actions={actions} />
-          ))}
+      </Fragment>
+      <Box sx={section ? { px: '18px', pt: '14px', pb: '18px' } : undefined}>
+        <Stack spacing={section ? 1.5 : 0}>
+          <Fragment key={`reads-${id}`}>
+            {reads.map((step, index) => (
+              <StepRow key={index} step={step} actions={actions} />
+            ))}
+          </Fragment>
           {footer}
         </Stack>
       </Box>
-      {asks.map((step, index) => (
-        <StepRow key={`ask-${index}`} step={step} actions={actions} />
-      ))}
+      <Fragment key={`asks-${id}`}>
+        {asks.map((step, index) => (
+          <StepRow key={`ask-${index}`} step={step} actions={actions} />
+        ))}
+      </Fragment>
     </Box>
   );
 }

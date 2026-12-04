@@ -7,7 +7,7 @@ import type { ProviderSetupGuide as Guide, SetupSection } from '@12-apps/payment
 
 import { DoneRow } from './CredentialFields';
 import { INSET_FORM_SX } from './panel-tokens';
-import { ProviderSetupGuide } from './ProviderSetupGuide';
+import { GuideFrame } from './ProviderSetupGuide';
 import { usePaymentsSettingsCopy } from './settings-copy-context';
 
 /**
@@ -182,53 +182,55 @@ export function SetupGuideSection({
   editing = false,
   stored = true,
 }: SetupGuideSectionProps): JSX.Element | null {
+  const guideCopy = usePaymentsSettingsCopy().setupGuide;
   // No walkthrough — PagBank ships none, because under Connect the platform is
   // reviewed centrally and the owner has nothing to follow. The SLOTS still
   // have to render: they are the credential form, and swallowing them left a
   // provider with a status chip, a pair of environment tabs and no way to type
-  // anything in.
-  // They take the card's 20px inset themselves, as every block in its
-  // unpadded body does (`ProviderCard`) — a guide's step panel carries it for
-  // them, and without one the boxes ran into the card's edges.
-  if (!guide) {
-    // Nothing to place (the walkthrough slot on an OAuth manual path, with the
-    // form elsewhere): no box, so the stack around it spaces nothing (FUT-4144).
-    if (!rows && !sectionFooter) return null;
-    return (
-      // The save bar and the saved-details row carry their own inset for the
-      // guided layout; here the wrapper already supplies it, so theirs is zeroed
-      // and their rule, text and button line up with the fields.
-      <Box data-testid="payments-setup-unguided" sx={INSET_FORM_SX}>
-        {rows}
-        {sectionFooter}
-      </Box>
-    );
-  }
+  // anything in. Nothing to place either (the walkthrough slot on an OAuth
+  // manual path, with the form elsewhere): no box, so the stack around it
+  // spaces nothing (FUT-4144).
+  if (!guide && !rows && !sectionFooter) return null;
 
-  const stage = effectiveStage(guide, confirmed, editing, stored);
-  const open = sectionAt(guide, stage);
-  const guideCopy = usePaymentsSettingsCopy().setupGuide;
-  const { label, settledSection } = confirmationOf(
-    guide,
-    { stage, confirmed, editing },
-    guideCopy.defaultConfirmLabel,
-  );
+  const stage = guide ? effectiveStage(guide, confirmed, editing, stored) : 0;
+  const open = guide ? sectionAt(guide, stage) : null;
+  const confirmation = guide
+    ? confirmationOf(guide, { stage, confirmed, editing }, guideCopy.defaultConfirmLabel)
+    : null;
 
+  // ONE tree with a walkthrough or without, so the form never remounts when
+  // one arrives, is refetched or fails (FUT-6180, `GuideFrame`): only this
+  // box's id and inset change. Without a walkthrough the boxes take the card's
+  // 20px inset themselves, as every block in its unpadded body does
+  // (`ProviderCard`) — a guide's step panel carries it for them, and without
+  // one they ran into the card's edges. The save bar and the saved-details row
+  // carry their own inset for the guided layout; here the wrapper already
+  // supplies it, so theirs is zeroed and their rule, text and button line up
+  // with the fields.
   return (
-    <Box data-testid="payments-setup">
-      <ProviderSetupGuide
-        guide={{ ...guide, sections: open ? [open] : [] }}
+    <Box
+      data-testid={guide ? 'payments-setup' : 'payments-setup-unguided'}
+      sx={guide ? undefined : INSET_FORM_SX}
+    >
+      <GuideFrame
+        guide={guide}
         activeStage={stage}
-        actions={{
-          [CHECKOUT_CONFIRM_ACTION]: { label, run: onConfirm },
-        }}
+        actions={
+          confirmation
+            ? { [CHECKOUT_CONFIRM_ACTION]: { label: confirmation.label, run: onConfirm } }
+            : undefined
+        }
         beforeSections={
           <>
             {rows}
-            {settledSection ? <ConfirmedRow section={settledSection} onReopen={onReopen} /> : null}
+            {confirmation?.settledSection ? (
+              <ConfirmedRow section={confirmation.settledSection} onReopen={onReopen} />
+            ) : null}
           </>
         }
-        sectionFooter={sectionFooter}
+        section={open}
+        // A walkthrough with no step left open has nowhere to put the form.
+        footer={guide && !open ? null : sectionFooter}
       />
     </Box>
   );

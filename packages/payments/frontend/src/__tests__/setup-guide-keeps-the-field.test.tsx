@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { MerchantSettingsView, ProviderSetupGuide } from '@12-apps/payments-backend';
 
@@ -13,14 +13,16 @@ import { PT_BR_PAYMENTS_SETTINGS_COPY } from '../components/settings-pt-BR';
  * The credential field is ONE input for as long as the owner can type in it
  * (FUT-6180).
  *
- * The form renders inside the walkthrough's step card, or, while no
- * walkthrough is known, in a bare "unguided" box. Each time the walkthrough
- * went from unknown to known — its first answer, and every refetch a config
- * change starts — the form moved from one to the other, which is a NEW
- * `<input>`. Whatever was being typed at that moment went into the old one and
- * was lost, and "Salvar" stayed disabled (a host's e2e timed out on exactly
- * that button). Now no field is drawn before the walkthrough's first answer,
- * and a refetch keeps the walkthrough on screen until the new one answers.
+ * The form rendered in a bare "unguided" box while no walkthrough was known
+ * and inside the walkthrough's step card once one was — two different React
+ * trees. Each time the walkthrough went from unknown to known (its first
+ * answer, and every refetch a config change starts) the form moved from one
+ * to the other, which is a NEW `<input>`: whatever was being typed at that
+ * moment went into the old one and was lost, and "Salvar" stayed disabled (a
+ * host's e2e timed out on exactly that button). Now the walkthrough is chrome
+ * drawn AROUND the form (`GuideFrame`), which keeps its place whatever the
+ * walkthrough does — answers late, is refetched, fails or never answers — and
+ * a failed read is reported through `onError`.
  */
 
 const INFINITEPAY = {
@@ -40,123 +42,308 @@ const INFINITEPAY = {
   ],
 };
 
+/** A second manual-credential provider, to switch to. */
+const OTHERPAY = {
+  ...INFINITEPAY,
+  name: 'otherpay',
+  displayName: 'OtherPay',
+  urlSlug: 'other-pay',
+  credentialSchema: [{ key: 'token', label: 'Token da OtherPay', secret: false, required: true }],
+};
+
+function configOf(provider: string, field: string, status: string) {
+  return {
+    provider,
+    enabled: false,
+    environment: 'SANDBOX',
+    status,
+    chargeVerifiedAt: null,
+    environments: {
+      SANDBOX: { [field]: { configured: false, hint: null } },
+      PRODUCTION: { [field]: { configured: false, hint: null } },
+    },
+  };
+}
+
 function view(status: string): MerchantSettingsView {
   return {
-    providers: [INFINITEPAY],
-    configs: [
-      {
-        provider: 'infinitepay',
-        enabled: false,
-        environment: 'SANDBOX',
-        status,
-        chargeVerifiedAt: null,
-        environments: {
-          SANDBOX: { handle: { configured: false, hint: null } },
-          PRODUCTION: { handle: { configured: false, hint: null } },
-        },
-      },
-    ],
+    providers: [INFINITEPAY, OTHERPAY],
+    configs: [configOf('infinitepay', 'handle', status), configOf('otherpay', 'token', status)],
     providerChain: [],
     activeProvider: null,
   } as unknown as MerchantSettingsView;
 }
 
-const GUIDE = {
-  stages: [
-    { id: 'handle', label: 'Informar InfiniteTag' },
-    { id: 'enable', label: 'Habilitar o Checkout' },
-  ],
-  sections: [
-    { id: 'handle', title: 'Passo 1 · Informe sua InfiniteTag', steps: [] },
-    { id: 'enable', title: 'Passo 2 · Habilite o Checkout Integrado', steps: [] },
-  ],
-  activeStage: 0,
-} as unknown as ProviderSetupGuide;
+function guideOf(sectionId: string, title: string): ProviderSetupGuide {
+  return {
+    stages: [
+      { id: sectionId, label: title },
+      { id: 'enable', label: 'Habilitar o Checkout' },
+    ],
+    sections: [
+      { id: sectionId, title, steps: [] },
+      { id: 'enable', title: 'Passo 2 · Habilite o Checkout Integrado', steps: [] },
+    ],
+    activeStage: 0,
+  } as unknown as ProviderSetupGuide;
+}
 
-/** A client whose walkthrough answers only when the test says so. */
+const GUIDE = guideOf('handle', 'Passo 1 · Informe sua InfiniteTag');
+
+interface Held {
+  provider: string;
+  call: number;
+  resolve: (guide: ProviderSetupGuide | null) => void;
+  reject: (error: unknown) => void;
+}
+
+/**
+ * A client whose walkthrough answers only when the test says so — with a
+ * guide, `null` (none shipped), an error, or never — and whose settings status
+ * the test can change: the one fact a refetch keys on here.
+ */
 function fakeClient() {
   const state = { status: 'UNVERIFIED', guideCalls: 0 };
-  const held: Array<() => void> = [];
+  const held: Held[] = [];
   const client = {
     baseUrl: '/api/payments',
     getSettings: () => Promise.resolve(view(state.status)),
-    getSetupGuide: () => {
+    getSetupGuide: (provider: string) => {
       state.guideCalls += 1;
-      return new Promise<ProviderSetupGuide | null>((resolve) => held.push(() => resolve(GUIDE)));
+      const call = state.guideCalls;
+      return new Promise<ProviderSetupGuide | null>((resolve, reject) =>
+        held.push({ provider, call, resolve, reject }),
+      );
     },
   } as unknown as PaymentsSettingsClient;
+  /** Settle the held walkthrough reads that `which` picks. */
+  const settle = async (
+    how: (entry: Held) => void,
+    which: (entry: Held) => boolean = () => true,
+  ) => {
+    await act(async () => {
+      for (const entry of held.filter(which)) {
+        held.splice(held.indexOf(entry), 1);
+        how(entry);
+      }
+    });
+  };
   return {
     client,
     setStatus: (next: string) => {
       state.status = next;
     },
     guideCalls: () => state.guideCalls,
-    answerGuide: async () => {
-      await act(async () => {
-        held.splice(0).forEach((answer) => answer());
-      });
-    },
+    settle,
+    answerGuide: () => settle((entry) => entry.resolve(GUIDE)),
   };
 }
 
-function mount(client: PaymentsSettingsClient, live?: PaymentsSettingsLiveSignal) {
-  render(
+type Api = ReturnType<typeof fakeClient>;
+
+function liveSignal() {
+  const listeners: Array<() => void> = [];
+  const live: PaymentsSettingsLiveSignal = {
+    live: true,
+    subscribe: (listener) => {
+      listeners.push(listener);
+      return () => undefined;
+    },
+  };
+  return { live, fire: () => act(() => listeners.forEach((listener) => listener())) };
+}
+
+function mount(
+  api: Api,
+  options: { live?: PaymentsSettingsLiveSignal; onError?: (error: unknown, context: string) => void } = {},
+) {
+  const element = (selected: string) => (
     <PaymentProviderSettings
-      client={client}
+      client={api.client}
       copy={PT_BR_PAYMENTS_SETTINGS_COPY}
-      selectedProvider="infinite-pay"
+      selectedProvider={selected}
       onProviderChange={() => undefined}
-      live={live}
-    />,
+      live={options.live}
+      onError={options.onError}
+    />
   );
+  const { rerender } = render(element('infinite-pay'));
+  return { open: (selected: string) => rerender(element(selected)) };
 }
 
 const field = () => screen.queryByLabelText(/^InfiniteTag/) as HTMLInputElement | null;
+const saveEnabled = () => (screen.getByTestId('payments-save') as HTMLButtonElement).disabled === false;
+
+/** The field, focused, holding `value` — as an owner typing leaves it. */
+async function typeInto(value: string): Promise<HTMLInputElement> {
+  const input = (await screen.findByLabelText(/^InfiniteTag/)) as HTMLInputElement;
+  await act(async () => {
+    input.focus();
+  });
+  fireEvent.change(input, { target: { value } });
+  await waitFor(() => expect(document.activeElement).toBe(input));
+  return input;
+}
+
+/** Same node, same text, still focused: nothing the owner typed was lost. */
+async function expectKept(input: HTMLInputElement, value: string) {
+  expect(field()).toBe(input);
+  expect(input.isConnected).toBe(true);
+  expect(input.value).toBe(value);
+  await waitFor(() => expect(document.activeElement).toBe(input));
+}
+
+/** Change the status the screen hears about: the walkthrough is read again. */
+async function refetch(api: Api, signal: ReturnType<typeof liveSignal>, status: string) {
+  const before = api.guideCalls();
+  api.setStatus(status);
+  signal.fire();
+  await waitFor(() => expect(api.guideCalls()).toBe(before + 1));
+}
+
+afterEach(() => cleanup());
 
 describe('the credential field outlives the walkthrough answers (FUT-6180)', () => {
-  it('is drawn only once the first walkthrough answer is in', async () => {
+  it('is drawn at once and keeps what is being typed when the first answer lands', async () => {
     const api = fakeClient();
-    mount(api.client);
-    await screen.findByTestId('payments-provider-settings');
+    mount(api);
     await waitFor(() => expect(api.guideCalls()).toBe(1));
 
-    const early = field();
+    const input = await typeInto('$loja-de-teste');
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-section-handle')).toBeNull());
+
     await api.answerGuide();
     await screen.findByTestId('payments-setup-section-handle');
 
-    expect(early).toBeNull();
-    expect(field()).not.toBeNull();
+    await expectKept(input, '$loja-de-teste');
+    expect(saveEnabled()).toBe(true);
   });
 
-  it('keeps the same input, and what was typed, through a walkthrough refetch', async () => {
+  it('keeps it through a refetch, in flight and answered', async () => {
     const api = fakeClient();
-    const listeners: Array<() => void> = [];
-    mount(api.client, {
-      live: true,
-      subscribe: (listener) => {
-        listeners.push(listener);
-        return () => undefined;
-      },
-    });
+    const signal = liveSignal();
+    mount(api, { live: signal.live });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+    await api.answerGuide();
+    await screen.findByTestId('payments-setup-section-handle');
+    const input = await typeInto('$loja-de-teste');
+
+    await refetch(api, signal, 'FAILED');
+    // In flight the old walkthrough is not shown (it may describe a step
+    // already done), and the field stays where it is.
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-guide')).toBeNull());
+    await expectKept(input, '$loja-de-teste');
+
+    await api.answerGuide();
+    await screen.findByTestId('payments-setup-section-handle');
+    await expectKept(input, '$loja-de-teste');
+    expect(saveEnabled()).toBe(true);
+  });
+
+  it('keeps it, and the walkthrough it had, when a refetch fails — and reports the failure', async () => {
+    const api = fakeClient();
+    const signal = liveSignal();
+    const onError = vi.fn();
+    mount(api, { live: signal.live, onError });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+    await api.answerGuide();
+    await screen.findByTestId('payments-setup-section-handle');
+    const input = await typeInto('$loja-de-teste');
+
+    await refetch(api, signal, 'FAILED');
+    const failure = new Error('500');
+    await api.settle((entry) => entry.reject(failure));
+
+    // The walkthrough it last read comes back: dropping it would offer the
+    // charge step it was holding back.
+    await screen.findByTestId('payments-setup-section-handle');
+    await expectKept(input, '$loja-de-teste');
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(failure, 'payments.setup-guide');
+  });
+
+  it('draws the form when the first answer fails, and reports it', async () => {
+    const api = fakeClient();
+    const onError = vi.fn();
+    mount(api, { onError });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+    const input = await typeInto('$loja-de-teste');
+
+    await api.settle((entry) => entry.reject(new Error('500')));
+
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('payments-setup-unguided')).not.toBeNull();
+    await expectKept(input, '$loja-de-teste');
+    expect(saveEnabled()).toBe(true);
+  });
+
+  it('can be typed into and saved while the walkthrough never answers', async () => {
+    const api = fakeClient();
+    mount(api);
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+
+    const input = await typeInto('$loja-de-teste');
+
+    await expectKept(input, '$loja-de-teste');
+    expect(saveEnabled()).toBe(true);
+  });
+
+  it('stays put for a provider that ships no walkthrough, and reports nothing', async () => {
+    const api = fakeClient();
+    const onError = vi.fn();
+    mount(api, { onError });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+    const input = await typeInto('$loja-de-teste');
+
+    await api.settle((entry) => entry.resolve(null));
+
+    expect(screen.getByTestId('payments-setup-unguided')).not.toBeNull();
+    await expectKept(input, '$loja-de-teste');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('never shows the walkthrough of a provider the owner has left', async () => {
+    const api = fakeClient();
+    const screenOf = mount(api);
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+
+    screenOf.open('other-pay');
+    await waitFor(() => expect(api.guideCalls()).toBe(2));
+    await screen.findByLabelText(/^Token da OtherPay/);
+
+    // InfinitePay's answer lands after the switch: it is not OtherPay's.
+    await api.settle((entry) => entry.resolve(GUIDE), (entry) => entry.provider === 'infinitepay');
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-section-handle')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-guide')).toBeNull());
+
+    await api.settle(
+      (entry) => entry.resolve(guideOf('conta', 'Passo 1 · Informe seu token')),
+      (entry) => entry.provider === 'otherpay',
+    );
+    await screen.findByTestId('payments-setup-section-conta');
+  });
+
+  it('ignores an older answer that lands after a newer one', async () => {
+    const api = fakeClient();
+    const signal = liveSignal();
+    mount(api, { live: signal.live });
     await waitFor(() => expect(api.guideCalls()).toBe(1));
     await api.answerGuide();
     await screen.findByTestId('payments-setup-section-handle');
 
-    const input = field();
-    expect(input).not.toBeNull();
-    fireEvent.change(input!, { target: { value: '$loja-de-teste' } });
+    await refetch(api, signal, 'FAILED');
+    await refetch(api, signal, 'VERIFIED');
 
-    // A config change the screen hears about moves the progress key, and the
-    // walkthrough is fetched again. Its answer is still out.
-    api.setStatus('FAILED');
-    act(() => listeners.forEach((listener) => listener()));
-    await waitFor(() => expect(api.guideCalls()).toBe(2));
+    // The newer read (call 3) and the older one (call 2) word step 1 apart;
+    // the older one lands last and must not win.
+    await api.settle(
+      (entry) => entry.resolve(guideOf('handle', 'Passo 1 · Resposta nova')),
+      (entry) => entry.call === 3,
+    );
+    await screen.findAllByText('Passo 1 · Resposta nova');
+    await api.settle((entry) => entry.resolve(GUIDE), (entry) => entry.call === 2);
 
-    expect(field()).toBe(input);
-    await api.answerGuide();
-
-    expect(field()).toBe(input);
-    expect(field()?.value).toBe('$loja-de-teste');
-    expect((screen.getByTestId('payments-save') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getAllByText('Passo 1 · Resposta nova').length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByText('Passo 1 · Informe sua InfiniteTag')).toBeNull());
   });
 });

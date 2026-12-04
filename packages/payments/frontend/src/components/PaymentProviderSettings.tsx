@@ -18,6 +18,7 @@ import {
   useSettingsState,
   useSetupConfirmation,
   useSetupGuide,
+  type PaymentsSettingsErrorReporter,
   type ProviderChangeHandler,
 } from './settings-state';
 import { openSection, SetupGuideSection } from './SetupGuideSection';
@@ -116,6 +117,14 @@ export interface PaymentProviderSettingsProps {
   live?: PaymentsSettingsLiveSignal;
   /** Read-only viewer: the refused-sandbox warning's button is disabled (FUT-4432). */
   readOnly?: boolean;
+  /**
+   * Where a failure the screen handled on its own is reported — the owner is
+   * left on a working screen, so without this nothing records it. Called with
+   * the error and a stable dotted context (`payments.setup-guide`): a missing
+   * walkthrough answer that was not a 404 (FUT-6180). Omit it and such a
+   * failure is handled the same way, unrecorded.
+   */
+  onError?: PaymentsSettingsErrorReporter;
   /**
    * The activation step, rendered under the connection card.
    *
@@ -290,16 +299,8 @@ function ProviderScreen({ onBack, ...panel }: ProviderScreenProps) {
 function guideSlot(
   guide: ProviderSetupGuide | null,
   ack: { confirmed: boolean; confirm: () => void; withdraw: () => void },
-  known: boolean,
 ) {
-  return ({ path, ...slots }: Parameters<NonNullable<ProviderScreenProps['guide']>>[0]) =>
-    // Nothing until the FIRST walkthrough answers (FUT-6180). Drawn early, the
-    // form sat in the unguided box and moved into the guide's step card when
-    // the answer landed — a new <input>, so whatever was being typed into the
-    // old one was lost and "Salvar" stayed disabled. A provider with no guide
-    // answers `null` and is drawn unguided from then on; a refetch keeps what
-    // it had (`useSetupGuide`), so this gates the first answer only.
-    !known ? null : (
+  return ({ path, ...slots }: Parameters<NonNullable<ProviderScreenProps['guide']>>[0]) => (
     <SetupGuideSection
       // Which walkthrough, per the path the panel has open. Only the SECTIONS
       // differ; `blocked`/`hidden` at the call site stay computed from the base
@@ -333,6 +334,7 @@ export function PaymentProviderSettings({
   renderVerification,
   live,
   readOnly,
+  onError,
 }: PaymentProviderSettingsProps) {
   const { view, error, reload } = useSettingsState(client, copy.failures ?? EN_US_PAYMENTS_SETTINGS_COPY.failures!);
   useSettingsLive(live, () => void reload());
@@ -350,7 +352,12 @@ export function PaymentProviderSettings({
   // A controlled segment that resolved through the alias gets respelled to the
   // adapter's canonical slug — the address bar is part of the contract.
   useCanonicalProviderSegment(selectedProvider, active, onProviderChange);
-  const { guide, loaded, known } = useSetupGuide(client, active?.name ?? null, progressKeyOf(activeConfig));
+  const { guide, loaded } = useSetupGuide(
+    client,
+    active?.name ?? null,
+    progressKeyOf(activeConfig),
+    onError,
+  );
   const ack = useSetupConfirmation(client, active, activeConfig);
 
   if (error) return <Alert severity="error">{error}</Alert>;
@@ -392,7 +399,7 @@ export function PaymentProviderSettings({
         onVerified: () => void reload(),
         onSetupIncomplete: ack.withdraw,
       })}
-      guide={guideSlot(guide, ack, known)}
+      guide={guideSlot(guide, ack)}
     />
     </PaymentsSettingsCopyProvider>
   );
