@@ -282,6 +282,62 @@ describe("the default resolver's DNS-over-HTTPS fallback", () => {
     }
   });
 
+  it("asks through the host's fetch when one is given, with the same request", async () => {
+    const answer = { Answer: [{ type: 15, data: "20 mx2.titan.email." }, { type: 15, data: "10 mx1.titan.email." }] };
+    const globalFetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(answer));
+    const hostFetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(answer));
+    vi.stubGlobal("fetch", globalFetch);
+    const viaGlobal = createInboxLookup({ dohUrl: "https://doh.example.net/resolve", timeoutMs: 2000 });
+    const viaHost = createInboxLookup({
+      dohUrl: "https://doh.example.net/resolve",
+      timeoutMs: 2000,
+      fetch: hostFetch as unknown as typeof fetch,
+    });
+    expect(await viaHost("thom@paladira.com")).toBe(await viaGlobal("thom@paladira.com"));
+    expect(globalFetch).toHaveBeenCalledTimes(1);
+    expect(hostFetch).toHaveBeenCalledTimes(1);
+    const [hostUrl, hostInit] = hostFetch.mock.calls[0] ?? [];
+    const [globalUrl, globalInit] = globalFetch.mock.calls[0] ?? [];
+    expect(hostUrl).toBe("https://doh.example.net/resolve?name=paladira.com&type=MX");
+    expect(hostUrl).toBe(globalUrl);
+    expect(hostInit?.headers).toEqual({ accept: "application/dns-json" });
+    expect(hostInit?.headers).toEqual(globalInit?.headers);
+    expect(hostInit?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("reads the host fetch's answer as the MX list, by priority", async () => {
+    // Microsoft is named first by priority even though Titan is listed first.
+    const hostFetch = vi.fn(async () =>
+      Response.json({
+        Answer: [
+          { type: 15, data: "20 mx1.titan.email." },
+          { type: 15, data: "10 paladira-com.mail.protection.outlook.com." },
+        ],
+      }),
+    );
+    const lookup = createInboxLookup({ dohUrl: "https://doh.example.net/resolve", fetch: hostFetch as unknown as typeof fetch });
+    expect(await lookup("thom@paladira.com")).toBe("microsoft");
+  });
+
+  it("keeps a host fetch's refusal only briefly, as the global one's", async () => {
+    vi.useFakeTimers();
+    try {
+      const hostFetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response("busy", { status: 503 }));
+      const lookup = createInboxLookup({
+        dohUrl: "https://doh.example.net/resolve",
+        fetch: hostFetch as unknown as typeof fetch,
+      });
+      expect(await lookup("a@paladira.com")).toBeNull();
+      expect(await lookup("b@paladira.com")).toBeNull();
+      expect(hostFetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 1);
+      hostFetch.mockImplementation(async () => Response.json({ Answer: [{ type: 15, data: "10 mx1.titan.email." }] }));
+      expect(await lookup("c@paladira.com")).toBe("titan");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not ask any endpoint unless the host names one", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

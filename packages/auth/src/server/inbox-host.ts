@@ -75,6 +75,13 @@ export interface InboxLookupConfig {
    * and that is the host's call to make.
    */
   dohUrl?: string;
+  /**
+   * The `fetch` the DNS-over-HTTPS fallback asks {@link dohUrl} with. Defaults
+   * to the global one. A host hands its own over to observe or record that
+   * outbound call; it gets the same URL, headers and abort signal, and its
+   * response and errors are read exactly as the global one's would be.
+   */
+  fetch?: typeof fetch;
   /** How long a sign-up waits for the answer. 1000 ms. */
   timeoutMs?: number;
   /** How long an answer — a miss included — is reused. One hour. */
@@ -127,8 +134,13 @@ interface DohAnswer {
   Answer?: { type?: number; data?: string }[];
 }
 
-async function dohMx(url: string, domain: string, timeoutMs: number): Promise<string[]> {
-  const response = await fetch(`${url}?name=${encodeURIComponent(domain)}&type=MX`, {
+async function dohMx(
+  url: string,
+  domain: string,
+  timeoutMs: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string[]> {
+  const response = await fetchImpl(`${url}?name=${encodeURIComponent(domain)}&type=MX`, {
     headers: { accept: "application/dns-json" },
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -158,13 +170,17 @@ const NO_MX = new Set(["ENODATA", "ENOTFOUND"]);
  * rather than an hour-long "no webmail". The system gets half the budget when
  * there is a fallback to leave time for.
  */
-function defaultResolver(dohUrl: string | undefined, timeoutMs: number): (domain: string) => Promise<string[]> {
+function defaultResolver(
+  dohUrl: string | undefined,
+  timeoutMs: number,
+  fetchImpl: typeof fetch | undefined,
+): (domain: string) => Promise<string[]> {
   const systemBudget = dohUrl ? Math.floor(timeoutMs / 2) : timeoutMs;
   return async (domain) => {
     if (!dohUrl) return systemMx(domain, systemBudget);
     const fromSystem = await systemMx(domain, systemBudget).catch(() => []);
     if (fromSystem.length > 0) return fromSystem;
-    return dohMx(dohUrl, domain, timeoutMs - systemBudget);
+    return dohMx(dohUrl, domain, timeoutMs - systemBudget, fetchImpl);
   };
 }
 
@@ -196,7 +212,7 @@ export function createInboxLookup(config: InboxLookupConfig = {}): InboxLookup {
   const timeoutMs = config.timeoutMs ?? 1000;
   const ttlMs = config.ttlMs ?? 60 * 60 * 1000;
   const maxEntries = config.maxEntries ?? 1000;
-  const resolveMx = config.resolveMx ?? defaultResolver(config.dohUrl, timeoutMs);
+  const resolveMx = config.resolveMx ?? defaultResolver(config.dohUrl, timeoutMs, config.fetch);
   const cache = new Map<string, { host: InboxHost | null; until: number }>();
   // Sign-ups at one uncached domain in the same instant share one lookup.
   const pending = new Map<string, Promise<InboxHost | null>>();
