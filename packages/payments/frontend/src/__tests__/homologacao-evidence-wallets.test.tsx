@@ -366,13 +366,26 @@ function sdkApplePay(canPay = true) {
   return { world, load };
 }
 
+/**
+ * The SDK button is appended by an effect AFTER its mount div is in the document (FUT-6185),
+ * so the div appearing is not the button appearing: wait for the child itself.
+ */
+async function findSdkButton(): Promise<Element> {
+  const mounted = await screen.findByTestId('evidence-apple-pay-sdk');
+  return waitFor(() => {
+    const button = mounted.querySelector('apple-pay-button');
+    expect(button).not.toBeNull();
+    return button!;
+  });
+}
+
 describe('HomologacaoEvidenceCard — Apple Pay in a browser that is not Safari (FUT-5372)', () => {
   it("given no ApplePaySession and Apple's SDK loads, then Apple's own button is drawn and no hint is shown", async () => {
     const sdk = sdkApplePay();
     mount({ seller: appleSeller(true), onValidateApplePayMerchant: vi.fn(async () => ({})), loadApplePaySdk: sdk.load });
 
-    const mounted = await screen.findByTestId('evidence-apple-pay-sdk');
-    expect(mounted.querySelector('apple-pay-button')?.getAttribute('aria-label')).toBe(
+    const sdkButton = await findSdkButton();
+    expect(sdkButton.getAttribute('aria-label')).toBe(
       PT_BR_PLATFORM_HOMOLOGACAO_COPY.evidence.wallets.applePayButton,
     );
     expect(sdk.load).toHaveBeenCalledTimes(1);
@@ -385,7 +398,7 @@ describe('HomologacaoEvidenceCard — Apple Pay in a browser that is not Safari 
     const validate = vi.fn<(validationURL: string) => Promise<unknown>>(async () => ({ merchantSessionIdentifier: 'ms-qr' }));
     const { ran } = mount({ seller: appleSeller(true), onValidateApplePayMerchant: validate, loadApplePaySdk: sdk.load });
 
-    const button = (await screen.findByTestId('evidence-apple-pay-sdk')).querySelector('apple-pay-button')!;
+    const button = await findSdkButton();
     fireEvent.click(button);
     const session = sdk.world.sessions[0]!;
     expect(session.state.begun).toBe(true);
@@ -442,7 +455,7 @@ describe('HomologacaoEvidenceCard — Apple Pay in a browser that is not Safari 
   it("given the SDK's button, then it is drawn in the copy's language", async () => {
     mount({ seller: appleSeller(true), onValidateApplePayMerchant: vi.fn(async () => ({})), loadApplePaySdk: sdkApplePay().load });
 
-    const locale = (await screen.findByTestId('evidence-apple-pay-sdk')).querySelector('apple-pay-button')?.getAttribute('locale');
+    const locale = (await findSdkButton()).getAttribute('locale');
     expect(locale).toBe(PT_BR_PLATFORM_HOMOLOGACAO_COPY.evidence.wallets.applePayButtonLocale);
     expect(locale).toBe('pt-BR');
   });
