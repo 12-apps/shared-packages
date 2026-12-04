@@ -12,10 +12,18 @@ import { IFOOD_ADAPTER_COPY_EN_US } from "../en-US";
  * Catalog API v2.0's shapes: the four lists of the portal Introduction's
  * `PUT /items` example (item, products with their group links, optionGroups
  * with optionIds, options naming a product), as `GET
- * /categories/{id}/items` is ESTIMATED to answer them.
+ * /categories/{id}/items` is ESTIMATED to answer them. The category list is
+ * the DEFAULT catalog's (`/catalogs/{catalogId}/categories`, FUT-6146).
  */
 
 const BASE = "https://merchant-api.ifood.com.br/catalog/v2.0/merchants/m-1";
+const CATALOGS = `${BASE}/catalogs`;
+const CATEGORIES = `${BASE}/catalogs/cg-default/categories`;
+/** The merchant's catalogs as iFood's sandbox answered them (2026-12-03): the DEFAULT one is read. */
+const CATALOG_LIST = [
+  { catalogId: "cg-indoor", context: ["INDOOR"], status: "AVAILABLE" },
+  { catalogId: "cg-default", context: ["DEFAULT"], status: "AVAILABLE" },
+];
 const TOKEN_URL = "https://merchant-api.ifood.com.br/authentication/v1.0/oauth/token";
 const TOKEN = { status: 200, body: JSON.stringify({ accessToken: "tok", expiresIn: 3600 }) };
 
@@ -89,7 +97,8 @@ const BURGERS_ITEMS = {
 function ifood(categories: unknown, itemsByCategory: Record<string, MarketplaceHttpResponse>): Answer {
   return (request) => {
     if (request.url === TOKEN_URL) return TOKEN;
-    if (request.url === `${BASE}/categories`) return respond(200, categories);
+    if (request.url === CATALOGS) return respond(200, CATALOG_LIST);
+    if (request.url === CATEGORIES) return respond(200, categories);
     const match = /\/categories\/([^/]+)\/items$/.exec(request.url);
     return (match && itemsByCategory[decodeURIComponent(match[1] ?? "")]) || respond(404, { message: "not found" });
   };
@@ -101,7 +110,7 @@ describe("iFood catalogue read, the happy path", () => {
 
     const result = await IFOOD_CATALOGUE_READER.read(ctx);
 
-    expect(calls()).toEqual([`POST ${TOKEN_URL}`, `GET ${BASE}/categories`, `GET ${BASE}/categories/cat-1/items`]);
+    expect(calls()).toEqual([`POST ${TOKEN_URL}`, `GET ${CATALOGS}`, `GET ${CATEGORIES}`, `GET ${BASE}/categories/cat-1/items`]);
     expect(requests[1]?.headers.Authorization).toBe("Bearer tok");
     expect(result).toEqual({
       kind: "snapshot",
@@ -192,7 +201,8 @@ describe("iFood catalogue read, one category per call", () => {
 
     expect(calls()).toEqual([
       `POST ${TOKEN_URL}`,
-      `GET ${BASE}/categories`,
+      `GET ${CATALOGS}`,
+      `GET ${CATEGORIES}`,
       `GET ${BASE}/categories/c-a/items`,
       `GET ${BASE}/categories/c-b/items`,
       `GET ${BASE}/categories/c%20c/items`,
@@ -380,15 +390,16 @@ describe("iFood catalogue read, failures", () => {
     let refusals = 1;
     const { ctx, calls } = context((request) => {
       if (request.url === TOKEN_URL) return TOKEN;
-      if (request.url === `${BASE}/categories` && refusals-- > 0) return respond(401, "expired");
-      return request.url === `${BASE}/categories` ? respond(200, []) : respond(404, "");
+      if (request.url === CATALOGS && refusals-- > 0) return respond(401, "expired");
+      if (request.url === CATALOGS) return respond(200, CATALOG_LIST);
+      return request.url === CATEGORIES ? respond(200, []) : respond(404, "");
     });
     ctx.tokens.set("IFOOD:PRODUCTION:app-id", { token: "stale", expiresAt: ctx.now.getTime() + 3_600_000 });
 
     const result = await IFOOD_CATALOGUE_READER.read(ctx);
 
     expect(result).toEqual({ kind: "snapshot", snapshot: { categories: [], notices: [] } });
-    expect(calls()).toEqual([`GET ${BASE}/categories`, `POST ${TOKEN_URL}`, `GET ${BASE}/categories`]);
+    expect(calls()).toEqual([`GET ${CATALOGS}`, `POST ${TOKEN_URL}`, `GET ${CATALOGS}`, `GET ${CATEGORIES}`]);
     expect(ctx.tokens.get("IFOOD:PRODUCTION:app-id")?.token).toBe("tok");
   });
 
@@ -436,15 +447,63 @@ describe("iFood catalogue read, failures", () => {
     expect(await IFOOD_CATALOGUE_READER.read(ctx)).toEqual({ kind: "retry", reason: "socket hang up" });
   });
 
-  it.each([403, 404])("a %i on the category list is NOT_AUTHORIZED: the merchant did not authorize this app", async (status) => {
-    const { ctx } = context((request) => (request.url === TOKEN_URL ? TOKEN : respond(status, { message: "merchant not allowed" })));
+  it.each([
+    ["catalog list", CATALOGS],
+    ["category list", CATEGORIES],
+  ])("a 403 on the %s is NOT_AUTHORIZED: the merchant did not authorize this app", async (_what, url) => {
+    const { ctx } = context((request) => {
+      if (request.url === url) return respond(403, { message: "merchant not allowed" });
+      return ifood([], {})(request);
+    });
 
     expect(await IFOOD_CATALOGUE_READER.read(ctx)).toEqual({
       kind: "refused",
       code: "NOT_AUTHORIZED",
-      status,
+      status: 403,
       message: '{"message":"merchant not allowed"}',
     });
+  });
+
+  it.each([
+    ["catalog list", CATALOGS],
+    ["category list", CATEGORIES],
+  ])("a 404 on the %s is REFUSED with iFood's words, never NOT_AUTHORIZED: a missing route is not a permission", async (_what, url) => {
+    const { ctx } = context((request) => {
+      if (request.url === url) return respond(404, { message: "no Route matched with those values" });
+      return ifood([], {})(request);
+    });
+
+    expect(await IFOOD_CATALOGUE_READER.read(ctx)).toEqual({
+      kind: "refused",
+      code: "REFUSED",
+      status: 404,
+      message: '{"message":"no Route matched with those values"}',
+    });
+  });
+
+  it("never reads the merchant-level category list iFood does not have", async () => {
+    const { ctx, calls } = context(ifood([], {}));
+
+    await IFOOD_CATALOGUE_READER.read(ctx);
+
+    expect(calls()).not.toContain(`GET ${BASE}/categories`);
+  });
+
+  it.each([
+    ["no DEFAULT catalog", [{ catalogId: "cg-indoor", context: ["INDOOR"] }]],
+    ["no catalog at all", []],
+    ["a catalog with no id", [{ context: ["DEFAULT"] }]],
+    ["an answer that is not a list", { catalogs: [] }],
+  ])("a catalog list with %s is REFUSED, and no category is asked for", async (_what, catalogs) => {
+    const { ctx, calls } = context((request) => {
+      if (request.url === TOKEN_URL) return TOKEN;
+      return request.url === CATALOGS ? respond(200, catalogs) : respond(500, "should not be called");
+    });
+
+    const result = await IFOOD_CATALOGUE_READER.read(ctx);
+
+    expect(result).toMatchObject({ kind: "refused", code: "REFUSED", status: 200 });
+    expect(calls()).toEqual([`POST ${TOKEN_URL}`, `GET ${CATALOGS}`]);
   });
 
   it("a 403 on a category's items is NOT_AUTHORIZED too", async () => {
@@ -457,7 +516,7 @@ describe("iFood catalogue read, failures", () => {
     const refused = context((request) => (request.url === TOKEN_URL ? TOKEN : respond(400, "bad request")));
     expect(await IFOOD_CATALOGUE_READER.read(refused.ctx)).toEqual({ kind: "refused", code: "REFUSED", status: 400, message: "bad request" });
 
-    const odd = context((request) => (request.url === TOKEN_URL ? TOKEN : respond(200, { categories: "?" })));
+    const odd = context(ifood({ categories: "?" }, {}));
     expect(await IFOOD_CATALOGUE_READER.read(odd.ctx)).toMatchObject({ kind: "refused", code: "REFUSED", status: 200 });
   });
 });

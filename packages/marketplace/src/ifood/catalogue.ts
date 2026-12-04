@@ -15,6 +15,7 @@ import type {
   CatalogueWarningCode,
   PushCatalogue,
 } from "../core/catalogue-port";
+import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /**
@@ -27,12 +28,17 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  * it, and lives in this file only, so the homologation run corrects one file.
  *
  * One publish is, in order:
- * 1. the category, by name: `GET /categories`, else `POST /categories`
- *    (`template: "DEFAULT"`);
+ * 1. the category, by name, in the merchant's DEFAULT catalog: `GET
+ *    /catalogs` for its id (`./catalogs.ts`), then `GET
+ *    /catalogs/{catalogId}/categories`, else `POST
+ *    /catalogs/{catalogId}/categories` (`template: "DEFAULT"`). Categories
+ *    live under a catalog: the merchant-level `/categories` route does not
+ *    exist and answers 404 (CONFIRMED live against iFood's sandbox,
+ *    2026-12-03, FUT-6146);
  * 2. the photo, when the item has one: the `imagePath` iFood already holds
  *    for the same photo URL, else `POST /image/upload` with a base64 data URL
  *    of the bytes the host's loader reads, which answers `imagePath`;
- * 3. the item: `PUT /items` with `item`, `products`, `optionGroups`,
+ * 3. the item: `PUT /items` (merchant-level, like the photo and the status) with `item`, `products`, `optionGroups`,
  *    `options` — idempotent, it replaces the whole item, and the item appears
  *    at once (synchronous).
  *
@@ -110,12 +116,29 @@ function categoryIdIn(body: string, name: string): string | null {
   return typeof found?.id === "string" ? found.id : null;
 }
 
-/** The category named `name` on iFood, or null; the failure that ended the read otherwise. */
-async function findCategory(ctx: CatalogueCallContext, name: string): Promise<{ id: string | null } | Failure> {
-  const listed = await call(ctx, "GET", "categories");
+/** The merchant's DEFAULT catalog id, or the failure that ends the publish. */
+async function catalogOf(ctx: CatalogueCallContext): Promise<{ catalogId: string } | Failure> {
+  const listed = await call(ctx, "GET", "catalogs");
+  if ("kind" in listed) return listed;
+  if (!ok(listed)) return failureOf(listed);
+  const catalogId = defaultCatalogIdIn(listed.body);
+  return catalogId === null
+    ? { kind: "refused", status: listed.status, message: `no DEFAULT catalog: ${listed.body.slice(0, 200)}` }
+    : { catalogId };
+}
+
+/** The category named `name` in the catalog, or null; the failure that ended the read otherwise. */
+async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string | null } | Failure> {
+  const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
   return { id: categoryIdIn(listed.body, name) };
+}
+
+/** The category named `name` in the merchant's DEFAULT catalog, or null; the failure otherwise. */
+async function findCategory(ctx: CatalogueCallContext, name: string): Promise<{ id: string | null } | Failure> {
+  const catalog = await catalogOf(ctx);
+  return "kind" in catalog ? catalog : findCategoryIn(ctx, catalog.catalogId, name);
 }
 
 /**
@@ -125,16 +148,18 @@ async function findCategory(ctx: CatalogueCallContext, name: string): Promise<{ 
  * (connection, name) at a time and stores the id (`ctx.category`).
  */
 async function findOrCreateCategory(ctx: CatalogueCallContext, name: string): Promise<{ id: string } | Failure> {
-  const found = await findCategory(ctx, name);
+  const catalog = await catalogOf(ctx);
+  if ("kind" in catalog) return catalog;
+  const found = await findCategoryIn(ctx, catalog.catalogId, name);
   if ("kind" in found) return found;
   if (found.id) return { id: found.id };
-  const created = await call(ctx, "POST", "categories", { name, status: "AVAILABLE", template: "DEFAULT" });
+  const created = await call(ctx, "POST", categoriesPath(catalog.catalogId), { name, status: "AVAILABLE", template: "DEFAULT" });
   if ("kind" in created) return created;
   if (!ok(created)) return failureOf(created);
   const id = (parse(created.body) as { id?: unknown } | null)?.id;
   if (typeof id !== "string") return { kind: "retry", reason: "iFood created the category without an id" };
   // ESTIMATED: the list answers categories in creation order, so the first match is the oldest.
-  const again = await findCategory(ctx, name);
+  const again = await findCategoryIn(ctx, catalog.catalogId, name);
   return "id" in again && again.id ? { id: again.id } : { id };
 }
 
