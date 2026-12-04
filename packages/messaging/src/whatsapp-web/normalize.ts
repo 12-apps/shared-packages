@@ -1,4 +1,4 @@
-import type { InboundContent, NormalizedEvent, ReceiptStatus, StatusEvent } from "../core/types";
+import type { InboundContent, NormalizedEvent, ReceiptStatus, SentElsewhereEvent, StatusEvent } from "../core/types";
 import { DEFAULT_OPT_OUT_KEYWORDS, isOptOutText } from "../whatsapp/opt-out";
 import type { BaileysMessage, BaileysMessageKey, BaileysMessageUpdate, LongLike } from "./baileys-port";
 
@@ -11,9 +11,11 @@ import type { BaileysMessage, BaileysMessageKey, BaileysMessageUpdate, LongLike 
  * left out, on purpose:
  * - groups, broadcast lists, Status and channels (`@g.us`, `@broadcast`,
  *   `@newsletter`): the engine's conversation is one contact;
- * - messages the account sent itself (`fromMe`): from another linked device,
- *   or the echo of a send of ours, which the engine already recorded;
- * - history sync (`messages.upsert` of type `append`): only live messages;
+ * - messages the account sent itself (`fromMe`) are NOT inbound: `normalizeUpsert`
+ *   drops them, and `normalizeSentElsewhere` reads them as a separate event (the
+ *   session drops the echo of its own sends before it hands them on);
+ * - history sync (`messages.upsert` of type `append`, `messaging-history.set`):
+ *   only live messages reach the inbox; on-demand history never leaves the session;
  * - protocol messages (a deletion, an edit, a key distribution).
  */
 
@@ -141,6 +143,35 @@ export function normalizeUpsert(
   if (upsert.type !== "notify") return [];
   const keywords = options.optOutKeywords ?? DEFAULT_OPT_OUT_KEYWORDS;
   return upsert.messages.map((message) => inboundEvent(accountId, message, keywords)).filter((event): event is NormalizedEvent => event !== null);
+}
+
+/** What a message the account sent from another device carried: its text, or `OTHER` for anything else (never media keys). */
+function sentContent(raw: unknown): InboundContent | null {
+  const content = contentOf(raw);
+  if (!content) return null;
+  if (content.kind === "AUDIO") return { kind: "OTHER", channelType: "audio" };
+  return content.kind === "INTERACTIVE" ? { kind: "TEXT", text: content.title } : content;
+}
+
+/** One message → the event for a message the account sent itself, or null when it is not one a person sent to one contact. */
+function sentElsewhereEvent(accountId: string, message: BaileysMessage): SentElsewhereEvent | null {
+  if (!isObject(message) || !isObject(message.key) || !message.key.fromMe) return null;
+  const id = text(message.key.id);
+  const contactId = contactAddress(message.key);
+  const seconds = longNumber(message.messageTimestamp);
+  const content = sentContent(message.message);
+  if (!id || !contactId || seconds === null || !content) return null;
+  return { type: "sent_elsewhere", accountId, contactId, externalId: id, sentAt: new Date(seconds * 1000), content };
+}
+
+/**
+ * One live `messages.upsert` → events for the messages the account sent itself
+ * (from another device, or the echo of one of this session's own sends: the
+ * CALLER tells them apart by id). `accountId` is the linked account's digits.
+ */
+export function normalizeSentElsewhere(accountId: string, upsert: { messages: readonly BaileysMessage[]; type: string }): SentElsewhereEvent[] {
+  if (upsert.type !== "notify") return [];
+  return upsert.messages.map((message) => sentElsewhereEvent(accountId, message)).filter((event): event is SentElsewhereEvent => event !== null);
 }
 
 /** `proto.WebMessageInfo.Status` → a receipt. PENDING (1) and unknown values are not receipts. */

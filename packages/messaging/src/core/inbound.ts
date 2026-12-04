@@ -1,5 +1,6 @@
 import type { EngineContext } from "./context";
 import { errorText } from "./errors";
+import { handleSentElsewhere } from "./sent-elsewhere";
 import type { StoredConnection } from "./store";
 import type {
   ConversationState,
@@ -25,6 +26,8 @@ export type EventOutcome =
   | { kind: "duplicate" }
   | { kind: "message"; conversationId: string; messageId: string }
   | { kind: "opted-out"; conversationId: string }
+  /** A message the owner sent from another device, stored as the store's own. */
+  | { kind: "staff-message"; conversationId: string; messageId: string }
   | { kind: "receipt"; applied: boolean };
 
 export async function handleEvent(ctx: EngineContext, channel: string, event: NormalizedEvent): Promise<EventOutcome> {
@@ -34,6 +37,7 @@ export async function handleEvent(ctx: EngineContext, channel: string, event: No
 
   if (event.type === "message") return handleMessage(ctx, connection, event);
   if (event.type === "opt_out") return handleOptOut(ctx, connection, event);
+  if (event.type === "sent_elsewhere") return handleSentElsewhere(ctx, connection, event);
   const applied = await ctx.config.store.applyReceipt({
     tenantId: connection.tenantId,
     channel,
