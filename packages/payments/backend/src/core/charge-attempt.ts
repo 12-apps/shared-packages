@@ -14,6 +14,7 @@ import {
   AmbiguousChargeError,
   ChargeDeclinedError,
   CredentialsError,
+  thrownDecline,
   UnknownProviderError,
   UnsupportedOperationError,
 } from './errors';
@@ -63,7 +64,6 @@ interface Skipped {
   skip: string;
   reason: SkipReason;
 }
-
 
 /**
  * Whether a decline may move on to the next provider under the cascade
@@ -134,7 +134,7 @@ async function handleDecline(
   if (snapshot) return { kind: 'DONE', charge: await persist(deps, ctx, snapshot) };
   // The adapter threw rather than returning a DECLINED snapshot, so there is
   // nothing to persist; surface it as the typed decline the host expects.
-  throw new ChargeDeclinedError(provider, reason ?? 'CARD_DECLINED', message);
+  throw thrownDecline(provider, reason, message, ctx.cause);
 }
 
 /** Resolve the adapter + credentials for one provider, or explain why not. */

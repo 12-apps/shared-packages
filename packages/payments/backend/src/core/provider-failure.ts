@@ -1,5 +1,5 @@
 import { ChargeDeclinedError, ProviderRequestError } from './errors';
-import { providerRejectionReasons } from './error-readers';
+import { providerRejectionReasons, providerRequestErrorOf } from './error-readers';
 import { type AttemptOutcome, type FailureBucket, type ProbeResult, isTransportError } from './failover';
 import type { MerchantRef, PaymentEnvironment, ProviderName } from './types';
 
@@ -178,11 +178,12 @@ function exchangeOf(error: unknown): Pick<ProviderFailureReport, 'httpStatus' | 
     ...(reason.description ? { description: redactProviderText(reason.description) } : {}),
     ...(reason.parameterName ? { parameterName: reason.parameterName } : {}),
   }));
-  const own = error instanceof ProviderRequestError ? error.options.providerCode : undefined;
+  const request = providerRequestErrorOf(error);
+  const own = request?.options.providerCode;
   const codes = [own, ...reasons.map((reason) => reason.code)].filter(
     (code): code is string => typeof code === 'string' && code.length > 0,
   );
-  const httpStatus = error instanceof ProviderRequestError ? error.options.httpStatus ?? null : null;
+  const httpStatus = request?.options.httpStatus ?? null;
   return { httpStatus, providerCodes: [...new Set(codes)], reasons };
 }
 

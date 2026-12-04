@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { failureFor } from '../activation/failure';
 import { declineMayCascade } from '../core/charge-attempt';
+import { checkoutRefusalFor, type FailureContext } from '../checkout/failure';
+import { PT_BR_CHECKOUT_COPY } from '../checkout/copy-pt-BR';
+import { providerExchangeReport, providerRejectionReasons } from '../core/error-readers';
+import { describeProviderFailure, type ProviderFailureReport } from '../core/provider-failure';
 import type { FailoverPolicy } from '../core/charge-context';
 import { ChargeDeclinedError, ProviderRequestError } from '../core/errors';
 import { createPaymentsGateway } from '../core/gateway';
@@ -440,5 +445,143 @@ describe('C-40 the stub can refuse a card without a reason (for the FUT-6217 jou
     expect(charge.provider).toBe('pagbank');
     expect(charge.snapshot.declineReason).toBe('CARD_DECLINED');
     expect(second.calls).toHaveLength(0);
+  });
+});
+
+// ── FUT-6193 / FUT-6219 fix round 1: what the BUYER and the OPERATOR receive ─
+
+/** One PagBank alone: the default store (`TECHNICAL`, no second provider). */
+function soloWorld(policy: FailoverPolicy, reports: ProviderFailureReport[] = []) {
+  const credentials = createMemoryCredentialStore();
+  const adapter = pagbankProvider(PT_BR_PAGBANK_COPY);
+  const gateway = createPaymentsGateway({
+    providers: defineProviders({ pagbank: adapter }),
+    credentials,
+    charges: createMemoryChargeStore(),
+    webhooks: createMemoryWebhookInbox(),
+    attempts: createMemoryAttemptLedger(),
+    failoverPolicy: policy,
+    onProviderFailure: (report) => {
+      reports.push(report);
+    },
+  });
+  credentials.set(TENANT, 'pagbank', LIVE);
+  return gateway;
+}
+
+const quietLog = { warn: vi.fn(), error: vi.fn(), providerFailure: vi.fn() };
+const failureContextOf = (): FailureContext => ({
+  copy: PT_BR_CHECKOUT_COPY,
+  log: quietLog,
+  ref: 'order-cd1',
+  method: 'CARD',
+});
+
+/** What the buyer's charge route answers for whatever the gateway threw. */
+const buyerReceives = async (charge: Promise<unknown>) => {
+  const error = await charge.then(
+    () => undefined,
+    (thrown: unknown) => thrown,
+  );
+  expect(error).toBeDefined();
+  return checkoutRefusalFor(failureContextOf(), error);
+};
+
+describe('C-5x what the buyer receives for a thrown, classified decline (ADR 0447)', () => {
+  for (const policy of POLICIES) {
+    it(`C-50 ${policy}: a card-data 400 answers the card reason, never the provider failing`, async () => {
+      pagbankAnswers(400, refusal(card('security_code')));
+
+      const refusal_ = await buyerReceives(soloWorld(policy).charge(TENANT, buyerCard()));
+
+      expect(refusal_.status).toBe(400);
+      expect(refusal_.body).toMatchObject({ code: 'CARD_DECLINED', declineReason: 'INVALID_CARD', field: null });
+      expect(refusal_.body.message).toBe(PT_BR_CHECKOUT_COPY.cardRefused);
+      expect(refusal_.body.message).not.toBe(PT_BR_CHECKOUT_COPY.genericProviderRefusal);
+    });
+  }
+
+  it('C-51 a pinned unexplained decline thrown with UNKNOWN answers that reason', async () => {
+    const first = provider('alpha', async () => {
+      throw new ChargeDeclinedError('alpha', 'UNKNOWN', 'declined');
+    });
+    const w = world(first.adapter, hostedPage().adapter, 'TECHNICAL_AND_DECLINE');
+
+    const got = await buyerReceives(w.gateway.charge(TENANT, pixInput(), { provider: 'alpha' }));
+
+    expect(got).toMatchObject({ status: 400, body: { code: 'CARD_DECLINED', declineReason: 'UNKNOWN' } });
+  });
+
+  it('C-52 a pinned bare 402 answers CARD_DECLINED', async () => {
+    const first = provider('alpha', async () => {
+      throw new ProviderRequestError('alpha', 'payment required', { httpStatus: 402 });
+    });
+    const w = world(first.adapter, hostedPage().adapter, 'TECHNICAL_AND_DECLINE');
+
+    const got = await buyerReceives(w.gateway.charge(TENANT, pixInput(), { provider: 'alpha' }));
+
+    expect(got).toMatchObject({ status: 400, body: { code: 'CARD_DECLINED', declineReason: 'CARD_DECLINED' } });
+  });
+
+  it('C-53 a thrown known decline answers its own reason', async () => {
+    const first = provider('alpha', async () => {
+      throw new ChargeDeclinedError('alpha', 'INSUFFICIENT_FUNDS', 'no funds');
+    });
+    const w = world(first.adapter, hostedPage().adapter, 'TECHNICAL');
+
+    const got = await buyerReceives(w.gateway.charge(TENANT, pixInput()));
+
+    expect(got).toMatchObject({ status: 400, body: { code: 'CARD_DECLINED', declineReason: 'INSUFFICIENT_FUNDS' } });
+  });
+
+  it('C-54 a card-data 400 mixed with a non-card 400 is NOT touched: the exact main body (chain exhausted)', async () => {
+    pagbankAnswers(400, refusal('items[0].unit_amount', undefined, 'must be between 1 and 9999999900'));
+
+    const got = await buyerReceives(soloWorld('TECHNICAL').charge(TENANT, buyerCard()));
+
+    expect(got).toEqual({
+      status: 502,
+      body: { code: 'PAYMENT_UNAVAILABLE', message: PT_BR_CHECKOUT_COPY.chainExhausted('CARD'), field: null },
+    });
+  });
+});
+
+describe('C-6x the operator keeps the PagBank exchange of a card-data 400 (FUT-4074, FUT-489)', () => {
+  it('C-60 the provider-failure report keeps httpStatus, providerCodes and the refused field', async () => {
+    pagbankAnswers(400, refusal(card('security_code')));
+    const reports: ProviderFailureReport[] = [];
+
+    await soloWorld('TECHNICAL', reports).charge(TENANT, buyerCard()).catch(() => undefined);
+
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      httpStatus: 400,
+      providerCodes: ['40002'],
+      reasons: [{ code: '40002', parameterName: card('security_code') }],
+    });
+  });
+
+  it('C-61 the report built from the thrown decline itself reads through to the 400', async () => {
+    pagbankAnswers(400, refusal(card('number')));
+    const error = await soloWorld('TECHNICAL').charge(TENANT, buyerCard()).catch((thrown: unknown) => thrown);
+
+    expect(describeProviderFailure({ path: 'CHARGE', merchant: TENANT, provider: 'pagbank', error })).toMatchObject({
+      httpStatus: 400,
+      providerCodes: ['40002'],
+    });
+    expect(providerRejectionReasons(error)).toEqual([
+      { code: '40002', description: 'invalid_parameter', parameterName: card('number') },
+    ]);
+    expect(providerExchangeReport('charge', error)).toContain('HTTP 400');
+  });
+
+  it('C-62 the activation evidence keeps the request/response pair (rawExchange)', async () => {
+    pagbankAnswers(400, refusal(card('security_code')));
+    const error = await soloWorld('TECHNICAL').charge(TENANT, buyerCard()).catch((thrown: unknown) => thrown);
+
+    const failure = failureFor(error, { platformApproval: 'approval' });
+
+    expect(failure.providerMessage).toContain('→ POST');
+    expect(failure.providerMessage).toContain('/orders');
   });
 });

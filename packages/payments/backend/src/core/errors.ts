@@ -248,9 +248,36 @@ export class ChargeDeclinedError extends PaymentsError {
     readonly provider: ProviderName,
     readonly reason: DeclineReason,
     message?: string,
+    /**
+     * The provider's own answer this decline was read from (a card-data 400 an
+     * adapter classified): kept so the operator report and the activation
+     * evidence still see its status, codes and request/response pair.
+     */
+    options?: ErrorOptions,
   ) {
-    super('ChargeDeclinedError', message ?? `Charge declined (${reason})`);
+    super('ChargeDeclinedError', message ?? `Charge declined (${reason})`, options);
   }
+}
+
+/**
+ * The typed decline of a decline the adapter THREW (no snapshot to persist),
+ * `CARD_DECLINED` when nothing named a reason. The provider's own answer rides
+ * along as the cause (FUT-6219), looked through a decline the adapter already
+ * made of it, so reports and activation evidence keep its exchange.
+ */
+export function thrownDecline(
+  provider: ProviderName,
+  reason: DeclineReason | undefined,
+  message: string,
+  failure: unknown,
+): ChargeDeclinedError {
+  const origin = failure instanceof ChargeDeclinedError ? failure.cause : failure;
+  return new ChargeDeclinedError(
+    provider,
+    reason ?? 'CARD_DECLINED',
+    message,
+    origin === undefined ? undefined : { cause: origin },
+  );
 }
 
 /**

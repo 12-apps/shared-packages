@@ -1,5 +1,5 @@
 import { ProviderRequestError } from '../core/errors';
-import { providerRejectionReasons } from '../core/error-readers';
+import { providerRejectionReasons, providerRequestErrorOf } from '../core/error-readers';
 import { isTransportError } from '../core/failover';
 import type { ActivationCopy } from './copy';
 
@@ -157,7 +157,7 @@ export function failureFor(
  * that have no snapshot (network failures, non-HTTP faults).
  */
 function rawExchange(error: unknown, message: string): string {
-  const snapshot = error instanceof ProviderRequestError ? error.options.request : undefined;
+  const snapshot = providerRequestErrorOf(error)?.options.request;
   if (!snapshot) return message.slice(0, 500);
   const { method, url, body } = snapshot;
   const sent = body === undefined ? '' : `\n${JSON.stringify(body, null, 2).slice(0, 1500)}`;

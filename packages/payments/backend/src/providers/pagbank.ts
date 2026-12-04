@@ -160,7 +160,9 @@ function createChargeWith(
       // The buyer's card data refused as a 400: a card refusal to show, not a
       // request to retry on another provider (FUT-6219).
       if (isPagBankCardDataRefusal(error)) {
-        throw new ChargeDeclinedError(NAME, 'INVALID_CARD', error instanceof Error ? error.message : undefined);
+        throw new ChargeDeclinedError(NAME, 'INVALID_CARD', error instanceof Error ? error.message : undefined, {
+          cause: error,
+        });
       }
       throw error;
     }

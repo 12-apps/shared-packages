@@ -86,4 +86,6 @@ export const EN_US_CHECKOUT_COPY: CheckoutCopy = {
   /** The twin of the pt-BR key — see its note for the three refusals it words. */
   genericProviderRefusal:
     'The payment provider could not complete the request right now. Try again in a moment.',
+
+  cardRefused: 'The card was not accepted. Check the details or use another card.',
 };

@@ -66,4 +66,11 @@ export interface CheckoutCopy {
   fieldNameOf(field: CustomerFieldKey): string;
   /** Nothing more specific applies. Never a provider's own sentence. */
   genericProviderRefusal: string;
+  /**
+   * A card the provider refused with a CLASSIFIED reason that was thrown, not
+   * returned (FUT-6219): said beside the card, never as the provider's failure,
+   * and without inviting a blind retry. The reason itself rides on the body's
+   * `declineReason`. Omitted, `genericProviderRefusal` is used.
+   */
+  cardRefused?: string;
 }

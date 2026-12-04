@@ -1,6 +1,7 @@
 import { ChargeIdentityError } from '../core/charge-identity';
 import {
   AmbiguousChargeError,
+  ChargeDeclinedError,
   CustomerRequirementsError,
   NoProviderSucceededError,
 } from '../core/errors';
@@ -18,7 +19,7 @@ import type { CheckoutErrorBody, CheckoutLogger } from './types';
  *
  *   1. a charge that is not this attempt's        → 409, nothing recorded
  *   2. a buyer field the gate refused             → 400, naming the field
- *   3. the walk's own outcomes (exhausted / ambiguous)
+ *   3. the walk's own outcomes (exhausted / ambiguous / a card refused)
  *   4. the host's per-provider mapping
  *   5. one honest generic
  *
@@ -198,6 +199,22 @@ function walkRefusal(context: FailureContext, error: unknown): CheckoutRefusal |
         field: null,
       },
       status: 409,
+    };
+  }
+  if (error instanceof ChargeDeclinedError) {
+    // A classified refusal the adapter THREW (a card-data 400, a pinned
+    // unexplained decline, a bare 402): the buyer reads the reason beside the
+    // card, never "the provider failed" (ADR 0447). The exchange still goes to
+    // the operator through the cause the decline carries.
+    context.log.providerFailure(`card refused for ${context.ref}`, error);
+    return {
+      body: {
+        code: 'CARD_DECLINED',
+        message: context.copy.cardRefused ?? context.copy.genericProviderRefusal,
+        field: null,
+        declineReason: error.reason,
+      },
+      status: 400,
     };
   }
   return null;

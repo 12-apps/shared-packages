@@ -132,4 +132,6 @@ export const PT_BR_CHECKOUT_COPY: CheckoutCopy = {
   genericProviderRefusal:
     'O provedor de pagamento não conseguiu concluir a solicitação agora. ' +
     'Tente novamente em instantes.',
+
+  cardRefused: 'O cartão não foi aceito. Confira os dados ou use outro cartão.',
 };

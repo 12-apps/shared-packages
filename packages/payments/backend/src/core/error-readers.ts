@@ -1,4 +1,4 @@
-import { PaymentsError, ProviderRequestError } from './errors';
+import { ChargeDeclinedError, PaymentsError, ProviderRequestError } from './errors';
 
 /**
  * Readers of the error taxonomy, ported from the first adopting host (FUT-761)
@@ -7,6 +7,20 @@ import { PaymentsError, ProviderRequestError } from './errors';
  * and because these are consumers of the classes, not part of the contract
  * an adapter throws against.
  */
+
+/**
+ * The provider's own error behind a failure: the error itself, or the one an
+ * adapter kept as the `cause` of the typed decline it made of it (FUT-6219).
+ * Every reader of a provider's status, body or request goes through here so a
+ * classified refusal loses none of the exchange.
+ */
+export function providerRequestErrorOf(error: unknown): ProviderRequestError | undefined {
+  if (error instanceof ProviderRequestError) return error;
+  if (error instanceof ChargeDeclinedError && error.cause instanceof ProviderRequestError) {
+    return error.cause;
+  }
+  return undefined;
+}
 
 /**
  * The request/response PAIR as one printable block, or `null` when the error
@@ -24,8 +38,9 @@ import { PaymentsError, ProviderRequestError } from './errors';
  * canonical way to feed `CheckoutLogger.providerFailure`, so hosts stop
  * re-writing the same block.
  */
-export function providerExchangeReport(context: string, error: unknown): string | null {
-  if (!(error instanceof ProviderRequestError) || !error.options.request) return null;
+export function providerExchangeReport(context: string, failure: unknown): string | null {
+  const error = providerRequestErrorOf(failure);
+  if (!error?.options.request) return null;
   const { request, httpStatus, body } = error.options;
   return [
     `[payments] ${context} — provider exchange follows (secrets redacted)`,
@@ -71,7 +86,7 @@ export interface ProviderRejectionReason {
  * structured body — never throws, and never guesses.
  */
 export function providerRejectionReasons(error: unknown): ProviderRejectionReason[] {
-  return error instanceof ProviderRequestError ? rejectionReasonsOfBody(error.options.body) : [];
+  return rejectionReasonsOfBody(providerRequestErrorOf(error)?.options.body);
 }
 
 /**

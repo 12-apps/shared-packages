@@ -71,6 +71,18 @@ These are the seams hosts most often re-implement by accident:
 | `attemptIdempotencyKey` | the per-attempt key that keeps a repriced order from being handed the old amount |
 | `createCaptureRecompose({ stores })`, `judgeCapture` | a Pix sale with lines written off after its charge was raised (FUT-1262), after the payment: the total rewritten to the live one, a partial over-capture recorded and alerted, a full write-off refunded whole (recorded when it cannot be) |
 
+### A card refused as PagBank 400 (FUT-6219)
+
+A 400 or 422 `40002` that names one of the buyer's card fields (number, expiry,
+CVV, holder name, an encrypted card or a saved card PagBank refuses) now ends
+the charge as a thrown `ChargeDeclinedError` with reason `INVALID_CARD`, under
+every failover policy, where it used to be a `NoProviderSucceededError` after a
+hop to the next provider. The original `ProviderRequestError` is its `cause`, so
+`describeProviderFailure`, `providerRejectionReasons`, `providerExchangeReport`
+and the activation evidence still read its status, codes and request/response.
+`checkoutRefusalFor` answers it as `{ code: 'CARD_DECLINED', declineReason,
+message: copy.cardRefused }`, status 400, for every thrown classified decline.
+
 ### Stub card tokens
 
 A stub-mode card charge settles PAID unless its token is a decline marker. A
