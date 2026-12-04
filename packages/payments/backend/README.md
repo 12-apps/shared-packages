@@ -71,6 +71,15 @@ These are the seams hosts most often re-implement by accident:
 | `attemptIdempotencyKey` | the per-attempt key that keeps a repriced order from being handed the old amount |
 | `createCaptureRecompose({ stores })`, `judgeCapture` | a Pix sale with lines written off after its charge was raised (FUT-1262), after the payment: the total rewritten to the live one, a partial over-capture recorded and alerted, a full write-off refunded whole (recorded when it cannot be) |
 
+### Stub card tokens
+
+A stub-mode card charge settles PAID unless its token is a decline marker. A
+`-declined` suffix or a `tok_declined` prefix is DECLINED with `CARD_DECLINED`
+(a known refusal: the walk stops and the buyer reads it). `tok_declined_unexplained`
+is DECLINED with `UNKNOWN` (FUT-6217): the one refusal nobody explains, which a
+`TECHNICAL_AND_DECLINE` chain cascades to the next provider and a pinned charge
+returns as a plain decline.
+
 ### Cycle collection in instalments (FUT-4382)
 
 `createCycleCollector(deps).collectByCard(cycleId, { installments })` charges
