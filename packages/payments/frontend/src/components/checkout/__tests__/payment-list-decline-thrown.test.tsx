@@ -135,3 +135,24 @@ describe("a thrown, classified decline is worded by its reason (FUT-6219)", () =
     expect(field("card-cvv").getAttribute("aria-invalid")).not.toBe("true");
   });
 });
+
+describe("a thrown decline keeps the order it was charged on (FUT-6219, round 4)", () => {
+  // The server records no card outcome for a thrown decline, so it never closed the order:
+  // the next press must go against the SAME one, not mint a second.
+  it.each([
+    ["INSUFFICIENT_FUNDS", "Não havia saldo ou limite"],
+    ["CARD_DECLINED", "Seu banco não autorizou o pagamento e nada foi cobrado."],
+  ] as const)("a thrown %s: two presses, one createOrder, the reason's own sentence", async (declineReason, sentence) => {
+    const client = threw({ error: SERVER_MESSAGE, code: "CARD_DECLINED", declineReason });
+    const { createOrder } = await typedCard(client);
+    await press();
+
+    await refusedBesideTheCard(sentence);
+    fireEvent.change(field("card-cvv"), { target: { value: "123" } });
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    await press();
+
+    await waitFor(() => expect(client.charge).toHaveBeenCalledTimes(2));
+    expect(createOrder).toHaveBeenCalledTimes(1);
+  });
+});

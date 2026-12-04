@@ -111,7 +111,9 @@ export function cardRefusalOf(outcome: Pick<ChargeOutcome, "declineReason" | "re
  */
 export function thrownRefusalOf(failure: { code?: string; declineReason?: CheckoutDeclineReason }): CardRefusal | undefined {
   if (failure.code !== CARD_DECLINED_CODE || !failure.declineReason) return undefined;
-  return cardRefusalOf({ declineReason: failure.declineReason });
+  // The server recorded no card outcome for a thrown decline, so it never closed
+  // the order: the next attempt goes against the SAME one, whatever the reason.
+  return { ...cardRefusalOf({ declineReason: failure.declineReason }), orderClosed: false };
 }
 
 /** Reasons whose own sentence already sends the buyer to another card or way to pay. */
