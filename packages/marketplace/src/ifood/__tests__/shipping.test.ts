@@ -11,17 +11,14 @@ import {
   ifoodShippingRetryDelayMs,
   ifoodShippingTracking,
 } from "../shipping";
+import { ifoodShippingCancel, ifoodShippingCancellationReasons, ifoodShippingCreateOrder, type IfoodShippingOrderInput } from "../shipping-orders";
 import {
   ifoodShippingAcceptAddressChange,
-  ifoodShippingCancel,
-  ifoodShippingCancellationReasons,
   ifoodShippingConfirmAddress,
-  ifoodShippingCreateOrder,
   ifoodShippingDenyAddressChange,
   ifoodShippingRequestAddressChange,
   ifoodShippingSafeDelivery,
-  type IfoodShippingOrderInput,
-} from "../shipping-orders";
+} from "../shipping-address";
 import { readIfoodShippingEvent } from "../shipping-events";
 
 /* eslint-disable test-flakiness/no-test-isolation --
@@ -53,6 +50,7 @@ const QUOTE_BODY = {
   paymentMethods: [{ id: "pm-1", brand: "Visa", liability: "IFOOD", paymentType: "OFFLINE", method: "CREDIT" }],
 };
 
+const LOST = "iFood Shipping request sent, no answer";
 const errorBody = (code: string): string => JSON.stringify({ code, message: "Fulano, (11) 99999-9999", details: [code] });
 
 function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse | Promise<MarketplaceHttpResponse>) {
@@ -193,7 +191,13 @@ describe("quote (deliveryAvailabilities)", () => {
   it("answers a lost GET as a retry: a read creates nothing", async () => {
     const { ctx } = context(() => Promise.reject(new Error("timeout")));
 
-    expect(await ifoodShippingQuoteForOrder(ctx, ORDER)).toEqual({ kind: "retry", reason: "timeout" });
+    expect(await ifoodShippingQuoteForOrder(ctx, ORDER)).toEqual({ kind: "retry", reason: "iFood Shipping read got no answer" });
+  });
+
+  it.each([408, 500, 502, 504])("answers a read's %s as a retry: a read changes nothing", async (status) => {
+    const { ctx } = context(() => ({ status, body: "" }));
+
+    expect(await ifoodShippingQuoteForOrder(ctx, ORDER)).toEqual({ kind: "retry", reason: `iFood Shipping answered ${status}` });
   });
 });
 
@@ -229,9 +233,50 @@ describe("requestDriver and cancelRequestDriver (an order on the platform)", () 
 
     expect(await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY })).toEqual({
       kind: "uncertain",
-      reason: "socket hang up",
+      reason: LOST,
     });
     expect(calls()).toHaveLength(1);
+  });
+
+  it.each([408, 500, 502, 504])("answers a request answered %s as uncertain: iFood may have applied it", async (status) => {
+    const { ctx } = context(() => ({ status, body: "" }));
+
+    expect(await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY })).toEqual({
+      kind: "uncertain",
+      reason: `iFood Shipping answered ${status}`,
+    });
+  });
+
+  it.each([425, 429, 503])("answers a request answered %s as a retry: iFood did not process it", async (status) => {
+    const { ctx } = context(() => ({ status, body: "" }));
+
+    expect(await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY })).toEqual({
+      kind: "retry",
+      reason: `iFood Shipping answered ${status}`,
+    });
+  });
+
+  it("sends the same key again after a 401 renews the token", async () => {
+    const answers = [{ status: 401, body: "" }];
+    const { ctx, calls, grants } = context(() => answers.shift() ?? { status: 202, body: "" });
+
+    expect(await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY })).toEqual({ kind: "requested" });
+    expect(calls().map((c) => c.headers["Idempotency-Key"])).toEqual([KEY, KEY]);
+    expect(grants()).toHaveLength(2);
+  });
+
+  it("answers a 401 then a lost token grant as a retry: nothing was applied", async () => {
+    const http = scriptedHttp((request) => {
+      if (!request.url.endsWith("/oauth/token")) return { status: 401, body: "" };
+      const granted = http.requests.filter((r) => r.url.endsWith("/oauth/token")).length;
+      return granted === 1 ? { status: 200, body: JSON.stringify({ accessToken: "tok", expiresIn: 21600 }) } : Promise.reject(new Error("grant lost"));
+    });
+    const ctx: AdapterCallContext = { ...context(() => ({ status: 202, body: "" })).ctx, http: http.http };
+
+    expect(await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY })).toEqual({
+      kind: "retry",
+      reason: "iFood token request got no answer",
+    });
   });
 
   it("sends the same key again when the caller retries, so iFood can drop the duplicate", async () => {
@@ -311,6 +356,13 @@ describe("create an order on demand (off the platform)", () => {
   it.each([
     [{ ...INPUT, customer: { ...INPUT.customer, phone: "" } }, "CUSTOMER_PHONE"],
     [{ ...INPUT, customer: { ...INPUT.customer, phone: "12345" } }, "CUSTOMER_PHONE"],
+    [{ ...INPUT, customer: { ...INPUT.customer, phone: "987654321" } }, "CUSTOMER_PHONE"],
+    [{ ...INPUT, customer: { ...INPUT.customer, phone: "98765-4321" } }, "CUSTOMER_PHONE"],
+    [{ ...INPUT, delivery: { ...INPUT.delivery, address: { ...INPUT.delivery.address, streetName: "R".repeat(51) } } }, "ADDRESS"],
+    [{ ...INPUT, delivery: { ...INPUT.delivery, address: { ...INPUT.delivery.address, reference: "R".repeat(71) } } }, "ADDRESS"],
+    [{ ...INPUT, delivery: { ...INPUT.delivery, address: { ...INPUT.delivery.address, city: "S" } } }, "ADDRESS"],
+    [{ ...INPUT, delivery: { ...INPUT.delivery, address: { ...INPUT.delivery.address, streetNumber: "" } } }, "ADDRESS"],
+    [{ ...INPUT, delivery: { ...INPUT.delivery, preparationTimeSeconds: -1 } }, "PREPARATION_TIME"],
     [{ ...INPUT, customer: { ...INPUT.customer, name: " " } }, "CUSTOMER_NAME"],
     [{ ...INPUT, delivery: { ...INPUT.delivery, address: { ...INPUT.delivery.address, postalCode: "123" } } }, "ADDRESS"],
     [{ ...INPUT, delivery: { ...INPUT.delivery, address: { ...INPUT.delivery.address, latitude: Number.NaN } } }, "ADDRESS"],
@@ -338,7 +390,36 @@ describe("create an order on demand (off the platform)", () => {
   it("answers a create whose answer was lost as uncertain: the delivery may exist", async () => {
     const { ctx } = context(() => Promise.reject(new Error("timeout")));
 
-    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toEqual({ kind: "uncertain", reason: "timeout" });
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toEqual({ kind: "uncertain", reason: LOST });
+  });
+
+  it.each([408, 500, 502, 504])("answers a create answered %s as uncertain: the delivery may exist", async (status) => {
+    const { ctx } = context(() => ({ status, body: errorBody("InternalServerError") }));
+
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toEqual({ kind: "uncertain", reason: `iFood Shipping answered ${status}` });
+  });
+
+  it.each([425, 429, 503])("answers a create answered %s as a retry", async (status) => {
+    const { ctx } = context(() => ({ status, body: "" }));
+
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toEqual({ kind: "retry", reason: `iFood Shipping answered ${status}` });
+  });
+
+  it("sends a 10-digit landline as its area code and 8 digits", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: JSON.stringify({ id: ORDER }) }));
+
+    await ifoodShippingCreateOrder(ctx, MERCHANT, { ...INPUT, customer: { ...INPUT.customer, phone: "1187654321" } }, KEY);
+
+    expect(JSON.parse(calls()[0]?.body ?? "").customer.phone).toEqual({ countryCode: "55", areaCode: "11", number: "87654321", type: "CUSTOMER" });
+  });
+
+  it("cuts an item name to iFood's 50 characters, never refuses it", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: JSON.stringify({ id: ORDER }) }));
+    const items = [{ ...INPUT.items[0]!, name: "x".repeat(60) }];
+
+    await ifoodShippingCreateOrder(ctx, MERCHANT, { ...INPUT, items }, KEY);
+
+    expect(JSON.parse(calls()[0]?.body ?? "").items[0].name).toHaveLength(50);
   });
 
   it("answers a 2xx without an id as uncertain, never as created", async () => {
@@ -366,7 +447,7 @@ describe("create an order on demand (off the platform)", () => {
       now: NOW,
     };
 
-    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toEqual({ kind: "retry", reason: "grant timeout" });
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toEqual({ kind: "retry", reason: "iFood token request got no answer" });
     expect(http.requests.every((r) => r.url.endsWith("/oauth/token"))).toBe(true);
   });
 });
@@ -416,7 +497,14 @@ describe("cancel an order on demand", () => {
   it("answers a lost cancel as uncertain", async () => {
     const { ctx } = context(() => Promise.reject(new Error("timeout")));
 
-    expect(await ifoodShippingCancel(ctx, ORDER, { code: "817", reason: "x" }, KEY)).toEqual({ kind: "uncertain", reason: "timeout" });
+    expect(await ifoodShippingCancel(ctx, ORDER, { code: "817", reason: "x" }, KEY)).toEqual({ kind: "uncertain", reason: LOST });
+  });
+
+  it("refuses an empty reason before calling iFood: it is required", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: "" }));
+
+    expect(await ifoodShippingCancel(ctx, ORDER, { code: "817", reason: "  " }, KEY)).toEqual({ kind: "invalid", reason: "CANCELLATION_REASON" });
+    expect(calls()).toEqual([]);
   });
 });
 
@@ -446,6 +534,15 @@ describe("delivery address", () => {
       country: "BR",
       coordinates: { latitude: -23.551, longitude: -46.634 },
     });
+  });
+
+  it("requests a change with no postal code and no street number: both are optional there", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: "" }));
+
+    expect(await ifoodShippingRequestAddressChange(ctx, ORDER, { ...near, postalCode: "", streetNumber: "" }, KEY)).toEqual({ kind: "requested" });
+    const body = JSON.parse(calls()[0]?.body ?? "") as Record<string, unknown>;
+    expect(body).not.toHaveProperty("postalCode");
+    expect(body).not.toHaveProperty("streetNumber");
   });
 
   it("refuses a change past 500 m of the original before calling iFood", async () => {
@@ -601,7 +698,6 @@ describe("events", () => {
     "DELIVERY_CANCELLATION_REQUEST_REJECTED",
     "CANCELLATION_REQUESTED",
     "CANCELLED",
-    "CANCELLATION_REQUEST_FAILED",
     "DELIVERY_ADDRESS_CHANGE_USER_CONFIRMED",
     "DELIVERY_ADDRESS_CHANGE_ACCEPTED",
     "DELIVERY_DROP_CODE_REQUESTED",
@@ -634,6 +730,13 @@ describe("events", () => {
       type: "DELIVERY_ADDRESS_CHANGE_REQUESTED",
       address: { streetName: "Rua das Flores", streetNumber: "200", city: "São Paulo", latitude: -23.551, longitude: -46.634 },
     });
+  });
+
+  it("reads a failed cancel's reason code", () => {
+    const failed = event("CANCELLATION_REQUEST_FAILED", { metadata: { CANCELLATION_REQUEST_FAILED_REASON: "ACCOUNT_IS_NOT_LINKED_TO_THE_STORE" } });
+
+    expect(readIfoodShippingEvent(failed)).toMatchObject({ type: "CANCELLATION_REQUEST_FAILED", reason: "ACCOUNT_IS_NOT_LINKED_TO_THE_STORE" });
+    expect(readIfoodShippingEvent(event("CANCELLATION_REQUEST_FAILED"))).toMatchObject({ reason: null });
   });
 
   it("reads a denial's action (region-mismatch)", () => {

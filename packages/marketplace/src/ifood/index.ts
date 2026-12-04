@@ -175,12 +175,18 @@ export {
   type IfoodShippingTrackingResult,
 } from "./shipping";
 export {
-  IFOOD_SHIPPING_ADDRESS_CHANGE_MAX_METERS,
-  ifoodShippingAcceptAddressChange,
   ifoodShippingCancel,
   ifoodShippingCancellationReasons,
-  ifoodShippingConfirmAddress,
   ifoodShippingCreateOrder,
+  type IfoodShippingCreateResult,
+  type IfoodShippingItem,
+  type IfoodShippingOrderInput,
+  type IfoodShippingReasonsResult,
+} from "./shipping-orders";
+export {
+  IFOOD_SHIPPING_ADDRESS_CHANGE_MAX_METERS,
+  ifoodShippingAcceptAddressChange,
+  ifoodShippingConfirmAddress,
   ifoodShippingDenyAddressChange,
   ifoodShippingRequestAddressChange,
   ifoodShippingSafeDelivery,
@@ -188,11 +194,7 @@ export {
   type IfoodSafeDeliveryResult,
   type IfoodSafeDeliveryScore,
   type IfoodShippingAddress,
-  type IfoodShippingCreateResult,
-  type IfoodShippingItem,
-  type IfoodShippingOrderInput,
-  type IfoodShippingReasonsResult,
-} from "./shipping-orders";
+} from "./shipping-address";
 export {
   IFOOD_SHIPPING_EVENT_TYPES,
   readIfoodShippingEvent,

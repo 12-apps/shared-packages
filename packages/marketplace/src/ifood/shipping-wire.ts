@@ -83,9 +83,11 @@ export interface IfoodShippingInvalid {
     | "ADDRESS"
     | "ADDRESS_TOO_FAR"
     | "MERCHANT_FEE"
+    | "PREPARATION_TIME"
     | "ITEMS"
     | "DISPLAY_ID"
-    | "CANCELLATION_CODE";
+    | "CANCELLATION_CODE"
+    | "CANCELLATION_REASON";
 }
 
 /** How a Shipping call can fail. */
@@ -94,11 +96,15 @@ export type IfoodShippingFailure =
   | { kind: "unavailable"; status: number; code: IfoodShippingErrorCode; transient: boolean }
   /** Any other final 4xx. The message names the status and code only: an answer body can echo a customer. */
   | { kind: "refused"; status: number; message: string; own?: true }
-  /** 408, 425, 429, 5xx, a lost read, a lost token grant: nothing was changed, ask again (with backoff). */
+  /**
+   * Nothing was changed, ask again (with backoff): a read answered 408, 425,
+   * 429 or 5xx, a POST answered 425, 429 or 503, a lost read, a lost token grant.
+   */
   | { kind: "retry"; reason: string }
   /**
-   * A state-changing request was SENT and no answer came back: iFood may have
-   * taken it. Never retried blindly; a retry goes with the SAME idempotency key.
+   * A state-changing request was SENT and may have been applied: no answer
+   * came back, or a POST was answered 408, 500, 502, 504 (or another 5xx but
+   * 503). Never retried blindly; a retry goes with the SAME idempotency key.
    */
   | { kind: "uncertain"; reason: string }
   | IfoodShippingInvalid;
@@ -133,15 +139,37 @@ function errorCodeOf(body: string): IfoodShippingErrorCode | null {
   return (IFOOD_SHIPPING_ERROR_CODES as readonly string[]).includes(code) ? (code as IfoodShippingErrorCode) : "UNKNOWN";
 }
 
-const TRANSIENT_STATUSES = new Set([408, 425, 429]);
+/** Statuses that say "ask again later" for a read: nothing was changed. */
+const READ_RETRY_STATUSES = new Set([408, 425, 429]);
+
+/**
+ * Statuses that say iFood did not process a state-changing request: 425 and
+ * 429 refuse it before processing, 503 is the documented "unavailable". Any
+ * other 5xx, and a 408, may come after iFood applied it (a gateway timing out
+ * after the write), so a POST answered so is `uncertain`, never `retry`: until
+ * iFood confirms it drops a duplicate by `Idempotency-Key`, a blind re-send
+ * could make a second delivery.
+ */
+const POST_RETRY_STATUSES = new Set([425, 429, 503]);
+
+/** Whether a non-2xx answer says "ask again": per method (see the two sets above). */
+function retriable(method: "GET" | "POST", status: number): boolean {
+  if (method === "POST") return POST_RETRY_STATUSES.has(status);
+  return status >= 500 || READ_RETRY_STATUSES.has(status) || POST_RETRY_STATUSES.has(status);
+}
+
+/** A POST answer that may come after iFood applied it. */
+const mayBeApplied = (method: "GET" | "POST", status: number): boolean => method === "POST" && (status >= 500 || status === 408);
 
 /** A non-2xx answer as the client's failure. iFood's message is never kept. */
-function failureOf(status: number, body: string): IfoodShippingFailure {
+function failureOf(method: "GET" | "POST", status: number, body: string): IfoodShippingFailure {
   const code = errorCodeOf(body);
-  if (status >= 500 || TRANSIENT_STATUSES.has(status) || status < 400) return { kind: "retry", reason: `iFood Shipping answered ${status}` };
-  // The guides document their codes on 400s, and on the address answers' 409s.
+  const reason = `iFood Shipping answered ${status}`;
+  if (status >= 400 && retriable(method, status)) return { kind: "retry", reason };
+  if (mayBeApplied(method, status)) return { kind: "uncertain", reason };
+  // The guides document their codes on 400s, and on the address answers' 409s; a 3xx is refused.
   if ((status === 400 || status === 409) && code !== null) return { kind: "unavailable", status, code, transient: TRANSIENT_CODES.has(code) };
-  return { kind: "refused", status, message: `iFood Shipping answered ${status}${code ? ` ${code}` : ""}` };
+  return { kind: "refused", status, message: `${reason}${code ? ` ${code}` : ""}` };
 }
 
 /** Forget a cached token that expires within the homologation's 5-minute window. A linked grant renews itself. */
@@ -162,16 +190,17 @@ interface ShippingRequest {
 
 /**
  * One authenticated Shipping call. A 401 renews the token once
- * (`withIfoodToken`). A throw before the request left (the token grant) is a
- * retry; a throw after a POST left is `uncertain`; a lost GET is a retry.
+ * (`withIfoodToken`). A throw before the request left (the token grant, or
+ * after a 401) is a retry; a throw after a POST left is `uncertain`; a lost
+ * GET is a retry.
  */
 export async function shippingCall(ctx: AdapterCallContext, request: ShippingRequest): Promise<IfoodShippingAnswer> {
   let sent = false;
   try {
     renewAhead(ctx);
-    const response = await withIfoodToken(ctx, (token) => {
+    const response = await withIfoodToken(ctx, async (token) => {
       sent = true;
-      return ctx.http({
+      const answer = await ctx.http({
         method: request.method,
         url: request.url,
         headers: {
@@ -181,14 +210,18 @@ export async function shippingCall(ctx: AdapterCallContext, request: ShippingReq
         },
         ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
       });
+      // A 401 was refused before anything was applied: the next attempt starts unsent.
+      if (answer.status === 401) sent = false;
+      return answer;
     });
     if (response === null) return { kind: "retry", reason: "iFood refused the token" };
     if ("kind" in response) return response.kind === "accepted" ? { kind: "retry", reason: "no token" } : response;
     if (response.status >= 200 && response.status < 300) return { kind: "answer", status: response.status, body: response.body };
-    return failureOf(response.status, response.body);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return sent && request.method === "POST" ? { kind: "uncertain", reason } : { kind: "retry", reason };
+    return failureOf(request.method, response.status, response.body);
+  } catch {
+    // Fixed reasons: a host client's error text can carry a URL or an answer body.
+    if (sent && request.method === "POST") return { kind: "uncertain", reason: "iFood Shipping request sent, no answer" };
+    return { kind: "retry", reason: sent ? "iFood Shipping read got no answer" : "iFood token request got no answer" };
   }
 }
 

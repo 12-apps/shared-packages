@@ -33,7 +33,6 @@ export const IFOOD_SHIPPING_EVENT_TYPES = [
   "DELIVERY_CANCELLATION_REQUEST_REJECTED",
   "CANCELLATION_REQUESTED",
   "CANCELLED",
-  "CANCELLATION_REQUEST_FAILED",
   "DELIVERY_ADDRESS_CHANGE_USER_CONFIRMED",
   "DELIVERY_ADDRESS_CHANGE_ACCEPTED",
 ] as const;
@@ -64,6 +63,12 @@ interface EventBase {
 export type IfoodShippingEvent =
   | (EventBase & { type: IfoodShippingEventType })
   | (EventBase & { type: "DELIVERY_ADDRESS_CHANGE_REQUESTED"; address: IfoodShippingEventAddress })
+  /**
+   * The order's cancel failed; `reason` is iFood's code from
+   * `metadata.CANCELLATION_REQUEST_FAILED_REASON` (e.g.
+   * `ACCOUNT_IS_NOT_LINKED_TO_THE_STORE`), a code, never customer data.
+   */
+  | (EventBase & { type: "CANCELLATION_REQUEST_FAILED"; reason: string | null })
   /** `action` is `region-mismatch` when iFood denied it itself. */
   | (EventBase & { type: "DELIVERY_ADDRESS_CHANGE_DENIED"; action: string | null })
   /** The `ASSIGN_DRIVER` family, read by the courier reader (FUT-5665). */
@@ -112,6 +117,9 @@ export function readIfoodShippingEvent(payload: unknown): IfoodShippingEvent | n
   const base: EventBase = { eventId, orderId, salesChannel: firstString(payload, [["salesChannel"]]), at: firstDate(payload, [["createdAt"]]) };
   if (SIMPLE.has(type)) return { ...base, type: type as IfoodShippingEventType };
   if (type === "DELIVERY_ADDRESS_CHANGE_REQUESTED") return { ...base, type, address: addressOf(metadataOf(payload)) };
+  if (type === "CANCELLATION_REQUEST_FAILED") {
+    return { ...base, type, reason: firstString(metadataOf(payload), [["CANCELLATION_REQUEST_FAILED_REASON"]]) };
+  }
   if (type === "DELIVERY_ADDRESS_CHANGE_DENIED") return { ...base, type, action: firstString(metadataOf(payload), [["action"]]) };
   const courier = readIfoodCourierEvent(payload, type);
   return courier ? { ...base, type: "COURIER", courier } : null;
