@@ -428,7 +428,9 @@ describe("the catalogue migration", () => {
       http: scriptedHttp((request) =>
         request.url.endsWith("/oauth/token")
           ? { status: 200, body: JSON.stringify({ accessToken: "tok" }) }
-          : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
+          : request.url.endsWith("/catalogs")
+            ? { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"] }]) }
+            : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
       ),
       catalogue: {
         items: async (_clientId, ids) =>

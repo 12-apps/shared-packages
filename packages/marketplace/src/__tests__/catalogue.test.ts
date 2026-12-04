@@ -99,6 +99,9 @@ function mount(responses = [{ status: 200, body: "{}" }], products?: Record<stri
 const jobs = (h: Harness) =>
   h.enqueued.filter((job) => job.name === "marketplace.catalogue").map((job) => job.payload as unknown as CatalogueJobPayload);
 
+/** iFood's catalog list: the DEFAULT catalog holds the categories (FUT-6146). */
+const IFOOD_CATALOGS = { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"], status: "AVAILABLE" }]) };
+
 const FIRST = { attempt: 1, maxAttempts: 3 };
 const LAST = { attempt: 3, maxAttempts: 3 };
 
@@ -173,7 +176,9 @@ describe("catalogue publishing, push", () => {
     const http = scriptedHttp((request) =>
       request.url.endsWith("/oauth/token")
         ? { status: 200, body: JSON.stringify({ accessToken: "tok" }) }
-        : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
+        : request.url.endsWith("/catalogs")
+          ? IFOOD_CATALOGS
+          : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
     );
     const h = createHarness({ http, catalogue: hostCatalogue({ "SKU-1": BURGER }) });
     await h.connect("IFOOD");
@@ -625,6 +630,7 @@ describe("the photo, on the row", () => {
     let uploadStatus = 200;
     const http = scriptedHttp((request) => {
       if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
       if (request.url.endsWith("/image/upload")) return { status: uploadStatus, body: JSON.stringify({ imagePath: "m/x.png" }) };
       if (request.method === "GET") return { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) };
       return { status: 200, body: "{}" };
@@ -658,6 +664,7 @@ describe("a category created once", () => {
     const categories: { id: string; name: string }[] = [];
     const http = scriptedHttp((request) => {
       if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
       if (request.method === "GET") return { status: 200, body: JSON.stringify(categories) };
       if (request.url.endsWith("/categories")) {
         categories.push({ id: `cat-${categories.length + 1}`, name: "Drinks" });
@@ -694,6 +701,7 @@ describe("a category creation that did not finish", () => {
     const creates: string[] = [];
     const http = scriptedHttp((request) => {
       if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
       if (request.method === "GET") return { status: 200, body: JSON.stringify(categories) };
       if (request.url.endsWith("/categories")) {
         creates.push(request.url);
@@ -800,6 +808,7 @@ describe("a stored category the store deleted on the marketplace", () => {
   function ifoodWith(listed: { id: string; name: string }[]) {
     return scriptedHttp((request) => {
       if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
       if (request.method === "GET") return { status: 200, body: JSON.stringify(listed) };
       if (request.method === "PUT") {
         const used = JSON.parse(request.body ?? "{}").item.categoryId as string;
@@ -837,6 +846,7 @@ describe("a stored category the store deleted on the marketplace", () => {
   it("keeps the stored id and the refusal when the category is still there", async () => {
     const http = scriptedHttp((request) => {
       if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
       if (request.method === "GET") return { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) };
       return { status: 400, body: "price missing" };
     });
