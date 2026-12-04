@@ -1,7 +1,7 @@
 'use client';
 
-import { Box } from '@mui/material';
-import type { JSX, ReactNode } from 'react';
+import { Alert, Box, Button } from '@mui/material';
+import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 
 import type { ProviderSetupGuide as Guide, SetupSection } from '@12-apps/payments-backend';
 
@@ -127,6 +127,12 @@ export interface SetupGuideSectionProps {
   editing?: boolean;
   /** The environment on screen holds its credentials — see `renderGuide`. */
   stored?: boolean;
+  /**
+   * The latest walkthrough read failed after one had answered (FUT-6180): the
+   * next step is unknown, so none is drawn, and the owner is offered to read
+   * it again rather than left at a dead end.
+   */
+  unavailable?: { retrying: boolean; retry: () => void } | null;
 }
 
 /**
@@ -172,6 +178,59 @@ function confirmationOf(
   };
 }
 
+/**
+ * "Não foi possível carregar o próximo passo" and the button that reads it
+ * again. The button stays where it is while the read is out — a disabled or
+ * removed control would drop the owner's focus onto the page — and answers
+ * nothing until it is back.
+ */
+function GuideUnavailable({ retrying, retry }: { retrying: boolean; retry: () => void }) {
+  const copy = usePaymentsSettingsCopy().setupGuide;
+  return (
+    <Alert
+      severity="warning"
+      data-testid="payments-setup-guide-unavailable"
+      sx={{ mb: '10px' }}
+      action={
+        <Button
+          color="inherit"
+          size="small"
+          sx={{ textTransform: 'none' }}
+          aria-busy={retrying}
+          data-testid="payments-setup-guide-retry"
+          onClick={() => {
+            if (!retrying) retry();
+          }}
+        >
+          {copy.retryGuide}
+        </Button>
+      }
+    >
+      {copy.guideUnavailable}
+    </Alert>
+  );
+}
+
+/**
+ * After "Tentar de novo" brings a step back, focus goes to that step's title:
+ * the button the owner pressed leaves with the warning, and focus must not
+ * fall onto the page. Only after a press, and only when focus HAS fallen —
+ * a read that lands while the owner is typing somewhere takes nothing.
+ */
+function useFocusAfterRetry(unavailable: SetupGuideSectionProps['unavailable'], openId: string | null) {
+  const root = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (unavailable || !pressed.current) return;
+    pressed.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const target = root.current?.querySelector<HTMLElement>('[data-step-title]') ?? root.current;
+    target?.focus();
+  }, [unavailable, openId]);
+  return { root, pressed };
+}
+
 export function SetupGuideSection({
   guide,
   confirmed,
@@ -181,8 +240,12 @@ export function SetupGuideSection({
   sectionFooter,
   editing = false,
   stored = true,
+  unavailable = null,
 }: SetupGuideSectionProps): JSX.Element | null {
   const guideCopy = usePaymentsSettingsCopy().setupGuide;
+  const stage = guide ? effectiveStage(guide, confirmed, editing, stored) : 0;
+  const open = guide ? sectionAt(guide, stage) : null;
+  const { root, pressed } = useFocusAfterRetry(unavailable, open?.id ?? null);
   // No walkthrough — PagBank ships none, because under Connect the platform is
   // reviewed centrally and the owner has nothing to follow. The SLOTS still
   // have to render: they are the credential form, and swallowing them left a
@@ -190,10 +253,8 @@ export function SetupGuideSection({
   // anything in. Nothing to place either (the walkthrough slot on an OAuth
   // manual path, with the form elsewhere): no box, so the stack around it
   // spaces nothing (FUT-4144).
-  if (!guide && !rows && !sectionFooter) return null;
+  if (!guide && !rows && !sectionFooter && !unavailable) return null;
 
-  const stage = guide ? effectiveStage(guide, confirmed, editing, stored) : 0;
-  const open = guide ? sectionAt(guide, stage) : null;
   const confirmation = guide
     ? confirmationOf(guide, { stage, confirmed, editing }, guideCopy.defaultConfirmLabel)
     : null;
@@ -209,8 +270,10 @@ export function SetupGuideSection({
   // with the fields.
   return (
     <Box
+      ref={root}
+      tabIndex={-1}
       data-testid={guide ? 'payments-setup' : 'payments-setup-unguided'}
-      sx={guide ? undefined : INSET_FORM_SX}
+      sx={{ ...(guide ? {} : INSET_FORM_SX), outline: 'none' }}
     >
       <GuideFrame
         guide={guide}
@@ -225,6 +288,15 @@ export function SetupGuideSection({
             {rows}
             {confirmation?.settledSection ? (
               <ConfirmedRow section={confirmation.settledSection} onReopen={onReopen} />
+            ) : null}
+            {unavailable ? (
+              <GuideUnavailable
+                retrying={unavailable.retrying}
+                retry={() => {
+                  pressed.current = true;
+                  unavailable.retry();
+                }}
+              />
             ) : null}
           </>
         }

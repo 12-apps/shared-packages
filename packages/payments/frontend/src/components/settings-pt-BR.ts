@@ -196,6 +196,8 @@ export const PT_BR_PAYMENTS_SETTINGS_COPY: PaymentsSettingsCopy = {
     confirmedByYou: 'Confirmado por você',
     reviewAction: 'Revisar',
     confirmPrompt: 'Confirme quando terminar do lado do provedor.',
+    guideUnavailable: 'Não foi possível carregar o próximo passo.',
+    retryGuide: 'Tentar de novo',
     copyValue: (fieldLabel) => `Copiar ${fieldLabel}`,
     copied: 'Copiado',
   },

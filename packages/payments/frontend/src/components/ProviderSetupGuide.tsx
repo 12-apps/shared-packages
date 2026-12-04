@@ -423,7 +423,12 @@ function SectionCard({
       <Fragment key={`head-${id}`}>
         {section ? (
           <Box sx={{ px: '18px', pt: '15px' }}>
-            <Typography sx={{ fontSize: '14.5px', fontWeight: 700, color: T.ink }}>
+            <Typography
+              // Where focus lands when a retried read brings this step back.
+              data-step-title=""
+              tabIndex={-1}
+              sx={{ fontSize: '14.5px', fontWeight: 700, color: T.ink, outline: 'none' }}
+            >
               {section.title}
             </Typography>
             {section.intro ? (

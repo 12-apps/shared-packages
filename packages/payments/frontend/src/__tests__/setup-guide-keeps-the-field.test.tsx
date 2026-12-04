@@ -51,7 +51,7 @@ const OTHERPAY = {
   credentialSchema: [{ key: 'token', label: 'Token da OtherPay', secret: false, required: true }],
 };
 
-function configOf(provider: string, field: string, status: string) {
+function configOf(provider: string, field: string, status: string, stored = false) {
   return {
     provider,
     enabled: false,
@@ -59,22 +59,22 @@ function configOf(provider: string, field: string, status: string) {
     status,
     chargeVerifiedAt: null,
     environments: {
-      SANDBOX: { [field]: { configured: false, hint: null } },
+      SANDBOX: { [field]: { configured: stored, hint: stored ? '$loja-de-teste' : null } },
       PRODUCTION: { [field]: { configured: false, hint: null } },
     },
   };
 }
 
-function view(status: string): MerchantSettingsView {
+function view(status: string, stored = false): MerchantSettingsView {
   return {
     providers: [INFINITEPAY, OTHERPAY],
-    configs: [configOf('infinitepay', 'handle', status), configOf('otherpay', 'token', status)],
+    configs: [configOf('infinitepay', 'handle', status, stored), configOf('otherpay', 'token', status)],
     providerChain: [],
     activeProvider: null,
   } as unknown as MerchantSettingsView;
 }
 
-function guideOf(sectionId: string, title: string): ProviderSetupGuide {
+function guideOf(sectionId: string, title: string, activeStage = 0): ProviderSetupGuide {
   return {
     stages: [
       { id: sectionId, label: title },
@@ -84,7 +84,7 @@ function guideOf(sectionId: string, title: string): ProviderSetupGuide {
       { id: sectionId, title, steps: [] },
       { id: 'enable', title: 'Passo 2 · Habilite o Checkout Integrado', steps: [] },
     ],
-    activeStage: 0,
+    activeStage,
   } as unknown as ProviderSetupGuide;
 }
 
@@ -103,11 +103,11 @@ interface Held {
  * the test can change: the one fact a refetch keys on here.
  */
 function fakeClient() {
-  const state = { status: 'UNVERIFIED', guideCalls: 0 };
+  const state = { status: 'UNVERIFIED', stored: false, guideCalls: 0 };
   const held: Held[] = [];
   const client = {
     baseUrl: '/api/payments',
-    getSettings: () => Promise.resolve(view(state.status)),
+    getSettings: () => Promise.resolve(view(state.status, state.stored)),
     getSetupGuide: (provider: string) => {
       state.guideCalls += 1;
       const call = state.guideCalls;
@@ -132,6 +132,11 @@ function fakeClient() {
     client,
     setStatus: (next: string) => {
       state.status = next;
+    },
+    /** A verified, stored tag: the form folds into its ✓ summary. */
+    storeVerifiedTag: () => {
+      state.status = 'VERIFIED';
+      state.stored = true;
     },
     guideCalls: () => state.guideCalls,
     settle,
@@ -165,6 +170,8 @@ function mount(
       onProviderChange={() => undefined}
       live={options.live}
       onError={options.onError}
+      // The charge step: on screen only when the walkthrough has no step left.
+      renderVerification={({ hidden }) => (hidden ? null : <div data-testid="charge-offered" />)}
     />
   );
   const { rerender } = render(element('infinite-pay'));
@@ -240,7 +247,7 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     expect(saveEnabled()).toBe(true);
   });
 
-  it('keeps it, and the walkthrough it had, when a refetch fails — and reports the failure', async () => {
+  it('keeps it when a refetch fails, says the next step could not be loaded, and reports once', async () => {
     const api = fakeClient();
     const signal = liveSignal();
     const onError = vi.fn();
@@ -254,12 +261,71 @@ describe('the credential field outlives the walkthrough answers (FUT-6180)', () 
     const failure = new Error('500');
     await api.settle((entry) => entry.reject(failure));
 
-    // The walkthrough it last read comes back: dropping it would offer the
-    // charge step it was holding back.
-    await screen.findByTestId('payments-setup-section-handle');
+    const warning = await screen.findByTestId('payments-setup-guide-unavailable');
+    expect(warning.textContent).toContain('Não foi possível carregar o próximo passo.');
+    // The step it read before is stale (the refetch ran because progress
+    // moved): it is not drawn.
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-section-handle')).toBeNull());
     await expectKept(input, '$loja-de-teste');
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(failure, 'payments.setup-guide');
+  });
+
+  it('after a saved tag, a failed refetch shows the ✓ summary and the warning, never the charge', async () => {
+    const api = fakeClient();
+    api.storeVerifiedTag();
+    const signal = liveSignal();
+    mount(api, { live: signal.live, onError: vi.fn() });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+    await api.settle((entry) => entry.resolve(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1)));
+    await screen.findByTestId('payments-setup-section-enable');
+
+    await refetch(api, signal, 'RECONNECT_REQUIRED');
+    await api.settle((entry) => entry.reject(new Error('500')));
+
+    await screen.findByTestId('payments-setup-guide-unavailable');
+    expect(screen.getByTestId('payments-credential-summary')).not.toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-section-enable')).toBeNull());
+    // The walkthrough had a step left before the charge ("Habilite o Checkout
+    // Integrado"): a failed read must not skip it.
+    await waitFor(() => expect(screen.queryByTestId('charge-offered')).toBeNull());
+  });
+
+  it('reads the walkthrough again on "Tentar de novo" and moves focus to the step it brings', async () => {
+    const api = fakeClient();
+    api.storeVerifiedTag();
+    const signal = liveSignal();
+    mount(api, { live: signal.live, onError: vi.fn() });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+    await api.settle((entry) => entry.resolve(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1)));
+    await screen.findByTestId('payments-setup-section-enable');
+    await refetch(api, signal, 'RECONNECT_REQUIRED');
+    await api.settle((entry) => entry.reject(new Error('500')));
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
+
+    fireEvent.click(retry);
+    await waitFor(() => expect(api.guideCalls()).toBe(3));
+    await api.settle((entry) => entry.resolve(guideOf('handle', 'Passo 1 · Informe sua InfiniteTag', 1)));
+
+    const step = await screen.findByText('Passo 2 · Habilite o Checkout Integrado', {
+      selector: '[data-step-title]',
+    });
+    await waitFor(() => expect(screen.queryByTestId('payments-setup-guide-unavailable')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(step));
+  });
+
+  it('reports nothing for a read the owner has left behind', async () => {
+    const api = fakeClient();
+    const onError = vi.fn();
+    const screenOf = mount(api, { onError });
+    await waitFor(() => expect(api.guideCalls()).toBe(1));
+
+    screenOf.open('other-pay');
+    await waitFor(() => expect(api.guideCalls()).toBe(2));
+    await screen.findByLabelText(/^Token da OtherPay/);
+    await api.settle((entry) => entry.reject(new Error('500')), (entry) => entry.provider === 'infinitepay');
+
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('draws the form when the first answer fails, and reports it', async () => {

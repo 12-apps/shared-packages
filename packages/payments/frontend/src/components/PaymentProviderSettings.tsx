@@ -19,6 +19,7 @@ import {
   useSetupConfirmation,
   useSetupGuide,
   type PaymentsSettingsErrorReporter,
+  type SetupGuideState,
   type ProviderChangeHandler,
 } from './settings-state';
 import { openSection, SetupGuideSection } from './SetupGuideSection';
@@ -299,6 +300,7 @@ function ProviderScreen({ onBack, ...panel }: ProviderScreenProps) {
 function guideSlot(
   guide: ProviderSetupGuide | null,
   ack: { confirmed: boolean; confirm: () => void; withdraw: () => void },
+  unavailable: SetupGuideState['unavailable'],
 ) {
   return ({ path, ...slots }: Parameters<NonNullable<ProviderScreenProps['guide']>>[0]) => (
     <SetupGuideSection
@@ -309,6 +311,7 @@ function guideSlot(
       confirmed={ack.confirmed}
       onConfirm={ack.confirm}
       onReopen={ack.withdraw}
+      unavailable={unavailable}
       {...slots}
     />
   );
@@ -352,7 +355,7 @@ export function PaymentProviderSettings({
   // A controlled segment that resolved through the alias gets respelled to the
   // adapter's canonical slug — the address bar is part of the contract.
   useCanonicalProviderSegment(selectedProvider, active, onProviderChange);
-  const { guide, loaded } = useSetupGuide(
+  const { guide, shown, loaded, unavailable } = useSetupGuide(
     client,
     active?.name ?? null,
     progressKeyOf(activeConfig),
@@ -399,7 +402,7 @@ export function PaymentProviderSettings({
         onVerified: () => void reload(),
         onSetupIncomplete: ack.withdraw,
       })}
-      guide={guideSlot(guide, ack)}
+      guide={guideSlot(shown, ack, unavailable)}
     />
     </PaymentsSettingsCopyProvider>
   );

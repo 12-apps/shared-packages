@@ -336,6 +336,13 @@ export interface SetupGuideCopy {
    */
   confirmPrompt: string;
   /**
+   * A walkthrough read that failed after one had answered (FUT-6180): the
+   * next step is unknown, so the screen says so instead of showing an old one.
+   */
+  guideUnavailable: string;
+  /** The button beside it that reads the walkthrough again. */
+  retryGuide: string;
+  /**
    * The copy-to-clipboard button beside a reference value, and what it says
    * for the two seconds after a successful copy.
    */
