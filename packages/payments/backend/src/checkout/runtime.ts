@@ -179,7 +179,16 @@ export interface PaymentFlowsBEConfig<Caller, View extends object, Display = unk
 const defaultResponder: CheckoutResponder = {
   ok: (data, status = 200) => Response.json({ data }, { status }),
   fail: (body, status) =>
-    Response.json({ error: body.message, code: body.code, field: body.field }, { status }),
+    Response.json(
+      {
+        error: body.message,
+        code: body.code,
+        field: body.field,
+        // A thrown, classified card decline (FUT-6219): the client words it by reason.
+        ...(body.declineReason ? { declineReason: body.declineReason } : {}),
+      },
+      { status },
+    ),
 };
 
 /**

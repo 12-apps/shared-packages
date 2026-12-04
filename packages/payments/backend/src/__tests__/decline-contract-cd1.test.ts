@@ -534,7 +534,7 @@ describe('C-5x what the buyer receives for a thrown, classified decline (ADR 044
     expect(got).toMatchObject({ status: 400, body: { code: 'CARD_DECLINED', declineReason: 'INSUFFICIENT_FUNDS' } });
   });
 
-  it('C-54 a card-data 400 mixed with a non-card 400 is NOT touched: the exact main body (chain exhausted)', async () => {
+  it('C-54 a non-card 400 (ours) is NOT touched: the exact main body (chain exhausted)', async () => {
     pagbankAnswers(400, refusal('items[0].unit_amount', undefined, 'must be between 1 and 9999999900'));
 
     const got = await buyerReceives(soloWorld('TECHNICAL').charge(TENANT, buyerCard()));
