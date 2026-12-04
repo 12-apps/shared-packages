@@ -103,6 +103,19 @@ export function cardRefusalOf(outcome: Pick<ChargeOutcome, "declineReason" | "re
   return { decline, orderClosed: !declineKeepsOrder(decline) };
 }
 
+/**
+ * The refusal of a charge the server answered with an ERROR envelope carrying a
+ * classified decline (FUT-6219): a `CARD_DECLINED` code with its reason. Any
+ * other failure, or one with no reason, is not one — the caller shows the
+ * server's own message as before.
+ */
+export function thrownRefusalOf(failure: { code?: string; declineReason?: CheckoutDeclineReason }): CardRefusal | undefined {
+  if (failure.code !== CARD_DECLINED_CODE || !failure.declineReason) return undefined;
+  // The server recorded no card outcome for a thrown decline, so it never closed
+  // the order: the next attempt goes against the SAME one, whatever the reason.
+  return { ...cardRefusalOf({ declineReason: failure.declineReason }), orderClosed: false };
+}
+
 /** Reasons whose own sentence already sends the buyer to another card or way to pay. */
 const SAYS_ANOTHER_CARD: readonly CheckoutDeclineReason[] = ["INSUFFICIENT_FUNDS", "CARD_DECLINED", "FRAUD_SUSPECTED"];
 

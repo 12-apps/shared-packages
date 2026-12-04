@@ -4,6 +4,7 @@ import type { CheckoutStatusBody, CheckoutStatusFacts } from './status-facts';
 
 import type {
   CardDetails,
+  DeclineReason,
   ChargeConfirmation,
   ClientTokenization,
   CustomerInfo,
@@ -327,6 +328,8 @@ export interface CheckoutErrorBody {
   message: string;
   /** Which buyer input to highlight, or null when not field-scoped. */
   field: string | null;
+  /** Why the card was refused, when an adapter THREW a classified decline (FUT-6219). */
+  declineReason?: DeclineReason;
 }
 
 export interface CheckoutResponder {

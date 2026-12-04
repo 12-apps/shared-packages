@@ -22,6 +22,7 @@ import { err, ok, type Result } from "../../result";
 
 import type { ThreeDSecureSessionView } from "./debit-types";
 import type { CheckoutTransportCopy } from "./screens-copy";
+import type { CheckoutDeclineReason } from "./decline";
 import { shortPaymentCalls, type PayDifferenceInput, type ShortPaymentRoutes } from "./short-payment-wire";
 import { statusDetailOf, type CheckoutStatusDetail } from "./status-detail";
 
@@ -167,6 +168,8 @@ interface ApiEnvelope<T> {
    * text forbids.
    */
   code?: string;
+  /** Why a card was refused, when the server threw a classified decline (FUT-6219). */
+  declineReason?: CheckoutDeclineReason;
 }
 
 /**
@@ -175,7 +178,7 @@ interface ApiEnvelope<T> {
  * decide how to PRESENT it, which a message cannot be parsed for.
  */
 function refused<T>(json: ApiEnvelope<T> | null, copy: CheckoutTransportCopy): Result<T> {
-  return err(json?.error ?? copy.failed, json?.code);
+  return err(json?.error ?? copy.failed, json?.code, json?.declineReason);
 }
 
 /**

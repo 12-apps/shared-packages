@@ -112,6 +112,20 @@ export function stubFindChargeByReference(
 }
 
 /**
+ * The stub token whose refusal NOBODY explains (FUT-6217): DECLINED with reason
+ * `UNKNOWN`, the one decline a `TECHNICAL_AND_DECLINE` chain may still cascade
+ * (ADR 0447). It also starts with `tok_declined`, so it stays a decline token
+ * for {@link isStubDeclinedToken}; callers check it FIRST to give it its reason.
+ */
+const STUB_UNEXPLAINED_TOKEN = 'tok_declined_unexplained';
+
+/** The decline reason a stub card token produces, or `undefined` when it is not a decline token. */
+export function stubDeclineReason(token: string | undefined): 'CARD_DECLINED' | 'UNKNOWN' | undefined {
+  if (token === STUB_UNEXPLAINED_TOKEN) return 'UNKNOWN';
+  return isStubDeclinedToken(token) ? 'CARD_DECLINED' : undefined;
+}
+
+/**
  * Whether a card token is the stub's "this card is refused" marker.
  *
  * Two spellings, one meaning (FUT-3627). The backend's own convention is a

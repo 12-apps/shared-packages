@@ -18,7 +18,7 @@ import type {
 
 import { staticBrCode } from './pix-manual/br-code';
 import { recordStubCharge } from './stub-charge-log';
-import { applyStubChargeFault, isStubDeclinedToken } from './stub-fault';
+import { applyStubChargeFault, stubDeclineReason } from './stub-fault';
 
 /**
  * The charge description a provider is sent, capped at that provider's own
@@ -91,7 +91,8 @@ export function capturedAmountCents(
  * Deterministic stub charge. Card charges settle immediately as PAID unless
  * the token is the stub's decline marker (`isStubDeclinedToken` — lets tests
  * and demo flows exercise the failure path); PIX/boleto start PENDING, awaiting a (stub)
- * webhook.
+ * webhook. `tok_declined_unexplained` declines with reason `UNKNOWN` instead of
+ * `CARD_DECLINED` (`stubDeclineReason`).
  *
  * `credentials` is optional and only ever read to run a SCRIPTED failure — see
  * `stub-fault.ts`. Passing it is what lets a fixture make the head of a chain
@@ -114,11 +115,11 @@ export function stubCharge(
     method: input.method,
   };
   if (input.method === 'CARD') {
-    const declined = isStubDeclinedToken(input.card?.token);
+    const declineReason = stubDeclineReason(input.card?.token);
     return {
       ...base,
-      status: declined ? 'DECLINED' : 'PAID',
-      declineReason: declined ? 'CARD_DECLINED' : undefined,
+      status: declineReason ? 'DECLINED' : 'PAID',
+      declineReason,
       card: { brand: 'visa', last4: '4242' },
     };
   }
