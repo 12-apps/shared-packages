@@ -22,7 +22,7 @@ import { STUB_CREDS, TENANT, cardInput, pixInput } from './fixtures';
  * the fix: every row is one case of the contract table, rows that already hold
  * on `main` pass, rows the fix must change fail on `main` 572039e.
  *
- * The rule being pinned is ADR 0447 (future-pay): a KNOWN card refusal ends the
+ * The rule being pinned is ADR 0447 (the origin host's): a KNOWN card refusal ends the
  * charge and the buyer reads its reason; only an unexplained one (no reason,
  * `UNKNOWN`) may move on, and only under `TECHNICAL_AND_DECLINE`. Two more
  * rules ride on it: a PINNED call never cascades (it has nowhere to go, and
