@@ -1,4 +1,6 @@
 import Box from '@mui/material/Box/index.js';
+import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { userEvent, within } from 'storybook/test';
@@ -115,4 +117,45 @@ export const LongContent: Story = {
       summary="A code is sent to the phone on file. Without it, the sign-in is refused and the account owner is told by e-mail, with the device, the browser, the approximate place and the time."
     />
   ),
+};
+
+/**
+ * A host whose PAGE is tinted while its cards stay on `background.paper`: a
+ * warm cream by day, a deep red by night. Only the page changes, so the
+ * paper-only story above still shows the library's own look.
+ */
+const tintedPage = (outer: Theme): Theme =>
+  createTheme(outer, {
+    palette: { background: { default: outer.palette.mode === 'dark' ? '#5e1113' : '#fdf8f2' } },
+  });
+
+/** The toggle's OFF track, on the card (`background.paper`) and flat on the page (`background.default`). */
+function OnBothGrounds({ color }: Pick<SettingToggleProps, 'color'>): React.ReactElement {
+  return (
+    <Box data-testid="grounds" sx={{ bgcolor: 'background.default', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box data-testid="ground-paper" sx={{ bgcolor: 'background.paper', p: 2 }}>
+        <Persisted color={color} title="On the card" summary="A card toggle on background.paper." dataTestId="paper-card" />
+        <Persisted variant="row" color={color} title="A row on the card" summary="Flat, on background.paper." dataTestId="paper-row" />
+      </Box>
+      <Box data-testid="ground-page">
+        <Persisted color={color} title="A card on the page" summary="Its own surface, on background.default." dataTestId="page-card" />
+        <Persisted variant="row" color={color} title="A row on the page" summary="Flat, straight on background.default." dataTestId="page-row" />
+      </Box>
+    </Box>
+  );
+}
+
+/** The stock theme: page and paper are one colour. */
+export const Grounds: Story = { render: ({ color }) => <OnBothGrounds color={color} /> };
+
+/** A tinted page under stock paper: the OFF track clears 3:1 on both grounds (FUT-6181). */
+export const TintedPageGround: Story = {
+  decorators: [
+    (Story) => (
+      <ThemeProvider theme={tintedPage}>
+        <Story />
+      </ThemeProvider>
+    ),
+  ],
+  render: ({ color }) => <OnBothGrounds color={color} />,
 };

@@ -50,6 +50,15 @@ App-agnostic: every word comes in through props (`SettingCardCopy`,
 
 ## Current
 
+- 2026-12-04 — FUT-6181, second round: the resting track resolves against
+  `background.paper` AND `background.default` (`groundFieldEdge`, over
+  `resolveFieldEdgeOnAll` in `tokens/field-edge.core.ts`), so a `row` on a
+  tinted page clears 3:1 there; unchanged where the page is the paper. A row
+  tap is judged by what its press did (`SettingToggle.tap.ts`): a tap on a
+  word a double-click left selected flips, and a double-click leaves focus on
+  the switch. Unit cases: `__tests__/SettingToggle.ground.test.tsx`,
+  `__tests__/SettingToggle.tap.test.tsx`, `tokens/__tests__/field-edge-grounds.test.ts`.
+
 - 2026-12-04 — FUT-6181: `color` on SettingToggle and SettingGroup; the
   toggle's whole row is its tap target (one click up to ancestors, focus to the
   switch, controls inside keep their tap); resting track on `fieldEdge`, a

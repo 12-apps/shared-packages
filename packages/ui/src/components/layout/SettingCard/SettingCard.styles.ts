@@ -1,6 +1,6 @@
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
-import { fieldEdge } from '../../../tokens/field-edge';
+import { groundFieldEdge } from '../../../tokens/field-edge';
 import { rem } from '../../../tokens/relative';
 import { geometryOf } from '../../form/Switch/Switch.metrics';
 import { CARD_BORDER_WIDTH, CARD_RADIUS_UNITS } from '../Card/Card.metrics';
@@ -158,12 +158,16 @@ export const dependentsStyles = (theme: Theme, active: boolean): CSSObject => ({
 /**
  * What a setting's switch draws on top of `Switch`'s own look (FUT-6181).
  *
- * - **Resting track: `fieldEdge`.** `Switch` rests on `action.disabled`, which
- *   measured 2.12:1 on a light card and 2.67:1 on a dark one: an OFF setting
- *   read as a greyed-out one. `fieldEdge` is the library's measured control
- *   boundary (3:1 or more against `background.paper`, both modes), so the track
- *   and the white thumb on it both clear 3:1. The checked track keeps the
- *   brand fill: its selector is more specific than this one.
+ * - **Resting track: `groundFieldEdge`.** `Switch` rests on `action.disabled`,
+ *   which measured 2.12:1 on a light card and 2.67:1 on a dark one: an OFF
+ *   setting read as a greyed-out one. The library's measured control boundary
+ *   fixes that, resolved against BOTH grounds a setting's switch is drawn on:
+ *   `background.paper` (a `card`) and `background.default` (a `row` has no
+ *   surface, so it sits on the page). Against paper alone, a tinted page
+ *   measured 2.98:1 by day and 2.20:1 by night. Where the page is the paper
+ *   the tone is `fieldEdge`'s, unchanged. Both variants take the one tone, so
+ *   a `card` and a `row` on one screen draw the same OFF switch. The checked
+ *   track keeps the brand fill: its selector is more specific than this one.
  * - **Focus: an ink ring round the track.** `Switch` rings the thumb with its
  *   colour at 20%, 1.2:1 on a light card. `text.primary` clears 3:1 against
  *   the card in both modes whatever the brand, and the offset puts the card
@@ -180,7 +184,7 @@ export const settingSwitchStyles = (theme: Theme): CSSObject => {
   const travel = width - thumbSize - padding * 2;
 
   return {
-    '& .MuiSwitch-track': { backgroundColor: fieldEdge(theme) },
+    '& .MuiSwitch-track': { backgroundColor: groundFieldEdge(theme) },
     '& .MuiSwitch-switchBase .MuiSwitch-input': { left: 0, width: rem(theme, width) },
     '& .MuiSwitch-switchBase.Mui-checked .MuiSwitch-input': { left: rem(theme, -travel) },
     '& .MuiSwitch-switchBase.Mui-focusVisible .MuiSwitch-thumb': { border: 0 },
