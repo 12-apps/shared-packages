@@ -210,6 +210,8 @@ export const EN_US_PAYMENTS_SETTINGS_COPY: PaymentsSettingsCopy = {
     confirmedByYou: 'Confirmed by you',
     reviewAction: 'Review',
     confirmPrompt: "Confirm once you have finished on the provider's side.",
+    guideUnavailable: 'The next step could not be loaded.',
+    retryGuide: 'Try again',
     copyValue: (fieldLabel) => `Copy ${fieldLabel}`,
     copied: 'Copied',
   },

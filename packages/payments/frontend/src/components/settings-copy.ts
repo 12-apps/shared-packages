@@ -23,6 +23,9 @@
  */
 
 import type { PaymentsFailureCopy } from './failure-copy';
+import type { SetupGuideCopy } from './settings-copy-setup-guide';
+
+export type { SetupGuideCopy };
 
 /** The chip and the two lines under it — where this connection stands. */
 export interface ConnectionStatusCopy {
@@ -314,33 +317,6 @@ export interface ConfirmCredentialSaveCopy {
   /** Cancel is the plain, first-reached option; confirm carries the verb. */
   cancelAction: string;
   confirmAction: string;
-}
-
-/** The walkthrough's own controls — the confirmation only an owner can give. */
-export interface SetupGuideCopy {
-  /**
-   * The fallback confirm label, for a guide whose section declares none.
-   *
-   * It names another vendor's product ("Checkout Integrado"), which is why a
-   * section that can say something truer declares `confirmLabel` itself.
-   */
-  defaultConfirmLabel: string;
-  /** How a confirmed section reads once it has collapsed. */
-  confirmedByYou: string;
-  /** Reopen a section the owner already confirmed. */
-  reviewAction: string;
-  /**
-   * The sentence beside the confirm button. It exists because the owner is
-   * vouching for work done in the PROVIDER's dashboard, not here — a bare
-   * button gives them nothing to weigh that against.
-   */
-  confirmPrompt: string;
-  /**
-   * The copy-to-clipboard button beside a reference value, and what it says
-   * for the two seconds after a successful copy.
-   */
-  copyValue(fieldLabel: string): string;
-  copied: string;
 }
 
 /**

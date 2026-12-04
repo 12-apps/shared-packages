@@ -42,14 +42,39 @@ export function useSetupGuide(
   client: PaymentsSettingsClient,
   provider: string | null,
   progressKey: string,
-): { guide: Guide | null; loaded: boolean } {
-  const [state, setState] = useState<{ guide: Guide | null; loaded: boolean }>({
+  onError?: PaymentsSettingsErrorReporter,
+): SetupGuideState {
+  const [state, setState] = useState<GuideRead>({
     guide: null,
     loaded: false,
+    failed: false,
+    provider: null,
+    client: null,
+  });
+  // "Tentar de novo": one more read of the same walkthrough.
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  // The host's reporter by reference, so an inline handler does not refetch.
+  const report = useRef(onError);
+  useEffect(() => {
+    report.current = onError;
   });
   useEffect(() => {
-    setState({ guide: null, loaded: false });
+    // The last walkthrough read is KEPT across a refetch for the same provider
+    // (FUT-6180), for the one case below that needs it: a refetch that fails.
+    // A different provider or client starts from nothing.
+    setState((prev) => {
+      const same = prev.provider === provider && prev.client === client;
+      return same
+        ? { ...prev, loaded: false }
+        : { guide: null, loaded: false, failed: false, provider, client };
+    });
     if (!provider) return;
+    // Only the LATEST request may write — or report: an older answer landing
+    // after a newer one would put back the step the owner has just finished,
+    // and a read nobody waits for any more (another provider, an unmounted
+    // screen, a superseded refetch) is nobody's failure.
+    let current = true;
     client
       .getSetupGuide(provider)
       // `loaded` is not cosmetic. "No guide yet" and "this provider ships no
@@ -57,11 +82,78 @@ export function useSetupGuide(
       // payment button is on screen — so for one frame after every load, a
       // store mid-setup was offered the charge before anything knew which step
       // it was on.
-      .then((guide) => setState({ guide, loaded: true }))
-      .catch(() => setState({ guide: null, loaded: true }));
-  }, [client, provider, progressKey]);
-  return state;
+      .then((guide) => {
+        if (current) setState({ guide, loaded: true, failed: false, provider, client });
+      })
+      .catch((err: unknown) => {
+        if (!current) return;
+        // A provider with no walkthrough answers `null` (the client maps the
+        // 404), so whatever lands here is unexpected and is reported.
+        report.current?.(err, 'payments.setup-guide');
+        setState((prev) => ({ ...prev, loaded: true, failed: true }));
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, provider, progressKey, attempt]);
+  return setupGuideStateOf(state, { provider, client }, retry);
 }
+
+/** The last walkthrough read `useSetupGuide` holds, and whose it is. */
+interface GuideRead {
+  guide: Guide | null;
+  loaded: boolean;
+  /** The latest read failed; `guide` is the one before it (FUT-6180). */
+  failed: boolean;
+  /** Whose walkthrough `guide` is: nothing else's is ever returned. */
+  provider: string | null;
+  client: PaymentsSettingsClient | null;
+}
+
+/** What `useSetupGuide` returns for `state`, read for the provider and client on screen. */
+function setupGuideStateOf(
+  state: GuideRead,
+  { provider, client }: { provider: string | null; client: PaymentsSettingsClient },
+  retry: () => void,
+): SetupGuideState {
+  // State written for another provider or client is not this one's, even for
+  // the one render before the effect above resets it — a `loaded` left over
+  // from the previous provider would put its charge step on screen.
+  const ours = state.provider === provider && state.client === client;
+  const mine = ours && state.loaded;
+  // A refetch that failed after a walkthrough was read: the step it would have
+  // shown is unknown, and the one before it is stale (the refetch ran because
+  // the store's progress moved). That old walkthrough still GATES — dropping it
+  // offered the charge before "Habilite o Checkout Integrado" — but is not
+  // drawn; the owner gets a way to read it again instead of a dead end.
+  const unavailable = ours && state.failed && state.guide !== null;
+  return {
+    guide: mine ? state.guide : null,
+    // While a read is in flight there is no walkthrough to draw — the screen
+    // draws the form on its own, as it does for a provider that ships none —
+    // and it cannot move the field when the answer lands (`GuideFrame`).
+    shown: mine && !state.failed ? state.guide : null,
+    loaded: mine,
+    unavailable: unavailable ? { retrying: !state.loaded, retry } : null,
+  };
+}
+
+export interface SetupGuideState {
+  /** The walkthrough that gates the charge step (kept through a failed refetch). */
+  guide: Guide | null;
+  /** The walkthrough to draw: none while a read is in flight or after one failed. */
+  shown: Guide | null;
+  loaded: boolean;
+  /** The latest read failed after one had answered: offer to read it again. */
+  unavailable: { retrying: boolean; retry: () => void } | null;
+}
+
+/**
+ * How the host hears about a failure this screen handled on its own — the
+ * owner keeps a working screen, so nothing else would record it. `context` is
+ * a stable dotted token (`payments.setup-guide`) a host groups by.
+ */
+export type PaymentsSettingsErrorReporter = (error: unknown, context: string) => void;
 
 /**
  * The facts a guide branches on, flattened to a comparable string: which

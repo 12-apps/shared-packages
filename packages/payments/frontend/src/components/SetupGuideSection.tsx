@@ -1,13 +1,13 @@
 'use client';
 
-import { Box } from '@mui/material';
-import type { JSX, ReactNode } from 'react';
+import { Alert, Box, Button } from '@mui/material';
+import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 
 import type { ProviderSetupGuide as Guide, SetupSection } from '@12-apps/payments-backend';
 
 import { DoneRow } from './CredentialFields';
 import { INSET_FORM_SX } from './panel-tokens';
-import { ProviderSetupGuide } from './ProviderSetupGuide';
+import { GuideFrame } from './ProviderSetupGuide';
 import { usePaymentsSettingsCopy } from './settings-copy-context';
 
 /**
@@ -127,6 +127,12 @@ export interface SetupGuideSectionProps {
   editing?: boolean;
   /** The environment on screen holds its credentials — see `renderGuide`. */
   stored?: boolean;
+  /**
+   * The latest walkthrough read failed after one had answered (FUT-6180): the
+   * next step is unknown, so none is drawn, and the owner is offered to read
+   * it again rather than left at a dead end.
+   */
+  unavailable?: { retrying: boolean; retry: () => void } | null;
 }
 
 /**
@@ -172,6 +178,134 @@ function confirmationOf(
   };
 }
 
+/**
+ * "Não foi possível carregar o próximo passo" and the button that reads it
+ * again. The button stays where it is while the read is out — a disabled or
+ * removed control would drop the owner's focus onto the page — and answers
+ * nothing until it is back.
+ */
+function GuideUnavailable({ retrying, retry }: { retrying: boolean; retry: () => void }) {
+  const copy = usePaymentsSettingsCopy().setupGuide;
+  return (
+    <Alert
+      severity="warning"
+      data-testid="payments-setup-guide-unavailable"
+      sx={{ mb: '10px' }}
+      action={
+        <Button
+          color="inherit"
+          size="small"
+          sx={{ textTransform: 'none' }}
+          aria-busy={retrying}
+          data-testid="payments-setup-guide-retry"
+          onClick={() => {
+            if (!retrying) retry();
+          }}
+        >
+          {copy.retryGuide}
+        </Button>
+      }
+    >
+      {copy.guideUnavailable}
+    </Alert>
+  );
+}
+
+/**
+ * After "Tentar de novo" brings a step back, focus goes to that step's title:
+ * the button the owner pressed leaves with the warning, and focus must not
+ * fall onto the page. Only after a press, and only when focus HAS fallen —
+ * a read that lands while the owner is typing somewhere takes nothing.
+ */
+function useFocusAfterRetry(unavailable: SetupGuideSectionProps['unavailable'], openId: string | null) {
+  const root = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (unavailable || !pressed.current) return;
+    pressed.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const target = root.current?.querySelector<HTMLElement>('[data-step-title]') ?? root.current;
+    target?.focus();
+  }, [unavailable, openId]);
+  return { root, pressed };
+}
+
+/**
+ * What the walkthrough decides for this render: the stage the store is on, the
+ * step left open, and what the owner's confirmation contributes. All of it
+ * empty without a walkthrough, where the form is drawn on its own.
+ */
+function walkthroughOf(
+  guide: Guide | null,
+  { confirmed, editing, stored }: { confirmed: boolean; editing: boolean; stored: boolean },
+  fallbackLabel: string,
+) {
+  if (!guide) return { stage: 0, open: null, openId: null, confirmation: null };
+  const stage = effectiveStage(guide, confirmed, editing, stored);
+  const open = sectionAt(guide, stage);
+  return {
+    stage,
+    open,
+    openId: open?.id ?? null,
+    confirmation: confirmationOf(guide, { stage, confirmed, editing }, fallbackLabel),
+  };
+}
+
+/**
+ * Nothing to place: no walkthrough, no slots and no warning (the walkthrough
+ * slot on an OAuth manual path, with the form elsewhere).
+ */
+function nothingToPlace(
+  guide: Guide | null,
+  { rows, sectionFooter, unavailable }: Pick<SetupGuideSectionProps, 'rows' | 'sectionFooter' | 'unavailable'>,
+): boolean {
+  return !guide && !rows && !sectionFooter && !unavailable;
+}
+
+/** The confirm button's handler, for a walkthrough that asks for one. */
+function confirmActions(confirmation: ReturnType<typeof confirmationOf> | null, onConfirm: () => void) {
+  return confirmation
+    ? { [CHECKOUT_CONFIRM_ACTION]: { label: confirmation.label, run: onConfirm } }
+    : undefined;
+}
+
+/**
+ * What sits above the open step: the slots' rows, the step the owner already
+ * confirmed, and — after a failed read — the warning that reads it again.
+ */
+function beforeSectionsOf({
+  rows,
+  confirmation,
+  onReopen,
+  unavailable,
+  pressed,
+}: {
+  rows: ReactNode;
+  confirmation: ReturnType<typeof confirmationOf> | null;
+  onReopen: () => void;
+  unavailable: SetupGuideSectionProps['unavailable'];
+  pressed: { current: boolean };
+}) {
+  return (
+    <>
+      {rows}
+      {confirmation?.settledSection ? (
+        <ConfirmedRow section={confirmation.settledSection} onReopen={onReopen} />
+      ) : null}
+      {unavailable ? (
+        <GuideUnavailable
+          retrying={unavailable.retrying}
+          retry={() => {
+            pressed.current = true;
+            unavailable.retry();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function SetupGuideSection({
   guide,
   confirmed,
@@ -181,54 +315,48 @@ export function SetupGuideSection({
   sectionFooter,
   editing = false,
   stored = true,
+  unavailable = null,
 }: SetupGuideSectionProps): JSX.Element | null {
+  const guideCopy = usePaymentsSettingsCopy().setupGuide;
+  const { stage, open, openId, confirmation } = walkthroughOf(
+    guide,
+    { confirmed, editing, stored },
+    guideCopy.defaultConfirmLabel,
+  );
+  const { root, pressed } = useFocusAfterRetry(unavailable, openId);
   // No walkthrough — PagBank ships none, because under Connect the platform is
   // reviewed centrally and the owner has nothing to follow. The SLOTS still
   // have to render: they are the credential form, and swallowing them left a
   // provider with a status chip, a pair of environment tabs and no way to type
-  // anything in.
-  // They take the card's 20px inset themselves, as every block in its
-  // unpadded body does (`ProviderCard`) — a guide's step panel carries it for
-  // them, and without one the boxes ran into the card's edges.
-  if (!guide) {
-    // Nothing to place (the walkthrough slot on an OAuth manual path, with the
-    // form elsewhere): no box, so the stack around it spaces nothing (FUT-4144).
-    if (!rows && !sectionFooter) return null;
-    return (
-      // The save bar and the saved-details row carry their own inset for the
-      // guided layout; here the wrapper already supplies it, so theirs is zeroed
-      // and their rule, text and button line up with the fields.
-      <Box data-testid="payments-setup-unguided" sx={INSET_FORM_SX}>
-        {rows}
-        {sectionFooter}
-      </Box>
-    );
-  }
+  // anything in. Nothing to place either (the walkthrough slot on an OAuth
+  // manual path, with the form elsewhere): no box, so the stack around it
+  // spaces nothing (FUT-4144).
+  if (nothingToPlace(guide, { rows, sectionFooter, unavailable })) return null;
 
-  const stage = effectiveStage(guide, confirmed, editing, stored);
-  const open = sectionAt(guide, stage);
-  const guideCopy = usePaymentsSettingsCopy().setupGuide;
-  const { label, settledSection } = confirmationOf(
-    guide,
-    { stage, confirmed, editing },
-    guideCopy.defaultConfirmLabel,
-  );
-
+  // ONE tree with a walkthrough or without, so the form never remounts when
+  // one arrives, is refetched or fails (FUT-6180, `GuideFrame`): only this
+  // box's id and inset change. Without a walkthrough the boxes take the card's
+  // 20px inset themselves, as every block in its unpadded body does
+  // (`ProviderCard`) — a guide's step panel carries it for them, and without
+  // one they ran into the card's edges. The save bar and the saved-details row
+  // carry their own inset for the guided layout; here the wrapper already
+  // supplies it, so theirs is zeroed and their rule, text and button line up
+  // with the fields.
   return (
-    <Box data-testid="payments-setup">
-      <ProviderSetupGuide
-        guide={{ ...guide, sections: open ? [open] : [] }}
+    <Box
+      ref={root}
+      tabIndex={-1}
+      data-testid={guide ? 'payments-setup' : 'payments-setup-unguided'}
+      sx={{ ...(guide ? {} : INSET_FORM_SX), outline: 'none' }}
+    >
+      <GuideFrame
+        guide={guide}
         activeStage={stage}
-        actions={{
-          [CHECKOUT_CONFIRM_ACTION]: { label, run: onConfirm },
-        }}
-        beforeSections={
-          <>
-            {rows}
-            {settledSection ? <ConfirmedRow section={settledSection} onReopen={onReopen} /> : null}
-          </>
-        }
-        sectionFooter={sectionFooter}
+        actions={confirmActions(confirmation, onConfirm)}
+        beforeSections={beforeSectionsOf({ rows, confirmation, onReopen, unavailable, pressed })}
+        section={open}
+        // A walkthrough with no step left open has nowhere to put the form.
+        footer={guide && !open ? null : sectionFooter}
       />
     </Box>
   );
