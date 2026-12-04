@@ -100,6 +100,9 @@ export const Off: Story = { decorators: narrow, render: () => <Notifications /> 
 /** Main switch on: the rows are live. */
 export const On: Story = { decorators: narrow, render: () => <Notifications initial /> };
 
+/** `color` names the main switch's on-state house colour, as on `SettingToggle` (FUT-6181). */
+export const Colour: Story = { decorators: narrow, render: () => <Notifications initial color="success" /> };
+
 /** Off because the host disabled it (a plan limit, a policy). */
 export const Disabled: Story = { decorators: narrow, render: () => <Notifications initial disabled /> };
 

@@ -191,5 +191,5 @@ export const settingSwitchStyles = (theme: Theme): CSSObject => {
   };
 };
 
-/** A toggle whose whole surface flips it says so with the pointer — only while it can. */
+/** A toggle whose whole surface flips it says so with the pointer — only while a tap can flip it: enabled, not saving. */
 export const rowTapStyles = (enabled: boolean): CSSObject => (enabled ? { cursor: 'pointer' } : {});

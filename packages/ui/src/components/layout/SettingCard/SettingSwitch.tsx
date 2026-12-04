@@ -18,7 +18,7 @@ export type SettingSwitchBlockProps = Pick<
   | 'dataTestId' | 'color'
 > & {
   disabled: boolean;
-  /** The switch's input, for a surface that forwards a tap on itself to it (`SettingToggle`). */
+  /** The switch's input, for a surface that moves focus to it after a tap on itself (`SettingToggle`). */
   inputRef?: React.Ref<HTMLInputElement>;
 };
 

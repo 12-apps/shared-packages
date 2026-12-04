@@ -51,6 +51,14 @@ import { SettingGroup, SettingToggle } from '@12-apps/ui/layout/SettingCard';
 </SettingGroup>
 ```
 
+## The main switch's look (FUT-6181)
+
+The main switch is drawn by the block `SettingToggle` uses, so it has the same
+resting track (3:1 or more against `background.paper`), keyboard focus ring and
+hit box — see [`SettingToggle`](./SettingToggle.md#the-switchs-look). Unlike a
+toggle, only the title flips it: the group's surface holds the dependent rows,
+so a tap on its empty space flips nothing.
+
 ## Props
 
 | prop | type | default | effect |
@@ -64,7 +72,7 @@ import { SettingGroup, SettingToggle } from '@12-apps/ui/layout/SettingCard';
 | `titleAction` | `ReactNode` | — | A separate action after the switch label. With this action the full summary is shown inline. |
 | `summary` | `ReactNode` | — | Explanation under the title. |
 | `disabled` | `boolean` | `false` | Disables the main switch; the rows are then inactive too. |
-| `color` | `ColorValue` | `'primary'` | The main switch's colour while on, as on [`SettingToggle`](./SettingToggle.md). Unlike a toggle, only the title flips the main switch: the group's surface holds the dependent rows. |
+| `color` | `ColorValue` | `'primary'` | The main switch's colour while on, as on [`SettingToggle`](./SettingToggle.md). |
 | `formatError`, `icon`, `dataTestId`, `className`, `sx` | | | As on `SettingToggle`. Parts add `-dependents` and `-hint`. |
 
 ## When the rows are active

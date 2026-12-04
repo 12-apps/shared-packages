@@ -128,20 +128,47 @@ export const RowIsTheTapTarget: Story = {
 };
 
 export const ControlInRowKeepsItsTap: Story = {
-  name: 'A link inside the row does not flip the switch (FUT-6181)',
+  name: 'A link or a button inside the row does not flip the switch (FUT-6181)',
   render: () => (
     <Harness
       titleAction={
-        <a href="#help" data-testid="help-link" onClick={(event) => event.preventDefault()}>
-          Help
-        </a>
+        <>
+          {/* No preventDefault: the row must leave it alone because it IS a control. */}
+          <a href="#help" data-testid="help-link">
+            Help
+          </a>
+          <button type="button" data-testid="more">
+            More
+          </button>
+        </>
       }
     />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
     await userEvent.click(canvas.getByTestId('help-link'));
-    await expect(canvas.getByRole('switch', { name: 'Dark mode' })).not.toBeChecked();
-    await expect(canvas.getByRole('switch', { name: 'Dark mode' })).toHaveAttribute('aria-busy', 'false');
+    await userEvent.click(canvas.getByTestId('more'));
+    await expect(control).not.toBeChecked();
+    await expect(control).toHaveAttribute('aria-busy', 'false');
+  },
+};
+
+/**
+ * The ring half is only as strong as the events: a play function's click is
+ * synthetic, and Chrome's `:focus-visible` heuristic answers a REAL mouse tap.
+ * The real-mouse check (Playwright `page.mouse`) is in the FUT-6181 PR notes.
+ */
+export const RowTapFocusesTheSwitch: Story = {
+  name: 'A row tap moves focus to the switch, without the keyboard ring (FUT-6181)',
+  render: () => <Harness />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
+    await userEvent.click(canvas.getByTestId('dark-summary'));
+    await waitFor(() => expect(control).toHaveFocus());
+    await expect(control.closest('.MuiSwitch-switchBase')).not.toHaveClass('Mui-focusVisible');
+    await userEvent.click(canvas.getByTestId('release'));
+    await waitFor(() => expect(control).toHaveAttribute('aria-busy', 'false'));
   },
 };

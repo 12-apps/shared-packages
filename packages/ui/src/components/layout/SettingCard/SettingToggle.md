@@ -52,25 +52,44 @@ import { SettingToggle } from '@12-apps/ui/layout/SettingCard';
 ## The row is the tap target
 
 A tap anywhere on the card (or on a `row`) flips the switch: the title, the
-summary, the empty space beside them. The tap is forwarded to the switch's own
-input as a click, so it takes exactly the switch's path — ignored while
-disabled, inside an inactive group, or while a save is pending.
+summary, the empty space beside them. The tap runs the switch's own flip —
+the handler its input calls — so it is ignored while disabled, inside an
+inactive group, or while a save is pending (the pointer cursor is shown only
+while a tap can flip it). Focus then moves to the switch,
+as after a tap on its label, without the keyboard focus ring; the next Tab
+goes on from the switch.
+
+No second click is dispatched, so an ancestor — a router link, an analytics
+listener — receives the one click the person made, and a link that prevents
+its default does not stop the flip.
 
 A tap the row leaves alone:
 
-- on a control inside it — a link, a button, a menu (`titleAction`, the [i]),
-  anything with a role or a tab stop — which answers its own tap;
+- on a control inside it, which answers its own tap: the label and the input,
+  every native control (`a[href]`, `button`, `input`, `select`, `textarea`,
+  `summary`), editable text, any ARIA widget role (`button`, `link`,
+  `menuitem`, `menuitemradio`, `menuitemcheckbox`, `option`, `tab`,
+  `checkbox`, `radio`, `switch`, `combobox`, `slider`, `spinbutton`,
+  `textbox`, `searchbox`, `treeitem`, `gridcell`), and **anything with a
+  `tabindex`, `-1` included** — a roving-tabindex widget keeps all but one of
+  its items at `-1`. Only controls INSIDE the row count: a toggle inside a
+  focusable wrapper still flips;
 - one that bubbled through a portal (a menu's backdrop is outside the row);
-- the end of selecting the words, so the summary can still be copied.
+- the end of a drag-select over the row's words, wherever the drag started, so
+  the summary can be copied. A double-click on the words selects a word and
+  flips once, as a double-click on a `<label>` does.
 
 ## The switch's look
 
-On top of [`Switch`](../../form/Switch/Switch.md)'s own (FUT-6181):
+The same look is drawn by `SettingGroup`'s main switch, which shares this
+block. On top of [`Switch`](../../form/Switch/Switch.md)'s own (FUT-6181):
 
 - **Resting track:** `fieldEdge(theme)`, the measured control boundary — 3:1
   or more against `background.paper` in both modes (3.15:1 light, 3.07:1 dark
-  on the stock themes, against 2.12:1 and 2.67:1 before). The checked track
-  stays the `color`'s `main`.
+  on the stock themes, against 2.12:1 and 2.67:1 before). The guarantee is
+  against `background.paper`, the card's own surface: a `row` placed on another
+  ground (a tinted panel) is not guaranteed 3:1 there. The checked track stays
+  the `color`'s `main`.
 - **Keyboard focus:** a 2 px `text.primary` ring round the track, 2 px out, on
   `:focus-visible` only (16:1 light, 18:1 dark against the card).
 - **Hit box:** the hidden input covers the track and nothing past it, so a tap
@@ -81,8 +100,8 @@ On top of [`Switch`](../../form/Switch/Switch.md)'s own (FUT-6181):
 - `role="switch"` on the input, named by the title, described by the summary
   (and the error, when there is one). It is the only control: the row gets no
   role and no tab stop, so a keyboard and a screen reader meet one switch.
-- The whole title is a `<label for>` the switch; the rest of the row forwards
-  its tap to it (above).
+- The whole title is a `<label for>` the switch; a tap on the rest of the row
+  flips it too and moves focus to it (above).
 
 ## Best practices
 

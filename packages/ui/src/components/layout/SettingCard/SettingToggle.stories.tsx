@@ -70,18 +70,18 @@ function Persisted({
   );
 }
 
-export const Default: Story = { render: () => <Persisted /> };
+export const Default: Story = { render: ({ color }) => <Persisted color={color} /> };
 
-export const On: Story = { render: () => <Persisted initial /> };
+export const On: Story = { render: ({ color }) => <Persisted initial color={color} /> };
 
 /** `color` names the on state's house colour — here for a brand whose primary would read as "danger". */
-export const Colour: Story = { render: () => <Persisted initial color="success" /> };
+export const Colour: Story = { args: { color: 'success' }, render: ({ color }) => <Persisted initial color={color} /> };
 
-export const WithIcon: Story = { render: () => <Persisted icon={<Icon name="Info" size="sm" />} /> };
+export const WithIcon: Story = { render: ({ color }) => <Persisted color={color} icon={<Icon name="Info" size="sm" />} /> };
 
 /** Flipped and still saving: the new value, a spinner, "Saving…" announced. */
 export const Saving: Story = {
-  render: () => <Persisted save={() => new Promise(() => undefined)} />,
+  render: ({ color }) => <Persisted color={color} save={() => new Promise(() => undefined)} />,
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByTestId('two-step-switch'));
   },
@@ -89,27 +89,28 @@ export const Saving: Story = {
 
 /** The save rejected: the switch is back where it was, with the error under it. */
 export const SaveRejected: Story = {
-  render: () => <Persisted save={() => Promise.reject(new Error('offline'))} />,
+  render: ({ color }) => <Persisted color={color} save={() => Promise.reject(new Error('offline'))} />,
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByTestId('two-step-switch'));
   },
 };
 
-export const Disabled: Story = { render: () => <Persisted disabled initial /> };
+export const Disabled: Story = { render: ({ color }) => <Persisted disabled initial color={color} /> };
 
 /** `variant="row"`: the same content with no surface, stacked. */
 export const Rows: Story = {
-  render: () => (
+  render: ({ color }) => (
     <Box>
-      <Persisted variant="row" title="Product news" summary="A monthly e-mail about new features." dataTestId="row-news" />
-      <Persisted variant="row" title="Tips" summary="Short hints while you work." initial dataTestId="row-tips" />
+      <Persisted variant="row" color={color} title="Product news" summary="A monthly e-mail about new features." dataTestId="row-news" />
+      <Persisted variant="row" color={color} title="Tips" summary="Short hints while you work." initial dataTestId="row-tips" />
     </Box>
   ),
 };
 
 export const LongContent: Story = {
-  render: () => (
+  render: ({ color }) => (
     <Persisted
+      color={color}
       title="Require a second step every time anyone signs in from a device this account has never used before"
       summary="A code is sent to the phone on file. Without it, the sign-in is refused and the account owner is told by e-mail, with the device, the browser, the approximate place and the time."
     />

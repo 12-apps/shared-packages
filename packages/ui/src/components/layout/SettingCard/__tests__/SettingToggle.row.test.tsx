@@ -6,7 +6,7 @@
  * switch emits; `SettingToggle.test.stories.tsx` and the browser measurement in
  * the pull request cover the rendered result.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,22 +24,35 @@ afterEach(cleanup);
 const LIGHT = createTheme({ palette: { mode: 'light' } });
 const DARK = createTheme({ palette: { mode: 'dark' } });
 
-function renderToggle(props: Partial<SettingToggleProps> = {}, theme: Theme = LIGHT) {
+function renderToggle(
+  props: Partial<SettingToggleProps> = {},
+  theme: Theme = LIGHT,
+  wrap: (toggle: ReactNode) => ReactNode = (toggle) => toggle,
+) {
   const onChange = vi.fn();
   render(
     <ThemeProvider theme={theme}>
-      <SettingToggle
-        title="Email alerts"
-        summary="A message for every new sign-in"
-        copy={COPY}
-        dataTestId="toggle"
-        checked={false}
-        onChange={onChange}
-        {...props}
-      />
+      {wrap(
+        <SettingToggle
+          title="Email alerts"
+          summary="A message for every new sign-in"
+          copy={COPY}
+          dataTestId="toggle"
+          checked={false}
+          onChange={onChange}
+          {...props}
+        />,
+      )}
     </ThemeProvider>,
   );
   return onChange;
+}
+
+/** Counts the click events the switch's input itself receives. */
+function countInputClicks(): { count: () => number } {
+  const clicks = vi.fn();
+  input().addEventListener('click', clicks);
+  return { count: () => clicks.mock.calls.length };
 }
 
 /** Lets a flip's save run its course (`useAsyncSwitch` calls `onChange` after an await). */
@@ -120,14 +133,106 @@ describe('SettingToggle row tap target (FUT-6181 I2)', () => {
 
   it('flips exactly once for a tap on the title or on the switch itself', async () => {
     const onChange = renderToggle();
+    const inputClicks = countInputClicks();
 
+    // The label already clicks the input once; the row must not click it again.
     fireEvent.click(screen.getByTestId('toggle-title'));
     await settle();
+    expect(inputClicks.count()).toBe(1);
     expect(onChange).toHaveBeenCalledTimes(1);
 
     fireEvent.click(input());
     await settle();
+    expect(inputClicks.count()).toBe(2);
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets one click reach an ancestor per tap, and flips once', async () => {
+    const ancestorClicks = vi.fn();
+    const onChange = renderToggle({}, LIGHT, (toggle) => (
+      <div onClick={ancestorClicks} role="presentation">
+        {toggle}
+      </div>
+    ));
+
+    fireEvent.click(screen.getByTestId('toggle-summary'));
+    await settle();
+
+    expect(ancestorClicks).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('flips once inside a link that prevents its default, which sees one click', async () => {
+    const linkClicks = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    const onChange = renderToggle({}, LIGHT, (toggle) => (
+      <a href="#settings" onClick={linkClicks}>
+        {toggle}
+      </a>
+    ));
+
+    fireEvent.click(screen.getByTestId('toggle-summary'));
+    await settle();
+
+    expect(linkClicks).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('flips inside a focusable ancestor (only controls INSIDE the row keep their tap)', async () => {
+    const onChange = renderToggle({}, LIGHT, (toggle) => <div tabIndex={0}>{toggle}</div>);
+
+    fireEvent.click(screen.getByTestId('toggle-summary'));
+    await settle();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a roving-tabindex widget item (role="radio", tabindex -1) to itself', async () => {
+    const onChange = renderToggle({
+      summary: (
+        <span role="radiogroup" aria-label="Frequency">
+          <span role="radio" aria-checked="true" tabIndex={0}>
+            Daily
+          </span>
+          <span role="radio" aria-checked="false" tabIndex={-1} data-testid="weekly">
+            Weekly
+          </span>
+        </span>
+      ),
+    });
+
+    fireEvent.click(screen.getByTestId('weekly'));
+    await settle();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves anything with a tabindex, -1 included, to itself', async () => {
+    const onChange = renderToggle({
+      summary: (
+        <span>
+          A custom widget item:{' '}
+          <span tabIndex={-1} data-testid="roving">
+            inactive item
+          </span>
+        </span>
+      ),
+    });
+
+    fireEvent.click(screen.getByTestId('roving'));
+    await settle();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('moves focus to the switch after a row tap', async () => {
+    renderToggle();
+
+    fireEvent.click(screen.getByTestId('toggle-summary'));
+    await settle();
+
+    // jsdom cannot tell a pointer focus from a keyboard one; the ring staying
+    // off is the browser story `RowTapFocusesTheSwitch`'s.
+    await waitFor(() => expect(input()).toHaveFocus());
   });
 
   it('flips once for Space on the focused switch (the click the browser fires on the input)', async () => {
@@ -184,6 +289,27 @@ describe('SettingToggle row tap target (FUT-6181 I2)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('does not flip at the end of a drag-select that started outside the row', async () => {
+    const onChange = renderToggle({}, LIGHT, (toggle) => (
+      <>
+        <p data-testid="before">Words above the setting</p>
+        {toggle}
+      </>
+    ));
+    const summary = screen.getByTestId('toggle-summary');
+    const range = document.createRange();
+    range.setStart(screen.getByTestId('before').firstChild as Node, 2);
+    range.setEnd(summary.firstChild as Node, 5);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+
+    fireEvent.click(summary);
+    await settle();
+
+    window.getSelection()?.removeAllRanges();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('does not flip a disabled row', async () => {
     const onChange = renderToggle({ disabled: true });
 
@@ -200,6 +326,15 @@ describe('SettingToggle row tap target (FUT-6181 I2)', () => {
     cleanup();
 
     renderToggle({ disabled: true });
+    expect(emittedCss(screen.getByTestId('toggle')).replace(/\s+/g, '')).not.toContain('cursor:pointer');
+  });
+
+  it('drops the pointer while a save is pending, when a tap is ignored', async () => {
+    renderToggle({ onChange: () => new Promise<void>(() => undefined) });
+    fireEvent.click(input());
+    await settle();
+
+    expect(input()).toHaveAttribute('aria-busy', 'true');
     expect(emittedCss(screen.getByTestId('toggle')).replace(/\s+/g, '')).not.toContain('cursor:pointer');
   });
 
