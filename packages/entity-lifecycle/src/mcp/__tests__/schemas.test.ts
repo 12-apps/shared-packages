@@ -104,7 +104,7 @@ describe('every advertised schema is representable in JSON Schema', () => {
     });
     expect(tools).toHaveLength(8);
     for (const tool of tools) {
-      const schemas: Array<[string, z.ZodType | undefined]> = [
+      const schemas: Array<[string, z.core.$ZodType | undefined]> = [
         ['params', tool.params],
         ['query', tool.query],
         ['body', tool.body],
