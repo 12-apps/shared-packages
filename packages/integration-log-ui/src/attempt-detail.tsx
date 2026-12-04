@@ -31,8 +31,13 @@ interface AttemptDetailProps {
   tenantName: (tenantId: string) => string | undefined;
   /** Present when the detail is drawn OVER the list (a phone): the way back. */
   onBack?: () => void;
-  /** Beside the list: the pane stays in view while the list scrolls under it. */
-  sticky?: boolean;
+  /** Beside the list: the pane stays in view, this many px from the top, while the list scrolls under it. */
+  stickyTop?: number;
+}
+
+/** Pinned under the screen's header, with its own scroll so its foot stays reachable. */
+function stickyPane(top: number) {
+  return { position: 'sticky', top, maxHeight: `calc(100vh - ${top + 8}px)`, overflowY: 'auto' } as const;
 }
 
 /** Long ids, names and messages break anywhere rather than push the page sideways. */
@@ -207,7 +212,7 @@ export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
         minHeight: loading && lastHeight.current > 0 ? `${lastHeight.current}px` : undefined,
         // Beside the list: pinned to the top of the viewport with its own scroll, so a row
         // far down the list opens a detail the person can see.
-        ...(props.sticky ? { position: 'sticky', top: 8, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : {}),
+        ...(props.stickyTop === undefined ? {} : stickyPane(props.stickyTop)),
       }}
       data-testid="integration-detail"
     >

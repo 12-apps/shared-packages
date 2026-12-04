@@ -31,3 +31,18 @@ relative times and timeline order break.
 
 Every user-facing string comes from the required messages pack: `./pt-BR` and
 `./en-US` ship, and a host may pass its own.
+
+## Mounting in a host shell
+
+The screen pins its header (title and the copy-for-support button) at every
+width, and on a wide screen pins the detail just under it. On a phone, "back"
+from a detail returns the list to the exact scroll it was opened from.
+
+- **Scroll.** The screen saves and restores the scroll of its nearest
+  scrolling ancestor, and of the window when no ancestor scrolls, so it works
+  in a shell whose content area is the scrolling element.
+- **`stickyTop`** (optional, px, default `0`): where the pinned header sits,
+  from the top of the scrolling element. Sticky offsets are measured inside the
+  scrolling container's padding, so a container with top padding shows a strip
+  of rows above the header; pass minus that padding (`stickyTop={-16}` for
+  16px) to pin the header flush with the container's edge.

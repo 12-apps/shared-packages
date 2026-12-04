@@ -12,13 +12,14 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
 import type { FailureGroup } from '@12-apps/integration-log/query';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
 
 import { AttemptDetail, type DetailTab } from './attempt-detail';
 import type { IntegrationDiagnosticsClient, TenantOption } from './client';
 import { FailureList } from './failure-list';
 import { groupKey, supportText, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { readScroll, scrollParentOf, writeScroll, type ScrollTarget } from './scroll-parent';
 import { FilterBar, HeaderBar, type CopyState } from './toolbar';
 import { useFailureGroups, useLatestAttempt, useTenants } from './use-diagnostics-data';
 
@@ -40,6 +41,12 @@ export interface IntegrationDiagnosticsScreenProps {
   copyText?: (text: string) => Promise<void>;
   /** The clock: relative times and the window end. Defaults to `new Date()`. */
   now?: () => Date;
+  /**
+   * Where the pinned header sits, in px from the top of the scrolling element. Defaults to 0.
+   * A host whose scrolling container has top padding passes minus that padding (`-16`), so no
+   * row shows above the header while the list scrolls.
+   */
+  stickyTop?: number;
 }
 
 const defaultNow = (): Date => new Date();
@@ -84,22 +91,25 @@ function withDefaults(props: IntegrationDiagnosticsScreenProps) {
     correlationLabel: props.correlationLabel ?? defaultCorrelationLabel,
     copyText: props.copyText ?? clipboardWrite,
     initialHours: props.initialHours ?? 1,
+    stickyTop: props.stickyTop ?? 0,
   };
 }
 
 /**
  * Which group is open. Wide: the first group sits beside the list until
  * another is clicked. Narrow: nothing is open until tapped, and the detail
- * closes back onto the list, at the exact scroll it was opened from.
+ * closes back onto the list, at the exact scroll it was opened from: the scroll
+ * of the screen's nearest scrolling ancestor, which is the window only when no
+ * host container scrolls.
  * Only a READY list selects: while a new window loads, or after it failed,
  * no detail of the old window stays on screen.
  */
-function useSelection(groups: readonly FailureGroup[], stacked: boolean) {
+function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef: RefObject<HTMLElement | null>) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('exchange');
-  const scrollAtOpen = useRef<number | null>(null);
+  const scrollAtOpen = useRef<{ target: ScrollTarget; top: number } | null>(null);
   const selected = useMemo(() => {
     const match = groups.find((group) => groupKey(group) === selectedKey);
     if (match) return match;
@@ -113,7 +123,7 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean) {
   // Back on the list: the scroll the row was opened from, exactly (the row takes focus without scrolling).
   useLayoutEffect(() => {
     if (showDetail || scrollAtOpen.current === null) return;
-    window.scrollTo(0, scrollAtOpen.current);
+    writeScroll(scrollAtOpen.current.target, scrollAtOpen.current.top);
     scrollAtOpen.current = null;
   }, [showDetail]);
   return {
@@ -122,7 +132,10 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean) {
     setTab,
     showDetail,
     select: (group: FailureGroup): void => {
-      if (stacked) scrollAtOpen.current = window.scrollY;
+      if (stacked) {
+        const target = scrollParentOf(rootRef.current);
+        scrollAtOpen.current = { target, top: readScroll(target) };
+      }
       setSelectedKey(groupKey(group));
       setTab('exchange');
       setDetailOpen(true);
@@ -193,12 +206,29 @@ function useQuestion(initialHours: WindowHours, onChange: () => void) {
   };
 }
 
+/** The header's drawn height, so the detail pinned beside the list sits just under it. */
+function useHeight(): [number, (node: HTMLDivElement | null) => void] {
+  const [height, setHeight] = useState(0);
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!node) return undefined;
+    const measure = (): void => setHeight(node.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [node]);
+  return [height, setNode];
+}
+
 /** List beside detail: 320px for the list up to 1200px wide, so the pair sits side by side at 1024. */
 const SPLIT_COLUMNS = { md: '320px minmax(0, 1fr)', lg: '380px minmax(0, 1fr)' } as const;
 
 /** Everything the screen reads and holds, wired together: the body below only draws it. */
 function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: ReturnType<typeof withDefaults>) {
   const { client } = props;
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const stacked = useStackedLayout(props.layout);
   const resetRef = useRef<() => void>(() => undefined);
   const question = useQuestion(defaults.initialHours, () => resetRef.current());
@@ -206,7 +236,7 @@ function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: Retu
   const tenants = useTenants(client);
   const groupsState = useFailureGroups({ client, hours, tenantId, integration, now: defaults.now });
   const integrations = useSeenIntegrations(groupsState.groups, props.integrations);
-  const selection = useSelection(groupsState.status === 'ready' ? groupsState.groups : NO_GROUPS, stacked);
+  const selection = useSelection(groupsState.status === 'ready' ? groupsState.groups : NO_GROUPS, stacked, rootRef);
   resetRef.current = selection.reset;
   const latest = useLatestAttempt(client, selection.selected, groupsState.window, tenantId);
   const attempt = selection.selected && latest.status === 'ready' ? latest.attempt : null;
@@ -214,6 +244,7 @@ function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: Retu
   const overList = stacked && selection.showDetail;
   useEscapeBack(overList ? selection.back : undefined);
   return {
+    rootRef,
     stacked,
     question,
     tenants,
@@ -233,19 +264,21 @@ function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: Retu
 export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreenProps): JSX.Element {
   const { client, messages } = props;
   const defaults = withDefaults(props);
-  const { now, integrationName, correlationLabel } = defaults;
+  const { now, integrationName, correlationLabel, stickyTop } = defaults;
+  const [headerHeight, headerRef] = useHeight();
   const view = useDiagnostics(props, defaults);
   const { stacked, question, tenants, selection, twoColumns } = view;
   const { hours, tenantId } = question;
 
   return (
-    <Box sx={{ bgcolor: 'background.default', minHeight: '100%' }} data-testid="integration-diagnostics">
+    <Box ref={view.rootRef} sx={{ bgcolor: 'background.default', minHeight: '100%' }} data-testid="integration-diagnostics">
       <HeaderBar
+        ref={headerRef}
         messages={messages}
         canCopy={view.attempt !== null}
         copyState={view.copy.copyState}
         onCopy={view.copy.onCopy}
-        sticky={stacked}
+        stickyTop={stickyTop}
       />
       <FilterBar
         messages={messages}
@@ -294,7 +327,7 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
             correlationLabel={correlationLabel}
             tenantName={(id) => nameOf(tenants, id)}
             onBack={stacked ? selection.back : undefined}
-            sticky={twoColumns}
+            stickyTop={twoColumns ? stickyTop + headerHeight + 8 : undefined}
           />
         ) : null}
       </Box>
