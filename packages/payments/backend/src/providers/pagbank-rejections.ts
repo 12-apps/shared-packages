@@ -85,3 +85,45 @@ export function classifyPagBankRefundRefusal(error: unknown): RefundRefusal {
   // 408 and 429 are the provider saying "later", not "no".
   return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429 ? 'REFUSED' : 'UNKNOWN';
 }
+
+const CARD_FIELD = /^charges\[\d+\]\.payment_method\.card\.(.+)$/;
+/** Card fields whose 40002 always means "the buyer's card data is wrong". */
+const CARD_DATA_FIELDS = new Set(['number', 'exp_month', 'exp_year', 'security_code', 'holder.name']);
+/** The `error` PagBank adds to `card.encrypted` / `card.id` when the CARD is the problem. */
+const CARD_DATA_ERRORS: Record<string, readonly string[]> = {
+  encrypted: ['INVALID_ENCRYPTED_DATA', 'BRAND_NOT_FOUND'],
+  id: ['INVALID_CARD_ID'],
+};
+
+/** The sub-code PagBank puts in an `error_messages` entry's `error`, per entry. */
+function entryErrors(body: unknown): (string | undefined)[] {
+  const entries = typeof body === 'object' && body !== null ? (body as { error_messages?: unknown }).error_messages : undefined;
+  if (!Array.isArray(entries)) return [];
+  return entries.map((entry) => {
+    const sub = typeof entry === 'object' && entry !== null ? (entry as { error?: unknown }).error : undefined;
+    return typeof sub === 'string' ? sub : undefined;
+  });
+}
+
+/**
+ * Whether PagBank refused the CARD DATA the buyer typed (FUT-6219): a 400/422
+ * `40002` whose `parameter_name` is one of the card's own fields. That is a
+ * card refusal the buyer reads beside the card, not a request our side
+ * malformed, so the walk must stop on it instead of redirecting the buyer to
+ * a hosted page (ADR 0447). Every other 4xx, and a `40002` that names no
+ * field (store configuration), is left to the walk exactly as before.
+ * `ENCRYPTED CARD ALREADY USED`, wallet and 3DS refusals are our own retry or
+ * session, so they stay out. Read structurally, never from the message.
+ */
+export function isPagBankCardDataRefusal(error: unknown): boolean {
+  if (!(error instanceof ProviderRequestError)) return false;
+  const status = error.options.httpStatus;
+  if (status !== 400 && status !== 422) return false;
+  const sub = entryErrors(error.options.body);
+  return rejectionReasonsOfBody(error.options.body).some((reason, index) => {
+    const field = CARD_FIELD.exec(reason.parameterName ?? '')?.[1];
+    if (reason.code !== '40002' || field === undefined) return false;
+    if (CARD_DATA_FIELDS.has(field)) return true;
+    return CARD_DATA_ERRORS[field]?.includes(sub[index] ?? '') ?? false;
+  });
+}

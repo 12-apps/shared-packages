@@ -20,6 +20,8 @@ import { pagbankOAuth } from './pagbank-oauth';
 import { pixPayload, summaryItems, type PagbankOptions } from './pagbank-payloads';
 import { captureCharge, findChargeByReference, getCharge } from './pagbank-operations';
 import { refund } from './pagbank-refund';
+import { isPagBankCardDataRefusal } from './pagbank-rejections';
+import { ChargeDeclinedError } from '../core/errors';
 import { pagbankCapabilities } from './pagbank-capabilities';
 import { pagbankVault } from './pagbank-vault';
 import { activateApplePayCertificate, requestApplePayCsr } from './pagbank-wallets';
@@ -147,12 +149,21 @@ function createChargeWith(
       });
       return mapPix(res, input, expiresAt);
     }
-    const res = await pagbankRequest<PagBankCardResponse>('/orders', credentials, {
-      method: 'POST',
-      body: cardPayload(input, credentials, copy),
-      idempotencyKey,
-    });
-    return mapCard(res, input);
+    try {
+      const res = await pagbankRequest<PagBankCardResponse>('/orders', credentials, {
+        method: 'POST',
+        body: cardPayload(input, credentials, copy),
+        idempotencyKey,
+      });
+      return mapCard(res, input);
+    } catch (error) {
+      // The buyer's card data refused as a 400: a card refusal to show, not a
+      // request to retry on another provider (FUT-6219).
+      if (isPagBankCardDataRefusal(error)) {
+        throw new ChargeDeclinedError(NAME, 'INVALID_CARD', error instanceof Error ? error.message : undefined);
+      }
+      throw error;
+    }
   };
 }
 
