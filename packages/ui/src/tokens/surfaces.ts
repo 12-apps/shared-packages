@@ -25,7 +25,8 @@ import { blend } from './color';
  * **Every default leaves a host that sets nothing unchanged.** `raised` is the
  * card MUI already paints (`background.paper`), `sunken` is the page itself
  * (`background.default` — no step; a host opts in to a darker ground by
- * stating one), and `borderOnSunken` is `divider`.
+ * stating one), `borderOnSunken` is `divider`, and `page` is
+ * `background.default`.
  */
 
 /** A signal with a soft background: the four MUI semantic colours. */
@@ -55,6 +56,14 @@ export interface UiSurfaces {
   raised: string;
   /** The border of a `raised` card sitting on the `sunken` ground. */
   borderOnSunken: string;
+  /**
+   * The colour the page is actually painted, for a host that paints its page
+   * outside the palette (a `body` background through `CssBaseline`) and keeps
+   * `background.default` for other roles. Read only to measure a control drawn
+   * on the page against it, never painted by the library (FUT-6181). Defaults
+   * to `background.default`.
+   */
+  page?: string;
 }
 
 declare module '@mui/material/styles' {
@@ -89,6 +98,7 @@ export function surfaces(theme: Theme): UiSurfaces {
     sunken: stated?.sunken ?? background.default,
     raised: stated?.raised ?? background.paper,
     borderOnSunken: stated?.borderOnSunken ?? divider,
+    page: stated?.page ?? background.default,
   };
 }
 

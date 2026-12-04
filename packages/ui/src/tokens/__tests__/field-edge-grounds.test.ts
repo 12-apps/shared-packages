@@ -129,6 +129,24 @@ describe('resolveFieldEdgeOnAll when the seed side cannot clear the page', () =>
   });
 });
 
+describe('groundFieldEdge on a page painted outside the palette (uiSurfaces.page)', () => {
+  /** Future Pay's platform theme: stock paper and default, the page painted on body and stated as `page`. */
+  const paintedPage = (mode: 'light' | 'dark', page: string): Theme =>
+    createTheme({ palette: { mode }, uiSurfaces: { page } });
+
+  it('measures the stated page: the same tones as a page set in the palette', () => {
+    expect(groundFieldEdge(paintedPage('light', '#fdf8f2'))).toBe(groundFieldEdge(tinted('light', '#fdf8f2')));
+    expect(groundFieldEdge(paintedPage('dark', '#5e1113'))).toBe(groundFieldEdge(tinted('dark', '#5e1113')));
+    expect(screenContrast(groundFieldEdge(paintedPage('light', '#fdf8f2')), '#fdf8f2')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+    expect(screenContrast(groundFieldEdge(paintedPage('dark', '#5e1113')), '#5e1113')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+  });
+
+  it('is the paper-only edge where the stated page is the paper', () => {
+    const theme = createTheme({ palette: { mode: 'light' }, uiSurfaces: { page: '#ffffff' } });
+    expect(groundFieldEdge(theme)).toBe(fieldEdge(theme));
+  });
+});
+
 describe('resolveFieldEdgeOnAll on a tinted page', () => {
   it('lands on the reviewed tones: a neutral grey, not one tinted by the page', () => {
     expect(groundFieldEdge(tinted('light', '#fdf8f2'))).toBe('rgb(143, 143, 143)');

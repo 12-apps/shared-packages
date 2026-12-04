@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
+import { surfaces } from './surfaces';
 
 /**
  * THE EDGE THAT TELLS YOU WHERE A FIELD IS.
@@ -89,11 +90,14 @@ export function fieldEdge(theme: Theme, surface?: string): string {
  * 3:1 or more against both `background.paper` and `background.default`
  * (FUT-6181). A setting's switch is the case — `SettingToggle`'s `card` draws
  * on paper, its `row` has no surface and draws on whatever is behind it, most
- * often the page. Where the page is the paper, this is {@link fieldEdge}.
+ * often the page. A host that paints its page outside the palette states that
+ * colour as `theme.uiSurfaces.page`, and it is measured too. Where the page is
+ * the paper, this is {@link fieldEdge}.
  */
 export function groundFieldEdge(theme: Theme): string {
   return resolveFieldEdgeOnAll(theme.palette.divider, [
     theme.palette.background.paper,
     theme.palette.background.default,
+    surfaces(theme).page ?? theme.palette.background.default,
   ]);
 }
