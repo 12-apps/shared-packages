@@ -1,5 +1,6 @@
 import { ProviderRequestError } from '../core/errors';
 import { isPreSendNetworkError } from '../core/failover';
+import { packageRetryAttempts } from '../core/provider-transport';
 import { recordedFetch } from '../core/traffic-recorder';
 import type { ProviderName } from '../core/types';
 
@@ -28,11 +29,13 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
  */
 async function withNetworkRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
   let lastError: unknown;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
+  const tries = packageRetryAttempts(attempts);
+  for (let attempt = 0; attempt < tries; attempt += 1) {
     try {
       return await run();
     } catch (error) {
-      if (!isPreSendNetworkError(error)) throw error;
+      // One attempt (the installed transport retries itself): its failure, at once.
+      if (!isPreSendNetworkError(error) || tries === 1) throw error;
       lastError = error;
       await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** attempt));
     }

@@ -1,5 +1,6 @@
 import { ProviderRequestError } from '../core/errors';
 import { observedExchange } from '../core/exchange-log';
+import { throughProviderTransport } from '../core/provider-transport';
 import type {
   ChargeSnapshot,
   NormalizedWebhookEvent,
@@ -155,7 +156,9 @@ async function fetchNotificationXml(
   const init = { method: 'GET', headers: { Accept: 'application/xml' }, ...(signal ? { signal } : {}) };
   // Recorded without its answer (FUT-572): the XML is the buyer's record, with
   // the document and address under names no key-based redaction can know.
-  const res = await observedExchange(url, init, () => fetch(url, init), { responseBody: false });
+  const res = await throughProviderTransport(url, init, (wireUrl, wireInit) =>
+    observedExchange(wireUrl, wireInit, () => fetch(wireUrl, wireInit), { responseBody: false }),
+  );
   const text = await res.text().catch(() => '');
   if (!res.ok) {
     throw new ProviderRequestError(

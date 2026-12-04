@@ -45,6 +45,10 @@ export type AttemptOutcome =
 
 /**
  * Cause codes that prove the request never reached the provider's
+ * application. Exported (FUT-6126) so a host transport that retries by itself
+ * (`installProviderTransport`, `retries: true`) retries exactly this set.
+ *
+ * The detail: they prove the request never reached the provider's
  * application. DNS resolution, connection refusal, unreachable routes and TLS
  * handshake rejections all happen BEFORE any byte of the request body is
  * accepted, so no charge can exist on the other side.
@@ -53,7 +57,7 @@ export type AttemptOutcome =
  * calling out, because its siblings below do NOT: it fires while the socket
  * is still being established.
  */
-const PRE_SEND_CAUSE_CODES: ReadonlySet<string> = new Set([
+export const PRE_SEND_NETWORK_ERROR_CODES: ReadonlySet<string> = new Set([
   'ENOTFOUND',
   'EAI_AGAIN',
   'ECONNREFUSED',
@@ -82,16 +86,36 @@ const PRE_SEND_CAUSE_CODES: ReadonlySet<string> = new Set([
  */
 
 /** Read the `cause.code` undici/Node attach to a wrapped network failure. */
-function causeCode(error: unknown): string | null {
-  const cause: unknown = error instanceof Error ? error.cause : undefined;
-  if (cause && typeof cause === 'object' && 'code' in cause) {
-    const code = (cause as { code?: unknown }).code;
-    if (typeof code === 'string') return code;
+/** How deep a `cause` chain is followed: a wrapper of a wrapper of the wire's own error, with room to spare. */
+const MAX_CAUSE_DEPTH = 6;
+
+/**
+ * The error and its `cause` chain, outermost first, bounded and cycle-safe.
+ * A host transport (FUT-6126) may wrap the wire's own error, so every reader
+ * below looks through the wrappers to it.
+ */
+export function causeChain(error: unknown): unknown[] {
+  const chain: unknown[] = [];
+  let current: unknown = error;
+  while (current !== undefined && current !== null && chain.length < MAX_CAUSE_DEPTH && !chain.includes(current)) {
+    chain.push(current);
+    current = typeof current === 'object' ? (current as { cause?: unknown }).cause : undefined;
   }
-  // Some runtimes put the code on the error itself rather than a cause.
-  if (error && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === 'string') return code;
+  return chain;
+}
+
+/**
+ * The failure's system code (`ECONNREFUSED`, `UND_ERR_HEADERS_TIMEOUT`, …),
+ * read from the DEEPEST link of its cause chain that carries one: undici puts
+ * it on `fetch`'s `cause`, some runtimes on the error itself, and a host
+ * transport's wrapper adds links above both.
+ */
+export function causeCode(error: unknown): string | null {
+  for (const link of causeChain(error).reverse()) {
+    if (link && typeof link === 'object' && 'code' in link) {
+      const code = (link as { code?: unknown }).code;
+      if (typeof code === 'string') return code;
+    }
   }
   return null;
 }
@@ -106,7 +130,7 @@ function causeCode(error: unknown): string | null {
  */
 export function isPreSendNetworkError(error: unknown): boolean {
   const code = causeCode(error);
-  if (code) return PRE_SEND_CAUSE_CODES.has(code);
+  if (code) return PRE_SEND_NETWORK_ERROR_CODES.has(code);
   return false;
 }
 
@@ -152,7 +176,7 @@ const RESPONSE_LOST_CAUSE_CODES: ReadonlySet<string> = new Set([
 export function isTransportError(error: unknown): boolean {
   const code = causeCode(error);
   if (!code) return false;
-  return PRE_SEND_CAUSE_CODES.has(code) || RESPONSE_LOST_CAUSE_CODES.has(code);
+  return PRE_SEND_NETWORK_ERROR_CODES.has(code) || RESPONSE_LOST_CAUSE_CODES.has(code);
 }
 
 /**
@@ -164,9 +188,12 @@ export function isTransportError(error: unknown): boolean {
  * (the pending-charge sweep) asks THIS question instead: "did my deadline fire".
  */
 export function isRequestTimeout(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const name = (error as { name?: unknown }).name;
-  return name === 'TimeoutError' || name === 'AbortError';
+  // Through a host transport's wrapper too (FUT-6126): its own deadline is a deadline.
+  return causeChain(error).some((link) => {
+    if (typeof link !== 'object' || link === null) return false;
+    const name = (link as { name?: unknown }).name;
+    return name === 'TimeoutError' || name === 'AbortError';
+  });
 }
 
 /**

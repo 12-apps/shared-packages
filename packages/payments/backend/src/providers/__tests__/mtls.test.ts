@@ -3,9 +3,10 @@ import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ProviderRequestError } from '../../core/errors';
+import { installProviderTransport } from '../../core/provider-transport';
 import { providerFetch } from '../http';
 import { identityProblem, mtlsTransport } from '../mtls';
 import { selfSignedIdentity } from './pki';
@@ -91,6 +92,54 @@ describe('mtlsTransport', () => {
     } finally {
       await close(server);
     }
+  });
+});
+
+describe('mtlsTransport — through a host-installed transport (FUT-6126)', () => {
+  afterEach(() => installProviderTransport(null));
+
+  it('hands the request to the transport, and its wire still presents the merchant certificate', async () => {
+    const { server, url } = await mutualTlsServer(200);
+    const send = vi.fn((target: string, init: { method?: string }, wire: (u: string, i: typeof init) => Promise<Response>) => wire(target, init));
+    installProviderTransport({ send });
+    try {
+      const answer = await providerFetch<{ cn: string; method: string }>(
+        'itau',
+        'probe',
+        url,
+        { method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{"valor":"1.00"}' },
+        mtlsTransport(MERCHANT, { ca: SERVER.cert }),
+      );
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]?.[0]).toBe(url);
+      expect(answer).toMatchObject({ cn: 'merchant-a', method: 'PUT' });
+    } finally {
+      await close(server);
+    }
+  });
+});
+
+describe('mtlsTransport — a transport that retries itself (review N6)', () => {
+  afterEach(() => installProviderTransport(null));
+
+  it('makes ONE attempt on a refused connection: the package retry hands over', async () => {
+    const closed = createServer();
+    await new Promise<void>((resolve) => closed.listen(0, resolve));
+    const { port } = closed.address() as AddressInfo;
+    await close(closed);
+    const send = vi.fn((target: string, init: { method?: string }, wire: (u: string, i: typeof init) => Promise<Response>) => wire(target, init));
+    installProviderTransport({ send, retries: true });
+
+    const failure = (await providerFetch(
+      'itau',
+      'probe',
+      `https://localhost:${port}/pix`,
+      { method: 'PUT', headers: {}, body: '{}' },
+      mtlsTransport(MERCHANT, { ca: SERVER.cert }),
+    ).catch((error: unknown) => error)) as { cause?: { code?: string }; code?: string };
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(failure.code ?? failure.cause?.code).toBe('ECONNREFUSED');
   });
 });
 
