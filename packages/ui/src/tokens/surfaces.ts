@@ -25,8 +25,8 @@ import { blend } from './color';
  * **Every default leaves a host that sets nothing unchanged.** `raised` is the
  * card MUI already paints (`background.paper`), `sunken` is the page itself
  * (`background.default` — no step; a host opts in to a darker ground by
- * stating one), `borderOnSunken` is `divider`, and `page` is
- * `background.default`.
+ * stating one), and `borderOnSunken` is `divider`. `page` is never returned
+ * by {@link surfaces}: only the field edge reads it (`./field-edge.ts`).
  */
 
 /** A signal with a soft background: the four MUI semantic colours. */
@@ -98,7 +98,6 @@ export function surfaces(theme: Theme): UiSurfaces {
     sunken: stated?.sunken ?? background.default,
     raised: stated?.raised ?? background.paper,
     borderOnSunken: stated?.borderOnSunken ?? divider,
-    page: stated?.page ?? background.default,
   };
 }
 

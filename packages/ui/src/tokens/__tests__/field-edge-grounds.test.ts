@@ -127,6 +127,14 @@ describe('resolveFieldEdgeOnAll when the seed side cannot clear the page', () =>
     expect(screenContrast(edge, paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
     expect(screenContrast(edge, page)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
   });
+
+  it('reads the paper off the screen once a different page counts: 2.996 on it walks on', () => {
+    const [paper, page] = ['#71847f', '#ee1c73'];
+    const edge = resolveFieldEdgeOnAll('#e0e0e0', [paper, page]);
+
+    expect(screenContrast(edge, paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+    expect(screenContrast(edge, page)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+  });
 });
 
 describe('groundFieldEdge on a page painted outside the palette (uiSurfaces.page)', () => {

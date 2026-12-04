@@ -43,6 +43,8 @@ const selectionOf = (row: Element): readonly Range[] => {
 };
 
 const sameRange = (one: Range, other: Range): boolean =>
+  // Ranges in different roots (a shadow root) cannot be compared: Firefox throws.
+  one.startContainer.getRootNode() === other.startContainer.getRootNode() &&
   one.compareBoundaryPoints(Range.START_TO_START, other) === 0 &&
   one.compareBoundaryPoints(Range.END_TO_END, other) === 0;
 

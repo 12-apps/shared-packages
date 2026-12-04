@@ -1,7 +1,6 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
-import { surfaces } from './surfaces';
 
 /**
  * THE EDGE THAT TELLS YOU WHERE A FIELD IS.
@@ -98,6 +97,6 @@ export function groundFieldEdge(theme: Theme): string {
   return resolveFieldEdgeOnAll(theme.palette.divider, [
     theme.palette.background.paper,
     theme.palette.background.default,
-    surfaces(theme).page ?? theme.palette.background.default,
+    theme.uiSurfaces?.page ?? theme.palette.background.default,
   ]);
 }

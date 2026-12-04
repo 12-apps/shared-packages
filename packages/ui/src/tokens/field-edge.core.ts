@@ -162,12 +162,13 @@ export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [strin
   const grounds = surfaces.map((each) => flatten(each, '#FFFFFF'));
   const first = grounds[0] as string;
   const own = resolveFieldEdge(divider, surface);
-  // The first surface is `resolveFieldEdge`'s to judge, rounding included: a
-  // ground of the same luminance gives the same ratio, so only the others are
-  // measured here. Re-measuring the first one unrounded moved a 3.000 tone on
-  // a page that IS the paper (`#2e2e2e` on `#457f86`).
+  // Where every ground is the first surface's luminance, the first surface is
+  // `resolveFieldEdge`'s to judge, rounding included: re-measuring it unrounded
+  // moved a 3.000 tone on a page that IS the paper (`#2e2e2e` on `#457f86`).
+  // Once another ground counts, every ground is read off the screen, the paper
+  // included, so a tone at 2.996 on the paper walks on.
   const others = grounds.filter((ground) => exactLuminance(ground) !== exactLuminance(first));
-  if (others.length === 0 || weakestContrast(own, others) >= MIN_UI_CONTRAST) return own;
+  if (others.length === 0 || weakestContrast(own, grounds) >= MIN_UI_CONTRAST) return own;
 
   const seed = flatten(divider, first);
   // Away from the first surface on the SEED's side of it first, so a dark seed
