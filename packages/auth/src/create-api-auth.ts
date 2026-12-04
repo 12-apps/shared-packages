@@ -83,14 +83,8 @@ export interface ApiAuthConfig {
   basePath?: string;
   /** OAuth providers. Defaults to whatever the environment configures. */
   providers?: Provider[];
-  /**
-   * The `fetch` the environment's OAuth providers (Google, Facebook, Apple)
-   * make every request with: discovery, token and userinfo. Defaults to the
-   * global one. A host hands its own over to observe or record those outbound
-   * calls; it is set as Auth.js's `[customFetch]` on each provider. Ignored
-   * when {@link ApiAuthConfig.providers} is given: a host building its own
-   * providers sets `[customFetch]` on them itself.
-   */
+  /** The `fetch` the environment's OAuth providers (Google, Facebook, Apple) use for
+   *  discovery, token and userinfo. Defaults to the global one; ignored with `providers`. */
   fetch?: typeof fetch;
   /**
    * Turn on e-mail + password sign-in by handing over the flow's
