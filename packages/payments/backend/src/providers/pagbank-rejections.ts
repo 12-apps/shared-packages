@@ -69,18 +69,40 @@ function rejectionOfReasons(reasons: readonly ProviderRejectionReason[]): PagBan
   return null;
 }
 
+/** The machine `message` PagBank sends with a refund it cannot take yet (FUT-5964). */
+const UNABLE_REFUND = 'unable_refund';
+
+/** One string field of each `error_messages` entry (`message`, `error`), per entry. */
+function entryField(body: unknown, key: 'message' | 'error'): (string | undefined)[] {
+  const entries = typeof body === 'object' && body !== null ? (body as { error_messages?: unknown }).error_messages : undefined;
+  if (!Array.isArray(entries)) return [];
+  return entries.map((entry) => {
+    const value = typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>)[key] : undefined;
+    return typeof value === 'string' ? value : undefined;
+  });
+}
+
+/** A 5xx whose entry's machine `message` is `unable_refund`: PagBank's "try again later". */
+function isUnableRefund(error: ProviderRequestError): boolean {
+  const status = error.options.httpStatus;
+  return status !== undefined && status >= 500 && entryField(error.options.body, 'message').includes(UNABLE_REFUND);
+}
+
 /**
  * What PagBank's refusal of a REFUND means (FUT-4360): `NOT_YET` for
  * `40008 refund_temporarily_unavailable` ("Transaction is not found", answered
- * to a cancel sent while the charge is still settling), `REFUSED` for any other
- * answer of PagBank's that waiting cannot change, `UNKNOWN` for everything
- * else — a 5xx, a timeout, a transport error — where the refund may even have
- * happened. Read from the STRUCTURED reasons and the HTTP status, never from
- * the message.
+ * to a cancel sent while the charge is still settling), and for a 5xx whose
+ * entry's `message` is `unable_refund` ("We cannot refund this transaction at
+ * this time, please try again later.", FUT-5964): both say the refund did not
+ * happen and will be taken later. `REFUSED` for any other answer of PagBank's
+ * that waiting cannot change, `UNKNOWN` for everything else — any other 5xx,
+ * a timeout, a transport error — where the refund may even have happened.
+ * Read from the STRUCTURED body and the HTTP status, never from the message.
  */
 export function classifyPagBankRefundRefusal(error: unknown): RefundRefusal {
   if (!(error instanceof ProviderRequestError)) return 'UNKNOWN';
   if (providerRejectionReasons(error).some((reason) => reason.code === '40008')) return 'NOT_YET';
+  if (isUnableRefund(error)) return 'NOT_YET';
   const status = error.options.httpStatus;
   // 408 and 429 are the provider saying "later", not "no".
   return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429 ? 'REFUSED' : 'UNKNOWN';
@@ -94,16 +116,6 @@ const CARD_DATA_ERRORS: Record<string, readonly string[]> = {
   encrypted: ['INVALID_ENCRYPTED_DATA', 'BRAND_NOT_FOUND'],
   id: ['INVALID_CARD_ID'],
 };
-
-/** The sub-code PagBank puts in an `error_messages` entry's `error`, per entry. */
-function entryErrors(body: unknown): (string | undefined)[] {
-  const entries = typeof body === 'object' && body !== null ? (body as { error_messages?: unknown }).error_messages : undefined;
-  if (!Array.isArray(entries)) return [];
-  return entries.map((entry) => {
-    const sub = typeof entry === 'object' && entry !== null ? (entry as { error?: unknown }).error : undefined;
-    return typeof sub === 'string' ? sub : undefined;
-  });
-}
 
 /**
  * Whether PagBank refused the CARD DATA the buyer typed (FUT-6219): a 400/422
@@ -119,7 +131,7 @@ export function isPagBankCardDataRefusal(error: unknown): boolean {
   if (!(error instanceof ProviderRequestError)) return false;
   const status = error.options.httpStatus;
   if (status !== 400 && status !== 422) return false;
-  const sub = entryErrors(error.options.body);
+  const sub = entryField(error.options.body, 'error');
   return rejectionReasonsOfBody(error.options.body).some((reason, index) => {
     const field = CARD_FIELD.exec(reason.parameterName ?? '')?.[1];
     if (reason.code !== '40002' || field === undefined) return false;

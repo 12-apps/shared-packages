@@ -126,7 +126,7 @@ function reportedRefundCents(res: PagBankOrderCharge): number {
 
 /**
  * The cancel's refusal, tagged with what it means for a retry (FUT-4740):
- * `NOT_YET` for 40008, `REFUSED` for any other answer waiting cannot change,
+ * `NOT_YET` for 40008 and a 5xx `unable_refund` (FUT-5964), `REFUSED` for any other answer waiting cannot change,
  * `UNKNOWN` for no verdict — PagBank's vocabulary stays here, and core reads
  * only the tag (`refundRefusalOf`).
  */
