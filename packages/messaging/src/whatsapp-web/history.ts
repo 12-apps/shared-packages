@@ -115,7 +115,12 @@ export class HistoryRequests {
       .then(call)
       .then(wait.setRequestId, (error: unknown) => {
         wait.abandon();
-        onError(error);
+        // A throwing host callback must not become an unhandled rejection of this detached chain.
+        try {
+          onError(error);
+        } catch {
+          /* the host's own error */
+        }
       });
     return wait.result;
   }

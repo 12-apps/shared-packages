@@ -9,6 +9,11 @@ export interface WhatsAppWebTimers {
 }
 
 export const systemTimers: WhatsAppWebTimers = {
-  setTimeout: (run, ms) => setTimeout(run, ms),
+  setTimeout: (run, ms) => {
+    const handle = setTimeout(run, ms);
+    // A pending hold or history deadline never keeps a short-lived host process alive.
+    (handle as { unref?: () => void }).unref?.();
+    return handle;
+  },
   clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };

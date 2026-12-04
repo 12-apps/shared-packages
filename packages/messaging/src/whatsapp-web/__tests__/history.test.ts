@@ -179,3 +179,22 @@ describe("pending requests", () => {
     expect(deadlines.pending()).toBe(0);
   });
 });
+
+describe("HistoryRequests.fetch with a throwing onError", () => {
+  it("swallows the host callback's throw instead of leaving an unhandled rejection", async () => {
+    const unhandled: unknown[] = [];
+    const listen = (reason: unknown): void => void unhandled.push(reason);
+    process.on("unhandledRejection", listen);
+    try {
+      const requests = new HistoryRequests();
+      const result = requests.fetch("5511987654321", 10, 50, () => Promise.reject(new Error("socket")), () => {
+        throw new Error("host");
+      });
+      await expect(result).resolves.toEqual([]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", listen);
+    }
+  });
+});
