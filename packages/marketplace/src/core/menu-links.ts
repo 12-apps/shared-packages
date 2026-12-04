@@ -102,6 +102,27 @@ export async function listMarketplaceMenuLinks(
 }
 
 /**
+ * Rewrite the rows that name a catalog id with no variation to where the host
+ * says that id really points (`order.resolveLinkTarget`, FUT-6258): one bulk
+ * question for the whole write. Rows that name a variation, unmaps, ids the
+ * host leaves out, and every row of a host without the port pass unchanged.
+ */
+export async function resolveLinkTargets<Row extends { menuItemId: string | null; variationId?: string | null }>(
+  ctx: EngineContext,
+  clientId: string,
+  rows: readonly Row[],
+): Promise<Row[]> {
+  const resolve = ctx.ports.order.resolveLinkTarget;
+  const asked = [...new Set(rows.flatMap((row) => (row.menuItemId !== null && (row.variationId ?? null) === null ? [row.menuItemId] : [])))];
+  if (!resolve || asked.length === 0) return [...rows];
+  const targets = await resolve.call(ctx.ports.order, clientId, asked);
+  return rows.map((row) => {
+    const target = row.menuItemId !== null && (row.variationId ?? null) === null ? targets.get(row.menuItemId) : undefined;
+    return target ? { ...row, menuItemId: target.menuItemId, variationId: target.variationId } : row;
+  });
+}
+
+/**
  * Point an external SKU at a catalog id, or unmap it, inside the caller's
  * transaction. The caller has already checked the id is this tenant's
  * (`order.catalogHas`). Creates the link if the SKU has never been seen: an

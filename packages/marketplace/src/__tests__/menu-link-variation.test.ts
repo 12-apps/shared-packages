@@ -115,6 +115,78 @@ describe("a SKU mapped to a variation", () => {
   });
 });
 
+/**
+ * The host's `resolveLinkTarget` (FUT-6258): a write naming an id that is
+ * itself a variation of another item, with no variation, is stored as that
+ * pair, through the bulk write and the single one, with ONE question per
+ * write. Without the port every link is stored as named (the cases above).
+ */
+describe("a link the host resolves to an item and its variation", () => {
+  const TARGETS = { "var-1": { menuItemId: "menu-1", variationId: "var-1" } };
+
+  function resolving(targets: Record<string, { menuItemId: string; variationId: string }> = TARGETS) {
+    const h = createHarness({ linkTargets: targets });
+    h.catalog.add("menu-1#var-1");
+    h.catalog.add("var-1");
+    return h;
+  }
+
+  it("stores the pair for a bulk row naming the variation alone, asks once, and ingest hands both to the host", async () => {
+    const h = resolving();
+    await h.connect();
+    const saved = await h.engine.upsertMenuLinks({
+      clientId: TENANT,
+      rows: [
+        { provider: IFOOD, externalSku: "SKU-1", menuItemId: "var-1" },
+        { provider: IFOOD, externalSku: "SKU-2", menuItemId: "menu-2", variationId: null },
+        { provider: IFOOD, externalSku: "SKU-3", menuItemId: "menu-1", variationId: "var-1" },
+        { provider: IFOOD, externalSku: "SKU-4", menuItemId: null },
+      ],
+    });
+
+    await deliverIfood(h, ifoodPlaced("ext-1"));
+
+    expect(saved).toMatchObject({
+      kind: "saved",
+      rows: [
+        { externalSku: "SKU-1", menuItemId: "menu-1", variationId: "var-1" },
+        { externalSku: "SKU-2", menuItemId: "menu-2", variationId: null },
+        { externalSku: "SKU-3", menuItemId: "menu-1", variationId: "var-1" },
+        { externalSku: "SKU-4", menuItemId: null, variationId: null },
+      ],
+    });
+    expect(h.linkTargetCalls).toEqual([["var-1", "menu-2"]]);
+    expect(h.created[0]?.lines).toEqual([
+      expect.objectContaining({ externalSku: "SKU-1", subjectRef: "menu-1", variationRef: "var-1" }),
+    ]);
+  });
+
+  it("stores the pair through the single write too", async () => {
+    const h = resolving();
+    const saved = await h.engine.setMenuLink({ clientId: TENANT, provider: IFOOD, externalSku: "SKU-1", menuItemId: "var-1" });
+
+    expect(saved).toMatchObject({ menuItemId: "menu-1", variationId: "var-1" });
+    expect(await h.engine.menuLinks({ clientId: TENANT })).toEqual([
+      expect.objectContaining({ externalSku: "SKU-1", menuItemId: "menu-1", variationId: "var-1" }),
+    ]);
+  });
+
+  it("checks the resolved pair as any named pair, and a validate-only write stores nothing", async () => {
+    const h = resolving({ "var-1": { menuItemId: "menu-2", variationId: "var-1" } });
+    const refused = await h.engine.upsertMenuLinks({ clientId: TENANT, rows: [{ provider: IFOOD, externalSku: "SKU-1", menuItemId: "var-1" }] });
+    const ok = resolving();
+    const dryRun = await ok.engine.upsertMenuLinks({
+      clientId: TENANT,
+      validateOnly: true,
+      rows: [{ provider: IFOOD, externalSku: "SKU-1", menuItemId: "var-1" }],
+    });
+
+    expect(refused).toEqual({ kind: "refused", problems: [{ path: ["links", 0, "variationId"], code: "CATALOG_ITEM_NOT_FOUND" }] });
+    expect(dryRun).toMatchObject({ kind: "saved", validateOnly: true });
+    expect(ok.memory.tables.marketplaceMenuLink.rows).toEqual([]);
+  });
+});
+
 describe("the variation migration", () => {
   const MIGRATIONS = new URL("../../prisma/migrations/", import.meta.url);
   const sqls = () =>

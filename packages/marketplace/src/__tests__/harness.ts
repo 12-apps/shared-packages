@@ -73,6 +73,12 @@ interface HarnessOptions {
   mayAutoAccept?: (clientId: string) => Promise<boolean>;
   /** `false`: the host cannot answer for variations (no `catalogHasVariation`, FUT-4927). */
   variations?: boolean;
+  /**
+   * The host's `resolveLinkTarget` answers (FUT-6258): an id here is a
+   * variation of another item, linked as that pair. Absent, the port is not
+   * bound. Every call's ids land in `linkTargetCalls`.
+   */
+  linkTargets?: Readonly<Record<string, { menuItemId: string; variationId: string }>>;
   /** The host's catalogue port, for the catalogue suites (FUT-4768). */
   catalogue?: MarketplaceCataloguePort;
   /**
@@ -128,6 +134,7 @@ export function createHarness(options: HarnessOptions = {}) {
   const linkSeen: string[] = [];
   const logged: { level: string; message: string }[] = [];
   const catalog = new Set<string>(["menu-1", "menu-2"]);
+  const linkTargetCalls: string[][] = [];
   const audited: MarketplaceAuditEntry[] = [];
   const auditDbs: MarketplaceDb[] = [];
   const admitted: MarketplaceAdmissionRequest[] = [];
@@ -195,6 +202,15 @@ export function createHarness(options: HarnessOptions = {}) {
       catalogHas: async (_clientId, ref) => catalog.has(ref),
       // A variation is in the catalog as `<item>#<variation>`.
       ...(options.variations === false ? {} : { catalogHasVariation: async (_c: string, ref: string, v: string) => catalog.has(`${ref}#${v}`) }),
+      ...(options.linkTargets
+        ? {
+            resolveLinkTarget: async (_c: string, refs: readonly string[]) => {
+              linkTargetCalls.push([...refs]);
+              const targets = options.linkTargets ?? {};
+              return new Map(refs.flatMap((ref) => (targets[ref] ? [[ref, targets[ref]] as const] : [])));
+            },
+          }
+        : {}),
       onAccepted: async (_clientId, orderId) => {
         accepted.push(orderId);
         if (options.failHostHalf) throw new Error("host half failed");
@@ -410,6 +426,7 @@ export function createHarness(options: HarnessOptions = {}) {
     linkSeen,
     logged,
     catalog,
+    linkTargetCalls,
     audited,
     auditDbs,
     admitted,

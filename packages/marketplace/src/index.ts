@@ -178,6 +178,7 @@ export type {
   NormalizedDisputeOpened,
   NormalizedDisputeSettled,
 } from "./core/dispute-port";
+export type { LinkTargetOrderPort, MarketplaceLinkTarget } from "./core/link-target-port";
 export {
   MARKETPLACE_DISPUTE_ANSWER_JOB,
   disputeView,

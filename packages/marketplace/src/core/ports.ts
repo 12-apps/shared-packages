@@ -5,6 +5,7 @@ import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValid
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
+import type { LinkTargetOrderPort } from "./link-target-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type {
   CancellationFailureReason,
@@ -145,7 +146,7 @@ export interface MarketplaceAdmissionRequest {
  * transition has already been claimed and committed when they are called, and
  * a host that fails its half must not un-decide the acceptance.
  */
-export interface MarketplaceOrderPort extends LogisticsOrderPort {
+export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort {
   /**
    * Judge a decision BEFORE its claim commits, inside the claim's
    * transaction: the stock check (and the draw) of an accept, anything the
@@ -158,8 +159,7 @@ export interface MarketplaceOrderPort extends LogisticsOrderPort {
   /**
    * Turn a normalized order into whatever this host sells; hand back its id.
    * `db` is the ingest's transaction client (the host's `transaction` port):
-   * write the order through it, so the order and the engine's acceptance row
-   * commit together or not at all.
+   * write the order through it: the order and the engine's acceptance row commit together or not at all.
    */
   create(
     clientId: string,
