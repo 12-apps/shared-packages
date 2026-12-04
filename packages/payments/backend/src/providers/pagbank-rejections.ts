@@ -70,9 +70,28 @@ function rejectionOfReasons(reasons: readonly ProviderRejectionReason[]): PagBan
 }
 
 /**
+ * PagBank's other "not yet" (FUT-5964): an HTTP 500 whose entry carries
+ * `message: unable_refund` and "We cannot refund this transaction at this
+ * time, please try again later." It states the refund did NOT happen, so it is
+ * safe to send again, unlike a bare 5xx.
+ */
+const UNABLE_REFUND = 'unable_refund';
+
+/** The machine `message` PagBank puts in each `error_messages` entry. */
+function entryMessages(body: unknown): string[] {
+  const entries = typeof body === 'object' && body !== null ? (body as { error_messages?: unknown }).error_messages : undefined;
+  if (!Array.isArray(entries)) return [];
+  return entries.flatMap((entry) => {
+    const message = typeof entry === 'object' && entry !== null ? (entry as { message?: unknown }).message : undefined;
+    return typeof message === 'string' ? [message] : [];
+  });
+}
+
+/**
  * What PagBank's refusal of a REFUND means (FUT-4360): `NOT_YET` for
  * `40008 refund_temporarily_unavailable` ("Transaction is not found", answered
- * to a cancel sent while the charge is still settling), `REFUSED` for any other
+ * to a cancel sent while the charge is still settling) and for a 500
+ * `unable_refund` (FUT-5964), `REFUSED` for any other
  * answer of PagBank's that waiting cannot change, `UNKNOWN` for everything
  * else — a 5xx, a timeout, a transport error — where the refund may even have
  * happened. Read from the STRUCTURED reasons and the HTTP status, never from
@@ -81,6 +100,7 @@ function rejectionOfReasons(reasons: readonly ProviderRejectionReason[]): PagBan
 export function classifyPagBankRefundRefusal(error: unknown): RefundRefusal {
   if (!(error instanceof ProviderRequestError)) return 'UNKNOWN';
   if (providerRejectionReasons(error).some((reason) => reason.code === '40008')) return 'NOT_YET';
+  if (entryMessages(error.options.body).includes(UNABLE_REFUND)) return 'NOT_YET';
   const status = error.options.httpStatus;
   // 408 and 429 are the provider saying "later", not "no".
   return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429 ? 'REFUSED' : 'UNKNOWN';

@@ -32,6 +32,24 @@ describe('the refund retry policy (PG1, reused by FUT-4740)', () => {
     expect(classifyPagBankRefundRefusal(error)).toBe('NOT_YET');
   });
 
+  it('given PagBank 500 unable_refund ("try again later"), then the refusal reads NOT_YET (FUT-5964)', () => {
+    const error = pagbankError(500, {
+      error_messages: [
+        {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'unable_refund',
+          description: 'We cannot refund this transaction at this time, please try again later.',
+        },
+      ],
+    });
+    expect(classifyPagBankRefundRefusal(error)).toBe('NOT_YET');
+  });
+
+  it('given unable_refund only in the description or the message text, then it stays UNKNOWN', () => {
+    expect(classifyPagBankRefundRefusal(pagbankError(500, { error_messages: [{ code: 'INTERNAL_SERVER_ERROR', description: 'unable_refund' }] }))).toBe('UNKNOWN');
+    expect(classifyPagBankRefundRefusal(new Error('PagBank 500 Internal Server Error: {"message":"unable_refund"}'))).toBe('UNKNOWN');
+  });
+
   it('given a 40008 only in the message text, then it is NOT read as not-yet: codes, never regexes', () => {
     expect(classifyPagBankRefundRefusal(new Error('PagBank 400 Bad Request: {"code":"40008"}'))).toBe('UNKNOWN');
   });
