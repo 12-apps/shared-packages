@@ -117,6 +117,8 @@ export type { WalkFailure, WalkFailureKind } from './core/walk-failure';
 // Every provider failure, reported to the host (FUT-4074) — `core/provider-failure.ts`.
 export { describeProviderFailure, redactProviderText } from './core/provider-failure';
 export type { ProviderFailurePath, ProviderFailureReport, ProviderFailureReporter, ProviderFailureSeverity, ProviderFailureSilence } from './core/provider-failure';
+// The host's transport in front of every outbound provider request (FUT-6126) — `core/provider-transport.ts`.
+export { installProviderTransport, type InstalledProviderTransport, type ProviderWire, type ProviderWireInit } from './core/provider-transport';
 // Every provider exchange, in the host's integration log (FUT-572) — `core/exchange-log.ts`.
 export { inMerchantExchange, withIntegrationLog } from './core/exchange-adapters';
 export { recordPaymentExchanges, withExchangeContext, withPaymentCorrelation, type ExchangeContext, type PaymentsIntegrationLog, type PaymentsIntegrationLogSource } from './core/exchange-log';

@@ -21,6 +21,7 @@
  */
 
 import { observedExchange } from './exchange-log';
+import { throughProviderTransport, type ProviderWireInit } from './provider-transport';
 
 /** One call as it went over the wire, with every secret already removed. */
 export interface RecordedHttpCall {
@@ -69,9 +70,13 @@ export function trafficContext(): TrafficContext | null {
 /**
  * `fetch`, recorded when a recording is active, and in the host's integration
  * log when one is in context (`exchange-log.ts`). Same contract as `fetch`.
+ * Through the host's installed transport when there is one
+ * (`./provider-transport.ts`): each attempt it makes is recorded on its own.
  */
 export function recordedFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  return observedExchange(url, init, () => trafficRecordedFetch(url, init));
+  return throughProviderTransport(url, init as ProviderWireInit, (wireUrl, wireInit) =>
+    observedExchange(wireUrl, wireInit, () => trafficRecordedFetch(wireUrl, wireInit)),
+  );
 }
 
 async function trafficRecordedFetch(url: string, init: RequestInit): Promise<Response> {

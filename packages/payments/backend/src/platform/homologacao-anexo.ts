@@ -18,6 +18,7 @@
  */
 
 import { observedExchange, withExchangeContext } from '../core/exchange-log';
+import { throughProviderTransport } from '../core/provider-transport';
 import { pagbankApiBase } from '../providers/pagbank-api-base';
 
 /** Sandbox-only by construction — see the header. */
@@ -150,7 +151,7 @@ async function callSandbox(
   // Outside `recordedFetch` on purpose (the anexo is its own evidence), so it
   // reaches the integration log here, under a host's `recordPaymentExchanges`.
   const res = await withExchangeContext({ integration: 'pagbank', operation: 'homologation.anexo' }, () =>
-    observedExchange(url, init, () => fetch(url, init)));
+    throughProviderTransport(url, init, (wireUrl, wireInit) => observedExchange(wireUrl, wireInit, () => fetch(wireUrl, wireInit))));
   const json: unknown = await res.json().catch(() => ({}));
   return { status: `${res.status} ${res.statusText}`, json };
 }
