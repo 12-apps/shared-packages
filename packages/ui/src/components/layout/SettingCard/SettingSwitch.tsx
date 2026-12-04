@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React, { useId } from 'react';
 
 import { Switch } from '../../form/Switch';
@@ -6,14 +7,20 @@ import { SR_ONLY_SX } from '../../form/Label/Label.styles';
 
 import { useAsyncSwitch } from './SettingCard.hooks';
 import { PendingSpinner, SaveError, SettingHeader, partTestId } from './SettingCard.parts';
+import { settingSwitchStyles } from './SettingCard.styles';
 import { useSummaryInfo } from './SettingCard.summary';
 import type { SettingToggleProps } from './SettingCard.types';
 
 /** Everything the switch-driven cards share, minus the surface each draws around it. */
 export type SettingSwitchBlockProps = Pick<
   SettingToggleProps,
-  'title' | 'titleAction' | 'headingLevel' | 'icon' | 'summary' | 'checked' | 'onChange' | 'copy' | 'formatError' | 'dataTestId'
-> & { disabled: boolean };
+  | 'title' | 'titleAction' | 'headingLevel' | 'icon' | 'summary' | 'checked' | 'onChange' | 'copy' | 'formatError'
+  | 'dataTestId' | 'color'
+> & {
+  disabled: boolean;
+  /** The switch's input, for a surface that forwards a tap on itself to it (`SettingToggle`). */
+  inputRef?: React.Ref<HTMLInputElement>;
+};
 
 /** The ids one switch block wires its label, description and failure line with. */
 export interface SettingSwitchIds {
@@ -43,7 +50,8 @@ export const useSettingSwitchIds = (): SettingSwitchIds => {
  */
 export const SettingSwitchBlock: React.FC<
   SettingSwitchBlockProps & { ids: SettingSwitchIds; state: ReturnType<typeof useAsyncSwitch> }
-> = ({ title, titleAction, headingLevel = 'h3', icon, summary, copy, disabled, dataTestId, ids, state }) => {
+> = ({ title, titleAction, headingLevel = 'h3', icon, summary, copy, disabled, color, dataTestId, ids, state, inputRef }) => {
+  const theme = useTheme();
   const clamp = useSummaryInfo({ summary, titleAction, label: copy.moreInfo ?? title, dataTestId });
   const { shown, saving, error, flip } = state;
   const describedBy = [summary != null ? ids.summaryId : null, error ? ids.errorId : null]
@@ -55,6 +63,9 @@ export const SettingSwitchBlock: React.FC<
       {saving && <PendingSpinner dataTestId={dataTestId} />}
       <Switch
         id={ids.inputId}
+        inputRef={inputRef}
+        {...(color ? { color } : {})}
+        sx={settingSwitchStyles(theme)}
         checked={shown}
         onChange={(event) => void flip(event.target.checked)}
         disabled={disabled}

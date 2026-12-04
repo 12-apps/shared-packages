@@ -35,6 +35,13 @@ export const SETTING_CARD = {
    */
   infoFocusRingWidth: 2,
   infoFocusRingOffset: -2,
+  /**
+   * The switch's keyboard focus ring (FUT-6181): a 2 px outline round the
+   * track, 2 px out, so the card shows between the ring and the track and the
+   * ring is read against the card, not against the brand fill.
+   */
+  switchFocusRingWidth: 2,
+  switchFocusRingOffset: 2,
 } as const;
 
 /** The grid's default gap, in theme SPACING units (not px): what `sx`'s `gap: 2` means. */

@@ -722,7 +722,7 @@ Components for structuring and organizing page layouts.
 ### SettingToggle
 **Purpose**: A setting that is one switch — flipping it saves at once, no edit state
 **Use Cases**: On/off preferences, feature flags a user controls, dependent rows inside a `SettingGroup` (`variant="row"`)
-**Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and tap target; `card` or flat `row` variant; required `copy`
+**Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and the whole row is the tap target (controls inside it keep their own); `color` for the on state (default `primary`); resting track and focus ring at 3:1 or more in both modes; `card` or flat `row` variant; required `copy`
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingToggle.md`
 

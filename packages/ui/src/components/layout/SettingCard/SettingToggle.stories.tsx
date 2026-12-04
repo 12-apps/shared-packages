@@ -33,6 +33,10 @@ const meta: Meta<typeof SettingToggle> = {
     variant: { control: 'inline-radio', options: ['card', 'row'] },
     disabled: { control: 'boolean' },
     checked: { control: 'boolean' },
+    color: {
+      control: 'select',
+      options: ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
+    },
   },
   decorators: [
     (Story) => (
@@ -69,6 +73,9 @@ function Persisted({
 export const Default: Story = { render: () => <Persisted /> };
 
 export const On: Story = { render: () => <Persisted initial /> };
+
+/** `color` names the on state's house colour — here for a brand whose primary would read as "danger". */
+export const Colour: Story = { render: () => <Persisted initial color="success" /> };
 
 export const WithIcon: Story = { render: () => <Persisted icon={<Icon name="Info" size="sm" />} /> };
 

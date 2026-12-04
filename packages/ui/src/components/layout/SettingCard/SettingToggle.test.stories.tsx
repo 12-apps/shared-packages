@@ -21,7 +21,7 @@ export default meta;
 export type Story = StoryObj<typeof meta>;
 
 /** Saves stay pending until "release" (or fail, when `fail`), so each state is observed without a timer. */
-function Harness({ fail = false }: { fail?: boolean }): React.ReactElement {
+function Harness({ fail = false, titleAction }: { fail?: boolean; titleAction?: React.ReactNode }): React.ReactElement {
   const [checked, setChecked] = useState(false);
   const settle = useRef<{ resolve: () => void; reject: (e: unknown) => void } | null>(null);
   return (
@@ -32,6 +32,7 @@ function Harness({ fail = false }: { fail?: boolean }): React.ReactElement {
         summary="Use the dark palette on this device."
         checked={checked}
         dataTestId="dark"
+        titleAction={titleAction}
         onChange={async (next) => {
           await new Promise<void>((resolve, reject) => (settle.current = { resolve, reject }));
           setChecked(next);
@@ -108,5 +109,39 @@ export const LabelIsTheTapTarget: Story = {
     await userEvent.click(canvas.getByTestId('dark-title'));
     await waitFor(() => expect(canvas.getByRole('switch', { name: 'Dark mode' })).toBeChecked());
     await userEvent.click(canvas.getByTestId('release'));
+  },
+};
+
+export const RowIsTheTapTarget: Story = {
+  name: 'Clicking the explanation flips the switch once (FUT-6181)',
+  render: () => <Harness />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
+    await userEvent.click(canvas.getByTestId('dark-summary'));
+    await waitFor(() => expect(control).toBeChecked());
+    await expect(control).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(canvas.getByTestId('release'));
+    await waitFor(() => expect(control).toHaveAttribute('aria-busy', 'false'));
+    await expect(control).toBeChecked();
+  },
+};
+
+export const ControlInRowKeepsItsTap: Story = {
+  name: 'A link inside the row does not flip the switch (FUT-6181)',
+  render: () => (
+    <Harness
+      titleAction={
+        <a href="#help" data-testid="help-link" onClick={(event) => event.preventDefault()}>
+          Help
+        </a>
+      }
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('help-link'));
+    await expect(canvas.getByRole('switch', { name: 'Dark mode' })).not.toBeChecked();
+    await expect(canvas.getByRole('switch', { name: 'Dark mode' })).toHaveAttribute('aria-busy', 'false');
   },
 };

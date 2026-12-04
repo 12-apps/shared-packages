@@ -25,13 +25,14 @@ import { SettingToggle } from '@12-apps/ui/layout/SettingCard';
 | prop | type | default | effect |
 |---|---|---|---|
 | `copy` | `SettingSwitchCopy` | **required** | The "saving" announcement and the fallback error. No shipped default. |
-| `title` | `string` | **required** | The switch's `<label>` — its accessible name, and a tap target far larger than the track. |
+| `title` | `string` | **required** | The switch's `<label>` — its accessible name. |
 | `checked` | `boolean` | **required** | The persisted value. |
 | `onChange` | `(checked: boolean) => void \| Promise<unknown>` | **required** | Persist a flip. See below. |
 | `titleAction` | `ReactNode` | — | A separate action after the switch label. With this action the full summary is shown inline. |
 | `summary` | `ReactNode` | — | Explanation under the title; the switch is `aria-describedby` it. Two lines at most — while it is cut, an [i] beside the title shows the rest. The whole text stays in the DOM, so the description a screen reader hears is complete. |
 | `variant` | `'card' \| 'row'` | `'card'` | `row` drops the surface — for a dependent row inside a [`SettingGroup`](./SettingGroup.md). |
-| `disabled` | `boolean` | `false` | Disables the switch. Also disabled inside a `SettingGroup` whose main switch is off. |
+| `disabled` | `boolean` | `false` | Disables the switch, and the row's tap with it. Also disabled inside a `SettingGroup` whose main switch is off. |
+| `color` | `ColorValue` | `'primary'` | The switch's colour while on. Name another house colour (`success`, `neutral`, …) where the brand's primary would say something else on a settings screen — a red primary reads as "danger". |
 | `formatError` | `(error: unknown) => string \| undefined` | — | The sentence for a rejected save; `undefined` falls back to `copy.saveFailed`. |
 | `icon`, `dataTestId`, `className`, `sx` | | | As on `SettingCard`. Parts: `-switch`, `-title`, `-summary`, `-saving`, `-error`. |
 
@@ -48,11 +49,40 @@ import { SettingToggle } from '@12-apps/ui/layout/SettingCard';
   of a boolean have no right answer.
 - The switch is never `disabled` while saving, so keyboard focus stays on it.
 
+## The row is the tap target
+
+A tap anywhere on the card (or on a `row`) flips the switch: the title, the
+summary, the empty space beside them. The tap is forwarded to the switch's own
+input as a click, so it takes exactly the switch's path — ignored while
+disabled, inside an inactive group, or while a save is pending.
+
+A tap the row leaves alone:
+
+- on a control inside it — a link, a button, a menu (`titleAction`, the [i]),
+  anything with a role or a tab stop — which answers its own tap;
+- one that bubbled through a portal (a menu's backdrop is outside the row);
+- the end of selecting the words, so the summary can still be copied.
+
+## The switch's look
+
+On top of [`Switch`](../../form/Switch/Switch.md)'s own (FUT-6181):
+
+- **Resting track:** `fieldEdge(theme)`, the measured control boundary — 3:1
+  or more against `background.paper` in both modes (3.15:1 light, 3.07:1 dark
+  on the stock themes, against 2.12:1 and 2.67:1 before). The checked track
+  stays the `color`'s `main`.
+- **Keyboard focus:** a 2 px `text.primary` ring round the track, 2 px out, on
+  `:focus-visible` only (16:1 light, 18:1 dark against the card).
+- **Hit box:** the hidden input covers the track and nothing past it, so a tap
+  just outside the card never flips the setting.
+
 ## Accessibility
 
 - `role="switch"` on the input, named by the title, described by the summary
-  (and the error, when there is one).
-- The whole title is a `<label for>` the switch — clicking the words flips it.
+  (and the error, when there is one). It is the only control: the row gets no
+  role and no tab stop, so a keyboard and a screen reader meet one switch.
+- The whole title is a `<label for>` the switch; the rest of the row forwards
+  its tap to it (above).
 
 ## Best practices
 
