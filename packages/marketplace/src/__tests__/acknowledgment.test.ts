@@ -108,6 +108,34 @@ describe("the acknowledgment job", () => {
     expect(acks(http)).toHaveLength(1);
   });
 
+  it("[A8] the engine's own cancellation marker is never sent: iFood refuses a batch over an id it never issued", async () => {
+    const http = api();
+    const h = createHarness({ http });
+    await h.connect();
+    // A cancellation of an order never ingested leaves the engine's marker row (`engine:cancelled:<id>`).
+    await deliverIfood(h, ifoodEvent("ext-gone", "CAN"));
+    await deliverIfood(h, ifoodPlaced("ext-1"));
+    expect(h.memory.tables.marketplaceInboxEvent.rows.some((row) => String(row.eventId).startsWith("engine:"))).toBe(true);
+
+    expect(await h.engine.runAcknowledge(ackJob, FIRST)).toEqual({ kind: "done", acknowledged: 2 });
+    expect(JSON.parse(acks(http)[0]?.body ?? "[]")).toEqual([{ id: "evt-ext-gone-CAN" }, { id: "evt-ext-1" }]);
+    expect(unacknowledged(h)).toEqual([]);
+  });
+
+  it("[A8] a marker left owed by an earlier release is settled without a call", async () => {
+    const http = api();
+    const h = createHarness({ http });
+    await h.connect();
+    await deliverIfood(h, ifoodEvent("ext-gone", "CAN"));
+    expect((await h.engine.runAcknowledge(ackJob, FIRST)).kind).toBe("done");
+    const marker = h.memory.tables.marketplaceInboxEvent.rows.find((row) => String(row.eventId).startsWith("engine:"))!;
+    marker.acknowledgedAt = null;
+
+    expect((await h.engine.runAcknowledge(ackJob, FIRST)).kind).toBe("skipped");
+    expect(unacknowledged(h)).toEqual([]);
+    expect(acks(http)).toHaveLength(1);
+  });
+
   it("[A4] the sweep re-queues a store with events still owed, once per store", async () => {
     const h = createHarness({ http: api({ status: 503, body: "busy" }) });
     await threeEvents(h);

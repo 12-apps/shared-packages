@@ -24,7 +24,18 @@ export const CANCELLED_BEFORE_INGEST_REASON = "cancelled before its order body a
 
 const MARKER_TYPE = "ENGINE_CANCELLED_BEFORE_INGEST";
 
-const markerId = (externalOrderId: string): string => `engine:cancelled:${externalOrderId}`;
+/** Every inbox row the engine writes itself (never a marketplace's event) carries an event id under this prefix. */
+const ENGINE_EVENT_PREFIX = "engine:";
+
+const markerId = (externalOrderId: string): string => `${ENGINE_EVENT_PREFIX}cancelled:${externalOrderId}`;
+
+/**
+ * Whether an inbox row's event id is the engine's own (a marker), not an event
+ * the marketplace delivered. Such a row is never acknowledged to the
+ * marketplace: iFood refuses the whole batch over one id it never issued
+ * ("Ack with invalid event id").
+ */
+export const isEngineEventId = (eventId: string): boolean => eventId.startsWith(ENGINE_EVENT_PREFIX);
 
 /** Leave the marker, for any adapter. Idempotent. */
 export async function markCancelledBeforeIngest(
@@ -45,6 +56,8 @@ export async function markCancelledBeforeIngest(
         error: "cancelled before the order was ingested",
         receivedAt: ctx.ports.clock.now(),
         processedAt: ctx.ports.clock.now(),
+        // The engine's own row: nothing is owed to the marketplace for it.
+        acknowledgedAt: ctx.ports.clock.now(),
       },
       select: { id: true },
     });

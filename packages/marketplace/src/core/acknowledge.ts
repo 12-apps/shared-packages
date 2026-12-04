@@ -1,6 +1,7 @@
 import type { MarketplaceAdapter, OutboundResult } from "./adapter";
 import { readOutboundConnection } from "./integration";
 import type { EngineContext } from "./ports";
+import { isEngineEventId } from "./order-fetch-marks";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -99,16 +100,23 @@ export async function runAcknowledge(
     take: acknowledgement.batchSize,
     select: { id: true, eventId: true },
   })) as OwedRow[];
-  if (owed.length === 0) return { kind: "skipped", reason: "no event is owed an acknowledgment" };
+  // The engine's own markers (`engine:cancelled:<id>`) are no marketplace's
+  // events: stamped here, never sent. One in the batch made iFood refuse it
+  // whole, real events included. A marker written before markers were born
+  // acknowledged is settled by this same pass.
+  const markers = owed.filter((row) => isEngineEventId(row.eventId));
+  if (markers.length > 0) await stampSettled(ctx, markers);
+  const events = markers.length === 0 ? owed : owed.filter((row) => !isEngineEventId(row.eventId));
+  if (events.length === 0) return { kind: "skipped", reason: "no event is owed an acknowledgment" };
   const connection = await readOutboundConnection(ctx, payload.clientId, payload.provider).catch(() => null);
   if (!connection) return { kind: "skipped", reason: "no credentials on file" };
 
   const now = ctx.ports.clock.now();
   const result = await acknowledgement.send(
     { http: ctx.ports.http, tokens: ctx.tokens, now, ...connection },
-    [...new Set(owed.map((row) => row.eventId))],
+    [...new Set(events.map((row) => row.eventId))],
   );
-  return settle(ctx, payload, owed, result, attempt);
+  return settle(ctx, payload, events, result, attempt);
 }
 
 /** Settle rows: acknowledged, or refused for good by the marketplace. Either way never sent again. */
