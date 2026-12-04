@@ -1,6 +1,8 @@
 import type { MouseEvent, RefObject } from 'react';
 import { useRef } from 'react';
 
+import { SETTING_CARD } from './SettingCard.metrics';
+
 /** ARIA widget roles: an element wearing one answers its own tap. */
 const WIDGET_ROLES = [
   'button', 'link', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'option', 'tab', 'checkbox', 'radio',
@@ -21,14 +23,6 @@ const OWN_TAP = [
   ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
 ].join(', ');
 
-/**
- * How far a press may travel and still be a tap, in CSS pixels. Past it, a
- * press that leaves words selected was a drag-select. A finger or a mouse
- * wobbles a few pixels on a plain tap; selecting even one short word moves
- * further than this.
- */
-const TAP_SLOP_PX = 8;
-
 /** Whether some words of the row are selected — a drag inside it, or into it from outside. */
 const selectsInside = (row: Element): boolean => {
   const selection = row.ownerDocument.getSelection();
@@ -44,6 +38,19 @@ interface Press {
   y: number;
 }
 
+/**
+ * Whether a click landed on the row itself: not one a host control already
+ * answered (or prevented), and not one bubbled through a portal.
+ */
+const landsOnRow = (event: MouseEvent<HTMLElement>): boolean => {
+  if (event.defaultPrevented) return false;
+  const row = event.currentTarget;
+  const target = event.target;
+  if (!(target instanceof Element) || !row.contains(target)) return false;
+  const control = target.closest(OWN_TAP);
+  return !(control && row.contains(control));
+};
+
 /** What one click on the row does. */
 type RowClick = 'flip' | 'focus' | 'ignore';
 
@@ -53,9 +60,12 @@ type RowClick = 'flip' | 'focus' | 'ignore';
  * - **Ignored:** a click a host control already answered, one bubbled through
  *   a portal (a menu's backdrop is outside the row in the DOM), and the end of
  *   a drag-select over the row's words.
- * - **Focus only:** the second (and third) click of a double-click. The first
- *   click flipped; flipping again would undo it. Focus still goes back to the
- *   switch, which the double-click's own mousedown took away.
+ * - **Focus only:** the second (and third) click of a double-click that
+ *   selected words of the row. The first click flipped; flipping again would
+ *   undo it. Focus still goes back to the switch, which the double-click's own
+ *   mousedown took away. Two quick clicks that select nothing (empty space, or
+ *   a test's two `userEvent.click`s, which count up `detail`) flip twice, as
+ *   two clicks on the label do.
  * - **Flip:** anything else. A drag-select is told by what THIS press did, not
  *   by whether the page holds a selection: a press that went down on the row
  *   and came up where it went down is a tap, even on a word a double-click left
@@ -64,14 +74,10 @@ type RowClick = 'flip' | 'focus' | 'ignore';
  *   synthetic click) that finds words selected — is a selection.
  */
 const classify = (event: MouseEvent<HTMLElement>, press: Press | null): RowClick => {
-  if (event.defaultPrevented) return 'ignore';
+  if (!landsOnRow(event)) return 'ignore';
   const row = event.currentTarget;
-  const target = event.target;
-  if (!(target instanceof Element) || !row.contains(target)) return 'ignore';
-  const control = target.closest(OWN_TAP);
-  if (control && row.contains(control)) return 'ignore';
-  if (event.detail >= 2) return 'focus';
-  const stayed = press !== null && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= TAP_SLOP_PX;
+  if (event.detail >= 2 && selectsInside(row)) return 'focus';
+  const stayed = press !== null && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= SETTING_CARD.rowTapSlop;
   if (!stayed && selectsInside(row)) return 'ignore';
   return 'flip';
 };

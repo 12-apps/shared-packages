@@ -84,7 +84,8 @@ A tap the row leaves alone:
 A double-click on the words selects a word, flips once and leaves focus on the
 switch: its second click only moves focus back, so it does not undo the first.
 The next single tap, on that selected word or anywhere else on the row, flips
-again.
+again. Two quick clicks that select nothing (on empty space) flip twice, as two
+clicks on the label do.
 
 ## The switch's look
 

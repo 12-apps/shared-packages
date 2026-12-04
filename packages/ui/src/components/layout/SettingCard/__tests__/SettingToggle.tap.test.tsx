@@ -89,10 +89,10 @@ describe('SettingToggle row tap after a double-click (FUT-6181 N1)', () => {
     await settle();
     // The second press: the browser selects the word on its mousedown and moves
     // focus off the switch (to the body). jsdom does neither, so set both.
-    selectAWord();
     await act(async () => {
       await input().blur();
     });
+    selectAWord();
     press(summary(), { detail: 2 });
     await settle();
 
@@ -144,5 +144,18 @@ describe('SettingToggle row tap after a double-click (FUT-6181 N1)', () => {
     await settle();
 
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SettingToggle two quick clicks that select nothing (FUT-6181 N1)', () => {
+  it('flips twice for two clicks in a row on the empty row', async () => {
+    const onChange = renderToggle();
+
+    press(screen.getByTestId('toggle'), { detail: 1 });
+    await settle();
+    press(screen.getByTestId('toggle'), { detail: 2 });
+    await settle();
+
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 });

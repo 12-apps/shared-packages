@@ -43,12 +43,18 @@ Unit (jsdom) files added by FUT-6181: `__tests__/SettingToggle.row.test.tsx`
 (colour, row tap incl. one click to ancestors, controls and tabindex kept,
 selection, focus, cursor; track and ring contrast in both modes; the input's
 hit box) and `__tests__/SettingGroup.color.test.tsx` (the main switch's colour).
+FUT-6181, second round: `__tests__/SettingToggle.ground.test.tsx` (the resting
+track at 3:1 against `background.paper` AND `background.default`, card, row and
+group, stock and tinted-page themes), `__tests__/SettingToggle.tap.test.tsx` (a
+tap on a word a double-click left selected flips, a double-click flips once and
+focuses the switch, a drag-select does not flip) and
+`src/tokens/__tests__/field-edge-grounds.test.ts` (`resolveFieldEdgeOnAll`).
 
 ## Static Stories Status
 
 - [x] Default story (each component)
 - [x] Open, Saving, SaveRejected, HostErrorMessage (SettingCard)
-- [x] Saving, SaveRejected, Rows, Colour (SettingToggle; every story takes the `color` arg)
+- [x] Saving, SaveRejected, Rows, Colour, Grounds, TintedPageGround (SettingToggle; every story takes the `color` arg)
 - [x] Off (dimmed), On, Colour, Disabled, OneSubjectPerGroup (SettingGroup)
 - [x] ResponsiveByContainer, OpenCardSpansRow, TwoColumnsMax, Empty (SettingGrid)
 - [x] Disabled state stories
