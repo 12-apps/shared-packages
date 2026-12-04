@@ -1,6 +1,8 @@
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
+import { fieldEdge } from '../../../tokens/field-edge';
 import { rem } from '../../../tokens/relative';
+import { geometryOf } from '../../form/Switch/Switch.metrics';
 import { CARD_BORDER_WIDTH, CARD_RADIUS_UNITS } from '../Card/Card.metrics';
 
 import { SETTING_CARD, SETTING_GROUP_INACTIVE_OPACITY } from './SettingCard.metrics';
@@ -152,3 +154,42 @@ export const dependentsStyles = (theme: Theme, active: boolean): CSSObject => ({
   opacity: active ? 1 : SETTING_GROUP_INACTIVE_OPACITY,
   transition: theme.transitions.create('opacity', { duration: theme.transitions.duration.short }),
 });
+
+/**
+ * What a setting's switch draws on top of `Switch`'s own look (FUT-6181).
+ *
+ * - **Resting track: `fieldEdge`.** `Switch` rests on `action.disabled`, which
+ *   measured 2.12:1 on a light card and 2.67:1 on a dark one: an OFF setting
+ *   read as a greyed-out one. `fieldEdge` is the library's measured control
+ *   boundary (3:1 or more against `background.paper`, both modes), so the track
+ *   and the white thumb on it both clear 3:1. The checked track keeps the
+ *   brand fill: its selector is more specific than this one.
+ * - **Focus: an ink ring round the track.** `Switch` rings the thumb with its
+ *   colour at 20%, 1.2:1 on a light card. `text.primary` clears 3:1 against
+ *   the card in both modes whatever the brand, and the offset puts the card
+ *   between the ring and the track.
+ * - **Hit box: the track, no wider.** MUI sizes the hidden input at 300% of
+ *   the thumb and starts it 100% to the left, so on a checked `md` switch it
+ *   reached 24 px past the track's end — past the card's 20 px padding, where
+ *   a tap outside the card flipped the setting. It now spans the track: from
+ *   the start at rest, and moved back by the thumb's travel once checked. The
+ *   numbers are `Switch.metrics`'s `md`, the size this block draws.
+ */
+export const settingSwitchStyles = (theme: Theme): CSSObject => {
+  const { width, thumbSize, padding } = geometryOf('md');
+  const travel = width - thumbSize - padding * 2;
+
+  return {
+    '& .MuiSwitch-track': { backgroundColor: fieldEdge(theme) },
+    '& .MuiSwitch-switchBase .MuiSwitch-input': { left: 0, width: rem(theme, width) },
+    '& .MuiSwitch-switchBase.Mui-checked .MuiSwitch-input': { left: rem(theme, -travel) },
+    '& .MuiSwitch-switchBase.Mui-focusVisible .MuiSwitch-thumb': { border: 0 },
+    '& .MuiSwitch-switchBase.Mui-focusVisible + .MuiSwitch-track': {
+      outline: `${rem(theme, SETTING_CARD.switchFocusRingWidth)} solid ${theme.palette.text.primary}`,
+      outlineOffset: rem(theme, SETTING_CARD.switchFocusRingOffset),
+    },
+  };
+};
+
+/** A toggle whose whole surface flips it says so with the pointer — only while a tap can flip it: enabled, not saving. */
+export const rowTapStyles = (enabled: boolean): CSSObject => (enabled ? { cursor: 'pointer' } : {});

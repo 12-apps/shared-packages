@@ -97,6 +97,13 @@ interface SettingSwitchProps extends SettingSurfaceProps {
   onChange: (checked: boolean) => SettingSaveResult;
   /** Disables the switch. */
   disabled?: boolean;
+  /**
+   * The house colour of the switch while it is on (FUT-6181). Defaults to
+   * `primary`, the colour every switch had before the prop existed. A brand
+   * whose primary means something else on a settings screen (a red that reads
+   * as "danger") names another: `success`, `neutral`, …
+   */
+  color?: ColorValue;
 }
 
 /**
