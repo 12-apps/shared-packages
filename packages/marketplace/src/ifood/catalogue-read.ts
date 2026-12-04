@@ -7,6 +7,7 @@ import type {
   CatalogueSnapshotCategory,
   CatalogueSnapshotItem,
 } from "../core/catalogue-read-port";
+import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
 import { availableOf, entriesOf, indexOf, itemOf, record, text } from "./catalogue-snapshot";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
@@ -16,12 +17,16 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  * client-credentials token of its app, `bearer`), for the host to import.
  *
  * One read is, in order:
- * 1. `GET /categories` — the merchant's categories (CONFIRMED, the Endpoints
- *    page as read 2026-11-13; ESTIMATED that it answers an array of
- *    `{ id, name, status, externalCode }`, the same estimate the push makes);
- * 2. `GET /categories/{categoryId}/items` for each, in the list's order
- *    (CONFIRMED, the Introduction's step 5, read 2026-11-16), mapped by
- *    `./catalogue-snapshot.ts`.
+ * 1. `GET /catalogs` — the merchant's catalogs, of which the DEFAULT one is
+ *    read (`./catalogs.ts`; CONFIRMED live against iFood's sandbox,
+ *    2026-12-03, FUT-6146);
+ * 2. `GET /catalogs/{catalogId}/categories` — its categories (CONFIRMED live,
+ *    same run: the merchant-level `GET /categories` does not exist and
+ *    answers 404; ESTIMATED that each entry is `{ id, name, status,
+ *    externalCode }`, the same estimate the push makes);
+ * 3. `GET /categories/{categoryId}/items` for each, in the list's order
+ *    (CONFIRMED, the Introduction's step 5, read 2026-11-16; merchant-level,
+ *    not under the catalog), mapped by `./catalogue-snapshot.ts`.
  *
  * Pagination: none. The pages read show no page, size or cursor parameter on
  * either call (ESTIMATED that there is none), so the menu is read one category
@@ -32,8 +37,11 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  *   push's `call` does); a second 401 is a `retry`;
  * - the token grant refused (400, 401, 403) is `CREDENTIALS`;
  * - 403 (the Errors page: the app is not allowed this merchant, or the
- *   catalogue module is not enabled for it) and 404 on the category list (no
- *   such merchant for this app, ESTIMATED) are `NOT_AUTHORIZED`;
+ *   catalogue module is not enabled for it) is `NOT_AUTHORIZED`;
+ * - 404 on the catalog or category list is `REFUSED` with iFood's status and
+ *   words: a path iFood does not have, or a resource it does not hold, is not
+ *   a permission problem (FUT-6146: a wrong route read as "not authorized");
+ * - a catalog list naming no DEFAULT catalog is `REFUSED`;
  * - 429, 408, 425, 5xx and a call with no answer are `retry`;
  * - any other 4xx is `REFUSED`, with iFood's words.
  * A category whose own items answer 404 (deleted between the two calls), or
@@ -58,7 +66,8 @@ function tokenFailure(result: OutboundResult): Failure {
 function failureOf(response: MarketplaceHttpResponse): Failure {
   const result = outboundResultOf(response);
   if (result.kind !== "refused") return { kind: "retry", reason: result.kind === "retry" ? result.reason : "unexpected answer" };
-  const code = response.status === 403 || response.status === 404 ? "NOT_AUTHORIZED" : "REFUSED";
+  // Only a 403 is the merchant refusing this app; a 404 is a path or resource iFood does not have (FUT-6146).
+  const code = response.status === 403 ? "NOT_AUTHORIZED" : "REFUSED";
   return { kind: "refused", code, status: result.status, message: result.message };
 }
 
@@ -155,8 +164,19 @@ function itemsOf(rawBody: string, categoryId: string, notices: CatalogueReadNoti
   return items;
 }
 
+/** The merchant's DEFAULT catalog id, or the failure that ends the read. */
+async function catalogOf(ctx: CatalogueReadContext): Promise<{ catalogId: string } | Failure> {
+  const listed = await get(ctx, "catalogs");
+  if ("kind" in listed) return listed;
+  if (!ok(listed)) return failureOf(listed);
+  const catalogId = defaultCatalogIdIn(listed.body);
+  return catalogId === null ? unexpected("catalog list (no DEFAULT catalog)", listed.body) : { catalogId };
+}
+
 async function read(ctx: CatalogueReadContext): Promise<CatalogueReadResult> {
-  const listed = await get(ctx, "categories");
+  const catalog = await catalogOf(ctx);
+  if ("kind" in catalog) return catalog;
+  const listed = await get(ctx, categoriesPath(catalog.catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
   const parsed = parse(listed.body);

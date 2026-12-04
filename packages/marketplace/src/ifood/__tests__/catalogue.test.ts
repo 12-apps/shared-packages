@@ -9,10 +9,15 @@ import { IFOOD_CATALOGUE, ifoodItemId, ifoodProductId } from "../catalogue";
  * the token, the category found or created by name, the photo uploaded as a
  * base64 data URL, the `PUT /items` body, and the withdraw's `PATCH
  * /items/status`. Every URL is the Catalog API v2.0's, from the portal's
- * Introduction and Endpoints pages (read 2026-11-13).
+ * Introduction and Endpoints pages (read 2026-11-13); the category list and
+ * create are the DEFAULT catalog's (`/catalogs/{catalogId}/categories`,
+ * FUT-6146: the merchant-level `/categories` route does not exist).
  */
 
 const BASE = "https://merchant-api.ifood.com.br/catalog/v2.0/merchants/m-1";
+const CATALOGS = `${BASE}/catalogs`;
+const CATEGORIES = `${BASE}/catalogs/cg-default/categories`;
+const CATALOG_LIST = { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"], status: "AVAILABLE" }]) };
 const TOKEN = { status: 200, body: JSON.stringify({ accessToken: "tok", expiresIn: 3600 }) };
 
 const ITEM: CatalogueItemOut = {
@@ -50,6 +55,7 @@ function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpRes
 function ifood(options: { categories?: unknown; put?: MarketplaceHttpResponse; patch?: MarketplaceHttpResponse } = {}) {
   return (request: MarketplaceHttpRequest): MarketplaceHttpResponse => {
     if (request.url.endsWith("/oauth/token")) return TOKEN;
+    if (request.url === CATALOGS) return CATALOG_LIST;
     if (request.method === "GET") return { status: 200, body: JSON.stringify(options.categories ?? [{ id: "cat-9", name: "burgers" }]) };
     if (request.url.endsWith("/categories")) return { status: 201, body: JSON.stringify({ id: "cat-new", name: "Burgers" }) };
     if (request.url.endsWith("/image/upload")) return { status: 200, body: JSON.stringify({ imagePath: "m-1/x.png" }) };
@@ -69,11 +75,12 @@ describe("iFood catalogue, publish", () => {
     expect(result).toEqual({ kind: "published", externalId: ifoodItemId("pub-1"), sku: "p-1", image: null });
     expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       "POST https://merchant-api.ifood.com.br/authentication/v1.0/oauth/token",
-      `GET ${BASE}/categories`,
+      `GET ${CATALOGS}`,
+      `GET ${CATEGORIES}`,
       `PUT ${BASE}/items`,
     ]);
-    expect(requests[2]?.headers.Authorization).toBe("Bearer tok");
-    expect(json(requests[2])).toEqual({
+    expect(requests[3]?.headers.Authorization).toBe("Bearer tok");
+    expect(json(requests[3])).toEqual({
       item: {
         id: ifoodItemId("pub-1"),
         type: "DEFAULT",
@@ -95,6 +102,7 @@ describe("iFood catalogue, publish", () => {
     await IFOOD_CATALOGUE.publishItem(ctx, ITEM);
 
     const post = requests.find((request) => request.method === "POST" && request.url.endsWith("/categories"));
+    expect(post?.url).toBe(CATEGORIES);
     expect(json(post)).toEqual({ name: "Burgers", status: "AVAILABLE", template: "DEFAULT" });
     const upload = requests.find((request) => request.url.endsWith("/image/upload"));
     expect(json(upload)).toEqual({ image: "data:image/png;base64,AAAA" });
@@ -107,6 +115,7 @@ describe("iFood catalogue, publish", () => {
     const lists: string[] = [];
     const { ctx, requests } = context((request) => {
       if (request.url.endsWith("/oauth/token")) return TOKEN;
+      if (request.url === CATALOGS) return CATALOG_LIST;
       if (request.method === "GET") {
         lists.push(request.url);
         // A first POST whose answer was lost made "cat-old"; this run's POST made "cat-new".
@@ -120,6 +129,62 @@ describe("iFood catalogue, publish", () => {
     await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
 
     expect((json(requests.at(-1)) as { item: { categoryId: string } }).item.categoryId).toBe("cat-old");
+    expect(lists).toEqual([CATEGORIES, CATEGORIES]);
+    // One catalog lookup serves the find, the create and the re-read.
+    expect(requests.filter((request) => request.url === CATALOGS)).toHaveLength(1);
+  });
+
+  it("never calls the merchant-level category route iFood does not have", async () => {
+    const { ctx, requests } = context(ifood({ categories: [] }));
+
+    await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
+
+    expect(requests.map((request) => request.url)).not.toContain(`${BASE}/categories`);
+  });
+
+  it("answers a 404 on the catalog list as iFood's refusal with its own words, and sends no item", async () => {
+    const { ctx, requests } = context((request) =>
+      request.url === CATALOGS ? { status: 404, body: '{"message":"no Route matched with those values"}' } : ifood()(request),
+    );
+
+    expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({
+      kind: "refused",
+      status: 404,
+      message: '{"message":"no Route matched with those values"}',
+    });
+    expect(requests.some((request) => request.method === "PUT")).toBe(false);
+  });
+
+  it("refuses a merchant with no DEFAULT catalog, and sends no item", async () => {
+    const indoorOnly = JSON.stringify([{ catalogId: "cg-indoor", context: ["INDOOR"] }]);
+    const { ctx, requests } = context((request) => (request.url === CATALOGS ? { status: 200, body: indoorOnly } : ifood()(request)));
+
+    expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({
+      kind: "refused",
+      status: 200,
+      message: `no DEFAULT catalog: ${indoorOnly}`,
+    });
+    expect(requests.some((request) => request.method === "PUT")).toBe(false);
+  });
+
+  it("re-reads the DEFAULT catalog's categories when a PUT says the stored category went stale", async () => {
+    let puts = 0;
+    const { ctx, requests } = context((request) => {
+      if (request.method === "PUT") return puts++ === 0 ? { status: 404, body: "category not found" } : { status: 200, body: "{}" };
+      return ifood({ categories: [{ id: "cat-fresh", name: "Burgers" }] })(request);
+    });
+    ctx.category = async (_name, resolve) => (puts === 0 ? { id: "cat-gone" } : resolve());
+
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
+
+    expect(result).toMatchObject({ kind: "published" });
+    expect(requests.filter((request) => request.method === "GET").map((request) => request.url)).toEqual([
+      CATALOGS,
+      CATEGORIES,
+      CATALOGS,
+      CATEGORIES,
+    ]);
+    expect((json(requests.at(-1)) as { item: { categoryId: string } }).item.categoryId).toBe("cat-fresh");
   });
 
   it("names the same item on every retry: the ids are derived from the publication", () => {
