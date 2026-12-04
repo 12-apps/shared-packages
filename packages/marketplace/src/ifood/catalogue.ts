@@ -135,36 +135,35 @@ async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name
   return { id: categoryIdIn(listed.body, name) };
 }
 
-/** The category named `name` in the merchant's DEFAULT catalog, or null; the failure otherwise. */
-async function findCategory(ctx: CatalogueCallContext, name: string): Promise<{ id: string | null } | Failure> {
-  const catalog = await catalogOf(ctx);
-  return "kind" in catalog ? catalog : findCategoryIn(ctx, catalog.catalogId, name);
-}
-
 /**
  * Find the category by name, else create it, then read the list again and
  * adopt the first of that name: a POST whose answer was lost and was retried
  * is found rather than created twice. The engine runs this once per
- * (connection, name) at a time and stores the id (`ctx.category`).
+ * (connection, name) at a time and stores the id (`ctx.category`). A
+ * `catalogId` this publish already read is reused rather than read again.
  */
-async function findOrCreateCategory(ctx: CatalogueCallContext, name: string): Promise<{ id: string } | Failure> {
-  const catalog = await catalogOf(ctx);
+async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, catalogId?: string): Promise<{ id: string } | Failure> {
+  const catalog = catalogId === undefined ? await catalogOf(ctx) : { catalogId };
   if ("kind" in catalog) return catalog;
   const found = await findCategoryIn(ctx, catalog.catalogId, name);
   if ("kind" in found) return found;
-  if (found.id) return { id: found.id };
-  const created = await call(ctx, "POST", categoriesPath(catalog.catalogId), { name, status: "AVAILABLE", template: "DEFAULT" });
+  return found.id ? { id: found.id } : createCategoryIn(ctx, catalog.catalogId, name);
+}
+
+/** Create the category in the catalog, then adopt the first of that name the list answers. */
+async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string } | Failure> {
+  const created = await call(ctx, "POST", categoriesPath(catalogId), { name, status: "AVAILABLE", template: "DEFAULT" });
   if ("kind" in created) return created;
   if (!ok(created)) return failureOf(created);
   const id = (parse(created.body) as { id?: unknown } | null)?.id;
   if (typeof id !== "string") return { kind: "retry", reason: "iFood created the category without an id" };
   // ESTIMATED: the list answers categories in creation order, so the first match is the oldest.
-  const again = await findCategoryIn(ctx, catalog.catalogId, name);
+  const again = await findCategoryIn(ctx, catalogId, name);
   return "id" in again && again.id ? { id: again.id } : { id };
 }
 
-const categoryId = (ctx: CatalogueCallContext, name: string): Promise<{ id: string } | Failure> =>
-  ctx.category(name, () => findOrCreateCategory(ctx, name));
+const categoryId = (ctx: CatalogueCallContext, name: string, catalogId?: string): Promise<{ id: string } | Failure> =>
+  ctx.category(name, () => findOrCreateCategory(ctx, name, catalogId));
 
 /** The photo the item goes out with, and what the publish could not do about it. */
 interface PhotoOutcome {
@@ -239,13 +238,21 @@ export function ifoodItemBody(item: CatalogueItemOut, category: string, image: s
  * Whether a refused PUT was refused because the stored category is gone (the
  * store deleted it on iFood's portal): iFood's 400 and 404 do not say which id
  * was unknown, so the list is read again, and a category of that name with
- * another id, or none at all, means the stored one is stale. ESTIMATED that a
- * deleted category answers 400 or 404.
+ * another id, or none at all, means the stored one is stale. Answers the
+ * catalog it read when it is, so the find again reads no second `/catalogs`
+ * (FUT-6257); null otherwise. ESTIMATED that a deleted category answers 400 or 404.
  */
-async function categoryWentStale(ctx: CatalogueCallContext, put: MarketplaceHttpResponse, name: string, used: string): Promise<boolean> {
-  if (put.status !== 400 && put.status !== 404) return false;
-  const found = await findCategory(ctx, name);
-  return !("kind" in found) && found.id !== used;
+async function categoryWentStale(
+  ctx: CatalogueCallContext,
+  put: MarketplaceHttpResponse,
+  name: string,
+  used: string,
+): Promise<{ catalogId: string } | null> {
+  if (put.status !== 400 && put.status !== 404) return null;
+  const catalog = await catalogOf(ctx);
+  if ("kind" in catalog) return null;
+  const found = await findCategoryIn(ctx, catalog.catalogId, name);
+  return !("kind" in found) && found.id !== used ? catalog : null;
 }
 
 /** `PUT /items`, once more with the category found or created again when the stored one went stale. */
@@ -253,9 +260,11 @@ async function putItem(ctx: CatalogueCallContext, item: CatalogueItemOut, image:
   const category = await categoryId(ctx, item.categoryName);
   if ("kind" in category) return category;
   const put = await call(ctx, "PUT", "items", ifoodItemBody(item, category.id, image));
-  if ("kind" in put || ok(put) || !(await categoryWentStale(ctx, put, item.categoryName, category.id))) return put;
+  if ("kind" in put || ok(put)) return put;
+  const stale = await categoryWentStale(ctx, put, item.categoryName, category.id);
+  if (stale === null) return put;
   await ctx.forgetCategory(item.categoryName);
-  const again = await categoryId(ctx, item.categoryName);
+  const again = await categoryId(ctx, item.categoryName, stale.catalogId);
   if ("kind" in again) return again;
   return call(ctx, "PUT", "items", ifoodItemBody(item, again.id, image));
 }
