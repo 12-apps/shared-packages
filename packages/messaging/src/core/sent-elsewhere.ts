@@ -11,8 +11,12 @@ import type { ConversationView, MessageView, SentElsewhereEvent } from "./types"
  * by `STAFF` (no `staffUserId`: the channel does not say who held the phone),
  * `SENT` at the time the channel gave it, the same row shape `sendMessage`
  * writes. Then `hooks.onStaffReply` tells the host, once per stored message,
- * so it can pause its agent. It changes no conversation state itself, and it
- * opens the conversation when the owner wrote first (no inbound time then).
+ * so it can pause its agent. It changes no conversation state itself.
+ *
+ * Only into a conversation the contact ALREADY has on this connection: the
+ * store's phone also carries the owner's family and friends, and a message to
+ * someone the store never talked to here is dropped (`no-conversation`), never
+ * stored and never opens a conversation.
  *
  * Idempotent on the channel's message id: a redelivery, or an id the engine
  * already recorded for its own send, is a `duplicate`.
@@ -28,6 +32,7 @@ export async function handleSentElsewhere(ctx: EngineContext, connection: Stored
   if (await store.findMessageByExternalId(connection.channel, event.externalId)) return { kind: "duplicate" };
   const body = event.content.kind === "TEXT" ? event.content.text : null;
   const conversation = await touchConversation(ctx, connection, event, body !== null);
+  if (!conversation) return { kind: "dropped", reason: "no-conversation" };
   const inserted = await store.insertMessage({
     conversationId: conversation.id,
     tenantId: connection.tenantId,
@@ -48,33 +53,17 @@ export async function handleSentElsewhere(ctx: EngineContext, connection: Stored
   return { kind: "staff-message", conversationId: conversation.id, messageId: inserted.message.id };
 }
 
-/** The contact's conversation, opened or brought up to this message's time. */
+/** The contact's conversation on this connection, brought up to this message's time; null when there is none. */
 async function touchConversation(
   ctx: EngineContext,
   connection: StoredConnection,
   event: SentElsewhereEvent,
   carriesText: boolean,
-): Promise<ConversationView> {
+): Promise<ConversationView | null> {
   const { store } = ctx.config;
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
     const existing = await store.findConversation(connection.tenantId, connection.channel, event.contactId);
-    if (!existing) {
-      const created = await store.createConversation({
-        tenantId: connection.tenantId,
-        channel: connection.channel,
-        contactId: event.contactId,
-        contactName: null,
-        connectionId: connection.id,
-        state: "AGENT",
-        lastInboundAt: null,
-        lastMessageAt: event.sentAt,
-        optedOutAt: null,
-        hasText: carriesText,
-      });
-      // A lost insert race answers the winner's row: go again and update it.
-      if (created.lastMessageAt?.getTime() === event.sentAt.getTime() && created.lastInboundAt === null) return created;
-      continue;
-    }
+    if (!existing || existing.connectionId !== connection.id) return null;
     const updated = await store.updateConversation(
       connection.tenantId,
       existing.id,

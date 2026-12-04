@@ -83,23 +83,25 @@ describe("reading an answer", () => {
     expect(memory.resolve(CONTACT, "2")).toEqual({ replyId: "cal", title: "Calabresa" });
   });
 
-  it("a plain text sent after the offer neither clears nor replaces it", () => {
+  it("a plain text sent after the offer clears it: an offer maps only the first reply after it", () => {
     const memory = new ChoiceMemory();
     memory.offer(CONTACT, YES_NO);
-    memory.offer(CONTACT, { kind: "TEXT", text: "Pode responder 1 ou 2" });
-    expect(memory.resolve(CONTACT, "2")).toEqual({ replyId: "no", title: "Não" });
+    memory.offer("5511911111111", YES_NO);
+    memory.offer(CONTACT, { kind: "TEXT", text: "Qual o seu endereço?" });
+    expect(memory.resolve(CONTACT, "2")).toBeNull();
+    expect(memory.resolve("5511911111111", "2")).toEqual({ replyId: "no", title: "Não" });
   });
 });
 
 describe("how long and how many are remembered", () => {
-  it("lets an offer expire after the ttl, 24 hours by default", () => {
+  it("lets an offer expire after the ttl, 2 hours by default", () => {
     const clock = new TestClock();
     const memory = new ChoiceMemory({ now: clock.now });
     memory.offer(CONTACT, YES_NO);
-    clock.setTo(24 * 60 * 60 * 1000);
+    clock.setTo(2 * 60 * 60 * 1000);
     expect(memory.resolve(CONTACT, "1")).not.toBeNull();
     memory.offer(CONTACT, YES_NO);
-    clock.advance(24 * 60 * 60 * 1000 + 1);
+    clock.advance(2 * 60 * 60 * 1000 + 1);
     expect(memory.resolve(CONTACT, "1")).toBeNull();
     expect(memory.size).toBe(0);
   });
@@ -136,5 +138,25 @@ describe("listing numbers", () => {
     expect(listedNumber(" 12. ")).toBe(12);
     expect(listedNumber("1 2")).toBeNull();
     expect(listedNumber("-1")).toBeNull();
+  });
+});
+
+describe("a message the account sent from another device", () => {
+  it("clears that contact's offer, so the contact's next number is text", () => {
+    const memory = new ChoiceMemory();
+    memory.offer(CONTACT, YES_NO);
+    memory.offer("5511911111111", YES_NO);
+    const phone: NormalizedEvent = {
+      type: "sent_elsewhere",
+      accountId: "a",
+      contactId: CONTACT,
+      externalId: "PHONE-1",
+      sentAt: new Date(0),
+      content: { kind: "TEXT", text: "Já te respondo" },
+    };
+    const [passed, reply, other] = applyChoices(memory, [phone, text(CONTACT, "1"), text("5511911111111", "1")]);
+    expect(passed).toBe(phone);
+    expect(reply).toMatchObject({ content: { kind: "TEXT", text: "1" } });
+    expect(other).toMatchObject({ content: { kind: "INTERACTIVE", replyId: "yes" } });
   });
 });

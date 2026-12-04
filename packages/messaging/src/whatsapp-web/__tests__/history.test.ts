@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BaileysHistorySet, BaileysMessage } from "../baileys-port";
 import { HistoryRequests, chatHistory, historyMessage } from "../history";
+import type { WhatsAppWebTimers } from "../timers";
 
 const CONTACT = "5511987654321";
 const LID = "98765@lid";
@@ -13,10 +14,23 @@ const message = (id: string, seconds: number, body: object, key: Partial<Baileys
 });
 const said = (id: string, seconds: number, body: string, fromMe = false) => message(id, seconds, { conversation: body }, { fromMe });
 
-/** A deadline the suite fires by hand. */
-function deadline() {
-  const fire: (() => void)[] = [];
-  return { sleep: () => new Promise<void>((resolve) => void fire.push(resolve)), expire: () => fire.forEach((resolve) => resolve()) };
+/** Timers the suite fires by hand; `pending` counts the ones still set. */
+function manualTimers() {
+  const due = new Set<{ run: () => void }>();
+  const timers: WhatsAppWebTimers = {
+    setTimeout: (run) => {
+      const timer = { run };
+      due.add(timer);
+      return timer;
+    },
+    clearTimeout: (handle) => void due.delete(handle as { run: () => void }),
+  };
+  const expire = () => {
+    const runs = [...due];
+    due.clear();
+    runs.forEach((timer) => timer.run());
+  };
+  return { timers, expire, pending: () => due.size };
 }
 
 describe("one message of a history", () => {
@@ -67,8 +81,8 @@ describe("pending requests", () => {
   const answer = (messages: BaileysMessage[], extra: Partial<BaileysHistorySet> = {}): BaileysHistorySet => ({ messages, syncType: 6, ...extra });
 
   it("settles with the chat's messages from an on-demand answer, and ignores any other sync", async () => {
-    const requests = new HistoryRequests();
-    const wait = requests.wait(CONTACT, 10, 3000, deadline().sleep);
+    const requests = new HistoryRequests(manualTimers().timers);
+    const wait = requests.wait(CONTACT, 10, 3000);
     requests.answer({ messages: [said("1", 1, "x")], syncType: 0 });
     requests.answer({ messages: [said("1", 1, "x")], syncType: null });
     requests.answer(answer([message("o", 1, { conversation: "y" }, { remoteJid: "5511900000000@s.whatsapp.net" })]));
@@ -79,16 +93,16 @@ describe("pending requests", () => {
   });
 
   it("accepts the sync type by its name", async () => {
-    const requests = new HistoryRequests();
-    const wait = requests.wait(CONTACT, 10, 3000, deadline().sleep);
+    const requests = new HistoryRequests(manualTimers().timers);
+    const wait = requests.wait(CONTACT, 10, 3000);
     requests.answer(answer([said("1", 1, "x")], { syncType: "ON_DEMAND" }));
     expect(await wait.result).toHaveLength(1);
   });
 
   it("tells two requests apart by the id the answer names, once the call returned it", async () => {
-    const requests = new HistoryRequests();
-    const first = requests.wait(CONTACT, 10, 3000, deadline().sleep);
-    const second = requests.wait(CONTACT, 10, 3000, deadline().sleep);
+    const requests = new HistoryRequests(manualTimers().timers);
+    const first = requests.wait(CONTACT, 10, 3000);
+    const second = requests.wait(CONTACT, 10, 3000);
     first.setRequestId("R1");
     second.setRequestId("R2");
     requests.answer(answer([said("b", 2, "for the second")], { peerDataRequestSessionId: "R2" }));
@@ -98,21 +112,70 @@ describe("pending requests", () => {
   });
 
   it("settles with nothing at the deadline, when abandoned or flushed, and drops what comes after", async () => {
-    const timer = deadline();
-    const requests = new HistoryRequests();
-    const timedOut = requests.wait(CONTACT, 10, 3000, timer.sleep);
-    const abandoned = requests.wait(CONTACT, 10, 3000, deadline().sleep);
-    const flushed = requests.wait(CONTACT, 10, 3000, deadline().sleep);
+    const deadlines = manualTimers();
+    const requests = new HistoryRequests(deadlines.timers);
+    const timedOut = requests.wait(CONTACT, 10, 3000);
+    deadlines.expire();
+    const abandoned = requests.wait(CONTACT, 10, 3000);
+    const flushed = requests.wait(CONTACT, 10, 3000);
     abandoned.abandon();
     flushed.abandon();
-    timer.expire();
     expect(await timedOut.result).toEqual([]);
     expect(await abandoned.result).toEqual([]);
     expect(await flushed.result).toEqual([]);
-    const open = requests.wait(CONTACT, 10, 3000, deadline().sleep);
+    const open = requests.wait(CONTACT, 10, 3000);
     requests.flush();
     expect(await open.result).toEqual([]);
     requests.answer(answer([said("1", 1, "late")]));
     expect(await timedOut.result).toEqual([]);
+  });
+
+  it("clears the deadline once a request settles, however it settles", async () => {
+    const deadlines = manualTimers();
+    const requests = new HistoryRequests(deadlines.timers);
+    const answered = requests.wait(CONTACT, 10, 3000);
+    const abandoned = requests.wait(CONTACT, 10, 3000);
+    const flushed = requests.wait(LID, 10, 3000);
+    requests.answer(answer([said("1", 1, "x")]));
+    abandoned.abandon();
+    requests.flush();
+    await Promise.all([answered.result, abandoned.result, flushed.result]);
+    expect(deadlines.pending()).toBe(0);
+  });
+
+  it("gives an answer naming a request id to that request, even when an older one has no id yet", async () => {
+    const requests = new HistoryRequests(manualTimers().timers);
+    const first = requests.wait(CONTACT, 10, 3000);
+    const second = requests.wait(CONTACT, 10, 3000);
+    second.setRequestId("R2");
+    requests.answer(answer([said("b", 2, "for the second")], { peerDataRequestSessionId: "R2" }));
+    expect((await second.result).map((m) => m.externalId)).toEqual(["b"]);
+    requests.answer(answer([said("a", 1, "for the first")], { peerDataRequestSessionId: "R1" }));
+    expect((await first.result).map((m) => m.externalId)).toEqual(["a"]);
+  });
+
+  it("gives an answer with no id to the oldest request for that chat", async () => {
+    const requests = new HistoryRequests(manualTimers().timers);
+    const first = requests.wait(CONTACT, 10, 3000);
+    const second = requests.wait(CONTACT, 10, 3000);
+    second.setRequestId("R2");
+    first.setRequestId("R1");
+    requests.answer(answer([said("a", 1, "no id")]));
+    expect((await first.result).map((m) => m.externalId)).toEqual(["a"]);
+    requests.answer(answer([said("b", 2, "no id again")]));
+    expect((await second.result).map((m) => m.externalId)).toEqual(["b"]);
+  });
+
+  it("fetches without waiting on the call: a call that never settles still ends at the deadline", async () => {
+    const deadlines = manualTimers();
+    const requests = new HistoryRequests(deadlines.timers);
+    const errors: unknown[] = [];
+    const result = requests.fetch(CONTACT, 10, 3000, () => new Promise<string>(() => undefined), (error) => errors.push(error));
+    deadlines.expire();
+    expect(await result).toEqual([]);
+    const failed = requests.fetch(CONTACT, 10, 3000, () => Promise.reject(new Error("closed")), (error) => errors.push(error));
+    expect(await failed).toEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(deadlines.pending()).toBe(0);
   });
 });

@@ -22,7 +22,8 @@ import type {
  */
 
 export type EventOutcome =
-  | { kind: "dropped"; reason: "unknown-account" | "not-connected" }
+  /** `no-conversation`: a message the owner sent from their phone to a contact the store has no conversation with here. */
+  | { kind: "dropped"; reason: "unknown-account" | "not-connected" | "no-conversation" }
   | { kind: "duplicate" }
   | { kind: "message"; conversationId: string; messageId: string }
   | { kind: "opted-out"; conversationId: string }

@@ -1,6 +1,7 @@
 import type { InboundContent } from "../core/types";
 import type { BaileysHistorySet, BaileysMessage } from "./baileys-port";
 import { addressJid, contactAddress, contentOf, longNumber } from "./normalize";
+import { systemTimers, type WhatsAppWebTimers } from "./timers";
 
 /**
  * On-demand history: the messages of ONE chat, read from the phone and handed
@@ -98,33 +99,59 @@ export interface HistoryWait {
 }
 
 export class HistoryRequests {
+  /** Oldest first: an answer that names no request goes to the oldest one for its chat. */
   private readonly pending = new Set<Pending>();
 
-  /** Register a request BEFORE the call is made: the answer may beat the call's own return. `sleep` is the deadline. */
-  wait(contactId: string, count: number, timeoutMs: number, sleep: (ms: number) => Promise<void>): HistoryWait {
+  constructor(private readonly timers: WhatsAppWebTimers = systemTimers) {}
+
+  /**
+   * Ask, and wait for the answer without waiting on the call: `call` (which returns the request id) may never
+   * settle, and the deadline still ends the wait. A rejected call abandons the request and goes to `onError`.
+   */
+  fetch(contactId: string, count: number, timeoutMs: number, call: () => Promise<string>, onError: (error: unknown) => void): Promise<WhatsAppWebHistoryMessage[]> {
+    // Registered BEFORE the call: the phone's answer can beat the call's own return.
+    const wait = this.wait(contactId, count, timeoutMs);
+    Promise.resolve()
+      .then(call)
+      .then(wait.setRequestId, (error: unknown) => {
+        wait.abandon();
+        onError(error);
+      });
+    return wait.result;
+  }
+
+  /** Register a request BEFORE the call is made: the answer may beat the call's own return. The deadline is cleared once it settles. */
+  wait(contactId: string, count: number, timeoutMs: number): HistoryWait {
     let entry!: Pending;
+    let timer: unknown = null;
     const result = new Promise<WhatsAppWebHistoryMessage[]>((resolve) => {
       entry = {
         contactId,
         count,
         requestId: null,
         settle: (messages) => {
-          this.pending.delete(entry);
+          if (!this.pending.delete(entry)) return;
+          this.timers.clearTimeout(timer);
           resolve(messages);
         },
       };
     });
     this.pending.add(entry);
-    void sleep(timeoutMs).then(() => entry.settle([]));
+    timer = this.timers.setTimeout(() => entry.settle([]), timeoutMs);
     return { result, setRequestId: (id) => void (entry.requestId = id), abandon: () => entry.settle([]) };
   }
 
-  /** A `messaging-history.set`: settles the first request whose chat it answers. Anything else, and any late answer, is dropped. */
+  /**
+   * A `messaging-history.set`. An answer naming a request id settles THAT request; one naming an id nobody holds
+   * yet, or none, settles the oldest request for its chat whose id it cannot contradict. A late answer is dropped.
+   */
   answer(set: BaileysHistorySet): void {
     if (!isOnDemand(set.syncType) || !Array.isArray(set.messages)) return;
     const named = typeof set.peerDataRequestSessionId === "string" ? set.peerDataRequestSessionId : null;
-    for (const entry of [...this.pending]) {
-      if (named && entry.requestId && named !== entry.requestId) continue;
+    const entries = [...this.pending];
+    const exact = named ? entries.find((entry) => entry.requestId === named) : undefined;
+    const candidates = exact ? [exact] : entries.filter((entry) => !named || entry.requestId === null);
+    for (const entry of candidates) {
       const messages = chatHistory(entry.contactId, set.messages, entry.count);
       if (messages.length === 0) continue;
       entry.settle(messages);

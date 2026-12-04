@@ -10,6 +10,10 @@ import type { InboundContent, NormalizedEvent, OutboundContent } from "../core/t
  * module keeps the last choices offered to each contact (in memory, bounded,
  * expiring) and turns an answer that is EXACTLY a listed number or EXACTLY a
  * choice's title into that `INTERACTIVE`. Anything else stays `TEXT`.
+ *
+ * An offer maps only the first reply after it: any later message to that
+ * contact, from this session (plain text included) or from the owner's phone
+ * (`sent_elsewhere`), clears it, because the "1" that follows answers that.
  */
 
 /** One offered choice: the id the agent gave it and the title the contact sees. */
@@ -45,7 +49,7 @@ interface Offer {
 export interface ChoiceMemoryOptions {
   /** How many contacts are remembered; the least recently offered goes first. Default 500. */
   maxContacts?: number;
-  /** How long an offer stays answerable. Default 24 hours. */
+  /** How long an offer stays answerable. Default 2 hours. */
   ttlMs?: number;
   now?(): Date;
 }
@@ -58,15 +62,15 @@ export class ChoiceMemory {
 
   constructor(options: ChoiceMemoryOptions = {}) {
     this.maxContacts = options.maxContacts ?? 500;
-    this.ttlMs = options.ttlMs ?? 24 * 60 * 60 * 1000;
+    this.ttlMs = options.ttlMs ?? 2 * 60 * 60 * 1000;
     this.now = options.now ?? (() => new Date());
   }
 
-  /** Remember what was just offered to a contact, replacing the earlier offer. Plain text offers nothing and changes nothing. */
+  /** Remember what was just sent to a contact: its choices replace the earlier offer, and plain text clears it. */
   offer(contactId: string, content: OutboundContent): void {
     const choices = choicesOf(content);
-    if (choices.length === 0) return;
     this.offers.delete(contactId);
+    if (choices.length === 0) return;
     this.offers.set(contactId, { choices, folded: choices.map((choice) => foldTitle(choice.title)), at: this.now().getTime() });
     for (const oldest of this.offers.keys()) {
       if (this.offers.size <= this.maxContacts) break;
@@ -94,14 +98,23 @@ export class ChoiceMemory {
     return choice;
   }
 
+  /** Something else was said to the contact since: the offer no longer maps their reply. */
+  forget(contactId: string): void {
+    this.offers.delete(contactId);
+  }
+
   get size(): number {
     return this.offers.size;
   }
 }
 
-/** The inbound events with each TEXT answer that picks an offered choice read as `INTERACTIVE`. Others are returned as they came. */
+/**
+ * The events, in socket order, with each TEXT answer that picks an offered choice read as `INTERACTIVE`. A
+ * `sent_elsewhere` clears its contact's offer. Every other event is returned as it came.
+ */
 export function applyChoices(memory: ChoiceMemory, events: readonly NormalizedEvent[]): NormalizedEvent[] {
   return events.map((event) => {
+    if (event.type === "sent_elsewhere") memory.forget(event.contactId);
     if (event.type !== "message" || event.content.kind !== "TEXT") return event;
     const choice = memory.resolve(event.contactId, event.content.text);
     const content: InboundContent | null = choice ? { kind: "INTERACTIVE", replyId: choice.replyId, title: choice.title } : null;

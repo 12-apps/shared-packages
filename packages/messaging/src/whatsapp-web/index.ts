@@ -31,8 +31,9 @@ export {
   receiptOf,
   type NormalizeOptions,
 } from "./normalize";
-export { ChoiceMemory, applyChoices, choicesOf, foldTitle, listedNumber, type ChoiceMemoryOptions, type OfferedChoice } from "./choices";
-export { chatHistory, historyMessage, type HistoryAnchor, type WhatsAppWebHistoryMessage } from "./history";
+export { ChoiceMemory, type ChoiceMemoryOptions, type OfferedChoice } from "./choices";
+export type { HistoryAnchor, WhatsAppWebHistoryMessage } from "./history";
+export type { WhatsAppWebTimers } from "./timers";
 export {
   DISCONNECT,
   disconnectCode,

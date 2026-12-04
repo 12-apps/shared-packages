@@ -8,7 +8,9 @@ import { TENANT, createHarness } from "./harness";
 
 /**
  * FUT-6128 — a message the account's owner sent from another device is stored
- * as the store's own (an OUTBOUND `STAFF` message) and announced to the host.
+ * as the store's own (an OUTBOUND `STAFF` message) and announced to the host,
+ * but only in a conversation the contact already has on that connection: the
+ * store's phone also carries family and friends, and those are never stored.
  * The Cloud adapter's parser is swapped for the WhatsApp Web envelope's, so the
  * event travels the real inbox.
  */
@@ -37,6 +39,7 @@ describe("a message sent from another device", () => {
   it("is stored once as the store's own message, SENT, and announced to the host", async () => {
     const h = setup();
     await h.connect();
+    await openConversation(h);
     const first = await h.deliver(encodeEnvelope([phoneReply("PHONE-1", 5)]));
     expect(first.outcomes[0]).toMatchObject({ kind: "processed", events: [{ kind: "staff-message" }] });
 
@@ -46,9 +49,9 @@ describe("a message sent from another device", () => {
 
     const { conversations, messages } = h.dump();
     expect(conversations).toHaveLength(1);
-    expect(conversations[0]).toMatchObject({ contactId: CONTACT, state: "AGENT", lastInboundAt: null, lastMessageAt: sentAt(5), hasText: true });
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({
+    expect(conversations[0]).toMatchObject({ contactId: CONTACT, state: "AGENT", lastInboundAt: NOW, lastMessageAt: sentAt(5), hasText: true });
+    expect(messages).toHaveLength(2);
+    expect(messages[1]).toMatchObject({
       direction: "OUTBOUND",
       kind: "TEXT",
       body: "Já separei o seu pedido",
@@ -74,13 +77,34 @@ describe("a message sent from another device", () => {
     expect(messages.map((message) => message.direction)).toEqual(["INBOUND", "OUTBOUND"]);
   });
 
+  it("is never stored, and never opens a conversation, for a contact the store has no conversation with", async () => {
+    const h = setup();
+    await h.connect();
+    const { outcomes } = await h.deliver(encodeEnvelope([phoneReply("PHONE-6", 1, { kind: "TEXT", text: "Oi mãe, chego às 8" })]));
+    expect(outcomes[0]).toMatchObject({ events: [{ kind: "dropped", reason: "no-conversation" }] });
+    expect(h.dump().conversations).toHaveLength(0);
+    expect(h.dump().messages).toHaveLength(0);
+    expect(h.notices).toHaveLength(0);
+  });
+
+  it("is never stored when the contact's conversation belongs to another of the tenant's connections", async () => {
+    const h = setup();
+    await h.connect();
+    await openConversation(h);
+    await h.connect(TENANT, "OTHER-NUMBER");
+    const { outcomes } = await h.deliver(encodeEnvelope([{ ...phoneReply("PHONE-7", 1), accountId: "OTHER-NUMBER" }]));
+    expect(outcomes[0]).toMatchObject({ events: [{ kind: "dropped", reason: "no-conversation" }] });
+    expect(h.dump().messages).toHaveLength(1);
+    expect(h.notices).toHaveLength(0);
+  });
+
   it("keeps media as a bodiless OTHER message, never text", async () => {
     const h = setup();
     await h.connect();
+    await openConversation(h);
     await h.deliver(encodeEnvelope([phoneReply("PHONE-3", 1, { kind: "OTHER", channelType: "image" })]));
-    const { conversations, messages } = h.dump();
-    expect(conversations[0]).toMatchObject({ hasText: false });
-    expect(messages[0]).toMatchObject({ kind: "OTHER", body: null, authorKind: "STAFF" });
+    const { messages } = h.dump();
+    expect(messages[1]).toMatchObject({ kind: "OTHER", body: null, authorKind: "STAFF" });
   });
 
   it("is never announced when it is the engine's own send already recorded under that id", async () => {

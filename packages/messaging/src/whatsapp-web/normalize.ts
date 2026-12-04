@@ -55,6 +55,15 @@ export function addressJid(address: string): string {
   return `${digits}${PN_SUFFIX}`;
 }
 
+/**
+ * The address a contact's reply to a send will carry, keyed as {@link contactAddress} keys an inbound message:
+ * `+55 11 98765-4321`, `5511987654321` and `5511987654321:12@s.whatsapp.net` are all `5511987654321`, and a LID
+ * the socket reports beside its phone-number JID (`sentKey.remoteJidAlt`) is that number. Null when it is not one person.
+ */
+export function replyAddress(to: string, sentKey?: BaileysMessageKey | null): string | null {
+  return contactAddress({ remoteJid: addressJid(to), remoteJidAlt: sentKey?.remoteJidAlt ?? null });
+}
+
 /** A protobuf Long (a timestamp in seconds, a byte length) as a positive number, or null. */
 export function longNumber(value: LongLike): number | null {
   if (typeof value === "number") return Number.isFinite(value) && value > 0 ? value : null;
