@@ -82,6 +82,12 @@ function entryField(body: unknown, key: 'message' | 'error'): (string | undefine
   });
 }
 
+/** A 5xx whose entry's machine `message` is `unable_refund`: PagBank's "try again later". */
+function isUnableRefund(error: ProviderRequestError): boolean {
+  const status = error.options.httpStatus;
+  return status !== undefined && status >= 500 && entryField(error.options.body, 'message').includes(UNABLE_REFUND);
+}
+
 /**
  * What PagBank's refusal of a REFUND means (FUT-4360): `NOT_YET` for
  * `40008 refund_temporarily_unavailable` ("Transaction is not found", answered
@@ -96,8 +102,8 @@ function entryField(body: unknown, key: 'message' | 'error'): (string | undefine
 export function classifyPagBankRefundRefusal(error: unknown): RefundRefusal {
   if (!(error instanceof ProviderRequestError)) return 'UNKNOWN';
   if (providerRejectionReasons(error).some((reason) => reason.code === '40008')) return 'NOT_YET';
+  if (isUnableRefund(error)) return 'NOT_YET';
   const status = error.options.httpStatus;
-  if (status !== undefined && status >= 500 && entryField(error.options.body, 'message').includes(UNABLE_REFUND)) return 'NOT_YET';
   // 408 and 429 are the provider saying "later", not "no".
   return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429 ? 'REFUSED' : 'UNKNOWN';
 }
