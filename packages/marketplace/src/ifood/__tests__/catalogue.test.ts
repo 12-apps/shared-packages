@@ -169,11 +169,15 @@ describe("iFood catalogue, publish", () => {
 
   it("re-reads the DEFAULT catalog's categories when a PUT says the stored category went stale", async () => {
     let puts = 0;
-    const { ctx, requests } = context((request) => {
+    const fake = context((request) => {
       if (request.method === "PUT") return puts++ === 0 ? { status: 404, body: "category not found" } : { status: 200, body: "{}" };
       return ifood({ categories: [{ id: "cat-fresh", name: "Burgers" }] })(request);
     });
-    ctx.category = async (_name, resolve) => (puts === 0 ? { id: "cat-gone" } : resolve());
+    const ctx: CatalogueCallContext = {
+      ...fake.ctx,
+      category: async (_name, resolve) => (puts === 0 ? { id: "cat-gone" } : resolve()),
+    };
+    const { requests } = fake;
 
     const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
 
