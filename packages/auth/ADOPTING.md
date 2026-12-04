@@ -162,6 +162,7 @@ export const { GET, POST } = handlers;
 | `authUrl` | `AUTH_URL` | the **public** origin, not the internal one — see below |
 | `basePath` | `AUTH_URL`'s pathname, else `/api/auth` | see below |
 | `providers` | whatever the `*_CLIENT_ID`/`*_CLIENT_SECRET` pairs configure | Google, Facebook, Apple |
+| `fetch` | the global `fetch` | every request of the environment's OAuth providers (discovery, token, userinfo), as `[customFetch]`; ignored with `providers` |
 | `adminEmails` | `ADMIN_EMAILS` | comma-separated, or an array |
 | `signInGate` | none → **refuse everything** | |
 | `sessionAdmin` | the allowlist | |

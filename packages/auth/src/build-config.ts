@@ -1,8 +1,9 @@
-import type { AuthConfig } from "@auth/core";
+import { customFetch, type AuthConfig } from "@auth/core";
 import Google from "@auth/core/providers/google";
-import Facebook from "@auth/core/providers/facebook";
-import Apple from "@auth/core/providers/apple";
+import Facebook, { type FacebookProfile } from "@auth/core/providers/facebook";
+import Apple, { type AppleProfile } from "@auth/core/providers/apple";
 import type { Provider } from "@auth/core/providers";
+import type { OAuthConfig, OAuthUserConfig } from "@auth/core/providers/oauth";
 import type { DefaultSession, Session } from "@auth/core/types";
 import { z } from "zod";
 
@@ -158,7 +159,7 @@ export function getEnv(): EnvConfig {
  * and making it restate them would be the shape of config change that silently
  * drops Facebook from a deployment.
  */
-export function buildProviders(): Provider[] {
+export function buildProviders(hostFetch?: typeof fetch): Provider[] {
   const env = getEnv();
   const providers: Provider[] = [];
 
@@ -188,6 +189,7 @@ export function buildProviders(): Provider[] {
           },
         },
         ...mockOverride,
+        ...withHostFetch(hostFetch),
       }),
     );
   }
@@ -197,20 +199,85 @@ export function buildProviders(): Provider[] {
       Facebook({
         clientId: env.FACEBOOK_CLIENT_ID,
         clientSecret: env.FACEBOOK_CLIENT_SECRET,
+        ...facebookHostFetch(hostFetch),
       }),
     );
   }
 
   if (env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET) {
     providers.push(
-      Apple({
-        clientId: env.APPLE_CLIENT_ID,
-        clientSecret: env.APPLE_CLIENT_SECRET,
-      }),
+      appleHostFetch(
+        Apple({
+          clientId: env.APPLE_CLIENT_ID,
+          clientSecret: env.APPLE_CLIENT_SECRET,
+        }),
+        hostFetch,
+      ),
     );
   }
 
   return providers;
+}
+
+/**
+ * The provider option that sends Auth.js's own requests for a provider —
+ * discovery, token, userinfo — through the host's `fetch`. Nothing at all
+ * without one, so a host that does not pass it gets the providers as before.
+ */
+function withHostFetch(hostFetch: typeof fetch | undefined): { [customFetch]?: typeof fetch } {
+  return hostFetch ? { [customFetch]: hostFetch } : {};
+}
+
+/**
+ * What Auth.js hands a provider's userinfo `request`. Spelled out here because
+ * `@auth/core` 0.41 types the handler through a name it never declares.
+ */
+interface FacebookUserinfoContext {
+  tokens: { access_token?: string };
+  provider: { userinfo?: { url?: URL | string } };
+}
+
+/**
+ * Facebook's userinfo is the provider's own `request`, which calls the global
+ * `fetch` and so never sees `[customFetch]`. With a host fetch, the same
+ * request — the same URL and bearer header, read as JSON — goes through it.
+ */
+function facebookHostFetch(hostFetch: typeof fetch | undefined): Partial<OAuthUserConfig<FacebookProfile>> {
+  if (!hostFetch) return {};
+  return {
+    ...withHostFetch(hostFetch),
+    userinfo: {
+      async request({ tokens, provider }: FacebookUserinfoContext) {
+        const url = provider.userinfo?.url;
+        if (!url) throw new Error("Facebook provider has no userinfo URL");
+        const response = await hostFetch(url, {
+          headers: { Authorization: `Bearer ${tokens.access_token}` },
+        });
+        return (await response.json()) as FacebookProfile;
+      },
+    },
+  };
+}
+
+/** Apple's discovery document as Apple's own `[customFetch]` patches it. */
+const APPLE_FAKE_USERINFO = "https://appleid.apple.com/fake_endpoint";
+
+/**
+ * Apple's provider carries its OWN `[customFetch]`, which Auth.js prefers to
+ * the one in the options: it patches a `userinfo_endpoint` into the discovery
+ * document (Apple publishes none) and calls the global `fetch`. With a host
+ * fetch, that wrapper is replaced by the same patch over the host's fetch.
+ */
+function appleHostFetch(provider: OAuthConfig<AppleProfile>, hostFetch: typeof fetch | undefined): Provider {
+  if (!hostFetch) return provider;
+  const viaHost: typeof fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (!url.pathname.endsWith(".well-known/openid-configuration")) return hostFetch(input, init);
+    const response = await hostFetch(input, init);
+    const json = (await response.clone().json()) as Record<string, unknown>;
+    return Response.json({ ...json, userinfo_endpoint: APPLE_FAKE_USERINFO });
+  };
+  return { ...provider, [customFetch]: viaHost };
 }
 
 /**
@@ -256,6 +323,12 @@ interface BuildAuthConfigOptions {
   getSignInClaims?: () => SignInClaims | null;
   /** OAuth providers. Defaults to whatever the environment configures. */
   providers?: Provider[];
+  /**
+   * The `fetch` the environment's OAuth providers make their requests with.
+   * Ignored when {@link providers} is given: a host that builds its own
+   * providers sets `[customFetch]` on them itself.
+   */
+  fetch?: typeof fetch;
   /** Comma-separated allowlist used when no admin resolver is installed. */
   getAdminEmails?: () => string | undefined;
   /** Where an unauthenticated visitor is sent. */
@@ -359,7 +432,7 @@ export function buildAuthConfig(options: BuildAuthConfigOptions): AuthConfig {
   } = options;
 
   return {
-    providers: providers ?? buildProviders(),
+    providers: providers ?? buildProviders(options.fetch),
     pages: {
       signIn: signInPage,
       error: signInPage,
