@@ -118,7 +118,7 @@ describe('lifecycleMcpEndpoints({ draftData })', () => {
     for (const tool of tools) {
       if (isDraftWrite(tool.operationId)) {
         expect(openPlaces(tool.body), tool.operationId).toEqual([]);
-        expect(tool.body?.safeParse({ data: { name: 'Chapa', colour: 'red' } }).success).toBe(false);
+        expect(tool.body && z.safeParse(tool.body, { data: { name: 'Chapa', colour: 'red' } }).success).toBe(false);
       } else {
         expect(tool.body, tool.operationId).toBeUndefined();
       }

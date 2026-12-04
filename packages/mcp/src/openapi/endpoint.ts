@@ -70,11 +70,11 @@ interface McpEndpointBase {
   summary: string;
   tags?: string[];
   /** Object schema whose properties become query parameters. */
-  query?: z.ZodType;
+  query?: z.core.$ZodType;
   /** Object schema whose properties become path parameters. */
-  params?: z.ZodType;
+  params?: z.core.$ZodType;
   /** Request body schema (writes only). */
-  body?: z.ZodType;
+  body?: z.core.$ZodType;
   /**
    * Behavior the package can assert about its own tool. Optional, and merged
    * UNDER the host's table — see {@link McpAnnotationDefaults}.
@@ -97,7 +97,7 @@ export type McpEndpoint = McpEndpointBase &
         /** Success status (defaults to 200 with a JSON body). */
         status?: 200;
         /** Success (200) response schema. */
-        response: z.ZodType;
+        response: z.core.$ZodType;
       }
     | {
         /** 204 No Content — no response schema. */
