@@ -17,3 +17,7 @@ export * from './lib/retry';
 // options `withAbortController` takes.
 export * from './lib/abortController';
 export * from './lib/successRateMetrics';
+// The one client every outbound integration goes through (FUT-6124). Import it
+// from `@12-apps/shared-helpers/requests/integration-client` to skip the
+// `apiFactory` global dispatcher this barrel installs.
+export * from './integration-client';
