@@ -80,6 +80,23 @@ export const { GET, POST, PUT } = mountEmailAuth({
 });
 ```
 
+## Outbound calls go through your `fetch`
+
+Two of the package's calls leave the process. A host that records or proxies
+its outbound traffic hands its own `fetch` to each; leave it out and the global
+one is used, exactly as before.
+
+- **`inboxLookup.fetch`** (beside `inboxLookup.dohUrl`, in `mountEmailAuth`):
+  the DNS-over-HTTPS MX lookup asks `dohUrl` through it, with the same URL,
+  `accept` header and timeout signal, and reads its answer and its failures the
+  same way. It only runs when `dohUrl` is set.
+- **`createApiAuth({ fetch })`**: set as Auth.js's `[customFetch]` on the
+  Google, Facebook and Apple providers built from the environment, so their
+  discovery, token and userinfo requests go through it (Facebook's userinfo and
+  Apple's discovery patch included, which otherwise call the global `fetch`
+  directly). Ignored when you pass `providers`: set `[customFetch]` from
+  `@auth/core` on your own.
+
 ## Security model
 
 - `consumeToken` **must** be a conditional write (`UPDATE … WHERE consumed_at IS

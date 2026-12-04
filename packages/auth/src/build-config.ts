@@ -3,6 +3,7 @@ import Google from "@auth/core/providers/google";
 import Facebook from "@auth/core/providers/facebook";
 import Apple from "@auth/core/providers/apple";
 import type { Provider } from "@auth/core/providers";
+import { appleHostFetch, facebookHostFetch, withHostFetch } from "./provider-host-fetch";
 import type { DefaultSession, Session } from "@auth/core/types";
 import { z } from "zod";
 
@@ -158,7 +159,7 @@ export function getEnv(): EnvConfig {
  * and making it restate them would be the shape of config change that silently
  * drops Facebook from a deployment.
  */
-export function buildProviders(): Provider[] {
+export function buildProviders(hostFetch?: typeof fetch): Provider[] {
   const env = getEnv();
   const providers: Provider[] = [];
 
@@ -180,14 +181,9 @@ export function buildProviders(): Provider[] {
       Google({
         clientId: env.GOOGLE_CLIENT_ID,
         clientSecret: env.GOOGLE_CLIENT_SECRET,
-        authorization: {
-          params: {
-            prompt: "consent",
-            access_type: "offline",
-            response_type: "code",
-          },
-        },
+        authorization: { params: { prompt: "consent", access_type: "offline", response_type: "code" } },
         ...mockOverride,
+        ...withHostFetch(hostFetch),
       }),
     );
   }
@@ -197,16 +193,17 @@ export function buildProviders(): Provider[] {
       Facebook({
         clientId: env.FACEBOOK_CLIENT_ID,
         clientSecret: env.FACEBOOK_CLIENT_SECRET,
+        ...facebookHostFetch(hostFetch),
       }),
     );
   }
 
   if (env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET) {
     providers.push(
-      Apple({
-        clientId: env.APPLE_CLIENT_ID,
-        clientSecret: env.APPLE_CLIENT_SECRET,
-      }),
+      appleHostFetch(
+        Apple({ clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET }),
+        hostFetch,
+      ),
     );
   }
 
@@ -256,6 +253,8 @@ interface BuildAuthConfigOptions {
   getSignInClaims?: () => SignInClaims | null;
   /** OAuth providers. Defaults to whatever the environment configures. */
   providers?: Provider[];
+  /** The environment's OAuth providers' `fetch`; ignored with {@link providers}. */
+  fetch?: typeof fetch;
   /** Comma-separated allowlist used when no admin resolver is installed. */
   getAdminEmails?: () => string | undefined;
   /** Where an unauthenticated visitor is sent. */
@@ -359,7 +358,7 @@ export function buildAuthConfig(options: BuildAuthConfigOptions): AuthConfig {
   } = options;
 
   return {
-    providers: providers ?? buildProviders(),
+    providers: providers ?? buildProviders(options.fetch),
     pages: {
       signIn: signInPage,
       error: signInPage,

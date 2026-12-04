@@ -83,6 +83,9 @@ export interface ApiAuthConfig {
   basePath?: string;
   /** OAuth providers. Defaults to whatever the environment configures. */
   providers?: Provider[];
+  /** The `fetch` the environment's OAuth providers (Google, Facebook, Apple) use for
+   *  discovery, token and userinfo. Defaults to the global one; ignored with `providers`. */
+  fetch?: typeof fetch;
   /**
    * Turn on e-mail + password sign-in by handing over the flow's
    * `authenticate` (see `createEmailCredentials`).
@@ -261,7 +264,7 @@ function reqWithEnvUrl(request: Request, authUrl: string | undefined): Request {
  */
 function resolveProviders(options: ApiAuthConfig): Provider[] | undefined {
   if (!options.emailPassword) return options.providers;
-  const oauth = options.providers ?? buildProviders();
+  const oauth = options.providers ?? buildProviders(options.fetch);
   return [...oauth, credentialsProvider(options.emailPassword)];
 }
 
@@ -279,6 +282,7 @@ export function createApiAuth(options: ApiAuthConfig = {}): ApiAuth {
     getSessionAdmin: () => options.sessionAdmin ?? null,
     getSignInClaims: () => signInClaims ?? null,
     providers: resolveProviders(options),
+    fetch: options.fetch,
     getAdminEmails,
     signInPage: options.signInPage,
     maxAge: options.maxAge,
