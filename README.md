@@ -30,7 +30,7 @@ lives here is the machinery.
 | `@12-apps/ui` | ~90 MUI-based components with stories and interaction tests. |
 | `@12-apps/auth` | NextAuth wrapper plus an env-var admin allowlist. |
 | `@12-apps/onboarding` | Guided-onboarding context and progress repository. |
-| `@12-apps/shared-helpers` | Utilities: S3, caching, raw `pg` access, file handling, requests (retry/concurrency/abort), profiling, search, money, date/time. No Prisma — that lives in `@12-apps/prisma`. |
+| `@12-apps/shared-helpers` | Utilities: S3, caching, raw `pg` access, file handling, requests (the integration client, retry/concurrency/abort), profiling, search, money, date/time. No Prisma — that lives in `@12-apps/prisma`. |
 | `@12-apps/eslint-config` | Shared ESLint configs (base, Next.js, react-internal). |
 | `@12-apps/typescript-config` | Shared `tsconfig` bases. |
 
