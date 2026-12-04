@@ -48,6 +48,16 @@ afterEach(() => {
   cleanup();
 });
 
+/** The SDK button is appended by an effect after its mount div is in the document (FUT-6185): wait for the child itself. */
+async function findSdkButton(): Promise<Element> {
+  const mounted = await screen.findByTestId("list-apple-pay-sdk");
+  return waitFor(() => {
+    const button = mounted.querySelector("apple-pay-button");
+    expect(button).not.toBeNull();
+    return button!;
+  });
+}
+
 describe("Apple Pay through Apple's SDK in the one list", () => {
   it("with the host's switch off, appends no script and offers no Apple Pay where the browser has no session", async () => {
     renderList({ config: walletStore(["APPLE_PAY"]), client: stubClient(), list: { totalCents: 2700 }, validateApplePayMerchant: validate() });
@@ -72,8 +82,7 @@ describe("Apple Pay through Apple's SDK in the one list", () => {
     const script = sdkScript()!;
     expect(script.integrity).toBe(APPLE_PAY_SDK_INTEGRITY);
     expect(script.crossOrigin).toBe("anonymous");
-    const mounted = await screen.findByTestId("list-apple-pay-sdk");
-    expect(mounted.querySelector("apple-pay-button")?.getAttribute("aria-label")).toBe("Pagar com Apple Pay");
+    expect((await findSdkButton()).getAttribute("aria-label")).toBe("Pagar com Apple Pay");
     await waitFor(() => expect(screen.queryByTestId("list-apple-pay")).toBeNull());
   });
 
@@ -85,7 +94,7 @@ describe("Apple Pay through Apple's SDK in the one list", () => {
     renderList({ config: walletStore(["APPLE_PAY"]), client, createOrder: raise, list: { totalCents: 2200, amountDueLabel: "R$ 22,00" }, validateApplePayMerchant: port, applePayQrCode: true });
     const { sessions } = await loadSdk();
 
-    fireEvent.click((await screen.findByTestId("list-apple-pay-sdk")).querySelector("apple-pay-button")!);
+    fireEvent.click(await findSdkButton());
     // No await between the press and these: a session begun outside the tap is refused.
     expect(sessions).toHaveLength(1);
     expect(sessions[0]?.begun).toBe(true);
