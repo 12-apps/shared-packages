@@ -722,14 +722,14 @@ Components for structuring and organizing page layouts.
 ### SettingToggle
 **Purpose**: A setting that is one switch — flipping it saves at once, no edit state
 **Use Cases**: On/off preferences, feature flags a user controls, dependent rows inside a `SettingGroup` (`variant="row"`)
-**Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and tap target; `card` or flat `row` variant; required `copy`
+**Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and the whole row is the tap target (controls inside it keep their own, one click reaches ancestors, focus moves to the switch); `color` for the on state (default `primary`); resting track and focus ring at 3:1 or more against `background.paper` in both modes; `card` or flat `row` variant; required `copy`
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingToggle.md`
 
 ### SettingGroup
 **Purpose**: ONE subject: a main switch plus dependent settings indented below it
 **Use Cases**: Notifications and their channels, backups and their schedule — rows that mean nothing while the main switch is off. Different subjects are separate cards, never one group
-**Features**: Dependent rows stay rendered but dimmed, `inert` and `aria-disabled` while off, with an `inactiveHint` explaining why; rows activate only once the main switch's save lands; same async switch contract as `SettingToggle`
+**Features**: Dependent rows stay rendered but dimmed, `inert` and `aria-disabled` while off, with an `inactiveHint` explaining why; rows activate only once the main switch's save lands; same async switch contract as `SettingToggle`; `color` and the same switch look as `SettingToggle` (only the title flips the main switch)
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGroup.md`
 

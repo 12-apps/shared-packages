@@ -17,10 +17,11 @@ App-agnostic: every word comes in through props (`SettingCardCopy`,
   `onOpenChange`, `disabled`, `saveDisabled`, `formatError`, `headingLevel`,
   `icon`, `dataTestId`, `className`, `sx`.
 - **SettingToggle** — `copy`, `title`, `checked`, `onChange` (may be async),
-  `summary`, `variant` (`card` | `row`), `disabled`, `formatError`, `icon`,
-  `dataTestId`, `className`, `sx`.
-- **SettingGroup** — `SettingToggle`'s switch props plus `inactiveHint` and
-  `children` (the dependent rows).
+  `summary`, `variant` (`card` | `row`), `disabled`, `color` (the on state's
+  house colour, default `primary`), `formatError`, `icon`, `dataTestId`,
+  `className`, `sx`.
+- **SettingGroup** — `SettingToggle`'s switch props (`color` included) plus
+  `inactiveHint` and `children` (the dependent rows).
 - **SettingGrid** — `children`, `minColumnWidth`, `maxColumns`, `gap`,
   `aria-label`, `dataTestId`, `className`, `sx`.
 
@@ -44,10 +45,16 @@ App-agnostic: every word comes in through props (`SettingCardCopy`,
 
 ## Storybook Tests List
 
-- Layout/SettingCard/Tests → 8, Layout/SettingToggle/Tests → 4,
+- Layout/SettingCard/Tests → 8, Layout/SettingToggle/Tests → 7,
   Layout/SettingGroup/Tests → 3, Layout/SettingGrid/Tests → 3.
 
 ## Current
+
+- 2026-12-04 — FUT-6181: `color` on SettingToggle and SettingGroup; the
+  toggle's whole row is its tap target (one click up to ancestors, focus to the
+  switch, controls inside keep their tap); resting track on `fieldEdge`, a
+  `text.primary` focus ring, the input's hit box held to the track. Unit cases:
+  `__tests__/SettingToggle.row.test.tsx`, `__tests__/SettingGroup.color.test.tsx`.
 
 - 2026-09-26 16:40 BRT — v1: all four components, copy packs in both locales,
   docs per component. Remaining TODO: first host adoption in the origin host

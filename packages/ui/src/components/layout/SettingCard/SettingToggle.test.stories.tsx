@@ -21,7 +21,7 @@ export default meta;
 export type Story = StoryObj<typeof meta>;
 
 /** Saves stay pending until "release" (or fail, when `fail`), so each state is observed without a timer. */
-function Harness({ fail = false }: { fail?: boolean }): React.ReactElement {
+function Harness({ fail = false, titleAction }: { fail?: boolean; titleAction?: React.ReactNode }): React.ReactElement {
   const [checked, setChecked] = useState(false);
   const settle = useRef<{ resolve: () => void; reject: (e: unknown) => void } | null>(null);
   return (
@@ -32,6 +32,7 @@ function Harness({ fail = false }: { fail?: boolean }): React.ReactElement {
         summary="Use the dark palette on this device."
         checked={checked}
         dataTestId="dark"
+        titleAction={titleAction}
         onChange={async (next) => {
           await new Promise<void>((resolve, reject) => (settle.current = { resolve, reject }));
           setChecked(next);
@@ -108,5 +109,66 @@ export const LabelIsTheTapTarget: Story = {
     await userEvent.click(canvas.getByTestId('dark-title'));
     await waitFor(() => expect(canvas.getByRole('switch', { name: 'Dark mode' })).toBeChecked());
     await userEvent.click(canvas.getByTestId('release'));
+  },
+};
+
+export const RowIsTheTapTarget: Story = {
+  name: 'Clicking the explanation flips the switch once (FUT-6181)',
+  render: () => <Harness />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
+    await userEvent.click(canvas.getByTestId('dark-summary'));
+    await waitFor(() => expect(control).toBeChecked());
+    await expect(control).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(canvas.getByTestId('release'));
+    await waitFor(() => expect(control).toHaveAttribute('aria-busy', 'false'));
+    await expect(control).toBeChecked();
+  },
+};
+
+export const ControlInRowKeepsItsTap: Story = {
+  name: 'A link or a button inside the row does not flip the switch (FUT-6181)',
+  render: () => (
+    <Harness
+      titleAction={
+        <>
+          {/* No preventDefault: the row must leave it alone because it IS a control. */}
+          <a href="#help" data-testid="help-link">
+            Help
+          </a>
+          <button type="button" data-testid="more">
+            More
+          </button>
+        </>
+      }
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
+    await userEvent.click(canvas.getByTestId('help-link'));
+    await userEvent.click(canvas.getByTestId('more'));
+    await expect(control).not.toBeChecked();
+    await expect(control).toHaveAttribute('aria-busy', 'false');
+  },
+};
+
+/**
+ * The ring half is only as strong as the events: a play function's click is
+ * synthetic, and Chrome's `:focus-visible` heuristic answers a REAL mouse tap.
+ * The real-mouse check (Playwright `page.mouse`) is in the FUT-6181 PR notes.
+ */
+export const RowTapFocusesTheSwitch: Story = {
+  name: 'A row tap moves focus to the switch, without the keyboard ring (FUT-6181)',
+  render: () => <Harness />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
+    await userEvent.click(canvas.getByTestId('dark-summary'));
+    await waitFor(() => expect(control).toHaveFocus());
+    await expect(control.closest('.MuiSwitch-switchBase')).not.toHaveClass('Mui-focusVisible');
+    await userEvent.click(canvas.getByTestId('release'));
+    await waitFor(() => expect(control).toHaveAttribute('aria-busy', 'false'));
   },
 };
