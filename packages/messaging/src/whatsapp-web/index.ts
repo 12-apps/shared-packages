@@ -21,12 +21,26 @@ export {
 } from "./session";
 export { clearAuthState, createMemoryAuthStateStore, loadAuthState, type AuthStateStore } from "./auth-state";
 export { ENVELOPE_FORMAT, encodeEnvelope, parseEnvelope } from "./envelope";
-export { addressJid, contactAddress, contentOf, normalizeUpdates, normalizeUpsert, receiptOf, type NormalizeOptions } from "./normalize";
+export {
+  addressJid,
+  contactAddress,
+  contentOf,
+  normalizeSentElsewhere,
+  normalizeUpdates,
+  normalizeUpsert,
+  receiptOf,
+  type NormalizeOptions,
+} from "./normalize";
+export { ChoiceMemory, type ChoiceMemoryOptions, type OfferedChoice } from "./choices";
+export type { HistoryAnchor, WhatsAppWebHistoryMessage } from "./history";
+export type { WhatsAppWebTimers } from "./timers";
 export {
   DISCONNECT,
   disconnectCode,
   type BaileysAuthState,
   type BaileysConnectionUpdate,
+  type BaileysHistorySet,
+  type BaileysPresence,
   type BaileysLogger,
   type BaileysMessage,
   type BaileysMessageKey,

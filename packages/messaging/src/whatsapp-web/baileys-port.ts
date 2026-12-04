@@ -49,12 +49,25 @@ export interface BaileysConnectionUpdate {
   qr?: string;
 }
 
+/** `messaging-history.set`: a history sync. `syncType` is `proto.HistorySync.HistorySyncType` (6 is ON_DEMAND), a number or its name. */
+export interface BaileysHistorySet<Msg extends BaileysMessage = BaileysMessage> {
+  messages: Msg[];
+  syncType?: number | string | null;
+  /** The id `fetchMessageHistory` returned, on the answer to that request. */
+  peerDataRequestSessionId?: string | null;
+  isLatest?: boolean;
+}
+
+/** `WAPresence` values this layer sends. */
+export type BaileysPresence = "composing" | "paused";
+
 /** The events this layer listens to, by Baileys' own names. */
 export interface BaileysEventMap<Msg extends BaileysMessage = BaileysMessage> {
   "connection.update": BaileysConnectionUpdate;
   "creds.update": Record<string, unknown>;
   "messages.upsert": { messages: Msg[]; type: "notify" | "append" | string };
   "messages.update": BaileysMessageUpdate[];
+  "messaging-history.set": BaileysHistorySet<Msg>;
 }
 
 /** `SignalKeyStore`: keyed by category, then id. A null value deletes. */
@@ -78,6 +91,15 @@ export interface BaileysSocket<Msg extends BaileysMessage = BaileysMessage> {
   /** The linked account, once open: `id` is `5511999999999:12@s.whatsapp.net`. */
   user?: { id?: string | null | undefined } | null | undefined;
   sendMessage(jid: string, content: { text: string }): Promise<Msg | undefined>;
+  /** `sendPresenceUpdate(type, toJid?)`: "digitando…" (`composing`) or its end (`paused`) in one chat. */
+  sendPresenceUpdate(type: BaileysPresence, toJid?: string): Promise<void>;
+  /** `readMessages(keys)`: marks those messages read (blue ticks). */
+  readMessages(keys: BaileysMessageKey[]): Promise<void>;
+  /**
+   * `fetchMessageHistory(count, oldestMsgKey, oldestMsgTimestamp)`: asks the phone for up to `count` messages
+   * before that one. Returns the request id; the answer arrives on `messaging-history.set`.
+   */
+  fetchMessageHistory(count: number, oldestMsgKey: BaileysMessageKey, oldestMsgTimestamp: number): Promise<string>;
   requestPairingCode(phoneNumber: string): Promise<string>;
   logout(msg?: string): Promise<void>;
   end(error: Error | undefined): Promise<void> | void;

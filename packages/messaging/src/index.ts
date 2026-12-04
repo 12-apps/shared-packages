@@ -32,6 +32,7 @@ export {
   type MessagingHooks,
   type MessagingLogger,
   type MessagingSecretsPort,
+  type StaffReplyNotice,
 } from "./core/ports";
 export {
   MessagingConnectError,

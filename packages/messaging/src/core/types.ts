@@ -102,7 +102,28 @@ export interface OptOutEvent {
   at: Date;
 }
 
-export type NormalizedEvent = InboundMessageEvent | StatusEvent | OptOutEvent;
+/**
+ * A message the account itself sent from ANOTHER device (the owner's phone,
+ * typed in the app), seen on a linked-device channel. The engine stores it as
+ * an OUTBOUND message of the conversation authored by `STAFF` and tells the
+ * host (`hooks.onStaffReply`), so the host can step its agent aside.
+ *
+ * Never the echo of a send the engine made: the channel adapter dedupes those
+ * before they become events. `content` is the text, or `OTHER` for media.
+ */
+export interface SentElsewhereEvent {
+  type: "sent_elsewhere";
+  /** The channel account that sent it. */
+  accountId: string;
+  /** The recipient's address on the channel. */
+  contactId: string;
+  /** The channel's id for the message. */
+  externalId: string;
+  sentAt: Date;
+  content: InboundContent;
+}
+
+export type NormalizedEvent = InboundMessageEvent | StatusEvent | OptOutEvent | SentElsewhereEvent;
 
 /** A message the tenant sends, normalized across channels. */
 export type OutboundContent =

@@ -50,6 +50,12 @@ export interface InboundMessageNotice {
   message: MessageView;
 }
 
+/** What `onStaffReply` is told: the conversation, and the stored message the owner sent from another device. */
+export interface StaffReplyNotice {
+  conversation: ConversationView;
+  message: MessageView;
+}
+
 /** What a re-opened conversation may become. */
 export type ReopenState = Exclude<ConversationState, "OPTED_OUT">;
 
@@ -63,6 +69,16 @@ export interface MessagingHooks {
    * retried, because the message is already stored. Default: nothing.
    */
   onInboundMessage?(notice: InboundMessageNotice): Promise<void> | void;
+  /**
+   * The account's owner answered a contact from ANOTHER device (their phone),
+   * on a channel that shows it (WhatsApp Web's `sent_elsewhere` event). The
+   * message is stored first, as an outbound `STAFF` message, and this runs once
+   * per stored message, never for a redelivery and never for the echo of a send
+   * the engine made. The engine changes no state itself: a host that wants its
+   * agent to step aside does it here (`setState(..., "HUMAN")`, a timer).
+   * A throw is logged, never retried. Default: nothing.
+   */
+  onStaffReply?(notice: StaffReplyNotice): Promise<void> | void;
   /**
    * The state a CLOSED or OPTED_OUT conversation re-opens into when its
    * contact writes again. Default: `AGENT`. A host never returns `OPTED_OUT`

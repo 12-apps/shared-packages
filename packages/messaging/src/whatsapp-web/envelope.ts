@@ -64,10 +64,20 @@ function optOutEvent(value: Json, accountId: string): NormalizedEvent | null {
   return contactId && at ? { type: "opt_out", accountId, contactId, at } : null;
 }
 
+function sentElsewhereEvent(value: Json, accountId: string): NormalizedEvent | null {
+  const contactId = str(value.contactId);
+  const externalId = str(value.externalId);
+  const sentAt = date(value.sentAt);
+  const body = content(value.content);
+  if (!contactId || !externalId || !sentAt || !body) return null;
+  return { type: "sent_elsewhere", accountId, contactId, externalId, sentAt, content: body };
+}
+
 const EVENTS: Readonly<Record<string, (value: Json, accountId: string) => NormalizedEvent | null>> = {
   message: messageEvent,
   status: statusEvent,
   opt_out: optOutEvent,
+  sent_elsewhere: sentElsewhereEvent,
 };
 
 function event(value: unknown): NormalizedEvent | null {
