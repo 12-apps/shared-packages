@@ -138,7 +138,7 @@ describe('resolveFieldEdgeOnAll when the seed side cannot clear the page', () =>
 });
 
 describe('groundFieldEdge on a page painted outside the palette (uiSurfaces.page)', () => {
-  /** Future Pay's platform theme: stock paper and default, the page painted on body and stated as `page`. */
+  /** One adopter's platform theme: stock paper and default, the page painted on body and stated as `page`. */
   const paintedPage = (mode: 'light' | 'dark', page: string): Theme =>
     createTheme({ palette: { mode }, uiSurfaces: { page } });
 
