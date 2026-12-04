@@ -87,6 +87,36 @@ describe('groundFieldEdge where nothing should move', () => {
   });
 });
 
+describe('resolveFieldEdgeOnAll where the page is the paper, on any paper', () => {
+  it('is resolveFieldEdge, byte for byte, where the paper-only tone is 3.000 rounded and under it unrounded', () => {
+    // #2e2e2e on #457f86: the walk once ran here and crossed the paper to rgb(211, 211, 211).
+    expect(resolveFieldEdgeOnAll('#2e2e2e', ['#457f86', '#457f86'])).toBe(resolveFieldEdge('#2e2e2e', '#457f86'));
+  });
+
+  it('is resolveFieldEdge for every page-is-paper pair of a sweep of papers and dividers', () => {
+    const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+    const dividers = ['#2e2e2e', 'rgba(0, 0, 0, 0.12)', 'rgba(255, 255, 255, 0.12)', '#e0e0e0', '#3b453a', '#d7ddd5'];
+    // A fixed lattice over the RGB cube, so the sweep is the same on every run.
+    for (let n = 0; n < 0x1000000; n += 0x0a3d71) {
+      const paper = hex(n);
+      for (const divider of dividers) {
+        expect(resolveFieldEdgeOnAll(divider, [paper, paper])).toBe(resolveFieldEdge(divider, paper));
+      }
+    }
+  });
+
+  it('walks on the seed side of a mid-tone paper: a dark seed darkens to clear a darker page', () => {
+    // The paper-only tone (#2e2e2e) fails the darker page, so the walk runs; it once
+    // took a mid-tone paper's lightness as its direction and crossed to a light grey.
+    expect(screenContrast('#2e2e2e', '#3a6a70')).toBeLessThan(MIN_UI_CONTRAST);
+    const edge = resolveFieldEdgeOnAll('#2e2e2e', ['#457f86', '#3a6a70']);
+
+    expect(screenContrast(edge, '#000000')).toBeLessThan(screenContrast('#2e2e2e', '#000000'));
+    expect(screenContrast(edge, '#457f86')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+    expect(screenContrast(edge, '#3a6a70')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
+  });
+});
+
 describe('resolveFieldEdgeOnAll on a tinted page', () => {
   it('lands on the reviewed tones: a neutral grey, not one tinted by the page', () => {
     expect(groundFieldEdge(tinted('light', '#fdf8f2'))).toBe('rgb(143, 143, 143)');

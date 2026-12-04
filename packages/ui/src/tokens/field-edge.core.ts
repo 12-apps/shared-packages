@@ -130,7 +130,8 @@ const weakestContrast = (colour: string, grounds: readonly string[]): number => 
  *   every ground, that answer is returned unchanged: a theme whose page is its
  *   paper (or a page the edge already clears) sees nothing move.
  * - Otherwise the walk goes on from the seed in finer steps, away from the
- *   first surface, to the nearest tone that clears them all. The finer step is
+ *   first surface on the seed's own side of it, to the nearest tone that
+ *   clears them all. The finer step is
  *   what keeps the answer the NEAREST tone: one coarse step can overshoot a
  *   light ground by half a ratio point.
  * - Grounds on opposite sides of mid-grey (a white card on a near-black page)
@@ -143,12 +144,22 @@ const weakestContrast = (colour: string, grounds: readonly string[]): number => 
 export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [string, ...string[]]): string {
   const [surface] = surfaces;
   const grounds = surfaces.map((each) => flatten(each, '#FFFFFF'));
-  const own = resolveFieldEdge(divider, surface);
-  if (weakestContrast(own, grounds) >= MIN_UI_CONTRAST) return own;
-
   const first = grounds[0] as string;
+  const own = resolveFieldEdge(divider, surface);
+  // The first surface is `resolveFieldEdge`'s to judge, rounding included: a
+  // ground of the same luminance gives the same ratio, so only the others are
+  // measured here. Re-measuring the first one unrounded moved a 3.000 tone on
+  // a page that IS the paper (`#2e2e2e` on `#457f86`).
+  const others = grounds.filter((ground) => exactLuminance(ground) !== exactLuminance(first));
+  if (others.length === 0 || weakestContrast(own, others) >= MIN_UI_CONTRAST) return own;
+
   const seed = flatten(divider, first);
-  const away = getLuminance(first) > 0.5 ? darken : lighten;
+  // Away from the first surface on the SEED's side of it, so a dark seed on a
+  // mid-tone paper darkens rather than crossing the paper to a light tone.
+  const seedLum = exactLuminance(seed);
+  const firstLum = exactLuminance(first);
+  const darker = seedLum === firstLum ? getLuminance(first) > 0.5 : seedLum < firstLum;
+  const away = darker ? darken : lighten;
   for (let step = 1; step <= FINE_STEPS; step += 1) {
     const candidate = away(seed, step * FINE_STEP);
     if (weakestContrast(candidate, grounds) >= MIN_UI_CONTRAST) return candidate;
