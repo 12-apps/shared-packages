@@ -95,6 +95,7 @@ async function handleDecline(
   ctx: AttemptContext,
   provider: ProviderName,
   policy: FailoverPolicy,
+  pinned: boolean,
   snapshot: ChargeSnapshot | null,
   message: string,
   /**
@@ -125,7 +126,9 @@ async function handleDecline(
   );
   // A snapshot's own reason wins; a thrown decline carries it on the error.
   const named = snapshot ? snapshot.declineReason : reason;
-  if (policy === 'TECHNICAL_AND_DECLINE' && declineMayCascade(named)) {
+  // A PINNED call has nowhere to advance to: its unexplained decline is a
+  // result like under TECHNICAL, never a NoProviderSucceededError that hides it.
+  if (!pinned && policy === 'TECHNICAL_AND_DECLINE' && declineMayCascade(named)) {
     return { kind: 'ADVANCE', failure: { provider, message, kind: 'FAILURE' } };
   }
   if (snapshot) return { kind: 'DONE', charge: await persist(deps, ctx, snapshot) };
@@ -189,6 +192,7 @@ async function afterAmbiguous(
   ctx: AttemptContext,
   provider: ProviderName,
   policy: FailoverPolicy,
+  pinned: boolean,
   adapter: PaymentProviderAdapter,
   creds: ResolvedCredentials,
   error: unknown,
@@ -209,7 +213,7 @@ async function afterAmbiguous(
   if (outcome.result === 'CHARGE_FOUND' && outcome.snapshot) {
     const found = outcome.snapshot;
     if (found.status === 'DECLINED') {
-      return handleDecline(deps, ctx, provider, policy, found, message);
+      return handleDecline(deps, ctx, provider, policy, pinned, found, message);
     }
     // Same ordering rule as the success path: the charge is known to exist,
     // so record that before any write that could fail and lose it.
@@ -251,6 +255,7 @@ async function stepFailed(
   ctx: AttemptContext,
   provider: ProviderName,
   policy: FailoverPolicy,
+  pinned: boolean,
   adapter: PaymentProviderAdapter,
   creds: ResolvedCredentials,
   error: unknown,
@@ -269,7 +274,7 @@ async function stepFailed(
     // Only a ChargeDeclinedError carries a normalized reason; a bare 402 that
     // escaped adapter normalization genuinely has none, and the default stands.
     const reason = error instanceof ChargeDeclinedError ? error.reason : undefined;
-    return handleDecline(deps, ctx, provider, policy, null, message, reason);
+    return handleDecline(deps, ctx, provider, policy, pinned, null, message, reason);
   }
 
   if (bucket === 'DEFINITELY_NOT_CHARGED') {
@@ -281,7 +286,7 @@ async function stepFailed(
     return { kind: 'ADVANCE', failure: { provider, message, kind: 'FAILURE' } };
   }
 
-  return afterAmbiguous(deps, ctx, provider, policy, adapter, creds, error, message);
+  return afterAmbiguous(deps, ctx, provider, policy, pinned, adapter, creds, error, message);
 }
 
 /**
@@ -367,7 +372,7 @@ export async function step(
   try {
     snapshot = await adapter.createCharge(forProvider, creds);
   } catch (error) {
-    return stepFailed(deps, ctx, provider, policy, adapter, creds, error);
+    return stepFailed(deps, ctx, provider, policy, pinned, adapter, creds, error);
   }
 
   // The provider answered, so it is up — whatever the answer was.
@@ -376,7 +381,9 @@ export async function step(
   // A decline that arrives as a RESULT rather than an exception — the house
   // rule every adapter here follows.
   if (snapshot.status === 'DECLINED') {
-    return handleDecline(deps, ctx, provider, policy, snapshot, snapshot.declineReason ?? 'declined');
+    return handleDecline(
+      deps, ctx, provider, policy, pinned, snapshot, snapshot.declineReason ?? 'declined',
+    );
   }
 
   // Record BEFORE persisting, not after. The provider has just told us a
