@@ -379,3 +379,12 @@ describe('IntegrationError', () => {
     expect(error.message).toBe('acme-pay GET /charges failed with network after 2 attempts: fetch failed');
   });
 });
+
+describe('a query string written into path', () => {
+  it('never reaches the error path or message', async () => {
+    const { client } = clientFor([json(400, { error: { code: 'bad' } })]);
+    const error = await caught(client.request({ method: 'POST', path: '/x?access_token=secret#frag' }));
+    expect(error.path).toBe('/x');
+    expect(error.message).not.toContain('secret');
+  });
+});

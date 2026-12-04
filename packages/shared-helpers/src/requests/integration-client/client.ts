@@ -181,7 +181,8 @@ export function createIntegrationClient(options: IntegrationClientOptions): Inte
       const call: Call = {
         method,
         url: buildUrl(options.baseUrl, request.path, request.query),
-        path: request.path,
+        // The error and its message never carry a query string, even one written into `path`.
+        path: request.path.split(/[?#]/, 1)[0] ?? request.path,
         init: buildInit(method, await resolveHeaders(options.headers), request),
         attemptTimeoutMs: request.timeoutMs ?? options.timeoutMs,
         deadline: rt.now() + options.totalTimeoutMs,
