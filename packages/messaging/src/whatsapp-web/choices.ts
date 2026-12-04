@@ -36,7 +36,10 @@ export function foldTitle(value: string): string {
 
 /** `"1"`, `"1."`, `" 2 "`, `"3)"` → the number; anything else (`"1 pizza"`, `"2x"`) → null. */
 export function listedNumber(value: string): number | null {
-  const match = /^\s*(\d{1,3})\s*[.)]?\s*$/.exec(value);
+  // Trimmed and bounded first, so the pattern has one whitespace run and stays linear on any input.
+  const text = value.trim();
+  if (text.length > 8) return null;
+  const match = /^(\d{1,3})(?:\s*[.)])?$/.exec(text);
   return match ? Number(match[1]) : null;
 }
 

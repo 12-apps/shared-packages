@@ -191,7 +191,8 @@ describe("HistoryRequests.fetch with a throwing onError", () => {
         throw new Error("host");
       });
       await expect(result).resolves.toEqual([]);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Let the detached chain and the runtime's rejection tracking run.
+      for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
       expect(unhandled).toEqual([]);
     } finally {
       process.off("unhandledRejection", listen);

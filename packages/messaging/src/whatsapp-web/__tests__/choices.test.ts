@@ -160,3 +160,12 @@ describe("a message the account sent from another device", () => {
     expect(other).toMatchObject({ content: { kind: "INTERACTIVE", replyId: "yes" } });
   });
 });
+
+describe("listedNumber on hostile input", () => {
+  it("refuses a long run of spaces and still reads spaced numbers", () => {
+    expect(listedNumber(`1${" ".repeat(50_000)}x`)).toBeNull();
+    expect(listedNumber(" 2 ")).toBe(2);
+    expect(listedNumber("3 )")).toBe(3);
+    expect(listedNumber("1.")).toBe(1);
+  });
+});
