@@ -1,0 +1,118 @@
+import { firstDate, firstString, pick } from "../core/payload-read";
+import type { NormalizedCourierEvent } from "../core/types";
+import { readIfoodCourierEvent } from "./courier";
+
+/**
+ * The Shipping events iFood's stream carries (FUT-5667, FUT-5666), read off
+ * the `inside` and `outside` Shipping guides and the Order module's events page
+ * (https://developer.ifood.com.br/pt-BR/docs/food/guides/modules/order/events),
+ * 2026-12-04. The stream, its polling every 30 s, the acknowledgement and the
+ * deduplication by event id are the engine's existing ones; this only reads an
+ * event the host already has.
+ *
+ * `salesChannel` tells the two kinds apart: `POS` for an order placed off the
+ * platform, `IFOOD` for one placed on it. It is returned as it came; the host
+ * filters.
+ *
+ * `DELIVERY_DROP_CODE_REQUESTED` carries the customer's code in
+ * `metadata.CODE`; it is NOT read: the code stays on iFood's tracking page,
+ * and never reaches a result a log could print.
+ */
+
+/** The Shipping events that carry nothing past the order and the time. */
+export const IFOOD_SHIPPING_EVENT_TYPES = [
+  "REQUEST_DRIVER",
+  "REQUEST_DRIVER_SUCCESS",
+  "REQUEST_DRIVER_FAILED",
+  "DELIVERY_DROP_CODE_REQUESTED",
+  "DELIVERY_IN_TRANSIT",
+  "DELIVERY_CONCLUDED",
+  "DELIVERY_CANCELLED",
+  "DELIVERY_CANCELLATION_REQUESTED",
+  "DELIVERY_CANCELLATION_REQUEST_ACCEPTED",
+  "DELIVERY_CANCELLATION_REQUEST_REJECTED",
+  "CANCELLATION_REQUESTED",
+  "CANCELLED",
+  "CANCELLATION_REQUEST_FAILED",
+  "DELIVERY_ADDRESS_CHANGE_USER_CONFIRMED",
+  "DELIVERY_ADDRESS_CHANGE_ACCEPTED",
+] as const;
+
+export type IfoodShippingEventType = (typeof IFOOD_SHIPPING_EVENT_TYPES)[number];
+
+/** The address a change request names. */
+export interface IfoodShippingEventAddress {
+  streetName: string | null;
+  streetNumber: string | null;
+  complement: string | null;
+  reference: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+interface EventBase {
+  eventId: string;
+  orderId: string;
+  salesChannel: string | null;
+  at: Date | null;
+}
+
+export type IfoodShippingEvent =
+  | (EventBase & { type: IfoodShippingEventType })
+  | (EventBase & { type: "DELIVERY_ADDRESS_CHANGE_REQUESTED"; address: IfoodShippingEventAddress })
+  /** `action` is `region-mismatch` when iFood denied it itself. */
+  | (EventBase & { type: "DELIVERY_ADDRESS_CHANGE_DENIED"; action: string | null })
+  /** The `ASSIGN_DRIVER` family, read by the courier reader (FUT-5665). */
+  | (EventBase & { type: "COURIER"; courier: NormalizedCourierEvent });
+
+const SIMPLE: ReadonlySet<string> = new Set(IFOOD_SHIPPING_EVENT_TYPES);
+
+function metadataOf(payload: unknown): unknown {
+  const raw = pick(payload, "metadata");
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function numberAt(source: unknown, ...path: string[]): number | null {
+  const value = pick(source, ...path);
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function addressOf(metadata: unknown): IfoodShippingEventAddress {
+  const address = pick(metadata, "address");
+  const field = (key: string): string | null => firstString(address, [[key]]);
+  return {
+    streetName: field("streetName"),
+    streetNumber: field("streetNumber"),
+    complement: field("complement"),
+    reference: field("reference"),
+    neighborhood: field("neighborhood"),
+    city: field("city"),
+    state: field("state"),
+    country: field("country"),
+    latitude: numberAt(address, "coordinates", "latitude"),
+    longitude: numberAt(address, "coordinates", "longitude"),
+  };
+}
+
+/** A Shipping event, or null for any other event, or one with no id or order. */
+export function readIfoodShippingEvent(payload: unknown): IfoodShippingEvent | null {
+  const type = (firstString(payload, [["fullCode"], ["code"]]) ?? "").toUpperCase();
+  const eventId = firstString(payload, [["id"], ["eventId"]]);
+  const orderId = firstString(payload, [["orderId"]]);
+  if (eventId === null || orderId === null) return null;
+  const base: EventBase = { eventId, orderId, salesChannel: firstString(payload, [["salesChannel"]]), at: firstDate(payload, [["createdAt"]]) };
+  if (SIMPLE.has(type)) return { ...base, type: type as IfoodShippingEventType };
+  if (type === "DELIVERY_ADDRESS_CHANGE_REQUESTED") return { ...base, type, address: addressOf(metadataOf(payload)) };
+  if (type === "DELIVERY_ADDRESS_CHANGE_DENIED") return { ...base, type, action: firstString(metadataOf(payload), [["action"]]) };
+  const courier = readIfoodCourierEvent(payload, type);
+  return courier ? { ...base, type: "COURIER", courier } : null;
+}

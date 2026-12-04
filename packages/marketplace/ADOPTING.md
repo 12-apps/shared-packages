@@ -973,3 +973,50 @@ halves for it; a host binds neither and nothing changes.
     store**: a close is never refused because the marketplace is away.
 
 The code itself is never logged, stored or put in an error.
+
+## 18. iFood Shipping: an iFood courier for a delivery (FUT-5667, FUT-5666)
+
+iFood's **Shipping** module ("Entrega Sob Demanda") puts an iFood courier on a
+delivery the store would otherwise carry. The engine ships the wire client
+only (`src/ifood/shipping*.ts`, exported from `./ifood`); when a call is made,
+the job that makes it and what the store sees are the host's.
+
+- **Which app.** Shipping is a module of the store's PDV (Delivery) app: the
+  same credentials as the order calls, a linked store's grant included, with
+  the `shipping` scope the store authorized. Never the Logistics app.
+- **Two kinds of order.** On the platform (an iFood order the store carries):
+  `ifoodShippingQuoteForOrder`, `ifoodRequestDriver`,
+  `ifoodCancelRequestDriver` (free, only before a courier accepts). Off the
+  platform (the store's own pedido): `ifoodShippingQuoteForAddress`,
+  `ifoodShippingCreateOrder` (answers iFood's id and `trackingUrl`),
+  `ifoodShippingCancellationReasons` (`not-cancellable` on iFood's 204) and
+  `ifoodShippingCancel`, the address calls (`ifoodShippingConfirmAddress`,
+  `ifoodShippingRequestAddressChange`, `ifoodShippingAcceptAddressChange`,
+  `ifoodShippingDenyAddressChange`) and `ifoodShippingSafeDelivery`. Both kinds
+  read `ifoodShippingTracking` (`notYet` before a courier is assigned).
+- **Money in cents** both ways. A quote carries `netCents` (what the store
+  pays) and `expiresAt`; an expired quote is refused here, never sent.
+- **Paid online only.** `ifoodShippingCreateOrder` never sends `payments`. A
+  customer phone is required (`invalid CUSTOMER_PHONE` otherwise) and goes as
+  `type: CUSTOMER`.
+- **Idempotency.** Every state-changing call takes the host's
+  `idempotencyKey`, sent as `Idempotency-Key`. Make it stable for the logical
+  operation (the pedido and the act), never per attempt.
+- **Results.** `unavailable` carries iFood's documented code
+  (`IFOOD_SHIPPING_ERROR_CODES`, anything else `UNKNOWN`) and whether the
+  guides say to try later (`transient`). `retry`: nothing changed, ask again
+  after `ifoodShippingRetryDelayMs(attempt)` (immediate, 1, 2, 4, 8 s plus
+  jitter; null after the 5th). **`uncertain`**: a state-changing request left
+  and no answer came back, so iFood may have taken it. Never retry it as a new
+  request: retry with the SAME key, or wait for its event.
+- **Token.** A Shipping call renews a cached token within 5 minutes of its
+  expiry (`IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS`, the Shipping homologation),
+  and once on a 401.
+- **Events.** `readIfoodShippingEvent(payload)` reads the Shipping events of
+  the stream the engine already polls and acknowledges: `REQUEST_DRIVER_*`,
+  `DELIVERY_*`, the cancellation and address-change events, and the
+  `ASSIGN_DRIVER` family through the courier reader. `salesChannel` is `POS`
+  for an off-platform order. The drop code is never read.
+
+Not the engine's: the 8 s bound on a quote, the 30 s schedule of tracking,
+logs kept 30 days and the alert after 5 polling failures in a row.
