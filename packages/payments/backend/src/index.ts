@@ -53,6 +53,7 @@ export {
   classifyFailure,
   isPreSendNetworkError,
   isTransportError,
+  PRE_SEND_NETWORK_ERROR_CODES,
   type AttemptOutcome,
   type FailureBucket,
   type ProbeResult,

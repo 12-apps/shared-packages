@@ -21,6 +21,7 @@
  * `./providers/*` is contractually adapter modules only.
  */
 
+import { causeChain } from '../core/failover';
 import { packageRetryAttempts } from '../core/provider-transport';
 import { recordedFetch } from '../core/traffic-recorder';
 
@@ -68,7 +69,9 @@ export async function fetchPagbankCardPublicKey(
     } catch (error) {
       // Only a pre-send network failure is worth another try; anything else
       // (a body that is not JSON, an abort) is this call's answer.
-      if (!(error instanceof TypeError) || attempt >= packageRetryAttempts(RETRIES + 1) - 1) return null;
+      // A host transport's wrapper is looked through to the wire's own error (FUT-6126).
+      const network = causeChain(error).some((link) => link instanceof TypeError);
+      if (!network || attempt >= packageRetryAttempts(RETRIES + 1) - 1) return null;
       await wait(RETRY_DELAY_MS * (attempt + 1));
     }
   }

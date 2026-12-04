@@ -1,4 +1,5 @@
 import { ProviderRequestError, UnsupportedOperationError } from '../core/errors';
+import { causeCode } from '../core/failover';
 import type { PaymentProviderAdapter } from '../core/provider';
 import { resolvePaymentsCopy, type PaymentsCopySource } from '../copy-source';
 import type {
@@ -224,15 +225,9 @@ function setupChecks(problem: ItauSetupProblem, credentials: ResolvedCredentials
 /** Statuses that mean "try again later", not "these credentials are wrong". */
 const TRANSIENT_STATUSES = new Set([408, 425, 429]);
 
+/** The failure's system code, through a host transport's wrapper too (FUT-6126). */
 function codeOf(error: unknown): string | undefined {
-  const cause: unknown = error instanceof Error ? error.cause : undefined;
-  for (const candidate of [cause, error]) {
-    if (candidate && typeof candidate === 'object' && 'code' in candidate) {
-      const code = (candidate as { code?: unknown }).code;
-      if (typeof code === 'string') return code;
-    }
-  }
-  return undefined;
+  return causeCode(error) ?? undefined;
 }
 
 /**

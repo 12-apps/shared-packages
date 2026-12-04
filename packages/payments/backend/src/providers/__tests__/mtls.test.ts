@@ -119,6 +119,30 @@ describe('mtlsTransport — through a host-installed transport (FUT-6126)', () =
   });
 });
 
+describe('mtlsTransport — a transport that retries itself (review N6)', () => {
+  afterEach(() => installProviderTransport(null));
+
+  it('makes ONE attempt on a refused connection: the package retry hands over', async () => {
+    const closed = createServer();
+    await new Promise<void>((resolve) => closed.listen(0, resolve));
+    const { port } = closed.address() as AddressInfo;
+    await close(closed);
+    const send = vi.fn((target: string, init: { method?: string }, wire: (u: string, i: typeof init) => Promise<Response>) => wire(target, init));
+    installProviderTransport({ send, retries: true });
+
+    const failure = (await providerFetch(
+      'itau',
+      'probe',
+      `https://localhost:${port}/pix`,
+      { method: 'PUT', headers: {}, body: '{}' },
+      mtlsTransport(MERCHANT, { ca: SERVER.cert }),
+    ).catch((error: unknown) => error)) as { cause?: { code?: string }; code?: string };
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(failure.code ?? failure.cause?.code).toBe('ECONNREFUSED');
+  });
+});
+
 describe('mtlsTransport — abort', () => {
   it('destroys the socket when the signal fires', async () => {
     // A slow that accepts the request and never answers it.

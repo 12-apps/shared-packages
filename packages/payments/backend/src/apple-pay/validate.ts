@@ -1,5 +1,6 @@
 import { PaymentsError } from '../core/errors';
 import { observedExchange, recordPaymentExchanges, tenantOf, type PaymentsIntegrationLogSource } from '../core/exchange-log';
+import { causeCode, isRequestTimeout } from '../core/failover';
 import type { MerchantRef } from '../core/types';
 import type { ProviderTransport } from '../providers/http';
 import { identityProblem, mtlsTransport, type ClientIdentity } from '../providers/mtls';
@@ -132,7 +133,8 @@ function sessionRequestBody(identity: ApplePayMerchantIdentity, domain: string):
 
 /** Whether a transport rejection is a timeout (the mTLS transport's own idle timer included). */
 function isTimeout(error: unknown): boolean {
-  return (error as { code?: unknown } | null)?.code === 'ETIMEDOUT';
+  // Through a host transport's wrapper too (FUT-6126).
+  return causeCode(error) === 'ETIMEDOUT' || isRequestTimeout(error);
 }
 
 /**

@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AmbiguousChargeError } from '../core/errors';
 import { recordPaymentExchanges, type PaymentsIntegrationLog } from '../core/exchange-log';
+import { classifyFailure, isPreSendNetworkError, isRequestTimeout, isTransportError } from '../core/failover';
+import { createPaymentsGateway } from '../core/gateway';
+import { defineProviders } from '../core/registry';
+import { createMemoryAttemptLedger, createMemoryChargeStore, createMemoryCredentialStore } from '../memory';
+import { createMemoryWebhookInbox } from '../memory-webhook-inbox';
+import { pagbankProvider } from '../providers/pagbank';
+import { PT_BR_PAGBANK_COPY } from '../providers/pt-BR';
+import { chargelessAdapter, pixInput, STUB_CREDS, TENANT } from './fixtures';
 import { installProviderTransport, type ProviderWire, type ProviderWireInit } from '../core/provider-transport';
 import { recordedFetch } from '../core/traffic-recorder';
 import type { ResolvedCredentials } from '../core/types';
@@ -47,6 +56,45 @@ function passThrough(retries?: boolean) {
   const send = vi.fn((url: string, init: ProviderWireInit, wire: ProviderWire) => wire(url, init));
   installProviderTransport({ send, ...(retries === undefined ? {} : { retries }) });
   return send;
+}
+
+/** A host client's typed error: its own name and message, the wire's error as its cause (an integration client's typed error). */
+class WrappedError extends Error {
+  constructor(cause: unknown) {
+    super('pagbank POST failed', { cause });
+    this.name = 'IntegrationError';
+  }
+}
+
+/** A transport that sends once and rejects with a wrapper of the wire's own error, as an integration client does. */
+function wrapping(retries = true) {
+  const send = vi.fn(async (url: string, init: ProviderWireInit, wire: ProviderWire) => {
+    try {
+      return await wire(url, init);
+    } catch (error) {
+      throw new WrappedError(error);
+    }
+  });
+  installProviderTransport({ send, retries });
+  return send;
+}
+
+/** PagBank first, a stub gateway after it: the walk a failover moves along. */
+function pagbankThenBeta() {
+  const credentials = createMemoryCredentialStore();
+  const attempts = createMemoryAttemptLedger();
+  const beta = chargelessAdapter('beta');
+  const betaCharge = vi.spyOn(beta, 'createCharge');
+  const gateway = createPaymentsGateway({
+    providers: defineProviders({ pagbank: pagbankProvider(PT_BR_PAGBANK_COPY), beta }),
+    credentials,
+    charges: createMemoryChargeStore(),
+    webhooks: createMemoryWebhookInbox(),
+    attempts,
+  });
+  credentials.set(TENANT, 'pagbank', PAGBANK);
+  credentials.set(TENANT, 'beta', STUB_CREDS);
+  return { gateway, attempts, betaCharge };
 }
 
 function sentUrls(send: ReturnType<typeof passThrough>): string[] {
@@ -168,5 +216,67 @@ describe('the retry handoff', () => {
 
     expect(await failed).toBeInstanceOf(TypeError);
     expect(send).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('a transport that wraps the wire\'s error (review N1)', () => {
+  it('reads a wrapped refused connection as never sent, and a wrapped deadline as a timeout', () => {
+    const refused = new WrappedError(connectRefused());
+    const lost = new WrappedError(new DOMException('cut', 'TimeoutError'));
+
+    expect(isPreSendNetworkError(refused)).toBe(true);
+    expect(isTransportError(refused)).toBe(true);
+    expect(classifyFailure(refused)).toBe('DEFINITELY_NOT_CHARGED');
+    expect(isRequestTimeout(lost)).toBe(true);
+    expect(classifyFailure(lost)).toBe('AMBIGUOUS');
+  });
+
+  it('fails a wrapped ECONNREFUSED on a PagBank create over to the next gateway, with no probe', async () => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => Promise.reject(connectRefused()));
+    vi.stubGlobal('fetch', fetchMock);
+    const send = wrapping();
+    const w = pagbankThenBeta();
+
+    const charge = await w.gateway.charge(TENANT, pixInput());
+
+    expect(charge.provider).toBe('beta');
+    expect(w.betaCharge).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.map((call) => call[1]?.method)).toEqual(['POST']);
+    expect(w.attempts.all().map((a) => [a.provider, a.outcome, a.failureBucket])).toEqual([
+      ['pagbank', 'FAILED_OVER', 'DEFINITELY_NOT_CHARGED'],
+      ['beta', 'SUCCEEDED', undefined],
+    ]);
+  });
+
+  it('keeps a wrapped timeout on a PagBank create as possibly charged: probed, never failed over', async () => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (_url, init) =>
+      Promise.reject(init?.method === 'POST' ? new DOMException('cut', 'TimeoutError') : connectRefused()),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    wrapping();
+    const w = pagbankThenBeta();
+
+    await expect(w.gateway.charge(TENANT, pixInput())).rejects.toBeInstanceOf(AmbiguousChargeError);
+
+    const methods = fetchMock.mock.calls.map((call) => call[1]?.method ?? 'GET');
+    expect(methods[0]).toBe('POST');
+    expect(methods.filter((method) => method === 'POST')).toHaveLength(1);
+    expect(methods.slice(1).length).toBeGreaterThan(0);
+    expect(w.betaCharge).not.toHaveBeenCalled();
+    expect(w.attempts.all()[0]?.failureBucket).toBe('AMBIGUOUS');
+  });
+});
+
+describe('the retry handoff, per site (review N6)', () => {
+  it('the card public key makes ONE call on a network failure when the transport retries', async () => {
+    const fetchMock = vi.fn(async () => Promise.reject(connectRefused()));
+    vi.stubGlobal('fetch', fetchMock);
+    const send = wrapping();
+
+    expect(await fetchPagbankCardPublicKey({ apiBase: 'https://sandbox.api.example.test', token: 't' })).toBeNull();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
