@@ -47,6 +47,13 @@ an empty one as `undefined`.
 | POST, PATCH (any other method) with `idempotencyKey` | the same |
 | POST, PATCH without a key | only a connect error: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`, anywhere in the `cause` chain. The request never left. |
 
+A connect error is one of the `connectErrorCodes` option's codes (default
+`DEFAULT_CONNECT_ERROR_CODES`, the four above). A host whose own reader
+counts more codes as never sent (`EHOSTUNREACH`, `ENETUNREACH`, a refused TLS
+certificate) passes its list, which replaces the default. Name only codes
+raised before a byte of the request is written: a code like `ECONNRESET` can
+follow a request that arrived.
+
 Any other 4xx is never retried. A timeout on a POST without a key is not
 retried: the request may have arrived.
 

@@ -3,8 +3,13 @@ import type { IntegrationRetryOptions } from './types';
 /** Methods a repeat cannot duplicate a side effect of. */
 const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
 
-/** Error codes that prove the request never reached the provider. */
-const CONNECT_ERROR_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']);
+/**
+ * Error codes that prove the request never reached the provider: the default
+ * of the client option `connectErrorCodes`.
+ */
+export const DEFAULT_CONNECT_ERROR_CODES: readonly string[] = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'];
+
+const DEFAULT_CONNECT_SET: ReadonlySet<string> = new Set(DEFAULT_CONNECT_ERROR_CODES);
 
 const MAX_CAUSE_DEPTH = 8;
 
@@ -29,14 +34,15 @@ function childrenOf(error: object): unknown[] {
 
 /**
  * Whether an error (or anything in its `cause` chain, or an AggregateError's
- * members) is a connect error, which proves the request never left.
+ * members) is a connect error, which proves the request never left. `codes`
+ * names the connect errors; the default set when absent.
  */
-export function isConnectError(error: unknown): boolean {
+export function isConnectError(error: unknown, codes: ReadonlySet<string> = DEFAULT_CONNECT_SET): boolean {
   const queue: Array<{ value: unknown; depth: number }> = [{ value: error, depth: 0 }];
   while (queue.length > 0) {
     const { value, depth } = queue.shift() as { value: unknown; depth: number };
     if (typeof value !== 'object' || value === null || depth > MAX_CAUSE_DEPTH) continue;
-    if (CONNECT_ERROR_CODES.has(String(codeOf(value)))) return true;
+    if (codes.has(String(codeOf(value)))) return true;
     queue.push(...childrenOf(value).map(child => ({ value: child, depth: depth + 1 })));
   }
   return false;

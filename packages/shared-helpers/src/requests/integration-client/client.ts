@@ -2,6 +2,7 @@ import { parseData, providerCodeOf, trimBody } from './body';
 import { buildInit, buildUrl } from './build';
 import { IntegrationError, type IntegrationErrorKind } from './error';
 import {
+  DEFAULT_CONNECT_ERROR_CODES,
   DEFAULT_RETRY,
   backoffMs,
   isConnectError,
@@ -50,6 +51,8 @@ interface Runtime {
   name: string;
   fetch: IntegrationClientOptions['fetch'];
   retry: IntegrationRetryOptions;
+  /** The codes that prove a request never left (`connectErrorCodes`). */
+  connectCodes: ReadonlySet<string>;
   sleep: (ms: number) => Promise<void>;
   random: () => number;
   now: () => number;
@@ -86,7 +89,7 @@ async function runAttempt(rt: Runtime, call: Call): Promise<AttemptResult> {
       const cause = new Error(`timed out after ${limit} ms`, { cause: error });
       return { ok: false, failure: { kind: 'timeout', cause, connect: false, deadline } };
     }
-    return { ok: false, failure: { kind: 'network', cause: toError(error), connect: isConnectError(error), deadline: false } };
+    return { ok: false, failure: { kind: 'network', cause: toError(error), connect: isConnectError(error, rt.connectCodes), deadline: false } };
   } finally {
     clearTimeout(timer);
   }
@@ -169,6 +172,7 @@ export function createIntegrationClient(options: IntegrationClientOptions): Inte
     name: options.name,
     fetch: options.fetch,
     retry: options.retry ?? DEFAULT_RETRY,
+    connectCodes: new Set(options.connectErrorCodes ?? DEFAULT_CONNECT_ERROR_CODES),
     sleep: options.sleep ?? defaultSleep,
     random: options.random ?? Math.random,
     now: options.now ?? (() => Date.now()),
