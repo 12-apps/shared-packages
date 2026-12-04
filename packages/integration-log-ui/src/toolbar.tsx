@@ -4,7 +4,7 @@ import Select from '@mui/material/Select';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import type { JSX } from 'react';
+import { forwardRef, type JSX } from 'react';
 
 import type { TenantOption } from './client';
 import { WINDOW_HOURS, type WindowHours } from './format';
@@ -28,16 +28,24 @@ interface HeaderBarProps {
   canCopy: boolean;
   copyState: CopyState;
   onCopy: () => void;
-  /** On a phone the bar stays on screen, so "copy" is one tap from anywhere in a long detail. */
-  sticky?: boolean;
+  /**
+   * The bar stays on screen at every width, this many px from the top of the scrolling element,
+   * so "copy" is one tap from anywhere in a long list or detail.
+   */
+  stickyTop: number;
 }
 
 /** The prototype's top bar: the title and "Copiar p/ suporte". */
-export function HeaderBar({ messages, canCopy, copyState, onCopy, sticky }: HeaderBarProps): JSX.Element {
+export const HeaderBar = forwardRef<HTMLDivElement, HeaderBarProps>(function HeaderBar(
+  { messages, canCopy, copyState, onCopy, stickyTop },
+  ref,
+) {
   const label =
     copyState === 'copied' ? messages.copied : copyState === 'failed' ? messages.copyFailed : messages.copyForSupport;
   return (
     <Box
+      ref={ref}
+      data-testid="integration-header"
       sx={{
         display: 'flex',
         alignItems: 'center',
@@ -47,7 +55,9 @@ export function HeaderBar({ messages, canCopy, copyState, onCopy, sticky }: Head
         bgcolor: 'background.paper',
         borderBottom: 1,
         borderColor: 'divider',
-        ...(sticky ? { position: 'sticky', top: 0, zIndex: 2 } : {}),
+        position: 'sticky',
+        top: `${stickyTop}px`,
+        zIndex: 2,
       }}
     >
       <Typography component="h1" variant="h6" fontWeight={600} sx={{ flex: 1, minWidth: 0 }}>
@@ -68,7 +78,7 @@ export function HeaderBar({ messages, canCopy, copyState, onCopy, sticky }: Head
       </Box>
     </Box>
   );
-}
+});
 
 interface FilterBarProps {
   messages: IntegrationDiagnosticsMessages;
@@ -83,7 +93,14 @@ interface FilterBarProps {
   integrationName: (integration: string) => string;
 }
 
-const SELECT_SX = { ...SELECT_FIELD_SX, flex: 1, minWidth: 0, bgcolor: 'background.paper' } as const;
+/** A value too long for a narrow select ends in "…" rather than mid-word (320/390). */
+const SELECT_SX = {
+  ...SELECT_FIELD_SX,
+  '& select': { ...SELECT_FIELD_SX['& select'], overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  flex: 1,
+  minWidth: 0,
+  bgcolor: 'background.paper',
+} as const;
 
 /** The window selector and the filters, on ONE line at every width. */
 export function FilterBar(props: FilterBarProps): JSX.Element {
