@@ -142,15 +142,57 @@ describe("iFood catalogue, publish", () => {
     expect(requests.map((request) => request.url)).not.toContain(`${BASE}/categories`);
   });
 
-  it("answers a 404 on the catalog list as iFood's refusal with its own words, and sends no item", async () => {
+  it.each([403, 404])("answers a %i on the catalog list as iFood's refusal with its own words, and sends no item", async (status) => {
     const { ctx, requests } = context((request) =>
-      request.url === CATALOGS ? { status: 404, body: '{"message":"no Route matched with those values"}' } : ifood()(request),
+      request.url === CATALOGS ? { status, body: '{"message":"no Route matched with those values"}' } : ifood()(request),
     );
 
     expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({
       kind: "refused",
-      status: 404,
+      status,
       message: '{"message":"no Route matched with those values"}',
+    });
+    expect(requests.some((request) => request.method === "PUT")).toBe(false);
+  });
+
+  it("encodes a catalogId that needs it in the category list and create", async () => {
+    const spaced = { status: 200, body: JSON.stringify([{ catalogId: "cg 1", context: ["DEFAULT"], status: "AVAILABLE" }]) };
+    const { ctx, requests } = context((request) => (request.url === CATALOGS ? spaced : ifood({ categories: [] })(request)));
+
+    await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
+
+    const categoryCalls = requests.filter((request) => request.url.endsWith("/categories")).map((request) => `${request.method} ${request.url}`);
+    expect(categoryCalls).toEqual([
+      `GET ${BASE}/catalogs/cg%201/categories`,
+      `POST ${BASE}/catalogs/cg%201/categories`,
+      `GET ${BASE}/catalogs/cg%201/categories`,
+    ]);
+  });
+
+  it("finds the DEFAULT catalog among several contexts", async () => {
+    const list = [
+      { catalogId: "cg-indoor", context: ["INDOOR"], status: "AVAILABLE" },
+      { catalogId: "cg-default", context: ["DEFAULT", "WHITELABEL"], status: "AVAILABLE" },
+    ];
+    const { ctx, requests } = context((request) =>
+      request.url === CATALOGS ? { status: 200, body: JSON.stringify(list) } : ifood()(request),
+    );
+
+    expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toMatchObject({ kind: "published" });
+    expect(requests.filter((request) => request.method === "GET").map((request) => request.url)).toEqual([CATALOGS, CATEGORIES]);
+  });
+
+  it("answers iFood's refusal of the category create with its status and words, and sends no item", async () => {
+    const { ctx, requests } = context((request) =>
+      request.method === "POST" && request.url === CATEGORIES
+        ? { status: 422, body: '{"message":"invalid template"}' }
+        : ifood({ categories: [] })(request),
+    );
+
+    expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({
+      kind: "refused",
+      status: 422,
+      message: '{"message":"invalid template"}',
     });
     expect(requests.some((request) => request.method === "PUT")).toBe(false);
   });
@@ -182,10 +224,10 @@ describe("iFood catalogue, publish", () => {
     const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
 
     expect(result).toMatchObject({ kind: "published" });
+    // One catalog lookup serves the stale check and the find again; the second category read stays.
     expect(requests.filter((request) => request.method === "GET").map((request) => request.url)).toEqual([
       CATALOGS,
       CATEGORIES,
-      CATALOGS,
       CATEGORIES,
     ]);
     expect((json(requests.at(-1)) as { item: { categoryId: string } }).item.categoryId).toBe("cat-fresh");
