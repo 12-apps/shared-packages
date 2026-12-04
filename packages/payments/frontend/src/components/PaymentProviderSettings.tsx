@@ -290,8 +290,16 @@ function ProviderScreen({ onBack, ...panel }: ProviderScreenProps) {
 function guideSlot(
   guide: ProviderSetupGuide | null,
   ack: { confirmed: boolean; confirm: () => void; withdraw: () => void },
+  known: boolean,
 ) {
-  return ({ path, ...slots }: Parameters<NonNullable<ProviderScreenProps['guide']>>[0]) => (
+  return ({ path, ...slots }: Parameters<NonNullable<ProviderScreenProps['guide']>>[0]) =>
+    // Nothing until the FIRST walkthrough answers (FUT-6180). Drawn early, the
+    // form sat in the unguided box and moved into the guide's step card when
+    // the answer landed — a new <input>, so whatever was being typed into the
+    // old one was lost and "Salvar" stayed disabled. A provider with no guide
+    // answers `null` and is drawn unguided from then on; a refetch keeps what
+    // it had (`useSetupGuide`), so this gates the first answer only.
+    !known ? null : (
     <SetupGuideSection
       // Which walkthrough, per the path the panel has open. Only the SECTIONS
       // differ; `blocked`/`hidden` at the call site stay computed from the base
@@ -342,7 +350,7 @@ export function PaymentProviderSettings({
   // A controlled segment that resolved through the alias gets respelled to the
   // adapter's canonical slug — the address bar is part of the contract.
   useCanonicalProviderSegment(selectedProvider, active, onProviderChange);
-  const { guide, loaded } = useSetupGuide(client, active?.name ?? null, progressKeyOf(activeConfig));
+  const { guide, loaded, known } = useSetupGuide(client, active?.name ?? null, progressKeyOf(activeConfig));
   const ack = useSetupConfirmation(client, active, activeConfig);
 
   if (error) return <Alert severity="error">{error}</Alert>;
@@ -384,7 +392,7 @@ export function PaymentProviderSettings({
         onVerified: () => void reload(),
         onSetupIncomplete: ack.withdraw,
       })}
-      guide={guideSlot(guide, ack)}
+      guide={guideSlot(guide, ack, known)}
     />
     </PaymentsSettingsCopyProvider>
   );

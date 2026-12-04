@@ -42,14 +42,30 @@ export function useSetupGuide(
   client: PaymentsSettingsClient,
   provider: string | null,
   progressKey: string,
-): { guide: Guide | null; loaded: boolean } {
-  const [state, setState] = useState<{ guide: Guide | null; loaded: boolean }>({
-    guide: null,
-    loaded: false,
-  });
+): { guide: Guide | null; loaded: boolean; known: boolean } {
+  const [state, setState] = useState<{
+    guide: Guide | null;
+    loaded: boolean;
+    /** This provider's walkthrough has answered at least once (FUT-6180). */
+    known: boolean;
+    provider: string | null;
+  }>({ guide: null, loaded: false, known: false, provider: null });
   useEffect(() => {
-    setState({ guide: null, loaded: false });
+    // A REFETCH for the same provider keeps the walkthrough it has on screen
+    // until the new one answers (FUT-6180). Dropping it to null swapped the
+    // credential form out of the guide's step card into the unguided box and
+    // back: a new <input> each way, so a keystroke typed while the answer was
+    // in flight went into a field that no longer existed and "Salvar" stayed
+    // disabled. `loaded` still drops, which keeps the charge step withheld
+    // (`guideAwaitsConfirmation`, `hidden`) until the new answer is read.
+    setState((prev) => {
+      const same = prev.provider === provider;
+      return { guide: same ? prev.guide : null, loaded: false, known: same && prev.known, provider };
+    });
     if (!provider) return;
+    // Only the LATEST request may write: an older answer landing after a newer
+    // one would put back the step the owner has just finished.
+    let current = true;
     client
       .getSetupGuide(provider)
       // `loaded` is not cosmetic. "No guide yet" and "this provider ships no
@@ -57,10 +73,13 @@ export function useSetupGuide(
       // payment button is on screen — so for one frame after every load, a
       // store mid-setup was offered the charge before anything knew which step
       // it was on.
-      .then((guide) => setState({ guide, loaded: true }))
-      .catch(() => setState({ guide: null, loaded: true }));
+      .then((guide) => current && setState({ guide, loaded: true, known: true, provider }))
+      .catch(() => current && setState({ guide: null, loaded: true, known: true, provider }));
+    return () => {
+      current = false;
+    };
   }, [client, provider, progressKey]);
-  return state;
+  return { guide: state.guide, loaded: state.loaded, known: state.known };
 }
 
 /**
