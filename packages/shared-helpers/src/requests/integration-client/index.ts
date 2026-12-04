@@ -3,5 +3,5 @@
 // which does not load `apiFactory` (that one replaces undici's global dispatcher).
 export * from './client';
 export * from './error';
-export { isConnectError } from './policy';
+export { DEFAULT_CONNECT_ERROR_CODES, isConnectError } from './policy';
 export * from './types';

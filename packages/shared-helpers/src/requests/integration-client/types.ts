@@ -42,6 +42,15 @@ export interface IntegrationClientOptions {
   /** Deadline for the whole call, every attempt and wait included. */
   totalTimeoutMs: number;
   retry?: IntegrationRetryOptions;
+  /**
+   * The error codes (on the error or anywhere in its `cause` chain) that prove
+   * a request never left, so a call that is not safe to repeat (a POST with no
+   * idempotency key) may still be retried after one. Replaces the default
+   * (`DEFAULT_CONNECT_ERROR_CODES`: ECONNREFUSED, ENOTFOUND, EAI_AGAIN,
+   * UND_ERR_CONNECT_TIMEOUT); pass a wider list only when every code in it
+   * is raised before a byte of the request is written.
+   */
+  connectErrorCodes?: readonly string[];
   /** Injectable for tests. Defaults to a `setTimeout` wait. */
   sleep?: (ms: number) => Promise<void>;
   /** Injectable for tests. Defaults to `Math.random`. */
