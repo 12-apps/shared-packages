@@ -89,9 +89,10 @@ export function capturedAmountCents(
 
 /**
  * Deterministic stub charge. Card charges settle immediately as PAID unless
- * the token is the stub's decline marker (`isStubDeclinedToken`; `tok_declined_unexplained` declines with reason `UNKNOWN` — lets tests
+ * the token is the stub's decline marker (`isStubDeclinedToken` — lets tests
  * and demo flows exercise the failure path); PIX/boleto start PENDING, awaiting a (stub)
- * webhook.
+ * webhook. `tok_declined_unexplained` declines with reason `UNKNOWN` instead of
+ * `CARD_DECLINED` (`stubDeclineReason`).
  *
  * `credentials` is optional and only ever read to run a SCRIPTED failure — see
  * `stub-fault.ts`. Passing it is what lets a fixture make the head of a chain

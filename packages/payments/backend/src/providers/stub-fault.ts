@@ -112,16 +112,6 @@ export function stubFindChargeByReference(
 }
 
 /**
- * Whether a card token is the stub's "this card is refused" marker.
- *
- * Two spellings, one meaning (FUT-3627). The backend's own convention is a
- * `-declined` SUFFIX; the checkout's mock tokenizer
- * (`@12-apps/payments-frontend`, `card/tokenize.ts`) mints the shared decline
- * PAN as a `tok_declined` PREFIX. Reading only the suffix meant a buyer typing
- * the decline card into a real host was charged PAID, and only the harness —
- * whose in-page adapter honoured both — ever saw the refusal.
- */
-/**
  * The stub token whose refusal NOBODY explains (FUT-6217): DECLINED with reason
  * `UNKNOWN`, the one decline a `TECHNICAL_AND_DECLINE` chain may still cascade
  * (ADR 0447). It also starts with `tok_declined`, so it stays a decline token
@@ -135,6 +125,16 @@ export function stubDeclineReason(token: string | undefined): 'CARD_DECLINED' | 
   return isStubDeclinedToken(token) ? 'CARD_DECLINED' : undefined;
 }
 
+/**
+ * Whether a card token is the stub's "this card is refused" marker.
+ *
+ * Two spellings, one meaning (FUT-3627). The backend's own convention is a
+ * `-declined` SUFFIX; the checkout's mock tokenizer
+ * (`@12-apps/payments-frontend`, `card/tokenize.ts`) mints the shared decline
+ * PAN as a `tok_declined` PREFIX. Reading only the suffix meant a buyer typing
+ * the decline card into a real host was charged PAID, and only the harness —
+ * whose in-page adapter honoured both — ever saw the refusal.
+ */
 export function isStubDeclinedToken(token: string | undefined): boolean {
   if (!token) return false;
   return token.endsWith('-declined') || token.startsWith('tok_declined');
