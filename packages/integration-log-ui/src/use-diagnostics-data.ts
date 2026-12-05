@@ -26,8 +26,6 @@ const GROUP_PAGE = 50;
  */
 const GROUP_ATTEMPT_PAGES = 5;
 const GROUP_ATTEMPT_PAGE_SIZE = 100;
-/** The most rows scanned for one group, and so the most attempts it can list. */
-export const GROUP_ATTEMPTS_CAP = GROUP_ATTEMPT_PAGES * GROUP_ATTEMPT_PAGE_SIZE;
 const TIMELINE_PAGE = 100;
 
 interface FailureGroupsInput {
@@ -115,7 +113,7 @@ export interface GroupAttemptsState {
   readonly status: LoadStatus;
   /** Every attempt of the group still in the window, newest first; empty when all were pruned since the summary. */
   readonly attempts: readonly IntegrationAttempt[];
-  /** True when the scan stopped at {@link GROUP_ATTEMPTS_CAP} rows with attempts of the group left unread. */
+  /** True when the scan stopped at the last of its {@link GROUP_ATTEMPT_PAGES} pages with attempts of the group left unread. */
   readonly truncated: boolean;
   retry(): void;
 }
@@ -123,7 +121,7 @@ export interface GroupAttemptsState {
 /**
  * The group's attempts, newest first: the list read with the group's filters,
  * page after page, until the group's count is reached, the reader has no more,
- * or {@link GROUP_ATTEMPTS_CAP} attempts are held.
+ * or {@link GROUP_ATTEMPT_PAGES} pages were scanned (500 rows).
  */
 async function readGroupAttempts(
   client: IntegrationDiagnosticsClient,
