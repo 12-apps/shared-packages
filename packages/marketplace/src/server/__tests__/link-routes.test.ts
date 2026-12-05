@@ -193,12 +193,23 @@ describe("the app's webhook address", () => {
     expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
   });
 
-  it("refuses an unsigned delivery, one signed with another key, and an unknown merchant, alike", async () => {
+  it("refuses an unsigned delivery and one signed with another key alike, whatever merchant it names", async () => {
     const h = await linkedHarness();
 
     expect((await post(h, ifoodPlaced("ext-1"), null)).status).toBe(401);
     expect((await post(h, ifoodPlaced("ext-1"), "guess")).status).toBe(401);
-    expect((await post(h, { ...ifoodPlaced("ext-2"), merchantId: "stranger" })).status).toBe(401);
+    expect((await post(h, { ...ifoodPlaced("ext-2"), merchantId: "stranger" }, null)).status).toBe(401);
+    expect((await post(h, { ...ifoodPlaced("ext-2"), merchantId: "stranger" }, "guess")).status).toBe(401);
+    expect(h.created).toEqual([]);
+  });
+
+  it("records an app-signed delivery for a merchant no store holds, and makes no pedido of it (FUT-6363)", async () => {
+    const h = await linkedHarness();
+
+    expect(await post(h, { ...ifoodPlaced("ext-2"), merchantId: "stranger" })).toMatchObject({
+      status: 202,
+      body: { received: true, outcome: "ignored" },
+    });
     expect(h.created).toEqual([]);
   });
 });
