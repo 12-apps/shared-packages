@@ -14,6 +14,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { wireEmailPreviews } from './email-host';
 import { wireFeatureFlags } from './feature-flags-host';
+import { wireHealth } from './health-host';
 import { wireLocale } from './i18n-host';
 import { wireReports } from './reports-host';
 import { savedReportDb } from './saved-report-db';
@@ -191,12 +192,15 @@ export async function provisionHosts(pg: PGlite): Promise<Hosts> {
     // from what a host already sends, so it declares no `db` at all and an
     // adopter mounts it without touching its schema.
     emailPreviews: wireEmailPreviews(),
+    // @12-apps/health (FUT-6335): /api/health over this PGlite, and /api/version.
+    health: wireHealth(pg),
   };
 }
 
 /** The mounted hosts one harness server is assembled from. */
 export interface Hosts {
   featureFlags: ReturnType<typeof wireFeatureFlags>;
+  health: ReturnType<typeof wireHealth>;
   emailPreviews: ReturnType<typeof wireEmailPreviews>;
   locale: ReturnType<typeof wireLocale>;
   reports: ReturnType<typeof wireReports>;

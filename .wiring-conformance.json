@@ -291,6 +291,46 @@
     "kind": "exempt",
     "why": "a form-state library hosts embed inside their own screens; it mounts nothing and owns nothing host-wired — the contract must stay something only packages with host-wired capabilities carry"
   },
+  "@12-apps/health :: areas": {
+    "kind": "exempt",
+    "why": "suggests no nav rows: the package has no screen, only two probe endpoints"
+  },
+  "@12-apps/health :: db": {
+    "kind": "exempt",
+    "why": "owns no models: a check is a host-supplied function, so the package never reaches a database itself"
+  },
+  "@12-apps/health :: e2e": {
+    "kind": "exempt",
+    "why": "ships no packaged journeys: the endpoints are asserted by the unit suite and by a wiring host adopting them in the manifest suite"
+  },
+  "@12-apps/health :: email": {
+    "kind": "exempt",
+    "why": "sends no mail: a failing check is reported to the host's onFailure logger, never mailed"
+  },
+  "@12-apps/health :: env": {
+    "kind": "exempt",
+    "why": "reads no process.env in shipped source: the version, the checks and the timeout arrive as config from the host"
+  },
+  "@12-apps/health :: jobs": {
+    "kind": "exempt",
+    "why": "schedules no work: checks run when a probe asks, never on a cadence of the package's"
+  },
+  "@12-apps/health :: mcp": {
+    "kind": "exempt",
+    "why": "declares no tool set: a health probe is an HTTP concern, and a host exposing it to an agent does so over its own vocabulary"
+  },
+  "@12-apps/health :: notifications": {
+    "kind": "exempt",
+    "why": "emits no notifications: alerting on a failing check is the monitor's job, reading the 503"
+  },
+  "@12-apps/health :: permissions": {
+    "kind": "exempt",
+    "why": "declares no permissions: both routes are public on purpose, because a probe carries no session"
+  },
+  "@12-apps/health :: surface": {
+    "kind": "exempt",
+    "why": "ships no web surface: the endpoints answer JSON for probes and deploys, not a screen"
+  },
   "@12-apps/i18n :: areas": {
     "kind": "exempt",
     "why": "no screen, so no area to register — the same reason as `surface`, one layer up"
