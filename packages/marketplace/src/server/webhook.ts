@@ -138,16 +138,65 @@ async function deliverAdmitted(config: MarketplaceApiConfig, admitted: Admitted)
   return { status, body: { received: true, outcome: outcome.kind } };
 }
 
+/** A proven delivery to the app's address that no single store holds: recorded with no store, never acted on. */
+interface Unclaimed {
+  unclaimed: true;
+  provider: string;
+  payload: unknown;
+}
+
 /**
  * The store a delivery to the APP's single address belongs to, and its
- * connection: resolved from the merchant the payload names, then proved by
- * the signature (FUT-5613). The payload is read before it is verified only to
- * find whose key verifies it; nothing of it is acted on until it is.
+ * connection (FUT-5613).
+ *
+ * The marketplace signs every delivery to this address with the APP's key
+ * (its webhook key, else its client secret), whichever way the store's own
+ * connection authenticates (FUT-6363): a store connected through the
+ * credentials form keeps its own key, or none, and checking an app delivery
+ * against it refused every order event while the heartbeat, already checked
+ * against the app, passed. So the app's key is checked FIRST, before any
+ * store is looked up; a store's own key is still accepted once the store is
+ * found. Nothing unsigned is ever admitted.
+ *
+ * An app-signed delivery whose merchant no single live connection holds is
+ * genuine, so it is answered 2xx and recorded with no store (`Unclaimed`):
+ * a 401 would only make the marketplace redeliver it until it disabled the
+ * subscription, and the stored row is how a half-finished link is found.
  */
 async function admitApp(
   config: MarketplaceApiConfig,
   request: WireRequest<unknown>,
-): Promise<Admitted | WireResponse> {
+): Promise<Admitted | Unclaimed | WireResponse> {
+  const read = await readAppDelivery(config, request);
+  if ("status" in read) return read;
+  const { provider, rawBody, payload, signature } = read;
+  const signedByApp = await config.engine.signedByApp(provider, rawBody, signature);
+  // A presence heartbeat names no store: proved by the app's own key, with no statement (FUT-5984).
+  const probe = config.engine.presence(provider, payload);
+  if (probe) return signedByApp ? presenceAnswer(probe) : UNAUTHORIZED;
+  const found = await appConnection(config, provider, payload);
+  if ("status" in found) {
+    if (!signedByApp) return found;
+    config.logger.warn(`marketplace.webhook: app ${provider} delivery names a merchant no single store holds; recorded`);
+    return { unclaimed: true, provider, payload };
+  }
+  // The app's address never takes an unsigned delivery, whatever the store's own setting.
+  if (!signedByApp && !signedByStore(config, read, found.target.webhookSecret)) {
+    config.logger.warn(`marketplace.webhook: app ${provider} delivery for ${found.clientId} refused`);
+    return UNAUTHORIZED;
+  }
+  return { ...found, provider, payload };
+}
+
+/** A delivery to the app's address, read: its marketplace, bytes, JSON and signature, or the answer that ends it. */
+interface AppDelivery {
+  provider: string;
+  rawBody: string;
+  payload: unknown;
+  signature: string | null;
+}
+
+async function readAppDelivery(config: MarketplaceApiConfig, request: WireRequest<unknown>): Promise<AppDelivery | WireResponse> {
   const { provider = "" } = request.params;
   if (!config.engine.knows(provider)) return { status: 404, body: { error: "unknown_provider" } };
   const raw = request.request;
@@ -155,22 +204,24 @@ async function admitApp(
   const rawBody = await raw.text();
   const payload = parsedJson(rawBody);
   if (payload === undefined) return { status: 400, body: { error: "invalid_json" } };
-  // A presence heartbeat names no store: proved by the app's own key, with no statement (FUT-5984).
-  const probe = config.engine.presence(provider, payload);
-  if (probe) {
-    const signature = config.engine.readSignature(provider, (name) => raw.headers.get(name));
-    return (await config.engine.signedByApp(provider, rawBody, signature)) ? presenceAnswer(probe) : UNAUTHORIZED;
-  }
-  const found = await appConnection(config, provider, payload);
-  if ("status" in found) return found;
-  // The app's address never takes an unsigned delivery, whatever the store's own setting.
-  const signature = config.engine.readSignature(provider, (name) => raw.headers.get(name));
-  const secret = found.target.webhookSecret;
-  if (!secret || !config.engine.verifySignature(provider, rawBody, signature, secret)) {
-    config.logger.warn(`marketplace.webhook: app ${provider} delivery for ${found.clientId} refused`);
-    return UNAUTHORIZED;
-  }
-  return { ...found, provider, payload };
+  return { provider, rawBody, payload, signature: config.engine.readSignature(provider, (name) => raw.headers.get(name)) };
+}
+
+/** Whether the store's OWN key, when it has one, signed the delivery. An absent key proves nothing. */
+function signedByStore(config: MarketplaceApiConfig, delivery: AppDelivery, secret: string | null): boolean {
+  if (secret === null || secret === "") return false;
+  return config.engine.verifySignature(delivery.provider, delivery.rawBody, delivery.signature, secret);
+}
+
+/** Record a proven delivery no store holds (`no tenant claims this merchant`), and answer it as recorded. */
+async function deliverUnclaimed(config: MarketplaceApiConfig, unclaimed: Unclaimed): Promise<WireResponse> {
+  const { provider, payload } = unclaimed;
+  const status = config.engine.answerStatus(provider);
+  const event = config.engine.normalize(provider, payload);
+  if (!event) return { status, body: { received: true, ignored: "unrecognized_payload" } };
+  const outcome = await config.engine.deliver({ clientId: null, event, payload, settings: null });
+  if (outcome.kind === "failed") return { status: 500, body: { received: true, error: outcome.reason } };
+  return { status, body: { received: true, outcome: outcome.kind } };
 }
 
 /** A JSON body, or undefined when it is not JSON. */
@@ -203,8 +254,10 @@ async function appConnection(
 /**
  * `POST /webhooks/marketplace/:provider` — the ONE address the software's own
  * app registers with a marketplace, for every store linked through it
- * (FUT-5613). The store is found by the merchant id the delivery names, and
- * the delivery must carry a valid signature: unsigned is refused here.
+ * (FUT-5613). The delivery must carry the app's valid signature (or, once its
+ * store is found, that store's own): unsigned or mis-signed is refused here.
+ * The store is found by the merchant id the delivery names; a proven delivery
+ * no single store holds is recorded with none (FUT-6363).
  */
 export function appWebhookRoute(config: MarketplaceApiConfig): WireRoute<unknown> {
   return {
@@ -213,7 +266,8 @@ export function appWebhookRoute(config: MarketplaceApiConfig): WireRoute<unknown
     kind: "webhook",
     handle: async (request) => {
       const admitted = await admitApp(config, request);
-      return "status" in admitted ? admitted : deliverAdmitted(config, admitted);
+      if ("status" in admitted) return admitted;
+      return "unclaimed" in admitted ? deliverUnclaimed(config, admitted) : deliverAdmitted(config, admitted);
     },
   };
 }

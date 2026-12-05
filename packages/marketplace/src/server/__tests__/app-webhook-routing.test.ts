@@ -99,7 +99,7 @@ describe("the app's address routes a delivery to exactly one store", () => {
     expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
   });
 
-  it("refuses a delivery whose merchant two live connections hold (a host's rows from before the index), never picking one", async () => {
+  it("never picks a store for a merchant two live connections hold (a host's rows from before the index): recorded with none", async () => {
     const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => APP });
     await link(h, TENANT);
     const holder = h.memory.tables.marketplaceIntegration.rows[0]!;
@@ -107,8 +107,10 @@ describe("the app's address routes a delivery to exactly one store", () => {
     h.memory.tables.marketplaceIntegration.rows.push({ ...holder, id: "legacy", clientId: B });
 
     expect(await h.engine.tenantFor("IFOOD", "merchant-IFOOD")).toBeNull();
-    expect((await appPost(h, ifoodPlaced("ext-1"))).status).toBe(401);
+    // App-signed, so genuine (FUT-6363): answered as recorded, attributed to nobody, never a pedido.
+    expect(await appPost(h, ifoodPlaced("ext-1"))).toEqual({ status: 202, body: { received: true, outcome: "ignored" } });
     expect(h.created).toEqual([]);
+    expect(h.memory.tables.marketplaceInboxEvent.rows.map((row) => row.clientId ?? null)).toEqual([null]);
   });
 });
 
@@ -128,5 +130,86 @@ describe("a linked store's per-store address", () => {
       expect((await appPost(h, ifoodPlaced("ext-2"), APP.clientSecret)).status).toBe(202);
       expect(h.created.map((order) => order.clientId)).toEqual([TENANT, TENANT]);
     }
+  });
+});
+
+/**
+ * FUT-6363: the marketplace signs EVERY delivery to the app's address with the
+ * app's key (here its client secret), whichever way the store's own connection
+ * authenticates. A KEEPALIVE was checked against the app and passed; an order
+ * event was checked against the store's key and refused.
+ */
+describe("the app's address verifies every delivery with the app's key", () => {
+  const CLIENT_SECRET_ONLY: MarketplaceCredentials = { ...APP, webhookSecret: null };
+  const sign = (key: string, raw: string) => createHmac("sha256", key).update(raw, "utf8").digest("hex");
+  const rawPost = (h: Harness, raw: string, signature: string | null) =>
+    routeOf(h, "/webhooks/marketplace/:provider").handle({
+      actor: undefined,
+      params: { provider: "IFOOD" },
+      query: {},
+      request: new Request("https://host.test/hook", {
+        method: "POST",
+        body: raw,
+        headers: signature === null ? {} : { "x-ifood-signature": signature },
+      }),
+    });
+
+  async function credentialsStore(webhookSecret: string | null) {
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => CLIENT_SECRET_ONLY });
+    await h.engine.saveIntegration({
+      clientId: TENANT,
+      provider: "IFOOD",
+      externalMerchantId: "merchant-IFOOD",
+      enabled: true,
+      credentials: { clientId: "store-id", clientSecret: "store-secret", webhookSecret },
+    });
+    return h;
+  }
+
+  it("ingests a PLACED signed with the app's client secret for a store connected through the credentials form", async () => {
+    for (const storeKey of [null, "store-own-hook"]) {
+      const h = await credentialsStore(storeKey);
+      // Compact and spaced bodies: the HMAC is over the bytes as they arrived.
+      for (const [id, raw] of [
+        ["ext-1", JSON.stringify(ifoodPlaced("ext-1"))],
+        ["ext-2", JSON.stringify(ifoodPlaced("ext-2"), null, 1)],
+      ] as const) {
+        expect(await rawPost(h, raw, sign(APP.clientSecret, raw))).toEqual({ status: 202, body: { received: true, outcome: "ingested" } });
+        expect(h.created.at(-1)?.order.externalOrderId).toBe(id);
+        expect(h.created.at(-1)?.clientId).toBe(TENANT);
+      }
+      expect(h.created).toHaveLength(2);
+    }
+  });
+
+  it("still accepts the store's own key once the store is found", async () => {
+    const h = await credentialsStore("store-own-hook");
+    expect((await appPost(h, ifoodPlaced("ext-1"), "store-own-hook")).status).toBe(202);
+    expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
+  });
+
+  it("refuses an unsigned, a mis-signed, a truncated and a body-altered delivery, and ingests nothing", async () => {
+    const h = await credentialsStore(null);
+    const raw = JSON.stringify(ifoodPlaced("ext-1"));
+    const good = sign(APP.clientSecret, raw);
+    expect((await rawPost(h, raw, null)).status).toBe(401);
+    expect((await rawPost(h, raw, sign("someone-else", raw))).status).toBe(401);
+    expect((await rawPost(h, raw, good.slice(0, -2))).status).toBe(401);
+    expect((await rawPost(h, `${raw} `, good)).status).toBe(401);
+    expect(h.created).toEqual([]);
+    expect(h.memory.tables.marketplaceInboxEvent.rows).toEqual([]);
+    // Hex is read case-insensitively: the same signature in capitals is the same proof.
+    expect((await rawPost(h, raw, good.toUpperCase())).status).toBe(202);
+  });
+
+  it("records an app-signed PLACED whose merchant no store holds and answers 202; an unsigned one stays 401", async () => {
+    const h = createHarness({ codeLinking: true, http: ifoodHttp(), appCredentials: () => CLIENT_SECRET_ONLY });
+    const raw = JSON.stringify(ifoodPlaced("ext-1"));
+    expect((await rawPost(h, raw, null)).status).toBe(401);
+    expect(h.memory.tables.marketplaceInboxEvent.rows).toEqual([]);
+
+    expect(await rawPost(h, raw, sign(APP.clientSecret, raw))).toEqual({ status: 202, body: { received: true, outcome: "ignored" } });
+    expect(h.created).toEqual([]);
+    expect(h.memory.tables.marketplaceInboxEvent.rows).toHaveLength(1);
   });
 });
