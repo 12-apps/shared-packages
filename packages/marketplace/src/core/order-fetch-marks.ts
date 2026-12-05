@@ -22,7 +22,13 @@ import type { MarketplaceProvider } from "./types";
 /** The settled reason of a row that was not ingested because its order was cancelled first. */
 export const CANCELLED_BEFORE_INGEST_REASON = "cancelled before its order body arrived";
 
-const MARKER_TYPE = "ENGINE_CANCELLED_BEFORE_INGEST";
+/**
+ * The marker row's `eventType`. The row is the engine's own, not an event the
+ * marketplace sent, so nothing is owed for it: it is written acknowledged, and
+ * the acknowledgment job never reads one (FUT-6315: iFood refused a whole batch
+ * that carried `engine:cancelled:<id>` as "an invalid event id").
+ */
+export const CANCELLED_BEFORE_INGEST_EVENT_TYPE = "ENGINE_CANCELLED_BEFORE_INGEST";
 
 const markerId = (externalOrderId: string): string => `engine:cancelled:${externalOrderId}`;
 
@@ -38,13 +44,14 @@ export async function markCancelledBeforeIngest(
         clientId: input.clientId,
         provider: input.provider,
         eventId: markerId(input.externalOrderId),
-        eventType: MARKER_TYPE,
+        eventType: CANCELLED_BEFORE_INGEST_EVENT_TYPE,
         externalOrderId: input.externalOrderId,
         payload: {},
         status: "IGNORED",
         error: "cancelled before the order was ingested",
         receivedAt: ctx.ports.clock.now(),
         processedAt: ctx.ports.clock.now(),
+        acknowledgedAt: ctx.ports.clock.now(),
       },
       select: { id: true },
     });

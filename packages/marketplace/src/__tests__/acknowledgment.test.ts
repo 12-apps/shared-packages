@@ -108,6 +108,36 @@ describe("the acknowledgment job", () => {
     expect(acks(http)).toHaveLength(1);
   });
 
+  it("[A8] a cancellation that outran its order sends iFood only the real event ids, never the engine's marker (FUT-6315)", async () => {
+    const http = api();
+    const h = createHarness({ http });
+    await h.connect();
+    // The CANCELLED finds no acceptance, so the engine leaves its own marker row (`engine:cancelled:ext-9`).
+    await deliverIfood(h, ifoodEvent("ext-9", "CAN"));
+    await deliverIfood(h, ifoodPlaced("ext-1"));
+    expect(h.memory.tables.marketplaceInboxEvent.rows.map((row) => row.eventId)).toContain("engine:cancelled:ext-9");
+
+    expect(await h.engine.runAcknowledge(ackJob, FIRST)).toEqual({ kind: "done", acknowledged: 2 });
+    expect(acks(http).map((call) => JSON.parse(call.body ?? "[]"))).toEqual([[{ id: "evt-ext-9-CAN" }, { id: "evt-ext-1" }]]);
+    expect(unacknowledged(h)).toEqual([]);
+    expect(await h.engine.sweepAcknowledgements()).toEqual({ requeued: 0 });
+  });
+
+  it("[A8] a store whose only owed row is the engine's marker calls nobody and is not re-queued (FUT-6315)", async () => {
+    const http = api();
+    const h = createHarness({ http });
+    await h.connect();
+    await deliverIfood(h, ifoodEvent("ext-9", "CAN"));
+    expect((await h.engine.runAcknowledge(ackJob, FIRST)).kind).toBe("done");
+    h.conformityJobs.length = 0;
+
+    // A marker row left owed by an older release is never sent either.
+    h.memory.tables.marketplaceInboxEvent.rows.find((row) => row.eventId === "engine:cancelled:ext-9")!.acknowledgedAt = null;
+    expect((await h.engine.runAcknowledge(ackJob, FIRST)).kind).toBe("skipped");
+    expect(await h.engine.sweepAcknowledgements()).toEqual({ requeued: 0 });
+    expect(acks(http).map((call) => JSON.parse(call.body ?? "[]"))).toEqual([[{ id: "evt-ext-9-CAN" }]]);
+  });
+
   it("[A4] the sweep re-queues a store with events still owed, once per store", async () => {
     const h = createHarness({ http: api({ status: 503, body: "busy" }) });
     await threeEvents(h);
