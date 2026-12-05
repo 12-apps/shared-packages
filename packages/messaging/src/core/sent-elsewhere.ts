@@ -13,10 +13,11 @@ import type { ConversationView, MessageView, SentElsewhereEvent } from "./types"
  * writes. Then `hooks.onStaffReply` tells the host, once per stored message,
  * so it can pause its agent. It changes no conversation state itself.
  *
- * Only into a conversation the contact ALREADY has on this connection: the
- * store's phone also carries the owner's family and friends, and a message to
- * someone the store never talked to here is dropped (`no-conversation`), never
- * stored and never opens a conversation.
+ * Into a conversation the contact ALREADY has on this connection: the store's
+ * phone also carries the owner's family and friends, so a message to someone
+ * the store never talked to here is dropped (`no-conversation`), never stored.
+ * Unless the host vouches for the contact (`hooks.opensOnStaffReply`): then
+ * the conversation is opened in `HUMAN`, a person already answering it.
  *
  * Idempotent on the channel's message id: a redelivery, or an id the engine
  * already recorded for its own send, is a `duplicate`.
@@ -63,7 +64,13 @@ async function touchConversation(
   const { store } = ctx.config;
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
     const existing = await store.findConversation(connection.tenantId, connection.channel, event.contactId);
-    if (!existing || existing.connectionId !== connection.id) return null;
+    if (!existing) {
+      if (!(await hostOpens(ctx, connection, event))) return null;
+      const opened = await openForStaff(ctx, connection, event, carriesText);
+      if (opened) return opened;
+      continue;
+    }
+    if (existing.connectionId !== connection.id) return null;
     const updated = await store.updateConversation(
       connection.tenantId,
       existing.id,
@@ -73,6 +80,40 @@ async function touchConversation(
     if (updated) return updated;
   }
   throw new Error(`conversation ${event.contactId} kept changing under this message; retry`);
+}
+
+/** Whether the host lets this message open a conversation; a throw is logged and read as no. */
+async function hostOpens(ctx: EngineContext, connection: StoredConnection, event: SentElsewhereEvent): Promise<boolean> {
+  const hook = ctx.config.hooks?.opensOnStaffReply;
+  if (!hook) return false;
+  try {
+    return (await hook({ tenantId: connection.tenantId, channel: connection.channel, connectionId: connection.id, contactId: event.contactId })) === true;
+  } catch (error) {
+    ctx.config.logger.error(`messaging.inbound: opensOnStaffReply failed: ${errorText(error)}`, { error });
+    return false;
+  }
+}
+
+/**
+ * Open the contact's conversation for the owner's message, in `HUMAN`: a person
+ * is answering, so no agent may take the contact's reply. No inbound time (the
+ * contact has not written). Null when another worker's insert won the race: the
+ * caller re-reads and lands in the winner's row.
+ */
+async function openForStaff(ctx: EngineContext, connection: StoredConnection, event: SentElsewhereEvent, carriesText: boolean): Promise<ConversationView | null> {
+  const created = await ctx.config.store.createConversation({
+    tenantId: connection.tenantId,
+    channel: connection.channel,
+    contactId: event.contactId,
+    contactName: null,
+    connectionId: connection.id,
+    state: "HUMAN",
+    lastInboundAt: null,
+    lastMessageAt: event.sentAt,
+    hasText: carriesText,
+  });
+  const ours = created.state === "HUMAN" && created.lastInboundAt === null && created.lastMessageAt?.getTime() === event.sentAt.getTime();
+  return ours ? created : null;
 }
 
 async function notifyStaffReply(ctx: EngineContext, conversation: ConversationView, message: MessageView): Promise<void> {

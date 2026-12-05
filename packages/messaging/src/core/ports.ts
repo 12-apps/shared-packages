@@ -56,6 +56,14 @@ export interface StaffReplyNotice {
   message: MessageView;
 }
 
+/** What `opensOnStaffReply` is asked: the tenant's connection and the contact the owner wrote to. */
+export interface StaffReplyContact {
+  tenantId: string;
+  channel: string;
+  connectionId: string;
+  contactId: string;
+}
+
 /** What a re-opened conversation may become. */
 export type ReopenState = Exclude<ConversationState, "OPTED_OUT">;
 
@@ -79,6 +87,18 @@ export interface MessagingHooks {
    * A throw is logged, never retried. Default: nothing.
    */
   onStaffReply?(notice: StaffReplyNotice): Promise<void> | void;
+  /**
+   * Whether a message the owner sent from another device may OPEN a
+   * conversation with a contact who has none on this connection yet. The
+   * store's phone also carries the owner's family and friends, so only the
+   * host can tell a customer from them (a known customer's number, a
+   * conversation on another of its channels). When it answers true, the
+   * conversation is created in `HUMAN` (a person is answering), the message is
+   * stored in it and `onStaffReply` runs as for any other. Default: never
+   * (the message is dropped as `no-conversation`). A throw is logged and read
+   * as false.
+   */
+  opensOnStaffReply?(contact: StaffReplyContact): boolean | Promise<boolean>;
   /**
    * The state a CLOSED or OPTED_OUT conversation re-opens into when its
    * contact writes again. Default: `AGENT`. A host never returns `OPTED_OUT`
