@@ -117,7 +117,7 @@ describe("the open group's attempts (FUT-6360)", () => {
   it('says when it lists only the newest of a larger group', async () => {
     const many = Array.from({ length: 100 }, (_, index) => signupAttempt(`att_${index}`, index + 1));
     const list = vi.fn((_filters: unknown, options: { cursor: string | null }) =>
-      Promise.resolve({ items: many.map((item) => ({ ...item, id: `${item.id}-${options.cursor ?? 'p0'}` })), nextCursor: 'more' }),
+      Promise.resolve({ items: many.map((item) => ({ ...item, id: `${item.id}-${options.cursor ?? 'p0'}` })), nextCursor: `${options.cursor ?? 'p'}x` }),
     );
     render(
       <IntegrationDiagnosticsScreen
@@ -131,6 +131,45 @@ describe("the open group's attempts (FUT-6360)", () => {
     const note = await screen.findByTestId('integration-group-attempts-truncated');
     expect(note.textContent).toBe('Mostrando as 500 mais recentes.');
     expect(within(screen.getByTestId('integration-group-attempts')).getByRole('heading').textContent).toBe('500 de 900 tentativas');
+    expect(list).toHaveBeenCalledTimes(5);
+  });
+
+  it('opens on the newest again after a new window, and when the group is opened again', async () => {
+    renderScreen(vi.fn(() => Promise.resolve({ items: [NEWEST, MIDDLE, OLDEST], nextCursor: null })));
+    await screen.findByTestId('integration-group-attempts');
+    fireEvent.click(rows()[2] as HTMLElement);
+    await waitFor(() => expect(rows()[2]?.getAttribute('aria-current')).toBe('true'));
+
+    fireEvent.click(screen.getByTestId('integration-window-24'));
+
+    await waitFor(() => expect(rows()[0]?.getAttribute('aria-current')).toBe('true'));
+    expect(screen.getByTestId('integration-attempt').textContent).toContain('sig-att_new');
+
+    fireEvent.click(rows()[1] as HTMLElement);
+    await waitFor(() => expect(rows()[1]?.getAttribute('aria-current')).toBe('true'));
+    fireEvent.click(screen.getByTestId('integration-failure-group'));
+
+    await waitFor(() => expect(rows()[0]?.getAttribute('aria-current')).toBe('true'));
+  });
+
+  it('never counts fewer attempts than it lists: a row recorded after the summary is listed and counted', async () => {
+    const late = signupAttempt('att_late', 0);
+    renderScreen(vi.fn(() => Promise.resolve({ items: [late, NEWEST, MIDDLE, OLDEST], nextCursor: null })));
+    const list = await screen.findByTestId('integration-group-attempts');
+    expect(within(list).getByRole('heading').textContent).toBe('4 tentativas');
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('says the attempts are past what it scans, not gone, when a busier error filled the pages', async () => {
+    const busy = Array.from({ length: 100 }, (_, index) =>
+      attempt({ id: `busy_${index}`, integration: 'whatsapp', operation: 'signup.token', error: { class: 'http_5xx', message: 'down' } }),
+    );
+    const list = vi.fn((_filters: unknown, options: { cursor: string | null }) =>
+      Promise.resolve({ items: busy.map((item) => ({ ...item, id: `${item.id}-${options.cursor ?? 'p'}` })), nextCursor: `${options.cursor ?? 'p'}x` }),
+    );
+    renderScreen(list);
+    const note = await screen.findByTestId('integration-attempt-missing');
+    expect(note.textContent).toContain('além das 500 mais recentes');
     expect(list).toHaveBeenCalledTimes(5);
   });
 

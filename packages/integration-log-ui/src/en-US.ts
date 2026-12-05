@@ -65,6 +65,7 @@ export const EN_US_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
   groupAttempts: (listed, total) => (listed === total ? `${listed} attempts` : `${listed} of ${total} attempts`),
   groupAttemptsLabel: 'Attempts of this group',
   groupAttemptsTruncated: (listed) => `Showing the ${listed} most recent.`,
+  groupAttemptsUnread: 'The attempts of this group are past the 500 most recent of this operation. Choose a shorter window.',
 
   correlationLabel: 'Correlation',
   noCorrelation: 'This attempt has no correlation ids.',

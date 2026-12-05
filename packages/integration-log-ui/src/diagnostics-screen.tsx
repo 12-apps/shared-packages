@@ -117,6 +117,8 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef
   const [detailOpen, setDetailOpen] = useState(false);
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('exchange');
+  // Bumped by every open and every new question: an attempt picked in one opening never carries over.
+  const [opening, setOpening] = useState(0);
   const scrollAtOpen = useRef<{ target: ScrollTarget; top: number } | null>(null);
   const selected = useMemo(() => {
     const match = groups.find((group) => groupKey(group) === selectedKey);
@@ -147,14 +149,17 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef
       setSelectedKey(groupKey(group));
       setTab('exchange');
       setDetailOpen(true);
+      setOpening((n) => n + 1);
     },
     /** A new window or filter: the old window's choice does not carry over. */
     reset: (): void => {
+      setOpening((n) => n + 1);
       setSelectedKey(null);
       setDetailOpen(false);
       setReturnKey(null);
       scrollAtOpen.current = null;
     },
+    opening,
     focusKey: stacked ? returnKey : null,
     back,
   };
@@ -162,10 +167,11 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef
 
 /**
  * Which of the open group's attempts is drawn: the one picked, else the newest.
- * A pick belongs to its group: another group opens on its own newest.
+ * A pick belongs to ONE opening of its group: reopening it, another group, a new
+ * window or filter all start again on the newest.
  */
-function useAttemptChoice(group: FailureGroup | null, attempts: GroupAttemptsState) {
-  const key = group ? groupKey(group) : null;
+function useAttemptChoice(group: FailureGroup | null, opening: number, attempts: GroupAttemptsState) {
+  const key = group ? JSON.stringify([groupKey(group), opening]) : null;
   const [picked, setPicked] = useState<{ key: string | null; id: string | null }>({ key: null, id: null });
   const id = picked.key === key ? picked.id : null;
   const attempt =
@@ -260,7 +266,7 @@ function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: Retu
   const selection = useSelection(groupsState.status === 'ready' ? groupsState.groups : NO_GROUPS, stacked, rootRef);
   resetRef.current = selection.reset;
   const attempts = useGroupAttempts(client, selection.selected, groupsState.window, tenantId);
-  const choice = useAttemptChoice(selection.selected, attempts);
+  const choice = useAttemptChoice(selection.selected, selection.opening, attempts);
   const attempt = selection.selected ? choice.attempt : null;
   const copy = useCopyForSupport(attempt, defaults.copyText);
   const overList = stacked && selection.showDetail;

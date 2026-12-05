@@ -69,6 +69,8 @@ export interface IntegrationDiagnosticsMessages {
   groupAttemptsLabel: string;
   /** Under the list when the group holds more than the screen reads: only the newest are listed. */
   groupAttemptsTruncated: (listed: number) => string;
+  /** None of the group's attempts were among the rows scanned (a busier error of the same operation filled them). */
+  groupAttemptsUnread: string;
 
   correlationLabel: string;
   noCorrelation: string;

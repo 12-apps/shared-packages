@@ -83,15 +83,18 @@ function AttemptRow(props: { attempt: IntegrationAttempt; list: AttemptListProps
 /**
  * Every attempt of the open group, newest first (FUT-6360): the group's row
  * counts them, this lists each one, and any of them opens below. A group of
- * one attempt draws no list: the detail under it is that attempt.
+ * one attempt draws no list: the detail under it is that attempt. The list
+ * heading is an h2, as the attempt's own title under it (both under the
+ * screen's h1).
  */
 export function AttemptList(props: AttemptListProps): JSX.Element | null {
   const { attempts, messages } = props;
-  if (attempts.length < 2) return null;
+  // One attempt read and none left unread: the detail under it is the whole group.
+  if (attempts.length < 2 && !props.truncated) return null;
   return (
     <Box sx={{ mb: 1.5 }} data-testid="integration-group-attempts">
-      <Typography component="h3" variant="body2" fontWeight={700} sx={{ mb: 0.5 }}>
-        {messages.groupAttempts(attempts.length, props.total)}
+      <Typography component="h2" variant="body2" fontWeight={700} sx={{ mb: 0.5 }}>
+        {messages.groupAttempts(attempts.length, Math.max(props.total, attempts.length))}
       </Typography>
       <Box
         component="ul"

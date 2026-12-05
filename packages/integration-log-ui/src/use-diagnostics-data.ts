@@ -20,10 +20,13 @@ export type LoadStatus = 'loading' | 'ready' | 'error';
 
 /** Groups asked for per page; "load more" widens the limit up to the reader's cap. */
 const GROUP_PAGE = 50;
-/** A group's attempts are read in at most this many list pages of this size (the reader's own page cap). */
+/**
+ * A group's attempts are looked for in at most this many list pages of this size. The list read
+ * cannot filter by error class, so a sibling class of the same operation shares the budget.
+ */
 const GROUP_ATTEMPT_PAGES = 5;
 const GROUP_ATTEMPT_PAGE_SIZE = 100;
-/** The most attempts of one group the detail lists; past it, the list says it shows only the newest. */
+/** The most rows scanned for one group, and so the most attempts it can list. */
 export const GROUP_ATTEMPTS_CAP = GROUP_ATTEMPT_PAGES * GROUP_ATTEMPT_PAGE_SIZE;
 const TIMELINE_PAGE = 100;
 
@@ -112,7 +115,7 @@ export interface GroupAttemptsState {
   readonly status: LoadStatus;
   /** Every attempt of the group still in the window, newest first; empty when all were pruned since the summary. */
   readonly attempts: readonly IntegrationAttempt[];
-  /** True when the group holds more attempts than the screen reads ({@link GROUP_ATTEMPTS_CAP}). */
+  /** True when the scan stopped at {@link GROUP_ATTEMPTS_CAP} rows with attempts of the group left unread. */
   readonly truncated: boolean;
   retry(): void;
 }
@@ -141,12 +144,11 @@ async function readGroupAttempts(
   for (let page = 0; page < GROUP_ATTEMPT_PAGES; page += 1) {
     const result = await client.list(filters, { limit: GROUP_ATTEMPT_PAGE_SIZE, cursor });
     attempts.push(...result.items.filter((item) => belongsToGroup(item, group)));
-    if (attempts.length >= Math.min(group.count, GROUP_ATTEMPTS_CAP) || !result.nextCursor) {
-      return { attempts: attempts.slice(0, GROUP_ATTEMPTS_CAP), truncated: attempts.length < group.count && result.nextCursor !== null };
-    }
+    // A row recorded after the summary (a timeout written when it ended) may be read too: it is listed.
+    if (attempts.length >= group.count || !result.nextCursor) return { attempts, truncated: false };
     cursor = result.nextCursor;
   }
-  return { attempts: attempts.slice(0, GROUP_ATTEMPTS_CAP), truncated: true };
+  return { attempts, truncated: true };
 }
 
 interface GroupAttemptsResult {

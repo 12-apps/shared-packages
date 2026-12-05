@@ -196,7 +196,9 @@ function content(props: AttemptDetailProps): ReactNode {
     );
   }
   if (!props.attempt) {
-    return <StateMessage kind="info" text={messages.attemptMissing} testId="integration-attempt-missing" />;
+    // Rows were left unread: the group is not gone, it is past what the screen scans.
+    const text = state.truncated ? messages.groupAttemptsUnread : messages.attemptMissing;
+    return <StateMessage kind="info" text={text} testId="integration-attempt-missing" />;
   }
   return (
     <>
