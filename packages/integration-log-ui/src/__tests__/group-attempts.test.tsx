@@ -111,7 +111,7 @@ describe("the open group's attempts (FUT-6360)", () => {
     expect(rows()).toHaveLength(3);
     expect(list).toHaveBeenCalledTimes(2);
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ operation: 'signup.token' }), { limit: 100, cursor: 'c1' });
-    expect(screen.queryByTestId('integration-group-attempts-truncated')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('integration-group-attempts-truncated')).toBeNull());
   });
 
   it('says when it lists only the newest of a larger group', async () => {
@@ -176,6 +176,6 @@ describe("the open group's attempts (FUT-6360)", () => {
   it('draws no list for a group of one attempt: the detail is that attempt', async () => {
     renderScreen(vi.fn(() => Promise.resolve({ items: [NEWEST], nextCursor: null })));
     await screen.findByTestId('integration-attempt');
-    expect(screen.queryByTestId('integration-group-attempts')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('integration-group-attempts')).toBeNull());
   });
 });
