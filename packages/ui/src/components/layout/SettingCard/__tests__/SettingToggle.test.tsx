@@ -95,6 +95,34 @@ describe('SettingToggle', () => {
     expect(input().getAttribute('aria-describedby')).toContain(screen.getByRole('alert').id);
   });
 
+  it('clears a failed save once the host value moves', async () => {
+    function Moving() {
+      const [checked, setChecked] = useState(false);
+      return (
+        <>
+          <SettingToggle
+            title="Email alerts"
+            copy={COPY}
+            dataTestId="toggle"
+            checked={checked}
+            onChange={() => Promise.reject(new Error('offline'))}
+          />
+          <button type="button" onClick={() => setChecked(true)}>
+            elsewhere
+          </button>
+        </>
+      );
+    }
+    render(<Moving />);
+    fireEvent.click(input());
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'elsewhere' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(input()).toBeChecked();
+  });
+
   it('uses the host sentence from formatError', async () => {
     render(<Host save={() => Promise.reject(new Error('quota'))} formatError={() => 'Plan limit reached.'} />);
     fireEvent.click(input());

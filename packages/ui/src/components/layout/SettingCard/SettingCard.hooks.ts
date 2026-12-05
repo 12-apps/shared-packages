@@ -107,7 +107,16 @@ export function useAsyncSwitch(options: {
 }) {
   const { checked, onChange, formatError, fallback } = options;
   const [pending, setPending] = useState<boolean | null>(null);
-  const { saving, error, run } = useSaveRunner(formatError, fallback);
+  const { saving, error, run, reset } = useSaveRunner(formatError, fallback);
+
+  // A save error describes the value it failed to write. Once the host's
+  // persisted value moves (another control saved it), that error is stale.
+  const persisted = useRef(checked);
+  useEffect(() => {
+    if (persisted.current === checked) return;
+    persisted.current = checked;
+    reset();
+  }, [checked, reset]);
 
   const flip = useCallback(
     async (next: boolean) => {
