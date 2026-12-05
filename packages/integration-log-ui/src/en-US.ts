@@ -61,7 +61,11 @@ export const EN_US_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
   refusedInbound:
     'Webhook refused by us: the delivery failed verification. It is not a call from the provider.',
   attemptLoadFailed: 'Could not load the attempt.',
-  attemptMissing: 'The latest attempt of this group is no longer available.',
+  attemptMissing: 'The attempts of this group are no longer available.',
+  groupAttempts: (listed, total) => (listed === total ? `${listed} attempts` : `${listed} of ${total} attempts`),
+  groupAttemptsLabel: 'Attempts of this group',
+  groupAttemptsTruncated: (listed) => `Showing the ${listed} most recent.`,
+  groupAttemptsUnread: 'The attempts of this group are past the 500 most recent of this operation. Choose a shorter window.',
 
   correlationLabel: 'Correlation',
   noCorrelation: 'This attempt has no correlation ids.',

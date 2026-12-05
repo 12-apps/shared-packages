@@ -20,9 +20,12 @@ export type LoadStatus = 'loading' | 'ready' | 'error';
 
 /** Groups asked for per page; "load more" widens the limit up to the reader's cap. */
 const GROUP_PAGE = 50;
-/** The latest attempt of a group is looked for in at most this many list pages. */
-const LATEST_ATTEMPT_PAGES = 3;
-const LATEST_ATTEMPT_PAGE_SIZE = 50;
+/**
+ * A group's attempts are looked for in at most this many list pages of this size. The list read
+ * cannot filter by error class, so a sibling class of the same operation shares the budget.
+ */
+const GROUP_ATTEMPT_PAGES = 5;
+const GROUP_ATTEMPT_PAGE_SIZE = 100;
 const TIMELINE_PAGE = 100;
 
 interface FailureGroupsInput {
@@ -106,19 +109,26 @@ export function useFailureGroups(input: FailureGroupsInput): FailureGroupsState 
   };
 }
 
-export interface LatestAttemptState {
+export interface GroupAttemptsState {
   readonly status: LoadStatus;
-  /** Null when no attempt of the group is left in the window (pruned since the summary). */
-  readonly attempt: IntegrationAttempt | null;
+  /** Every attempt of the group still in the window, newest first; empty when all were pruned since the summary. */
+  readonly attempts: readonly IntegrationAttempt[];
+  /** True when the scan stopped at the last of its {@link GROUP_ATTEMPT_PAGES} pages with attempts of the group left unread. */
+  readonly truncated: boolean;
   retry(): void;
 }
 
-async function findLatest(
+/**
+ * The group's attempts, newest first: the list read with the group's filters,
+ * page after page, until the group's count is reached, the reader has no more,
+ * or {@link GROUP_ATTEMPT_PAGES} pages were scanned (500 rows).
+ */
+async function readGroupAttempts(
   client: IntegrationDiagnosticsClient,
   group: FailureGroup,
   window: SummaryWindow,
   tenantId: string | undefined,
-): Promise<IntegrationAttempt | null> {
+): Promise<{ attempts: IntegrationAttempt[]; truncated: boolean }> {
   const filters = {
     integration: group.integration,
     operation: group.operation,
@@ -127,48 +137,52 @@ async function findLatest(
     to: window.to,
     ...(tenantId ? { tenantId } : {}),
   };
+  const attempts: IntegrationAttempt[] = [];
   let cursor: string | null = null;
-  for (let page = 0; page < LATEST_ATTEMPT_PAGES; page += 1) {
-    const result = await client.list(filters, { limit: LATEST_ATTEMPT_PAGE_SIZE, cursor });
-    const found = result.items.find((item) => belongsToGroup(item, group));
-    if (found) return found;
-    if (!result.nextCursor) return null;
+  for (let page = 0; page < GROUP_ATTEMPT_PAGES; page += 1) {
+    const result = await client.list(filters, { limit: GROUP_ATTEMPT_PAGE_SIZE, cursor });
+    attempts.push(...result.items.filter((item) => belongsToGroup(item, group)));
+    // A row recorded after the summary (a timeout written when it ended) may be read too: it is listed.
+    if (attempts.length >= group.count || !result.nextCursor) return { attempts, truncated: false };
     cursor = result.nextCursor;
   }
-  return null;
+  return { attempts, truncated: true };
 }
 
-interface LatestResult {
+interface GroupAttemptsResult {
   /** The group, window and store this result answers. */
   readonly key: string | null;
   readonly status: LoadStatus;
-  readonly attempt: IntegrationAttempt | null;
+  readonly attempts: readonly IntegrationAttempt[];
+  readonly truncated: boolean;
 }
 
-export function useLatestAttempt(
+const NO_ATTEMPTS: readonly IntegrationAttempt[] = [];
+
+export function useGroupAttempts(
   client: IntegrationDiagnosticsClient,
   group: FailureGroup | null,
   window: SummaryWindow | null,
   tenantId: string | undefined,
-): LatestAttemptState {
-  // Keyed by value: a refetched summary with the same group does not re-read the attempt.
+): GroupAttemptsState {
+  // Keyed by value: a refetched summary with the same group does not re-read the attempts.
   const key =
     group && window
       ? JSON.stringify([groupKey(group), window.from.getTime(), window.to.getTime(), tenantId ?? null])
       : null;
-  const [stored, setState] = useState<LatestResult>({ key: null, status: 'loading', attempt: null });
+  const [stored, setState] = useState<GroupAttemptsResult>({ key: null, status: 'loading', attempts: NO_ATTEMPTS, truncated: false });
   const [retries, setRetries] = useState(0);
 
   useEffect(() => {
     if (!group || !window) return undefined;
     let live = true;
-    setState({ key, status: 'loading', attempt: null });
-    findLatest(client, group, window, tenantId).then(
+    setState({ key, status: 'loading', attempts: NO_ATTEMPTS, truncated: false });
+    readGroupAttempts(client, group, window, tenantId).then(
       (found) => {
-        if (live) setState({ key, status: 'ready', attempt: found });
+        if (live) setState({ key, status: 'ready', ...found });
       },
       () => {
-        if (live) setState({ key, status: 'error', attempt: null });
+        if (live) setState({ key, status: 'error', attempts: NO_ATTEMPTS, truncated: false });
       },
     );
     return () => {
@@ -177,9 +191,14 @@ export function useLatestAttempt(
     // `key` carries the group, the window and the store by value.
   }, [client, key, retries]);
 
-  // Never the previous group's attempt under the new selection, not even for one frame.
-  const current = stored.key === key ? stored : { status: 'loading' as const, attempt: null };
-  return { status: current.status, attempt: current.attempt, retry: () => setRetries((n) => n + 1) };
+  // Never the previous group's attempts under the new selection, not even for one frame.
+  const current = stored.key === key ? stored : { status: 'loading' as const, attempts: NO_ATTEMPTS, truncated: false };
+  return {
+    status: current.status,
+    attempts: current.attempts,
+    truncated: current.truncated,
+    retry: () => setRetries((n) => n + 1),
+  };
 }
 
 export interface TimelineState {

@@ -16,13 +16,22 @@ import { OutcomeChip, isRefusedInbound } from './outcome-chip';
 import { BUTTON_FOCUS_RING, SEGMENT_SX } from './segmented';
 import { StateMessage } from './state-message';
 import { TimelineView } from './timeline-view';
-import type { LatestAttemptState } from './use-diagnostics-data';
+import { AttemptList } from './attempt-list';
+import type { GroupAttemptsState } from './use-diagnostics-data';
 
 export type DetailTab = 'exchange' | 'timeline';
 
 interface AttemptDetailProps {
   client: IntegrationDiagnosticsClient;
-  state: LatestAttemptState;
+  /** The open group's attempts, newest first. */
+  state: GroupAttemptsState;
+  /** The group's count, for the list's heading. */
+  total: number;
+  /** The attempt drawn under the list: one of `state.attempts`. */
+  attempt: IntegrationAttempt | null;
+  onSelectAttempt: (attempt: IntegrationAttempt) => void;
+  /** An attempt's error code as the host reads it (a provider's code and subcode). */
+  errorCode: (attempt: IntegrationAttempt) => string | null;
   messages: IntegrationDiagnosticsMessages;
   tab: DetailTab;
   onTab: (tab: DetailTab) => void;
@@ -186,13 +195,29 @@ function content(props: AttemptDetailProps): ReactNode {
       />
     );
   }
-  if (!state.attempt) {
-    return <StateMessage kind="info" text={messages.attemptMissing} testId="integration-attempt-missing" />;
+  if (!props.attempt) {
+    // Rows were left unread: the group is not gone, it is past what the screen scans.
+    const text = state.truncated ? messages.groupAttemptsUnread : messages.attemptMissing;
+    return <StateMessage kind="info" text={text} testId="integration-attempt-missing" />;
   }
-  return <AttemptBody attempt={state.attempt} props={props} />;
+  return (
+    <>
+      <AttemptList
+        attempts={state.attempts}
+        truncated={state.truncated}
+        total={props.total}
+        selectedId={props.attempt.id}
+        onSelect={props.onSelectAttempt}
+        messages={messages}
+        tenantName={props.tenantName}
+        errorCode={props.errorCode}
+      />
+      <AttemptBody attempt={props.attempt} props={props} />
+    </>
+  );
 }
 
-/** The latest attempt of the chosen group: its header, then the exchange or the timeline. */
+/** The chosen group: every attempt it holds, then the chosen one's header and its exchange or timeline. */
 export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
   // While the next group loads, the pane keeps the height it had: the list beside it does not jump.
   const pane = useRef<HTMLDivElement>(null);

@@ -22,7 +22,7 @@ export type BoundIntegrationDiagnosticsProps = Omit<IntegrationDiagnosticsScreen
 
 /** The bound surface. Members are component TYPES: a host must hold the object across renders. */
 export interface IntegrationDiagnosticsSurface {
-  /** Failures, the latest attempt beside them, and the timeline per correlation id. */
+  /** Failures, every attempt of a group beside them, and the timeline per correlation id. */
   diagnostics: (props: BoundIntegrationDiagnosticsProps) => JSX.Element;
 }
 
