@@ -169,14 +169,15 @@ async function admitApp(
 ): Promise<Admitted | Unclaimed | WireResponse> {
   const read = await readAppDelivery(config, request);
   if ("status" in read) return read;
-  const { provider, rawBody, payload, signature } = read;
-  const signedByApp = await config.engine.signedByApp(provider, rawBody, signature);
+  const { provider, payload } = read;
+  const signedByApp = await appSigned(config, read);
   // A presence heartbeat names no store: proved by the app's own key, with no statement (FUT-5984).
   const probe = config.engine.presence(provider, payload);
   if (probe) return signedByApp ? presenceAnswer(probe) : UNAUTHORIZED;
   const found = await appConnection(config, provider, payload);
-  if ("status" in found) {
-    if (!signedByApp) return found;
+  if ("status" in found) return found;
+  if ("unheld" in found) {
+    if (!signedByApp) return UNAUTHORIZED;
     config.logger.warn(`marketplace.webhook: app ${provider} delivery names a merchant no single store holds; recorded`);
     return { unclaimed: true, provider, payload };
   }
@@ -205,6 +206,20 @@ async function readAppDelivery(config: MarketplaceApiConfig, request: WireReques
   const payload = parsedJson(rawBody);
   if (payload === undefined) return { status: 400, body: { error: "invalid_json" } };
   return { provider, rawBody, payload, signature: config.engine.readSignature(provider, (name) => raw.headers.get(name)) };
+}
+
+/**
+ * Whether the app's key signed the delivery. A host credentials port that
+ * throws proves nothing (logged): the store's own key may still prove it, and
+ * the marketplace redelivers a refusal.
+ */
+async function appSigned(config: MarketplaceApiConfig, delivery: AppDelivery): Promise<boolean> {
+  try {
+    return await config.engine.signedByApp(delivery.provider, delivery.rawBody, delivery.signature);
+  } catch (error) {
+    config.logger.error(`marketplace.webhook: app ${delivery.provider} key unavailable: ${String(error)}`);
+    return false;
+  }
 }
 
 /** Whether the store's OWN key, when it has one, signed the delivery. An absent key proves nothing. */
@@ -238,10 +253,11 @@ async function appConnection(
   config: MarketplaceApiConfig,
   provider: string,
   payload: unknown,
-): Promise<{ clientId: string; target: IngestionTarget } | WireResponse> {
+): Promise<{ clientId: string; target: IngestionTarget } | { unheld: true } | WireResponse> {
   const merchantId = config.engine.normalize(provider, payload)?.externalMerchantId ?? null;
   const clientId = merchantId === null ? null : await config.engine.tenantFor(provider, merchantId);
-  if (!clientId) return UNAUTHORIZED;
+  // No single live connection holds the merchant: the only case a proven delivery may be recorded with no store.
+  if (!clientId) return { unheld: true };
   try {
     const target = await config.engine.target(clientId, provider);
     return target ? { clientId, target } : UNAUTHORIZED;

@@ -212,4 +212,32 @@ describe("the app's address verifies every delivery with the app's key", () => {
     expect(h.created).toEqual([]);
     expect(h.memory.tables.marketplaceInboxEvent.rows).toHaveLength(1);
   });
+
+  it("answers 401 and stores nothing when the store is found but its connection will not open, so the order is redelivered", async () => {
+    const h = await credentialsStore(null);
+    h.memory.tables.marketplaceIntegration.rows[0]!.credentials = "not-a-sealed-blob";
+    const raw = JSON.stringify(ifoodPlaced("ext-1"));
+    expect((await rawPost(h, raw, sign(APP.clientSecret, raw))).status).toBe(401);
+    expect(h.memory.tables.marketplaceInboxEvent.rows).toEqual([]);
+  });
+
+  it("still admits by the store's own key when the host's app port throws, and refuses what nothing proves", async () => {
+    const h = createHarness({
+      codeLinking: true,
+      http: ifoodHttp(),
+      appCredentials: () => {
+        throw new Error("secrets down");
+      },
+    });
+    await h.engine.saveIntegration({
+      clientId: TENANT,
+      provider: "IFOOD",
+      externalMerchantId: "merchant-IFOOD",
+      enabled: true,
+      credentials: { clientId: "s", clientSecret: "s", webhookSecret: "store-own-hook" },
+    });
+    expect((await appPost(h, ifoodPlaced("ext-1"), "store-own-hook")).status).toBe(202);
+    expect((await appPost(h, ifoodPlaced("ext-2"), APP.clientSecret)).status).toBe(401);
+    expect(h.created.map((order) => order.clientId)).toEqual([TENANT]);
+  });
 });
