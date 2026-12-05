@@ -620,6 +620,30 @@ describe("reading history on demand", () => {
     expect(await t.session.fetchHistory(CONTACT, ANCHOR, 10, 3000)).toHaveLength(1);
   });
 
+  it("asks for an @lid contact's history at its LID, as is, and finds the answer by either address", async () => {
+    const LID = "98765@lid";
+    const t = setup({ timers: manualTimers().timers });
+    await t.session.start();
+    t.last().open();
+    await settle();
+    const pending = t.session.fetchHistory(LID, ANCHOR, 50, 3000);
+    await settle();
+    expect(t.last().historyCalls).toEqual([{ count: 50, key: { remoteJid: LID, id: "IN-9", fromMe: false }, timestamp: 1794657600 }]);
+    t.last().emit(
+      "messaging-history.set",
+      history([
+        { ...earlier("A", 100, "pelo lid"), key: { remoteJid: LID, fromMe: false, id: "A" } },
+        { ...earlier("B", 200, "pelo telefone", true), key: { remoteJid: `${CONTACT}@s.whatsapp.net`, remoteJidAlt: LID, fromMe: true, id: "B" } },
+        earlier("X", 150, "outro chat"),
+      ]),
+    );
+    expect(await pending).toEqual([
+      { externalId: "A", fromMe: false, sentAt: new Date(100_000), text: "pelo lid", kind: "text" },
+      { externalId: "B", fromMe: true, sentAt: new Date(200_000), text: "pelo telefone", kind: "text" },
+    ]);
+    expect(t.bodies).toEqual([]);
+  });
+
   it("resolves [] when the phone does not answer in time, and drops the late answer", async () => {
     const deadlines = manualTimers();
     const t = setup({ timers: deadlines.timers });
