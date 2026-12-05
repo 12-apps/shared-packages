@@ -1,5 +1,6 @@
 import type { MarketplaceAdapter, OutboundResult } from "./adapter";
 import { readOutboundConnection } from "./integration";
+import { CANCELLED_BEFORE_INGEST_EVENT_TYPE } from "./order-fetch-marks";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider } from "./types";
 
@@ -44,6 +45,13 @@ export class AcknowledgeRetryError extends Error {
 function acknowledgementOf(ctx: EngineContext, provider: string): NonNullable<MarketplaceAdapter["acknowledgement"]> | null {
   return ctx.registry.get(provider)?.acknowledgement ?? null;
 }
+
+/**
+ * Only rows the marketplace sent are owed: the engine's own marker
+ * (`engine:cancelled:<id>`) is never sent, even one an older release left
+ * unstamped, or the marketplace refuses the whole batch (FUT-6315).
+ */
+const SENT_BY_THE_MARKETPLACE = { eventType: { not: CANCELLED_BEFORE_INGEST_EVENT_TYPE } } as const;
 
 /** How many stores one pass re-queues, per marketplace. */
 const SWEEP_STORES = 500;
@@ -94,6 +102,7 @@ export async function runAcknowledge(
       provider: payload.provider,
       acknowledgedAt: null,
       receivedAt: { gte: windowStart(ctx, acknowledgement.retentionMs) },
+      ...SENT_BY_THE_MARKETPLACE,
     },
     orderBy: { receivedAt: "asc" },
     take: acknowledgement.batchSize,
@@ -164,7 +173,13 @@ export async function sweepAcknowledgements(ctx: EngineContext): Promise<{ reque
     const acknowledgement = acknowledgementOf(ctx, provider);
     if (!acknowledgement) continue;
     const rows = (await db.marketplaceInboxEvent.findMany({
-      where: { provider, acknowledgedAt: null, clientId: { not: null }, receivedAt: { gte: windowStart(ctx, acknowledgement.retentionMs) } },
+      where: {
+        provider,
+        acknowledgedAt: null,
+        clientId: { not: null },
+        receivedAt: { gte: windowStart(ctx, acknowledgement.retentionMs) },
+        ...SENT_BY_THE_MARKETPLACE,
+      },
       // One row per store, bounded: the next pass takes the rest.
       distinct: ["clientId"],
       take: SWEEP_STORES,
