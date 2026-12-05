@@ -17,6 +17,7 @@ import { LOCALE_MOUNT_PATH } from './i18n-host';
 import { IMPERSONATION_PLATFORM_PATH, IMPERSONATION_TENANT_MOUNT } from './impersonation-host';
 import { demoEntityRoutes } from './lifecycle-demo-crud';
 import { observabilityHarnessRoutes, observabilityRoutes } from './observability-host';
+import { HEALTH_MOUNT_PATH } from './health-host';
 import { mountPaymentsControls, PAYMENTS_MOUNT_PATH } from './payments-host';
 import { REALTIME_MOUNT_PATH } from './realtime-host';
 import { savedReportDb } from './saved-report-db';
@@ -155,6 +156,8 @@ function mountAccountSurfaces(app: Hono, hosts: Hosts): void {
   // 12-18, also at the API root and for the same reason: consent is a fact about the
   // CALLER, so neither of its two paths carries a tenant slug.
   app.route('/api', hosts.appShell.router);
+  // @12-apps/health (FUT-6335): /api/health and /api/version, both public.
+  app.route(HEALTH_MOUNT_PATH, hosts.health.router);
   /**
    * @12-apps/auth (12-25). Three mounts, and the split between them is the
    * point:
