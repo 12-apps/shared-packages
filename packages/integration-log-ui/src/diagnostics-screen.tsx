@@ -1,6 +1,7 @@
 /**
  * The diagnostics screen (FUT-571, prototype option A): a failures list with
- * the latest attempt of the chosen group BESIDE it on a wide screen, and the
+ * the chosen group's attempts BESIDE it on a wide screen (every one listed,
+ * the newest open and any other a tap away, FUT-6360), and the
  * same detail drawn OVER the list on a narrow one, with a way back.
  *
  * Everything it reads comes through the host's {@link IntegrationDiagnosticsClient}
@@ -21,7 +22,7 @@ import { groupKey, supportText, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { readScroll, scrollParentOf, writeScroll, type ScrollTarget } from './scroll-parent';
 import { FilterBar, HeaderBar, type CopyState } from './toolbar';
-import { useFailureGroups, useLatestAttempt, useTenants } from './use-diagnostics-data';
+import { useFailureGroups, useGroupAttempts, useTenants, type GroupAttemptsState } from './use-diagnostics-data';
 
 export interface IntegrationDiagnosticsScreenProps {
   /** The host's reader over its own API and scope; hold ONE per scope (it keys every read). */
@@ -31,6 +32,11 @@ export interface IntegrationDiagnosticsScreenProps {
   initialHours?: WindowHours;
   /** How an integration id reads (`pagbank` → `PagBank`): host vocabulary. Defaults to the id. */
   integrationName?: (integration: string) => string;
+  /**
+   * An attempt's error code as the list of a group's attempts shows it: host vocabulary (a provider
+   * that records a subcode beside its code). Defaults to the record's `error.code`.
+   */
+  errorCode?: (attempt: IntegrationAttempt) => string | null;
   /** How a correlation id reads (`order` → `pedido #1841`): host vocabulary. Defaults to `kind value`. */
   correlationLabel?: (ref: CorrelationRef) => string;
   /** The integrations the filter offers. Defaults to every integration the summaries have shown. */
@@ -53,6 +59,7 @@ const defaultNow = (): Date => new Date();
 const NO_GROUPS: readonly FailureGroup[] = [];
 const identity = (value: string): string => value;
 const defaultCorrelationLabel = (ref: CorrelationRef): string => `${ref.kind} ${ref.value}`;
+const defaultErrorCode = (attempt: IntegrationAttempt): string | null => attempt.error?.code ?? null;
 
 function clipboardWrite(text: string): Promise<void> {
   if (typeof navigator === 'undefined' || !navigator.clipboard) return Promise.reject(new Error('no clipboard'));
@@ -89,6 +96,7 @@ function withDefaults(props: IntegrationDiagnosticsScreenProps) {
     now: props.now ?? defaultNow,
     integrationName: props.integrationName ?? identity,
     correlationLabel: props.correlationLabel ?? defaultCorrelationLabel,
+    errorCode: props.errorCode ?? defaultErrorCode,
     copyText: props.copyText ?? clipboardWrite,
     initialHours: props.initialHours ?? 1,
     stickyTop: props.stickyTop ?? 0,
@@ -150,6 +158,19 @@ function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef
     focusKey: stacked ? returnKey : null,
     back,
   };
+}
+
+/**
+ * Which of the open group's attempts is drawn: the one picked, else the newest.
+ * A pick belongs to its group: another group opens on its own newest.
+ */
+function useAttemptChoice(group: FailureGroup | null, attempts: GroupAttemptsState) {
+  const key = group ? groupKey(group) : null;
+  const [picked, setPicked] = useState<{ key: string | null; id: string | null }>({ key: null, id: null });
+  const id = picked.key === key ? picked.id : null;
+  const attempt =
+    attempts.status === 'ready' ? (attempts.attempts.find((item) => item.id === id) ?? attempts.attempts[0] ?? null) : null;
+  return { attempt, pick: (next: IntegrationAttempt): void => setPicked({ key, id: next.id }) };
 }
 
 /** Escape closes the detail drawn over the list, as its back button does. */
@@ -238,8 +259,9 @@ function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: Retu
   const integrations = useSeenIntegrations(groupsState.groups, props.integrations);
   const selection = useSelection(groupsState.status === 'ready' ? groupsState.groups : NO_GROUPS, stacked, rootRef);
   resetRef.current = selection.reset;
-  const latest = useLatestAttempt(client, selection.selected, groupsState.window, tenantId);
-  const attempt = selection.selected && latest.status === 'ready' ? latest.attempt : null;
+  const attempts = useGroupAttempts(client, selection.selected, groupsState.window, tenantId);
+  const choice = useAttemptChoice(selection.selected, attempts);
+  const attempt = selection.selected ? choice.attempt : null;
   const copy = useCopyForSupport(attempt, defaults.copyText);
   const overList = stacked && selection.showDetail;
   useEscapeBack(overList ? selection.back : undefined);
@@ -251,8 +273,9 @@ function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: Retu
     groupsState,
     integrations,
     selection,
-    latest,
+    attempts,
     attempt,
+    pickAttempt: choice.pick,
     copy,
     overList,
     // Loading, empty and error take the whole width: no blank pane beside them.
@@ -319,7 +342,11 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
         {selection.showDetail ? (
           <AttemptDetail
             client={client}
-            state={view.latest}
+            state={view.attempts}
+            total={selection.selected?.count ?? 0}
+            attempt={view.attempt}
+            onSelectAttempt={view.pickAttempt}
+            errorCode={defaults.errorCode}
             messages={messages}
             tab={selection.tab}
             onTab={selection.setTab}

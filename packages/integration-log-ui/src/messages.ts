@@ -63,6 +63,12 @@ export interface IntegrationDiagnosticsMessages {
   refusedInbound: string;
   attemptLoadFailed: string;
   attemptMissing: string;
+  /** Heads the open group's attempts: how many are listed of the group's count ("8 tentativas"). */
+  groupAttempts: (listed: number, total: number) => string;
+  /** Names the open group's list of attempts for a screen reader. */
+  groupAttemptsLabel: string;
+  /** Under the list when the group holds more than the screen reads: only the newest are listed. */
+  groupAttemptsTruncated: (listed: number) => string;
 
   correlationLabel: string;
   noCorrelation: string;

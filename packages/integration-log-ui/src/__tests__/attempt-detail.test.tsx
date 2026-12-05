@@ -30,7 +30,7 @@ function renderScreen(list: ReturnType<typeof vi.fn>, groups = [PAGBANK, IFOOD])
 }
 
 describe('the attempt detail', () => {
-  it('opens the first group beside the list and reads its latest failing attempt in the same window', async () => {
+  it('opens the first group beside the list and reads its failing attempts in the same window', async () => {
     const list = vi.fn(() => Promise.resolve({ items: [attempt()], nextCursor: null }));
     renderScreen(list);
 
@@ -48,7 +48,7 @@ describe('the attempt detail', () => {
         from: new Date(NOW.getTime() - 3_600_000),
         to: NOW,
       },
-      { limit: 50, cursor: null },
+      { limit: 100, cursor: null },
     );
   });
 
@@ -158,7 +158,7 @@ describe('the attempt detail', () => {
     fireEvent.click(within(error).getByRole('button', { name: 'Tentar novamente' }));
 
     const missing = await screen.findByTestId('integration-attempt-missing');
-    expect(missing.textContent).toContain('A última tentativa deste grupo não está mais disponível.');
+    expect(missing.textContent).toContain('As tentativas deste grupo não estão mais disponíveis.');
   });
   it('names its two tabs as a tab list, and moves between them with the arrow keys', async () => {
     renderScreen(vi.fn(() => Promise.resolve({ items: [attempt()], nextCursor: null })));

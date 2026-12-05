@@ -2,8 +2,14 @@
 
 The integration diagnostics screen (FUT-571): the failures of every integration
 in a 1 h / 24 h / 48 h window, grouped by integration, operation, error class
-and outcome, with the latest attempt's redacted request and response and the
+and outcome. Opening a group lists every attempt it holds (time, store, HTTP
+status, error code and message; at most 500, newest first) and draws the chosen
+one, the newest by default, with its redacted request and response and the
 timeline of each correlation id. Refused groups are marked in the list.
+
+An optional `errorCode(attempt)` prop says how the list writes an attempt's
+code (a provider that records a subcode beside it); it defaults to
+`error.code`.
 
 ```tsx
 import {

@@ -66,7 +66,10 @@ export const PT_BR_INTEGRATION_DIAGNOSTICS_MESSAGES: IntegrationDiagnosticsMessa
   refusedInbound:
     'Webhook recusado por nós: a entrega não passou na verificação. Não é uma chamada do provedor.',
   attemptLoadFailed: 'Não foi possível carregar a tentativa.',
-  attemptMissing: 'A última tentativa deste grupo não está mais disponível.',
+  attemptMissing: 'As tentativas deste grupo não estão mais disponíveis.',
+  groupAttempts: (listed, total) => (listed === total ? `${listed} tentativas` : `${listed} de ${total} tentativas`),
+  groupAttemptsLabel: 'Tentativas deste grupo',
+  groupAttemptsTruncated: (listed) => `Mostrando as ${listed} mais recentes.`,
 
   correlationLabel: 'Correlação',
   noCorrelation: 'Esta tentativa não tem ids de correlação.',
