@@ -31,6 +31,8 @@
  * taller reads as condensed, and a headline should read as a headline.
  */
 
+import { isLineSpacingUnit, type LineSpacingUnit } from "./line-spacing";
+
 /** The four steps, smallest first. */
 export const LINE_SIZES = ["small", "medium", "large", "xlarge"] as const;
 
@@ -73,14 +75,37 @@ export const PAPER_WIDTHS_MM = [58, 80] as const;
 export type PaperWidthMm = (typeof PAPER_WIDTHS_MM)[number];
 
 /**
+ * The printable width in millimetres: 48 mm of a 58 mm roll and 72 mm of an
+ * 80 mm one. The paper is the same whatever the head, so this does not depend
+ * on the printer model; {@link printableDotsFor} is what does.
+ */
+export function printableMmFor(paperWidthMm: number): number {
+  return paperWidthMm === 58 ? 48 : 72;
+}
+
+/**
+ * The Epson TM-T88 family's printable width on an 80 mm roll, in dots. Its head
+ * is 180 dpi, so the same 72 mm is 512 dots rather than the 576 a 203-dpi head
+ * puts there (Epson's spec sheets list 512 dots, 42 Font A / 56 Font B columns).
+ */
+const TM_T88_80MM_DOTS = 512;
+
+/**
  * The printable width in dots: 48 mm of a 58 mm roll (384 dots) and 72 mm of an
  * 80 mm one (576 dots). The rest is the margin the mechanism keeps.
  *
  * This is the width to rasterise an image at. Anything other than 58 answers
  * with the wider roll, the same fallback {@link columnsFor} uses.
+ *
+ * `unit` is the printer model, as stored per printer (see `./line-spacing`):
+ * `inch-360`, the TM-T88 family, has a 180-dpi head and answers 512 dots on
+ * 80 mm. Left out, or a value this version does not know, it is the 203-dpi
+ * class and the answer is what it always was. There is no documented TM-T88
+ * figure for a 58 mm roll, so 58 mm answers 384 for every unit.
  */
-export function printableDotsFor(paperWidthMm: number): number {
-  return paperWidthMm === 58 ? 48 * DOTS_PER_MM : 72 * DOTS_PER_MM;
+export function printableDotsFor(paperWidthMm: number, unit?: LineSpacingUnit): number {
+  if (paperWidthMm !== 58 && isLineSpacingUnit(unit) && unit === "inch-360") return TM_T88_80MM_DOTS;
+  return printableMmFor(paperWidthMm) * DOTS_PER_MM;
 }
 
 /**
@@ -88,13 +113,15 @@ export function printableDotsFor(paperWidthMm: number): number {
  *
  * With no size this is Font A — 32 columns on 58 mm, 48 on 80 mm — which is
  * what every line without a size prints in, including the legacy `double`.
+ * With `unit` `inch-360` (a TM-T88) the 80 mm roll holds 42 Font A columns, 56
+ * Font B, 21 at 2x Font A: the width follows the head.
  *
  * Anything other than 58 answers with the wider roll. That is a deliberate
  * fallback rather than a validation: a host that stored a third width before
  * adding support for it gets a ticket that is narrower than the paper, which
  * prints and can be read, instead of a throw on the way to the pass.
  */
-export function columnsFor(paperWidthMm: number, size: LineSize = "medium"): number {
+export function columnsFor(paperWidthMm: number, size: LineSize = "medium", unit?: LineSpacingUnit): number {
   const { font, multiplier } = LINE_SIZE_METRICS[size];
-  return Math.floor(printableDotsFor(paperWidthMm) / (FONT_CELL_DOTS[font].width * multiplier));
+  return Math.floor(printableDotsFor(paperWidthMm, unit) / (FONT_CELL_DOTS[font].width * multiplier));
 }

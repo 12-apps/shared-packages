@@ -13,6 +13,7 @@
  * the same characters in the same places: a row is padded here, a box is drawn
  * here, a band is centred here. The encoders only choose how.
  */
+import type { LineSpacingUnit } from "./line-spacing";
 import type { LineEmphasis, RasterImage, TicketLine } from "./model";
 import { columnsFor, type LineSize } from "./sizes";
 import { padTo, textWidth, wrap } from "./wrap";
@@ -26,6 +27,8 @@ export interface TextStyle {
   align?: "left" | "center";
   /** Hanging indent for the wrapped continuation, in columns of this size. */
   indent?: number;
+  /** The printer model; sets the column count (`columnsFor`). Default: the 203-dpi class. */
+  unit?: LineSpacingUnit;
 }
 
 /** Size and weight of a label/amount row. */
@@ -35,6 +38,8 @@ export interface RowStyle {
   bold?: boolean;
   /** Hanging indent for a wrapped label, in columns of this size. */
   indent?: number;
+  /** The printer model; sets the column count (`columnsFor`). Default: the 203-dpi class. */
+  unit?: LineSpacingUnit;
 }
 
 /** Size and weight of a band or a box. */
@@ -43,6 +48,8 @@ export interface FrameStyle {
   size?: LineSize;
   /** Default `true`: a band or a box is there to be noticed. */
   bold?: boolean;
+  /** The printer model; sets the column count (`columnsFor`). Default: the 203-dpi class. */
+  unit?: LineSpacingUnit;
 }
 
 const emphasisOf = (bold: boolean | undefined): LineEmphasis => (bold ? "bold" : "normal");
@@ -66,7 +73,7 @@ function centerIn(text: string, width: number): string {
  */
 export function textLines(text: string, paperWidthMm: number, style: TextStyle = {}): TicketLine[] {
   const size = style.size ?? "medium";
-  const wrapped = wrap(text, columnsFor(paperWidthMm, size), style.indent ?? 0);
+  const wrapped = wrap(text, columnsFor(paperWidthMm, size, style.unit), style.indent ?? 0);
   return (wrapped.length > 0 ? wrapped : [""]).map((piece) => ({
     ...sized(piece, size, style.bold),
     align: style.align ?? "left",
@@ -83,7 +90,7 @@ export function textLines(text: string, paperWidthMm: number, style: TextStyle =
  */
 export function band(text: string, paperWidthMm: number, style: FrameStyle = {}): TicketLine[] {
   const size = style.size ?? "medium";
-  const columns = columnsFor(paperWidthMm, size);
+  const columns = columnsFor(paperWidthMm, size, style.unit);
   const wrapped = wrap(text, columns);
   return (wrapped.length > 0 ? wrapped : [""]).map((piece) => ({
     ...sized(centerIn(piece, columns), size, style.bold ?? true),
@@ -101,7 +108,7 @@ export function band(text: string, paperWidthMm: number, style: FrameStyle = {})
  */
 export function box(text: string, paperWidthMm: number, style: FrameStyle = {}): TicketLine[] {
   const size = style.size ?? "medium";
-  const columns = columnsFor(paperWidthMm, size);
+  const columns = columnsFor(paperWidthMm, size, style.unit);
   const inner = columns - 4;
   const bold = style.bold ?? true;
   const edge = "─".repeat(columns - 2);
@@ -134,7 +141,7 @@ export function row(
   style: RowStyle = {},
 ): TicketLine[] {
   const size = style.size ?? "medium";
-  const columns = columnsFor(paperWidthMm, size);
+  const columns = columnsFor(paperWidthMm, size, style.unit);
   const value = amount.normalize("NFC").trim();
   const amountWidth = textWidth(value);
   const labelWidth = columns - amountWidth - 1;

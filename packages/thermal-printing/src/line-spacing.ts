@@ -20,10 +20,12 @@
  * that says nothing gets exactly the bytes it always did. `./line-test` prints
  * the sheet that finds the unit from the paper.
  *
- * This fixes the VERTICAL half only. The TM-T88's 180-dpi head is also
- * narrower in dots (512 on 80 mm, 42 Font A columns where `columnsFor` answers
- * 48 for the 203-dpi class), unless the printer is set to its 48-column
- * emulation; the column count is out of this module's reach.
+ * The same unit carries the HORIZONTAL half. The TM-T88's 180-dpi head is
+ * narrower in dots (512 on 80 mm, 42 Font A columns where the 203-dpi class has
+ * 576 and 48), so `columnsFor` and `printableDotsFor` take the unit too, and the
+ * builders in `./blocks` and the HTML renderer take it from the host. A host
+ * that says nothing gets the 203-dpi widths. A TM-T88 set to its 48-column
+ * emulation is not covered: the unit says the model, not the printer's mode.
  */
 
 /**

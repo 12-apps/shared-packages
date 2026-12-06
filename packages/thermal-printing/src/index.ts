@@ -54,6 +54,7 @@ export {
   LINE_SIZES,
   PAPER_WIDTHS_MM,
   printableDotsFor,
+  printableMmFor,
   type LineSize,
   type LineSizeMetrics,
   type PaperWidthMm,

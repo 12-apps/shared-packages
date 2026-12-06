@@ -172,10 +172,15 @@ to draw its own preview.
   its own heading and asks which box came out with its lines touching; the
   section's `unit` is the answer to store. ESC/POS only: the HTML document has
   no `ESC 3` and draws both sections alike.
-- **Only the vertical half.** The TM-T88's 180-dpi head is also narrower in
-  dots — 512 on 80 mm, 42 Font A columns where `columnsFor` answers 48 —
-  unless the printer is set to its 48-column emulation. The unit does not
-  change the column count.
+- **The width follows the unit too.** The TM-T88's 180-dpi head is narrower in
+  dots: 512 on 80 mm, 42 Font A columns (56 Font B) where the 203-dpi class has
+  576 and 48. `columnsFor(80, size, 'inch-360')` and
+  `printableDotsFor(80, 'inch-360')` answer for it, and so do `textLines`, `band`,
+  `box` and `row` through `style.unit` and `renderTicketHtml(lines, w, lang,
+  unit)`. Pass the same unit to the layout and to the HTML. With no unit (or one
+  this version does not know) every width is what it always was. 58 mm has no
+  documented TM-T88 figure and keeps 32 columns. A TM-T88 set to its 48-column
+  emulation should be stored as `dot`.
 
 ### Rows
 

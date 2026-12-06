@@ -1,5 +1,6 @@
 import { columnsFor, printableDotsFor, type RasterImage, type TicketLine } from "../index";
-import { DOTS_PER_MM } from "../sizes";
+import type { LineSpacingUnit } from "../line-spacing";
+import { printableMmFor } from "../sizes";
 import { rasterToDataUri } from "./bitmap";
 
 export { rasterToDataUri } from "./bitmap";
@@ -70,9 +71,9 @@ const STYLE: Readonly<Record<TicketLine["emphasis"], string>> = {
  * reproduces the printer's column counts, and the ratio between sizes follows —
  * `small` 0.75em, `large` 1.5em and `xlarge` 2em on an 80 mm roll.
  */
-function sizeStyle(line: TicketLine, paperWidthMm: number): string {
+function sizeStyle(line: TicketLine, paperWidthMm: number, unit?: LineSpacingUnit): string {
   if (line.size === undefined) return STYLE[line.emphasis] ?? "";
-  const scale = columnsFor(paperWidthMm) / columnsFor(paperWidthMm, line.size);
+  const scale = columnsFor(paperWidthMm, "medium", unit) / columnsFor(paperWidthMm, line.size, unit);
   const parts = scale === 1 ? [] : [`font-size:${Number(scale.toFixed(4))}em`];
   if (line.emphasis === "bold" || line.emphasis === "double") parts.push("font-weight:700");
   return parts.join(";");
@@ -88,9 +89,9 @@ const FRAME_STYLE: Readonly<Record<NonNullable<TicketLine["frame"]>, string>> = 
   box: "line-height:1",
 };
 
-function textLineHtml(line: TicketLine, paperWidthMm: number): string {
+function textLineHtml(line: TicketLine, paperWidthMm: number, unit?: LineSpacingUnit): string {
   const style = [
-    sizeStyle(line, paperWidthMm),
+    sizeStyle(line, paperWidthMm, unit),
     line.frame === undefined ? "" : (FRAME_STYLE[line.frame] ?? ""),
     line.align === "center" ? "text-align:center" : "",
   ]
@@ -105,15 +106,23 @@ function textLineHtml(line: TicketLine, paperWidthMm: number): string {
 /**
  * A picture line, at exactly one image pixel per printer dot.
  *
- * A raster N dots wide is N / 8 mm wide on paper (203 dpi), so that is its
+ * A raster N dots wide is N / 8 mm wide on paper (203 dpi; a TM-T88 has 512 dots
+ * in 72 mm), so that is its
  * width here: the print path then maps each pixel onto one dot, with no
  * fractional scale for a driver to round into missing rows. `pixelated` keeps
  * the dots square and unsmoothed — a thermal head has no grey to smooth into —
  * and `max-width` keeps a raster wider than the roll inside it rather than off
  * its edge.
  */
-function imageLineHtml(line: TicketLine, raster: RasterImage): string {
-  const width = Number((raster.width / DOTS_PER_MM).toFixed(3));
+function imageLineHtml(
+  line: TicketLine,
+  raster: RasterImage,
+  paperWidthMm: number,
+  unit?: LineSpacingUnit,
+): string {
+  // Dots per millimetre of THIS head: 8 for the 203-dpi class, 512 / 72 on a TM-T88.
+  const dotsPerMm = printableDotsFor(paperWidthMm, unit) / printableMmFor(paperWidthMm);
+  const width = Number((raster.width / dotsPerMm).toFixed(3));
   const margin = line.align === "center" ? "0 auto" : "0";
   return (
     `<div><img alt="" src="${rasterToDataUri(raster)}" ` +
@@ -159,9 +168,11 @@ const STROKE_MM = 0.12;
  *
  * Pure black on white, set rather than inherited: a thermal head has no grey.
  */
-function pageStyle(paperWidthMm: number): string {
-  const printableMm = printableDotsFor(paperWidthMm) / DOTS_PER_MM;
-  const fontMm = Number(((printableMm / (columnsFor(paperWidthMm) * GLYPH_ADVANCE_EM)) * FILL).toFixed(3));
+function pageStyle(paperWidthMm: number, unit?: LineSpacingUnit): string {
+  // Millimetres of paper, not dots / 8: a 180-dpi head has fewer, wider dots in
+  // the same 72 mm, so the column count changes and the page width does not.
+  const printableMm = printableMmFor(paperWidthMm);
+  const fontMm = Number(((printableMm / (columnsFor(paperWidthMm, "medium", unit) * GLYPH_ADVANCE_EM)) * FILL).toFixed(3));
   return [
     "@page{margin:0}",
     "html{background:#fff}",
@@ -180,6 +191,9 @@ function pageStyle(paperWidthMm: number): string {
  * `@page { margin: 0 }` is what stops the driver adding an inch of
  * letter-paper margin to a receipt roll.
  *
+ * `unit` is the printer model (see `columnsFor`): it must be the one the layout
+ * was built with, so the type fills the page with the columns the layout holds.
+ *
  * `lang` is the document's language tag. It buys nothing visual on a monospace
  * roll, but it is what a screen reader and the browser's own hyphenation read,
  * and a package that hardcoded one would be asserting something about the host
@@ -189,15 +203,16 @@ export function renderTicketHtml(
   lines: readonly TicketLine[],
   paperWidthMm: number,
   lang = "en",
+  unit?: LineSpacingUnit,
 ): string {
   const body = lines
     .map((line) =>
-      line.image === undefined ? textLineHtml(line, paperWidthMm) : imageLineHtml(line, line.image),
+      line.image === undefined ? textLineHtml(line, paperWidthMm, unit) : imageLineHtml(line, line.image, paperWidthMm, unit),
     )
     .join("");
   return [
     `<!doctype html><html lang="${escapeHtml(lang)}"><head><meta charset="utf-8">`,
-    `<style>${pageStyle(paperWidthMm)}</style></head><body>`,
+    `<style>${pageStyle(paperWidthMm, unit)}</style></head><body>`,
     body,
     "</body></html>",
   ].join("");
