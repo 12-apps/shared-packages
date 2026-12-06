@@ -1,4 +1,4 @@
-import { blend, darken, decomposeColor, recomposeColor, getContrastRatio, lighten } from '../../../tokens/color';
+import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from '../../../tokens/color';
 
 /** WCAG 2.1 AA for normal-size text: what a label needs from the fill under it. */
 export const LABEL_MIN_CONTRAST = 4.5;
@@ -16,6 +16,13 @@ export interface Absolutes {
   black: string;
 }
 
+/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted, its alpha kept. */
+const rgbaValues = (color: string): number[] => {
+  const own = decomposeColor(color);
+  if (!own.type.startsWith('hsl')) return own.values;
+  return [...decomposeColor(hslToRgb(color)).values.slice(0, 3), ...own.values.slice(3)];
+};
+
 /**
  * `ink` as the eye sees it over `surface`. `getContrastRatio` reads only the rgb
  * of a colour, so a translucent ink (`rgba(0,0,0,.87)`) was measured as opaque
@@ -23,7 +30,7 @@ export interface Absolutes {
  */
 export const inkOn = (ink: string, surface: string): string => {
   try {
-    const { values } = decomposeColor(ink);
+    const values = rgbaValues(ink);
     const alpha = values[3] ?? 1;
     if (alpha >= 1) return ink;
     return blend(surface, recomposeColor({ type: 'rgb', values: values.slice(0, 3) }), alpha);
@@ -106,8 +113,7 @@ export function gradientHoverBrightness(ink: string, stops: readonly string[]): 
   // CSS `brightness(f)` multiplies each channel by f.
   const scaled = (factor: number): string[] =>
     stops.map((stop) => {
-      const { values } = decomposeColor(stop);
-      const [r = 0, g = 0, b = 0] = values.map((v) => Math.min(255, v * factor));
+      const [r = 0, g = 0, b = 0] = rgbaValues(stop).slice(0, 3).map((v) => Math.min(255, v * factor));
       return recomposeColor({ type: 'rgb', values: [r, g, b] });
     });
   let best = 1.1;
