@@ -1,47 +1,109 @@
-import { darken, lighten } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
-
-import { getContrastRatio } from '../../../tokens/color';
-import { absoluteInk } from '../../../tokens/ink';
+import { blend, darken, decomposeColor, recomposeColor, getContrastRatio, lighten } from '../../../tokens/color';
 
 /** WCAG 2.1 AA for normal-size text: what a label needs from the fill under it. */
-const LABEL_MIN_CONTRAST = 4.5;
-const HOVER_STEP = 0.04;
+export const LABEL_MIN_CONTRAST = 4.5;
+/** WCAG 2.1 1.4.11: what the boundary of a control needs from what it sits on. */
+export const BOUNDARY_MIN_CONTRAST = 3;
+const STEP = 0.04;
+/** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
+const MAX_STEPS = 25;
+
+/** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds. */
+const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6];
+
+export interface Absolutes {
+  white: string;
+  black: string;
+}
+
+/** The lowest ratio `color` makes with any of `against`; an unparseable colour (`var(--x)`) counts as passing. */
+const worstRatio = (color: string, against: readonly string[], min: number): number => {
+  try {
+    return Math.min(...against.map((other) => getContrastRatio(color, other)));
+  } catch {
+    return min;
+  }
+};
 
 /**
- * THE SOLID HOVER FILL, KEPT UNDER ITS OWN LABEL AT AA (FUT-6356).
+ * THE HOVER OF A BUTTON KEEPS ITS PAIRS AT AA (FUT-6356).
  *
- * The hover used to paint `palette.dark` whatever the label was. That token is
- * a border and a gradient end, never chosen to sit under text: in a dark theme
- * the ink is dark and `dark` is the DARKER step, so the label fell from 6.97:1
- * at rest to 3.83:1 hovered (every InlineConfirm verb, in night mode).
+ * A hover state paints a colour that was chosen for another job: `palette.dark`
+ * is a border and a gradient end, and a tinted wash moves the surface toward
+ * the label. In a dark theme the label is dark and `dark` is the DARKER step,
+ * so a label at 6.97:1 at rest fell to 3.83:1 hovered (every InlineConfirm
+ * verb in night mode).
  *
- * The shift is kept: `palette.dark` is used as is when it already holds AA,
- * and otherwise stepped towards the side that separates it from the label (up
- * for a dark label, down for a light one) until it does. The first passing
- * step is taken, so the fill still moves away from `main` by as much as AA lets
- * it. A fill that cannot reach AA at all (the ink is the culprit) is returned
- * at the farthest step rather than throwing inside a style function.
+ * `holdContrast` returns `color` when it already makes `min` with every colour
+ * in `against`. Otherwise it steps `color` toward the absolute (white or black)
+ * that separates it better from `against`, 4% at a time, and takes the FIRST
+ * step that passes, so the visible shift is kept for as long as AA allows. The
+ * loop is capped at {@link MAX_STEPS}. When no step passes (a mid-grey
+ * `against`, where neither absolute clears `min`) it returns the step with the
+ * best ratio it saw rather than throwing inside a style function or returning
+ * the failing start.
  */
-export const solidHoverFill = (
-  theme: Theme,
-  palette: { dark: string },
-  ink: string,
-): string => {
-  const measure = (fill: string): number => {
-    try {
-      return getContrastRatio(ink, fill);
-    } catch {
-      return LABEL_MIN_CONTRAST;
+export function holdContrast(
+  color: string,
+  against: readonly string[],
+  min: number,
+  { white, black }: Absolutes,
+): string {
+  if (worstRatio(color, against, min) >= min) return color;
+  const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
+  let best = color;
+  let bestRatio = worstRatio(color, against, min);
+  for (let step = 1; step <= MAX_STEPS; step += 1) {
+    const candidate = towardsLight ? lighten(color, step * STEP) : darken(color, step * STEP);
+    const ratio = worstRatio(candidate, against, min);
+    if (ratio >= min) return candidate;
+    if (ratio > bestRatio) {
+      best = candidate;
+      bestRatio = ratio;
     }
-  };
-  if (measure(palette.dark) >= LABEL_MIN_CONTRAST) return palette.dark;
-  const { white, black } = absoluteInk(theme);
-  const towardsLight = measure(white) > measure(black);
-  let fill = palette.dark;
-  for (let amount = HOVER_STEP; amount <= 1 + 1e-9; amount += HOVER_STEP) {
-    fill = towardsLight ? lighten(palette.dark, amount) : darken(palette.dark, amount);
-    if (measure(fill) >= LABEL_MIN_CONTRAST) return fill;
   }
-  return fill;
-};
+  return best;
+}
+
+/** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
+export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): string =>
+  holdContrast(fill, [ink], LABEL_MIN_CONTRAST, absolutes);
+
+/** The label ink over a translucent wash: the wash is composited on `surface` first, as the eye sees it. */
+export const inkOverWash = (ink: string, wash: string, surface: string, washAlpha: number, absolutes: Absolutes): string =>
+  holdContrast(ink, [blend(surface, wash, washAlpha)], LABEL_MIN_CONTRAST, absolutes);
+
+/** The border of a control, held at 3:1 from the surface and from the fill it encloses. */
+export const edgeOnSurfaces = (edge: string, surfaces: readonly string[], absolutes: Absolutes): string =>
+  holdContrast(edge, surfaces, BOUNDARY_MIN_CONTRAST, absolutes);
+
+/**
+ * The `filter: brightness()` of a hovered gradient button. 1.1 is the look; where
+ * the label cannot hold AA over the brightened stops (white ink over a lighter
+ * stop) the filter moves along the ladder (0.9, 1.15, 0.85, ...) and the first
+ * factor that passes is kept. If none does the best factor seen is returned.
+ */
+export function gradientHoverBrightness(ink: string, stops: readonly string[]): number {
+  // CSS `brightness(f)` multiplies each channel by f.
+  const scaled = (factor: number): string[] =>
+    stops.map((stop) => {
+      const { values } = decomposeColor(stop);
+      const [r = 0, g = 0, b = 0] = values.map((v) => Math.min(255, v * factor));
+      return recomposeColor({ type: 'rgb', values: [r, g, b] });
+    });
+  let best = 1.1;
+  let bestRatio = -1;
+  try {
+    for (const factor of BRIGHTNESS_LADDER) {
+      const ratio = worstRatio(ink, scaled(factor), LABEL_MIN_CONTRAST);
+      if (ratio >= LABEL_MIN_CONTRAST) return factor;
+      if (ratio > bestRatio) {
+        best = factor;
+        bestRatio = ratio;
+      }
+    }
+  } catch {
+    return 1.1;
+  }
+  return best;
+}

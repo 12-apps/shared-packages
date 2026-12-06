@@ -33,12 +33,13 @@ import {
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
+import { edgeOnSurfaces, fillUnderInk } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
-import { alpha } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
@@ -61,10 +62,17 @@ interface Paint {
  * gradient library; the parity ledger records this.
  */
 /** A coloured outline: its colour for the border and the label, washed when pressed. */
-function outlineOf(palette: UiPaletteColor, wash: string): Paint {
+/** What a pressed fill is stepped toward when the label would lose AA: the two absolutes. */
+const ABSOLUTES = { white: '#fff', black: '#000' };
+
+function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
+  const paper = theme.palette.background.paper;
   return {
     container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
-    pressed: { backgroundColor: wash, borderColor: palette.dark },
+    pressed: {
+      backgroundColor: wash,
+      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES),
+    },
     label: { color: palette.main },
   };
 }
@@ -87,7 +95,7 @@ function neutralOutline(theme: UiTheme): Paint {
   };
 }
 
-function paintFor(
+export function paintFor(
   theme: UiTheme,
   variant: ButtonVariant,
   color: ColorValue,
@@ -97,7 +105,7 @@ function paintFor(
   const wash = alpha(palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
-      return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash);
+      return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);
     case 'ghost':
       return {
         container: { backgroundColor: 'transparent' },
@@ -124,14 +132,14 @@ function paintFor(
       const [from, to] = gradientStops(theme, color, palette);
       return {
         container: { backgroundColor: from },
-        pressed: { backgroundColor: to },
+        pressed: { backgroundColor: fillUnderInk(to, '#fff', ABSOLUTES) },
         label: { color: '#fff' },
       };
     }
     default:
       return {
         container: { backgroundColor: palette.main },
-        pressed: { backgroundColor: palette.dark },
+        pressed: { backgroundColor: fillUnderInk(palette.dark, palette.contrastText || '#fff', ABSOLUTES) },
         label: { color: palette.contrastText || '#fff' },
       };
   }
