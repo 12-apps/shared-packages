@@ -293,7 +293,7 @@ library a pale-branded store could not read.
 The Button component follows WCAG 2.1 AA guidelines:
 
 - **Keyboard Navigation**: Supports Tab, Enter, and Space key activation
-- **Focus Management**: a two-tone `:focus-visible` ring on `solid`, `outline`, `text` and `ghost` buttons (see [Keyboard focus ring](#keyboard-focus-ring))
+- **Focus Management**: a two-tone `:focus-visible` ring on `solid`, `gradient`, `outline`, `text` and `ghost` buttons (see [Keyboard focus ring](#keyboard-focus-ring))
 - **ARIA Attributes**: Supports aria-label, aria-describedby, aria-pressed
 - **Screen Reader**: Announces button state and content
 - **Disabled State**: Properly communicates disabled state

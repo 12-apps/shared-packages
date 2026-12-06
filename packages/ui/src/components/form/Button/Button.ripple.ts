@@ -20,7 +20,7 @@ import { absoluteInk } from '../../../tokens/ink';
  * invisible, so they keep MUI's `currentColor` ripple exactly as before.
  * Opacity and timing are MUI's. The focus pulsate
  * (`.MuiTouchRipple-ripplePulsate`) keeps `currentColor` wherever it is drawn: a
- * `solid` button draws a ring instead (FUT-6374, `focusRippleFor`).
+ * `solid` or `gradient` button draws a ring instead (FUT-6374, `focusRippleFor`).
  */
 const FILLED_VARIANTS = new Set(['solid', 'gradient']);
 
