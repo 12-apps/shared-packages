@@ -1,12 +1,15 @@
-import { alpha, darken, keyframes, lighten } from '@mui/material/styles/index.js';
+import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { heldFocusRing } from './Button.held';
 import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX } from './Button.metrics';
-import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { absoluteInk, controlNeutral, inkPair } from '../../../tokens/ink';
+import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
-import { inkOver } from '../../../tokens/theme';
+import { variantStyles } from './Button.variants';
+import type { ColorPalette } from './Button.variants';
+
+export { buttonInk } from './Button.variants';
 
 // The pulse ring, its spread through the theme's type scale.
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -24,12 +27,7 @@ const pulseAnimation = (theme: Theme) => keyframes`
   }
 `;
 
-interface ColorPalette {
-  main: string;
-  dark: string;
-  light: string;
-  contrastText: string;
-}
+export type { ColorPalette } from './Button.variants';
 
 const shade = (
   palette: ColorPalette | undefined,
@@ -179,141 +177,6 @@ export const iconAlignmentStyles = (theme: Theme): CSSObject => ({
   },
 });
 
-// Gradients run between two related hues; the named colours pick a specific pair,
-// anything else runs from its own main to its own dark.
-const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
-  primary: (theme) => [theme.palette.primary.main, theme.palette.secondary.main],
-  secondary: (theme) => [theme.palette.secondary.main, theme.palette.primary.main],
-  success: (theme) => [theme.palette.success.light, theme.palette.success.dark],
-  warning: (theme) => [theme.palette.warning.light, theme.palette.warning.dark],
-  danger: (theme) => [theme.palette.error.light, theme.palette.error.dark],
-};
-
-const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [string, string] =>
-  GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark];
-
-const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
-  const [from, to] = gradientStops(theme, color, palette);
-  return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
-};
-
-/**
- * The label colour for `gradient`, which used to be `#fff` outright (FUT-1924).
- *
- * Every other filled variant reads `palette.contrastText`, derived from `main`
- * — so a white-labelled host handing the library a pale brand got dark ink on
- * its solid buttons and white ink on its gradient one. That store had exactly
- * one button in the library whose label it could not read, in LIGHT mode,
- * before dark mode existed anywhere.
- *
- * `contrastText` is still not the right thing to read, and that is why this
- * goes through {@link inkOver}: a gradient is TWO fills, the named pairs run
- * light-to-dark, and an ink chosen against `main` says nothing about the end
- * the gradient actually reaches. Both stops go in, and the ink has to survive
- * the worse of them.
- */
-const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  inkOver(gradientStops(theme, color, palette), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
-
-/**
- * The label colour for the two variants that paint no background of their own.
- *
- * `ghost` and `text` used `palette.main` directly, which is the same mistake
- * the Alert made with its body text: a palette's `main` is chosen to sit UNDER
- * white — it is the fill of a solid button — and it is not chosen to be read AS
- * text. `#6366F1`, the default primary, is 3.6:1 on white and worse on any
- * tinted surface, so a "Cancelar" or an "Agora não" placed on a coloured panel
- * turned into a smudge. That is precisely where these two variants belong: they
- * exist to be the quiet option NEXT to a solid one, so they are the buttons
- * most likely to be sitting on something other than plain paper.
- *
- * One step darker (lighter, on a dark theme) keeps the hue the caller asked for
- * and buys the contrast back. `main` still drives the hover wash and every
- * bordered variant, so nothing that was already legible moves.
- */
-const quietInk = (theme: Theme, palette: ColorPalette): string =>
-  theme.palette.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3);
-
-const VARIANT_STYLES: Record<
-  string,
-  (theme: Theme, palette: ColorPalette, color: string) => CSSObject
-> = {
-  solid: (theme, palette) => ({
-    backgroundColor: palette.main,
-    color: palette.contrastText || absoluteInk(theme).white,
-    '&:hover': {
-      backgroundColor: palette.dark,
-      transform: `translateY(${rem(theme, -2)})`,
-      boxShadow: theme.shadows[8],
-    },
-  }),
-  // A NEUTRAL outline is a field-row control ("Mais", "Exibir", "Cancelar"), so
-  // it rests on the one field border and writes in the theme's own text ink —
-  // a ROLE, which turns with the mode. It used to write in grey 700, a step on
-  // a ramp MUI keeps the same in dark: dark on dark, 2.18:1 on a dark bar, so a
-  // live "Descartar" read as disabled. A coloured outline keeps its colour,
-  // which is the point of asking for one.
-  // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
-  outline: (theme, palette, color) => {
-    const ink = color === 'neutral' ? theme.palette.text.primary : palette.main;
-    return {
-      backgroundColor: 'transparent',
-      color: ink,
-      border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${palette.main}`,
-      '&:hover': {
-        backgroundColor: alpha(ink, 0.1),
-        borderColor: color === 'neutral' ? theme.palette.text.secondary : palette.dark,
-      },
-    };
-  },
-  ghost: (theme, palette) => ({
-    backgroundColor: 'transparent',
-    color: quietInk(theme, palette),
-    '&:hover': {
-      backgroundColor: alpha(palette.main, 0.1),
-    },
-  }),
-  text: (theme, palette) => ({
-    backgroundColor: 'transparent',
-    color: quietInk(theme, palette),
-    border: `none`,
-    '&:hover': {
-      backgroundColor: alpha(palette.main, 0.1),
-    },
-    '&.active': {
-      backgroundColor: alpha(palette.main, 0.1),
-      color: quietInk(theme, palette),
-    },
-  }),
-  glass: (theme, palette) => ({
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
-    backdropFilter: `blur(${rem(theme, 20)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    color: palette.main,
-    '&:hover': {
-      backgroundColor: alpha(theme.palette.background.paper, 0.2),
-      transform: `translateY(${rem(theme, -2)})`,
-    },
-  }),
-  gradient: (theme, palette, color) => ({
-    background: gradientFor(theme, color, palette),
-    color: gradientInk(theme, color, palette),
-    '&:hover': {
-      filter: 'brightness(1.1)',
-      transform: `translateY(${rem(theme, -2)})`,
-      boxShadow: theme.shadows[12],
-    },
-  }),
-};
-
-/** The colour a variant paints its label in, or `undefined` for a variant with none of its own. */
-export const buttonInk = (
-  theme: Theme,
-  variant: string | undefined,
-  palette: ColorPalette,
-  color: string,
-): string | undefined => VARIANT_STYLES[variant ?? '']?.(theme, palette, color).color as string | undefined;
-
 /**
  * THE VARIANTS THAT PAINT NO SURFACE OF THEIR OWN DRAW A KEYBOARD RING (FUT-5521).
  *
@@ -333,7 +196,7 @@ export const buttonVariantStyles = (
   palette: ColorPalette,
   color: string,
 ): CSSObject => ({
-  ...(VARIANT_STYLES[variant ?? '']?.(theme, palette, color) ?? {}),
+  ...variantStyles(theme, variant, palette, color),
   ...(RINGED_VARIANTS.has(variant ?? '') ? heldFocusRing(theme) : {}),
 });
 
