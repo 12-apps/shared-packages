@@ -16,10 +16,29 @@ export interface Absolutes {
   black: string;
 }
 
+/**
+ * `ink` as the eye sees it over `surface`. `getContrastRatio` reads only the rgb
+ * of a colour, so a translucent ink (`rgba(0,0,0,.87)`) was measured as opaque
+ * black. An opaque or unreadable colour is returned as it is.
+ */
+export const inkOn = (ink: string, surface: string): string => {
+  try {
+    const { values } = decomposeColor(ink);
+    const alpha = values[3] ?? 1;
+    if (alpha >= 1) return ink;
+    return blend(surface, recomposeColor({ type: 'rgb', values: values.slice(0, 3) }), alpha);
+  } catch {
+    return ink;
+  }
+};
+
+/** WCAG ratio of two colours, a translucent one composited over the other (the ink sits on the fill). */
+const seenRatio = (a: string, b: string): number => getContrastRatio(inkOn(a, b), inkOn(b, a));
+
 /** The lowest ratio `color` makes with any of `against`; an unparseable colour (`var(--x)`) counts as passing. */
 const worstRatio = (color: string, against: readonly string[], min: number): number => {
   try {
-    return Math.min(...against.map((other) => getContrastRatio(color, other)));
+    return Math.min(...against.map((other) => seenRatio(color, other)));
   } catch {
     return min;
   }

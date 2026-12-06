@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
 
@@ -26,7 +27,18 @@ describe.each(THEMES)('pressed native Button, %s theme', (_name, theme) => {
     for (const variant of ['solid', 'gradient'] as const) {
       const paint = paintFor(theme, variant, color, buttonPalette(theme, color), false);
       const label = String((paint.label as { color: string }).color);
-      expect(getContrastRatio(label, String(paint.pressed.backgroundColor))).toBeGreaterThanOrEqual(4.5);
+      const fill = String(paint.pressed.backgroundColor);
+      // FUT-6356: a translucent label is judged laid over the pressed fill.
+      expect(getContrastRatio(inkOn(label, fill), fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('a translucent dark label holds 4.5:1 composited on the pressed fill', () => {
+    const theme = createUiTheme({ mode: 'dark', palette: { danger: { main: '#de897c', dark: '#a36b63', light: '#eba99f', contrastText: 'rgba(0, 0, 0, 0.87)' } } });
+    for (const variant of ['solid', 'gradient'] as const) {
+      const paint = paintFor(theme, variant, 'danger', buttonPalette(theme, 'danger'), false);
+      const fill = String(paint.pressed.backgroundColor);
+      const label = String((paint.label as { color: string }).color);
+      expect(getContrastRatio(inkOn(label, fill), fill)).toBeGreaterThanOrEqual(4.5);
     }
   });
   it.each(COLORS)('%s: outline border holds 3:1 on the surface and on the wash', (color) => {
