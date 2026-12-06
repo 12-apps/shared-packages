@@ -824,7 +824,9 @@ that sends it, are the host's.
 - **`ifoodLogisticsVerifyDeliveryCode(ctx, orderId, code)`**: `verified`,
   `wrong-code` (iFood's `success: false` or 422: the motoboy may type it
   again), `not-requested` (412: the order never asked for a code), or the
-  usual `refused` / `retry`. The code is never logged.
+  usual `refused` / `retry`. A 422 whose body is `ORDER_NOT_AVAILABLE_FOR_HANDSHAKE`
+  (the merchant never confirmed the order) is `refused`, not `wrong-code`: no
+  code would ever pass. The code is never logged.
 - **No live location.** iFood's guides have no endpoint for the motoboy's
   position or route (read 2026-12-01).
 - Every result is an `OutboundResult` shape: 429, 408 and 5xx are retries, a
@@ -966,11 +968,13 @@ halves for it; a host binds neither and nothing changes.
   never a job). It runs on the Logistics app's credentials (§16) and never
   throws. Its answer:
   - `VERIFIED`: close.
-  - `WRONG_CODE`: iFood's 422 (or a code that is no code at all). Say so and
+  - `WRONG_CODE`: iFood's 422, except the handshake refusal above (or a code
+    that is no code at all). Say so and
     let the courier type it again.
   - `NOT_REQUESTED`: iFood's 412, no code was asked for this order. Close.
   - `UNAVAILABLE` with a reason: no such order, the store does not carry it, no
-    Logistics app, or iFood did not answer. **Close anyway and tell the
+    Logistics app, iFood refused the check (an order the merchant never
+    confirmed), or iFood did not answer. **Close anyway and tell the
     store**: a close is never refused because the marketplace is away.
 
 The code itself is never logged, stored or put in an error.

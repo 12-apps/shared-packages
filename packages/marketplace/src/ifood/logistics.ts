@@ -21,6 +21,9 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
  * - the steps go in a strict order: out of order is 409, verifying before the
  *   code was requested (`DELIVERY_DROP_CODE_REQUESTED`) is 412, a wrong code
  *   is 422. The step calls are asynchronous (202): their outcome is an event.
+ * - measured on a real test order (FUT-6227, 2026-12-06): a 422 is NOT always
+ *   a wrong code. An order the store never confirmed answers 422 with
+ *   `{"code":"ORDER_NOT_AVAILABLE_FOR_HANDSHAKE"}`, whatever code is typed.
  *
  * Logistics is a SEPARATE iFood app (category Logística, centralized), so the
  * context carries THAT app's credentials, never the store's PDV app: its
@@ -156,12 +159,27 @@ export async function ifoodLogisticsStep(ctx: AdapterCallContext, externalOrderI
 /** What iFood said of the customer's delivery code. */
 export type IfoodDeliveryCodeResult =
   | { kind: "verified" }
-  /** iFood's `success: false`, or its 422: the motoboy may type it again. */
+  /** iFood's `success: false`, or its 422 on the code: the motoboy may type it again. */
   | { kind: "wrong-code" }
   /** iFood's 412: the order never asked for a code (no `DELIVERY_DROP_CODE_REQUESTED`). */
   | { kind: "not-requested" }
   | Exclude<OutboundResult, { kind: "accepted" }>
   | IfoodLogisticsInvalid;
+
+/**
+ * The 422 iFood answers when the order cannot take a code at all (FUT-6227):
+ * no code the motoboy types would pass, so it is a refusal, never a wrong code.
+ */
+const NOT_AVAILABLE_FOR_HANDSHAKE = "ORDER_NOT_AVAILABLE_FOR_HANDSHAKE";
+
+function errorCodeOf(body: string): string | null {
+  try {
+    const parsed = JSON.parse(body) as { code?: unknown } | null;
+    return typeof parsed?.code === "string" ? parsed.code : null;
+  } catch {
+    return null;
+  }
+}
 
 function successOf(body: string): boolean | null {
   try {
@@ -190,7 +208,7 @@ export async function ifoodLogisticsVerifyDeliveryCode(
     if (success === null) return { kind: "retry", reason: "iFood answered the delivery code without `success`" };
     return success ? { kind: "verified" } : { kind: "wrong-code" };
   }
-  if (result.kind === "refused" && result.status === 422) return { kind: "wrong-code" };
+  if (result.kind === "refused" && result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
   if (result.kind === "refused" && result.status === 412) return { kind: "not-requested" };
   return result;
 }
