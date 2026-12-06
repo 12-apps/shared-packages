@@ -4,6 +4,7 @@ import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpRespons
 import { scriptedHttp } from "../../__tests__/scripted-http";
 import { bearer } from "../outbound";
 import {
+  IFOOD_LOGISTICS,
   ifoodLogisticsAssignDriver,
   ifoodLogisticsStep,
   ifoodLogisticsStepsTo,
@@ -151,12 +152,27 @@ describe("verifyDeliveryCode", () => {
   it.each([
     [{ status: 200, body: JSON.stringify({ success: false }) }, { kind: "wrong-code" }],
     [{ status: 422, body: "invalid code" }, { kind: "wrong-code" }],
+    [{ status: 422, body: JSON.stringify({ code: "INVALID_CODE" }) }, { kind: "wrong-code" }],
+    [
+      { status: 422, body: JSON.stringify({ message: "Order didn't have confirmation from merchant", code: "ORDER_NOT_AVAILABLE_FOR_HANDSHAKE" }) },
+      { kind: "refused", status: 422, message: "iFood Logistics answered 422" },
+    ],
     [{ status: 412, body: "code not requested" }, { kind: "not-requested" }],
     [{ status: 409, body: "out of order" }, { kind: "refused", status: 409, message: "iFood Logistics answered 409" }],
   ])("reads iFood's answer %# as its outcome", async (response, outcome) => {
     const { ctx } = context(() => response);
 
     expect(await ifoodLogisticsVerifyDeliveryCode(ctx, "ext/1", "1234")).toEqual(outcome);
+  });
+
+  it("tells the engine iFood refused the check, never a wrong code, on an order not open to the handshake", async () => {
+    const { ctx } = context(() => ({
+      status: 422,
+      body: JSON.stringify({ message: "Order didn't have confirmation from merchant", code: "ORDER_NOT_AVAILABLE_FOR_HANDSHAKE" }),
+    }));
+    const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
+
+    expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "1234")).toEqual({ kind: "UNAVAILABLE", reason: "refused 422" });
   });
 
   it("is a retry when a 2xx carries no `success`", async () => {
