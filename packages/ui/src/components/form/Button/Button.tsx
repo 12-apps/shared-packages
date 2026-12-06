@@ -22,6 +22,7 @@ import {
   rippleUnderLabelStyles,
   buttonUnderlineStyles,
 } from './Button.styles';
+import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
@@ -311,6 +312,8 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...(press.ariaDisabled ? { 'aria-disabled': true } : {})}
         aria-busy={press.ariaBusy}
         disableRipple={!ripple || press.busy}
+        // A solid button's focus cue is its ring, never the pulsate that lightens its fill (FUT-6374).
+        focusRipple={focusRippleFor(variant)}
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}

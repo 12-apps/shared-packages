@@ -357,13 +357,18 @@ export const AllStates: Story = {
   ),
 };
 
+/**
+ * "Focus" is the keyboard focus (`Mui-focusVisible`, what MUI sets on
+ * `:focus-visible`): every variant here, solid included, draws the two-tone
+ * ring, and a solid button shows no focus pulsate over its fill (FUT-6374).
+ */
 export const InteractiveStates: Story = {
   render: () => (
     <Stack spacing={2}>
       <Stack spacing={2} direction="row">
         <Button>Normal</Button>
         <Button className="hover">Hover</Button>
-        <Button className="focus">Focus</Button>
+        <Button className="Mui-focusVisible">Focus</Button>
         <Button className="active">Active</Button>
       </Stack>
       <Stack spacing={2} direction="row">
@@ -371,7 +376,7 @@ export const InteractiveStates: Story = {
         <Button variant="outline" className="hover">
           Hover
         </Button>
-        <Button variant="outline" className="focus">
+        <Button variant="outline" className="Mui-focusVisible">
           Focus
         </Button>
         <Button variant="outline" className="active">

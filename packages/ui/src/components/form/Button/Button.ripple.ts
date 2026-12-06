@@ -19,7 +19,8 @@ import { absoluteInk } from '../../../tokens/ink';
  * assumed paper colour painted the page's own colour and made the press
  * invisible, so they keep MUI's `currentColor` ripple exactly as before.
  * Opacity and timing are MUI's. The focus pulsate
- * (`.MuiTouchRipple-ripplePulsate`) keeps `currentColor` on every variant.
+ * (`.MuiTouchRipple-ripplePulsate`) keeps `currentColor` wherever it is drawn: a
+ * `solid` button draws a ring instead (FUT-6374, `focusRippleFor`).
  */
 const FILLED_VARIANTS = new Set(['solid', 'gradient']);
 

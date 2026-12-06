@@ -1,13 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import type { ButtonBaseActions } from '@mui/material/ButtonBase/index.js';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { Button } from './Button';
+import type { ButtonVariant } from './Button.types';
 
 const RING = /:focus-visible[^{]*\{[^}]*outline:[^;]*solid/;
 
-describe('keyboard focus ring on the variants that paint no surface (FUT-5521)', () => {
+describe('keyboard focus ring (FUT-5521, FUT-6374)', () => {
   it.each(['outline', 'text', 'ghost'] as const)('%s draws a :focus-visible ring', (variant) => {
     render(
       <Button variant={variant} dataTestId="b" ripple={false}>
@@ -28,13 +30,22 @@ describe('keyboard focus ring on the variants that paint no surface (FUT-5521)',
     expect(emittedCss(screen.getByTestId('b'))).toMatch(RING);
   });
 
-  it('a solid button keeps its own look: no ring of its own', () => {
+  // FUT-6374: the pulsate was a solid button's only cue, and it washed the fill
+  // under a white label from 5.04:1 to 3.26:1. It rings like the others now.
+  it('a solid button draws a :focus-visible ring', () => {
     render(
       <Button variant="solid" dataTestId="b">
-        Voltar
+        Pesar
       </Button>,
     );
-    expect(emittedCss(screen.getByTestId('b'))).not.toMatch(RING);
+    const css = emittedCss(screen.getByTestId('b'));
+    expect(css).toMatch(RING);
+    expect(css).toMatch(/:focus-visible[^{]*\{[^}]*box-shadow:/);
+  });
+
+  it('a button with no variant is solid, so it rings too', () => {
+    render(<Button dataTestId="b">Pesar</Button>);
+    expect(emittedCss(screen.getByTestId('b'))).toMatch(RING);
   });
 
   // FUT-5466: a loading button keeps keyboard focus, so even a solid one draws the ring.
@@ -45,5 +56,59 @@ describe('keyboard focus ring on the variants that paint no surface (FUT-5521)',
       </Button>,
     );
     expect(emittedCss(screen.getByTestId('b'))).toMatch(RING);
+  });
+});
+
+const PULSATE = '.MuiTouchRipple-ripplePulsate';
+
+/**
+ * MUI mounts its ripple lazily, then starts it once the mount promise settles:
+ * flush the effects, that promise and the ripple's own render. No timer.
+ */
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 3; i += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+};
+
+/** Focus `b` the way the keyboard does: MUI's own `focusVisible` action, which starts the pulsate. */
+const focusVisibly = async (variant: ButtonVariant): Promise<HTMLElement> => {
+  const action = React.createRef<ButtonBaseActions>();
+  render(
+    <Button variant={variant} dataTestId="b" action={action}>
+      Pesar
+    </Button>,
+  );
+  act(() => action.current?.focusVisible());
+  await waitFor(() => expect(screen.getByTestId('b')).toHaveClass('Mui-focusVisible'));
+  await settle();
+  return screen.getByTestId('b');
+};
+
+describe('the focus pulsate (FUT-6374)', () => {
+  // The control: this focus DOES start MUI's pulsate on a variant that keeps it,
+  // so the absence below is the solid button's own, not a focus that never happened.
+  it('a keyboard-focused outline button pulsates', async () => {
+    const button = await focusVisibly('outline');
+    await waitFor(() => expect(button.querySelector(PULSATE)).not.toBeNull());
+  });
+
+  it('a keyboard-focused solid button does not', async () => {
+    const button = await focusVisibly('solid');
+    await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
+  });
+
+  it('a solid button keeps its press ripple', async () => {
+    render(
+      <Button variant="solid" dataTestId="b">
+        Pesar
+      </Button>,
+    );
+    const button = screen.getByTestId('b');
+    fireEvent.mouseDown(button);
+    await waitFor(() => expect(button.querySelector('.MuiTouchRipple-ripple')).not.toBeNull());
+    await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
   });
 });

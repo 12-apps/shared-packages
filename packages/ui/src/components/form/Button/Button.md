@@ -162,16 +162,27 @@ label type".
 
 ## Keyboard focus ring
 
-An `outline`, `text` or `ghost` button paints no surface of its own, so when it
-is reached with the keyboard (`:focus-visible`, never a mouse click) it draws
-the same two-tone ring a held button does: an ink ring 2 px out, in a halo of
-the page surface, so it reads on any background and brand colour, with or
-without `ripple`. The filled variants keep their own look.
+A `solid`, `outline`, `text` or `ghost` button, reached with the keyboard
+(`:focus-visible`, never a mouse click), draws the same two-tone ring a held
+button does: an ink ring 2 px out, in a halo of the page surface, so it reads on
+any background and brand colour, with or without `ripple`. It is the default;
+there is no prop to ask for it or to turn it off.
+
+A `solid` button draws it INSTEAD of MUI's focus pulsate (FUT-6374). The
+pulsate is painted in the label's own colour over the fill, so it washed the
+fill toward the label: a white 20 px label on rgb(212, 43, 31) fell from 5.04:1
+to 3.26:1 (3.69:1 at the pulsate's faintest), under the 4.5:1 a label needs. A
+solid button therefore never pulsates on focus; its press ripple is unchanged.
+`glass` and `gradient` keep their own look. On React Native the button draws no
+focus indicator of its own, and nothing changes there.
+
+Stories: `Form/Button` › "Interactive States" (the "Focus" row);
+`Form/Button/Tests` › "A focused solid button rings, with no pulsate".
 
 ## Press ripple and focus pulsate
 
-The press ripple and the focus pulsate (an outline or text button's only
-keyboard focus indicator) paint ABOVE the button's own surface and BELOW its
+The press ripple and the focus pulsate (drawn by every variant but `solid`,
+which rings instead) paint ABOVE the button's own surface and BELOW its
 label, icons and spinner, in every variant, colour and mode. The button is its
 own stacking context (`isolation: isolate`) and MUI's `.MuiTouchRipple-root`
 sits at `z-index: -1`. The DOM is MUI's own: no wrapper around the label and no
@@ -187,8 +198,8 @@ ripple against the label: in the absolute on the fill's side of the ink (black
 under a light label, white under a dark one), so holding it down never moves the
 fill toward the ink. `outline`, `text`, `ghost` and `glass` sit on whatever the
 host paints, which the button cannot read, so they keep MUI's `currentColor`
-ripple (a host-coloured pane is not read for any variant). The focus pulsate
-keeps `currentColor` everywhere, and opacity and timing are MUI's.
+ripple (a host-coloured pane is not read for any variant). The focus pulsate,
+where it is drawn, keeps `currentColor`, and opacity and timing are MUI's.
 
 ## Rendering as something else
 
@@ -281,7 +292,7 @@ library a pale-branded store could not read.
 The Button component follows WCAG 2.1 AA guidelines:
 
 - **Keyboard Navigation**: Supports Tab, Enter, and Space key activation
-- **Focus Management**: Clear focus indicators
+- **Focus Management**: a two-tone `:focus-visible` ring on `solid`, `outline`, `text` and `ghost` buttons (see [Keyboard focus ring](#keyboard-focus-ring))
 - **ARIA Attributes**: Supports aria-label, aria-describedby, aria-pressed
 - **Screen Reader**: Announces button state and content
 - **Disabled State**: Properly communicates disabled state
