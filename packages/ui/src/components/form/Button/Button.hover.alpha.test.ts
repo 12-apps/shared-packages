@@ -12,7 +12,7 @@ import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
-import { fillUnderInk, inkOverWash, inkOn } from './Button.hover';
+import { fillUnderInk, gradientHoverBrightness, inkOverWash, inkOn } from './Button.hover';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 
 const ABS = { white: '#fff', black: '#000' };
@@ -24,6 +24,13 @@ describe('translucent ink', () => {
   it('inkOn lays the ink over the fill as the eye sees it', () => {
     expect(inkOn(INK, '#ffffff')).toBe('rgb(33, 33, 33)');
     expect(inkOn('#123456', '#ffffff')).toBe('#123456');
+  });
+
+  it('inkOn reads an hsla ink as its rgb before laying it over the fill', () => {
+    expect(inkOn('hsla(0, 100%, 50%, 0.5)', '#000000')).toBe('rgb(128, 0, 0)');
+    expect(inkOn('hsl(0, 100%, 50%, 0.5)', '#000000')).toBe('rgb(128, 0, 0)');
+    expect(inkOn('hsl(0, 100%, 50%)', '#000000')).toBe('hsl(0, 100%, 50%)');
+    expect(inkOn('hsla(0, 100%, 50%, 0.5)', 'hsl(0, 0%, 0%)')).toBe('rgb(128, 0, 0)');
   });
 
   it('fillUnderInk steps until the COMPOSITED ink holds 4.5:1', () => {
@@ -50,5 +57,11 @@ describe('translucent ink', () => {
   it('an unparseable colour still counts as passing', () => {
     expect(fillUnderInk('var(--x)', INK, ABS)).toBe('var(--x)');
     expect(fillUnderInk('#a36b63', 'var(--ink)', ABS)).toBe('#a36b63');
+  });
+
+  it('gradientHoverBrightness brightens an hsl stop as the rgb it paints', () => {
+    const fromRgb = gradientHoverBrightness('#ffffff', ['rgb(130, 130, 130)']);
+    expect(fromRgb).not.toBe(1.1);
+    expect(gradientHoverBrightness('#ffffff', ['hsl(0, 0%, 51%)'])).toBe(fromRgb);
   });
 });
