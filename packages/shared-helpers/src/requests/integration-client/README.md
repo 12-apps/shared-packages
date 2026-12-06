@@ -54,6 +54,14 @@ certificate) passes its list, which replaces the default. Name only codes
 raised before a byte of the request is written: a code like `ECONNRESET` can
 follow a request that arrived.
 
+A **refusal before the provider** is retried like a connect error, whatever
+the method, with the same backoff. That is an answer the option
+`refusedBeforeProvider({ status, headers })` says came from a CDN or firewall
+in front of the provider and not from the provider itself. A host knows its
+provider's shape: an HTML 403 where the API answers JSON, for example (iFood's
+Akamai edge, FUT-5389). Without the option, every non-2xx is the provider's
+own answer, and a predicate that throws counts as false.
+
 Any other 4xx is never retried. A timeout on a POST without a key is not
 retried: the request may have arrived.
 

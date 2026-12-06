@@ -11,6 +11,7 @@ import {
   retryAfterMs,
 } from './policy';
 import type {
+  IntegrationAnswerShell,
   IntegrationAttempt,
   IntegrationClient,
   IntegrationClientOptions,
@@ -27,7 +28,7 @@ interface Failure {
   text?: string;
   retryAfter?: string | null;
   cause?: Error;
-  /** The request provably never left (a connect error). */
+  /** The request provably never reached the provider (a connect error, or a refusal before it). */
   connect: boolean;
   /** The attempt was cut by the whole call's deadline. */
   deadline: boolean;
@@ -53,6 +54,8 @@ interface Runtime {
   retry: IntegrationRetryOptions;
   /** The codes that prove a request never left (`connectErrorCodes`). */
   connectCodes: ReadonlySet<string>;
+  /** `refusedBeforeProvider`: an answer that never reached the provider. */
+  refusedBefore?: (answer: IntegrationAnswerShell) => boolean;
   sleep: (ms: number) => Promise<void>;
   random: () => number;
   now: () => number;
@@ -60,6 +63,15 @@ interface Runtime {
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Whether a non-2xx answer is a refusal before the provider; a throwing predicate counts as no. */
+function refusedBefore(rt: Runtime, response: Response): boolean {
+  try {
+    return rt.refusedBefore?.({ status: response.status, headers: response.headers }) === true;
+  } catch {
+    return false;
+  }
+}
 
 function toError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
@@ -83,7 +95,8 @@ async function runAttempt(rt: Runtime, call: Call): Promise<AttemptResult> {
     const text = await response.text();
     if (response.ok) return { ok: true, response, text };
     const retryAfter = response.headers.get('retry-after');
-    return { ok: false, failure: { kind: 'http', status: response.status, text, retryAfter, connect: false, deadline: false } };
+    const connect = refusedBefore(rt, response);
+    return { ok: false, failure: { kind: 'http', status: response.status, text, retryAfter, connect, deadline: false } };
   } catch (error) {
     if (timedOut) {
       const cause = new Error(`timed out after ${limit} ms`, { cause: error });
@@ -97,7 +110,7 @@ async function runAttempt(rt: Runtime, call: Call): Promise<AttemptResult> {
 
 function mayRetry(call: Call, failure: Failure): boolean {
   if (failure.deadline) return false;
-  if (failure.kind === 'http') return call.safe && isRetryableStatus(failure.status ?? 0);
+  if (failure.kind === 'http') return failure.connect || (call.safe && isRetryableStatus(failure.status ?? 0));
   if (failure.kind === 'network') return call.safe || failure.connect;
   return call.safe;
 }
@@ -173,6 +186,7 @@ export function createIntegrationClient(options: IntegrationClientOptions): Inte
     fetch: options.fetch,
     retry: options.retry ?? DEFAULT_RETRY,
     connectCodes: new Set(options.connectErrorCodes ?? DEFAULT_CONNECT_ERROR_CODES),
+    refusedBefore: options.refusedBeforeProvider,
     sleep: options.sleep ?? defaultSleep,
     random: options.random ?? Math.random,
     now: options.now ?? (() => Date.now()),

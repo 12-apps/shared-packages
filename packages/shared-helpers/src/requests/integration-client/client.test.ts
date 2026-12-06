@@ -398,3 +398,45 @@ describe('buildUrl on long slash runs', () => {
     expect(buildUrl('https://api.acme.test/v1/', '')).toBe('https://api.acme.test/v1');
   });
 });
+
+describe('createIntegrationClient: refusedBeforeProvider', () => {
+  const edgePage = () => status(403, '<HTML><TITLE>Access Denied</TITLE></HTML>', { 'content-type': 'text/html' });
+  const isEdgePage = ({ status: code, headers }: { status: number; headers: Headers }) =>
+    code === 403 && (headers.get('content-type') ?? '').includes('text/html');
+
+  it('retries a POST without a key when the answer never reached the provider, with backoff', async () => {
+    const { client, sent, delays } = clientFor([edgePage(), edgePage(), json(200, { ok: true })], { refusedBeforeProvider: isEdgePage });
+    const answer = await client.request({ method: 'POST', path: '/token', form: { grant: 'x' } });
+    expect(answer.status).toBe(200);
+    expect(sent).toHaveLength(3);
+    expect(delays).toEqual([50, 100]);
+  });
+
+  it('never retries the provider own 403, even on a safe method', async () => {
+    const { client, sent } = clientFor([json(403, { code: 'Forbidden' })], { refusedBeforeProvider: isEdgePage });
+    await expect(client.request({ method: 'GET', path: '/orders/1' })).rejects.toMatchObject({ status: 403, attempts: 1 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('stops at maxAttempts and throws the last refusal', async () => {
+    const { client, sent } = clientFor([edgePage()], { refusedBeforeProvider: isEdgePage });
+    await expect(client.request({ method: 'POST', path: '/ack', json: [] })).rejects.toMatchObject({ status: 403, attempts: 3 });
+    expect(sent).toHaveLength(3);
+  });
+
+  it('retries nothing new without the option: a 403 is the provider answer', async () => {
+    const { client, sent } = clientFor([edgePage(), json(200, {})]);
+    await expect(client.request({ method: 'GET', path: '/orders/1' })).rejects.toMatchObject({ status: 403, attempts: 1 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('counts a throwing predicate as no refusal', async () => {
+    const { client, sent } = clientFor([edgePage(), json(200, {})], {
+      refusedBeforeProvider: () => {
+        throw new Error('boom');
+      },
+    });
+    await expect(client.request({ method: 'POST', path: '/ack', json: [] })).rejects.toMatchObject({ status: 403, attempts: 1 });
+    expect(sent).toHaveLength(1);
+  });
+});

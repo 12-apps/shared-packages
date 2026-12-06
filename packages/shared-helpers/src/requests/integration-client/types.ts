@@ -30,6 +30,12 @@ export interface IntegrationAttempt {
 
 export type IntegrationHeaders = Record<string, string>;
 
+/** What `refusedBeforeProvider` is shown of a non-2xx answer: its status and headers. */
+export interface IntegrationAnswerShell {
+  status: number;
+  headers: Headers;
+}
+
 export interface IntegrationClientOptions {
   /** The integration's name; carried on every error and attempt. */
   name: string;
@@ -51,6 +57,15 @@ export interface IntegrationClientOptions {
    * is raised before a byte of the request is written.
    */
   connectErrorCodes?: readonly string[];
+  /**
+   * An answer that proves the request never reached the provider: a CDN or
+   * firewall in front of it refusing the call with its own page (an HTML 403
+   * where the provider's API answers JSON, say). Such an answer is retried as
+   * a connect error is, whatever the method, with the same backoff. Absent:
+   * every non-2xx is the provider's own answer. A predicate that throws counts
+   * as false.
+   */
+  refusedBeforeProvider?: (answer: IntegrationAnswerShell) => boolean;
   /** Injectable for tests. Defaults to a `setTimeout` wait. */
   sleep?: (ms: number) => Promise<void>;
   /** Injectable for tests. Defaults to `Math.random`. */
