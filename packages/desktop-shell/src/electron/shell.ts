@@ -6,6 +6,7 @@ import type { ShellState, ShellStatus } from "../status";
 
 import { createShellAutostart } from "./autostart-adapter";
 import { BACKGROUND_FLAG, startedInBackground } from "./background";
+import { settingsWindowSpec } from "./settings-window";
 import { createShellCore } from "./shell-core";
 import { createTrayController } from "./tray-controller";
 import type { TrayCopy } from "./tray-menu";
@@ -51,6 +52,11 @@ export interface DesktopShellOptions {
   settingsUrl: string;
   /** Preload for that page, and that page ONLY — never the sign-in window. */
   settingsPreload?: string;
+  /**
+   * The settings window's size in pixels. Either side left out keeps its
+   * default, 720 wide and 640 tall, so a host that says nothing is unchanged.
+   */
+  settingsWindow?: { width?: number; height?: number };
   autostart?: {
     /** Shown in the desktop environment's startup list. Host copy. */
     name: string;
@@ -226,14 +232,7 @@ function shellApi(
         width: 520,
         height: 680,
       }),
-    showSettings: () =>
-      void windows.open({
-        key: SETTINGS,
-        url: options.settingsUrl,
-        width: 720,
-        height: 640,
-        ...(options.settingsPreload === undefined ? {} : { preload: options.settingsPreload }),
-      }),
+    showSettings: () => void windows.open(settingsWindowSpec(SETTINGS, options)),
     signOut: () => core.watch.signOut(),
     autostart,
     firstRunAutostart,

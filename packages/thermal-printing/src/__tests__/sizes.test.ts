@@ -48,3 +48,24 @@ describe("LINE_SIZE_METRICS", () => {
     }
   });
 });
+
+describe("the printer model (FUT-4719)", () => {
+  it("lays a TM-T88 out at its 180-dpi head: 512 dots, 42 Font A columns on 80 mm", () => {
+    expect(printableDotsFor(80, "inch-360")).toBe(512);
+    const table = Object.fromEntries(LINE_SIZES.map((size) => [size, columnsFor(80, size, "inch-360")]));
+    expect(table).toEqual({ small: 56, medium: 42, large: 28, xlarge: 21 });
+  });
+
+  it("keeps 58 mm at today's value: there is no documented TM-T88 figure for it", () => {
+    expect(printableDotsFor(58, "inch-360")).toBe(384);
+    expect(columnsFor(58, "medium", "inch-360")).toBe(32);
+  });
+
+  it("answers today's widths for the dot unit, no unit and an unknown unit", () => {
+    for (const unit of [undefined, "dot", "inch-720"] as const) {
+      expect(printableDotsFor(80, unit as never)).toBe(576);
+      expect(columnsFor(80, "medium", unit as never)).toBe(48);
+      expect(columnsFor(80, "small", unit as never)).toBe(64);
+    }
+  });
+});

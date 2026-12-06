@@ -1,4 +1,4 @@
-import { DOTS_PER_MM, PAPER_WIDTHS_MM, printableDotsFor } from "../sizes";
+import { PAPER_WIDTHS_MM, printableMmFor } from "../sizes";
 
 /**
  * The page a ticket is printed on: the ROLL, sized to the ticket.
@@ -55,7 +55,7 @@ const TAIL_MM = 10;
  */
 export function rollFor(bodyWidthMm: number): number {
   const rolls = [...PAPER_WIDTHS_MM].sort((a, b) => a - b);
-  const fits = rolls.find((roll) => printableDotsFor(roll) / DOTS_PER_MM + FIT_SLACK_MM >= bodyWidthMm);
+  const fits = rolls.find((roll) => printableMmFor(roll) + FIT_SLACK_MM >= bodyWidthMm);
   return fits ?? rolls[rolls.length - 1]!;
 }
 
