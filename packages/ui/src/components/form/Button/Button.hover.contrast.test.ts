@@ -21,7 +21,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend, decomposeColor, getContrastRatio, recomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import type { UiThemeOptions } from '../../../tokens/theme';
-import { holdContrast } from './Button.hover';
+import { holdContrast, inkOn } from './Button.hover';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 
 const LABEL = 4.5;
@@ -70,13 +70,14 @@ describe.each(THEMES)('hovered Button, %s theme', (_name, options) => {
           const { values } = decomposeColor(stop);
           return recomposeColor({ type: 'rgb', values: values.slice(0, 3).map((v) => Math.min(255, v * factor)) });
         });
-        for (const stop of lit) expect(getContrastRatio(ink, stop)).toBeGreaterThanOrEqual(LABEL);
+        for (const stop of lit) expect(getContrastRatio(inkOn(ink, stop), stop)).toBeGreaterThanOrEqual(LABEL);
         expect(Math.abs(factor - 1)).toBeGreaterThanOrEqual(0.1 - 1e-9);
         return;
       }
 
       const fill = variant === 'solid' ? hoverBg : seen(hoverBg, paper);
-      expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(LABEL);
+      // FUT-6356: a translucent ink is judged laid over the fill, as the eye sees it.
+      expect(getContrastRatio(inkOn(ink, fill), fill)).toBeGreaterThanOrEqual(LABEL);
       if (variant === 'outline') {
         const edge = String(hover.borderColor);
         expect(getContrastRatio(edge, paper)).toBeGreaterThanOrEqual(BOUNDARY);
@@ -106,6 +107,10 @@ describe('holdContrast', () => {
     const out = holdContrast('#808080', against, LABEL, abs);
     const worst = (c: string): number => Math.min(...against.map((a) => getContrastRatio(c, a)));
     expect(worst(out)).toBeGreaterThanOrEqual(worst('#808080'));
+  });
+  it('judges a translucent colour composited over what it sits on', () => {
+    const out = holdContrast('#a36b63', ['rgba(0, 0, 0, 0.87)'], LABEL, abs);
+    expect(getContrastRatio(inkOn('rgba(0, 0, 0, 0.87)', out), out)).toBeGreaterThanOrEqual(LABEL);
   });
   it('does not throw on a colour it cannot read', () => {
     expect(holdContrast('var(--brand)', ['#fff'], LABEL, abs)).toBe('var(--brand)');
