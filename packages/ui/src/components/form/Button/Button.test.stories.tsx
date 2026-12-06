@@ -185,6 +185,30 @@ export const LoadingKeepsFocus: Story = {
 };
 
 /**
+ * FUT-6374: a solid button reached with Tab draws the two-tone ring, and MUI's
+ * focus pulsate, which washed its fill under the label to 3.26:1, is not there.
+ */
+export const SolidFocusRing: Story = {
+  name: '💍 A focused solid button rings, with no pulsate',
+  // Web only: the ring is `:focus-visible` CSS; the native Button draws no focus.
+  tags: ['native-skip'],
+  render: () => <Button dataTestId="solid">Pesar</Button>,
+  play: async ({ canvasElement, step }) => {
+    const button = within(canvasElement).getByTestId('solid');
+
+    await step('Tab to the solid button', async () => {
+      await userEvent.tab();
+      await waitFor(() => expect(button).toHaveFocus());
+    });
+
+    await step('It draws the ring and no focus pulsate', async () => {
+      await waitFor(() => expect(getComputedStyle(button).outlineStyle).toBe('solid'));
+      await waitFor(() => expect(button.querySelector('.MuiTouchRipple-ripplePulsate')).toBeNull());
+    });
+  },
+};
+
+/**
  * FUT-6094: a card reader types into the focused field; a press on a
  * `keepFocus` button must not take the focus from it. The click still fires,
  * and the keyboard still reaches the button. A button without the prop takes
