@@ -43,6 +43,16 @@ describe('keyboard focus ring (FUT-5521, FUT-6374)', () => {
     expect(css).toMatch(/:focus-visible[^{]*\{[^}]*box-shadow:/);
   });
 
+  // FUT-6374: a gradient fill washed the same way, from about 4.1:1 to 2.74:1.
+  it('a gradient button draws a :focus-visible ring', () => {
+    render(
+      <Button variant="gradient" dataTestId="b">
+        Pesar
+      </Button>,
+    );
+    expect(emittedCss(screen.getByTestId('b'))).toMatch(RING);
+  });
+
   it('a button with no variant is solid, so it rings too', () => {
     render(<Button dataTestId="b">Pesar</Button>);
     expect(emittedCss(screen.getByTestId('b'))).toMatch(RING);
@@ -97,6 +107,11 @@ describe('the focus pulsate (FUT-6374)', () => {
 
   it('a keyboard-focused solid button does not', async () => {
     const button = await focusVisibly('solid');
+    await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
+  });
+
+  it('a keyboard-focused gradient button does not', async () => {
+    const button = await focusVisibly('gradient');
     await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
   });
 

@@ -162,7 +162,7 @@ label type".
 
 ## Keyboard focus ring
 
-A `solid`, `outline`, `text` or `ghost` button, reached with the keyboard
+A `solid`, `gradient`, `outline`, `text` or `ghost` button, reached with the keyboard
 (`:focus-visible`, never a mouse click), draws the same two-tone ring a held
 button does: an ink ring 2 px out, in a halo of the page surface, so it reads on
 any background and brand colour, with or without `ripple`. It is the default;
@@ -173,7 +173,8 @@ pulsate is painted in the label's own colour over the fill, so it washed the
 fill toward the label: a white 20 px label on rgb(212, 43, 31) fell from 5.04:1
 to 3.26:1 (3.69:1 at the pulsate's faintest), under the 4.5:1 a label needs. A
 solid button therefore never pulsates on focus; its press ripple is unchanged.
-`glass` and `gradient` keep their own look. On React Native the button draws no
+A `gradient` button had the same fault (about 4.1:1 down to 2.74:1) and is
+treated the same way. `glass` keeps its own look. On React Native the button draws no
 focus indicator of its own, and nothing changes there.
 
 Stories: `Form/Button` › "Interactive States" (the "Focus" row);
