@@ -79,4 +79,13 @@ describe('the folded tab as an overlay', () => {
     expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
     expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
   });
+
+  it('sets the fold "−" box against the open button, never over it', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    // `calc(100% - 1px)` put the 40px box one pixel over the button's own edge.
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse-spot'));
+    expect(style.top === '100%' || style.bottom === '100%').toBe(true);
+  });
 });

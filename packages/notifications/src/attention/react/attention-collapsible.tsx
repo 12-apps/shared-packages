@@ -223,8 +223,9 @@ export function AttentionCollapseSpot({ label, below, hidden, onCollapse, childr
             position: 'absolute',
             left: '50%',
             transform: 'translateX(-50%)',
-            // The button's 40px box holds a 26px disc: 7px of its margin keeps the disc 6px off.
-            [below ? 'top' : 'bottom']: 'calc(100% - 1px)',
+            // The "−" box sits against the button, never over it: its 40px box holds a 26px disc, so
+            // its 7px of clear margin is the whole gap, and no tap meant for the button lands on it.
+            [below ? 'top' : 'bottom']: '100%',
           }}
         >
           <AttentionCollapseButton label={label} onCollapse={onCollapse} />
