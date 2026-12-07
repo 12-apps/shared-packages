@@ -321,8 +321,12 @@ The `NfseIssuer` calls:
   101101, `CANCELLED`.
 
 Failures use the same `{ ok: false, error }` classes. The DPS series and
-number are the host's, drawn once and kept: a retried issue answers the same
-NFS-e (Sefin's E0014 is settled by looking the DPS up). There is no
+number are the host's, drawn once and kept, and **a retry resends the
+IDENTICAL `dps`**, `issuedAt` included: a retried issue answers the same NFS-e
+because Sefin's E0014 is settled by looking the DPS up and comparing its
+signature's digest, which covers every field. A retry that recomputes
+`issuedAt` (or changes anything else) under the same series and number is
+answered `REJECTED`, "a DIFFERENT DPS", for the host's own NFS-e. There is no
 contingency: a DPS that cannot reach Sefin is `RETRYABLE`. Whose certificate
 signs (the provider's own A1, held encrypted by the host) and which NFS-e a
 host issues are the host's; the package keeps no NFS-e record, issuing point

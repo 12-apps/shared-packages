@@ -97,7 +97,10 @@ export interface NfseIbsCbs {
 /**
  * The DPS (Declaração de Prestação de Serviço), NT 009 v1.02. Its series and
  * number are the caller's, drawn once and kept: Sefin settles a retried DPS
- * by them (E0014), so a retry answers the same NFS-e.
+ * by them (E0014), so a retry answers the same NFS-e. A retry resends the
+ * IDENTICAL `dps`, `issuedAt` included: the service compares the digest of
+ * the DPS Sefin holds, which covers every field, and a recomputed `issuedAt`
+ * is answered `REJECTED` as a different DPS.
  */
 export interface NfseDps {
   /** 1 to 89999. */

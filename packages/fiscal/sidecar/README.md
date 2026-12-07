@@ -263,6 +263,14 @@ turns it into a PDF.
 Every key is present (`null` where it may be absent); an unknown key or a value
 outside a table is `INVALID` with one `details` line per field.
 
+**A retry resends the identical `dps`, `issuedAt` included.** When Sefin
+answers E0014 (or gave no answer), the service looks the DPS up by its id
+(municipality, document, series, number) and compares the digest of the DPS
+inside the NFS-e with the one it just signed. The digest covers all of
+`infDPS`, `dhEmi` included, so a retry that recomputes `issuedAt` under the
+same series and number is `REJECTED` ("a DIFFERENT DPS"), though the NFS-e is
+the host's own. Draw the series, number and `issuedAt` once and keep them.
+
 **A Simples Nacional ME** (the platform's own case) sets, in the DPS:
 `prest/regTrib/opSimpNac` 3, `regApTribSN` 1 (federal and municipal taxes
 apportioned by the Simples), `regEspTrib` 0 (Anexo VI requires 0 for an ME/EPP apportioned
