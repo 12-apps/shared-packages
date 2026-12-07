@@ -97,4 +97,15 @@ describe('the folded tab as an overlay', () => {
     const style = window.getComputedStyle(screen.getByTestId('attention-collapse-spot'));
     expect(style.top === 'calc(100% + 6px)' || style.bottom === 'calc(100% + 6px)').toBe(true);
   });
+
+  it('takes no tap in the box between its drawn parts, only on its buttons', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    // The dock's own box, and the wrapper that sets the "−" against the button, are transparent: a tap on
+    // them would be lost to the page under them (ADR 0121).
+    expect(window.getComputedStyle(screen.getByTestId('attention-dock')).pointerEvents).toBe('none');
+    expect(window.getComputedStyle(screen.getByTestId('attention-collapse')).pointerEvents).toBe('auto');
+    expect(window.getComputedStyle(screen.getByTestId('attention-button')).pointerEvents).toBe('auto');
+  });
 });
