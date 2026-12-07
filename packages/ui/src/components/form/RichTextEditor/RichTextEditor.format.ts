@@ -26,9 +26,7 @@ export const applyFormatToRange = ({
   value,
   range,
   editor,
-  listItemText,
 }: {
-  listItemText?: string;
   formatType: string;
   value?: string;
   range: globalThis.Range;
@@ -36,13 +34,13 @@ export const applyFormatToRange = ({
 }) => {
   const wrapTag = WRAP_TAGS[formatType];
   if (wrapTag) {
-    wrapSelection(range, wrapTag);
+    wrapSelection(range, wrapTag, editor);
     return;
   }
 
   const listTag = LIST_TAGS[formatType];
   if (listTag) {
-    toggleList(range, listTag, editor, listItemText);
+    toggleList(range, listTag, editor);
     return;
   }
 
@@ -57,7 +55,7 @@ export const applyFormatToRange = ({
   }
 
   if (formatType === 'formatBlock' && value && BLOCK_TAGS.has(value)) {
-    wrapSelection(range, value);
+    wrapSelection(range, value, editor);
   }
 };
 

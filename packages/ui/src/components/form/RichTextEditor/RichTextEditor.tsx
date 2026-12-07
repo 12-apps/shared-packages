@@ -117,8 +117,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
       onBlur,
       disabled,
       readOnly,
-      maxLength,
-      listItemText: labels.listItem });
+      maxLength });
 
     return (
       <Paper
@@ -144,6 +143,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           ref={editor.editorRef}
           contentEditable={!disabled && !readOnly}
           onInput={editor.handleContentChange}
+          onKeyDown={editor.handleKeyDown}
           onFocus={editor.handleFocus}
           onBlur={editor.handleBlur}
           role="textbox"

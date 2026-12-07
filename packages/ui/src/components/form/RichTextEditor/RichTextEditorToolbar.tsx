@@ -156,6 +156,8 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
       sx={{
         minHeight: sxRem(48),
         px: 1,
+        flexWrap: 'wrap',
+        rowGap: 0.5,
         borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
         backgroundColor: (theme) => alpha(theme.palette.background.paper, 0.8),
       }}
