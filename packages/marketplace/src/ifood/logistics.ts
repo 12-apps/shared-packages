@@ -210,13 +210,15 @@ export async function ifoodLogisticsVerifyDeliveryCode(
     if (success === null) return { kind: "retry", reason: "iFood answered the delivery code without `success`" };
     return success ? { kind: "verified" } : { kind: "wrong-code" };
   }
-  if (result.kind === "refused" && result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
-  if (result.kind === "refused" && result.status === 412) return { kind: "not-requested" };
-  if (result.kind === "refused") {
-    const ifoodCode = machineCodeOf(body, typed);
-    return ifoodCode === null ? result : { ...result, ifoodCode };
-  }
-  return result;
+  return result.kind === "refused" ? refusalOf(result, body, typed) : result;
+}
+
+/** iFood's refusal of a code check: 422 is a wrong code (unless the order is closed to the handshake), 412 was never requested. */
+function refusalOf(result: Extract<OutboundResult, { kind: "refused" }>, body: string, typed: string): IfoodDeliveryCodeResult {
+  if (result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
+  if (result.status === 412) return { kind: "not-requested" };
+  const ifoodCode = machineCodeOf(body, typed);
+  return ifoodCode === null ? result : { ...result, ifoodCode };
 }
 
 /**
