@@ -80,12 +80,21 @@ describe('the folded tab as an overlay', () => {
     expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
   });
 
-  it('sets the fold "−" box against the open button, never over it', () => {
+  it('draws the fold "−" as one opaque disc, so no transparent hit area lies over the page', () => {
     host([bell('12', 2)]);
     fireEvent.click(screen.getByTestId('attention-tab'));
 
-    // `calc(100% - 1px)` put the 40px box one pixel over the button's own edge.
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse'));
+    expect(style.backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(style.borderRadius).toBe('50%');
+  });
+
+  it('sets the fold "−" a few pixels clear of the open button, never over it', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    // Its disc is its whole box now (it was a 26px disc in a 40px transparent box), so the gap main drew stays.
     const style = window.getComputedStyle(screen.getByTestId('attention-collapse-spot'));
-    expect(style.top === '100%' || style.bottom === '100%').toBe(true);
+    expect(style.top === 'calc(100% + 6px)' || style.bottom === 'calc(100% + 6px)').toBe(true);
   });
 });

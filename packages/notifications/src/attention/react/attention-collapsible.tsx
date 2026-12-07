@@ -113,9 +113,12 @@ export interface AttentionCollapseButtonProps {
   readonly onCollapse: () => void;
 }
 
-/** The "−" button's touch target, and the round disc drawn inside it. */
-const COLLAPSE_HIT_PX = 40;
-const COLLAPSE_DISC_PX = 26;
+/**
+ * The "−" is one opaque disc of the 40px touch floor: the box a thumb hits and the disc the eye sees are the
+ * same, so no transparent hit area lies over the page (ADR 0121: an overlay takes no room, and it covers only
+ * with its opaque parts).
+ */
+const COLLAPSE_PX = 40;
 
 /** The small round "−" beside the open button that folds it back into the tab. */
 export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapseButtonProps): JSX.Element {
@@ -129,43 +132,27 @@ export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapse
       onPointerDown={(event: MouseEvent<HTMLElement>) => event.stopPropagation()}
       onClick={onCollapse}
       sx={{
-        // The hit area is the 40px touch floor; the disc the eye sees stays
-        // 26px, drawn by `::before`.
-        width: COLLAPSE_HIT_PX,
-        height: COLLAPSE_HIT_PX,
+        width: COLLAPSE_PX,
+        height: COLLAPSE_PX,
         flexShrink: 0,
         p: 0,
-        position: 'relative',
         display: 'grid',
         placeItems: 'center',
-        border: 0,
-        bgcolor: 'transparent',
+        borderRadius: '50%',
+        bgcolor: 'common.white',
         color: (theme: Theme) => inkOnPaper(theme, 0.87),
+        border: (theme: Theme) => `1.5px solid ${inkOnPaper(theme, 0.3)}`,
+        boxShadow: (theme: Theme) => `0 2px 6px ${inkOnPaper(theme, 0.18)}`,
         cursor: 'pointer',
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          width: COLLAPSE_DISC_PX,
-          height: COLLAPSE_DISC_PX,
-          boxSizing: 'border-box',
-          transform: 'translate(-50%, -50%)',
-          borderRadius: '50%',
-          bgcolor: 'common.white',
-          border: (theme: Theme) => `1.5px solid ${inkOnPaper(theme, 0.3)}`,
-          boxShadow: (theme: Theme) => `0 2px 6px ${inkOnPaper(theme, 0.18)}`,
-        },
         '&:focus-visible': {
           outline: 2,
           outlineStyle: 'solid',
           outlineColor: 'primary.main',
-          outlineOffset: -2,
-          borderRadius: '50%',
+          outlineOffset: 2,
         },
       }}
     >
-      <Box component="svg" viewBox="0 0 16 16" aria-hidden="true" sx={{ width: 12, height: 12, position: 'relative' }}>
+      <Box component="svg" viewBox="0 0 16 16" aria-hidden="true" sx={{ width: 12, height: 12 }}>
         <line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </Box>
     </Box>
@@ -223,9 +210,8 @@ export function AttentionCollapseSpot({ label, below, hidden, onCollapse, childr
             position: 'absolute',
             left: '50%',
             transform: 'translateX(-50%)',
-            // The "−" box sits against the button, never over it: its 40px box holds a 26px disc, so
-            // its 7px of clear margin is the whole gap, and no tap meant for the button lands on it.
-            [below ? 'top' : 'bottom']: '100%',
+            // The "−" sits clear of the button, never over it, so no tap meant for the button lands on it.
+            [below ? 'top' : 'bottom']: 'calc(100% + 6px)',
           }}
         >
           <AttentionCollapseButton label={label} onCollapse={onCollapse} />
