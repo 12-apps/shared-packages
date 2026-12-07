@@ -158,6 +158,11 @@ describe("verifyDeliveryCode", () => {
       { kind: "refused", status: 422, message: "iFood Logistics answered 422", ifoodCode: "ORDER_NOT_AVAILABLE_FOR_HANDSHAKE" },
     ],
     [{ status: 412, body: "code not requested" }, { kind: "not-requested" }],
+    [
+      { status: 400, body: JSON.stringify({ errorType: "NOT_FOUND", description: "Confirmation code is invalid", code: "400" }) },
+      { kind: "wrong-code" },
+    ],
+    [{ status: 200, body: "" }, { kind: "verified" }],
     [{ status: 409, body: "out of order" }, { kind: "refused", status: 409, message: "iFood Logistics answered 409" }],
   ])("reads iFood's answer %# as its outcome", async (response, outcome) => {
     const { ctx } = context(() => response);
@@ -198,6 +203,23 @@ describe("verifyDeliveryCode", () => {
     const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
 
     expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, typed)).toEqual({ kind: "UNAVAILABLE", reason: "refused 400" });
+  });
+
+  it("reads iFood's 400 for a wrong code as a wrong code, never an unchecked close", async () => {
+    const { ctx } = context(() => ({
+      status: 400,
+      body: JSON.stringify({ errorType: "NOT_FOUND", description: "Confirmation code is invalid", code: "400" }),
+    }));
+    const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
+
+    expect((await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "0000"))?.kind).toBe("WRONG_CODE");
+  });
+
+  it("reads iFood's empty 200 for the right code as verified", async () => {
+    const { ctx } = context(() => ({ status: 200, body: "" }));
+    const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
+
+    expect((await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "4408"))?.kind).toBe("VERIFIED");
   });
 
   it("is a retry when a 2xx carries no `success`", async () => {
