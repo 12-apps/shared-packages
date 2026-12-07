@@ -33,7 +33,8 @@ const markerLookSx: Readonly<Record<MarkerKind, object>> = {
   done: { bgcolor: 'primary.main', color: 'primary.contrastText' },
   invalid: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'error.main', color: 'error.main' },
   current: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'primary.main', color: 'primary.main' },
-  todo: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'divider', color: 'text.secondary' },
+  // The page's own ink: `text.secondary` on the todo card's `action.hover` wash read 4.35:1 (FUT-6383).
+  todo: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'divider', color: 'text.primary' },
 };
 
 /** The card's own edge and surface per state. */
@@ -64,7 +65,8 @@ const doneButtonSx = {
   font: 'inherit',
   textAlign: 'left',
   cursor: 'pointer',
-  '&:hover': { bgcolor: 'action.hover' },
+  // The muted lines read in the page's own ink under the hover wash: `text.secondary` on `action.hover` was 4.35:1.
+  '&:hover': { bgcolor: 'action.hover', '& [data-note]': { color: 'text.primary' } },
   '&:focus-visible': { outlineWidth: sxRem(2), outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: sxRem(-2) },
 } as const;
 
@@ -117,7 +119,7 @@ interface RowProps {
 function DoneText({ item, number, testId, errorId, described }: RowProps & { described: boolean }): React.JSX.Element {
   return (
       <Box component="span" sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 }}>
-        <Text as="span" size="xs" color="secondary">
+        <Text as="span" size="xs" color="secondary" data-note="">
           {item.caption ?? `${number} · ${item.title}`}
         </Text>
         {item.answer ? (
@@ -126,7 +128,7 @@ function DoneText({ item, number, testId, errorId, described }: RowProps & { des
           </Text>
         ) : null}
         {item.detail ? (
-          <Text as="span" size="xs" color="secondary" dataTestId={`${testId}-detail`}>
+          <Text as="span" size="xs" color="secondary" data-note="" dataTestId={`${testId}-detail`}>
             {item.detail}
           </Text>
         ) : null}

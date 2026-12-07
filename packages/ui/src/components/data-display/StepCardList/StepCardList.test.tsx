@@ -287,3 +287,30 @@ describe("a waiting step's name", () => {
     expect(getComputedStyle(screen.getByText("Price")).color).toBe(createTheme().palette.text.primary);
   });
 });
+
+describe("the muted ink under a wash (FUT-6383, round 1)", () => {
+  it("draws a waiting step's numeral in the page's own ink", () => {
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const marker = screen.getByTestId("step-card-list-price").querySelector('[data-marker="todo"]');
+    expect(marker).not.toBeNull();
+    // `text.secondary` on the todo card's `action.hover` wash measured 4.35:1.
+    expect(getComputedStyle(marker as Element).color).toBe(createTheme().palette.text.primary);
+  });
+
+  it("marks a done card's muted lines so its hover can lift them to the page's ink", () => {
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const done = screen.getByTestId("step-card-list-kind");
+    expect(done.querySelectorAll("[data-note]")).toHaveLength(2);
+    const css = [...document.querySelectorAll("style")].map((tag) => tag.textContent ?? "").join("");
+    const ink = createTheme().palette.text.primary.replace(/[()]/g, "\\$&");
+    expect(css).toMatch(new RegExp(`:hover \\[data-note\\]\\{color:${ink}`));
+  });
+});
