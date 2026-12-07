@@ -5,7 +5,7 @@
  * `data-ui-overlay`, and it is drawn OPAQUE — the quiet fill is a see-through
  * token, which used to let the page's own text show through the tab.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { AttentionItem } from '../core';
@@ -58,6 +58,24 @@ describe('the folded tab as an overlay', () => {
     host([bell('12', 2)]);
 
     const style = window.getComputedStyle(screen.getByTestId('attention-tab'));
+    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('has a fold "−" at least 40px wide and tall beside the open button', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse'));
+    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('has a fold "−" at least 40px wide and tall beside "nothing to see"', () => {
+    host([]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse'));
     expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
     expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
   });
