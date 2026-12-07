@@ -130,7 +130,7 @@ export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapse
       onClick={onCollapse}
       sx={{
         // The hit area is the 40px touch floor; the disc the eye sees stays
-        // 26px, drawn by `::before` (FUT-4846).
+        // 26px, drawn by `::before`.
         width: COLLAPSE_HIT_PX,
         height: COLLAPSE_HIT_PX,
         flexShrink: 0,
