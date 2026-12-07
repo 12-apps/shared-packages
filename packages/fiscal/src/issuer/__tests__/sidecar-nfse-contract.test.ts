@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { NfseDps, SidecarErrorBody } from "../../sidecar/types";
 import type { NfseIssuer, SigningMaterial } from "../port";
-import { createSidecarIssuer, type SidecarFetch } from "../sidecar";
+import type { SidecarFetch } from "../sidecar";
+import { createSidecarNfseIssuer } from "../sidecar-nfse";
 import { RECORDED_ANSWERS } from "./fixtures/recorded";
 
 /**
@@ -35,8 +36,7 @@ function replaying(name: string): { nfse: NfseIssuer; sent: Array<{ url: string;
     sent.push({ url, body: JSON.parse(init.body ?? "{}") as Record<string, unknown> });
     return { status: recording.status, text: async () => JSON.stringify(recording.body) };
   };
-  const nfse = createSidecarIssuer({ baseUrl: "http://fiscal-sidecar:8080/", fetch, timeoutMs: 90_000 }).nfse;
-  if (nfse === undefined) throw new Error("the sidecar issuer has no NFS-e half");
+  const nfse = createSidecarNfseIssuer({ baseUrl: "http://fiscal-sidecar:8080/", fetch, timeoutMs: 90_000 });
   return { nfse, sent };
 }
 

@@ -19,9 +19,9 @@
  * - **No `web` surface yet.** The fiscal settings screen and the documents
  *   list are built with their screen tickets (FUT-2231, FUT-2238) from the
  *   owner's approved prototypes, over these routes.
- * - **NFS-e is an issuer call, not a route or a store.** `Issuer.nfse`
- *   (`issue`, `lookup`, `cancel`) reaches the sidecar's `/nfse/...`, which
- *   signs the DPS with the certificate the host sends and renders the
+ * - **NFS-e is an issuer call, not a route or a store.** `NfseIssuer`
+ *   (`createSidecarNfseIssuer`: `issue`, `lookup`, `cancel`) reaches the
+ *   sidecar's `/nfse/...`, which signs the DPS with the certificate the host sends and renders the
  *   DANFSe. An NFS-e has no issuing point, number counter or state machine
  *   here: the host keeps its DPS series and number and the notes it issued
  *   (FUT-2242).

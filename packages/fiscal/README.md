@@ -292,8 +292,9 @@ without them answers `NOT_SUPPORTED` from these methods only.
 
 ## NFS-e (the Sistema Nacional NFS-e)
 
-`issuer.nfse` (present on `createSidecarIssuer`'s issuer, optional on the
-`Issuer` port) speaks to the sidecar's `/nfse/issue`, `/nfse/lookup` and
+`createSidecarNfseIssuer(config)` (`@12-apps/fiscal/issuer`, the same config
+as `createSidecarIssuer`) answers an `NfseIssuer`, a port of its own beside
+`Issuer`, which it does not change. It speaks to the sidecar's `/nfse/issue`, `/nfse/lookup` and
 `/nfse/cancel`, which talk to the Sefin Nacional API over mTLS:
 
 - `issue({ environment, signing, dps })`: `dps` is an `NfseDps` (series,

@@ -1,6 +1,6 @@
 /**
  * The Issuer port: what the document service asks of whoever talks to SEFAZ,
- * and (`Issuer.nfse`) what a host asks of whoever talks to the Sefin Nacional
+ * and (`NfseIssuer`) what a host asks of whoever talks to the Sefin Nacional
  * API for an NFS-e.
  * The first (and today only) adapter is the fiscal service in this package's
  * `sidecar/` folder (`./sidecar`). A call never throws for a failure the
@@ -134,7 +134,9 @@ export interface NfseCancelCall extends Call {
 /**
  * The NFS-e of the Sistema Nacional NFS-e. Not SEFAZ: Sefin numbers the note
  * from the caller's DPS series and number, there is no contingency and no
- * issuing point, and a retried issue is settled by the DPS.
+ * issuing point, and a retried issue is settled by the DPS. A port of its
+ * own, not a member of `Issuer`, whose members are all methods a host may
+ * wrap by key; the sidecar's adapter is `createSidecarNfseIssuer`.
  */
 export interface NfseIssuer {
   /** Build, sign and send one DPS. `AUTHORIZED`, with the NFS-e and its DANFSe. */
@@ -164,12 +166,6 @@ export interface Issuer {
   linkPayment?(call: LinkPaymentCall): Promise<IssuerOutcome<RegisteredPaymentLink>>;
   inutilize(call: InutilizeCall): Promise<IssuerOutcome<InutilizedRange>>;
   health(): Promise<SidecarHealth>;
-  /**
-   * The NFS-e (`/nfse/...`). Optional on the port, as `linkPayment` is, so an
-   * issuer written before it still satisfies the type; the sidecar adapter
-   * has it.
-   */
-  readonly nfse?: NfseIssuer;
 }
 
 /** The path segment of a model on the service's routes. */

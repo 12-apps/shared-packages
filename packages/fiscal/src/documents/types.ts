@@ -26,7 +26,7 @@ export const SEFAZ_DOCUMENT_MODELS: readonly SefazDocumentModel[] = ["NFE", "NFC
 /**
  * Every fiscal document model this package knows: the SEFAZ models and the
  * NFS-e of the Sistema Nacional NFS-e, which is issued through the Sefin
- * Nacional API rather than SEFAZ (`Issuer.nfse`, the sidecar's `/nfse/...`).
+ * Nacional API rather than SEFAZ (`NfseIssuer`, the sidecar's `/nfse/...`).
  * An NFS-e is a DPS turned into a note by Sefin; it has no issuing point,
  * contingency or state machine here, and its records are the host's.
  */
