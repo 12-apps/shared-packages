@@ -152,12 +152,13 @@ final class NfseService
         try {
             $key = $this->keyOfDps($sefin, $dpsId);
             $answer = $key === null ? null : $sefin->nfse($key);
-        } catch (TransportFailure $failure) {
+        } catch (TransportFailure | ServiceError $failure) {
+            // A lookup that fails, or that Sefin refuses, settles nothing: what the DPS became stays unknown.
             throw (new ServiceError(
                 ErrorClass::RETRYABLE,
                 ($afterNoAnswer ? 'The DPS was sent and Sefin did not answer; '
                     : 'Sefin says this DPS is already an NFS-e; ')
-                . 'the lookup that would settle it could not reach Sefin (' . $failure->getMessage() . ').',
+                . 'the lookup that would settle it failed (' . $failure->getMessage() . ').',
                 outcomeUnknown: $afterNoAnswer,
             ))->withDocument(null, $signed);
         }
@@ -190,10 +191,10 @@ final class NfseService
     {
         try {
             $event = $this->cancellation($sefin, $key);
-        } catch (TransportFailure $failure) {
+        } catch (TransportFailure | ServiceError $failure) {
             throw (new ServiceError(
                 ErrorClass::RETRYABLE,
-                'The cancellation could not be settled: the event lookup could not reach Sefin (' . $failure->getMessage() . ').',
+                'The cancellation could not be settled: the event lookup failed (' . $failure->getMessage() . ').',
                 outcomeUnknown: $original === null,
             ))->withDocument($key, $signed);
         }

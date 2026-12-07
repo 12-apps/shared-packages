@@ -265,8 +265,13 @@ outside a table is `INVALID` with one `details` line per field.
 
 **A Simples Nacional ME** (the platform's own case) sets, in the DPS:
 `prest/regTrib/opSimpNac` 3, `regApTribSN` 1 (federal and municipal taxes
-apportioned by the Simples), `regEspTrib` 0, and `valores/trib/totTrib/pTotTribSN`
-(the Simples' approximate rate) or `indTotTrib` 0. NT 009 v1.02 §2.4 adds
+apportioned by the Simples), `regEspTrib` 0 (Anexo VI requires 0 for an ME/EPP apportioned
+by the Simples), and `valores/trib/totTrib/pTotTribSN` (the Simples'
+approximate rate) or `indTotTrib` 0. Whether `issqn.ratePercent` (`pAliq`) is
+required or refused depends on the municipality's agreement with the
+Sistema Nacional at the competence date (Anexo VI), so it is the host's
+input; Sefin answers which with its own code. A non-optant or a MEI that
+states an apportionment is `INVALID` here, as Sefin's E0162 would refuse it. NT 009 v1.02 §2.4 adds
 three more for a Simples provider, **none of which the published schema
 accepts yet**, so none is written: `opSimpNac` 4 (opção pendente),
 `prest/regTrib/regApIBSCBSSN` (1 for an ME whose IBS and CBS are apportioned by

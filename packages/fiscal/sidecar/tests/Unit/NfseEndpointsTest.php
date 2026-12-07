@@ -192,6 +192,22 @@ final class NfseEndpointsTest extends TestCase
         self::assertTrue($response->body['error']['outcomeUnknown']);
     }
 
+    public function testATimeoutWhoseLookupSefinRefusesIsStillAnUnknownOutcome(): void
+    {
+        $issue = $this->issue(new RecordedSefinTransport(
+            new TransportFailure(TransportFailure::NO_ANSWER, null, 'cURL error 28 after the request went out'),
+            SefinFixtures::recorded(400, 'dps-rejected'),
+        ));
+        $cancel = $this->cancel(new RecordedSefinTransport(
+            new TransportFailure(TransportFailure::NO_ANSWER, null, 'cURL error 28 after the request went out'),
+            SefinFixtures::recorded(400, 'event-rejected'),
+        ));
+
+        self::assertSame([503, 503], [$issue->status, $cancel->status]);
+        self::assertSame(['RETRYABLE', 'RETRYABLE'], [$issue->body['error']['class'], $cancel->body['error']['class']]);
+        self::assertSame([true, true], [$issue->body['error']['outcomeUnknown'], $cancel->body['error']['outcomeUnknown']]);
+    }
+
     public function testTheApiDownIsRetryableAndNeverContingency(): void
     {
         $response = $this->issue(new RecordedSefinTransport(
