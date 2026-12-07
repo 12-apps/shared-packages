@@ -53,4 +53,12 @@ describe('the folded tab as an overlay', () => {
     expect(style.backgroundColor).not.toBe('');
     expect(style.backgroundColor).not.toBe('transparent');
   });
+
+  it('is at least 40px wide and tall, the touch floor', () => {
+    host([bell('12', 2)]);
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-tab'));
+    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+  });
 });
