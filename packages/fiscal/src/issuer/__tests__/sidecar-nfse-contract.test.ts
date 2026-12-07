@@ -55,9 +55,9 @@ const dps = () => RECORDINGS["nfse-issue-authorized"]!.request["dps"] as NfseDps
 
 describe("the sidecar issuer's NFS-e, against the service's recorded answers", () => {
   it("issues: sends the DPS with the A1, maps AUTHORIZED with the v1.02 key, the representative and the DANFSe", async () => {
-    const { nfse, sent } = replaying("nfse-issue-authorized");
-    const outcome = await nfse.issue({ environment, signing: SIGNING, dps: dps() });
-    expectSentAsRecorded("nfse-issue-authorized", sent[0]!);
+    const replay = replaying("nfse-issue-authorized");
+    const outcome = await replay.nfse.issue({ environment, signing: SIGNING, dps: dps() });
+    expectSentAsRecorded("nfse-issue-authorized", replay.sent[0]!);
     expect(outcome).toEqual({ ok: true, answer: RECORDINGS["nfse-issue-authorized"]!.body });
     if (!outcome.ok) throw new Error("unreachable");
     expect(outcome.answer.accessKey).toMatch(/^[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Za-z]{4}[0-9]$/);
@@ -89,16 +89,16 @@ describe("the sidecar issuer's NFS-e, against the service's recorded answers", (
   });
 
   it("cancels with the reason code and maps CANCELLED", async () => {
-    const { nfse, sent } = replaying("nfse-cancel");
+    const replay = replaying("nfse-cancel");
     const request = RECORDINGS["nfse-cancel"]!.request;
-    const outcome = await nfse.cancel({
+    const outcome = await replay.nfse.cancel({
       environment,
       signing: SIGNING,
       accessKey: request["accessKey"] as string,
       reasonCode: "ERROR",
       reason: request["reason"] as string,
     });
-    expectSentAsRecorded("nfse-cancel", sent[0]!);
+    expectSentAsRecorded("nfse-cancel", replay.sent[0]!);
     expect(outcome).toEqual({ ok: true, answer: RECORDINGS["nfse-cancel"]!.body });
   });
 });
