@@ -190,6 +190,16 @@ describe("verifyDeliveryCode", () => {
     expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "0000")).toEqual({ kind: "UNAVAILABLE", reason });
   });
 
+  it.each([
+    [JSON.stringify({ code: "ABCD" }), "abcd"],
+    [JSON.stringify({ code: "CODE_X7Q2_INVALID" }), "x7q2"],
+  ])("never names an error code that echoes the typed code (%#)", async (body, typed) => {
+    const { ctx } = context(() => ({ status: 400, body }));
+    const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
+
+    expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, typed)).toEqual({ kind: "UNAVAILABLE", reason: "refused 400" });
+  });
+
   it("is a retry when a 2xx carries no `success`", async () => {
     const { ctx } = context(() => ({ status: 200, body: "ok" }));
 

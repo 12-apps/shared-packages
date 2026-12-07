@@ -213,7 +213,7 @@ export async function ifoodLogisticsVerifyDeliveryCode(
   if (result.kind === "refused" && result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
   if (result.kind === "refused" && result.status === 412) return { kind: "not-requested" };
   if (result.kind === "refused") {
-    const ifoodCode = machineCodeOf(body);
+    const ifoodCode = machineCodeOf(body, typed);
     return ifoodCode === null ? result : { ...result, ifoodCode };
   }
   return result;
@@ -222,11 +222,13 @@ export async function ifoodLogisticsVerifyDeliveryCode(
 /**
  * iFood's error code (`INVALID_CODE`, `ORDER_NOT_AVAILABLE_FOR_HANDSHAKE`), kept so a refusal
  * the engine cannot classify says which one it was (FUT-6227: QA's audit read only "refused 400").
- * Only an upper-case identifier passes: anything else could echo the customer's code.
+ * Only an upper-case identifier that does not hold the typed code passes: the customer's code may
+ * be letters ("ABCD"), and an echo of it must never reach a log or an audit.
  */
-function machineCodeOf(body: string): string | null {
+function machineCodeOf(body: string, typed: string): string | null {
   const code = errorCodeOf(body);
-  return code !== null && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? code : null;
+  if (code === null || !/^[A-Z][A-Z0-9_]{0,63}$/.test(code)) return null;
+  return code.includes(typed.toUpperCase()) ? null : code;
 }
 
 /** The engine's vehicles, as iFood names them. */
