@@ -161,11 +161,14 @@ describe('deciding in bulk', () => {
 
     const job = marketplace.jobs.find((candidate) => candidate.name === 'marketplace.outbound');
     const context = { runId: 'r', attempt: 1, maxAttempts: 3, logger: console };
-    for (const payload of marketplace.queued) await job?.handle(payload as never, context);
+    // The two decided jobs only: the confirm queues the reasons' re-read (its own job) as it runs.
+    for (const payload of [...marketplace.queued]) await job?.handle(payload as never, context);
 
     expect(marketplace.requests.map((request) => request.url)).toEqual([
       'https://merchant-api.ifood.com.br/authentication/v1.0/oauth/token',
       'https://merchant-api.ifood.com.br/order/v1.0/orders/h-2/confirm',
+      // The reasons are read again right before the cancel is sent (ADOPTING R10).
+      'https://merchant-api.ifood.com.br/order/v1.0/orders/h-3/cancellationReasons',
       'https://merchant-api.ifood.com.br/order/v1.0/orders/h-3/requestCancellation',
     ]);
     const { rows } = await backend.pg.query<{ order_id: string; confirmed_at: Date | null; cancellation_status: string | null }>(
