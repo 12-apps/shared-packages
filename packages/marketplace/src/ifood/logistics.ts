@@ -163,7 +163,9 @@ export type IfoodDeliveryCodeResult =
   | { kind: "wrong-code" }
   /** iFood's 412: the order never asked for a code (no `DELIVERY_DROP_CODE_REQUESTED`). */
   | { kind: "not-requested" }
-  | Exclude<OutboundResult, { kind: "accepted" }>
+  /** iFood's refusal, with its machine error code when the answer carried one (never its free text). */
+  | (Extract<OutboundResult, { kind: "refused" }> & { ifoodCode?: string })
+  | Exclude<OutboundResult, { kind: "accepted" | "refused" }>
   | IfoodLogisticsInvalid;
 
 /**
@@ -208,9 +210,27 @@ export async function ifoodLogisticsVerifyDeliveryCode(
     if (success === null) return { kind: "retry", reason: "iFood answered the delivery code without `success`" };
     return success ? { kind: "verified" } : { kind: "wrong-code" };
   }
-  if (result.kind === "refused" && result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
-  if (result.kind === "refused" && result.status === 412) return { kind: "not-requested" };
-  return result;
+  return result.kind === "refused" ? refusalOf(result, body, typed) : result;
+}
+
+/** iFood's refusal of a code check: 422 is a wrong code (unless the order is closed to the handshake), 412 was never requested. */
+function refusalOf(result: Extract<OutboundResult, { kind: "refused" }>, body: string, typed: string): IfoodDeliveryCodeResult {
+  if (result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
+  if (result.status === 412) return { kind: "not-requested" };
+  const ifoodCode = machineCodeOf(body, typed);
+  return ifoodCode === null ? result : { ...result, ifoodCode };
+}
+
+/**
+ * iFood's error code (`INVALID_CODE`, `ORDER_NOT_AVAILABLE_FOR_HANDSHAKE`), kept so a refusal
+ * the engine cannot classify says which one it was (FUT-6227: QA's audit read only "refused 400").
+ * Only an upper-case identifier that does not hold the typed code passes: the customer's code may
+ * be letters ("ABCD"), and an echo of it must never reach a log or an audit.
+ */
+function machineCodeOf(body: string, typed: string): string | null {
+  const code = errorCodeOf(body);
+  if (code === null || !/^[A-Z][A-Z0-9_]{0,63}$/.test(code)) return null;
+  return code.includes(typed.toUpperCase()) ? null : code;
 }
 
 /** The engine's vehicles, as iFood names them. */
@@ -244,7 +264,7 @@ function deliveryCodeAnswerOf(result: IfoodDeliveryCodeResult): DeliveryCodeAnsw
     case "not-requested":
       return { kind: "NOT_REQUESTED" };
     case "refused":
-      return { kind: "UNAVAILABLE", reason: `refused ${result.status}` };
+      return { kind: "UNAVAILABLE", reason: result.ifoodCode ? `refused ${result.status} ${result.ifoodCode}` : `refused ${result.status}` };
     default:
       return { kind: "UNAVAILABLE", reason: result.reason };
   }
