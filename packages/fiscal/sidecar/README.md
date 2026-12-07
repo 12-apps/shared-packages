@@ -2,7 +2,9 @@
 
 A thin, stateless HTTP door in front of
 [`nfephp-org/sped-nfe`](https://github.com/nfephp-org/sped-nfe), a PHP library
-that builds, signs and transmits NF-e (model 55) and NFC-e (model 65). It ships
+that builds, signs and transmits NF-e (model 55) and NFC-e (model 65), and in
+front of [`marcelabeh/emissor-nfse-nacional`](https://github.com/MarcelaBeh/emissor-nfse-nacional)
+for the NFS-e of the Sistema Nacional NFS-e (`/nfse/...`, [below](#nfs-e-the-sistema-nacional)). It ships
 inside `@12-apps/fiscal` with its own `Dockerfile`, so a host builds the image
 from the version it pins:
 
@@ -32,7 +34,10 @@ SEFAZ carries `environment` (`homologacao` | `producao`) and `certificate`
 | `POST /<model>/link-payment` | `{ environment, certificate, accessKey, protocol, sequence, payments: [one { transactionId, meansCode, pspCnpjBase, receiverCnpj }] }`: the event 110300 "Vinculação Pagamento" (NT 2026.006) at `nSeqEvento` = `sequence` | `REGISTERED`: `protocol`, `registeredAt`, `eventXml`, `transaction` (the `gPgto` SEFAZ holds at that sequence). On 573 the key is looked up and the event already there is answered, which may carry another transaction; a 573 the lookup does not show is `RETRYABLE` |
 | `POST /<model>/lookup` | `{ environment, certificate, accessKey }` | `AUTHORIZED`, `CANCELLED`, `DENIED` or `NOT_FOUND`, with the authorisation `protocol` |
 | `POST /inutilize` | `{ environment, certificate, model, uf, cnpj, year, series, from, to, reason }` | `INUTILIZED`: `protocol`, `registeredAt`, `inutilizationXml` (`protocol` and the XML `null` on a retry SEFAZ answers 563) |
-| `GET /health` | | `{ status: "ok", libraries, nfeSchemas, sefazTlsVerify }` |
+| `POST /nfse/issue` | `{ environment, certificate, dps }` ([the DPS](#the-dps)) | `AUTHORIZED`: `accessKey`, `number`, `dpsId`, `authorizedAt`, `representative`, `signedXml` (the DPS), `authorizedXml` (the NFS-e), `danfseHtml`, `alerts` |
+| `POST /nfse/lookup` | `{ environment, certificate, accessKey }` or `{ …, dpsId }` | `AUTHORIZED` or `CANCELLED` (as `/nfse/issue`, plus `cancellation: { eventXml, registeredAt }`), or `NOT_FOUND` |
+| `POST /nfse/cancel` | `{ environment, certificate, accessKey, reasonCode, reason }`: event 101101, `reasonCode` `ERROR` (1), `SERVICE_NOT_RENDERED` (2) or `OTHER` (9), `reason` 15 to 255 characters | `CANCELLED`: `accessKey`, `eventXml`, `registeredAt` |
+| `GET /health` | | `{ status: "ok", libraries, nfeSchemas, sefazTlsVerify, nfseSchemas, nfseLayout, sefinTlsVerify }` |
 
 The UF and the issuer of `cancel` and `lookup` are read from the access key.
 The `document.keyCode` (`cNF`) is the caller's, drawn once and kept, so a
@@ -184,9 +189,143 @@ Dockerfile, once it is.
 ## A second library
 
 Each library is a `Module` that registers its own paths
-(`src/Nfe/NfeModule.php`). An NFS-e library is a second module, with its
-`/nfse/...` paths, appended in `Kernel::modules()`; the router refuses a path
-registered twice.
+(`src/Nfe/NfeModule.php`, `src/Nfse/NfseModule.php`), listed in
+`Kernel::modules()`; the router refuses a path registered twice.
+
+## NFS-e: the Sistema Nacional
+
+`/nfse/issue`, `/nfse/lookup` and `/nfse/cancel` speak to the Sistema Nacional
+NFS-e API (Sefin Nacional): `https://sefin.producaorestrita.nfse.gov.br/SefinNacional`
+for `homologacao`, `https://sefin.nfse.gov.br/sefinnacional` for `producao`.
+Each call is stateless like the NF-e routes: the A1 arrives in the body, is
+opened in memory, signs, travels as the TLS client certificate
+(`CURLOPT_SSLKEY_BLOB`, the NF-e transport's own connection settings and its
+`FISCAL_SEFAZ_*` variables) and is gone when the call answers. Whose
+certificate it is (the provider's own, or a representative's) and whose
+identity the DPS names are the host's inputs; the service holds neither.
+
+**What a call does.** `issue` validates `dps`, maps it onto the library's
+entities, writes the DPS with its `DpsXmlBuilder`, signs `infDPS` (RSA-SHA256,
+sped-common's `Signer`, as the NF-e path does), validates the signed DPS
+against `schema/nfse/DPS_v1.01.xsd` and posts it gzip + base64 to `/nfse`.
+`lookup` gets `/nfse/{key}` (by `dpsId`, `/dps/{id}` first) and then
+`/nfse/{key}/eventos/101101/1`. `cancel` writes the `pedRegEvento` of event
+101101 with the library's `EventoXmlBuilder`, signs `infPedReg`, validates it
+against `pedRegEvento_v1.01.xsd` and posts it to `/nfse/{key}/eventos`.
+
+**Settled, never guessed.** E0014 (this DPS's series, number, municipality and
+CNPJ are already an NFS-e) and an issue sent with no answer look the DPS up
+and answer its NFS-e; an NFS-e found under the same DPS id but holding another
+DPS (a different digest) is `REJECTED`. E0840, E1805 and E0802 on a cancel
+(already registered) and a cancel with no answer look the event up and answer
+`CANCELLED`. Nothing found after no answer is `RETRYABLE` with
+`outcomeUnknown: true`: the same DPS may be sent again. **There is no
+contingency for NFS-e**: what cannot reach Sefin is `RETRYABLE`. A Sefin error
+list (`erros`/`erro`) is `REJECTED` with `code` the first `Codigo` and
+`details` every one; 401/403 and a refused client certificate are `AUTH`.
+
+**The DANFSe is rendered here** (`danfseHtml`): the national DANFSe service was
+switched off on 2026-07-01. One self-contained A4 HTML page (inline CSS, the
+QR code as inline SVG by chillerlan/php-qrcode, opening
+`https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=<key>`), with NT 008's
+official pt-BR labels and every value read from the authorized NFS-e, not
+from the request. It is stamped `NFS-e SEM VALIDADE JURÍDICA` in homologação
+and `NFS-e CANCELADA` once a cancellation is registered. The host prints it or
+turns it into a PDF.
+
+### The DPS
+
+```jsonc
+{
+  "series": 1,                       // 1..89999 (TSSerieDPS)
+  "number": 42,                      // 1..999999999999999
+  "issuedAt": "2027-03-05T10:00:00-03:00",
+  "competence": "2027-03-05",
+  "provider": {
+    "cnpj": "…", "municipalRegistration": null, "municipalityIbge": "3550308",
+    "phone": null, "email": null,
+    "simplesNacional": "ME_EPP",                // NOT_OPTANT | MEI | ME_EPP   → opSimpNac 1 | 2 | 3
+    "simplesApportionment": "ALL_IN_SIMPLES",   // ME_EPP only: ALL_IN_SIMPLES | ISSQN_OUTSIDE | ALL_OUTSIDE → regApTribSN 1 | 2 | 3
+    "specialRegime": "NONE"                     // → regEspTrib 0 (and the other codes of TSRegEspTrib)
+  },
+  "taker": { "cnpj": "…", "cpf": null, "name": "…", "municipalRegistration": null,
+             "address": { "street", "number", "complement", "district", "municipalityIbge", "postalCode" } | null,
+             "phone": null, "email": null },
+  "service": { "placeIbge": "3550308", "nationalTaxCode": "010501", "municipalTaxCode": null,
+               "nbsCode": "115013000", "description": "…" },
+  "valueCents": 19990,
+  "issqn": { "taxation": "TAXABLE", "withheld": false, "ratePercent": null },
+  "approximateTaxPercent": 6.0,      // → totTrib/pTotTribSN; null → indTotTrib 0
+  "ibsCbs": { "cst": "000", "classCode": "000001", "operationIndicator": "030101", "personalUse": false } | null
+}
+```
+
+Every key is present (`null` where it may be absent); an unknown key or a value
+outside a table is `INVALID` with one `details` line per field.
+
+**A Simples Nacional ME** (the platform's own case) sets, in the DPS:
+`prest/regTrib/opSimpNac` 3, `regApTribSN` 1 (federal and municipal taxes
+apportioned by the Simples), `regEspTrib` 0, and `valores/trib/totTrib/pTotTribSN`
+(the Simples' approximate rate) or `indTotTrib` 0. NT 009 v1.02 §2.4 adds
+three more for a Simples provider, **none of which the published schema
+accepts yet**, so none is written: `opSimpNac` 4 (opção pendente),
+`prest/regTrib/regApIBSCBSSN` (1 for an ME whose IBS and CBS are apportioned by
+the Simples) and `serv/cServ/cAtvSN` (the LC 123/2006 activity code). They are
+one field each in `DpsBuilder` once the schema package carries them.
+
+### The layout: NT 009 v1.02 over the v1.01 schemas
+
+The newest schema package Sefin publishes is the Produção Restrita one of
+2026-11-24, still `versao="1.01"`: it carries NT 009 v1.01's IBS/CBS groups
+but none of v1.02's changes. So `schema/nfse/` is that package, and v1.02 is
+followed where it reaches this service, by hand, each place cited:
+
+| NT 009 v1.02 | where it lands | handled by | source |
+|---|---|---|---|
+| §2.17: the NFS-e id carries the DPS series (5) and a 4-character alphanumeric random code instead of 9 digits | the access key this service reads, answers and accepts in `lookup`/`cancel` | `NfseService::KEY` (`^[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Za-z]{4}[0-9]$`, both forms) and the library's `ChaveAcesso` (same pattern, v3.0.0) | NT 009 v1.02, p. 23 |
+| §2.18: the `emitRepres` group (`indRepres` 1 legal representative, 2 root CNPJ, 3 attorney; `CNPJ` or `CPF`) | generated by Sefin inside the NFS-e (`NFSe/infNFSe/emitRepres`), never in the DPS | read by the library's `NfseXmlParser` (v3.0.0), answered as `representative: { kind, cnpj, cpf }` and printed on the DANFSe | NT 009 v1.02, pp. 23-24 |
+| §2.4: `opSimpNac` 4, `regApIBSCBSSN`, `cAtvSN` | the DPS | not written: the schema refuses them (above) | NT 009 v1.02, pp. 8-9 |
+
+The test fixture `tests/fixtures/sefin/nfse-v102-representative.xml` is the
+one v1.02 document here: an NFS-e with a §2.17 key and an `emitRepres` group,
+written from those pages since no schema can check it. The v1.01 fixture is
+validated against `NFSe_v1.01.xsd` in the tests.
+
+`schema/nfse/` is unpacked from
+`https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas-xsd-producao-restrita-20261124.zip`
+(sha256 `1ca83c1a7929f6d5684c9a17700fe3d3a375e4ea12b7ccb832bfc369768902c0`),
+files byte for byte (CRLF kept). NT 009 v1.02:
+`https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-009-se-cgnfse-v1-02.pdf`
+(sha256 `1f68683881d15ec09af01a786ed52861dad0af18d5878665d23d082a5f75a3b0`).
+Error codes: Anexo VI v1.04.02 (DPS) and Anexo II (events).
+
+### Decision: the NFS-e library (FUT-2242)
+
+**marcelabeh/emissor-nfse-nacional 3.0.0** builds the DPS and the cancel
+event and reads the NFS-e; the sidecar keeps its own transport, signing step
+and DANFSe. Compared on 2026-12-07 (Packagist and the repositories):
+
+| library | last release / commit | NT 008 (DANFSe) | NT 009 IBS/CBS | NT 009 v1.02 (§2.17, §2.18) | sped-common | licence |
+|---|---|---|---|---|---|---|
+| **marcelabeh/emissor-nfse-nacional** | v3.0.0, 2026-12-07 / 2026-12-06 | no DANFSe | v1.01 groups; schemas of 2026-11-24 | **yes, both** (the only one) | yes (^5.1) | LGPL-3.0-or-later |
+| mendesalexandre/php-nfse-nacional | v0.48.2, 2026-11-23 | yes (TCPDF) | v1.01, schemas of 2026-10-20 | no | no (Guzzle/PSR-18) | MIT |
+| nfse-nacional/nfse-php | v1.27.0-beta, 2026-11-30 / 2026-12-04 | partial | v1.01 + `regApIBSCBSSN` in its DTOs; schemas of 2026-10-20 | no | no (Guzzle, spatie DTO) | MIT |
+| quantumtecnology/nfse-nacional | 3.5.0, 2026-10-13 | yes (sped-da dev-master) | v1.01 | no | yes | MIT |
+| alves/nfse-php-brazil | v7.0.0, 2026-11-04 | no | no (municipal providers) | no | yes | MIT |
+
+Why: it is the only one that writes NT 009 v1.02's key and reads `emitRepres`,
+it targets the newest schemas, and it sits on sped-common, as sped-nfe does,
+so one `Certificate` and one `Signer` serve both modules. What is not used:
+every one of the five, this one included, writes the private key to a
+temporary file to hand cURL a path (its `CertificateManager`/`CurlHttpClient`),
+which this service never does; so the sidecar sends through
+`Nfse/Transport/CurlSefinTransport` (the NF-e transport's in-memory mTLS). None
+renders a DANFSe from the national layout that is current and dependency-light,
+so `Nfse/Danfse.php` draws it. LGPL-3.0 is met by using the library unmodified
+as a Composer dependency.
+
+No PHP extension is added: the library needs `dom`, `openssl`, `curl`,
+`zlib`, `mbstring`, which `extensions.json` already lists.
 
 ## Tests
 
@@ -199,7 +338,8 @@ vendor/bin/phpunit --testsuite live   # skips without the variables below
 The unit suite needs no certificate: it makes a throwaway self-signed A1 in
 the test (never written to the repository), validates the signed XML against
 the schema package's XSD, plays recorded SEFAZ replies
-(`tests/fixtures/sefaz/`), boots the service with `php -S` to read its request
+(`tests/fixtures/sefaz/`) and recorded Sefin Nacional answers
+(`tests/fixtures/sefin/`), boots the service with `php -S` to read its request
 log after a wrong password, checks that no call writes a file, and drives the
 real cURL transport against a local TLS server that never accepts, drops or
 hangs after the upload, or refuses the client certificate. CI runs it on every
@@ -217,6 +357,10 @@ TLS cannot cross an intercepting proxy, so run it where the machine reaches
 SEFAZ directly.
 
 ## Versions
+
+marcelabeh/emissor-nfse-nacional `3.0.0` and chillerlan/php-qrcode `6.0.1`
+for the NFS-e, against the Produção Restrita schemas of 2026-11-24 (NFS-e
+v1.01) and the layout of NT 009 v1.02.
 
 sped-nfe `5.2.11`, schema package `PL_010_V1.30` (Pacote de Liberação 010f: NT
 2025.002 v1.50 and NT 2026.007 v1.00), which carries NT 2026.008's
