@@ -39,6 +39,9 @@ final class EndpointsTest extends TestCase
             'POST /nfe/link-payment',
             'POST /nfe/lookup',
             'POST /nfe/transmit',
+            'POST /nfse/cancel',
+            'POST /nfse/issue',
+            'POST /nfse/lookup',
         ], $kernel->router()->table());
     }
 
@@ -52,13 +55,16 @@ final class EndpointsTest extends TestCase
         self::assertSame('ok', $response->body['status']);
         self::assertSame('v5.2.11', $response->body['libraries']['nfephp-org/sped-nfe']);
         self::assertSame('PL_010_V1.30', $response->body['nfeSchemas']);
+        self::assertSame('v3.0.0', $response->body['libraries']['marcelabeh/emissor-nfse-nacional']);
+        self::assertSame('NFSe_v1.01-20261124', $response->body['nfseSchemas']);
+        self::assertSame('NT009-v1.02', $response->body['nfseLayout']);
     }
 
     public function testAnUnknownPathIs404AndAWrongMethod405(): void
     {
         [$kernel] = Fixtures::kernel(new RecordedTransport());
 
-        self::assertSame(404, Fixtures::call($kernel, 'POST', '/nfse/issue', '{}')->status);
+        self::assertSame(404, Fixtures::call($kernel, 'POST', '/nfse/substitute', '{}')->status);
         self::assertSame(405, Fixtures::call($kernel, 'GET', '/nfe/issue')->status);
     }
 

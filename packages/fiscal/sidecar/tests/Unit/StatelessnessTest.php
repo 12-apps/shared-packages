@@ -8,6 +8,7 @@ use Fiscal\Sidecar\Nfe\Credentials;
 use Fiscal\Sidecar\Nfe\Transport\SoapAdapter;
 use Fiscal\Sidecar\Tests\Support\Fixtures;
 use Fiscal\Sidecar\Tests\Support\RecordedTransport;
+use Fiscal\Sidecar\Tests\Support\SefinFixtures;
 use Fiscal\Sidecar\Tests\Support\ServiceProcess;
 use Fiscal\Sidecar\Tests\Support\ThrowawayCertificate;
 use NFePHP\Common\Soap\SoapCurl;
@@ -41,13 +42,20 @@ final class StatelessnessTest extends TestCase
                     'cnpj' => '11222333000181', 'year' => 2026, 'series' => 1, 'from' => 1300, 'to' => 1305,
                     'reason' => 'Numbers skipped by a register crash',
                 ])['status'],
+                $service->call('POST', '/nfse/issue', SefinFixtures::body($certificate, ['dps' => SefinFixtures::dps()]))['status'],
+                $service->call('POST', '/nfse/lookup', SefinFixtures::body($certificate, ['accessKey' => SefinFixtures::KEY_V101]))['status'],
+                $service->call('POST', '/nfse/cancel', SefinFixtures::body($certificate, [
+                    'accessKey' => SefinFixtures::KEY_V101,
+                    'reasonCode' => 'ERROR',
+                    'reason' => 'Issued with the wrong amount',
+                ]))['status'],
             ];
             $tmp = $service->tmpFiles();
         } finally {
             $service->stop();
         }
 
-        self::assertSame([200, 200, 200, 200], $calls);
+        self::assertSame([200, 200, 200, 200, 200, 200, 200], $calls);
         self::assertSame([], $tmp, 'nothing written to TMPDIR');
         self::assertSame($before, self::serviceFiles(), 'nothing written beside the service');
     }

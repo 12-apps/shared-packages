@@ -8,6 +8,7 @@ use Fiscal\Sidecar\Http\Request;
 use Fiscal\Sidecar\Http\Response;
 use Fiscal\Sidecar\Kernel;
 use Fiscal\Sidecar\Nfe\Transport\Transport;
+use Fiscal\Sidecar\Nfse\Transport\SefinTransport;
 use Fiscal\Sidecar\RequestLog;
 
 /** The documents, the requests around them and an in-process kernel. */
@@ -38,10 +39,10 @@ final class Fixtures
     }
 
     /** @return array{0: Kernel, 1: resource} the kernel and the stream its request log writes to */
-    public static function kernel(Transport $transport): array
+    public static function kernel(Transport $transport, ?SefinTransport $sefin = null): array
     {
         $log = fopen('php://memory', 'w+b');
-        return [new Kernel(Kernel::modules($transport), new RequestLog($log)), $log];
+        return [new Kernel(Kernel::modules($transport, $sefin), new RequestLog($log)), $log];
     }
 
     /** @param array<string, mixed>|string $body */

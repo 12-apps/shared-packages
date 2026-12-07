@@ -7,9 +7,9 @@ namespace Fiscal\Sidecar;
 use Fiscal\Sidecar\Http\Router;
 
 /**
- * One document library behind the service. sped-nfe (models 55 and 65) is the
- * first; an NFS-e library is a second module with its own `/nfse/...` paths,
- * added beside it in `Kernel::modules()`.
+ * One document library behind the service: sped-nfe (models 55 and 65,
+ * `Nfe\NfeModule`) and the Sistema Nacional NFS-e (`/nfse/...`,
+ * `Nfse\NfseModule`), listed in `Kernel::modules()`.
  */
 interface Module
 {
