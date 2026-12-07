@@ -15,6 +15,7 @@ import type {
   ResolvedOrderLine,
 } from "../core/ports";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
+import type { CancellationFailureDetail } from "../core/order-types";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
 import type { MarketplaceDisputeChange } from "../core/disputes";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "../core/types";
@@ -141,6 +142,8 @@ export function createHarness(options: HarnessOptions = {}) {
   const cancellationConfirmed: string[] = [];
   const autoAcceptAsked: string[] = [];
   const cancellationFailed: { orderId: string; reason: CancellationFailureReason }[] = [];
+  /** What the marketplace answered with each failure, when it answered (the hook's `detail`). */
+  const cancellationFailureDetails: { orderId: string; detail: CancellationFailureDetail | null }[] = [];
   const lifecycleCalls: { orderId: string; event: NormalizedEvent; facts: MarketplaceLifecycleFacts }[] = [];
   const holdsAsked: { orderId: string; step: StatusStep }[] = [];
   const courierCalls: { orderId: string; event: NormalizedCourierEvent; facts: MarketplaceCourierFacts }[] = [];
@@ -178,8 +181,14 @@ export function createHarness(options: HarnessOptions = {}) {
         onCancellationConfirmed: async (_clientId: string, orderId: string) => {
           cancellationConfirmed.push(orderId);
         },
-        onCancellationFailed: async (_clientId: string, orderId: string, reason: CancellationFailureReason) => {
+        onCancellationFailed: async (
+          _clientId: string,
+          orderId: string,
+          reason: CancellationFailureReason,
+          detail?: CancellationFailureDetail | null,
+        ) => {
           cancellationFailed.push({ orderId, reason });
+          cancellationFailureDetails.push({ orderId, detail: detail ?? null });
         },
       }
     : {};
@@ -432,6 +441,7 @@ export function createHarness(options: HarnessOptions = {}) {
     admitted,
     cancellationConfirmed,
     cancellationFailed,
+    cancellationFailureDetails,
     lifecycleCalls,
     holdsAsked,
     courierCalls,

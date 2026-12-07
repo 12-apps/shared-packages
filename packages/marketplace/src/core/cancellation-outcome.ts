@@ -1,4 +1,5 @@
-import type { MarketplaceAdapter } from "./adapter";
+import type { MarketplaceAdapter, OutboundResult } from "./adapter";
+import type { CancellationFailureDetail } from "./order-types";
 import type { CancellationFailureReason, EngineContext, MarketplaceDb } from "./ports";
 
 /**
@@ -73,17 +74,46 @@ export async function tellCancellationFailed(
   clientId: string,
   orderId: string,
   reason: CancellationFailureReason,
+  detail: CancellationFailureDetail | null = null,
 ): Promise<void> {
   const hook = ctx.ports.order.onCancellationFailed;
   if (!hook) return;
   await tell(ctx, `had its cancellation request fail (${reason})`, orderId, () =>
-    hook.call(ctx.ports.order, clientId, orderId, reason),
+    hook.call(ctx.ports.order, clientId, orderId, reason, detail),
   );
+}
+
+/**
+ * What the marketplace answered when it refused a call in its response (a
+ * final 4xx that is its judgement, not ours): the status, the error code its
+ * JSON body names (`code`), and its message (`message`, else the body). Null
+ * for any other result.
+ */
+export function refusalDetail(result: OutboundResult): CancellationFailureDetail | null {
+  if (result.kind !== "refused" || result.own) return null;
+  const { status, message: body } = result;
+  try {
+    const parsed = JSON.parse(body) as { code?: unknown; message?: unknown } | null;
+    const code = typeof parsed?.code === "string" && parsed.code !== "" ? parsed.code : null;
+    const message = typeof parsed?.message === "string" && parsed.message !== "" ? parsed.message : body;
+    return { status, code, message };
+  } catch {
+    return { status, code: null, message: body };
+  }
 }
 
 /** How long a request to this adapter may wait for its answer: the engine's override, else the adapter's own. */
 export function cancellationWindowMs(ctx: EngineContext, adapter: MarketplaceAdapter): number | null {
   return ctx.ports.cancellationWindowMs ?? adapter.capabilities.cancellationAnswerWindowMs ?? null;
+}
+
+/** Whether a request is older than its marketplace's answer window, so it must not be sent any more. */
+export function pastAnswerWindow(ctx: EngineContext, adapter: MarketplaceAdapter, requestedAt: Date | null): boolean {
+  // A 1.0.0 host (no `onCancellationConfirmed`) has no window: it retries, as before.
+  if (!requestsFirst(ctx)) return false;
+  const window = cancellationWindowMs(ctx, adapter);
+  if (window === null || requestedAt === null) return false;
+  return ctx.ports.clock.now().getTime() - requestedAt.getTime() > window;
 }
 
 /** The columns a request that FAILED for `reason` writes. */

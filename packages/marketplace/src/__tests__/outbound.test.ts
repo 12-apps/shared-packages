@@ -103,8 +103,11 @@ describe("the confirm", () => {
 });
 
 describe("the cancellation request", () => {
+  /** The order's reasons, read again right before each request. */
+  const REASONS = { status: 200, body: JSON.stringify({ reasons: [{ code: "503", description: "ITEM INDISPONÍVEL" }] }) };
+
   it("[J2] sends the stored code once, REQUESTED after the 202, and a second run calls nothing", async () => {
-    const http = scriptedHttp([TOKEN, { status: 202, body: "" }]);
+    const http = scriptedHttp([TOKEN, REASONS, { status: 202, body: "" }]);
     const h = createHarness({ http });
     const orderId = await refusedOrder(h, "503");
 
@@ -113,14 +116,15 @@ describe("the cancellation request", () => {
 
     expect(first).toEqual({ kind: "done", action: "requestCancellation" });
     expect(second.kind).toBe("skipped");
-    const call = http.requests[1];
+    expect(http.requests[1]?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ext-1/cancellationReasons");
+    const call = http.requests[2];
     expect(call?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ext-1/requestCancellation");
     expect(JSON.parse(call?.body ?? "{}")).toEqual({ reason: "503" });
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("REQUESTED");
   });
 
   it("[J3] marks FAILED on a 400 and resolves: a refusal is never retried", async () => {
-    const http = scriptedHttp([TOKEN, { status: 400, body: "code not allowed for this order" }]);
+    const http = scriptedHttp([TOKEN, REASONS, { status: 400, body: "code not allowed for this order" }]);
     const h = createHarness({ http });
     const orderId = await refusedOrder(h);
 

@@ -8,7 +8,7 @@ import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } fr
 import type { LinkTargetOrderPort } from "./link-target-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type {
-  CancellationFailureReason,
+  CancellationFailureDetail, CancellationFailureReason,
   MarketplaceAdmission,
   MarketplaceAdmissionResult,
   MarketplaceOrderSummary,
@@ -205,9 +205,9 @@ export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrde
    * answer, the marketplace's event, or the last attempt) or timed out (the
    * outbound sweep, past the marketplace's window). Called once per request,
    * by the call that moved the row to FAILED. The pedido is still the
-   * marketplace's: a person finishes it there, through the adapter's app link.
+   * marketplace's: a person finishes it there (the app link). `detail`: its 4xx answer, else null.
    */
-  onCancellationFailed?(clientId: string, orderId: string, reason: CancellationFailureReason): Promise<void>;
+  onCancellationFailed?(clientId: string, orderId: string, reason: CancellationFailureReason, detail?: CancellationFailureDetail | null): Promise<void>;
   /**
    * OPTIONAL. The marketplace announced a step of an order the engine holds
    * (`DISPATCHED`, `CONCLUDED`), the connection follows the marketplace's

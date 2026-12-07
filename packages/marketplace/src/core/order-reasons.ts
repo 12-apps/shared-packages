@@ -1,5 +1,5 @@
 import type { CancellationReason, OrderCancellationReason } from "./adapter";
-import { readOutboundConnection } from "./integration";
+import { readOutboundConnection, type OutboundConnection } from "./integration";
 import { applyDeferredConfirmations } from "./marketplace-confirmed";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import { reasonsForOrder, storedReasons } from "./registry";
@@ -9,9 +9,12 @@ import type { MarketplaceProvider } from "./types";
  * An order's own cancellation reasons (FUT-5984, iFood's
  * `GET /order/v1.0/orders/{id}/cancellationReasons`): read once, in the
  * `marketplace.cancellation-reasons` job queued after the ingest's commit, and
- * kept on the acceptance row (`cancellation_reasons`) for the order's life.
- * The adapter's static list is the fallback while, or when, that read did not
- * land: a refusal is never held on the marketplace.
+ * kept on the acceptance row (`cancellation_reasons`). The list changes once
+ * the order is confirmed (iFood's codes before and after confirmation), so it
+ * is read again: by the same job a while after the confirm is accepted
+ * (`refresh`), and right before a cancellation request is sent. The adapter's
+ * static list is the fallback while, or when, no read landed: a refusal is
+ * never held on the marketplace.
  *
  * The same job, for an order the store did not auto-accept, first applies a
  * confirmation on the marketplace that arrived before the order (FUT-5653's
@@ -30,7 +33,12 @@ export interface CancellationReasonsJobPayload {
   orderId: string;
   /** Set for an order not auto-accepted: apply a confirmation that outran it first. */
   deferredConfirmations?: true;
+  /** Read again even when a list is kept: the order was confirmed since. */
+  refresh?: true;
 }
+
+/** How long after an accepted confirm the list is read again: the marketplace's own state settles first. */
+export const REASONS_REFRESH_DELAY_MS = 30_000;
 
 /** What one run did. */
 export type CancellationReasonsOutcome =
@@ -70,6 +78,55 @@ export async function enqueueOrderReasons(
       `${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${input.orderId} was not queued; its reasons stay the static list` +
         (outcome.reason ? ` (${outcome.reason})` : ""),
     );
+  }
+}
+
+/**
+ * Queue a fresh read of a confirmed order's reasons, for a marketplace that
+ * lists them per order. Never throws.
+ */
+export async function enqueueReasonsRefresh(
+  ctx: EngineContext,
+  input: { clientId: string; orderId: string; provider: MarketplaceProvider },
+): Promise<void> {
+  if (!ctx.registry.get(input.provider)?.orderCancellationReasons) return;
+  const payload: CancellationReasonsJobPayload = { clientId: input.clientId, orderId: input.orderId, refresh: true };
+  const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_CANCELLATION_REASONS_JOB, payload, {
+    dedupeKey: `${MARKETPLACE_CANCELLATION_REASONS_JOB}:${input.orderId}:refresh`,
+    delayMs: REASONS_REFRESH_DELAY_MS,
+  });
+  if (!outcome.enqueued) {
+    ctx.ports.logger.warn(
+      `${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${input.orderId}'s reasons were not queued for a refresh` +
+        (outcome.reason ? ` (${outcome.reason})` : ""),
+    );
+  }
+}
+
+/**
+ * Read an order's reasons now and keep a list that came back, right before a
+ * cancellation request. One attempt, never throws: whatever goes wrong, the
+ * list kept stays and the request goes on.
+ */
+export async function refreshOrderReasons(
+  ctx: EngineContext,
+  clientId: string,
+  row: { orderId: string; provider: string; externalOrderId: string },
+  connection: OutboundConnection,
+): Promise<void> {
+  const read = ctx.registry.get(row.provider)?.orderCancellationReasons;
+  if (!read) return;
+  try {
+    const db = await ctx.ports.db();
+    const result = await read({ http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection }, row);
+    if (result.kind === "reasons") {
+      await keep(ctx, db, clientId, row.orderId, result.reasons);
+      return;
+    }
+    const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
+    ctx.ports.logger.warn(`${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${row.orderId}'s reasons were not read again: ${reason}`);
+  } catch (error) {
+    ctx.ports.logger.warn(`${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${row.orderId}'s reasons were not read again`, error);
   }
 }
 
@@ -119,6 +176,11 @@ async function loadOrder(ctx: EngineContext, db: MarketplaceDb, payload: Cancell
   return row;
 }
 
+/** A list is already kept and no refresh was asked: the run reads nothing. */
+function alreadyKept(payload: CancellationReasonsJobPayload, row: ReasonsRow): boolean {
+  return !payload.refresh && storedReasons(row.cancellationReasons) !== null;
+}
+
 /** Run one read. Throws {@link CancellationReasonsRetryError} for a retryable answer before the last attempt. */
 export async function runCancellationReasons(
   ctx: EngineContext,
@@ -128,7 +190,7 @@ export async function runCancellationReasons(
   const db = await ctx.ports.db();
   const row = await loadOrder(ctx, db, payload);
   if (!row) return { kind: "skipped", reason: "no acceptance for this order" };
-  if (storedReasons(row.cancellationReasons) !== null) return { kind: "skipped", reason: "the order's reasons are already kept" };
+  if (alreadyKept(payload, row)) return { kind: "skipped", reason: "the order's reasons are already kept" };
   const read = ctx.registry.get(row.provider)?.orderCancellationReasons;
   if (!read) return { kind: "skipped", reason: `${row.provider} lists no reasons per order` };
   const connection = await readOutboundConnection(ctx, payload.clientId, row.provider).catch(() => null);

@@ -80,3 +80,17 @@ export type MarketplaceRefusal = "REJECTED" | "EXPIRED" | "CANCELLED";
  * treats REFUSED: the order stays and a person finishes in the marketplace's app.
  */
 export type CancellationFailureReason = "REFUSED" | "UNREACHABLE" | "TIMEOUT";
+
+/**
+ * What the marketplace said when it refused a cancellation request in its
+ * answer (a 4xx), for the host to show and log: the HTTP status, the
+ * marketplace's own error code when its body names one (iFood's
+ * `OrderExceededCancellationDeadline`, `InvalidParameter`), and its message
+ * (at most 300 characters of the body). Null when the failure carries no
+ * answer: a refusal by event, the window running out, or our own side.
+ */
+export interface CancellationFailureDetail {
+  status: number;
+  code: string | null;
+  message: string;
+}

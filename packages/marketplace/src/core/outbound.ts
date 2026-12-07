@@ -1,13 +1,14 @@
 import type { MarketplaceAdapter, OutboundOrderRef, OutboundResult } from "./adapter";
 import {
-  cancellationWindowMs,
   confirmedToHost,
   failedRequestData,
+  pastAnswerWindow,
+  refusalDetail,
   rejectConfirmed,
-  requestsFirst,
   tellCancellationFailed,
 } from "./cancellation-outcome";
 import { readOutboundConnection, type OutboundConnection } from "./integration";
+import { enqueueReasonsRefresh, refreshOrderReasons } from "./order-reasons";
 import type { OutboundJobPayload } from "./outbound-queue";
 import { runPickupCode, tellPickupCode } from "./pickup-code";
 import { failLogisticsJob, failStatusRow, runLogistics, runStatus } from "./status-job";
@@ -140,6 +141,7 @@ async function stampCancellation(
   status: "REQUESTED" | "CONFIRMED" | "FAILED",
   clientId: string,
   failure: CancellationFailureReason = "REFUSED",
+  detail: ReturnType<typeof refusalDetail> = null,
 ): Promise<void> {
   if (status === "CONFIRMED") return stampConfirmedCancellation(ctx, row, clientId);
   const db = await ctx.ports.db();
@@ -148,7 +150,7 @@ async function stampCancellation(
     where: { orderId: row.orderId, cancellationStatus: "PENDING" },
     data,
   });
-  if (moved.count > 0 && status === "FAILED") await tellCancellationFailed(ctx, clientId, row.orderId, failure);
+  if (moved.count > 0 && status === "FAILED") await tellCancellationFailed(ctx, clientId, row.orderId, failure, detail);
 }
 
 /**
@@ -270,18 +272,10 @@ async function runConfirm(
     row,
     result,
     attempt,
-    () => stampConfirm(ctx, row, true, now),
+    // A confirmed order's reasons change (iFood's codes before and after confirmation): read them again.
+    () => stampConfirm(ctx, row, true, now).then(() => enqueueReasonsRefresh(ctx, { ...payload, provider: row.provider })),
     () => stampConfirm(ctx, row, false, now),
   );
-}
-
-/** Whether a request is older than its marketplace's answer window, so it must not be sent any more. */
-function pastWindow(ctx: EngineContext, row: OutboundRow, adapter: MarketplaceAdapter): boolean {
-  // A 1.0.0 host (no `onCancellationConfirmed`) has no window: it retries, as before.
-  if (!requestsFirst(ctx)) return false;
-  const window = cancellationWindowMs(ctx, adapter);
-  if (window === null || row.cancellationRequestedAt === null) return false;
-  return ctx.ports.clock.now().getTime() - row.cancellationRequestedAt.getTime() > window;
 }
 
 /** The offending SKUs stored with the request. */
@@ -299,7 +293,7 @@ async function runCancellation(
   if (row.cancellationStatus !== "PENDING") {
     return { kind: "skipped", reason: `the request is ${row.cancellationStatus ?? "absent"}, not PENDING` };
   }
-  if (pastWindow(ctx, row, adapter)) {
+  if (pastAnswerWindow(ctx, adapter, row.cancellationRequestedAt)) {
     // A retry that comes after the window never delivers (FUT-4758): the host
     // was, or is now, told TIMEOUT, and the store cancels in the marketplace's app.
     await failAsTimeout(ctx, [{ clientId: payload.clientId, orderId: row.orderId, provider: row.provider }]);
@@ -314,6 +308,8 @@ async function runCancellation(
   if (!reason) result = { kind: "refused", status: 0, message: "the stored reason is not the marketplace's", own: true };
   else if (typeof connection === "string") result = { kind: "refused", status: 0, message: connection, own: true };
   else {
+    // Read right before the request and kept for the next one; the validated code is still the one sent.
+    await refreshOrderReasons(ctx, payload.clientId, row, connection);
     result = await adapter.requestCancellation(
       { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection },
       refOf(row),
@@ -328,7 +324,7 @@ async function runCancellation(
     result,
     attempt,
     () => stampCancellation(ctx, row, taken, payload.clientId),
-    (failure) => stampCancellation(ctx, row, "FAILED", payload.clientId, failure),
+    (failure) => stampCancellation(ctx, row, "FAILED", payload.clientId, failure, refusalDetail(result)),
   );
 }
 
