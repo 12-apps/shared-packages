@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CancellationReasonsRetryError,
   MARKETPLACE_CANCELLATION_REASONS_JOB,
+  REASONS_REFRESH_DELAY_MS,
   type CancellationReasonsJobPayload,
 } from "../core/order-reasons";
 import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
@@ -153,5 +154,94 @@ describe("a refusal uses the order's own list", () => {
 
     const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
     expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "503" });
+  });
+});
+
+/**
+ * iFood's codes differ before and after an order is confirmed: a list read at
+ * ingest, before the confirm, is stale for a cancel after it (a 400 from
+ * `requestCancellation`). The list is read again after an accepted confirm and
+ * right before each request, and iFood's refusal reaches the host.
+ */
+describe("the reasons follow the order after its confirmation", () => {
+  const AFTER = { reasons: [{ code: "501", description: "PROBLEMAS DE SISTEMA" }, { code: "509", description: "DIFICULDADES INTERNAS" }] };
+
+  function liveApi(lists: { status: number; body: string }[], cancel: { status: number; body: string } = { status: 202, body: "" }) {
+    let read = 0;
+    return scriptedHttp((request) => {
+      if (request.url.endsWith("/token")) return TOKEN;
+      if (request.url.endsWith("/cancellationReasons")) return lists[Math.min(read++, lists.length - 1)]!;
+      if (request.url.endsWith("/requestCancellation")) return cancel;
+      return { status: 202, body: "" };
+    });
+  }
+
+  it("[R9] an accepted confirm queues a delayed refresh, and the refresh replaces the kept list", async () => {
+    const http = liveApi([
+      { status: 200, body: JSON.stringify(LIVE) },
+      { status: 200, body: JSON.stringify(AFTER) },
+    ]);
+    const h = createHarness({ http });
+    const orderId = await ingested(h);
+    await h.engine.runCancellationReasons(reasonsJob(orderId), FIRST);
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" });
+    expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "confirm" }, FIRST)).kind).toBe("done");
+
+    const refresh = h.conformityJobs.find((job) => (job.payload as CancellationReasonsJobPayload).refresh === true);
+    expect(refresh).toEqual({
+      name: MARKETPLACE_CANCELLATION_REASONS_JOB,
+      payload: { clientId: TENANT, orderId, refresh: true },
+      dedupeKey: `${MARKETPLACE_CANCELLATION_REASONS_JOB}:${orderId}:refresh`,
+      delayMs: REASONS_REFRESH_DELAY_MS,
+    });
+    expect(await h.engine.runCancellationReasons(refresh!.payload as CancellationReasonsJobPayload, FIRST)).toEqual({ kind: "done", count: 2 });
+    expect((await h.engine.orderReasons(TENANT, orderId)).map((r) => r.code)).toEqual(["501", "509"]);
+  });
+
+  it("[R10] a cancellation reads the order's reasons right before the request and keeps them", async () => {
+    const http = liveApi([
+      { status: 200, body: JSON.stringify(LIVE) },
+      { status: 200, body: JSON.stringify(AFTER) },
+    ]);
+    const h = createHarness({ http });
+    const orderId = await ingested(h);
+    await h.engine.runCancellationReasons(reasonsJob(orderId), FIRST);
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "REJECT", reasonCode: "501" });
+    http.requests.length = 0;
+
+    expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("done");
+    const urls = http.requests.filter((r) => !r.url.endsWith("/token")).map((r) => `${r.method} ${r.url.split("/").pop()}`);
+    expect(urls).toEqual(["GET cancellationReasons", "POST requestCancellation"]);
+    expect((await h.engine.orderReasons(TENANT, orderId)).map((r) => r.code)).toEqual(["501", "509"]);
+  });
+
+  it("[R11] a read that fails right before the request still sends it, with the list kept as it was", async () => {
+    const http = liveApi([
+      { status: 200, body: JSON.stringify(LIVE) },
+      { status: 500, body: "down" },
+    ]);
+    const h = createHarness({ http });
+    const orderId = await ingested(h);
+    await h.engine.runCancellationReasons(reasonsJob(orderId), FIRST);
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "REJECT", reasonCode: "510" });
+
+    expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("done");
+    const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "510" });
+    expect((await h.engine.orderReasons(TENANT, orderId)).map((r) => r.code)).toEqual(["501", "510"]);
+  });
+
+  it("[R12] iFood's refusal in its answer reaches the host with its status, code and message", async () => {
+    const refusal = { code: "InvalidParameter", message: "Invalid cancellation code" };
+    const http = liveApi([{ status: 200, body: JSON.stringify(LIVE) }], { status: 400, body: JSON.stringify(refusal) });
+    const h = createHarness({ http, cancellationHooks: true });
+    const orderId = await ingested(h);
+    await h.engine.runCancellationReasons(reasonsJob(orderId), FIRST);
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "REJECT", reasonCode: "510" });
+
+    expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("failed");
+    expect(h.cancellationFailureDetails).toEqual([
+      { orderId, detail: { status: 400, code: "InvalidParameter", message: "Invalid cancellation code" } },
+    ]);
   });
 });
