@@ -294,8 +294,19 @@ without them answers `NOT_SUPPORTED` from these methods only.
 
 `createSidecarNfseIssuer(config)` (`@12-apps/fiscal/issuer`, the same config
 as `createSidecarIssuer`) answers an `NfseIssuer`, a port of its own beside
-`Issuer`, which it does not change. It speaks to the sidecar's `/nfse/issue`, `/nfse/lookup` and
-`/nfse/cancel`, which talk to the Sefin Nacional API over mTLS:
+`Issuer`, which it does not change. It speaks to the sidecar's `/nfse/issue`,
+`/nfse/lookup` and `/nfse/cancel`, which talk to the Sefin Nacional API over
+mTLS.
+
+**`FiscalDocumentModel` gained `"NFSE"`** (and `FISCAL_DOCUMENT_MODELS` lists
+it): a host that switches over it exhaustively, or keys a
+`Record<FiscalDocumentModel, …>` by it, must handle the NFS-e. Everything
+that goes to SEFAZ (the document service, the `Issuer` calls, the routes,
+issuing points and notifications) takes `SefazDocumentModel`
+(`"NFE" | "NFCE"`, listed in `SEFAZ_DOCUMENT_MODELS`), so an NFS-e can never
+be handed to a SEFAZ path.
+
+The `NfseIssuer` calls:
 
 - `issue({ environment, signing, dps })`: `dps` is an `NfseDps` (series,
   number, provider with its Simples Nacional fields, taker, service, value,
