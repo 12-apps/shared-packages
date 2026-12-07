@@ -101,8 +101,8 @@ Four things to decide deliberately, because each is a promise:
    refused; the read path still falls back to the raw id for an entry written
    before a rename, which is defensive and a different thing.
 
-   A label may also be a RESOLVER, and it is the only part of a vocabulary that
-   may be:
+   A label may also be a RESOLVER, and labels (with the field and value words
+   in item 5) are the only parts of a vocabulary that may be:
 
    ```ts
    actions: {
@@ -124,6 +124,29 @@ Four things to decide deliberately, because each is a promise:
    lookup missed fails to boot rather than rendering an empty cell to the one
    operator who reads in the language that was wrong. If a pack is later short a
    line for one reader only, that cell falls back to the raw id.
+5. **The diff's words.** The viewer's Change cell prints each field as
+   `field: before → after`. Declare `fields` as a MAP and each field renders
+   under its label; give a field `values` and an enum-like value renders as its
+   word; give the vocabulary `booleans` and `true`/`false` render as yours. The
+   map's KEYS are still the allowlist, and every word may be a resolver:
+
+   ```ts
+   resources: {
+     post: {
+       label: 'Post',
+       fields: {
+         title: 'Title',
+         state: { label: 'State', values: { draft: 'Draft', live: 'Published' } },
+       },
+     },
+   },
+   booleans: { true: 'Yes', false: 'No' },
+   ```
+
+   Anything not declared renders as before: the key, or the value as text.
+   `vocabulary.fieldLabel(resourceType, field, ctx)` and
+   `vocabulary.valueLabel(resourceType, field, value, ctx)` are the reads, and
+   `formatDiff(before, after, format)` takes the same two as `field`/`value`.
 
 ## 3. Wire the two halves with the SAME value
 

@@ -14,7 +14,9 @@
  * behind a renderer where the export and the search cannot see it.
  *
  * Both `formatDiff` and the actor sentences came from the hand-rolled table
- * this replaces, unchanged: what changed is the table, not what a row says.
+ * this replaces. The diff now reads its field names and values through the
+ * vocabulary (`fieldLabel`, `valueLabel`), each falling back to the raw key or
+ * value, so a vocabulary that declares no words renders exactly what it did.
  */
 import type { AuditLogWire } from '../core/types';
 import type { AuditVocabulary } from '../core/vocabulary';
@@ -52,21 +54,53 @@ export interface AuditRow extends Record<string, unknown> {
   changeLabel: string;
 }
 
+/**
+ * How a diff's fields and values are worded. Each defaults to printing the key
+ * or the value as it is, which is what the summary did before a host could name
+ * them.
+ */
+export interface AuditDiffFormat {
+  field?: (key: string) => string;
+  value?: (key: string, value: unknown) => string;
+}
+
 /** Compact "field: before → after" summary of the redacted diff. */
 export function formatDiff(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
+  format: AuditDiffFormat = {},
 ): string {
+  const field = format.field ?? ((key: string) => key);
+  const value = format.value ?? ((_key: string, raw: unknown) => String(raw));
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   return keys
     .map((key) => {
+      const name = field(key);
       const was = before[key];
       const now = after[key];
-      if (was === undefined) return `${key}: ${String(now)}`;
-      if (now === undefined) return `${key}: ${String(was)}`;
-      return `${key}: ${String(was)} → ${String(now)}`;
+      if (was === undefined) return `${name}: ${value(key, now)}`;
+      if (now === undefined) return `${name}: ${value(key, was)}`;
+      return `${name}: ${value(key, was)} → ${value(key, now)}`;
     })
     .join(' · ');
+}
+
+/** The vocabulary's words for one entry's diff, for one reader. */
+function diffFormat(
+  vocabulary: AuditVocabulary,
+  resourceType: string,
+  locale: string | undefined,
+): AuditDiffFormat {
+  return {
+    field: (key) => vocabulary.fieldLabel(resourceType, key, { locale }),
+    value: (key, raw) =>
+      isScalar(raw) ? vocabulary.valueLabel(resourceType, key, raw, { locale }) : String(raw),
+  };
+}
+
+/** A value the vocabulary can word: what a redacted diff carries. */
+function isScalar(value: unknown): value is string | number | boolean | null {
+  return value === null || ['string', 'number', 'boolean'].includes(typeof value);
 }
 
 /** "Who · under which role", or the system label for an actorless entry. */
@@ -130,7 +164,11 @@ export function toAuditRow(entry: AuditLogWire, context: AuditRowContext): Audit
     resourceType: entry.resourceType,
     resourceLabel: vocabulary.resourceLabel(entry.resourceType, { locale }),
     resourceId: entry.resourceId,
-    changeLabel: formatDiff(entry.before, entry.after),
+    changeLabel: formatDiff(
+      entry.before,
+      entry.after,
+      diffFormat(vocabulary, entry.resourceType, locale),
+    ),
   };
 }
 
