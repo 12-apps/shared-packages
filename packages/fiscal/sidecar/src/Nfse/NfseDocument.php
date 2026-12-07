@@ -47,16 +47,13 @@ final class NfseDocument
     /** @throws ServiceError INTERNAL when Sefin's answer is not an NFS-e */
     public static function read(string $xml): self
     {
-        // Sefin's documents carry no DTD; one that does is refused before any parser sees it.
-        if (stripos($xml, '<!DOCTYPE') !== false) {
+        // Sefin's documents carry no DTD; one that does is refused on the parsed
+        // document, before the library's parser (which expands entities) sees it.
+        $dom = SefinXml::load($xml);
+        if ($dom === null && SefinXml::declaresDtd($xml)) {
             throw self::unreadable('it declares a DTD');
         }
-        $dom = new DOMDocument();
-        $previous = libxml_use_internal_errors(true);
-        $loaded = $dom->loadXML($xml, LIBXML_NONET);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-        $summary = $loaded ? ((new NfseXmlParser())->parse($xml)[0] ?? null) : null;
+        $summary = $dom !== null ? ((new NfseXmlParser())->parse($xml)[0] ?? null) : null;
         $key = is_array($summary) ? ChaveAcesso::doIdNfse($summary['id'] ?? null) : null;
         if ($key === null) {
             throw self::unreadable('no infNFSe with a valid Id');

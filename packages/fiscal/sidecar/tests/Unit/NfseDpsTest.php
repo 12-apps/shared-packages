@@ -137,6 +137,28 @@ final class NfseDpsTest extends TestCase
         NfseDocument::read('<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><NFSe>&e;</NFSe>');
     }
 
+    /** @return array<string, array{0: string}> */
+    public static function utf16(): array
+    {
+        return ['UTF-16LE with BOM' => ['LE'], 'UTF-16BE with BOM' => ['BE']];
+    }
+
+    #[DataProvider('utf16')]
+    public function testAUtf16NfseThatDeclaresADtdIsNeverParsed(string $order): void
+    {
+        $secret = (string) tempnam(sys_get_temp_dir(), 'xxe');
+        file_put_contents($secret, 'SECRET-XXE-MARKER');
+        try {
+            NfseDocument::read(SefinFixtures::hostile(SefinFixtures::nfse($this->signed()), $secret, $order));
+            self::fail('a UTF-16 NFS-e declaring a DTD was read');
+        } catch (ServiceError $error) {
+            self::assertStringContainsString('it declares a DTD', $error->getMessage());
+            self::assertStringNotContainsString('SECRET-XXE-MARKER', $error->getMessage());
+        } finally {
+            unlink($secret);
+        }
+    }
+
     /** @param array<string, mixed> $override */
     private function signed(array $override = []): string
     {

@@ -16,6 +16,7 @@ use Fiscal\Sidecar\Tests\Support\RecordedTransport;
 use Fiscal\Sidecar\Tests\Support\SefinFixtures;
 use Fiscal\Sidecar\Tests\Support\ThrowawayCertificate;
 use NFePHP\Common\Signer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** `/nfse/issue`, `/nfse/lookup`, `/nfse/cancel`, end to end in-process, against recorded Sefin answers. */
@@ -456,6 +457,56 @@ final class NfseEndpointsTest extends TestCase
         self::assertStringNotContainsString(self::$certificate->password, $everything);
         self::assertStringNotContainsString(substr(self::$certificate->base64(), 100, 24), $everything);
         self::assertStringNotContainsString('PRIVATE KEY', $everything);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function utf16(): array
+    {
+        return ['UTF-16LE with BOM' => ['LE'], 'UTF-16BE with BOM' => ['BE']];
+    }
+
+    /**
+     * Every Sefin document the service parses, sent as UTF-16 with a DTD whose
+     * entity reads a local file: none is read, none answered, none expanded.
+     */
+    #[DataProvider('utf16')]
+    public function testNoUtf16DocumentDeclaringADtdIsReadOnAnyPath(string $order): void
+    {
+        $secret = (string) tempnam(sys_get_temp_dir(), 'xxe');
+        file_put_contents($secret, 'SECRET-XXE-MARKER');
+        try {
+            $nfse = SefinFixtures::hostile(SefinFixtures::nfse($this->signedDps()), $secret, $order);
+            $event = SefinFixtures::hostile(SefinFixtures::cancelEvent(), $secret, $order);
+            $answers = [
+                'issue' => $this->issue(new RecordedSefinTransport(
+                    SefinFixtures::packed(201, 'nfseXmlGZipB64', $nfse),
+                    SefinFixtures::recorded(404, 'not-found'),
+                )),
+                'lookup' => $this->lookup(new RecordedSefinTransport(
+                    SefinFixtures::packed(200, 'nfseXmlGZipB64', $nfse),
+                    SefinFixtures::recorded(404, 'not-found'),
+                ), ['accessKey' => SefinFixtures::KEY_V101]),
+                'lookup event' => $this->lookup(new RecordedSefinTransport(
+                    SefinFixtures::found($this->signedDps()),
+                    SefinFixtures::packed(200, 'eventoXmlGZipB64', $event),
+                ), ['accessKey' => SefinFixtures::KEY_V101]),
+                'cancel' => $this->cancel(new RecordedSefinTransport(
+                    SefinFixtures::packed(201, 'eventoXmlGZipB64', $event),
+                    SefinFixtures::packed(200, 'eventoXmlGZipB64', $event),
+                )),
+            ];
+        } finally {
+            unlink($secret);
+        }
+
+        $read = [];
+        foreach ($answers as $path => $response) {
+            if ($response->status === 200 || str_contains($response->encoded(), 'SECRET-XXE-MARKER')) {
+                $read[] = $path . ' (HTTP ' . $response->status
+                    . (str_contains($response->encoded(), 'SECRET-XXE-MARKER') ? ', entity expanded' : '') . ')';
+            }
+        }
+        self::assertSame([], $read, 'paths that read a document declaring a DTD');
     }
 
     /** @param array<string, mixed> $override */

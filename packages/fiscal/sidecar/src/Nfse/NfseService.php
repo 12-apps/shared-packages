@@ -135,7 +135,7 @@ final class NfseService
         }
         $eventXml = $answer->ok() ? $answer->xml('eventoXmlGZipB64') : null;
         if ($eventXml !== null) {
-            return self::cancelled($key, $eventXml);
+            return self::cancelled($key, self::readableEvent($eventXml));
         }
         if ($answer->hasError(...self::EVENT_ALREADY_REGISTERED)) {
             return $this->cancelSettledByEvent($sefin, $key, $signed, self::refused($answer));
@@ -238,6 +238,7 @@ final class NfseService
         if ($xml === null) {
             throw self::refused($answer);
         }
+        $xml = self::readableEvent($xml);
         return ['eventXml' => $xml, 'registeredAt' => self::registeredAt($xml)];
     }
 
@@ -310,9 +311,24 @@ final class NfseService
         return substr($key, 0, 45) . (string) preg_replace('/[^0-9]/', '0', substr($key, 45, 4)) . substr($key, 49);
     }
 
+    /**
+     * The event as Sefin returned it, once it loads with no DTD (`SefinXml`):
+     * it is answered to the host as is, so it is checked like any document read.
+     *
+     * @throws ServiceError INTERNAL otherwise
+     */
+    private static function readableEvent(string $eventXml): string
+    {
+        if (SefinXml::load($eventXml) === null) {
+            throw new ServiceError(ErrorClass::INTERNAL, 'Sefin answered with an event that could not be read: '
+                . (SefinXml::declaresDtd($eventXml) ? 'it declares a DTD.' : 'it is not well-formed XML.'));
+        }
+        return $eventXml;
+    }
+
     private static function registeredAt(string $eventXml): ?string
     {
-        if (stripos($eventXml, '<!DOCTYPE') !== false) {
+        if (SefinXml::load($eventXml) === null) {
             return null;
         }
         try {

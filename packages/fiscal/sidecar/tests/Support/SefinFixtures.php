@@ -175,6 +175,31 @@ final class SefinFixtures
         ]);
     }
 
+    /**
+     * `$xml` re-encoded as UTF-16 (`LE` or `BE`, with its BOM) and declaring a
+     * DTD whose external entity reads `$file`: the entity replaces the NFS-e
+     * number, or opens the root of any other document. Its bytes hold no
+     * ASCII `<!DOCTYPE`, so only a parsed check can see the DTD.
+     */
+    public static function hostile(string $xml, string $file, string $order): string
+    {
+        $body = (string) preg_replace('/^<\?xml[^>]*\?>\s*/', '', $xml);
+        $body = str_contains($body, '<nNFSe>')
+            ? (string) preg_replace('#<nNFSe>[^<]*</nNFSe>#', '<nNFSe>&e;</nNFSe>', $body, 1)
+            : (string) preg_replace('/^(<[^>]+>)/', '$1&e;', $body, 1);
+        $declared = '<?xml version="1.0" encoding="UTF-16"?>'
+            . '<!DOCTYPE x [<!ENTITY e SYSTEM "file://' . $file . '">]>' . $body;
+        return $order === 'BE'
+            ? "\xFE\xFF" . mb_convert_encoding($declared, 'UTF-16BE', 'UTF-8')
+            : "\xFF\xFE" . mb_convert_encoding($declared, 'UTF-16LE', 'UTF-8');
+    }
+
+    /** `$xml` answered as Sefin would, gzip + base64 in `$field`. */
+    public static function packed(int $status, string $field, string $xml): SefinHttpReply
+    {
+        return self::json($status, ['tipoAmbiente' => 2, $field => Sefin::pack($xml)]);
+    }
+
     /** A recorded JSON file, as answered with `$status`. */
     public static function recorded(int $status, string $name): SefinHttpReply
     {
