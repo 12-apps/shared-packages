@@ -66,16 +66,21 @@ final class NfseService
             $answer = $sefin->submitDps($signed);
         } catch (TransportFailure $failure) {
             if ($failure->kind === TransportFailure::NO_ANSWER) {
-                return $this->issueSettledByDps($sefin, $built['dpsId'], $signed, true);
+                return $this->issueSettledByDps($sefin, $built['dpsId'], $signed, 'The DPS was sent and Sefin did not answer');
             }
             throw self::failed($failure, false)->withDocument(null, $signed);
         }
-        $nfseXml = $answer->ok() ? $answer->xml('nfseXmlGZipB64') : null;
-        if ($nfseXml !== null) {
-            return $this->authorized(NfseDocument::read($nfseXml), $signed, $answer->alerts());
+        if ($answer->ok()) {
+            // Sefin accepted the DPS: what it became is settled, never guessed, even when its answer cannot be read.
+            try {
+                return $this->authorized(NfseDocument::read((string) $answer->xml('nfseXmlGZipB64')), $signed, $answer->alerts());
+            } catch (ServiceError $unreadable) {
+                return $this->issueSettledByDps($sefin, $built['dpsId'], $signed, "Sefin accepted the DPS (HTTP {$answer->status}) "
+                    . 'but its answer could not be read (' . $unreadable->getMessage() . ')');
+            }
         }
         if ($answer->hasError(self::DPS_ALREADY_ISSUED)) {
-            return $this->issueSettledByDps($sefin, $built['dpsId'], $signed, false);
+            return $this->issueSettledByDps($sefin, $built['dpsId'], $signed, null);
         }
         throw self::refused($answer)->withDocument(null, $signed);
     }
@@ -133,9 +138,13 @@ final class NfseService
             }
             return $this->cancelSettledByEvent($sefin, $key, $signed, null);
         }
-        $eventXml = $answer->ok() ? $answer->xml('eventoXmlGZipB64') : null;
-        if ($eventXml !== null) {
-            return self::cancelled($key, self::readableEvent($eventXml));
+        if ($answer->ok()) {
+            // Sefin accepted the event: an answer that cannot be read is settled by the lookup, never called a refusal.
+            $eventXml = (string) $answer->xml('eventoXmlGZipB64');
+            return SefinXml::load($eventXml) !== null
+                ? self::cancelled($key, $eventXml)
+                : $this->cancelSettledByEvent($sefin, $key, $signed, null, "Sefin accepted the cancellation (HTTP {$answer->status}) "
+                    . 'but its event could not be read');
         }
         if ($answer->hasError(...self::EVENT_ALREADY_REGISTERED)) {
             return $this->cancelSettledByEvent($sefin, $key, $signed, self::refused($answer));
@@ -144,35 +153,33 @@ final class NfseService
     }
 
     /**
-     * The NFS-e a DPS became, found by the DPS id. `$afterNoAnswer`: the DPS
-     * went out and nothing came back, so not finding it means it may be sent again.
+     * The NFS-e a DPS became, found by the DPS id. `$unknownBecause` says why
+     * the outcome is not known (no answer, or an acceptance that could not be
+     * read), so not finding it means the same DPS may be sent again; null is
+     * Sefin's E0014, which says the NFS-e exists.
      */
-    private function issueSettledByDps(Sefin $sefin, string $dpsId, string $signed, bool $afterNoAnswer): Response
+    private function issueSettledByDps(Sefin $sefin, string $dpsId, string $signed, ?string $unknownBecause): Response
     {
+        $why = $unknownBecause ?? 'Sefin says this DPS is already an NFS-e';
+        $unsettled = static fn (string $what): ServiceError => (new ServiceError(
+            ErrorClass::RETRYABLE,
+            "$why; $what",
+            outcomeUnknown: $unknownBecause !== null,
+        ))->withDocument(null, $signed);
         try {
             $key = $this->keyOfDps($sefin, $dpsId);
             $answer = $key === null ? null : $sefin->nfse($key);
+            $xml = $answer !== null && $answer->ok() ? $answer->xml('nfseXmlGZipB64') : null;
+            $nfse = $xml === null ? null : NfseDocument::read($xml);
         } catch (TransportFailure | ServiceError $failure) {
-            // A lookup that fails, or that Sefin refuses, settles nothing: what the DPS became stays unknown.
-            throw (new ServiceError(
-                ErrorClass::RETRYABLE,
-                ($afterNoAnswer ? 'The DPS was sent and Sefin did not answer; '
-                    : 'Sefin says this DPS is already an NFS-e; ')
-                . 'the lookup that would settle it failed (' . $failure->getMessage() . ').',
-                outcomeUnknown: $afterNoAnswer,
-            ))->withDocument(null, $signed);
+            // A lookup that fails, that Sefin refuses, or whose NFS-e cannot be read settles nothing.
+            throw $unsettled('the lookup that would settle it failed (' . $failure->getMessage() . ').');
         }
-        $xml = $answer !== null && $answer->ok() ? $answer->xml('nfseXmlGZipB64') : null;
-        if ($xml === null) {
-            throw (new ServiceError(
-                ErrorClass::RETRYABLE,
-                $afterNoAnswer
-                    ? 'The DPS was sent and Sefin did not answer; Sefin holds no NFS-e for it yet. Sending the same DPS again is safe.'
-                    : 'Sefin says this DPS is already an NFS-e but does not return it yet.',
-                outcomeUnknown: $afterNoAnswer,
-            ))->withDocument(null, $signed);
+        if ($nfse === null) {
+            throw $unsettled($unknownBecause !== null
+                ? 'Sefin holds no NFS-e for it yet. Sending the same DPS again is safe.'
+                : 'Sefin does not return it yet.');
         }
-        $nfse = NfseDocument::read($xml);
         $ours = self::digestOf($signed);
         if ($nfse->dpsDigest() !== null && $ours !== null && $nfse->dpsDigest() !== $ours) {
             throw (new ServiceError(
@@ -186,9 +193,17 @@ final class NfseService
         return $this->authorized($nfse, $signed, []);
     }
 
-    /** The cancellation Sefin holds, answered as CANCELLED; else the original refusal, or RETRYABLE. */
-    private function cancelSettledByEvent(Sefin $sefin, string $key, string $signed, ?ServiceError $original): Response
-    {
+    /**
+     * The cancellation Sefin holds, answered as CANCELLED; else the original
+     * refusal, or RETRYABLE with an unknown outcome for `$unknownBecause`.
+     */
+    private function cancelSettledByEvent(
+        Sefin $sefin,
+        string $key,
+        string $signed,
+        ?ServiceError $original,
+        string $unknownBecause = 'The cancellation was sent and Sefin did not answer',
+    ): Response {
         try {
             $event = $this->cancellation($sefin, $key);
         } catch (TransportFailure | ServiceError $failure) {
@@ -203,7 +218,7 @@ final class NfseService
         }
         throw ($original ?? new ServiceError(
             ErrorClass::RETRYABLE,
-            'The cancellation was sent and Sefin did not answer; Sefin holds no cancellation yet. Sending it again is safe.',
+            "$unknownBecause; Sefin holds no cancellation yet. Sending it again is safe.",
             outcomeUnknown: true,
         ))->withDocument($key, $signed);
     }

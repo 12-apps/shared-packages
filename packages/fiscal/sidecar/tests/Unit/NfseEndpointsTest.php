@@ -209,6 +209,66 @@ final class NfseEndpointsTest extends TestCase
         self::assertSame([true, true], [$issue->body['error']['outcomeUnknown'], $cancel->body['error']['outcomeUnknown']]);
     }
 
+    /** @return array<string, array{0: string}> */
+    public static function unreadableAcceptances(): array
+    {
+        return [
+            'not gzip + base64' => ['{"chaveAcesso":"' . SefinFixtures::KEY_V101 . '","nfseXmlGZipB64":"not-base64-gzip"}'],
+            'no document field' => ['{"chaveAcesso":"' . SefinFixtures::KEY_V101 . '"}'],
+            'a document that is not an NFS-e' => ['{"nfseXmlGZipB64":"' . Sefin::pack('<NFSe/>') . '"}'],
+        ];
+    }
+
+    #[DataProvider('unreadableAcceptances')]
+    public function testAnIssueSefinAcceptedButWhoseNfseCannotBeReadIsSettledByTheDpsLookup(string $body): void
+    {
+        $signed = null;
+        $settled = $this->issue(new RecordedSefinTransport(
+            static function (array $request) use (&$signed, $body): SefinHttpReply {
+                $signed = SefinFixtures::dpsOf($request);
+                return new SefinHttpReply(201, $body);
+            },
+            SefinFixtures::dpsFound(),
+            static fn (): SefinHttpReply => SefinFixtures::found((string) $signed),
+        ));
+        $unsettled = $this->issue(new RecordedSefinTransport(
+            new SefinHttpReply(201, $body),
+            SefinFixtures::recorded(404, 'not-found'),
+        ));
+
+        self::assertSame(200, $settled->status, $settled->encoded());
+        self::assertSame('AUTHORIZED', $settled->body['status']);
+        self::assertSame(503, $unsettled->status, $unsettled->encoded());
+        self::assertSame('RETRYABLE', $unsettled->body['error']['class']);
+        self::assertTrue($unsettled->body['error']['outcomeUnknown'], 'Sefin accepted it: never a known refusal');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function unreadableEvents(): array
+    {
+        return [
+            'empty' => ['{"eventoXmlGZipB64":""}'],
+            'not gzip + base64' => ['{"eventoXmlGZipB64":"not-base64-gzip"}'],
+            'not XML' => ['{"eventoXmlGZipB64":"' . Sefin::pack('not xml') . '"}'],
+        ];
+    }
+
+    #[DataProvider('unreadableEvents')]
+    public function testACancelSefinAcceptedButWhoseEventCannotBeReadIsSettledByTheEventLookup(string $body): void
+    {
+        $settled = $this->cancel(new RecordedSefinTransport(new SefinHttpReply(200, $body), SefinFixtures::event(200)));
+        $unsettled = $this->cancel(new RecordedSefinTransport(
+            new SefinHttpReply(200, $body),
+            SefinFixtures::recorded(404, 'not-found'),
+        ));
+
+        self::assertSame(200, $settled->status, $settled->encoded());
+        self::assertSame('CANCELLED', $settled->body['status']);
+        self::assertSame(503, $unsettled->status, $unsettled->encoded());
+        self::assertSame('RETRYABLE', $unsettled->body['error']['class']);
+        self::assertTrue($unsettled->body['error']['outcomeUnknown'], 'Sefin accepted it: never a known refusal');
+    }
+
     public function testTheApiDownIsRetryableAndNeverContingency(): void
     {
         $response = $this->issue(new RecordedSefinTransport(
