@@ -24,6 +24,9 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
  * - measured on a real test order (FUT-6227, 2026-12-06): a 422 is NOT always
  *   a wrong code. An order the store never confirmed answers 422 with
  *   `{"code":"ORDER_NOT_AVAILABLE_FOR_HANDSHAKE"}`, whatever code is typed.
+ * - measured on a second test order (FUT-6227, 2026-12-07): a wrong code is a
+ *   400 `{"errorType":"NOT_FOUND","description":"Confirmation code is invalid","code":"400"}`,
+ *   and the right code is a 200 with an EMPTY body, no `success`.
  *
  * Logistics is a SEPARATE iFood app (category Logística, centralized), so the
  * context carries THAT app's credentials, never the store's PDV app: its
@@ -183,7 +186,22 @@ function errorCodeOf(body: string): string | null {
   }
 }
 
+/**
+ * The 400 iFood answers to a code that does not match the order's (FUT-6227, measured on a
+ * test order on 2026-12-07): `{"errorType":"NOT_FOUND","description":"Confirmation code is invalid"}`.
+ */
+function isInvalidCodeAnswer(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body) as { description?: unknown } | null;
+    return typeof parsed?.description === "string" && /confirmation code is invalid/i.test(parsed.description);
+  } catch {
+    return false;
+  }
+}
+
+/** `success` of a 2xx; an empty body is iFood's own "verified" (FUT-6227, 2026-12-07). */
 function successOf(body: string): boolean | null {
+  if (body.trim() === "") return true;
   try {
     const parsed = JSON.parse(body) as { success?: unknown } | null;
     return typeof parsed?.success === "boolean" ? parsed.success : null;
@@ -213,9 +231,13 @@ export async function ifoodLogisticsVerifyDeliveryCode(
   return result.kind === "refused" ? refusalOf(result, body, typed) : result;
 }
 
-/** iFood's refusal of a code check: 422 is a wrong code (unless the order is closed to the handshake), 412 was never requested. */
+/**
+ * iFood's refusal of a code check: 422 is a wrong code (unless the order is closed to the handshake),
+ * and so is a 400 saying the confirmation code is invalid; 412 was never requested.
+ */
 function refusalOf(result: Extract<OutboundResult, { kind: "refused" }>, body: string, typed: string): IfoodDeliveryCodeResult {
   if (result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
+  if (result.status === 400 && isInvalidCodeAnswer(body)) return { kind: "wrong-code" };
   if (result.status === 412) return { kind: "not-requested" };
   const ifoodCode = machineCodeOf(body, typed);
   return ifoodCode === null ? result : { ...result, ifoodCode };
