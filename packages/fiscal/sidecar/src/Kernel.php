@@ -10,6 +10,9 @@ use Fiscal\Sidecar\Http\Router;
 use Fiscal\Sidecar\Nfe\NfeModule;
 use Fiscal\Sidecar\Nfe\Transport\CurlTransport;
 use Fiscal\Sidecar\Nfe\Transport\Transport;
+use Fiscal\Sidecar\Nfse\NfseModule;
+use Fiscal\Sidecar\Nfse\Transport\CurlSefinTransport;
+use Fiscal\Sidecar\Nfse\Transport\SefinTransport;
 use Throwable;
 
 /**
@@ -47,9 +50,9 @@ final class Kernel
     }
 
     /** The production wiring: every module, talking to SEFAZ over cURL. */
-    public static function production(?Transport $transport = null, ?RequestLog $log = null): self
+    public static function production(?Transport $transport = null, ?RequestLog $log = null, ?SefinTransport $sefin = null): self
     {
-        return new self(self::modules($transport ?? CurlTransport::fromEnvironment()), $log ?? new RequestLog(), self::tokenFromEnvironment());
+        return new self(self::modules($transport ?? CurlTransport::fromEnvironment(), $sefin), $log ?? new RequestLog(), self::tokenFromEnvironment());
     }
 
     /** `FISCAL_SIDECAR_TOKEN`, or `null` when unset or empty (the container image, reached on a private network). */
@@ -73,13 +76,16 @@ final class Kernel
     }
 
     /**
-     * The libraries the service runs. A second one (NFS-e) is appended here.
+     * The libraries the service runs: sped-nfe (NF-e, NFC-e) and the NFS-e of
+     * the Sistema Nacional. The NFS-e transport shares the NF-e one's
+     * connection settings unless a test hands it its own.
      *
      * @return list<Module>
      */
-    public static function modules(Transport $transport): array
+    public static function modules(Transport $transport, ?SefinTransport $sefin = null): array
     {
-        return [new NfeModule($transport)];
+        $sefin ??= $transport instanceof CurlTransport ? new CurlSefinTransport($transport) : CurlSefinTransport::fromEnvironment();
+        return [new NfeModule($transport), new NfseModule($sefin)];
     }
 
     public function router(): Router

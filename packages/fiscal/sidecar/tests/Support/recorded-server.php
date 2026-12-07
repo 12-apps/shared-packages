@@ -11,7 +11,9 @@ declare(strict_types=1);
 
 use Fiscal\Sidecar\Http\Request;
 use Fiscal\Sidecar\Kernel;
+use Fiscal\Sidecar\Tests\Support\RecordedSefinTransport;
 use Fiscal\Sidecar\Tests\Support\RecordedTransport;
+use Fiscal\Sidecar\Tests\Support\SefinFixtures;
 
 require dirname(__DIR__) . '/bootstrap.php';
 
@@ -24,4 +26,11 @@ $reply = [
     '/inutilize' => 'inutilize-102-homologated',
 ][$request->path] ?? null;
 
-Kernel::production($reply === null ? new RecordedTransport() : new RecordedTransport($reply))->handle($request)->send();
+$sefin = match ($request->path) {
+    '/nfse/issue' => new RecordedSefinTransport(SefinFixtures::issued()),
+    '/nfse/lookup' => new RecordedSefinTransport(SefinFixtures::recorded(404, 'not-found')),
+    '/nfse/cancel' => new RecordedSefinTransport(SefinFixtures::event()),
+    default => new RecordedSefinTransport(),
+};
+
+Kernel::production($reply === null ? new RecordedTransport() : new RecordedTransport($reply), null, $sefin)->handle($request)->send();

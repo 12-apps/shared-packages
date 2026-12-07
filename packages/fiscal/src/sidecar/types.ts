@@ -278,4 +278,10 @@ export interface SidecarHealth {
   readonly nfeSchemas: string;
   /** Whether SEFAZ's server certificate is verified; `false` only with `FISCAL_SEFAZ_TLS_VERIFY=off`. */
   readonly sefazTlsVerify: boolean;
+  /** The schema package the NFS-e DPS and events are validated against (absent from a service older than the NFS-e routes). */
+  readonly nfseSchemas?: string;
+  /** The NFS-e layout the DPS follows (the Nota Técnica). */
+  readonly nfseLayout?: string;
+  /** Whether the Sefin Nacional API's server certificate is verified. */
+  readonly sefinTlsVerify?: boolean;
 }

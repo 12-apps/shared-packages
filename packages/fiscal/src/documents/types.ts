@@ -14,10 +14,25 @@ import type { IssuerFailure } from "../issuer/port";
 import type { SaleForDocument } from "../sale/types";
 import type { SefazEnvironment, SidecarErrorClass } from "../sidecar/types";
 
-/** The document model: NF-e (55) or NFC-e (65). NFS-e is not a model of this package yet (FUT-2242). */
-export type FiscalDocumentModel = "NFE" | "NFCE";
+/**
+ * The models SEFAZ issues: NF-e (55) and NFC-e (65). They are what the
+ * document service numbers by issuing point and series and runs through its
+ * state machine (`./machine`), and what the issuer's SEFAZ calls carry.
+ */
+export type SefazDocumentModel = "NFE" | "NFCE";
 
-export const FISCAL_DOCUMENT_MODELS: readonly FiscalDocumentModel[] = ["NFE", "NFCE"];
+export const SEFAZ_DOCUMENT_MODELS: readonly SefazDocumentModel[] = ["NFE", "NFCE"];
+
+/**
+ * Every fiscal document model this package knows: the SEFAZ models and the
+ * NFS-e of the Sistema Nacional NFS-e, which is issued through the Sefin
+ * Nacional API rather than SEFAZ (`NfseIssuer`, the sidecar's `/nfse/...`).
+ * An NFS-e is a DPS turned into a note by Sefin; it has no issuing point,
+ * contingency or state machine here, and its records are the host's.
+ */
+export type FiscalDocumentModel = SefazDocumentModel | "NFSE";
+
+export const FISCAL_DOCUMENT_MODELS: readonly FiscalDocumentModel[] = [...SEFAZ_DOCUMENT_MODELS, "NFSE"];
 
 /**
  * - `PENDING`: numbered and stored, not yet handed to the issuer.
@@ -107,7 +122,7 @@ export interface FiscalDocument {
   /** What the document is FOR, opaque: the host links it to its orders. */
   readonly subjectId: string;
   readonly issuingPointId: string;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly environment: SefazEnvironment;
   readonly seriesKind: SeriesKind;
   readonly series: number;

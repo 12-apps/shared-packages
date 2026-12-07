@@ -10,6 +10,8 @@
     "ext-json": "*",
     "ext-libxml": "*",
     "ext-openssl": "*",
+    "chillerlan/php-qrcode": "6.0.1",
+    "marcelabeh/emissor-nfse-nacional": "3.0.0",
     "nfephp-org/sped-nfe": "5.2.11"
   },
   "require-dev": {

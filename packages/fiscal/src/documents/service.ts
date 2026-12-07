@@ -21,7 +21,7 @@ import { settleNumber, settleWithXml, storeNfeProc } from "./settle";
 import { linkPayment } from "./payment-link";
 import { abandonBlocks, closeBlock, listBlocks, listKnownGaps, listUnknownRanges, recordSigned, reserveBlock, voidKnownGaps } from "./contingency";
 import { answerLive, assertOnlineDeadline, signPending, submit, transmit } from "./steps";
-import { type CancelOrReturnInput, type CancelOrReturnResult, type DocumentTotals, type FiscalDocument, type FiscalDocumentModel, isLive } from "./types";
+import { type CancelOrReturnInput, type CancelOrReturnResult, type DocumentTotals, type FiscalDocument, type SefazDocumentModel, isLive } from "./types";
 
 export type { CertificateFacts, FiscalDocumentsServiceConfig } from "./service-profile";
 export type { CancelOrReturnInput, CancelOrReturnResult } from "./types";
@@ -36,7 +36,7 @@ export interface IssueInput {
   readonly ownerId: string;
   readonly subjectId: string;
   readonly issuingPointId: string;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   /**
    * NFC-e only, at a point with a contingency series: how long (ms, from this
    * call) the online send may go unanswered before the sale goes offline on
@@ -53,7 +53,7 @@ export const CONTINGENCY_WARNING_AFTER_MS = 20 * 3_600_000;
 /** A step's failure that no retry will cure: the document waits for a person. */
 const NEEDS_A_PERSON = new Set(["NOT_SUPPORTED", "NOT_ISSUABLE", "NOT_FOUND", "INVALID_INPUT", "SERIES_EXHAUSTED"]);
 
-async function issuable({ ctx }: Deps, ownerId: string, issuingPointId: string, model: FiscalDocumentModel) {
+async function issuable({ ctx }: Deps, ownerId: string, issuingPointId: string, model: SefazDocumentModel) {
   const profile = await ctx.requireProfile(ownerId);
   if (profile.documentPolicy !== "ISSUED_HERE") {
     throw new FiscalDocumentError("NOT_ISSUABLE", `owner ${ownerId}'s documentPolicy is ${profile.documentPolicy}.`);
@@ -368,7 +368,7 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
       return deps.ctx.advance(await requireDocument(deps, input.ownerId, input.documentId), { kind: "RELEASE" });
     },
     getDocument: requireDocument.bind(null, deps),
-    listBySubject: (ownerId: string, subjectId: string, model: FiscalDocumentModel) => store.listBySubject(ownerId, subjectId, model),
+    listBySubject: (ownerId: string, subjectId: string, model: SefazDocumentModel) => store.listBySubject(ownerId, subjectId, model),
     async listEvents(ownerId: string, documentId: string) {
       await requireDocument(deps, ownerId, documentId);
       return store.listEvents(documentId);

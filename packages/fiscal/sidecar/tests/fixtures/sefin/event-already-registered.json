@@ -1,0 +1,1 @@
+{"tipoAmbiente":2,"versaoAplicativo":"SefinNacional_1.5.0","dataHoraProcessamento":"2027-03-05T11:00:02.1234567-03:00","erro":[{"codigo":"E0840","descricao":"O Sistema Nacional NFS-e não pode recepecionar o EVENTO DE CANCELAMENTO DE NFS-e pois, o evento de Cancelamento de NFS-e já está vinculado à NFS-e indicada no evento enviado, impedindo sua realização.","complemento":null}]}

@@ -72,6 +72,22 @@ final class Input
         return $document;
     }
 
+    /** Whether the body carries `$field` with a value: false when it is absent or null. */
+    public function has(string $field): bool
+    {
+        return array_key_exists($field, $this->body) && $this->body[$field] !== null;
+    }
+
+    /** @return array<string, mixed> */
+    public function object(string $field): array
+    {
+        $value = $this->body[$field] ?? null;
+        if (!is_array($value) || ($value !== [] && array_is_list($value))) {
+            throw ServiceError::invalid("$field must be an object.");
+        }
+        return $value;
+    }
+
     /** @return array{since: string, reason: string} */
     public function contingency(): array
     {

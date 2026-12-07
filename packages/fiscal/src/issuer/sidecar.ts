@@ -8,7 +8,7 @@
  * failed, timed out or got something that is not the service's JSON — is
  * `RETRYABLE` with `outcomeUnknown: true`: the call may have reached SEFAZ, so
  * the next attempt is a retry of the SAME call, which the service settles by
- * looking the key up first. The message names the path and the HTTP status,
+ * looking the key (an NFS-e, `./sidecar-nfse`: the DPS) up first. The message names the path and the HTTP status,
  * never the request: the request carries the certificate.
  */
 
@@ -125,13 +125,23 @@ function assertToken(token: unknown): void {
   }
 }
 
-export function createSidecarIssuer(config: SidecarIssuerConfig): Issuer {
+/**
+ * The checked config, its base URL without trailing slashes, and one POST
+ * over it: what every adapter over the service starts from.
+ */
+export function sidecarConnection(config: SidecarIssuerConfig): {
+  readonly base: string;
+  call<T>(path: string, body: unknown): Promise<IssuerOutcome<T>>;
+} {
   assertIssuerConfig(config);
   let baseEnd = config.baseUrl.length;
   while (baseEnd > 0 && config.baseUrl[baseEnd - 1] === "/") baseEnd -= 1;
   const base = config.baseUrl.slice(0, baseEnd);
+  return { base, call: <T>(path: string, body: unknown) => post<T>(config, base, path, body) };
+}
 
-  const call = <T>(path: string, body: unknown) => post<T>(config, base, path, body);
+export function createSidecarIssuer(config: SidecarIssuerConfig): Issuer {
+  const { base, call } = sidecarConnection(config);
 
   return {
     issue: ({ model, environment, signing, document }) =>

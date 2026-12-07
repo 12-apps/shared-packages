@@ -8,7 +8,7 @@ import type { DocumentIssuer, SaleForDocument, Uf } from "../sale/types";
 import { FiscalDocumentError } from "./errors";
 import type { SaleDraft } from "./ports";
 import type { EmitterProfile } from "./profile";
-import type { DocumentTotals, FiscalDocument, FiscalDocumentModel, SeriesKind } from "./types";
+import type { DocumentTotals, FiscalDocument, SefazDocumentModel, SeriesKind } from "./types";
 
 /** `2026-11-20T12:30:00-03:00`: the instant as the owner's wall clock. */
 export function localIso(at: Date, offset: string): string {
@@ -126,7 +126,7 @@ export function isValidAccessKey(key: string): boolean {
  * return quoting nothing, or a reference that is not an access key. A document without `operation` and
  * `referencedDocuments` passes as it always did.
  */
-export function assertDraftFits(draft: Pick<SaleDraft, "purpose" | "operation" | "referencedDocuments">, model: FiscalDocumentModel): void {
+export function assertDraftFits(draft: Pick<SaleDraft, "purpose" | "operation" | "referencedDocuments">, model: SefazDocumentModel): void {
   const references = draft.referencedDocuments ?? [];
   if (model === "NFCE") assertNfceDraftFits(draft, references.length);
   if (draft.purpose === "RETURN" && references.length === 0) {
@@ -162,7 +162,7 @@ function assertNfceDraftFits(draft: Pick<SaleDraft, "purpose" | "operation">, re
  */
 export function computeAccessKey(input: {
   readonly sale: Pick<SaleForDocument, "issuer" | "issuedAt" | "series" | "number" | "keyCode">;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly seriesKind: SeriesKind;
 }): string {
   const { sale } = input;

@@ -1,5 +1,7 @@
 /**
- * The Issuer port: what the document service asks of whoever talks to SEFAZ.
+ * The Issuer port: what the document service asks of whoever talks to SEFAZ,
+ * and (`NfseIssuer`) what a host asks of whoever talks to the Sefin Nacional
+ * API for an NFS-e.
  * The first (and today only) adapter is the fiscal service in this package's
  * `sidecar/` folder (`./sidecar`). A call never throws for a failure the
  * service classified: it answers `{ ok: false, error }` with the service's
@@ -11,7 +13,7 @@
  * for this one call and dropped with it.
  */
 
-import type { FiscalDocumentModel } from "../documents/types";
+import type { SefazDocumentModel } from "../documents/types";
 import type { LinkedTransaction, SaleForDocument } from "../sale/types";
 import type {
   CancelledDocument,
@@ -27,6 +29,13 @@ import type {
   SidecarHealth,
   SigningCertificate,
 } from "../sidecar/types";
+import type {
+  CancelledNfse,
+  IssuedNfse,
+  LookedUpNfse,
+  NfseCancelReason,
+  NfseDps,
+} from "../sidecar/nfse-types";
 
 /** What signs one call: the A1 and, for an NFC-e, the CSC. Never stored, never logged. */
 export interface SigningMaterial {
@@ -45,7 +54,7 @@ interface Call {
 }
 
 export interface IssueCall extends Call {
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly document: SaleForDocument;
 }
 
@@ -55,12 +64,12 @@ export interface SignContingencyCall extends Call {
 }
 
 export interface TransmitCall extends Call {
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly signedXml: string;
 }
 
 export interface CancelCall extends Call {
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly accessKey: string;
   readonly protocol: string;
   readonly reason: string;
@@ -76,7 +85,7 @@ export interface CancelBySubstitutionCall extends Call {
 
 /** The event 110300 "Vinculação Pagamento" (NT 2026.006 v1.00): one transaction linked to an authorised document. */
 export interface LinkPaymentCall extends Call {
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly accessKey: string;
   readonly protocol: string;
   /** `nSeqEvento`, 1–20. */
@@ -90,12 +99,12 @@ export interface LinkPaymentCall extends Call {
 }
 
 export interface LookupCall extends Call {
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly accessKey: string;
 }
 
 export interface InutilizeCall extends Call {
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly uf: string;
   readonly cnpj: string;
   readonly year: number;
@@ -103,6 +112,41 @@ export interface InutilizeCall extends Call {
   readonly from: number;
   readonly to: number;
   readonly reason: string;
+}
+
+/**
+ * An NFS-e call. The certificate is the one that signs the DPS and opens the
+ * mTLS connection to the Sefin Nacional API: the provider's own A1, or its
+ * representative's (Sefin then writes `emitRepres`, NT 009 v1.02 §2.18). An
+ * NFS-e has no CSC: `signing.csc` is ignored.
+ */
+export interface NfseIssueCall extends Call {
+  readonly dps: NfseDps;
+}
+
+/** By the 50-character key, or by the DPS id when the key is not known (an issue with no answer). */
+export type NfseLookupCall = Call & ({ readonly accessKey: string; readonly dpsId?: never } | { readonly dpsId: string; readonly accessKey?: never });
+
+export interface NfseCancelCall extends Call {
+  readonly accessKey: string;
+  readonly reasonCode: NfseCancelReason;
+  readonly reason: string;
+}
+
+/**
+ * The NFS-e of the Sistema Nacional NFS-e. Not SEFAZ: Sefin numbers the note
+ * from the caller's DPS series and number, there is no contingency and no
+ * issuing point, and a retried issue is settled by the DPS. A port of its
+ * own, not a member of `Issuer`, whose members are all methods a host may
+ * wrap by key; the sidecar's adapter is `createSidecarNfseIssuer`.
+ */
+export interface NfseIssuer {
+  /** Build, sign and send one DPS. `AUTHORIZED`, with the NFS-e and its DANFSe. */
+  issue(call: NfseIssueCall): Promise<IssuerOutcome<IssuedNfse>>;
+  /** `AUTHORIZED`, `CANCELLED` or `NOT_FOUND`. */
+  lookup(call: NfseLookupCall): Promise<IssuerOutcome<LookedUpNfse>>;
+  /** The cancellation event 101101. */
+  cancel(call: NfseCancelCall): Promise<IssuerOutcome<CancelledNfse>>;
 }
 
 export interface Issuer {
@@ -127,6 +171,6 @@ export interface Issuer {
 }
 
 /** The path segment of a model on the service's routes. */
-export function modelPath(model: FiscalDocumentModel): "nfe" | "nfce" {
+export function modelPath(model: SefazDocumentModel): "nfe" | "nfce" {
   return model === "NFE" ? "nfe" : "nfce";
 }

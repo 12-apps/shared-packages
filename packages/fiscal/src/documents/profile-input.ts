@@ -10,7 +10,7 @@ import type { Address, IssuerTaxRegime, Uf } from "../sale/types";
 import type { SefazEnvironment } from "../sidecar/types";
 import { FiscalDocumentError } from "./errors";
 import { DOCUMENT_POLICIES, type DocumentPolicy, SIGNING_IDENTITY_KINDS, type SigningIdentityKind } from "./profile";
-import { FISCAL_DOCUMENT_MODELS, type FiscalDocumentModel } from "./types";
+import { SEFAZ_DOCUMENT_MODELS, type SefazDocumentModel } from "./types";
 
 /** The profile fields a host writes; the secrets arrive through their own calls. */
 export interface EmitterProfileInput {
@@ -41,7 +41,7 @@ export interface CertificateUpload {
 
 export interface IssuingPointInput {
   readonly id: string;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly onlineSeries: number;
   readonly contingencySeries: number | null;
   readonly firstOnlineNumber: number;
@@ -159,7 +159,7 @@ export function parseIssuingPointInput(value: unknown): IssuingPointInput {
   if (contingencySeries === onlineSeries) invalid("contingencySeries", "must differ from onlineSeries");
   return {
     id: text(body, "id", /^[A-Za-z0-9_-]{1,64}$/),
-    model: oneOf(body, "model", FISCAL_DOCUMENT_MODELS),
+    model: oneOf(body, "model", SEFAZ_DOCUMENT_MODELS),
     onlineSeries,
     contingencySeries,
     firstOnlineNumber: integer(body, "firstOnlineNumber", 1, 999_999_999),

@@ -13,7 +13,7 @@ import { type DocumentInput, type Transition, transition } from "./machine";
 import type { DocumentStorage, FiscalStore, SaleDraft, SaleSource } from "./ports";
 import type { EmitterProfile, IssuingPoint } from "./profile";
 import type { SigningIdentities } from "./signing";
-import { type FiscalDocument, type FiscalDocumentModel, OWED_VOIDS, type SeriesKind } from "./types";
+import { type FiscalDocument, type SefazDocumentModel, OWED_VOIDS, type SeriesKind } from "./types";
 
 export { assertDraftFits, computeAccessKey, draftOf, drawKeyCode, isValidAccessKey, issuerOf, localIso, totalsOf, xmlKeys } from "./helpers";
 
@@ -184,7 +184,7 @@ export class FiscalContext {
     readonly profile: EmitterProfile;
     readonly point: IssuingPoint;
     readonly subjectId: string;
-    readonly model: FiscalDocumentModel;
+    readonly model: SefazDocumentModel;
     readonly seriesKind: SeriesKind;
     readonly draft: SaleDraft;
     readonly replacing?: FiscalDocument;

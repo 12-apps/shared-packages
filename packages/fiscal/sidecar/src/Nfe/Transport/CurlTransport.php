@@ -76,7 +76,7 @@ final class CurlTransport implements Transport
      */
     public function options(string $url, string $action, string $envelope, Certificate $certificate): array
     {
-        $options = [
+        return [
             CURLOPT_URL => $url,
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $envelope,
@@ -84,6 +84,20 @@ final class CurlTransport implements Transport
                 'Content-Type: application/soap+xml;charset=utf-8;' . ($action !== '' ? "action=$action" : ''),
                 'Content-Length: ' . strlen($envelope),
             ],
+        ] + $this->connectionOptions($certificate);
+    }
+
+    /**
+     * What every request of this transport shares, whatever it carries: the
+     * timeouts, the client certificate in memory, the server's verification.
+     * The NFS-e transport (`Nfse\Transport\CurlSefinTransport`) sends its JSON
+     * with exactly these.
+     *
+     * @return array<int, mixed>
+     */
+    public function connectionOptions(Certificate $certificate): array
+    {
+        $options = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
             CURLOPT_CONNECTTIMEOUT => $this->timeoutSeconds,
