@@ -108,4 +108,16 @@ describe('the folded tab as an overlay', () => {
     expect(window.getComputedStyle(screen.getByTestId('attention-collapse')).pointerEvents).toBe('auto');
     expect(window.getComputedStyle(screen.getByTestId('attention-button')).pointerEvents).toBe('auto');
   });
+
+  it('draws the open button\'s ring in a box that takes no tap, so its square corners never cover the page', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const button = screen.getByTestId('attention-button');
+    const ring = button.querySelector(':scope > span > svg');
+    expect(ring).not.toBeNull();
+    // The ring's box is the button's whole square; only the round button under it may take the tap.
+    expect(window.getComputedStyle(ring as Element).pointerEvents).toBe('none');
+    expect(window.getComputedStyle(button).borderRadius).toBe('50%');
+  });
 });
