@@ -21,6 +21,17 @@
  */
 import { type AuditCopyContext, type AuditCopySource, readLabel, requireLabel } from './copy';
 import { AuditConfigError, AuditVocabularyError, describe } from './errors';
+import {
+  type AuditBooleansSpec,
+  type AuditFieldsSpec,
+  type FrozenFields,
+  freezeBooleans,
+  freezeFields,
+  readFieldLabel,
+  readValueLabel,
+} from './fields';
+
+export type { AuditBooleansSpec, AuditFieldSpec, AuditFieldsSpec } from './fields';
 
 /** JSON-safe scalar an audit diff may carry. */
 export type AuditScalar = string | number | boolean | null;
@@ -61,8 +72,12 @@ export interface AuditResourceSpec {
    * emits.
    *
    * May not be empty: see {@link defineAuditVocabulary}.
+   *
+   * A list of names, or a MAP of name → the words a reader sees for it (a
+   * label, or a label plus words per value). The map's KEYS are the allowlist;
+   * a listed field renders as its key, as it always did.
    */
-  readonly fields: readonly string[];
+  readonly fields: AuditFieldsSpec;
 }
 
 /** What a host declares to build a vocabulary. */
@@ -74,6 +89,12 @@ export interface AuditVocabularySpec<
   readonly actions: Readonly<Record<Action, AuditActionSpec>>;
   /** Resource kinds, keyed by the id an entry stores in `resource_type`. */
   readonly resources: Readonly<Record<Resource, AuditResourceSpec>>;
+  /**
+   * The words a boolean diff value renders as, for every resource. Optional:
+   * without it a boolean renders as `true` / `false`. Host copy, so a resolver
+   * where it follows a reader.
+   */
+  readonly booleans?: AuditBooleansSpec;
 }
 
 /**
@@ -133,6 +154,21 @@ export interface AuditVocabulary<
   actionLabel(id: string, context?: AuditCopyContext): string;
   /** The label for a resource, for ONE reader. See {@link AuditVocabulary.actionLabel}. */
   resourceLabel(id: string, context?: AuditCopyContext): string;
+  /**
+   * The label for one of a resource's diff fields, for ONE reader; the field's
+   * own key when the resource declared no words for it.
+   */
+  fieldLabel(resourceType: string, field: string, context?: AuditCopyContext): string;
+  /**
+   * A diff value as ONE reader sees it: the field's word for that value, then
+   * the vocabulary's word for a boolean, then the value as text.
+   */
+  valueLabel(
+    resourceType: string,
+    field: string,
+    value: AuditScalar,
+    context?: AuditCopyContext,
+  ): string;
 }
 
 /** The action union a vocabulary carries — what a host names its own type. */
@@ -197,9 +233,10 @@ export function defineAuditVocabulary<
   const resourceLabels = new Map<string, AuditCopySource<string>>(
     resourceIds.map((id) => [id, requireLabel(`resources["${id}"].label`, resources[id]?.label)]),
   );
-  const allowlists = new Map<string, ReadonlySet<string>>(
+  const fields = new Map<string, FrozenFields>(
     resourceIds.map((id) => [id, freezeFields(id, resources[id]?.fields)]),
   );
+  const words = { fields, booleans: freezeBooleans(spec.booleans) };
 
   // The membership tests, stated ONCE and derived from the frozen ids. The
   // writer, the redaction and the listing endpoint's filter enum all route
@@ -214,11 +251,19 @@ export function defineAuditVocabulary<
     resourceIds,
     hasAction: (id: unknown): id is Action => typeof id === 'string' && actionSet.has(id),
     hasResource: (id: unknown): id is Resource => typeof id === 'string' && resourceSet.has(id),
-    allowlistFor: (resourceType: string) => allowlists.get(resourceType),
+    allowlistFor: (resourceType: string) => fields.get(resourceType)?.allowed,
     actionLabel: (id: string, context: AuditCopyContext = {}) =>
       readLabel(actionLabels.get(id), id, context),
     resourceLabel: (id: string, context: AuditCopyContext = {}) =>
       readLabel(resourceLabels.get(id), id, context),
+    fieldLabel: (resourceType: string, field: string, context: AuditCopyContext = {}) =>
+      readFieldLabel(words, resourceType, field, context),
+    valueLabel: (
+      resourceType: string,
+      field: string,
+      value: AuditScalar,
+      context: AuditCopyContext = {},
+    ) => readValueLabel(words, resourceType, field, value, context),
   }) as AuditVocabulary<Action, Resource>;
 }
 
@@ -329,44 +374,4 @@ function requireId(path: string, id: string): void {
         'object lists integer-like keys first whatever order they were written in.',
     );
   }
-}
-
-
-/** One resource's allowlist as a frozen set — or a config error. */
-function freezeFields(resource: string, fields: unknown): ReadonlySet<string> {
-  const path = `resources["${resource}"].fields`;
-  if (!Array.isArray(fields)) {
-    throw new AuditConfigError(path, 'must be an array of field names.');
-  }
-  if (fields.length === 0) {
-    throw new AuditConfigError(
-      path,
-      'must name at least one field — deny-by-default means an empty allowlist ' +
-        'drops every field of every diff for this resource, silently, onto an ' +
-        'append-only table that then records that something changed without ' +
-        'recording what to.',
-    );
-  }
-  const allowed = new Set<string>();
-  for (const field of fields as unknown[]) requireField(path, field, allowed);
-  return allowed;
-}
-
-/** One allowlist entry, added to the set it will be read back out of. */
-function requireField(path: string, field: unknown, allowed: Set<string>): void {
-  if (typeof field !== 'string' || field.trim() === '') {
-    throw new AuditConfigError(path, 'every field must be a non-blank string.');
-  }
-  if (field !== field.trim()) {
-    throw new AuditConfigError(
-      path,
-      `${describe(field)} has surrounding whitespace — declare it as ` +
-        `"${field.trim()}". A padded field never matches the key a caller emits, ` +
-        'so that column silently disappears from every diff for this resource.',
-    );
-  }
-  if (allowed.has(field)) {
-    throw new AuditConfigError(path, `${describe(field)} is declared more than once.`);
-  }
-  allowed.add(field);
 }

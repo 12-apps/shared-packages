@@ -48,7 +48,13 @@ export {
   AUDIT_RANGE_PERIOD,
   AUDIT_SORT_COLUMN,
 } from './grid-config';
-export { formatDiff, toAuditRow, toAuditRows, type AuditRow } from './grid-rows';
+export {
+  formatDiff,
+  toAuditRow,
+  toAuditRows,
+  type AuditDiffFormat,
+  type AuditRow,
+} from './grid-rows';
 export {
   collectAuditEntries,
   DEFAULT_EXPORT_LIMITS,

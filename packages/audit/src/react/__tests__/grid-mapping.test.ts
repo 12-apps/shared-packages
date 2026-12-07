@@ -23,7 +23,9 @@ import {
   filtersFromQuery,
   stateFromFilters,
 } from '../grid-config';
-import { formatDiff } from '../grid-rows';
+import { defineAuditVocabulary } from '../../core/vocabulary';
+import { formatDiff, toAuditRow } from '../grid-rows';
+import { DEFAULT_LABELS } from '../labels';
 
 /** A grid query with everything at its default. */
 const emptyQuery = () => ({
@@ -256,5 +258,55 @@ describe('the diff summary', () => {
 
   it('is empty for a redaction that left nothing', () => {
     expect(formatDiff({}, {})).toBe('');
+  });
+});
+
+describe('the diff summary, in the host words', () => {
+  it('labels each field and words each value it is given a formatter for', () => {
+    expect(
+      formatDiff(
+        { open: false },
+        { open: true, side: 'north' },
+        {
+          field: (key) => ({ open: 'Open', side: 'Side' })[key] ?? key,
+          value: (key, value) => (typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value)),
+        },
+      ),
+    ).toBe('Open: No → Yes · Side: north');
+  });
+});
+
+describe('a row, in the vocabulary words', () => {
+  it("writes the Change cell with the resource's field labels and the vocabulary's booleans", () => {
+    const vocabulary = defineAuditVocabulary({
+      actions: { 'gate.open': { label: 'Gate opened' } },
+      resources: {
+        gate: {
+          label: 'Gate',
+          fields: { open: ({ locale }) => (locale === 'xx' ? 'Aberto' : 'Open'), via: { label: 'Origin', values: { panel: 'Panel' } } },
+        },
+      },
+      booleans: { true: ({ locale }) => (locale === 'xx' ? 'Sim' : 'Yes'), false: ({ locale }) => (locale === 'xx' ? 'Não' : 'No') },
+    });
+    const row = toAuditRow(
+      {
+        id: 'e1',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        action: 'gate.open',
+        resourceType: 'gate',
+        resourceId: 'g1',
+        actorUserId: null,
+        actorName: null,
+        actorRole: null,
+        scope: null,
+        onBehalfOfUserId: null,
+        onBehalfOfName: null,
+        before: { open: false },
+        after: { open: true, via: 'panel' },
+        requestId: null,
+      } satisfies AuditLogWire,
+      { labels: DEFAULT_LABELS, vocabulary, formatDate: (iso) => iso, locale: 'xx' },
+    );
+    expect(row.changeLabel).toBe('Aberto: Não → Sim · Origin: Panel');
   });
 });
