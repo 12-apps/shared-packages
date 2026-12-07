@@ -72,7 +72,7 @@ final class Input
         return $document;
     }
 
-    /** Whether the body carries `$field` at all, null included. */
+    /** Whether the body carries `$field` with a value: false when it is absent or null. */
     public function has(string $field): bool
     {
         return array_key_exists($field, $this->body) && $this->body[$field] !== null;
