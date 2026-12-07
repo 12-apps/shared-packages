@@ -155,7 +155,7 @@ describe("verifyDeliveryCode", () => {
     [{ status: 422, body: JSON.stringify({ code: "INVALID_CODE" }) }, { kind: "wrong-code" }],
     [
       { status: 422, body: JSON.stringify({ message: "Order didn't have confirmation from merchant", code: "ORDER_NOT_AVAILABLE_FOR_HANDSHAKE" }) },
-      { kind: "refused", status: 422, message: "iFood Logistics answered 422" },
+      { kind: "refused", status: 422, message: "iFood Logistics answered 422", ifoodCode: "ORDER_NOT_AVAILABLE_FOR_HANDSHAKE" },
     ],
     [{ status: 412, body: "code not requested" }, { kind: "not-requested" }],
     [{ status: 409, body: "out of order" }, { kind: "refused", status: 409, message: "iFood Logistics answered 409" }],
@@ -172,7 +172,22 @@ describe("verifyDeliveryCode", () => {
     }));
     const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
 
-    expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "1234")).toEqual({ kind: "UNAVAILABLE", reason: "refused 422" });
+    expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "1234")).toEqual({
+      kind: "UNAVAILABLE",
+      reason: "refused 422 ORDER_NOT_AVAILABLE_FOR_HANDSHAKE",
+    });
+  });
+
+  it.each([
+    [JSON.stringify({ code: "BAD_REQUEST", message: "code 0000 is invalid" }), "refused 400 BAD_REQUEST"],
+    [JSON.stringify({ code: "0000" }), "refused 400"],
+    [JSON.stringify({ code: "bad request with 1234" }), "refused 400"],
+    ["not json", "refused 400"],
+  ])("names iFood's error code on a refusal it cannot classify, never its text (%#)", async (body, reason) => {
+    const { ctx } = context(() => ({ status: 400, body }));
+    const order = { externalOrderId: "ext/1", externalDisplayId: null, hostOrderCode: "p-1", placedAt: NOW };
+
+    expect(await IFOOD_LOGISTICS.verifyDeliveryCode?.(ctx, order, "0000")).toEqual({ kind: "UNAVAILABLE", reason });
   });
 
   it("is a retry when a 2xx carries no `success`", async () => {

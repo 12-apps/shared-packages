@@ -163,7 +163,9 @@ export type IfoodDeliveryCodeResult =
   | { kind: "wrong-code" }
   /** iFood's 412: the order never asked for a code (no `DELIVERY_DROP_CODE_REQUESTED`). */
   | { kind: "not-requested" }
-  | Exclude<OutboundResult, { kind: "accepted" }>
+  /** iFood's refusal, with its machine error code when the answer carried one (never its free text). */
+  | (Extract<OutboundResult, { kind: "refused" }> & { ifoodCode?: string })
+  | Exclude<OutboundResult, { kind: "accepted" | "refused" }>
   | IfoodLogisticsInvalid;
 
 /**
@@ -210,7 +212,21 @@ export async function ifoodLogisticsVerifyDeliveryCode(
   }
   if (result.kind === "refused" && result.status === 422 && errorCodeOf(body) !== NOT_AVAILABLE_FOR_HANDSHAKE) return { kind: "wrong-code" };
   if (result.kind === "refused" && result.status === 412) return { kind: "not-requested" };
+  if (result.kind === "refused") {
+    const ifoodCode = machineCodeOf(body);
+    return ifoodCode === null ? result : { ...result, ifoodCode };
+  }
   return result;
+}
+
+/**
+ * iFood's error code (`INVALID_CODE`, `ORDER_NOT_AVAILABLE_FOR_HANDSHAKE`), kept so a refusal
+ * the engine cannot classify says which one it was (FUT-6227: QA's audit read only "refused 400").
+ * Only an upper-case identifier passes: anything else could echo the customer's code.
+ */
+function machineCodeOf(body: string): string | null {
+  const code = errorCodeOf(body);
+  return code !== null && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? code : null;
 }
 
 /** The engine's vehicles, as iFood names them. */
@@ -244,7 +260,7 @@ function deliveryCodeAnswerOf(result: IfoodDeliveryCodeResult): DeliveryCodeAnsw
     case "not-requested":
       return { kind: "NOT_REQUESTED" };
     case "refused":
-      return { kind: "UNAVAILABLE", reason: `refused ${result.status}` };
+      return { kind: "UNAVAILABLE", reason: result.ifoodCode ? `refused ${result.status} ${result.ifoodCode}` : `refused ${result.status}` };
     default:
       return { kind: "UNAVAILABLE", reason: result.reason };
   }
