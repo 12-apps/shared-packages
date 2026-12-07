@@ -22,7 +22,7 @@ import type { DocumentStorage } from "./documents/ports";
 import { parseCertificateUpload, parseIssuingPointInput, parseProfileInput } from "./documents/profile-input";
 import { viewOf } from "./documents/profile";
 import type { FiscalDocuments } from "./documents/service";
-import { FISCAL_DOCUMENT_MODELS, type FiscalDocumentModel } from "./documents/types";
+import { SEFAZ_DOCUMENT_MODELS, type SefazDocumentModel } from "./documents/types";
 import { FISCAL_CANCEL, FISCAL_ISSUE, FISCAL_MANAGE, FISCAL_READ } from "./manifest/permissions";
 
 /** The caller, as the host's adapter resolved it. */
@@ -119,16 +119,16 @@ function param(request: FiscalHttpRequest, key: string): string {
 
 const ISSUE_KEYS = new Set(["subjectId", "issuingPointId", "model", "offline"]);
 
-function issueBody(body: unknown): { subjectId: string; issuingPointId: string; model: FiscalDocumentModel; offline: boolean } {
+function issueBody(body: unknown): { subjectId: string; issuingPointId: string; model: SefazDocumentModel; offline: boolean } {
   const fields = record(body);
   const unknown = Object.keys(fields).filter((key) => !ISSUE_KEYS.has(key));
   if (unknown.length > 0) throw new FiscalDocumentError("INVALID_INPUT", `unknown keys: ${unknown.join(", ")}.`);
   const model = fields["model"];
-  if (!FISCAL_DOCUMENT_MODELS.includes(model as FiscalDocumentModel)) throw new FiscalDocumentError("INVALID_INPUT", "model must be NFE or NFCE.");
+  if (!SEFAZ_DOCUMENT_MODELS.includes(model as SefazDocumentModel)) throw new FiscalDocumentError("INVALID_INPUT", "model must be NFE or NFCE.");
   const offline = fields["offline"] ?? false;
   if (typeof offline !== "boolean") throw new FiscalDocumentError("INVALID_INPUT", "offline must be a boolean.");
   if (offline && model !== "NFCE") throw new FiscalDocumentError("INVALID_INPUT", "only an NFC-e is issued offline.");
-  return { subjectId: stringField(fields, "subjectId"), issuingPointId: stringField(fields, "issuingPointId"), model: model as FiscalDocumentModel, offline };
+  return { subjectId: stringField(fields, "subjectId"), issuingPointId: stringField(fields, "issuingPointId"), model: model as SefazDocumentModel, offline };
 }
 
 function profileRoutes({ documents }: FiscalApiConfig): FiscalRoute[] {

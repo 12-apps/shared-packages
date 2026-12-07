@@ -1,0 +1,73 @@
+{
+    "path": "/nfse/issue",
+    "request": {
+        "environment": "homologacao",
+        "dps": {
+            "series": 1,
+            "number": 42,
+            "issuedAt": "2027-03-05T10:00:00-03:00",
+            "competence": "2027-03-05",
+            "provider": {
+                "cnpj": "11222333000181",
+                "municipalRegistration": null,
+                "municipalityIbge": "3550308",
+                "phone": null,
+                "email": null,
+                "simplesNacional": "ME_EPP",
+                "simplesApportionment": "ALL_IN_SIMPLES",
+                "specialRegime": "NONE"
+            },
+            "taker": {
+                "cnpj": "11444777000161",
+                "cpf": null,
+                "name": "Loja Exemplo Ltda",
+                "municipalRegistration": null,
+                "address": {
+                    "street": "Rua das Flores",
+                    "number": "10",
+                    "complement": null,
+                    "district": "Centro",
+                    "municipalityIbge": "3304557",
+                    "postalCode": "20010000"
+                },
+                "phone": null,
+                "email": "financeiro@example.com"
+            },
+            "service": {
+                "placeIbge": "3550308",
+                "nationalTaxCode": "010501",
+                "municipalTaxCode": null,
+                "nbsCode": "115013000",
+                "description": "Licenciamento de software - assinatura mensal"
+            },
+            "valueCents": 19990,
+            "issqn": {
+                "taxation": "TAXABLE",
+                "withheld": false,
+                "ratePercent": null
+            },
+            "approximateTaxPercent": 6,
+            "ibsCbs": {
+                "cst": "000",
+                "classCode": "000001",
+                "operationIndicator": "030101",
+                "personalUse": false
+            }
+        }
+    },
+    "status": 422,
+    "body": {
+        "error": {
+            "class": "REJECTED",
+            "code": "E0312",
+            "message": "O código de tributação nacional informado não está administrado pelo município de incidência do ISSQN na data de competência informada na DPS, conforme a lista de serviços nacional do Sistema Nacional NFS-e.",
+            "details": [
+                "E0312: O código de tributação nacional informado não está administrado pelo município de incidência do ISSQN na data de competência informada na DPS, conforme a lista de serviços nacional do Sistema Nacional NFS-e."
+            ],
+            "accessKey": null,
+            "signedXml": "<DPS xmlns=\"http://www.sped.fazenda.gov.br/nfse\" versao=\"1.01\"><infDPS Id=\"DPS355030821122233300018100001000000000000042\"><tpAmb>2</tpAmb><dhEmi>2027-03-05T10:00:00-03:00</dhEmi><verAplic>fiscal-sidecar-1</verAplic><serie>00001</serie><nDPS>42</nDPS><dCompet>2027-03-05</dCompet><tpEmit>1</tpEmit><finNFSe>0</finNFSe><cLocEmi>3550308</cLocEmi><prest><CNPJ>11222333000181</CNPJ><regTrib><opSimpNac>3</opSimpNac><regApTribSN>1</regApTribSN><regEspTrib>0</regEspTrib></regTrib></prest><toma><CNPJ>11444777000161</CNPJ><xNome>Loja Exemplo Ltda</xNome><end><endNac><cMun>3304557</cMun><CEP>20010000</CEP></endNac><xLgr>Rua das Flores</xLgr><nro>10</nro><xBairro>Centro</xBairro></end><email>financeiro@example.com</email></toma><indDest>0</indDest><serv><locPrest><cLocPrestacao>3550308</cLocPrestacao></locPrest><cServ><cTribNac>010501</cTribNac><cNBS>115013000</cNBS><xDescServ>Licenciamento de software - assinatura mensal</xDescServ></cServ></serv><valores><vServPrest><vServ>199.90</vServ></vServPrest><trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun><totTrib><pTotTribSN>6.00</pTotTribSN></totTrib></trib></valores><IBSCBS><indFinal>0</indFinal><cIndOp>030101</cIndOp><valores><trib><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS/></trib></valores></IBSCBS></infDPS><Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignedInfo><CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><Reference URI=\"#DPS355030821122233300018100001000000000000042\"><Transforms><Transform Algorithm=\"http://www.w3.org/2000/09/xmldsig#enveloped-signature\"/><Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></Transforms><DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><DigestValue>hAsi19fUPj/1PxZs1TdHNWgj3wYRjAnwtaE8NaAkdEc=</DigestValue></Reference></SignedInfo><SignatureValue>CLxyR/jxweJfKzHFZmwRPz8D1912dTflX5NwTldAM9eh5Y5YtrYMqUzDNaW9m8hdxNtvh98nTL9C9vX2Z6ozkpAYGczysT2ybzFT0gzVJz/vs+8q2/Up6b8nL+af6JxDpZWYH5RHTIwMwd3GzixnkaYe7pmofzSL1vBrbFcLGRxx/GSb3avhxjWhg0cDl9jPY8w4bOaEZYjAT4WZ4YJtV63mIXq8mj/Ez2RM3EbcWIs/M33SRDaEJ4lu/vscE5Gt+Umz9XPKk+utLeeHU1RMi61i+Ss+OUkmGNX9hnGLIub4xY9azJ8Fw6pyhNemhdaQ215j7jThils/8md0fhGVWQ==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIDKDCCAhCgAwIBAgIIEF+madrWH7IwDQYJKoZIhvcNAQELBQAwMzEkMCIGA1UEAwwbVEVTVCBDT01QQU5ZOjExMjIyMzMzMDAwMTgxMQswCQYDVQQGEwJCUjAeFw0yNjEyMDcxMTM1NTdaFw0yNzAxMDYxMTM1NTdaMDMxJDAiBgNVBAMMG1RFU1QgQ09NUEFOWToxMTIyMjMzMzAwMDE4MTELMAkGA1UEBhMCQlIwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCyksVRGenWpQgHb52E/VRubwK66CDNtNKMSdC5OERcRRnOvVcMGweDSZITQWTztsnaQoNaq2vcOyEUGyKzZmundehFVNP+FqYxXY8Om9AmeG6bc5+TX2WBb68YXVcXXzi8T0aruZoeHiPrQkrmlAN5SShQbzNLLvVakT8I7xc+xhpN9q7g8w+4ZZ2S16+umuAxYWVt7IzrBuh0yLpnVNPdyLzFV5prqtKksunlsEpfe8SlM/9b0jtnP/BybINJGjAt4kMTbAiJ3POF9OonTr4xRYsEmRhRRuKmWF7Yd67nG2XOd+9HgxU+8428GtxdY4kWllRFijT7LiP/wDOVHznTAgMBAAGjQDA+MAkGA1UdEwQCMAAwCwYDVR0PBAQDAgXgMCQGA1UdEQQdMBugGQYFYEwBAwOgEBMOMTEyMjIzMzMwMDAxODEwDQYJKoZIhvcNAQELBQADggEBAC/7vDOaKW+abWsdLZnMZq5OdPflhCXeFvwZ1HQlxeWTiu9nJ6phjhvE0W8wvAWyuKrrnzl2ZHEuyZSF+U1y+mNNk3k/KZyD5mrY4NvhII1wbGgF6tg2I4hS7EMNb+xBQd/NBMoBNUvGJFl9WNukUBrenJT5QO3vjB9zcJmKU8Gmf15WnRxIAHp8rnU13dPSWa2gZum9x+LdCaHn6xzWF101kCjvzBDA2QZ+CpoyQtApSC+HWHjMDLnjCMHSh+mU3dwfLS2bWxuC/YV/PoaJDL+Z/FUIuKcp05lCHdYRrQppZ8DsCRLy5rWgrzV1+LOcfwE6uMWUqlueBOvnzO1u0jI=</X509Certificate></X509Data></KeyInfo></Signature></DPS>",
+            "sefazReply": "{\"tipoAmbiente\":2,\"versaoAplicativo\":\"SefinNacional_1.5.0\",\"dataHoraProcessamento\":\"2027-03-05T10:00:02.1234567-03:00\",\"idDPS\":\"DPS355030821122233300018100001000000000000042\",\"erros\":[{\"Codigo\":\"E0312\",\"Descricao\":\"O código de tributação nacional informado não está administrado pelo município de incidência do ISSQN na data de competência informada na DPS, conforme a lista de serviços nacional do Sistema Nacional NFS-e.\",\"Complemento\":null}]}\n",
+            "outcomeUnknown": false
+        }
+    }
+}

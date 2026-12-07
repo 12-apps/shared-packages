@@ -293,8 +293,20 @@ final class NfseService
             throw ServiceError::invalid('The cancellation does not fit the NFS-e layout.', [$error->getMessage()]);
         }
         $signed = Signer::sign($certificate, $xml, 'infPedReg', 'Id', OPENSSL_ALGO_SHA256, [true, false, null, null], 'pedRegEvento');
-        DpsBuilder::assertSchema($signed, self::SCHEMA_EVENT, 'cancellation request');
+        DpsBuilder::assertSchema(str_replace($key, self::v101Form($key), $signed), self::SCHEMA_EVENT, 'cancellation request');
         return $signed;
+    }
+
+    /**
+     * The key as the v1.01 schema can read it. NT 009 v1.02 §2.17 lets the
+     * last 4 characters before the check digit be letters, which the published
+     * `pedRegEvento_v1.01.xsd` (TSChaveNFSe, the `PRE` id) does not accept
+     * yet; the key itself is checked by `KEY`, so the schema judges the rest
+     * of the event with those 4 characters read as digits.
+     */
+    private static function v101Form(string $key): string
+    {
+        return substr($key, 0, 45) . (string) preg_replace('/[^0-9]/', '0', substr($key, 45, 4)) . substr($key, 49);
     }
 
     private static function registeredAt(string $eventXml): ?string

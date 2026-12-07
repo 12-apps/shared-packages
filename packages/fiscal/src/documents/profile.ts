@@ -13,7 +13,7 @@
 import type { TaxRegime } from "../engine/types";
 import type { Address, IssuerTaxRegime } from "../sale/types";
 import type { SefazEnvironment } from "../sidecar/types";
-import type { FiscalDocumentModel } from "./types";
+import type { SefazDocumentModel } from "./types";
 
 /**
  * - `ISSUED_HERE`: this package issues the store's documents.
@@ -76,7 +76,7 @@ export interface EmitterProfile {
 export interface IssuingPoint {
   readonly id: string;
   readonly ownerId: string;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly onlineSeries: number;
   readonly contingencySeries: number | null;
   readonly createdAt: string;

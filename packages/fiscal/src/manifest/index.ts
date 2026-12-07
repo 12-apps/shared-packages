@@ -19,7 +19,12 @@
  * - **No `web` surface yet.** The fiscal settings screen and the documents
  *   list are built with their screen tickets (FUT-2231, FUT-2238) from the
  *   owner's approved prototypes, over these routes.
- * - **No NFS-e.** Only the platform's own NFS-e is planned (FUT-2242).
+ * - **NFS-e is an issuer call, not a route or a store.** `Issuer.nfse`
+ *   (`issue`, `lookup`, `cancel`) reaches the sidecar's `/nfse/...`, which
+ *   signs the DPS with the certificate the host sends and renders the
+ *   DANFSe. An NFS-e has no issuing point, number counter or state machine
+ *   here: the host keeps its DPS series and number and the notes it issued
+ *   (FUT-2242).
  * - **No register-block routes or job.** Contingency blocks are implemented
  *   (FUT-4717): `createFiscalDocuments` is the `ContingencyBlockSource`
  *   (reserve, record a signed note, close, abandon) and runs the gap pass

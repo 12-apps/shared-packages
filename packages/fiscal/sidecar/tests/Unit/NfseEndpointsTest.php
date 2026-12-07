@@ -345,6 +345,24 @@ final class NfseEndpointsTest extends TestCase
         self::assertStringContainsString('<CNPJAutor>11222333000181</CNPJAutor>', $request, 'the author is the certificate\'s CNPJ');
     }
 
+    public function testAnNt009v102KeyIsCancelledThoughTheV101SchemaCannotReadItsCode(): void
+    {
+        $sefin = new RecordedSefinTransport(SefinFixtures::event(201, SefinFixtures::KEY_V102));
+        [$kernel] = Fixtures::kernel(new RecordedTransport(), $sefin);
+
+        $response = Fixtures::call($kernel, 'POST', '/nfse/cancel', SefinFixtures::body(self::$certificate, [
+            'accessKey' => SefinFixtures::KEY_V102,
+            'reasonCode' => 'OTHER',
+            'reason' => 'Issued with the wrong amount',
+        ]));
+
+        self::assertSame(200, $response->status, $response->encoded());
+        $request = (string) Sefin::unpack($sefin->sent[0]['json']['pedidoRegistroEventoXmlGZipB64']);
+        self::assertStringContainsString('<chNFSe>' . SefinFixtures::KEY_V102 . '</chNFSe>', $request, 'the real key is sent');
+        self::assertStringContainsString('<cMotivo>9</cMotivo>', $request);
+        self::assertTrue(Signer::isSigned($request, 'infPedReg'));
+    }
+
     public function testACancellationAlreadyRegisteredIsSettledByTheEventLookup(): void
     {
         $sefin = new RecordedSefinTransport(SefinFixtures::recorded(400, 'event-already-registered'), SefinFixtures::event(200));

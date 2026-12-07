@@ -23,7 +23,7 @@ import {
   FISCAL_DOCUMENT_NEEDS_ATTENTION,
   FISCAL_DOCUMENT_REJECTED,
 } from "./documents/context";
-import type { FiscalDocumentModel, FiscalDocumentStatus, NumberVoid } from "./documents/types";
+import type { SefazDocumentModel, FiscalDocumentStatus, NumberVoid } from "./documents/types";
 
 export { FISCAL_CERTIFICATE_EXPIRING, FISCAL_CONTINGENCY_DEADLINE, FISCAL_DOCUMENT_NEEDS_ATTENTION, FISCAL_DOCUMENT_REJECTED };
 
@@ -37,7 +37,7 @@ export interface CertificateExpiringPayload {
 export interface DocumentRejectedPayload {
   readonly documentId: string;
   readonly subjectId: string;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly series: number;
   readonly number: number;
   /** SEFAZ's `cStat`, or the fiscal service's named code. */
@@ -49,7 +49,7 @@ export interface DocumentRejectedPayload {
 export interface DocumentNeedsAttentionPayload {
   readonly documentId: string;
   readonly subjectId: string;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly status: FiscalDocumentStatus;
   readonly numberVoid: NumberVoid | null;
   readonly series: number;

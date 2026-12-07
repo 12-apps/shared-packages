@@ -7,7 +7,7 @@
 import type { SaleForDocument } from "../sale/types";
 import type { SefazEnvironment } from "../sidecar/types";
 import type { EmitterProfile, IssuingPoint } from "./profile";
-import type { FiscalDocument, FiscalDocumentEvent, FiscalDocumentModel, SeriesKind } from "./types";
+import type { FiscalDocument, FiscalDocumentEvent, SefazDocumentModel, SeriesKind } from "./types";
 import type { Transition } from "./machine";
 
 /**
@@ -34,7 +34,7 @@ export interface DocumentStorage {
 export type SaleDraft = Omit<SaleForDocument, "series" | "number" | "keyCode" | "issuer" | "issuedAt">;
 
 export interface SaleSource {
-  saleFor(input: { readonly ownerId: string; readonly subjectId: string; readonly model: FiscalDocumentModel }): Promise<SaleDraft>;
+  saleFor(input: { readonly ownerId: string; readonly subjectId: string; readonly model: SefazDocumentModel }): Promise<SaleDraft>;
 }
 
 /**
@@ -47,7 +47,7 @@ export interface NumberRequest {
   readonly issuerCnpj: string;
   readonly issuingPointId: string;
   readonly environment: SefazEnvironment;
-  readonly model: FiscalDocumentModel;
+  readonly model: SefazDocumentModel;
   readonly seriesKind: SeriesKind;
   readonly series: number;
 }
@@ -90,7 +90,7 @@ export interface FiscalStore {
   ): Promise<FiscalDocument>;
   getDocument(ownerId: string, documentId: string): Promise<FiscalDocument | null>;
   /** The subject's documents of a model, oldest first. */
-  listBySubject(ownerId: string, subjectId: string, model: FiscalDocumentModel): Promise<FiscalDocument[]>;
+  listBySubject(ownerId: string, subjectId: string, model: SefazDocumentModel): Promise<FiscalDocument[]>;
   listEvents(documentId: string): Promise<FiscalDocumentEvent[]>;
   saveTransition(previous: FiscalDocument, transition: Transition): Promise<boolean>;
   /**

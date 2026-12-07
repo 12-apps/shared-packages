@@ -18,6 +18,12 @@ import nfceLookupAuthorized from "./sidecar/nfce-lookup-authorized.json";
 import nfceLookupNotFound from "./sidecar/nfce-lookup-not-found.json";
 import nfceSignContingency from "./sidecar/nfce-sign-contingency.json";
 import nfceTransmitAuthorized from "./sidecar/nfce-transmit-authorized.json";
+import nfseCancel from "./sidecar/nfse-cancel.json";
+import nfseIssueAuthorized from "./sidecar/nfse-issue-authorized.json";
+import nfseIssueRejected from "./sidecar/nfse-issue-rejected.json";
+import nfseIssueUnanswered from "./sidecar/nfse-issue-unanswered.json";
+import nfseLookupCancelled from "./sidecar/nfse-lookup-cancelled.json";
+import nfseLookupNotFound from "./sidecar/nfse-lookup-not-found.json";
 
 /**
  * The fiscal service's OWN recorded answers, one per file in `sidecar/`
@@ -53,4 +59,10 @@ export const RECORDED_ANSWERS: Readonly<Record<string, RecordedAnswer>> = {
   "nfce-lookup-not-found": nfceLookupNotFound,
   "nfce-sign-contingency": nfceSignContingency,
   "nfce-transmit-authorized": nfceTransmitAuthorized,
+  "nfse-cancel": nfseCancel,
+  "nfse-issue-authorized": nfseIssueAuthorized,
+  "nfse-issue-rejected": nfseIssueRejected,
+  "nfse-issue-unanswered": nfseIssueUnanswered,
+  "nfse-lookup-cancelled": nfseLookupCancelled,
+  "nfse-lookup-not-found": nfseLookupNotFound,
 };

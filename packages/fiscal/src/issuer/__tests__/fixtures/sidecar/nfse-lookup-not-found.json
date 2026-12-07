@@ -1,0 +1,13 @@
+{
+    "path": "/nfse/lookup",
+    "request": {
+        "environment": "homologacao",
+        "dpsId": "DPS355030821122233300018100001000000000000042"
+    },
+    "status": 200,
+    "body": {
+        "status": "NOT_FOUND",
+        "accessKey": null,
+        "dpsId": "DPS355030821122233300018100001000000000000042"
+    }
+}

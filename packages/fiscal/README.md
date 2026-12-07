@@ -290,7 +290,32 @@ without them answers `NOT_SUPPORTED` from these methods only.
   in and what it said it used, and everything above the highest handed in of
   an abandoned block. A block with nothing left to account for is settled.
 
-NFS-e is not covered: only the platform's own NFS-e is planned (FUT-2242).
+## NFS-e (the Sistema Nacional NFS-e)
+
+`issuer.nfse` (present on `createSidecarIssuer`'s issuer, optional on the
+`Issuer` port) speaks to the sidecar's `/nfse/issue`, `/nfse/lookup` and
+`/nfse/cancel`, which talk to the Sefin Nacional API over mTLS:
+
+- `issue({ environment, signing, dps })`: `dps` is an `NfseDps` (series,
+  number, provider with its Simples Nacional fields, taker, service, value,
+  ISSQN, IBS/CBS). The service builds the DPS of NT 009 v1.02, signs it with
+  `signing.certificate`, sends it and answers `AUTHORIZED` with the 50-character
+  `accessKey`, the NFS-e XML, the `representative` Sefin recorded when a
+  representative issued it (`emitRepres`) and `danfseHtml`, the DANFSe as one
+  self-contained A4 HTML page.
+- `lookup({ environment, signing, accessKey })` or `{ …, dpsId }`:
+  `AUTHORIZED`, `CANCELLED` (with the event) or `NOT_FOUND`.
+- `cancel({ environment, signing, accessKey, reasonCode, reason })`: event
+  101101, `CANCELLED`.
+
+Failures use the same `{ ok: false, error }` classes. The DPS series and
+number are the host's, drawn once and kept: a retried issue answers the same
+NFS-e (Sefin's E0014 is settled by looking the DPS up). There is no
+contingency: a DPS that cannot reach Sefin is `RETRYABLE`. Whose certificate
+signs (the provider's own A1, held encrypted by the host) and which NFS-e a
+host issues are the host's; the package keeps no NFS-e record, issuing point
+or counter. The sidecar's README has the DPS field by field, the Simples
+Nacional fields an ME sets, and the library decision.
 
 ## The DANFE NFC-e
 
