@@ -7,7 +7,7 @@
  * the IDENTICAL `dps`.
  */
 
-import type { NfseCancelRequest, NfseIssueRequest, NfseLookupRequest } from "../sidecar/types";
+import type { NfseCancelRequest, NfseIssueRequest, NfseLookupRequest } from "../sidecar/nfse-types";
 import type { NfseIssuer } from "./port";
 import { type SidecarIssuerConfig, sidecarConnection } from "./sidecar";
 

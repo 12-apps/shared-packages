@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { NfseDps, SidecarErrorBody } from "../../sidecar/types";
+import type { NfseDps } from "../../sidecar/nfse-types";
+import type { SidecarErrorBody } from "../../sidecar/types";
 import type { NfseIssuer, SigningMaterial } from "../port";
 import type { SidecarFetch } from "../sidecar";
 import { createSidecarNfseIssuer } from "../sidecar-nfse";

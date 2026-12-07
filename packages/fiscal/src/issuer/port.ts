@@ -17,23 +17,25 @@ import type { SefazDocumentModel } from "../documents/types";
 import type { LinkedTransaction, SaleForDocument } from "../sale/types";
 import type {
   CancelledDocument,
-  CancelledNfse,
   ContingencyEntry,
   ContingencySignedDocument,
   Csc,
   InutilizedRange,
   IssuedDocument,
-  IssuedNfse,
   LookedUpDocument,
-  LookedUpNfse,
-  NfseCancelReason,
-  NfseDps,
   RegisteredPaymentLink,
   SefazEnvironment,
   SidecarErrorBody,
   SidecarHealth,
   SigningCertificate,
 } from "../sidecar/types";
+import type {
+  CancelledNfse,
+  IssuedNfse,
+  LookedUpNfse,
+  NfseCancelReason,
+  NfseDps,
+} from "../sidecar/nfse-types";
 
 /** What signs one call: the A1 and, for an NFC-e, the CSC. Never stored, never logged. */
 export interface SigningMaterial {
