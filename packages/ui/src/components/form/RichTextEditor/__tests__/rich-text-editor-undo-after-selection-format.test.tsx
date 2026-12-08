@@ -1,16 +1,24 @@
 /**
  * FUT-6420, round 4 of the review: Ctrl+Z after formatting a selection lost
- * text. jsdom has no undo stack, so these tests give it a small one that keeps
- * what the browser's keeps: each edit is recorded against the text node it
- * went into, and undoing it fires `input` on the element it was made in. A
- * format changed by script behind that history's back makes the recorded
- * typing undo against a node the format split, which is what Chromium did.
+ * text. jsdom has no undo stack, so these tests give it a small one
+ * (fake-undo-history.ts). A format changed by script behind that history's
+ * back makes the recorded typing undo against a node the format split, which
+ * is what Chromium did.
  */
 import { act, fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RichTextEditor } from '../RichTextEditor';
+import {
+  installFakeUndoHistory,
+  placeCaret,
+  redo,
+  selectAllOf,
+  selectText,
+  typeRecorded,
+  undo,
+} from './fake-undo-history';
 
 const FULL_TOOLBAR = {
   bold: true,
@@ -25,87 +33,6 @@ const FULL_TOOLBAR = {
   quote: true,
 };
 
-interface Step {
-  target: HTMLElement;
-  undo: () => void;
-  redo: () => void;
-}
-
-// The browser's undo history, as far as these tests need it.
-const history = { done: [] as Step[], undone: [] as Step[] };
-
-const record = (step: Step) => {
-  history.done.push(step);
-  history.undone = [];
-};
-
-const editingHostOf = (node: Node): HTMLElement =>
-  (node.nodeType === Node.TEXT_NODE ? node.parentElement! : (node as HTMLElement)).closest('[contenteditable]') as HTMLElement;
-
-// Typing at the selection, recorded as the browser records it: against the
-// text node it went into.
-const insertRecorded = (text: string): Text => {
-  const { startContainer, startOffset } = window.getSelection()!.getRangeAt(0);
-  const isText = startContainer.nodeType === Node.TEXT_NODE;
-  const node = isText ? (startContainer as Text) : document.createTextNode('');
-  if (!isText) startContainer.insertBefore(node, startContainer.childNodes[startOffset] ?? null);
-  const at = isText ? startOffset : 0;
-  node.insertData(at, text);
-  placeCaret(node, at + text.length);
-  record({
-    target: editingHostOf(node),
-    undo: () => node.deleteData(at, text.length),
-    redo: () => node.insertData(at, text),
-  });
-  return node;
-};
-
-const fakeExecCommand = (command: string, _showUi?: boolean, value?: string): boolean => {
-  if (command !== 'insertText' || value === undefined) return false;
-  insertRecorded(value);
-  return true;
-};
-
-const placeCaret = (node: Node, offset: number) => {
-  const range = document.createRange();
-  range.setStart(node, offset);
-  range.collapse(true);
-  window.getSelection()?.removeAllRanges();
-  window.getSelection()?.addRange(range);
-};
-
-const selectText = (node: Node, start: number, end: number) => {
-  const range = document.createRange();
-  range.setStart(node, start);
-  range.setEnd(node, end);
-  window.getSelection()?.removeAllRanges();
-  window.getSelection()?.addRange(range);
-};
-
-const selectAllOf = (node: Node) => {
-  const range = document.createRange();
-  range.selectNodeContents(node);
-  window.getSelection()?.removeAllRanges();
-  window.getSelection()?.addRange(range);
-};
-
-const typeRecorded = (editor: HTMLElement, text: string) => {
-  insertRecorded(text);
-  fireEvent.input(editor);
-};
-
-const historyStep = (inputType: 'historyUndo' | 'historyRedo') => {
-  const [from, to] = inputType === 'historyUndo' ? [history.done, history.undone] : [history.undone, history.done];
-  const step = from.pop();
-  if (!step) return;
-  if (inputType === 'historyUndo') step.undo();
-  else step.redo();
-  to.push(step);
-  fireEvent.input(step.target, { inputType });
-};
-const undo = () => historyStep('historyUndo');
-const redo = () => historyStep('historyRedo');
-
 const queryIn = (root: ParentNode, selector: string) => root.querySelector(selector);
 
 const setup = (value = '') => {
@@ -118,11 +45,7 @@ const setup = (value = '') => {
 
 const selectionChanged = () => act(() => void document.dispatchEvent(new Event('selectionchange')));
 
-beforeEach(() => {
-  history.done = [];
-  history.undone = [];
-  Object.defineProperty(document, 'execCommand', { value: fakeExecCommand, configurable: true, writable: true });
-});
+beforeEach(installFakeUndoHistory);
 
 afterEach(() => {
   window.getSelection()?.removeAllRanges();
@@ -292,13 +215,16 @@ describe('Given a selection, a list', () => {
 });
 
 describe('Given a browser that cannot record the edit', () => {
-  it('then the format is still applied, from the copy', () => {
+  it('then the format is still applied, to the person own nodes rather than copies', () => {
     Object.defineProperty(document, 'execCommand', { value: () => false, configurable: true, writable: true });
     const { editor, lastEmitted } = typedHelloWorld();
+    const typed = editor.firstChild as Text;
 
     pressCtrl(editor, 'b');
 
     expect(editor.innerHTML).toBe('hello <strong>world</strong>');
+    expect(editor.firstChild).toBe(typed);
+    expect(typed.data).toBe('hello ');
     expect(lastEmitted()).toBe('hello <strong>world</strong>');
     expect(window.getSelection()!.toString()).toBe('world');
   });
