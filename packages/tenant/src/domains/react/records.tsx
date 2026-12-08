@@ -131,7 +131,8 @@ function DnsRecord({
   return (
     <Stack spacing={1}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
-        <Box sx={{ flex: '0 0 4.5rem' }}>
+        {/* Wide enough for a five-letter type (CNAME); TXT, A and AAAA keep the narrow box, so the name keeps its room at 320. */}
+        <Box sx={{ flex: type.length > 4 ? '0 0 5.75rem' : '0 0 4.5rem' }}>
           <Input size="sm" fullWidth readOnly label={copy.recordType} value={type} />
         </Box>
         <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
