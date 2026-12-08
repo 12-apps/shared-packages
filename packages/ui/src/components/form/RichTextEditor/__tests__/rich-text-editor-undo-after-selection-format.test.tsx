@@ -103,8 +103,10 @@ const historyStep = (inputType: 'historyUndo' | 'historyRedo') => {
   to.push(step);
   fireEvent.input(step.target, { inputType });
 };
-const undo = (_editor: HTMLElement) => historyStep('historyUndo');
-const redo = (_editor: HTMLElement) => historyStep('historyRedo');
+const undo = () => historyStep('historyUndo');
+const redo = () => historyStep('historyRedo');
+
+const queryIn = (root: ParentNode, selector: string) => root.querySelector(selector);
 
 const setup = (value = '') => {
   const onChange = vi.fn();
@@ -149,11 +151,11 @@ describe('Given typed text, a format applied to a selection', () => {
     format(editor);
     expect(editor.innerHTML).toBe(formatted);
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('hello world');
     expect(lastEmitted()).toBe('hello world');
 
-    redo(editor);
+    redo();
     expect(editor.innerHTML).toBe(formatted);
   });
 
@@ -168,9 +170,9 @@ describe('Given typed text, a format applied to a selection', () => {
     fireEvent.click(getByTestId(`toolbar-${format}`));
     expect(editor.innerHTML).toBe(formatted);
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('hello world');
-    redo(editor);
+    redo();
     expect(editor.innerHTML).toBe(formatted);
   });
 
@@ -179,17 +181,17 @@ describe('Given typed text, a format applied to a selection', () => {
     const typed = editor.firstChild as Text;
 
     pressCtrl(editor, 'b');
-    undo(editor);
+    undo();
     expect(editor.firstChild).toBe(typed);
     expect(typed.data).toBe('hello world');
 
-    undo(editor);
+    undo();
     expect(editor.textContent).toBe('');
     expect(lastEmitted()).toBe('');
 
-    redo(editor);
+    redo();
     expect(editor.innerHTML).toBe('hello world');
-    redo(editor);
+    redo();
     expect(editor.innerHTML).toBe('hello <strong>world</strong>');
   });
 
@@ -197,12 +199,13 @@ describe('Given typed text, a format applied to a selection', () => {
     const { editor } = typedHelloWorld();
 
     pressCtrl(editor, 'b');
-    undo(editor);
+    undo();
+    expect(editor.innerHTML).toBe('hello world');
     expect(window.getSelection()!.toString()).toBe('world');
 
-    redo(editor);
+    redo();
     expect(window.getSelection()!.toString()).toBe('world');
-    const strong = editor.querySelector('strong')!;
+    const strong = queryIn(editor, 'strong')!;
     expect(strong.contains(window.getSelection()!.getRangeAt(0).startContainer)).toBe(true);
   });
 
@@ -224,9 +227,9 @@ describe('Given typed text, a format applied to a selection', () => {
     pressCtrl(editor, 'b');
     expect(editor.innerHTML).toBe('hello world');
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('hello <strong>world</strong>');
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('hello world');
   });
 });
@@ -240,11 +243,11 @@ describe('Given a selection with an italic word inside it, bold', () => {
     pressCtrl(editor, 'b');
     expect(editor.innerHTML).toBe('<p><strong>ab<em>cd</em>ef</strong></p>');
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe(before);
-    redo(editor);
+    redo();
     expect(editor.innerHTML).toBe('<p><strong>ab<em>cd</em>ef</strong></p>');
-    undo(editor);
+    undo();
     expect(editor.textContent).toBe('abcdef');
   });
 });
@@ -257,33 +260,33 @@ describe('Given a selection, a list', () => {
     const { editor, getByTestId } = typedHelloWorld();
 
     fireEvent.click(getByTestId(`toolbar-${format}`));
-    expect(editor.querySelector(tag)?.textContent).toBe('world');
+    expect(queryIn(editor, tag)?.textContent).toBe('world');
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('hello world');
-    redo(editor);
-    expect(editor.querySelector(tag)?.textContent).toBe('world');
+    redo();
+    expect(queryIn(editor, tag)?.textContent).toBe('world');
   });
 
   it('then bold on a selection inside a list item is undone in one step', () => {
     const { editor } = setup('<ul><li>um dois</li></ul>');
-    selectText(editor.querySelector('li')!.firstChild!, 3, 7);
+    selectText(queryIn(editor, 'li')!.firstChild!, 3, 7);
 
     pressCtrl(editor, 'b');
     expect(editor.innerHTML).toBe('<ul><li>um <strong>dois</strong></li></ul>');
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('<ul><li>um dois</li></ul>');
   });
 
   it('then switching the list off on a selection inside an item is undone in one step', () => {
     const { editor, getByTestId } = setup('<ul><li>um dois</li></ul>');
-    selectText(editor.querySelector('li')!.firstChild!, 3, 7);
+    selectText(queryIn(editor, 'li')!.firstChild!, 3, 7);
 
     fireEvent.click(getByTestId('toolbar-unorderedList'));
     expect(editor.innerHTML).toBe('<p>um dois</p>');
 
-    undo(editor);
+    undo();
     expect(editor.innerHTML).toBe('<ul><li>um dois</li></ul>');
   });
 });

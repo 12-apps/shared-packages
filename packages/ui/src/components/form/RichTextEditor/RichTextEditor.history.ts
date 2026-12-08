@@ -13,7 +13,7 @@
 type Path = number[];
 interface Point {
   path: Path;
-  offset: number;
+  at: number;
 }
 interface Spot {
   start: Point;
@@ -34,8 +34,8 @@ const nodeAt = (root: Node, path: Path): Node | null =>
   path.reduce<Node | null>((node, index) => node?.childNodes[index] ?? null, root);
 
 const spotOf = (range: globalThis.Range, root: Node): Spot => ({
-  start: { path: pathOf(range.startContainer, root), offset: range.startOffset },
-  end: { path: pathOf(range.endContainer, root), offset: range.endOffset },
+  start: { path: pathOf(range.startContainer, root), at: range.startOffset },
+  end: { path: pathOf(range.endContainer, root), at: range.endOffset },
 });
 
 const rangeAt = (root: Node, spot: Spot | null): globalThis.Range | null => {
@@ -44,8 +44,8 @@ const rangeAt = (root: Node, spot: Spot | null): globalThis.Range | null => {
   if (!spot || !start || !end) return null;
   const range = document.createRange();
   try {
-    range.setStart(start, spot.start.offset);
-    range.setEnd(end, spot.end.offset);
+    range.setStart(start, spot.start.at);
+    range.setEnd(end, spot.end.at);
   } catch {
     return null;
   }
@@ -96,9 +96,9 @@ const createMarker = (): HTMLElement => {
     position: 'fixed',
     top: '0',
     left: '0',
-    width: '1px',
-    height: '1px',
     overflow: 'hidden',
+    whiteSpace: 'nowrap',
+    clipPath: 'inset(50%)',
     opacity: '0',
     pointerEvents: 'none',
   });
