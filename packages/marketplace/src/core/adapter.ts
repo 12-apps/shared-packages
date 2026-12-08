@@ -6,12 +6,7 @@ import type { MarketplaceAppLinking, MarketplaceLinking } from "./linking-port";
 import type { LogisticsAdapter } from "./logistics";
 import type { ShippingAdapter } from "./shipping";
 import type { MarketplaceAvailability } from "./pause-port";
-import type {
-  MarketplaceDeliveredBy,
-  MarketplaceProvider,
-  NormalizedEvent,
-  NormalizedMarketplaceOrder,
-} from "./types";
+import type { MarketplaceDeliveredBy, MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
 /**
  * The adapter port: everything one marketplace is, behind one shape.

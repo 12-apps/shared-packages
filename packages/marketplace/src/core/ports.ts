@@ -10,11 +10,8 @@ import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type { ShippingPorts } from "./shipping";
 import type {
   CancellationFailureDetail, CancellationFailureReason,
-  MarketplaceAdmission,
-  MarketplaceAdmissionResult,
-  MarketplaceOrderSummary,
-  MarketplaceRefusal,
-  ResolvedOrderLine,
+  MarketplaceAdmission, MarketplaceAdmissionResult,
+  MarketplaceOrderSummary, MarketplaceRefusal, ResolvedOrderLine,
 } from "./order-types";
 import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
