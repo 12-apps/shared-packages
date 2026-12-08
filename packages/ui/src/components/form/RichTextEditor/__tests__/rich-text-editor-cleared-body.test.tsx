@@ -76,17 +76,18 @@ describe('Given the empty hint', () => {
     return rules.find((text) => text.includes('data-empty="true"') && text.includes('::before')) ?? '';
   };
 
-  it('is positioned out of the flow, on the first line, and never takes a click', () => {
+  it('shares one grid cell with the empty block, and never takes a click', () => {
     render(<RichTextEditor value="" />);
 
     const rule = hintRule();
-    expect(rule).toContain('position: absolute');
+    expect(rule).toContain('grid-area: 1/2');
     expect(rule).toContain('pointer-events: none');
+    expect(rule).not.toContain('position: absolute');
   });
 
-  it('is placed against the content box, which is the hint\'s containing block', () => {
+  it('makes the content box a grid while it is empty, so the taller of the two sets the row', () => {
     const { getByTestId } = render(<RichTextEditor value="" />);
 
-    expect(getComputedStyle(getByTestId('editor-content')).position).toBe('relative');
+    expect(getComputedStyle(getByTestId('editor-content')).display).toBe('grid');
   });
 });

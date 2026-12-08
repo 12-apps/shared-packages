@@ -49,16 +49,16 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   p: 2,
   outline: 'none',
   cursor: disabled ? 'not-allowed' : 'text',
-  // The hint sits out of the flow, on the first line, so an empty block under
-  // it (`<p><br></p>`, `<div><br></div>`) keeps the height it had and the
-  // caret stays on the hint's line (FUT-6427).
-  position: 'relative',
+  // While empty, the hint and the empty block (`<p><br></p>`, `<div><br></div>`)
+  // share one grid cell: the row takes the taller of the two, so a hint that
+  // wraps is never clipped and clearing never changes the height, and the caret
+  // stays on the hint's line (FUT-6427). A bare `<br>` is no element to place:
+  // it takes the first free cell, so the empty first column, zero wide, is its.
+  '&[data-empty="true"]': { display: 'grid', gridTemplateColumns: '0px 1fr' },
+  '&[data-empty="true"] > *': { gridArea: '1 / 2' },
   '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
-    position: 'absolute',
-    top: theme.spacing(2),
-    left: theme.spacing(2),
-    right: theme.spacing(2),
+    gridArea: '1 / 2',
     color: theme.palette.text.disabled,
     pointerEvents: 'none' },
   '& p': {
