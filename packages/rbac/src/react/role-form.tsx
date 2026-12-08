@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
@@ -6,6 +6,7 @@ import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Input } from '@12-apps/ui/form/Input';
 import { Box } from '@12-apps/ui/mui/Box';
 import { Stack } from '@12-apps/ui/mui/Stack';
+import type { Theme } from '@12-apps/ui/mui/styles';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { GovernanceCatalog } from '../governance';
@@ -53,8 +54,24 @@ export interface RoleFormProps {
    * and `onSubmit` is unreachable here — nothing to save.
    */
   readOnly?: boolean;
+  /**
+   * Where the two parts go. Absent, the form stacks them itself and the
+   * permission list keeps its own capped scroller. A dialog passes a frame
+   * that puts the body in its scrolling content and the footer in its pinned
+   * actions, so Cancelar and Salvar stay on screen however long the list is.
+   * The body is then laid out uncapped: the frame's scroller is the only one.
+   */
+  frame?: (parts: RoleFormParts) => ReactNode;
   onSubmit(value: RoleFormValue): void;
   onCancel(): void;
+}
+
+/** The form split for {@link RoleFormProps.frame}. */
+export interface RoleFormParts {
+  /** The fields, the selection count and the permission list. */
+  body: ReactNode;
+  /** The save error, if any, and the cancel / submit row. */
+  footer: ReactNode;
 }
 
 /**
@@ -267,6 +284,33 @@ function toValue(name: string, description: string, selected: ReadonlySet<string
   };
 }
 
+/*
+  Standalone, the list scrolls inside a fixed cap (45 spacing units) so the
+  footer under it stays near. Inside a frame the cap is dropped: a capped
+  list in a scrolling dialog is two nested scrollers, and on a short screen
+  the dialog scrolls them both away (FUT-6432).
+*/
+const CAPPED_LIST_SX = {
+  maxHeight: (theme: Theme) => theme.spacing(45),
+  overflowY: 'auto',
+  pr: 1,
+} as const;
+
+/** The save's refusal, above the buttons, or nothing. */
+function SaveError({ error }: { error: string | null }): JSX.Element | null {
+  return error ? <Alert variant="danger" description={error} data-testid="role-form-error" /> : null;
+}
+
+/** The parts stacked one under the other, as a form outside a dialog reads. */
+function stackedFrame({ body, footer }: RoleFormParts): JSX.Element {
+  return (
+    <Stack spacing={2}>
+      {body}
+      {footer}
+    </Stack>
+  );
+}
+
 export function RoleForm(props: RoleFormProps): JSX.Element {
   const { copy, initial, template = false, busy, error, readOnly = false } = props;
   // Folded into `busy` on the way down: "in flight" and "not yours to change"
@@ -279,7 +323,7 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
   const { selected, toggle, toggleMany } = useSelection(defaults.permissions);
   const ownerMarkers = new Set<string>(props.governance.ownerPermissions ?? []);
 
-  return (
+  const body = (
     <Stack spacing={2} data-testid="role-form">
       <RoleFormFields
         name={name}
@@ -293,7 +337,7 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
       <Text variant="heading" size="xs" as="p">
         {copy.selectionCount(selected.size)}
       </Text>
-      <Box sx={{ maxHeight: 360, overflowY: 'auto', pr: 1 }}>
+      <Box data-testid="role-permission-list" sx={props.frame ? undefined : CAPPED_LIST_SX}>
         {groupPermissions(props.permissions).map(({ domain, permissions }) => (
           <PermissionGroup
             key={domain}
@@ -312,7 +356,11 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
           />
         ))}
       </Box>
-      {error && <Alert variant="danger" description={error} data-testid="role-form-error" />}
+    </Stack>
+  );
+  const footer = (
+    <Stack spacing={2} flex={1} data-testid="role-form-footer">
+      <SaveError error={error} />
       <RoleFormFooter
         copy={copy}
         editing={initial !== null}
@@ -324,4 +372,5 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
       />
     </Stack>
   );
+  return <>{(props.frame ?? stackedFrame)({ body, footer })}</>;
 }

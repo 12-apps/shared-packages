@@ -8,6 +8,7 @@ import { DEMO_CATALOG } from '../../__tests__/demo-catalog';
 import { createRbacLabels, groupPermissions, sodCounterpart } from '../labels';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 import { RoleForm } from '../role-form';
+import { RoleFormDialog } from '../role-form-dialog';
 import { toInviteSelection } from '../team-invite-form';
 
 /**
@@ -120,6 +121,16 @@ describe('RoleForm', () => {
     expect(submit.disabled).toBe(false);
   });
 
+  it('keeps its own list scroller when no frame is given', () => {
+    mountForm();
+    const list = screen.getByTestId('role-permission-list');
+    expect(globalThis.getComputedStyle(list).overflowY).toBe('auto');
+    // The footer follows the list in the form's own stack.
+    expect(screen.getByTestId('role-form-footer').contains(screen.getByTestId('role-submit'))).toBe(
+      true,
+    );
+  });
+
   it('never lets an owner-marker permission be composed in', () => {
     mountForm();
     const ownerMarker = (DEMO_CATALOG.governance.ownerPermissions ?? [])[0];
@@ -155,5 +166,65 @@ describe('RoleForm', () => {
       description: null,
       permissions: ['copies:read'],
     });
+  });
+});
+
+/**
+ * The roles dialog has ONE scroller and its buttons pinned under it (FUT-6432).
+ * The form's body is the dialog content, which scrolls; the permission list
+ * inside it has no scroller of its own; Cancelar and Salvar sit in the dialog
+ * actions, outside the content, so no list length pushes them off screen.
+ */
+describe('RoleFormDialog layout', () => {
+  function mountDialog(error: string | null = null) {
+    render(
+      <RoleFormDialog
+        open
+        title="Novo papel"
+        context={{
+          permissions: DEMO_CATALOG.permissions,
+          governance: DEMO_CATALOG.governance,
+          labels: createRbacLabels(labelsOf(DEMO_CATALOG)),
+          copy: PT_BR_RBAC_WEB_COPY,
+        }}
+        initial={null}
+        template={false}
+        busy={false}
+        error={error}
+        onClose={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+  }
+
+  it('puts the list in the scrolling content and the buttons in the pinned actions', () => {
+    mountDialog();
+    const list = screen.getByTestId('role-permission-list');
+    const content = list.closest('.MuiDialogContent-root');
+    const actions = screen.getByTestId('role-submit').closest('.MuiDialogActions-root');
+    expect(content).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(content?.contains(actions)).toBe(false);
+    expect(actions?.contains(screen.getByTestId('role-cancel'))).toBe(true);
+    // The content is the one scroller: the list inside it does not scroll.
+    expect(globalThis.getComputedStyle(list).overflowY).not.toBe('auto');
+  });
+
+  it('leaves content and actions in the paper column', () => {
+    mountDialog();
+    const paper = document.querySelector('.MuiDialog-paper');
+    for (const slot of ['.MuiDialogContent-root', '.MuiDialogActions-root']) {
+      const node = document.querySelector(slot);
+      expect(node?.closest('.MuiDialog-paper')).toBe(paper);
+      for (let up = node?.parentElement ?? null; up !== null && up !== paper; up = up.parentElement) {
+        expect(globalThis.getComputedStyle(up).display).toBe('contents');
+      }
+    }
+  });
+
+  it('shows a save error beside the buttons, not under the list', () => {
+    mountDialog('Não foi possível salvar.');
+    const actions = document.querySelector('.MuiDialogActions-root');
+    expect(actions?.contains(screen.getByTestId('role-form-error'))).toBe(true);
   });
 });

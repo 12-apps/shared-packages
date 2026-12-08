@@ -57,7 +57,7 @@ export {
   type PermissionGroup,
   type RbacLabels,
 } from './labels';
-export { RoleForm, type RoleFormProps, type RoleFormValue } from './role-form';
+export { RoleForm, type RoleFormParts, type RoleFormProps, type RoleFormValue } from './role-form';
 export {
   TeamInviteForm,
   type InviteFormValues,
