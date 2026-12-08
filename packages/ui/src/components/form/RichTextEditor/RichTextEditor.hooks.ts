@@ -50,6 +50,12 @@ const FORWARD_BY_KEY: Record<string, boolean> = {
   Delete: true,
 };
 
+// The format a Ctrl/Cmd shortcut stands for, if any.
+const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): string | undefined => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return undefined;
+  return SHORTCUT_FORMATS[event.key.toLowerCase()];
+};
+
 // Before the browser acts on a key that moves or deletes: a format switched on
 // and never used is dropped, and the caret is moved across a placeholder left
 // in front of typed text. Neither touches what was typed, so undo stays whole.
@@ -208,9 +214,7 @@ const useFormatCommands = ({
         return;
       }
 
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-
-      const formatType = SHORTCUT_FORMATS[event.key.toLowerCase()];
+      const formatType = shortcutFormatOf(event);
       if (!formatType) return;
 
       event.preventDefault();

@@ -136,41 +136,63 @@ const edgeTextOf = (element: Node, first: boolean): Text | null => {
   return found;
 };
 
-// The caret as a text node and an offset in it, when it can be read that way.
-const caretInText = (selection: Selection, forward: boolean): { node: Text; offset: number } | null => {
+// A place between two characters: a text node and the index of the gap in it.
+interface Spot {
+  node: Text;
+  index: number;
+}
+
+const spotAtEdge = (node: Text, forward: boolean): Spot => ({ node, index: forward ? 0 : node.length });
+
+// The editor's collapsed caret, or null when it is elsewhere or a range.
+const collapsedCaretIn = (editor: HTMLElement): Selection | null => {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return null;
+  return editor.contains(selection.anchorNode) ? selection : null;
+};
+
+// The caret as a spot in a text node, when it can be read that way.
+const caretInText = (selection: Selection, forward: boolean): Spot | null => {
   const { anchorNode, anchorOffset } = selection;
-  if (anchorNode?.nodeType === globalThis.Node.TEXT_NODE) return { node: anchorNode as Text, offset: anchorOffset };
+  if (anchorNode?.nodeType === globalThis.Node.TEXT_NODE) return { node: anchorNode as Text, index: anchorOffset };
 
   const child = anchorNode?.childNodes[forward ? anchorOffset : anchorOffset - 1] ?? null;
   const node = isInlineElement(child) ? edgeTextOf(child, forward) : child;
-  if (node?.nodeType !== globalThis.Node.TEXT_NODE) return null;
-  return { node: node as Text, offset: forward ? 0 : (node as Text).length };
+  return node?.nodeType === globalThis.Node.TEXT_NODE ? spotAtEdge(node as Text, forward) : null;
 };
 
-// The next character's position, or null at the end of the line.
-const stepFrom = (at: { node: Text; offset: number }, editor: HTMLElement, forward: boolean) => {
-  const inside = forward ? at.offset < at.node.length : at.offset > 0;
-  if (inside) return { at, char: at.node.data[forward ? at.offset : at.offset - 1] };
+// The next character from a spot, and the spot just before it, or null at the
+// end of the line.
+const stepFrom = (at: Spot, editor: HTMLElement, forward: boolean): { at: Spot; char: string } | null => {
+  const inside = forward ? at.index < at.node.length : at.index > 0;
+  if (inside) return { at, char: at.node.data.charAt(forward ? at.index : at.index - 1) };
 
   const node = textNodeBeside(at.node, editor, forward);
-  if (!node) return null;
-  return stepFrom({ node, offset: forward ? 0 : node.length }, editor, forward);
+  return node ? stepFrom(spotAtEdge(node, forward), editor, forward) : null;
 };
 
 export const skipPlaceholdersAtCaret = (editor: HTMLElement, forward: boolean) => {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return;
-  if (!editor.contains(selection.anchorNode)) return;
+  const selection = collapsedCaretIn(editor);
+  if (!selection) return;
 
   let at = caretInText(selection, forward);
-  let landing: { node: Text; offset: number } | null = null;
+  let landing: Spot | null = null;
   while (at) {
     const step = stepFrom(at, editor, forward);
-    if (!step || step.char !== CARET_PLACEHOLDER) break;
-    at = { node: step.at.node, offset: step.at.offset + (forward ? 1 : -1) };
+    if (step?.char !== CARET_PLACEHOLDER) break;
+    at = { node: step.at.node, index: step.at.index + (forward ? 1 : -1) };
     landing = at;
   }
-  if (landing) placeCaret(landing.node, landing.offset);
+  if (landing) placeCaret(landing.node, landing.index);
+};
+
+// Where ArrowLeft from after `node.data[from]` lands once the placeholders in
+// front of that character are crossed too, or null when there are none.
+const startOfPlaceholderRun = (node: Text, from: number): number | null => {
+  if (from < 1 || node.data[from] === CARET_PLACEHOLDER) return null;
+  let target = from;
+  while (target > 0 && node.data[target - 1] === CARET_PLACEHOLDER) target -= 1;
+  return target === from ? null : target;
 };
 
 // ArrowLeft onto the start of text typed after a placeholder: the browser would
@@ -178,16 +200,13 @@ export const skipPlaceholdersAtCaret = (editor: HTMLElement, forward: boolean) =
 // document without the placeholder it stops at the end of the text before it,
 // so the caret is put there instead. Returns true when it moved the caret.
 export const stepLeftOverPlaceholder = (editor: HTMLElement): boolean => {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return false;
-  const { anchorNode, anchorOffset } = selection;
-  if (anchorNode?.nodeType !== globalThis.Node.TEXT_NODE || !editor.contains(anchorNode)) return false;
+  const selection = collapsedCaretIn(editor);
+  const anchor = selection?.anchorNode;
+  if (!selection || anchor?.nodeType !== globalThis.Node.TEXT_NODE) return false;
 
-  const node = anchorNode as Text;
-  if (anchorOffset < 2 || node.data[anchorOffset - 1] === CARET_PLACEHOLDER) return false;
-  let target = anchorOffset - 1;
-  while (target > 0 && node.data[target - 1] === CARET_PLACEHOLDER) target -= 1;
-  if (target === anchorOffset - 1) return false;
+  const node = anchor as Text;
+  const target = startOfPlaceholderRun(node, selection.anchorOffset - 1);
+  if (target === null) return false;
 
   const previous = target === 0 ? textNodeBeside(node, editor, false) : null;
   if (previous) placeCaret(previous, previous.length);

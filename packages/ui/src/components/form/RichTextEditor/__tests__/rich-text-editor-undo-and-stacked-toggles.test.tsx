@@ -43,6 +43,24 @@ const placeCaret = (node: Node, offset: number) => {
   window.getSelection()?.addRange(range);
 };
 
+const queryIn = (root: ParentNode, selector: string) => root.querySelector(selector);
+const queryAllIn = (root: ParentNode, selector: string) => root.querySelectorAll(selector);
+
+const selectBetween = (start: Node, startOffset: number, end: Node, endOffset: number) => {
+  const range = document.createRange();
+  range.setStart(start, startOffset);
+  range.setEnd(end, endOffset);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+};
+
+const selectAllOf = (node: Node) => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+};
+
 const selectText = (node: Node, start: number, end: number) => {
   const range = document.createRange();
   range.setStart(node, start);
@@ -103,7 +121,7 @@ describe('Given text typed after a toggle, a key that moves or deletes', () => {
     placeCaret(editor, 0);
     fireEvent.click(getByTestId('toolbar-unorderedList'));
     keystroke(editor, 'xyz');
-    const typed = editor.querySelector('li')!.firstChild as Text;
+    const typed = queryIn(editor, 'li')!.firstChild as Text;
     const before = typed.data;
 
     fireEvent.keyDown(editor, { key: 'ArrowLeft' });
@@ -118,7 +136,7 @@ describe('Given text typed after a toggle, a key that moves or deletes', () => {
     placeCaret(editor.firstChild!, 2);
     fireEvent.click(getByTestId('toolbar-bold'));
     keystroke(editor, 'cd');
-    const typed = editor.querySelector('strong')!.firstChild as Text;
+    const typed = queryIn(editor, 'strong')!.firstChild as Text;
     expect(typed.data).toBe(`${ZERO_WIDTH_SPACE}cd`);
 
     // Between the placeholder and `c`: going left, the caret first crosses it.
@@ -140,7 +158,7 @@ describe('Given text typed after a toggle, a key that moves or deletes', () => {
     placeCaret(editor.firstChild!, 2);
     fireEvent.click(getByTestId('toolbar-bold'));
     keystroke(editor, 'cd');
-    const typed = editor.querySelector('strong')!.firstChild as Text;
+    const typed = queryIn(editor, 'strong')!.firstChild as Text;
     placeCaret(typed, 2);
 
     const notCancelled = fireEvent.keyDown(editor, { key: 'ArrowLeft' });
@@ -244,7 +262,7 @@ describe('Given two formats switched on before anything is typed', () => {
     const { editor, getByTestId, lastEmitted } = setup();
     placeCaret(editor, 0);
     fireEvent.click(getByTestId('toolbar-bold'));
-    placeCaret(editor.querySelector('strong')!, 1);
+    placeCaret(queryIn(editor, 'strong')!, 1);
 
     fireEvent.click(getByTestId('toolbar-italic'));
     selectionChanged();
@@ -255,11 +273,11 @@ describe('Given two formats switched on before anything is typed', () => {
 
   it('then a selection change keeps an outer wrapper that holds the caret', () => {
     const { editor } = setup(`<strong>${ZERO_WIDTH_SPACE}<em>${ZERO_WIDTH_SPACE}</em></strong>`);
-    placeCaret(editor.querySelector('em')!.firstChild!, 1);
+    placeCaret(queryIn(editor, 'em')!.firstChild!, 1);
 
     selectionChanged();
 
-    expect(editor.querySelector('strong em')).not.toBeNull();
+    expect(queryIn(editor, 'strong em')).not.toBeNull();
   });
 
   it('then switching the inner one off keeps the outer running', () => {
@@ -284,7 +302,7 @@ describe('Given a selection, a format pressed twice', () => {
     ['Ctrl+I', 'italic'],
   ])('then %s keeps the selection and the second press switches it off', (_name, format) => {
     const { editor, lastEmitted } = setup('<p>um dois</p>');
-    selectText(editor.querySelector('p')!.firstChild!, 3, 7);
+    selectText(queryIn(editor, 'p')!.firstChild!, 3, 7);
     const key = format === 'bold' ? 'b' : 'i';
 
     fireEvent.keyDown(editor, { key, ctrlKey: true });
@@ -299,7 +317,7 @@ describe('Given a selection, a format pressed twice', () => {
     'then the toolbar %s keeps the selection and the second press switches it off',
     (format) => {
       const { editor, getByTestId, lastEmitted, pressed } = setup('<p>um dois</p>');
-      selectText(editor.querySelector('p')!.firstChild!, 3, 7);
+      selectText(queryIn(editor, 'p')!.firstChild!, 3, 7);
 
       fireEvent.click(getByTestId(`toolbar-${format}`));
       expect(window.getSelection()!.toString()).toBe('dois');
@@ -316,7 +334,7 @@ describe('Given a selection, a format pressed twice', () => {
 describe('Given the toolbar, aria-pressed', () => {
   it('then is set only on the buttons that switch a format on and off', () => {
     const { editor, getByTestId } = setup('<blockquote><a href="https://x.com">x</a></blockquote>');
-    placeCaret(editor.querySelector('a')!.firstChild!, 1);
+    placeCaret(queryIn(editor, 'a')!.firstChild!, 1);
     selectionChanged();
 
     ['bold', 'italic', 'underline', 'strikethrough', 'orderedList', 'unorderedList'].forEach((key) => {
@@ -335,12 +353,8 @@ describe('Given a selection with formats inside it, a new format', () => {
   ])('then %s keeps the formats of the selected text', (_name, press, expected) => {
     const inner = expected.includes('<u>') ? '<p>a<u>b</u>c</p>' : '<p>a<em>b</em>c</p>';
     const { editor, lastEmitted } = setup(inner);
-    const p = editor.querySelector('p')!;
-    const range = document.createRange();
-    range.setStart(p.firstChild!, 0);
-    range.setEnd(p.lastChild!, 1);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
+    const p = queryIn(editor, 'p')!;
+    selectBetween(p.firstChild!, 0, p.lastChild!, 1);
 
     press(editor);
 
@@ -349,10 +363,7 @@ describe('Given a selection with formats inside it, a new format', () => {
 
   it('then the toolbar underline keeps them too, also when Select all reports the paragraph', () => {
     const { editor, getByTestId, lastEmitted } = setup('<p>a<strong>b</strong>c</p>');
-    const range = document.createRange();
-    range.selectNodeContents(editor);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
+    selectAllOf(editor);
 
     fireEvent.click(getByTestId('toolbar-underline'));
 
@@ -361,10 +372,8 @@ describe('Given a selection with formats inside it, a new format', () => {
 
   it('then the same format inside is merged, not nested', () => {
     const { editor, getByTestId, lastEmitted } = setup('<p>a<b>b</b><em>c</em></p>');
-    const p = editor.querySelector('p')!;
-    selectText(p.firstChild!, 0, 1);
-    const range = window.getSelection()!.getRangeAt(0);
-    range.setEnd(p.lastChild!.firstChild!, 1);
+    const p = queryIn(editor, 'p')!;
+    selectBetween(p.firstChild!, 0, p.lastChild!.firstChild!, 1);
 
     fireEvent.click(getByTestId('toolbar-bold'));
 
@@ -377,7 +386,7 @@ describe('Given a list in a paragraph document, the list button pressed again', 
     'then %s off gives the item back as a paragraph in place, with the typing after it',
     (list) => {
       const { editor, getByTestId, lastEmitted } = setup('<p>Um</p>');
-      placeCaret(editor.querySelector('p')!.firstChild!, 2);
+      placeCaret(queryIn(editor, 'p')!.firstChild!, 2);
       fireEvent.click(getByTestId(`toolbar-${list}`));
       keystroke(editor, 'a');
 
@@ -390,7 +399,7 @@ describe('Given a list in a paragraph document, the list button pressed again', 
 
   it('then an item between others splits the list around the paragraph', () => {
     const { editor, getByTestId, lastEmitted } = setup('<ul><li>um</li><li>dois</li><li>tres</li></ul>');
-    placeCaret(editor.querySelectorAll('li')[1]!.firstChild!, 4);
+    placeCaret(queryAllIn(editor, 'li')[1]!.firstChild!, 4);
 
     fireEvent.click(getByTestId('toolbar-unorderedList'));
 
@@ -399,7 +408,7 @@ describe('Given a list in a paragraph document, the list button pressed again', 
 
   it('then the formats inside the item are kept', () => {
     const { editor, getByTestId, lastEmitted } = setup('<ol><li><strong>x</strong>y</li></ol>');
-    placeCaret(editor.querySelector('li')!.lastChild!, 1);
+    placeCaret(queryIn(editor, 'li')!.lastChild!, 1);
 
     fireEvent.click(getByTestId('toolbar-orderedList'));
 

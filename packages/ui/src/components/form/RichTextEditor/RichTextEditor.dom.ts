@@ -246,29 +246,36 @@ export const insertImage = (range: globalThis.Range, src: string) => {
 // before it stay in the list, the ones after it go in a copy of the list after
 // the paragraph, and the item's own nodes (with their formats) move across, so
 // the caret stays where it was in them.
+// The caret, when it sits inside `element`, as the node and offset to put back.
+const caretInside = (element: Element): { node: Node; at: number } | null => {
+  const selection = window.getSelection();
+  const caret = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  return caret && element.contains(caret.startContainer) ? { node: caret.startContainer, at: caret.startOffset } : null;
+};
+
+// Splits `list` after `item` (the rest go in a copy after it) and takes the item out.
+const splitListAt = (list: HTMLElement, item: Element): HTMLElement => {
+  const following = list.cloneNode(false) as HTMLElement;
+  while (item.nextSibling) following.appendChild(item.nextSibling);
+  item.remove();
+  return following;
+};
+
 const removeFromList = (block: globalThis.Element) => {
   const listItem = block.closest('li');
   const list = listItem?.parentElement;
   if (!listItem || !list) return;
 
-  const selection = window.getSelection();
-  const caret = selection?.rangeCount ? selection.getRangeAt(0) : null;
-  const keep = caret && listItem.contains(caret.startContainer) ? [caret.startContainer, caret.startOffset] as const : null;
-
+  const caret = caretInside(listItem);
   const paragraph = document.createElement('p');
   paragraph.append(...Array.from(listItem.childNodes));
-
-  const following = list.cloneNode(false) as HTMLElement;
-  while (listItem.nextSibling) following.appendChild(listItem.nextSibling);
-  listItem.remove();
+  const following = splitListAt(list, listItem);
 
   list.after(paragraph);
-  if (following.childNodes.length > 0) paragraph.after(following);
-  if (list.childNodes.length === 0) list.remove();
+  if (following.hasChildNodes()) paragraph.after(following);
+  if (!list.hasChildNodes()) list.remove();
 
-  if (!keep) return;
-  if (keep[0] === listItem) placeCaret(paragraph, keep[1]);
-  else placeCaret(keep[0], keep[1]);
+  if (caret) placeCaret(caret.node === listItem ? paragraph : caret.node, caret.at);
 };
 
 const wrapInList = (
