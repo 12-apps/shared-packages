@@ -118,3 +118,28 @@ describe('Given a format applied across blocks', () => {
     expect(result.querySelectorAll('u')).toHaveLength(2);
   });
 });
+
+describe('Given whitespace between the blocks, as pretty-printed html has', () => {
+  it('then the whitespace gets no element of its own', () => {
+    const { innerHTML } = format('<p>ab</p>\n<p>cd</p>', 'strong');
+
+    expect(innerHTML).toBe('<p>a<strong>b</strong></p>\n<p><strong>c</strong>d</p>');
+  });
+
+  it('then a list keeps only its items as the wrapped parts', () => {
+    const { innerHTML } = format('<ul><li>ab</li>\n<li>cd</li></ul>', 'strong');
+
+    expect(innerHTML).toBe('<ul><li>a<strong>b</strong></li>\n<li><strong>c</strong>d</li></ul>');
+  });
+
+  it('then a selection of nothing but a space is still formatted', () => {
+    const editor = editorWith('<p>a b</p>');
+    const text = textNodesOf(editor)[0] as Text;
+    const range = document.createRange();
+    range.setStart(text, 1);
+    range.setEnd(text, 2);
+    wrapSelection(range, 'strong', editor);
+
+    expect(editor.innerHTML).toBe('<p>a<strong> </strong>b</p>');
+  });
+});
