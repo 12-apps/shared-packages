@@ -46,15 +46,6 @@ const piecesByBlock = (range: globalThis.Range, editor: HTMLElement | null): Tex
   return groups;
 };
 
-// Between blocks, the whitespace of pretty-printed html is no line of text:
-// across blocks it gets no element, which would sit loose beside the blocks.
-// A selection of nothing else keeps its one group.
-const withoutWhitespaceBlocks = (groups: Text[][]): Text[][] => {
-  if (groups.length < 2) return groups;
-  const kept = groups.filter((group) => group.some((piece) => piece.data.trim() !== ''));
-  return kept.length > 0 ? kept : groups;
-};
-
 type Ends = { first: Node; last: Node };
 
 // Wraps one block's run of text, unless it is all in the format already.
@@ -78,7 +69,7 @@ export const wrapEachBlock = (
   wrapper: HTMLElement,
   editor: HTMLElement | null,
 ): Ends => {
-  const parts = withoutWhitespaceBlocks(piecesByBlock(range, editor))
+  const parts = piecesByBlock(range, editor)
     .map((group) => wrapGroup(group, wrapper, editor))
     .filter((part): part is Ends => part != null);
   const first = parts[0]?.first ?? range.startContainer;

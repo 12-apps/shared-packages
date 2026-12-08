@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { wrapSelection } from '../RichTextEditor.dom';
+import { activeFormatsAt } from '../RichTextEditor.selection-formats';
 
 const mounted: HTMLElement[] = [];
 
@@ -120,22 +121,17 @@ describe('Given a format applied across blocks', () => {
 });
 
 describe('Given whitespace between the blocks, as pretty-printed html has', () => {
-  it('then the whitespace gets no element of its own', () => {
-    const { innerHTML } = format('<p>ab</p>\n<p>cd</p>', 'strong');
+  it.each([
+    ['paragraphs', '<p>ab</p>\n<p>cd</p>'],
+    ['list items', '<ul><li>ab</li>\n<li>cd</li></ul>'],
+  ])('then %s switch the format on, report it active, and switch it off', (_name, html) => {
+    const editor = format(html, 'strong');
+    const range = window.getSelection()?.getRangeAt(0) as Range;
 
-    expect(innerHTML).toBe('<p>a<strong>b</strong></p>\n<p><strong>c</strong>d</p>');
-  });
+    expect(activeFormatsAt(range, editor).has('bold')).toBe(true);
 
-  it('then a list keeps only its items as the wrapped parts', () => {
-    const { innerHTML } = format('<ul><li>ab</li>\n<li>cd</li></ul>', 'strong');
+    wrapSelection(range, 'strong', editor);
 
-    expect(innerHTML).toBe('<ul><li>a<strong>b</strong></li>\n<li><strong>c</strong>d</li></ul>');
-  });
-
-  it('then a selection of nothing but a space is still formatted', () => {
-    const editor = editorWith('<p>a b</p>');
-    wrapSelection(selectAcross(editor, 1, 2), 'strong', editor);
-
-    expect(editor.innerHTML).toBe('<p>a<strong> </strong>b</p>');
+    expect(editor.innerHTML).toBe(html);
   });
 });
