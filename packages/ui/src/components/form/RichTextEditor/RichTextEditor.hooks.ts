@@ -11,7 +11,8 @@ import {
   stripCaretPlaceholders,
 } from './RichTextEditor.placeholders';
 import { activeFormatsAt } from './RichTextEditor.selection-formats';
-import { applyFormatToRange } from './RichTextEditor.format';
+import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
+import { type FormatHistory, createFormatHistory, isHistoryMarker } from './RichTextEditor.history';
 
 // Deliberately narrow: anything not listed is stripped, and no data-* attributes
 // survive, so pasted markup cannot smuggle in behaviour.
@@ -131,15 +132,24 @@ const useEditorContent = ({
 const useFocusState = ({ onFocus, onBlur }: { onFocus?: () => void; onBlur?: () => void }) => {
   const [isFocused, setIsFocused] = useState(false);
 
-  const handleFocus = useCallback(() => {
-    setIsFocused(true);
-    onFocus?.();
-  }, [onFocus]);
+  // Focus that only went to the undo marker and back is not a blur.
+  const handleFocus = useCallback(
+    (event?: React.FocusEvent<HTMLElement>) => {
+      if (isHistoryMarker(event?.relatedTarget ?? null)) return;
+      setIsFocused(true);
+      onFocus?.();
+    },
+    [onFocus],
+  );
 
-  const handleBlur = useCallback(() => {
-    setIsFocused(false);
-    onBlur?.();
-  }, [onBlur]);
+  const handleBlur = useCallback(
+    (event?: React.FocusEvent<HTMLElement>) => {
+      if (isHistoryMarker(event?.relatedTarget ?? null)) return;
+      setIsFocused(false);
+      onBlur?.();
+    },
+    [onBlur],
+  );
 
   return { isFocused, handleFocus, handleBlur };
 };
@@ -174,12 +184,14 @@ const useFormatCommands = ({
   readOnly,
   handleContentChange,
   refreshActive,
+  historyRef,
 }: {
   editorRef: React.RefObject<HTMLDivElement | null>;
   disabled?: boolean;
   readOnly?: boolean;
   handleContentChange: () => void;
   refreshActive: () => void;
+  historyRef: React.RefObject<FormatHistory | null>;
 }) => {
   const applyFormat = useCallback(
     (formatType: string, formatValue?: string) => {
@@ -193,12 +205,16 @@ const useFormatCommands = ({
         return;
       }
 
-      applyFormatToRange({ formatType, value: formatValue, range, editor });
+      const format = (target: globalThis.Range) =>
+        applyFormatToRange({ formatType, value: formatValue, range: target, editor });
+      const history = historyRef.current;
+      if (history && isSelectionFormat(formatType, range)) history.apply(range, format);
+      else format(range);
       handleContentChange();
       focusKeepingCaret(editor);
       refreshActive();
     },
-    [disabled, readOnly, editorRef, handleContentChange, refreshActive],
+    [disabled, readOnly, editorRef, handleContentChange, refreshActive, historyRef],
   );
 
   // Ctrl/Cmd+B and +I are the toolbar's own bold and italic. The browser's
@@ -279,6 +295,33 @@ const useSpentPlaceholders = (
   }, [editorRef, refreshActive, locked]);
 };
 
+// The undo history of the formats applied to a selection (RichTextEditor.history.ts).
+const useFormatHistory = (
+  editorRef: React.RefObject<HTMLDivElement | null>,
+  handleContentChange: () => void,
+  refreshActive: () => void,
+) => {
+  const historyRef = useRef<FormatHistory | null>(null);
+  const changedRef = useRef(handleContentChange);
+  changedRef.current = handleContentChange;
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return undefined;
+    const history = createFormatHistory(editor, () => {
+      changedRef.current();
+      refreshActive();
+    });
+    historyRef.current = history;
+    return () => {
+      history.dispose();
+      historyRef.current = null;
+    };
+  }, [editorRef, refreshActive]);
+
+  return historyRef;
+};
+
 export const useRichTextEditor = ({
   value,
   onChange,
@@ -305,12 +348,14 @@ export const useRichTextEditor = ({
   });
   const { isFocused, handleFocus, handleBlur } = useFocusState({ onFocus, onBlur });
   const { activeFormats, refreshActive } = useActiveFormats(editorRef);
+  const historyRef = useFormatHistory(editorRef, handleContentChange, refreshActive);
   const { applyFormat, handleKeyDown } = useFormatCommands({
     editorRef,
     disabled,
     readOnly,
     handleContentChange,
     refreshActive,
+    historyRef,
   });
 
   const sanitizedContent = sanitize(content);
