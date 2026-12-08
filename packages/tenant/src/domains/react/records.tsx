@@ -15,7 +15,7 @@ import { Stack } from '@12-apps/ui/mui/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { dnsZoneOf, isZoneApex, pointingRecordType, relativeDnsName } from '../dns-names';
-import { usePhoneCopy, useDomainsScreen, type TenantDomainItem } from './context';
+import { usePhoneCopy, useDomainsScreen, type TenantDomainItem, type TenantDomainItemRecord } from './context';
 import type { TenantDomainPairCopy, TenantDomainRecordsCopy } from './copy';
 
 export { pointingRecordType, type PointingRecordType } from '../dns-names';
@@ -271,29 +271,42 @@ function DnsKindGuide({ copy, hostname }: { copy: TenantDomainRecordsCopy; hostn
   );
 }
 
+/** One record per type, in the deploy's order: an A with its IPv4s, an AAAA with its IPv6s. */
+function targetGroups(dnsTargets: readonly string[]): (readonly [string, string[]])[] {
+  const types = dnsTargets.map(pointingRecordType);
+  return [...new Set(types)].map((type) => [type, dnsTargets.filter((_, at) => types[at] === type)] as const);
+}
+
 /**
  * Where to point the domain, with the same copy-and-paste treatment as the
  * TXT record: they are two steps of one job. Shown even with no domain yet,
  * when somebody is about to configure DNS. Nothing when the deploy does not
  * know its own address, rather than an empty field that reads as broken.
+ * A domain's row passes the records the server built (`records`), so a name
+ * served through an edge shows its CNAME rather than the deploy's addresses.
  */
 export function PointingRecord({
   dnsTargets,
   hostname,
+  records,
   numbered,
   copy,
 }: {
   dnsTargets: string[];
   /** The domain being pointed; absent in the empty state. */
   hostname?: string;
+  /** The domain's pointing records as the server built them; absent or empty, they come from `dnsTargets`. */
+  records?: readonly TenantDomainItemRecord[];
   numbered: boolean;
   copy: TenantDomainRecordsCopy;
 }): JSX.Element | null {
   if (dnsTargets.length === 0) return null;
-  const types = dnsTargets.map(pointingRecordType);
-  const single = types.length === 1 ? types[0] : undefined;
-  // One record per type, in the deploy's order: an A with its IPv4s, an AAAA with its IPv6s.
-  const groups = [...new Set(types)].map((type) => [type, dnsTargets.filter((_, at) => types[at] === type)] as const);
+  const groups =
+    records !== undefined && records.length > 0
+      ? records.map((record) => [record.type, record.values] as const)
+      : targetGroups(dnsTargets);
+  // One value in all: "a record"; more (two addresses, or an A and an AAAA): "these records", each value named.
+  const single = groups.flatMap(([, values]) => values).length === 1 ? groups[0]?.[0] : undefined;
   return (
     <Stack spacing={1} data-testid="domain-dns-target">
       <Text variant="caption" size="xs">

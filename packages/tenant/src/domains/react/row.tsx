@@ -234,7 +234,13 @@ function RowRecords({ domain, dnsTargets }: { domain: TenantDomainItem; dnsTarge
         domain.wwwHostname !== null ? (
           <PairPointingRecord domain={domain} dnsTargets={dnsTargets} numbered={pending} />
         ) : (
-          <PointingRecord dnsTargets={dnsTargets} hostname={domain.hostname} numbered={pending} copy={copy.records} />
+          <PointingRecord
+            dnsTargets={dnsTargets}
+            hostname={domain.hostname}
+            records={domain.dnsRecords.pointing}
+            numbered={pending}
+            copy={copy.records}
+          />
         )
       ) : null}
       <PointingWarning domain={domain} copy={copy.records} />
