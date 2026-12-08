@@ -321,7 +321,7 @@ export function AttentionOthersButton({
         height: OTHERS_PX,
         px: 1,
         boxSizing: 'border-box',
-        borderRadius: OTHERS_PX / 2,
+        borderRadius: `${OTHERS_PX / 2}px`,
         // White, whatever the page's paper: the ball must stand off any ground.
         bgcolor: 'common.white',
         color: (theme: Theme) => inkOnWhite(theme, severity),
