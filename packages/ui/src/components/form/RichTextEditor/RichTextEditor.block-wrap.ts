@@ -22,9 +22,9 @@ export const wrapRun = (range: globalThis.Range, wrapper: HTMLElement): HTMLElem
 
 // The block a line of text belongs to: the nearest block around it, or the
 // editor itself for the loose text of a line the browser left unwrapped.
-const blockOf = (node: Node, editor: HTMLElement | null): Node => {
+const blockOf = (node: Node, editor: HTMLElement | null): Node | null => {
   const block = node.parentElement?.closest(BLOCK_CONTENT) ?? null;
-  return block && (!editor || editor.contains(block)) ? block : (editor ?? node.ownerDocument);
+  return block && (!editor || editor.contains(block)) ? block : editor;
 };
 
 // The selected text cut out as whole nodes, in order, grouped by the block each
@@ -35,31 +35,44 @@ const piecesByBlock = (range: globalThis.Range, editor: HTMLElement | null): Tex
     return start > 0 ? node.splitText(start) : node;
   });
   const groups: Text[][] = [];
-  let current: Node | null = null;
+  let current: Node | null | undefined;
   pieces.forEach((piece) => {
     const block = blockOf(piece, editor);
-    if (block !== current) groups.push([]);
+    const group = block === current ? groups.at(-1) : undefined;
     current = block;
-    groups[groups.length - 1].push(piece);
+    if (group) group.push(piece);
+    else groups.push([piece]);
   });
   return groups;
+};
+
+type Ends = { first: Node; last: Node };
+
+// Wraps one block's run of text, unless it is all in the format already.
+const wrapGroup = (group: Text[], wrapper: HTMLElement, editor: HTMLElement | null): Ends | null => {
+  const first = group[0];
+  const last = group.at(-1);
+  if (!first || !last) return null;
+  // A part that is already in the format stays as it is, never nested.
+  const tagName = wrapper.tagName.toLowerCase();
+  if (group.every((piece) => closestFormat(piece, tagName, editor))) return { first, last };
+
+  const run = document.createRange();
+  run.setStartBefore(first);
+  run.setEndAfter(last);
+  const wrapped = wrapRun(run, wrapper.cloneNode(false) as HTMLElement);
+  return { first: wrapped, last: wrapped };
 };
 
 export const wrapEachBlock = (
   range: globalThis.Range,
   wrapper: HTMLElement,
   editor: HTMLElement | null,
-): { first: Node; last: Node } => {
-  const tagName = wrapper.tagName.toLowerCase();
-  const parts = piecesByBlock(range, editor).map((group) => {
-    const ends = { first: group[0], last: group[group.length - 1] };
-    // A part that is already in the format stays as it is, never nested.
-    if (group.every((piece) => closestFormat(piece, tagName, editor))) return ends;
-    const run = document.createRange();
-    run.setStartBefore(ends.first);
-    run.setEndAfter(ends.last);
-    const wrapped = wrapRun(run, wrapper.cloneNode(false) as HTMLElement);
-    return { first: wrapped, last: wrapped };
-  });
-  return { first: parts[0].first, last: parts[parts.length - 1].last };
+): Ends => {
+  const parts = piecesByBlock(range, editor)
+    .map((group) => wrapGroup(group, wrapper, editor))
+    .filter((part): part is Ends => part != null);
+  const first = parts[0]?.first ?? range.startContainer;
+  const last = parts.at(-1)?.last ?? range.endContainer;
+  return { first, last };
 };

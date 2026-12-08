@@ -153,6 +153,21 @@ const ToolbarGroups: FC<{
   );
 };
 
+// Stays at the top of the visible editor while a long body scrolls past, and
+// stops where the editor ends (FUT-6451). Opaque so text under it does not show
+// through.
+const toolbarSx = {
+  minHeight: sxRem(48),
+  px: 1,
+  position: 'sticky',
+  top: 0,
+  zIndex: (theme: Theme) => theme.zIndex.mobileStepper,
+  flexWrap: 'wrap',
+  rowGap: 0.5,
+  borderBottom: (theme: Theme) => `1px solid ${theme.palette.divider}`,
+  backgroundColor: (theme: Theme) => theme.palette.background.paper,
+} as const;
+
 export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
   config,
   disabled,
@@ -179,20 +194,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
     <Toolbar
       variant="dense"
       data-testid="editor-toolbar"
-      sx={{
-        minHeight: sxRem(48),
-        px: 1,
-        // Stays at the top of the visible editor while a long body scrolls past,
-        // and stops where the editor ends (FUT-6451). Opaque so text under it
-        // does not show through.
-        position: 'sticky',
-        top: 0,
-        zIndex: (theme) => theme.zIndex.mobileStepper,
-        flexWrap: 'wrap',
-        rowGap: 0.5,
-        borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
-        backgroundColor: (theme) => theme.palette.background.paper,
-      }}
+      sx={toolbarSx}
     >
       <ToolbarGroups
         config={config}

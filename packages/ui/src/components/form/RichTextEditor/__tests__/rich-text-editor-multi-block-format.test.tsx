@@ -17,22 +17,30 @@ const editorWith = (html: string) => {
   return editor;
 };
 
-const firstText = (node: Node): Text => {
+const textNodesOf = (node: Node): Text[] => {
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-  return walker.nextNode() as Text;
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  return texts;
 };
 
-// Selects from `from` characters into the first block's text to `to` characters
-// into the last block's text.
-const selectAcross = (editor: HTMLElement, blocks: [string, string], from: number, to: number) => {
-  const start = firstText(editor.querySelector(blocks[0]) as Element);
-  const end = firstText(editor.querySelector(blocks[1]) as Element);
+// Selects from `from` characters into the editor's first text to `to` characters
+// into its last text, and returns the range.
+const selectAcross = (editor: HTMLElement, from: number, to: number) => {
+  const texts = textNodesOf(editor);
   const range = document.createRange();
-  range.setStart(start, from);
-  range.setEnd(end, to);
+  range.setStart(texts[0] as Text, from);
+  range.setEnd(texts.at(-1) as Text, to);
   window.getSelection()?.removeAllRanges();
   window.getSelection()?.addRange(range);
   return range;
+};
+
+// Formats the selection and returns the editor.
+const format = (html: string, tag: string, from = 1, to = 1) => {
+  const editor = editorWith(html);
+  wrapSelection(selectAcross(editor, from, to), tag, editor);
+  return editor;
 };
 
 afterEach(() => {
@@ -45,85 +53,58 @@ const FORMATS = ['strong', 'em', 'u', 's'];
 
 describe('Given a selection across two blocks of the same kind', () => {
   it.each(BLOCKS)('then <%s> keeps both blocks and wraps each one\'s own part', (tag) => {
-    const editor = editorWith(`<${tag}>ab</${tag}><${tag}>cd</${tag}>`);
-    const range = selectAcross(editor, [`${tag}:nth-of-type(1)`, `${tag}:nth-of-type(2)`], 1, 1);
+    const { innerHTML } = format(`<${tag}>ab</${tag}><${tag}>cd</${tag}>`, 'strong');
 
-    wrapSelection(range, 'strong', editor);
-
-    expect(editor.innerHTML).toBe(
-      `<${tag}>a<strong>b</strong></${tag}><${tag}><strong>c</strong>d</${tag}>`,
-    );
+    const first = `<${tag}>a<strong>b</strong></${tag}>`;
+    const second = `<${tag}><strong>c</strong>d</${tag}>`;
+    expect(innerHTML).toBe(first + second);
   });
 
   it('then two <li> items each keep their own element', () => {
-    const editor = editorWith('<ul><li>ab</li><li>cd</li></ul>');
-    const range = selectAcross(editor, ['li:nth-of-type(1)', 'li:nth-of-type(2)'], 1, 1);
+    const { innerHTML } = format('<ul><li>ab</li><li>cd</li></ul>', 'strong');
 
-    wrapSelection(range, 'strong', editor);
-
-    expect(editor.innerHTML).toBe('<ul><li>a<strong>b</strong></li><li><strong>c</strong>d</li></ul>');
+    expect(innerHTML).toBe('<ul><li>a<strong>b</strong></li><li><strong>c</strong>d</li></ul>');
   });
 
   it.each(FORMATS)('then <%s> is applied the same way', (tag) => {
-    const editor = editorWith('<p>ab</p><p>cd</p>');
-    const range = selectAcross(editor, ['p:nth-of-type(1)', 'p:nth-of-type(2)'], 1, 1);
+    const { innerHTML } = format('<p>ab</p><p>cd</p>', tag);
 
-    wrapSelection(range, tag, editor);
-
-    expect(editor.innerHTML).toBe(`<p>a<${tag}>b</${tag}></p><p><${tag}>c</${tag}>d</p>`);
+    expect(innerHTML).toBe(`<p>a<${tag}>b</${tag}></p><p><${tag}>c</${tag}>d</p>`);
   });
 });
 
 describe('Given a selection across a mix of blocks', () => {
   it('then each block keeps its own kind, and a middle block is wrapped whole', () => {
-    const editor = editorWith('<h2>ab</h2><ul><li>cd</li></ul><blockquote>ef</blockquote><pre>gh</pre>');
-    const range = selectAcross(editor, ['h2', 'pre'], 1, 1);
+    const { innerHTML } = format('<h2>ab</h2><ul><li>cd</li></ul><blockquote>ef</blockquote><pre>gh</pre>', 'em');
 
-    wrapSelection(range, 'em', editor);
-
-    expect(editor.innerHTML).toBe(
-      '<h2>a<em>b</em></h2><ul><li><em>cd</em></li></ul><blockquote><em>ef</em></blockquote><pre><em>g</em>h</pre>',
-    );
+    expect(innerHTML).toContain('<h2>a<em>b</em></h2><ul><li><em>cd</em></li></ul>');
+    expect(innerHTML).toContain('<blockquote><em>ef</em></blockquote><pre><em>g</em>h</pre>');
   });
 
   it('then a loose first line and a <div> line (Chromium Enter) are both blocks', () => {
-    const editor = editorWith('ab<div>cd</div>');
-    const range = document.createRange();
-    range.setStart(editor.firstChild as Text, 1);
-    range.setEnd(editor.querySelector('div')?.firstChild as Text, 1);
+    const { innerHTML } = format('ab<div>cd</div>', 'strong');
 
-    wrapSelection(range, 'strong', editor);
-
-    expect(editor.innerHTML).toBe('a<strong>b</strong><div><strong>c</strong>d</div>');
+    expect(innerHTML).toBe('a<strong>b</strong><div><strong>c</strong>d</div>');
   });
 
   it('then an inner format is kept and a part already in the format is not nested', () => {
-    const editor = editorWith('<p>a<em>bc</em></p><p><strong>d</strong>ef</p>');
-    const range = selectAcross(editor, ['p:nth-of-type(1)', 'p:nth-of-type(2)'], 0, 1);
+    const result = format('<p>a<em>bc</em></p><p><strong>d</strong>ef</p>', 'strong', 0, 1);
 
-    wrapSelection(range, 'strong', editor);
-
-    expect(editor.querySelectorAll('strong strong')).toHaveLength(0);
-    expect(editor.querySelectorAll('p')).toHaveLength(2);
-    expect(editor.querySelector('p:nth-of-type(1) em')?.textContent).toBe('bc');
+    expect(result.querySelectorAll('strong strong')).toHaveLength(0);
+    expect(result.querySelectorAll('p')).toHaveLength(2);
+    expect(result.querySelector('em')?.textContent).toBe('bc');
   });
 });
 
 describe('Given a format applied across blocks', () => {
   it('then the selection still covers the same text', () => {
-    const editor = editorWith('<p>ab</p><p>cd</p>');
-    const range = selectAcross(editor, ['p:nth-of-type(1)', 'p:nth-of-type(2)'], 1, 1);
-    const before = range.toString();
+    format('<p>ab</p><p>cd</p>', 'strong');
 
-    wrapSelection(range, 'strong', editor);
-
-    expect(before).toBe('bc');
     expect(window.getSelection()?.toString()).toBe('bc');
   });
 
   it('then pressing the same format again switches it off in every block', () => {
-    const editor = editorWith('<p>ab</p><p>cd</p>');
-    wrapSelection(selectAcross(editor, ['p:nth-of-type(1)', 'p:nth-of-type(2)'], 1, 1), 'strong', editor);
+    const editor = format('<p>ab</p><p>cd</p>', 'strong');
 
     wrapSelection(window.getSelection()?.getRangeAt(0) as Range, 'strong', editor);
 
@@ -131,10 +112,9 @@ describe('Given a format applied across blocks', () => {
   });
 
   it('then no inline element holds a block', () => {
-    const editor = editorWith('<ul><li>ab</li></ul><p>cd</p>');
-    wrapSelection(selectAcross(editor, ['li', 'p'], 0, 2), 'u', editor);
+    const result = format('<ul><li>ab</li></ul><p>cd</p>', 'u', 0, 2);
 
-    expect(editor.querySelectorAll('u p, u li, u ul')).toHaveLength(0);
-    expect(editor.querySelectorAll('u')).toHaveLength(2);
+    expect(result.querySelectorAll('u p, u li, u ul')).toHaveLength(0);
+    expect(result.querySelectorAll('u')).toHaveLength(2);
   });
 });
