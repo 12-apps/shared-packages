@@ -4,7 +4,7 @@
 //
 // So the format is worked out on copies of the content's nodes, and the
 // person's own nodes are kept aside untouched. The browser records a one-
-// character edit in a hidden element of the editor's own (the marker), which
+// character edit in a hidden element inside the editor (the marker), which
 // stands for the format in its history: when the browser undoes that edit, the
 // person's nodes go back in, and when it redoes it, the formatted ones. Every
 // step recorded before or after the format keeps pointing at nodes that are
@@ -18,6 +18,9 @@ interface Point {
 interface Spot {
   start: Point;
   end: Point;
+  // The selection was made from its end to its start (Shift+Left): the
+  // person's next Shift+Arrow must move that same end.
+  backward: boolean;
 }
 
 const pathOf = (node: Node, root: Node): Path => {
@@ -33,10 +36,17 @@ const pathOf = (node: Node, root: Node): Path => {
 const nodeAt = (root: Node, path: Path): Node | null =>
   path.reduce<Node | null>((node, index) => node?.childNodes[index] ?? null, root);
 
-const spotOf = (range: globalThis.Range, root: Node): Spot => ({
+const spotOf = (range: globalThis.Range, root: Node, backward: boolean): Spot => ({
   start: { path: pathOf(range.startContainer, root), at: range.startOffset },
   end: { path: pathOf(range.endContainer, root), at: range.endOffset },
+  backward,
 });
+
+const isBackward = (selection: Selection | null): boolean => {
+  if (!selection?.rangeCount || selection.isCollapsed) return false;
+  const range = selection.getRangeAt(0);
+  return selection.anchorNode !== range.startContainer || selection.anchorOffset !== range.startOffset;
+};
 
 const rangeAt = (root: Node, spot: Spot | null): globalThis.Range | null => {
   const start = spot && nodeAt(root, spot.start.path);
@@ -52,25 +62,32 @@ const rangeAt = (root: Node, spot: Spot | null): globalThis.Range | null => {
   return range;
 };
 
-const select = (range: globalThis.Range | null) => {
-  if (!range) return;
+const select = (range: globalThis.Range | null, backward = false) => {
   const selection = window.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
+  if (!range || !selection) return;
+  if (backward) {
+    selection.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+    return;
+  }
+  selection.removeAllRanges();
+  selection.addRange(range);
 };
 
-const selectionSpotIn = (editor: HTMLElement): Spot | null => {
+const selectionSpotIn = (editor: HTMLElement, backward: boolean): Spot | null => {
   const selection = window.getSelection();
   if (!selection?.rangeCount) return null;
   const range = selection.getRangeAt(0);
-  return editor.contains(range.startContainer) && editor.contains(range.endContainer) ? spotOf(range, editor) : null;
+  const inside = editor.contains(range.startContainer) && editor.contains(range.endContainer);
+  return inside ? spotOf(range, editor, backward) : null;
 };
+
+const selectSpot = (editor: HTMLElement, spot: Spot | null) => select(rangeAt(editor, spot), spot?.backward);
 
 // Puts `nodes` in the editor with the selection they had, and the focus back.
 const restore = (editor: HTMLElement, nodes: Node[], spot: Spot | null) => {
   editor.replaceChildren(...nodes);
   editor.focus({ preventScroll: true });
-  select(rangeAt(editor, spot));
+  selectSpot(editor, spot);
 };
 
 interface Step {
@@ -79,33 +96,6 @@ interface Step {
   formatted: Node[];
   formattedSpot: Spot | null;
 }
-
-const markers = new WeakSet<EventTarget>();
-
-// The marker takes the focus for the moment the browser records or undoes its
-// edit: the editor's own focus handlers ignore that round trip.
-export const isHistoryMarker = (target: EventTarget | null): boolean => target != null && markers.has(target);
-
-const createMarker = (): HTMLElement => {
-  const marker = document.createElement('div');
-  marker.setAttribute('contenteditable', 'true');
-  marker.tabIndex = -1;
-  marker.setAttribute('aria-hidden', 'true');
-  // Rendered (the browser edits only what is laid out) but never seen or reached.
-  Object.assign(marker.style, {
-    position: 'fixed',
-    top: '0',
-    left: '0',
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-    clipPath: 'inset(50%)',
-    opacity: '0',
-    pointerEvents: 'none',
-  });
-  markers.add(marker);
-  document.body.append(marker);
-  return marker;
-};
 
 // Records the edit that stands for a format. False where the browser has no
 // undo history to record it in.
@@ -123,9 +113,13 @@ export interface FormatHistory {
   dispose: () => void;
 }
 
-// `changed` runs after undo or redo has swapped the content.
-export const createFormatHistory = (editor: HTMLElement, changed: () => void): FormatHistory => {
-  const marker = createMarker();
+// An editor that is read-only or disabled renders `contenteditable="false"`.
+const isEditable = (element: HTMLElement): boolean => element.getAttribute('contenteditable') === 'true';
+
+// `marker` is the editor's own hidden contenteditable, rendered next to its
+// content (inside any dialog or focus trap the editor is in). `changed` runs
+// after undo or redo has swapped the content.
+export const createFormatHistory = (editor: HTMLElement, marker: HTMLElement, changed: () => void): FormatHistory => {
   const done: Step[] = [];
   const undone: Step[] = [];
 
@@ -136,15 +130,31 @@ export const createFormatHistory = (editor: HTMLElement, changed: () => void): F
     const step = from.pop();
     if (!step) return;
     to.push(step);
+    // A read-only or disabled editor is left as it is, focus included. The
+    // browser has still moved past the step, without changing anything, and so
+    // does this history: the two stay in step for when the editor is unlocked.
+    if (!isEditable(editor)) return;
     if (inputType === 'historyUndo') restore(editor, step.own, step.ownSpot);
     else restore(editor, step.formatted, step.formattedSpot);
     changed();
   };
   marker.addEventListener('input', onHistory);
 
+  // No history to record the step in: the format goes on the person's own
+  // nodes, so whatever the browser recorded before still points at the text.
+  const formatOwn = (own: Node[], ownSpot: Spot, format: (range: globalThis.Range) => void) => {
+    restore(editor, own, ownSpot);
+    const ownRange = rangeAt(editor, ownSpot);
+    if (!ownRange) return;
+    select(ownRange);
+    format(ownRange);
+    selectSpot(editor, selectionSpotIn(editor, ownSpot.backward));
+  };
+
   const apply = (range: globalThis.Range, format: (range: globalThis.Range) => void) => {
+    const backward = isBackward(window.getSelection());
     const own = Array.from(editor.childNodes);
-    const ownSpot = spotOf(range, editor);
+    const ownSpot = spotOf(range, editor, backward);
     const before = editor.innerHTML;
 
     // Work on copies, so the person's nodes are never split or moved.
@@ -154,24 +164,24 @@ export const createFormatHistory = (editor: HTMLElement, changed: () => void): F
       select(copyRange);
       format(copyRange);
     }
-    const formattedSpot = selectionSpotIn(editor);
+    const formattedSpot = selectionSpotIn(editor, backward);
     if (!copyRange || editor.innerHTML === before) {
       restore(editor, own, formattedSpot ?? ownSpot);
       return;
     }
 
     const step = { own, ownSpot, formatted: Array.from(editor.childNodes), formattedSpot };
-    if (recordIn(marker)) {
-      done.push(step);
-      undone.length = 0;
+    if (!recordIn(marker)) {
+      formatOwn(own, ownSpot, format);
+      return;
     }
+    done.push(step);
+    undone.length = 0;
     restore(editor, step.formatted, formattedSpot);
   };
 
-  const dispose = () => {
-    marker.removeEventListener('input', onHistory);
-    marker.remove();
-  };
+  // The marker itself is React's: it leaves with the editor.
+  const dispose = () => marker.removeEventListener('input', onHistory);
 
   return { apply, dispose };
 };

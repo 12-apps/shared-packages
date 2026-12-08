@@ -87,6 +87,24 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
     backgroundColor: theme.palette.action.disabledBackground,
     color: theme.palette.text.disabled }) });
 
+// The undo history's marker (RichTextEditor.history.ts): laid out, since the
+// browser edits only what is rendered, but never seen, hit or read out.
+const historyMarkerSx = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  overflow: 'hidden',
+  whiteSpace: 'nowrap',
+  clipPath: 'inset(50%)',
+  opacity: 0,
+  pointerEvents: 'none',
+} as const;
+
+const HistoryMarker = forwardRef<HTMLDivElement, { editable: boolean }>(({ editable }, ref) => (
+  <Box ref={ref} contentEditable={editable} aria-hidden="true" tabIndex={-1} sx={historyMarkerSx} />
+));
+HistoryMarker.displayName = 'RichTextEditorHistoryMarker';
+
 export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
   (editorProps, ref) => {
     const {
@@ -159,6 +177,8 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           suppressContentEditableWarning
           sx={editorContentSx(theme, Boolean(disabled), placeholder, height)}
         />
+
+        <HistoryMarker ref={editor.markerRef} editable={!disabled && !readOnly} />
       </Paper>
     );
   },

@@ -12,7 +12,8 @@ import {
 } from './RichTextEditor.placeholders';
 import { activeFormatsAt } from './RichTextEditor.selection-formats';
 import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
-import { type FormatHistory, createFormatHistory, isHistoryMarker } from './RichTextEditor.history';
+import { useFocusState } from './RichTextEditor.focus';
+import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 
 // Deliberately narrow: anything not listed is stripped, and no data-* attributes
 // survive, so pasted markup cannot smuggle in behaviour.
@@ -129,31 +130,6 @@ const useEditorContent = ({
   return { content, handleContentChange };
 };
 
-const useFocusState = ({ onFocus, onBlur }: { onFocus?: () => void; onBlur?: () => void }) => {
-  const [isFocused, setIsFocused] = useState(false);
-
-  // Focus that only went to the undo marker and back is not a blur.
-  const handleFocus = useCallback(
-    (event?: React.FocusEvent<HTMLElement>) => {
-      if (isHistoryMarker(event?.relatedTarget ?? null)) return;
-      setIsFocused(true);
-      onFocus?.();
-    },
-    [onFocus],
-  );
-
-  const handleBlur = useCallback(
-    (event?: React.FocusEvent<HTMLElement>) => {
-      if (isHistoryMarker(event?.relatedTarget ?? null)) return;
-      setIsFocused(false);
-      onBlur?.();
-    },
-    [onBlur],
-  );
-
-  return { isFocused, handleFocus, handleBlur };
-};
-
 // The range the editor's own selection holds, or null when the caret is
 // somewhere else (or nowhere).
 const selectionRangeIn = (editor: HTMLElement): globalThis.Range | null => {
@@ -166,15 +142,15 @@ const selectionRangeIn = (editor: HTMLElement): globalThis.Range | null => {
 
 // Focusing can reset the selection (jsdom does, and a browser does when the
 // editor was not the active element): put the caret back where the format left
-// it, so the next keystroke lands in the new element.
+// it, so the next keystroke lands in the new element. Anchor and focus keep
+// their ends, so a selection made backwards still grows with Shift+Left.
 const focusKeepingCaret = (editor: HTMLElement) => {
   const selection = window.getSelection();
-  const caret = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection ?? {};
 
   editor.focus();
-  if (!selection || !caret) return;
-  selection.removeAllRanges();
-  selection.addRange(caret);
+  if (!selection || !anchorNode || !focusNode) return;
+  selection.setBaseAndExtent(anchorNode, anchorOffset ?? 0, focusNode, focusOffset ?? 0);
 };
 
 // The toolbar's formats, and the keyboard shortcuts that stand for two of them.
@@ -298,6 +274,7 @@ const useSpentPlaceholders = (
 // The undo history of the formats applied to a selection (RichTextEditor.history.ts).
 const useFormatHistory = (
   editorRef: React.RefObject<HTMLDivElement | null>,
+  markerRef: React.RefObject<HTMLDivElement | null>,
   handleContentChange: () => void,
   refreshActive: () => void,
 ) => {
@@ -307,8 +284,9 @@ const useFormatHistory = (
 
   useEffect(() => {
     const editor = editorRef.current;
-    if (!editor) return undefined;
-    const history = createFormatHistory(editor, () => {
+    const marker = markerRef.current;
+    if (!editor || !marker) return undefined;
+    const history = createFormatHistory(editor, marker, () => {
       changedRef.current();
       refreshActive();
     });
@@ -317,7 +295,7 @@ const useFormatHistory = (
       history.dispose();
       historyRef.current = null;
     };
-  }, [editorRef, refreshActive]);
+  }, [editorRef, markerRef, refreshActive]);
 
   return historyRef;
 };
@@ -340,15 +318,16 @@ export const useRichTextEditor = ({
   maxLength?: number;
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
+  const markerRef = useRef<HTMLDivElement>(null);
   const { content, handleContentChange } = useEditorContent({
     editorRef,
     value,
     onChange,
     maxLength,
   });
-  const { isFocused, handleFocus, handleBlur } = useFocusState({ onFocus, onBlur });
+  const { isFocused, handleFocus, handleBlur } = useFocusState({ onFocus, onBlur, markerRef });
   const { activeFormats, refreshActive } = useActiveFormats(editorRef);
-  const historyRef = useFormatHistory(editorRef, handleContentChange, refreshActive);
+  const historyRef = useFormatHistory(editorRef, markerRef, handleContentChange, refreshActive);
   const { applyFormat, handleKeyDown } = useFormatCommands({
     editorRef,
     disabled,
@@ -371,6 +350,7 @@ export const useRichTextEditor = ({
 
   return {
     editorRef,
+    markerRef,
     isFocused,
     characterCount: textLengthOf(sanitizedContent),
     activeFormats,
