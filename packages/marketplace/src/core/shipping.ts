@@ -97,7 +97,7 @@ export interface MarketplaceShippingEngine {
 }
 
 /** The opened connection, or why there is none. */
-export async function openShippingConnection(
+async function openShippingConnection(
   ctx: EngineContext,
   clientId: string,
   provider: string,
@@ -134,7 +134,7 @@ export function shippingEngine(ctx: EngineContext): MarketplaceShippingEngine {
 }
 
 /** What the pipeline answers for a Shipping event the host took. */
-export type ShippingDeliveryOutcome = { kind: "shipping" } | { kind: "ignored"; reason: string } | { kind: "failed"; reason: string };
+type ShippingDeliveryOutcome = { kind: "shipping" } | { kind: "ignored"; reason: string } | { kind: "failed"; reason: string };
 
 /**
  * Offer a recorded Shipping event to the host. Null when it is not one, the
