@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -69,12 +69,12 @@ function apiStub(rows: RoleListRowWire[]): RbacApiClient {
   } as unknown as RbacApiClient;
 }
 
-function mount(rows: RoleListRowWire[]): void {
+function mount(rows: RoleListRowWire[], api: RbacApiClient = apiStub(rows)): void {
   render(
     <MemoryRouter>
       <RbacProvider permissions={['roles:manage']}>
         <RolesScreen
-          api={apiStub(rows)}
+          api={api}
           tenantSlug="acervo"
           permissions={DEMO_CATALOG.permissions}
           governance={DEMO_CATALOG.governance}
@@ -137,5 +137,41 @@ describe('the words the roles grid shows', () => {
       ['CLERK', { permissions: ['copies:read'] as readonly string[], description: 'Works the counter.' }],
     ]);
     expect(toRoleRow(ROWS[0]!, seeds)).toMatchObject({ overridden: false });
+  });
+
+  it('opens a seeded role editor on the displayed words and still overrides by its key (FUT-6432)', async () => {
+    // The Gerente override showed "MANAGER" and an English sentence to a pt-BR
+    // owner. The locked name field reads the displayed name; the description
+    // opens in the reader's language (owner, 2026-12-08); the write still
+    // targets the KEY.
+    const api = apiStub(ROWS);
+    (api.overrideTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true, data: undefined });
+    mount(ROWS, api);
+
+    fireEvent.click(await screen.findByTestId('role-actions-r1'));
+    fireEvent.click(await screen.findByTestId('role-action-edit'));
+
+    const name = (await screen.findByTestId('role-name')) as HTMLInputElement;
+    const description = screen.getByTestId('role-description') as HTMLInputElement;
+    expect(name.value).toBe('Atendente de balcão');
+    expect(description.value).toBe('Trabalha no balcão.');
+
+    fireEvent.click(screen.getByTestId('role-submit'));
+    await waitFor(() =>
+      expect(api.overrideTemplate).toHaveBeenCalledWith('CLERK', {
+        description: 'Trabalha no balcão.',
+        permissions: ['copies:read'],
+      }),
+    );
+  });
+
+  it('opens a tenant own role editor on what is stored', async () => {
+    mount(ROWS);
+
+    fireEvent.click(await screen.findByTestId('role-actions-r2'));
+    fireEvent.click(await screen.findByTestId('role-action-edit'));
+
+    expect(((await screen.findByTestId('role-name')) as HTMLInputElement).value).toBe('Voluntário');
+    expect((screen.getByTestId('role-description') as HTMLInputElement).value).toBe('Ajuda no acervo');
   });
 });
