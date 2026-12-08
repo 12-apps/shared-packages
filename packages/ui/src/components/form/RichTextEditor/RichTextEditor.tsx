@@ -49,8 +49,16 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   p: 2,
   outline: 'none',
   cursor: disabled ? 'not-allowed' : 'text',
+  // The hint sits out of the flow, on the first line, so an empty block under
+  // it (`<p><br></p>`, `<div><br></div>`) keeps the height it had and the
+  // caret stays on the hint's line (FUT-6427).
+  position: 'relative',
   '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
+    position: 'absolute',
+    top: theme.spacing(2),
+    left: theme.spacing(2),
+    right: theme.spacing(2),
     color: theme.palette.text.disabled,
     pointerEvents: 'none' },
   '& p': {

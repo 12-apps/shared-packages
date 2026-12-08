@@ -64,3 +64,29 @@ describe('Given content that is not empty', () => {
     },
   );
 });
+
+// jsdom has no layout, so the hint's placement is read from the stylesheet the
+// editor injected: the hint must be out of the flow, or an empty block under it
+// (`<p><br></p>`) is pushed down a line when the hint comes back.
+describe('Given the empty hint', () => {
+  const hintRule = (): string => {
+    const rules = Array.from(document.styleSheets).flatMap((sheet) =>
+      Array.from(sheet.cssRules).map((rule) => rule.cssText),
+    );
+    return rules.find((text) => text.includes('data-empty="true"') && text.includes('::before')) ?? '';
+  };
+
+  it('is positioned out of the flow, on the first line, and never takes a click', () => {
+    render(<RichTextEditor value="" />);
+
+    const rule = hintRule();
+    expect(rule).toContain('position: absolute');
+    expect(rule).toContain('pointer-events: none');
+  });
+
+  it('is placed against the content box, which is the hint\'s containing block', () => {
+    const view = render(<RichTextEditor value="" />);
+
+    expect(getComputedStyle(view.getByTestId('editor-content')).position).toBe('relative');
+  });
+});
