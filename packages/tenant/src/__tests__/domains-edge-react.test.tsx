@@ -71,7 +71,7 @@ function item(extra: Partial<TenantDomainItem>): TenantDomainItem {
   };
 }
 
-function renderCard(domain: TenantDomainItem): HTMLElement {
+function renderRow(domain: TenantDomainItem): void {
   render(
     <screenOf.DomainsCard
       domains={[domain]}
@@ -82,6 +82,10 @@ function renderCard(domain: TenantDomainItem): HTMLElement {
       writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run: vi.fn(), remove: vi.fn(async () => undefined) }}
     />,
   );
+}
+
+function renderCard(domain: TenantDomainItem): HTMLElement {
+  renderRow(domain);
   return screen.getByTestId('domain-dns-target');
 }
 
@@ -130,5 +134,38 @@ describe('the records card with an edge', () => {
       item({ hostname: 'shop.example.net', wwwHostname: null, principalHostname: 'shop.example.net', recordName: '_check.shop.example.net' }),
     );
     expect(valuesOf(records)).toEqual(['A', 'shop', DEPLOY]);
+  });
+});
+
+describe('the principal choice with an edge', () => {
+  const pairWith = (pointing: TenantDomainItem['dnsRecords']['pointing'], extra: Partial<TenantDomainItem> = {}) =>
+    item({ dnsRecords: { verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok'] }, pointing }, ...extra });
+
+  it('a pair whose www goes through the edge offers no choice: its root only redirects to www', () => {
+    renderCard(
+      pairWith(
+        [
+          { type: 'A', name: '@', fqdn: 'example.net', values: [DEPLOY] },
+          { type: 'CNAME', name: 'www', fqdn: 'www.example.net', values: [EDGE] },
+        ],
+        { principal: 'www', principalHostname: 'www.example.net' },
+      ),
+    );
+    expect(screen.queryByTestId('domain-principal')).toBeNull();
+  });
+
+  it('a pair with A records for both names keeps its choice, as before', () => {
+    renderCard(
+      pairWith([
+        { type: 'A', name: '@', fqdn: 'example.net', values: [DEPLOY] },
+        { type: 'A', name: 'www', fqdn: 'www.example.net', values: [DEPLOY] },
+      ]),
+    );
+    expect(screen.getByTestId('domain-principal')).toBeTruthy();
+  });
+
+  it('a pair whose host sent no pointing records keeps its choice', () => {
+    renderRow(pairWith([]));
+    expect(screen.getByTestId('domain-principal')).toBeTruthy();
   });
 });

@@ -651,7 +651,8 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   zone apex (a pair's `www.`, a subdomain) is then told ONE CNAME to the edge;
   the apex, where most providers refuse a CNAME, keeps its A/AAAA records to
   `dnsTargets`, and the host keeps serving it (a redirect to `www.` is the
-  host's). `pointsHere` accepts, for such a name, its CNAME to the edge, the
+  host's: answer such a pair's principal as `www.`). The screen offers no
+  principal choice for a pair whose `www.` pointing record is a CNAME. `pointsHere` accepts, for such a name, its CNAME to the edge, the
   edge's addresses (a provider that flattens the CNAME) or still the deploy's
   own; pass `resolver.cname` (`(n) => resolveCname(n)`) to check the CNAME
   itself, else the check is by address. No edge: everything is as before.

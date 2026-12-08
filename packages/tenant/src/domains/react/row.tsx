@@ -1,6 +1,6 @@
 /**
  * One claimed domain: its name and status, a pair's principal address
- * (pending or active), the records to publish, the pointing warning, where an
+ * (pending or active; no choice when its `www.` goes through an edge), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
 import { useEffect, useRef, type JSX } from 'react';
@@ -270,6 +270,16 @@ function useReveal(reveal: boolean, onRevealed: () => void) {
   return row;
 }
 
+/**
+ * A pair whose `www.` the host serves through an edge: its pointing record is a
+ * CNAME (`dnsRecords.pointing`, built by the host). Its root only redirects to
+ * `www.`, so the host answers `www.` as the principal and there is no choice to
+ * offer; the answers line still says where it answers.
+ */
+function servedThroughEdge(domain: TenantDomainItem): boolean {
+  return domain.wwwHostname !== null && domain.dnsRecords.pointing.some((record) => record.type === 'CNAME' && record.fqdn === domain.wwwHostname);
+}
+
 export function DomainRow({
   domain,
   dnsTargets,
@@ -321,7 +331,9 @@ export function DomainRow({
           <StatusChip domain={domain} />
         </Stack>
 
-        {isPair ? <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} /> : null}
+        {isPair && !servedThroughEdge(domain) ? (
+          <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
+        ) : null}
         {told('principal')}
         <RowRecords domain={domain} dnsTargets={dnsTargets} />
         <AnswersLine domain={domain} />
