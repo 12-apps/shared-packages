@@ -25,6 +25,22 @@ export const placeCaret = (node: Node, offset: number) => {
   selection?.addRange(range);
 };
 
+// A text node that holds nothing but the placeholder: a format switched on with
+// nothing typed in it yet.
+export const isLonePlaceholder = (node: Node | null | undefined): node is Text =>
+  node?.nodeType === globalThis.Node.TEXT_NODE && (node as Text).data === CARET_PLACEHOLDER;
+
+// Selects everything inside `node`, so a format applied to a selection leaves it
+// selected and pressing the same format again switches it back off.
+export const selectContents = (node: Node) => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+};
+
 export const placeCaretAfter = (node: Node) => {
   const range = document.createRange();
   range.setStartAfter(node);

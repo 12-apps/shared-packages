@@ -6,6 +6,8 @@ import { CARET_PLACEHOLDER } from './RichTextEditor.nodes';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
+  skipPlaceholdersAtCaret,
+  stepLeftOverPlaceholder,
   stripCaretPlaceholders,
 } from './RichTextEditor.placeholders';
 import { activeFormatsAt } from './RichTextEditor.selection-formats';
@@ -39,6 +41,30 @@ const PLACEHOLDER_SPENDING_KEYS = new Set([
   'PageUp',
   'PageDown',
 ]);
+
+// The keys that act on the character beside the caret, and which side it is on.
+const FORWARD_BY_KEY: Record<string, boolean> = {
+  ArrowLeft: false,
+  Backspace: false,
+  ArrowRight: true,
+  Delete: true,
+};
+
+// Before the browser acts on a key that moves or deletes: a format switched on
+// and never used is dropped, and the caret is moved across a placeholder left
+// in front of typed text. Neither touches what was typed, so undo stays whole.
+const spendPlaceholdersBeforeKey = (editor: HTMLElement, event: React.KeyboardEvent<HTMLElement>) => {
+  dropPlaceholderAtCaret(editor);
+  dropSpentPlaceholders(editor);
+  const plainArrowLeft =
+    event.key === 'ArrowLeft' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+  if (plainArrowLeft && stepLeftOverPlaceholder(editor)) {
+    event.preventDefault();
+    return;
+  }
+  const forward = FORWARD_BY_KEY[event.key];
+  if (forward !== undefined) skipPlaceholdersAtCaret(editor, forward);
+};
 
 // The one way editor html reaches the DOM. Both writes (the render-path effect
 // and the over-limit restore) use it, so they cannot drift to different configs.
@@ -174,9 +200,11 @@ const useFormatCommands = ({
   // and sending the caret to the start.
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
-      if (PLACEHOLDER_SPENDING_KEYS.has(event.key) && editorRef.current) {
-        dropPlaceholderAtCaret(editorRef.current);
-        dropSpentPlaceholders(editorRef.current, true);
+      // An IME owns the keys while it composes.
+      if (event.nativeEvent.isComposing) return;
+
+      if (PLACEHOLDER_SPENDING_KEYS.has(event.key)) {
+        if (editorRef.current && !readOnly && !disabled) spendPlaceholdersBeforeKey(editorRef.current, event);
         return;
       }
 
@@ -188,7 +216,7 @@ const useFormatCommands = ({
       event.preventDefault();
       applyFormat(formatType);
     },
-    [applyFormat, editorRef],
+    [applyFormat, editorRef, readOnly, disabled],
   );
 
   return { applyFormat, handleKeyDown };
@@ -214,8 +242,13 @@ const useActiveFormats = (editorRef: React.RefObject<HTMLDivElement | null>) => 
 };
 
 // The caret placeholder is spent once the caret leaves it. Not while an IME is
-// composing: rewriting the text under it would end the composition.
-const useSpentPlaceholders = (editorRef: React.RefObject<HTMLDivElement | null>, refreshActive: () => void) => {
+// composing: rewriting the text under it would end the composition. Nor in an
+// editor that cannot be edited.
+const useSpentPlaceholders = (
+  editorRef: React.RefObject<HTMLDivElement | null>,
+  refreshActive: () => void,
+  locked: boolean,
+) => {
   useEffect(() => {
     let composing = false;
     const editor = editorRef.current;
@@ -224,10 +257,10 @@ const useSpentPlaceholders = (editorRef: React.RefObject<HTMLDivElement | null>,
     };
     const onEnd = () => {
       composing = false;
-      if (editor) dropSpentPlaceholders(editor);
+      if (editor && !locked) dropSpentPlaceholders(editor);
     };
     const onSelectionChange = () => {
-      if (!composing && editor) dropSpentPlaceholders(editor);
+      if (!composing && !locked && editor) dropSpentPlaceholders(editor);
       refreshActive();
     };
 
@@ -239,7 +272,7 @@ const useSpentPlaceholders = (editorRef: React.RefObject<HTMLDivElement | null>,
       editor?.removeEventListener('compositionend', onEnd);
       document.removeEventListener('selectionchange', onSelectionChange);
     };
-  }, [editorRef, refreshActive]);
+  }, [editorRef, refreshActive, locked]);
 };
 
 export const useRichTextEditor = ({
@@ -278,7 +311,7 @@ export const useRichTextEditor = ({
 
   const sanitizedContent = sanitize(content);
 
-  useSpentPlaceholders(editorRef, refreshActive);
+  useSpentPlaceholders(editorRef, refreshActive, Boolean(readOnly || disabled));
 
   // Reflect the sanitized result back when it differs from what is on screen.
   useEffect(() => {

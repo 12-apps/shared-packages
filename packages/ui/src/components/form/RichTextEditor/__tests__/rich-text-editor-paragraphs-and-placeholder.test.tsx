@@ -217,11 +217,14 @@ describe('Given a placeholder, the arrow keys', () => {
 
     fireEvent.click(getByTestId('toolbar-bold'));
     keystroke(editor, 'cd');
-    expect(editor.textContent).toContain(ZERO_WIDTH_SPACE);
+    const typed = queryIn(editor, 'strong')!.firstChild as Text;
+    placeCaret(typed, 1);
     fireEvent.keyDown(editor, { key: 'ArrowLeft' });
 
-    expect(editor.innerHTML).toBe('ab<strong>cd</strong>');
-    expect(visibleOffset(editor)).toBe(4);
+    // The caret crosses the placeholder; the typed text is never rewritten.
+    expect(editor.innerHTML).toBe(`ab<strong>${ZERO_WIDTH_SPACE}cd</strong>`);
+    expect(window.getSelection()!.getRangeAt(0).startOffset).toBe(0);
+    expect(visibleOffset(editor)).toBe(2);
   });
 
   it('then a switched-on format the caret has left is dropped', () => {
