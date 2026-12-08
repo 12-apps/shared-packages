@@ -49,7 +49,7 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   p: 2,
   outline: 'none',
   cursor: disabled ? 'not-allowed' : 'text',
-  '&:empty::before': {
+  '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
     color: theme.palette.text.disabled,
     pointerEvents: 'none' },
@@ -77,6 +77,8 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   border: `1px solid ${fieldEdge(theme)}`,
   borderRadius: fieldRadiusPx(theme),
   overflow: 'hidden',
+  // The toolbar sizes its buttons by the editor's own width, not the viewport's.
+  containerType: 'inline-size',
   transition: 'border-color 0.2s ease-in-out',
   ...(isFocused && {
     borderColor: theme.palette.primary.main,
@@ -134,6 +136,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           readOnly={Boolean(readOnly)}
           maxLength={maxLength}
           characterCount={editor.characterCount}
+          activeFormats={editor.activeFormats}
           editorRef={editor.editorRef}
           onFormat={editor.applyFormat}
           labels={labels}
@@ -152,6 +155,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           aria-multiline="true"
           tabIndex={disabled ? -1 : 0}
           data-testid="editor-content"
+          data-empty={editor.isEmpty}
           suppressContentEditableWarning
           sx={editorContentSx(theme, Boolean(disabled), placeholder, height)}
         />

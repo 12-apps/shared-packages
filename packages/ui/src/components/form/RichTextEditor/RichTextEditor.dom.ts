@@ -2,40 +2,17 @@
 // Range and then rebuilds the selection, so the caret ends up where the user
 // expects rather than at the start of the document.
 
-// A zero-width space gives an empty inline wrapper (or list item) a text node to
-// hold the caret, so what is typed next lands inside it. It never leaves the
-// editor: `stripCaretPlaceholders` removes it from the html the host receives.
-export const CARET_PLACEHOLDER = '\u200B';
+import { isWhollyFormatted, removeFormatFromSelection } from './RichTextEditor.selection-formats';
+import {
+  CARET_PLACEHOLDER,
+  blockElementFor,
+  hasContent,
+  isInlineElement,
+  placeCaret,
+  placeCaretAfter,
+} from './RichTextEditor.nodes';
 
-const INLINE_TAGS = new Set(['STRONG', 'EM', 'B', 'I', 'U', 'S', 'A', 'SPAN', 'CODE']);
 const BLOCK_TAGS_TO_HOIST = new Set(['pre', 'blockquote']);
-
-const isInlineElement = (node: Node | null): node is HTMLElement =>
-  node?.nodeType === globalThis.Node.ELEMENT_NODE && INLINE_TAGS.has((node as HTMLElement).tagName);
-
-const hasContent = (node: Node): boolean =>
-  (node.textContent ?? '').replace(/\u200B/g, '') !== '' ||
-  (node as Element | DocumentFragment).querySelector?.('img') != null;
-
-const placeCaret = (node: Node, offset: number) => {
-  const range = document.createRange();
-  range.setStart(node, offset);
-  range.collapse(true);
-
-  const selection = window.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-};
-
-const placeCaretAfter = (node: Node) => {
-  const range = document.createRange();
-  range.setStartAfter(node);
-  range.collapse(true);
-
-  const selection = window.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-};
 
 // The inline elements around a node, innermost first.
 const inlineChainOf = (node: Node | null, editor: HTMLElement | null): HTMLElement[] => {
@@ -85,8 +62,34 @@ const toggleInlineAtCaret = (range: globalThis.Range, tagName: string) => {
   placeCaret(placeholder, 1);
 };
 
+// A block cannot live inside a paragraph or a heading: the sanitiser re-parses
+// `<p><ul>` into something else and the render effect then rewrites the editor,
+// sending the caret to the start. Split the paragraph around the block instead:
+// what preceded it stays in the first element, what followed goes in a copy
+// after the block, and a half with nothing in it is dropped.
+const PARAGRAPH_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+
+const hoistOutOfParagraph = (block: HTMLElement) => {
+  const paragraph = block.parentElement;
+  if (!paragraph || !PARAGRAPH_TAGS.has(paragraph.tagName)) return;
+
+  const rest = document.createRange();
+  rest.setStartAfter(block);
+  rest.setEnd(paragraph, paragraph.childNodes.length);
+  const tail = rest.extractContents();
+
+  paragraph.after(block);
+  if (hasContent(tail)) {
+    const following = paragraph.cloneNode(false);
+    following.appendChild(tail);
+    block.after(following);
+  }
+  if (!hasContent(paragraph)) paragraph.remove();
+};
+
 // Puts a block where it belongs when the caret sits inside inline formatting:
-// the outermost inline element is split around it, never wrapped by it.
+// the outermost inline element is split around it, never wrapped by it, and a
+// block that landed inside a paragraph is lifted out of it.
 // Returns the formatting that was running, outermost first, so the caller can
 // carry it into the block.
 const insertBlock = (range: globalThis.Range, block: HTMLElement, editor: HTMLElement | null) => {
@@ -96,6 +99,7 @@ const insertBlock = (range: globalThis.Range, block: HTMLElement, editor: HTMLEl
   range.deleteContents();
   if (!outer) {
     range.insertNode(block);
+    hoistOutOfParagraph(block);
     return chain.slice().reverse();
   }
 
@@ -107,6 +111,7 @@ const insertBlock = (range: globalThis.Range, block: HTMLElement, editor: HTMLEl
   outer.after(block);
   if (hasContent(tail)) block.after(tail);
   if (!hasContent(outer)) outer.remove();
+  hoistOutOfParagraph(block);
   return chain.slice().reverse();
 };
 
@@ -114,6 +119,13 @@ export const wrapSelection = (range: globalThis.Range, tagName: string, editor: 
   const selectedText = range.toString();
   if (!selectedText) {
     if (!BLOCK_TAGS_TO_HOIST.has(tagName)) toggleInlineAtCaret(range, tagName);
+    return;
+  }
+
+  // A format already on all of the selection is switched off, as the browser's
+  // own toggle does; on a mixed selection it is applied to all of it.
+  if (!BLOCK_TAGS_TO_HOIST.has(tagName) && isWhollyFormatted(range, tagName, editor)) {
+    removeFormatFromSelection(range, tagName, editor);
     return;
   }
 
@@ -154,20 +166,6 @@ export const wrapSelectionWithLink = (range: globalThis.Range, url: string) => {
   placeCaret(placeholder, 1);
 };
 
-// Removes what only the editor needs: the caret placeholders and the inline
-// wrappers left empty by them (bold switched on and nothing typed).
-export const stripCaretPlaceholders = (html: string): string => {
-  if (!html.includes(CARET_PLACEHOLDER)) return html;
-
-  let clean = html.replace(/\u200B/g, '');
-  let previous = '';
-  while (previous !== clean) {
-    previous = clean;
-    clean = clean.replace(/<(strong|em|u|s)>(?:<br>)?<\/\1>/g, '');
-  }
-  return clean;
-};
-
 export const insertImage = (range: globalThis.Range, src: string) => {
   const img = document.createElement('img');
   img.src = src;
@@ -185,16 +183,6 @@ export const insertImage = (range: globalThis.Range, src: string) => {
   const selection = window.getSelection();
   selection?.removeAllRanges();
   selection?.addRange(newRange);
-};
-
-// Resolves to the nearest element, since a collapsed selection reports its text
-// node as the common ancestor.
-const blockElementFor = (range: globalThis.Range): globalThis.Element | null => {
-  const node = range.commonAncestorContainer;
-
-  return node.nodeType === globalThis.Node.TEXT_NODE
-    ? node.parentElement
-    : (node as globalThis.Element);
 };
 
 // Unwraps the item back to plain text, keeping its content.
