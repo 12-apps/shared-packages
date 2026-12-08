@@ -2,14 +2,16 @@
 // Range and then rebuilds the selection, so the caret ends up where the user
 // expects rather than at the start of the document.
 
-import { isWhollyFormatted, removeFormatFromSelection } from './RichTextEditor.selection-formats';
+import { isWhollyFormatted, removeFormatFromSelection, unwrapSameFormat } from './RichTextEditor.selection-formats';
 import {
   CARET_PLACEHOLDER,
   blockElementFor,
   hasContent,
   isInlineElement,
+  isLonePlaceholder,
   placeCaret,
   placeCaretAfter,
+  selectContents,
 } from './RichTextEditor.nodes';
 
 const BLOCK_TAGS_TO_HOIST = new Set(['pre', 'blockquote']);
@@ -25,6 +27,15 @@ const inlineChainOf = (node: Node | null, editor: HTMLElement | null): HTMLEleme
   return chain;
 };
 
+// The placeholder of a format switched on with nothing typed yet, when the caret
+// is in it or right after it.
+const lonePlaceholderAt = (range: globalThis.Range): Text | null => {
+  const { startContainer, startOffset } = range;
+  if (isLonePlaceholder(startContainer)) return startContainer;
+  const before = startContainer.childNodes[startOffset - 1];
+  return isLonePlaceholder(before) ? before : null;
+};
+
 // Opens `tagName` at a collapsed caret, or closes it when the caret is already
 // inside one: the toggle then applies to the characters typed next.
 const toggleInlineAtCaret = (range: globalThis.Range, tagName: string) => {
@@ -36,7 +47,12 @@ const toggleInlineAtCaret = (range: globalThis.Range, tagName: string) => {
   if (!open) {
     const wrapper = document.createElement(tagName);
     wrapper.appendChild(placeholder);
-    range.insertNode(wrapper);
+    // A second format switched on before anything was typed takes the place of
+    // the first one's placeholder, so the two nest around ONE placeholder and
+    // neither is left holding an empty one that would be dropped as unused.
+    const pending = lonePlaceholderAt(range);
+    if (pending) pending.replaceWith(wrapper);
+    else range.insertNode(wrapper);
     placeCaret(placeholder, 1);
     return;
   }
@@ -115,6 +131,46 @@ const insertBlock = (range: globalThis.Range, block: HTMLElement, editor: HTMLEl
   return chain.slice().reverse();
 };
 
+// Moves the ends of a range onto the first and last text it covers: Select all
+// can report the editor's own children as the ends, which would take the
+// paragraph itself into the selection.
+const tightenToText = (range: globalThis.Range) => {
+  const root = range.commonAncestorContainer;
+  if (root.nodeType === globalThis.Node.TEXT_NODE) return;
+  const walker = document.createTreeWalker(root, globalThis.NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) {
+    if (range.intersectsNode(walker.currentNode)) texts.push(walker.currentNode as Text);
+  }
+  const first = texts[0];
+  const last = texts[texts.length - 1];
+  if (!first || !last) return;
+  if (first !== range.startContainer) range.setStart(first, 0);
+  if (last !== range.endContainer) range.setEnd(last, last.length);
+};
+
+const BLOCK_CONTENT = 'p, div, ul, ol, li, blockquote, pre, h1, h2, h3, h4, h5, h6';
+
+// The selected nodes go inside the new format, keeping the formats they already
+// had (bold on `a<em>b</em>c` keeps the italic); the same format inside is
+// unwrapped rather than nested. A selection across blocks still gets its text.
+const wrapInline = (range: globalThis.Range, wrapper: HTMLElement, selectedText: string) => {
+  tightenToText(range);
+  if (range.cloneContents().querySelector(BLOCK_CONTENT)) {
+    wrapper.appendChild(document.createTextNode(selectedText));
+    range.deleteContents();
+  } else {
+    const fragment = range.extractContents();
+    unwrapSameFormat(fragment, wrapper.tagName.toLowerCase());
+    wrapper.appendChild(fragment);
+  }
+  range.insertNode(wrapper);
+  // Extracting part of an element leaves an empty copy of it beside the cut.
+  [wrapper.previousSibling, wrapper.nextSibling].forEach((side) => {
+    if (isInlineElement(side) && !hasContent(side)) side.remove();
+  });
+};
+
 export const wrapSelection = (range: globalThis.Range, tagName: string, editor: HTMLElement | null = null) => {
   const selectedText = range.toString();
   if (!selectedText) {
@@ -130,17 +186,18 @@ export const wrapSelection = (range: globalThis.Range, tagName: string, editor: 
   }
 
   const wrapper = document.createElement(tagName);
-  wrapper.appendChild(document.createTextNode(selectedText));
 
   if (BLOCK_TAGS_TO_HOIST.has(tagName)) {
+    wrapper.appendChild(document.createTextNode(selectedText));
     insertBlock(range, wrapper, editor);
-  } else {
-    range.deleteContents();
-    range.insertNode(wrapper);
+    placeCaretAfter(wrapper);
+    return;
   }
 
-  // Move cursor after inserted element
-  placeCaretAfter(wrapper);
+  wrapInline(range, wrapper, selectedText);
+  // The text stays selected, as the browser's own toggle leaves it: pressing the
+  // same format again switches it back off.
+  selectContents(wrapper);
 };
 
 export const wrapSelectionWithLink = (range: globalThis.Range, url: string) => {
@@ -185,15 +242,33 @@ export const insertImage = (range: globalThis.Range, src: string) => {
   selection?.addRange(newRange);
 };
 
-// Unwraps the item back to plain text, keeping its content.
+// Takes the item out of its list as a paragraph of its own, in place: the items
+// before it stay in the list, the ones after it go in a copy of the list after
+// the paragraph, and the item's own nodes (with their formats) move across, so
+// the caret stays where it was in them.
 const removeFromList = (block: globalThis.Element) => {
   const listItem = block.closest('li');
-  if (!listItem?.parentElement) return;
+  const list = listItem?.parentElement;
+  if (!listItem || !list) return;
 
-  listItem.parentElement.replaceChild(
-    document.createTextNode(listItem.textContent || ''),
-    listItem,
-  );
+  const selection = window.getSelection();
+  const caret = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const keep = caret && listItem.contains(caret.startContainer) ? [caret.startContainer, caret.startOffset] as const : null;
+
+  const paragraph = document.createElement('p');
+  paragraph.append(...Array.from(listItem.childNodes));
+
+  const following = list.cloneNode(false) as HTMLElement;
+  while (listItem.nextSibling) following.appendChild(listItem.nextSibling);
+  listItem.remove();
+
+  list.after(paragraph);
+  if (following.childNodes.length > 0) paragraph.after(following);
+  if (list.childNodes.length === 0) list.remove();
+
+  if (!keep) return;
+  if (keep[0] === listItem) placeCaret(paragraph, keep[1]);
+  else placeCaret(keep[0], keep[1]);
 };
 
 const wrapInList = (

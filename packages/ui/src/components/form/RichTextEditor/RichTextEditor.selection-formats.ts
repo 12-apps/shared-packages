@@ -21,6 +21,15 @@ const closestFormat = (node: Node, tagName: string, editor: HTMLElement | null):
   return null;
 };
 
+// Unwraps every element inside `root` that already means `tagName`, so a format
+// applied around a selection is not nested inside itself.
+export const unwrapSameFormat = (root: DocumentFragment | HTMLElement, tagName: string) => {
+  const names = SAME_FORMAT[tagName] ?? [tagName.toUpperCase()];
+  root.querySelectorAll(names.join(',')).forEach((element) => {
+    element.replaceWith(...Array.from(element.childNodes));
+  });
+};
+
 // The text a range really covers: each text node with the stretch of it inside.
 const coveredText = (range: globalThis.Range): Array<{ node: Text; start: number; end: number }> => {
   const root = range.commonAncestorContainer;
