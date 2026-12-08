@@ -1,5 +1,6 @@
 import { createMarketplaceEngine } from "../core/engine";
 import type { LogisticsDriver } from "../core/logistics";
+import type { ShippingPorts } from "../core/shipping";
 import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
 import type { OutboundJobPayload } from "../core/outbound-queue";
 import type {
@@ -101,6 +102,8 @@ interface HarnessOptions {
   pickupCodeHook?: true | "throw";
   /** Bind `onDispute` (FUT-6099): the host hears a dispute open or close. */
   disputeHook?: true;
+  /** The host's Shipping event port (FUT-6431); absent, not bound. */
+  shippingEvent?: ShippingPorts["shippingEvent"];
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
 }
@@ -302,6 +305,7 @@ export function createHarness(options: HarnessOptions = {}) {
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
+    ...(options.shippingEvent ? { shippingEvent: options.shippingEvent } : {}),
     adapters: options.adapters ?? [ifoodAdapterFor(options.codeLinking === true)],
   });
 

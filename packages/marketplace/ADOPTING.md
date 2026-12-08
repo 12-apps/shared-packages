@@ -83,6 +83,7 @@ export const engine = createMarketplaceEngine({
 | `informStatus({ clientId, orderId, step, at, delayMs? })` | An order reached `READY`, `DISPATCHED` or `HANDED_OVER` (FUT-4653). One enqueue, no statement, never throws: call it after the move's commit, from the one place every writer of that step passes, gated on the order being a marketplace's. `at` is the move's own timestamp (it makes the job's dedupe key, so a re-dispatch after an undo is a new job); `delayMs` is the board's undo window for a dispatch. Your `enqueue` port must pass `options.delayMs` on. The job decides everything else (see the README). |
 | `validatePickupCode({ clientId, orderId, code, at })` | After the host's own hand-over of a marketplace-courier bag committed, with the code the store checked locally (FUT-5665). One enqueue, never throws. Section 10. |
 | `courierTracking({ clientId, orderId })` | From a job, at most once per 30 s per order (iFood's rate): where the marketplace's courier is (`pickupEtaAt`, the "arrives at" time). Calls the marketplace at once; never on a tap or a screen load. Section 10. |
+| `shipping(clientId, provider, module)` | From a job, never a tap: the marketplace's Shipping calls bound to the store's own connection (FUT-6430), or why there are none. `module` is the adapter's (`IFOOD_SHIPPING` from `./ifood`). Section 18.1. |
 | `ingest(...)`, `deliver(...)` | A producer that hands over an order directly; the webhook does `deliver` for you. |
 
 A host never writes `provider === "IFOOD"`. A capability is asked of
@@ -1034,7 +1035,7 @@ the job that makes it and what the store sees are the host's.
   which the Order homologation says to renew only once expired (an open
   question to iFood).
 - **Events.** `readIfoodShippingEvent(payload)` reads the Shipping events of
-  the stream the engine already polls and acknowledges: `REQUEST_DRIVER_*`,
+  the stream the engine already records and acknowledges (section 18.2): `REQUEST_DRIVER_*`,
   `DELIVERY_*`, the cancellation and address-change events, and the
   `ASSIGN_DRIVER` family through the courier reader. `salesChannel` is `POS`
   for an off-platform order. `CANCELLATION_REQUEST_FAILED` carries iFood's
@@ -1042,3 +1043,64 @@ the job that makes it and what the store sees are the host's.
 
 Not the engine's: the 8 s bound on a quote, the 30 s schedule of tracking,
 logs kept 30 days and the alert after 5 polling failures in a row.
+
+### 18.1 The calls on a store's connection (FUT-6430)
+
+Every call above takes an `AdapterCallContext`, which only the engine can
+build from a store's connection. `engine.shipping` opens it and binds the
+calls:
+
+```ts
+import { IFOOD_SHIPPING } from "@12-apps/marketplace/ifood";
+
+const shipping = await engine.shipping(clientId, provider, IFOOD_SHIPPING);
+if (typeof shipping === "string") return skip(shipping); // why there are no calls
+const quote = await shipping.quoteForAddress({ latitude, longitude });
+```
+
+- **The connection.** The same one the ingest uses for that marketplace: the
+  store's own credentials, or the software's app with the store's linked
+  grant, and the merchant id on the connection (`shipping.merchantId`, filled
+  into `quoteForAddress` and `createOrder`). Nothing is stored or queued.
+- **Why not, as a string.** `<provider> has no Shipping module`; `the
+  Shipping module given is not <provider>'s` (pass the adapter's own module:
+  any other object is refused, so no code outside the adapter is handed the
+  credentials); `the store has no live <provider> connection` (none,
+  archived, or no merchant id); `no credentials on file`; `credentials do not
+  open: …`. Log it and skip: it is never a reason to retry at once.
+- **`IfoodShippingCalls`**: `quoteForAddress(point)`,
+  `quoteForOrder(externalOrderId)`, `requestDriver({ externalOrderId, quote,
+  idempotencyKey })`, `cancelRequestDriver({ externalOrderId,
+  idempotencyKey })`, `tracking(orderId)`, `createOrder(input,
+  idempotencyKey)`, `cancel(orderId, { code, reason }, idempotencyKey)`,
+  `cancellationReasons(orderId)`, `confirmAddress(orderId, key)`,
+  `requestAddressChange(orderId, address, key, original?)`,
+  `acceptAddressChange(orderId, key)`, `denyAddressChange(orderId, key)`,
+  `safeDelivery(orderId)`. Each is the `ifoodShipping*` function of the same
+  name, answers exactly what it answers, never throws, and reads the clock at
+  its own call (an expired quote is refused then).
+- **Open per job.** The bound calls keep the connection they opened; a
+  re-link or a credential change is seen by the next `engine.shipping`.
+
+### 18.2 Shipping events reach the host first (FUT-6431)
+
+The engine polls nothing: Shipping events come in on the marketplace's
+ordinary deliveries (the webhook, or a host's own poll through `deliver`),
+with the same inbox, dedupe and acknowledgement. The adapter marks a Shipping
+event (`NormalizedEvent.shipping`, iFood: whatever `readIfoodShippingEvent`
+reads, the courier family and `CANCELLED` included) and the engine offers it
+to the OPTIONAL port `shippingEvent(delivery)` before anything else, even
+while the store's ingest is switched off (a store may use the courier without
+selling on the marketplace), and again on the retry sweep's replay.
+
+- `delivery`: `{ clientId, provider, eventId, eventType, externalOrderId,
+  payload }`. Read it with `readIfoodShippingEvent(delivery.payload)`; filter
+  `salesChannel` and route by `(provider, externalOrderId)` to your delivery.
+- Answer `{ kind: "processed" }` (the inbox row is PROCESSED, the delivery
+  outcome `shipping`), `{ kind: "ignored", reason }` (IGNORED: a late event for
+  a run whose provider was cleared), `{ kind: "deferred", reason }` (left
+  PENDING for the retry sweep: the create's answer is not committed yet), or
+  `{ kind: "notMine" }`: no delivery of yours, and the engine processes the
+  event as before (an iFood order's own `CANCELLED` still cancels it).
+- A throw is a FAILED row. Absent port: nothing changes.
+

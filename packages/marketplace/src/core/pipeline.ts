@@ -18,6 +18,7 @@ import { followCourierAndLifecycle } from "./courier";
 import { enqueueAcknowledge } from "./acknowledge";
 import { applyMarketplaceConfirmation } from "./marketplace-confirmed";
 import { applyDisputeEvent } from "./disputes";
+import { offerShippingEvent } from "./shipping";
 
 /**
  * One delivery, start to finish: normalize → inbox → ingest.
@@ -61,6 +62,8 @@ export type DeliveryOutcome =
   | { kind: "dispute"; orderId: string; disputeId: string; change: "opened" | "settled" | "unchanged" }
   | { kind: "cancelled" }
   | { kind: "cancellationFailed" }
+  /** A Shipping event the host's `shippingEvent` port applied to its own delivery (FUT-6431). */
+  | { kind: "shipping" }
   /** Recorded; the order body is fetched by the `marketplace.fetch-order` job. */
   | { kind: "awaitingOrder" }
   | { kind: "duplicate" }
@@ -96,6 +99,9 @@ export async function processDelivery(
   if (!record.fresh) return { kind: "duplicate" };
   // The marketplace hears it was recorded, from a job after this commit (FUT-5984); a queue call only.
   await enqueueAcknowledge(ctx, { clientId, provider: event.provider, inboxId: record.id });
+  // A Shipping event is the host's first (FUT-6431), even with the ingest switched off.
+  const shipped = clientId ? await offerShippingEvent(ctx, record.id, clientId, event, input.payload) : null;
+  if (shipped) return shipped;
 
   if (!clientId || !settings) {
     // Stored, not dropped, and the two reasons are kept apart because only one
@@ -290,6 +296,8 @@ export async function reprocessStoredDelivery(
     await settleInboxEvent(ctx, input.id, "IGNORED", reason);
     return { kind: "ignored", reason };
   }
+  const shipped = await offerShippingEvent(ctx, input.id, input.clientId, event, input.payload);
+  if (shipped) return shipped;
   const target = await resolveIngestionTarget(ctx, input.clientId, input.provider);
   if (!target?.enabled) {
     // Still not ready. Deferred rather than settled, for the same reason as on

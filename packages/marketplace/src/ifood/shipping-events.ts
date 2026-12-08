@@ -6,9 +6,10 @@ import { readIfoodCourierEvent } from "./courier";
  * The Shipping events iFood's stream carries (FUT-5667, FUT-5666), read off
  * the `inside` and `outside` Shipping guides and the Order module's events page
  * (https://developer.ifood.com.br/pt-BR/docs/food/guides/modules/order/events),
- * 2026-12-04. The stream, its polling every 30 s, the acknowledgement and the
- * deduplication by event id are the engine's existing ones; this only reads an
- * event the host already has.
+ * 2026-12-04. The deliveries, the acknowledgement and the deduplication by
+ * event id are the engine's existing ones (the engine polls nothing: events
+ * arrive through `deliver`); the adapter marks these `shipping`, the engine
+ * offers them to the host's `shippingEvent` port (FUT-6431), and this reads one.
  *
  * `salesChannel` tells the two kinds apart: `POS` for an order placed off the
  * platform, `IFOOD` for one placed on it. It is returned as it came; the host

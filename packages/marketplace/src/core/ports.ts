@@ -7,6 +7,7 @@ import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./li
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
+import type { ShippingPorts } from "./shipping";
 import type {
   CancellationFailureDetail, CancellationFailureReason,
   MarketplaceAdmission,
@@ -336,7 +337,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts extends LogisticsPorts {
+export interface MarketplacePorts extends LogisticsPorts, ShippingPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client
