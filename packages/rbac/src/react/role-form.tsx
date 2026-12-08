@@ -267,6 +267,28 @@ function toValue(name: string, description: string, selected: ReadonlySet<string
   };
 }
 
+/*
+  The list keeps its own 360 px scroller only where the form fits under
+  it. The form needs about 666 px with the cap (title row 72 + content
+  padding 36 + two inputs 80 + count heading 14.4 + list 360 + footer 40
+  + four 16 px gaps 64), about 690 px at comfortable density, and MUI
+  caps the dialog at the viewport height minus 64 px, so the cap fits
+  only from about 754 px tall: 760 is the next round number. Below it
+  the dialog content is the one scroller and the footer stays reachable.
+  Emotion writes the @media block after the base maxHeight, so the
+  height rule wins whatever the key order.
+  Recorded exception to "container queries, never media queries": the
+  condition is the viewport's height, which caps the dialog, and no
+  container inside the dialog has a fixed height a query could read.
+  Width needs no rule: any viewport 760 px tall or more fits the footer.
+*/
+const PERMISSION_LIST_SX = {
+  maxHeight: 360,
+  overflowY: 'auto',
+  pr: 1,
+  '@media (max-height: 759px)': { maxHeight: 'none' },
+} as const;
+
 export function RoleForm(props: RoleFormProps): JSX.Element {
   const { copy, initial, template = false, busy, error, readOnly = false } = props;
   // Folded into `busy` on the way down: "in flight" and "not yours to change"
@@ -293,7 +315,7 @@ export function RoleForm(props: RoleFormProps): JSX.Element {
       <Text variant="heading" size="xs" as="p">
         {copy.selectionCount(selected.size)}
       </Text>
-      <Box sx={{ maxHeight: 360, overflowY: 'auto', pr: 1 }}>
+      <Box data-testid="role-permission-list" sx={PERMISSION_LIST_SX}>
         {groupPermissions(props.permissions).map(({ domain, permissions }) => (
           <PermissionGroup
             key={domain}

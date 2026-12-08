@@ -120,6 +120,20 @@ describe('RoleForm', () => {
     expect(submit.disabled).toBe(false);
   });
 
+  it('drops the list cap on a viewport shorter than 760 px, keeps it above', () => {
+    mountForm();
+    const list = screen.getByTestId('role-permission-list');
+    const css = Array.from(document.querySelectorAll('style'))
+      .flatMap((tag) => Array.from(tag.sheet?.cssRules ?? [], (rule) => rule.cssText))
+      .join('\n');
+    const cls = Array.from(list.classList).find((name) => css.includes(`.${name}`));
+    expect(cls).toBeDefined();
+    expect(css).toMatch(new RegExp(`\\.${cls}[^{]*\\{[^}]*max-height: 360px`));
+    expect(css).toMatch(
+      new RegExp(`@media \\(max-height: 759px\\)\\s*\\{\\s*\\.${cls}[^{]*\\{[^}]*max-height: none`),
+    );
+  });
+
   it('never lets an owner-marker permission be composed in', () => {
     mountForm();
     const ownerMarker = (DEMO_CATALOG.governance.ownerPermissions ?? [])[0];
