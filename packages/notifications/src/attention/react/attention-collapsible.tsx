@@ -128,6 +128,8 @@ export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapse
       type="button"
       aria-label={label}
       data-testid="attention-collapse"
+      // An opaque overlay (ADR 0121): the white disc is all it draws and all it takes a tap with (FUT-6400).
+      data-ui-overlay=""
       // A tap, never the start of a drag of the dock it sits in.
       onPointerDown={(event: MouseEvent<HTMLElement>) => event.stopPropagation()}
       onClick={onCollapse}
@@ -165,6 +167,8 @@ export function AttentionEmptyNote({ text }: { readonly text: string }): JSX.Ele
     <Box
       role="status"
       data-testid="attention-empty"
+      // An opaque overlay (ADR 0121), like the "−" beside it (FUT-6400).
+      data-ui-overlay=""
       sx={{
         px: 2,
         py: 1.25,

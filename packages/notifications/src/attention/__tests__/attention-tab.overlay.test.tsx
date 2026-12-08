@@ -121,3 +121,45 @@ describe('the folded tab as an overlay', () => {
     expect(window.getComputedStyle(button).borderRadius).toBe('50%');
   });
 });
+
+describe('the open dock as an overlay (FUT-6400)', () => {
+  const opaque = (testId: string): string => window.getComputedStyle(screen.getByTestId(testId)).backgroundColor;
+
+  it('declares the open button, the "+N" ball and the fold "−" as overlays drawn opaque', () => {
+    host([bell('12', 2), sample('7', 12)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    ['attention-button', 'attention-others', 'attention-collapse'].forEach((testId) => {
+      expect(screen.getByTestId(testId).hasAttribute('data-ui-overlay')).toBe(true);
+      expect(opaque(testId)).not.toBe('transparent');
+      expect(opaque(testId)).not.toBe('');
+    });
+  });
+
+  it('declares the "nothing to see" note an opaque overlay too', () => {
+    host([]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    expect(screen.getByTestId('attention-empty').hasAttribute('data-ui-overlay')).toBe(true);
+    expect(opaque('attention-empty')).toBe('rgb(255, 255, 255)');
+  });
+
+  it('writes the wait on the open button at 12px or more', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const age = screen.getByTestId('attention-button').querySelector('strong');
+    expect(age).not.toBeNull();
+    expect(parseFloat(window.getComputedStyle(age as Element).fontSize)).toBeGreaterThanOrEqual(12);
+  });
+
+  it('draws the "+N" ball at least 40px wide and tall', () => {
+    host([bell('12', 2), sample('7', 12)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-others'));
+    expect(parseFloat(style.minWidth)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+    expect(style.borderRadius).toBe('20px');
+  });
+});

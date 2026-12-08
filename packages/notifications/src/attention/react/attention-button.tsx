@@ -85,6 +85,9 @@ export function halos(pulse: AttentionPulse): readonly { readonly animation: str
   }
 }
 
+/** The "+N" ball's box: the 40px touch floor, round. */
+const OTHERS_PX = 40;
+
 const SIZE = 64;
 const RADIUS = 27;
 
@@ -221,7 +224,7 @@ function Face({
         <Box component="span" sx={{ display: 'flex', '& svg': { width: 22, height: 22 } }}>
           {icon}
         </Box>
-        <Box component="strong" sx={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+        <Box component="strong" sx={{ fontSize: 12, whiteSpace: 'nowrap' }}>
           {waited}
         </Box>
       </Box>
@@ -248,7 +251,10 @@ export function AttentionButton({
       data-testid={dataTestId}
       data-severity={entry.severity}
       data-pulse={pulse}
-      sx={BUTTON_SX}
+      // An overlay that takes no room (ADR 0121): it floats over the page and covers it only with its
+      // opaque disc, which the button's own fill draws, so a screen's checks read it as one (FUT-6400).
+      data-ui-overlay=""
+      sx={{ ...BUTTON_SX, bgcolor: (theme: Theme) => severityFill(theme, entry.severity) }}
     >
       {halos(pulse).map((halo, index) => (
         <Box
@@ -304,15 +310,18 @@ export function AttentionOthersButton({
       aria-label={label}
       data-testid={dataTestId}
       data-severity={severity}
+      // An opaque overlay (ADR 0121): the white ball covers the page and takes no room (FUT-6400).
+      data-ui-overlay=""
       onClick={(event: MouseEvent<HTMLElement>) => onClick(event.currentTarget)}
       sx={{
         position: 'relative',
         zIndex: 1,
-        minWidth: 34,
-        height: 34,
+        // The 40px touch floor (FUT-6400): "+1" to "+99" fit with room.
+        minWidth: OTHERS_PX,
+        height: OTHERS_PX,
         px: 1,
         boxSizing: 'border-box',
-        borderRadius: 17,
+        borderRadius: OTHERS_PX / 2,
         // White, whatever the page's paper: the ball must stand off any ground.
         bgcolor: 'common.white',
         color: (theme: Theme) => inkOnWhite(theme, severity),
