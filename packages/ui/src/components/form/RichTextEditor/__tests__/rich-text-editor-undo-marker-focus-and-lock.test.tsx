@@ -9,7 +9,7 @@
  */
 import Dialog from '@mui/material/Dialog/index.js';
 import { createTheme } from '@mui/material/styles/index.js';
-import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
