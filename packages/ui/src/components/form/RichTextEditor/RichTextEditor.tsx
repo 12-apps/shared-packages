@@ -49,7 +49,7 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   p: 2,
   outline: 'none',
   cursor: disabled ? 'not-allowed' : 'text',
-  '&:empty::before': {
+  '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
     color: theme.palette.text.disabled,
     pointerEvents: 'none' },
@@ -77,6 +77,8 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   border: `1px solid ${fieldEdge(theme)}`,
   borderRadius: fieldRadiusPx(theme),
   overflow: 'hidden',
+  // The toolbar sizes its buttons by the editor's own width, not the viewport's.
+  containerType: 'inline-size',
   transition: 'border-color 0.2s ease-in-out',
   ...(isFocused && {
     borderColor: theme.palette.primary.main,
@@ -84,6 +86,24 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   ...(disabled && {
     backgroundColor: theme.palette.action.disabledBackground,
     color: theme.palette.text.disabled }) });
+
+// The undo history's marker (RichTextEditor.history.ts): laid out, since the
+// browser edits only what is rendered, but never seen, hit or read out.
+const historyMarkerSx = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  overflow: 'hidden',
+  whiteSpace: 'nowrap',
+  clipPath: 'inset(50%)',
+  opacity: 0,
+  pointerEvents: 'none',
+} as const;
+
+const HistoryMarker = forwardRef<HTMLDivElement, { editable: boolean }>(({ editable }, ref) => (
+  <Box ref={ref} contentEditable={editable} aria-hidden="true" tabIndex={-1} sx={historyMarkerSx} />
+));
+HistoryMarker.displayName = 'RichTextEditorHistoryMarker';
 
 export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
   (editorProps, ref) => {
@@ -117,8 +137,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
       onBlur,
       disabled,
       readOnly,
-      maxLength,
-      listItemText: labels.listItem });
+      maxLength });
 
     return (
       <Paper
@@ -135,6 +154,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           readOnly={Boolean(readOnly)}
           maxLength={maxLength}
           characterCount={editor.characterCount}
+          activeFormats={editor.activeFormats}
           editorRef={editor.editorRef}
           onFormat={editor.applyFormat}
           labels={labels}
@@ -144,6 +164,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           ref={editor.editorRef}
           contentEditable={!disabled && !readOnly}
           onInput={editor.handleContentChange}
+          onKeyDown={editor.handleKeyDown}
           onFocus={editor.handleFocus}
           onBlur={editor.handleBlur}
           role="textbox"
@@ -152,9 +173,12 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           aria-multiline="true"
           tabIndex={disabled ? -1 : 0}
           data-testid="editor-content"
+          data-empty={editor.isEmpty}
           suppressContentEditableWarning
           sx={editorContentSx(theme, Boolean(disabled), placeholder, height)}
         />
+
+        <HistoryMarker ref={editor.markerRef} editable={!disabled && !readOnly} />
       </Paper>
     );
   },

@@ -16,12 +16,13 @@ import Toolbar from '@mui/material/Toolbar/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { alpha } from '@mui/material/styles/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
 import type { ToolbarConfig } from './RichTextEditor.types';
 
-import { sxRem } from '../../../tokens/relative';
+import { rem, sxRem } from '../../../tokens/relative';
 
 type ResolvedToolbar = Required<Omit<ToolbarConfig, 'customItems'>> &
   Pick<ToolbarConfig, 'customItems'>;
@@ -74,11 +75,31 @@ const GROUPS: Array<Array<{ key: keyof ResolvedToolbar; icon: ReactElement; labe
   ],
 ];
 
+// The buttons that switch a format on and off, and so are toggle buttons for
+// assistive tech. The others are actions: pressing them again does not undo them.
+const TOGGLE_KEYS = new Set(['bold', 'italic', 'underline', 'strikethrough', 'orderedList', 'unorderedList']);
+
 // Link and image need a target before they can run.
 const PROMPTS: Record<string, { message: 'linkPrompt' | 'imagePrompt'; initial?: string }> = {
   createLink: { message: 'linkPrompt', initial: 'https://' },
   insertImage: { message: 'imagePrompt' },
 };
+
+// A button is 40 px square when the editor is narrow, where a finger drives it
+// (RESPONSIVE.md). The editor is the container, so the same toolbar in a wide
+// card keeps its desktop size whatever the viewport. A switched-on format reads
+// from the theme's selected state, never from colour alone: `aria-pressed`
+// carries it too.
+const buttonSx = (active: boolean) => (theme: Theme) => ({
+  [`@container (max-width: ${rem(theme, theme.breakpoints.values.sm)})`]: {
+    width: rem(theme, 40),
+    height: rem(theme, 40),
+  },
+  ...(active && {
+    color: theme.palette.primary.main,
+    backgroundColor: alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity),
+  }),
+});
 
 const Separator: FC = () => <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />;
 
@@ -88,6 +109,7 @@ export interface RichTextEditorToolbarProps {
   readOnly: boolean;
   maxLength?: number;
   characterCount: number;
+  activeFormats: ReadonlySet<string>;
   editorRef: React.RefObject<HTMLDivElement | null>;
   onFormat: (command: string, value?: string) => void;
   labels: RichTextEditorLabels;
@@ -97,9 +119,10 @@ const ToolbarGroups: FC<{
   config: ResolvedToolbar;
   disabled: boolean;
   readOnly: boolean;
+  activeFormats: ReadonlySet<string>;
   onRun: (command: string, commandValue?: string) => void;
   labels: RichTextEditorLabels;
-}> = ({ config, disabled, readOnly, onRun, labels }) => {
+}> = ({ config, disabled, readOnly, activeFormats, onRun, labels }) => {
   const groupIsActive = (group: (typeof GROUPS)[number]) => group.some((item) => config[item.key]);
 
   return (
@@ -116,6 +139,8 @@ const ToolbarGroups: FC<{
                   onClick={() => onRun(item.command, item.commandValue)}
                   disabled={disabled || readOnly}
                   aria-label={labels[item.label]}
+                  aria-pressed={TOGGLE_KEYS.has(item.key) ? activeFormats.has(item.key) : undefined}
+                  sx={buttonSx(TOGGLE_KEYS.has(item.key) && activeFormats.has(item.key))}
                   data-testid={`toolbar-${item.key}`}
                 >
                   {item.icon}
@@ -134,6 +159,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
   readOnly,
   maxLength,
   characterCount,
+  activeFormats,
   editorRef,
   onFormat,
   labels,
@@ -156,6 +182,8 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
       sx={{
         minHeight: sxRem(48),
         px: 1,
+        flexWrap: 'wrap',
+        rowGap: 0.5,
         borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
         backgroundColor: (theme) => alpha(theme.palette.background.paper, 0.8),
       }}
@@ -164,6 +192,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
         config={config}
         disabled={disabled}
         readOnly={readOnly}
+        activeFormats={activeFormats}
         onRun={run}
         labels={labels}
       />
@@ -178,6 +207,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
                 onClick={() => item.action(editorRef.current)}
                 disabled={item.disabled || disabled || readOnly}
                 aria-label={item.label}
+                sx={buttonSx(false)}
                 data-testid={`toolbar-custom-${item.id}`}
               >
                 {item.icon}

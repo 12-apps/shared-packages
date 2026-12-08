@@ -1,8 +1,19 @@
 import DOMPurify from 'dompurify';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { applyFormatToRange } from './RichTextEditor.format';
+import { CARET_PLACEHOLDER } from './RichTextEditor.nodes';
+import {
+  dropPlaceholderAtCaret,
+  dropSpentPlaceholders,
+  skipPlaceholdersAtCaret,
+  stepLeftOverPlaceholder,
+  stripCaretPlaceholders,
+} from './RichTextEditor.placeholders';
+import { activeFormatsAt } from './RichTextEditor.selection-formats';
+import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
+import { useFocusState } from './RichTextEditor.focus';
+import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 
 // Deliberately narrow: anything not listed is stripped, and no data-* attributes
 // survive, so pasted markup cannot smuggle in behaviour.
@@ -16,6 +27,53 @@ const SANITIZE_CONFIG = {
   KEEP_CONTENT: true,
 };
 
+const SHORTCUT_FORMATS: Record<string, string> = { b: 'bold', i: 'italic' };
+
+// The keys that move the caret or delete around it: each acts on what the
+// person sees, so the invisible caret placeholder is dropped first.
+const PLACEHOLDER_SPENDING_KEYS = new Set([
+  'Backspace',
+  'Delete',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
+// The keys that act on the character beside the caret, and which side it is on.
+const FORWARD_BY_KEY: Record<string, boolean> = {
+  ArrowLeft: false,
+  Backspace: false,
+  ArrowRight: true,
+  Delete: true,
+};
+
+// The format a Ctrl/Cmd shortcut stands for, if any.
+const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): string | undefined => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return undefined;
+  return SHORTCUT_FORMATS[event.key.toLowerCase()];
+};
+
+// Before the browser acts on a key that moves or deletes: a format switched on
+// and never used is dropped, and the caret is moved across a placeholder left
+// in front of typed text. Neither touches what was typed, so undo stays whole.
+const spendPlaceholdersBeforeKey = (editor: HTMLElement, event: React.KeyboardEvent<HTMLElement>) => {
+  dropPlaceholderAtCaret(editor);
+  dropSpentPlaceholders(editor);
+  const plainArrowLeft =
+    event.key === 'ArrowLeft' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+  if (plainArrowLeft && stepLeftOverPlaceholder(editor)) {
+    event.preventDefault();
+    return;
+  }
+  const forward = FORWARD_BY_KEY[event.key];
+  if (forward !== undefined) skipPlaceholdersAtCaret(editor, forward);
+};
+
 // The one way editor html reaches the DOM. Both writes (the render-path effect
 // and the over-limit restore) use it, so they cannot drift to different configs.
 const sanitize = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CONFIG);
@@ -26,7 +84,7 @@ const sanitize = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CON
 const textLengthOf = (html: string): number => {
   const probe = document.createElement('div');
   probe.innerHTML = html;
-  return probe.textContent?.length || 0;
+  return (probe.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
 };
 
 // The editable content and the limit that guards it.
@@ -57,7 +115,7 @@ const useEditorContent = ({
     // mid-markup. `content` may be the caller's raw `value`, so the restore is
     // sanitised exactly as the render path is: writing it raw ran an `onerror`
     // handler carried in `value` (FUT-2685).
-    if (maxLength && (editorRef.current.textContent || '').length > maxLength) {
+    if (maxLength && textLengthOf(newContent) > maxLength) {
       editorRef.current.innerHTML = sanitize(content);
       return;
     }
@@ -66,26 +124,180 @@ const useEditorContent = ({
     // writes it: the editor renders empty and the effect below fills it. Give
     // the first render its own markup and this must emit `sanitize(newContent)`.
     setContent(newContent);
-    onChange?.(newContent);
+    onChange?.(stripCaretPlaceholders(newContent));
   }, [maxLength, onChange, content, editorRef]);
 
   return { content, handleContentChange };
 };
 
-const useFocusState = ({ onFocus, onBlur }: { onFocus?: () => void; onBlur?: () => void }) => {
-  const [isFocused, setIsFocused] = useState(false);
+// The range the editor's own selection holds, or null when the caret is
+// somewhere else (or nowhere).
+const selectionRangeIn = (editor: HTMLElement): globalThis.Range | null => {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
 
-  const handleFocus = useCallback(() => {
-    setIsFocused(true);
-    onFocus?.();
-  }, [onFocus]);
+  const range = selection.getRangeAt(0);
+  return editor.contains(range.commonAncestorContainer) ? range : null;
+};
 
-  const handleBlur = useCallback(() => {
-    setIsFocused(false);
-    onBlur?.();
-  }, [onBlur]);
+// Focusing can reset the selection (jsdom does, and a browser does when the
+// editor was not the active element): put the caret back where the format left
+// it, so the next keystroke lands in the new element. Anchor and focus keep
+// their ends, so a selection made backwards still grows with Shift+Left.
+const focusKeepingCaret = (editor: HTMLElement) => {
+  const selection = window.getSelection();
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection ?? {};
 
-  return { isFocused, handleFocus, handleBlur };
+  editor.focus();
+  if (!selection || !anchorNode || !focusNode) return;
+  selection.setBaseAndExtent(anchorNode, anchorOffset ?? 0, focusNode, focusOffset ?? 0);
+};
+
+// The toolbar's formats, and the keyboard shortcuts that stand for two of them.
+const useFormatCommands = ({
+  editorRef,
+  disabled,
+  readOnly,
+  handleContentChange,
+  refreshActive,
+  historyRef,
+}: {
+  editorRef: React.RefObject<HTMLDivElement | null>;
+  disabled?: boolean;
+  readOnly?: boolean;
+  handleContentChange: () => void;
+  refreshActive: () => void;
+  historyRef: React.RefObject<FormatHistory | null>;
+}) => {
+  const applyFormat = useCallback(
+    (formatType: string, formatValue?: string) => {
+      const editor = editorRef.current;
+      if (disabled || readOnly || !editor) return;
+
+      // Nothing selected in the editor: give it focus so the next keystroke lands.
+      const range = selectionRangeIn(editor);
+      if (!range) {
+        editor.focus();
+        return;
+      }
+
+      const format = (target: globalThis.Range) =>
+        applyFormatToRange({ formatType, value: formatValue, range: target, editor });
+      const history = historyRef.current;
+      if (history && isSelectionFormat(formatType, range)) history.apply(range, format);
+      else format(range);
+      handleContentChange();
+      focusKeepingCaret(editor);
+      refreshActive();
+    },
+    [disabled, readOnly, editorRef, handleContentChange, refreshActive, historyRef],
+  );
+
+  // Ctrl/Cmd+B and +I are the toolbar's own bold and italic. The browser's
+  // would insert `b` and `i`, which the sanitiser strips, rewriting the content
+  // and sending the caret to the start.
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLElement>) => {
+      // An IME owns the keys while it composes.
+      if (event.nativeEvent.isComposing) return;
+
+      if (PLACEHOLDER_SPENDING_KEYS.has(event.key)) {
+        if (editorRef.current && !readOnly && !disabled) spendPlaceholdersBeforeKey(editorRef.current, event);
+        return;
+      }
+
+      const formatType = shortcutFormatOf(event);
+      if (!formatType) return;
+
+      event.preventDefault();
+      applyFormat(formatType);
+    },
+    [applyFormat, editorRef, readOnly, disabled],
+  );
+
+  return { applyFormat, handleKeyDown };
+};
+
+// Which toolbar buttons are on where the caret or selection is. Read on every
+// selection change inside the editor, and kept as a string so a change that
+// switches nothing renders nothing.
+const useActiveFormats = (editorRef: React.RefObject<HTMLDivElement | null>) => {
+  const [key, setKey] = useState('');
+
+  const refreshActive = useCallback(() => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || selection.rangeCount === 0) return;
+    if (!editor.contains(selection.anchorNode)) return;
+
+    setKey([...activeFormatsAt(selection.getRangeAt(0), editor)].sort().join(','));
+  }, [editorRef]);
+
+  const activeFormats = useMemo(() => new Set(key ? key.split(',') : []), [key]);
+  return { activeFormats, refreshActive };
+};
+
+// The caret placeholder is spent once the caret leaves it. Not while an IME is
+// composing: rewriting the text under it would end the composition. Nor in an
+// editor that cannot be edited.
+const useSpentPlaceholders = (
+  editorRef: React.RefObject<HTMLDivElement | null>,
+  refreshActive: () => void,
+  locked: boolean,
+) => {
+  useEffect(() => {
+    let composing = false;
+    const editor = editorRef.current;
+    const onStart = () => {
+      composing = true;
+    };
+    const onEnd = () => {
+      composing = false;
+      if (editor && !locked) dropSpentPlaceholders(editor);
+    };
+    const onSelectionChange = () => {
+      if (!composing && !locked && editor) dropSpentPlaceholders(editor);
+      refreshActive();
+    };
+
+    editor?.addEventListener('compositionstart', onStart);
+    editor?.addEventListener('compositionend', onEnd);
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => {
+      editor?.removeEventListener('compositionstart', onStart);
+      editor?.removeEventListener('compositionend', onEnd);
+      document.removeEventListener('selectionchange', onSelectionChange);
+    };
+  }, [editorRef, refreshActive, locked]);
+};
+
+// The undo history of the formats applied to a selection (RichTextEditor.history.ts).
+const useFormatHistory = (
+  editorRef: React.RefObject<HTMLDivElement | null>,
+  markerRef: React.RefObject<HTMLDivElement | null>,
+  handleContentChange: () => void,
+  refreshActive: () => void,
+) => {
+  const historyRef = useRef<FormatHistory | null>(null);
+  const changedRef = useRef(handleContentChange);
+  changedRef.current = handleContentChange;
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    const marker = markerRef.current;
+    if (!editor || !marker) return undefined;
+    const history = createFormatHistory(editor, marker, () => {
+      changedRef.current();
+      refreshActive();
+    });
+    historyRef.current = history;
+    return () => {
+      history.dispose();
+      historyRef.current = null;
+    };
+  }, [editorRef, markerRef, refreshActive]);
+
+  return historyRef;
 };
 
 export const useRichTextEditor = ({
@@ -96,7 +308,6 @@ export const useRichTextEditor = ({
   disabled,
   readOnly,
   maxLength,
-  listItemText,
 }: {
   value?: string;
   onChange?: (value: string) => void;
@@ -105,43 +316,30 @@ export const useRichTextEditor = ({
   disabled?: boolean;
   readOnly?: boolean;
   maxLength?: number;
-  listItemText?: string;
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
+  const markerRef = useRef<HTMLDivElement>(null);
   const { content, handleContentChange } = useEditorContent({
     editorRef,
     value,
     onChange,
     maxLength,
   });
-  const { isFocused, handleFocus, handleBlur } = useFocusState({ onFocus, onBlur });
-
-  const applyFormat = useCallback(
-    (formatType: string, formatValue?: string) => {
-      if (disabled || readOnly || !editorRef.current) return;
-
-      const selection = window.getSelection();
-      // Nothing selected: give the editor focus so the next keystroke lands.
-      if (!selection || selection.rangeCount === 0) {
-        editorRef.current.focus();
-        return;
-      }
-
-      applyFormatToRange({
-        formatType,
-        value: formatValue,
-        range: selection.getRangeAt(0),
-        editor: editorRef.current,
-        listItemText,
-      });
-
-      handleContentChange();
-      editorRef.current.focus();
-    },
-    [disabled, readOnly, handleContentChange, listItemText],
-  );
+  const { isFocused, handleFocus, handleBlur } = useFocusState({ onFocus, onBlur, markerRef });
+  const { activeFormats, refreshActive } = useActiveFormats(editorRef);
+  const historyRef = useFormatHistory(editorRef, markerRef, handleContentChange, refreshActive);
+  const { applyFormat, handleKeyDown } = useFormatCommands({
+    editorRef,
+    disabled,
+    readOnly,
+    handleContentChange,
+    refreshActive,
+    historyRef,
+  });
 
   const sanitizedContent = sanitize(content);
+
+  useSpentPlaceholders(editorRef, refreshActive, Boolean(readOnly || disabled));
 
   // Reflect the sanitized result back when it differs from what is on screen.
   useEffect(() => {
@@ -152,11 +350,15 @@ export const useRichTextEditor = ({
 
   return {
     editorRef,
+    markerRef,
     isFocused,
     characterCount: textLengthOf(sanitizedContent),
+    activeFormats,
+    isEmpty: stripCaretPlaceholders(content) === '',
     handleContentChange,
     handleFocus,
     handleBlur,
+    handleKeyDown,
     applyFormat,
   };
 };

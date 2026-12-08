@@ -21,14 +21,17 @@ const LIST_TAGS: Record<string, 'ol' | 'ul'> = {
 // are accepted.
 const BLOCK_TAGS = new Set(['pre', 'blockquote']);
 
+// The formats that change a selection in place: on a selection they are applied
+// as one step of the undo history (RichTextEditor.history.ts).
+export const isSelectionFormat = (formatType: string, range: globalThis.Range): boolean =>
+  !range.collapsed && (formatType in WRAP_TAGS || formatType in LIST_TAGS);
+
 export const applyFormatToRange = ({
   formatType,
   value,
   range,
   editor,
-  listItemText,
 }: {
-  listItemText?: string;
   formatType: string;
   value?: string;
   range: globalThis.Range;
@@ -36,13 +39,13 @@ export const applyFormatToRange = ({
 }) => {
   const wrapTag = WRAP_TAGS[formatType];
   if (wrapTag) {
-    wrapSelection(range, wrapTag);
+    wrapSelection(range, wrapTag, editor);
     return;
   }
 
   const listTag = LIST_TAGS[formatType];
   if (listTag) {
-    toggleList(range, listTag, editor, listItemText);
+    toggleList(range, listTag, editor);
     return;
   }
 
@@ -57,7 +60,7 @@ export const applyFormatToRange = ({
   }
 
   if (formatType === 'formatBlock' && value && BLOCK_TAGS.has(value)) {
-    wrapSelection(range, value);
+    wrapSelection(range, value, editor);
   }
 };
 
