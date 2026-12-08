@@ -78,7 +78,7 @@ function App() {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `value` | `string` | `''` | The current value of the rich text editor content |
-| `onChange` | `(value: string) => void` | - | Callback when the content changes |
+| `onChange` | `(value: string) => void` | - | Callback when the content changes. A body whose text was all deleted is emitted as `''`, never as the browser's leftover `<br>` or `<p><br></p>`, and the placeholder shows again |
 | `placeholder` | `string` | `'Start typing...'` | Placeholder text when empty; defaults to `labels.placeholder` |
 | `labels` | `Partial<RichTextEditorLabels>` | English pack | The toolbar's tooltips (`bold`, `italic`, `underline`, `strikethrough`, `numberedList`, `bulletedList`, `insertLink`, `insertImage`, `codeBlock`, `quote`), the link and image prompts (`linkPrompt`, `imagePrompt`), the new list item's text (`listItem`), the default `placeholder` and the default `ariaLabel`. Any key left out reads in English (`Bold`, `Enter URL:`, `Start typing...`, `Rich text editor`, …); a pt-BR host passes `UI_LABELS['pt-BR'].richTextEditor` |
 | `disabled` | `boolean` | `false` | Whether the editor is disabled |
@@ -117,6 +117,10 @@ function App() {
 - **Ctrl/Cmd + K**: Insert Link
 - **Tab**: Indent (in lists)
 - **Shift + Tab**: Outdent (in lists)
+
+## Toolbar
+
+The toolbar (with the character counter) is sticky inside the editor: on a long body it stays at the top of the visible editor and stops where the editor ends. The editor isolates its own layers (`isolation: isolate`), so the stuck toolbar never draws over a host's overlays, menus or scrims. A host that has its own sticky header inside the same scroll container should know the toolbar sticks at `top: 0` of that container.
 
 ## Accessibility
 
