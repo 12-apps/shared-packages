@@ -2,10 +2,25 @@
 
 import type { JSX } from 'react';
 
-import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
+import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
 
 import type { RoleMenuContext } from './role-actions-menu';
-import { RoleForm, type RoleFormValue } from './role-form';
+import { RoleForm, type RoleFormParts, type RoleFormValue } from './role-form';
+
+/**
+ * The form's body in the dialog's scrolling content and its footer in the
+ * dialog's actions. Both are slots of the paper, so the content is the ONE
+ * scroller and the actions stay pinned under it: Cancelar and Salvar are on
+ * screen at any height, however long the permission list (FUT-6432).
+ */
+function dialogFrame({ body, footer }: RoleFormParts): JSX.Element {
+  return (
+    <>
+      <DialogContent>{body}</DialogContent>
+      <DialogActions>{footer}</DialogActions>
+    </>
+  );
+}
 
 /**
  * The compose/edit popup — ONE component for both flows.
@@ -60,22 +75,21 @@ export function RoleFormDialog({
       {/* Mounted only while open, so each opening starts from a fresh
           selection rather than the previous role's. */}
       {open && (
-        <DialogContent>
-          <RoleForm
-            permissions={context.permissions}
-            governance={context.governance}
-            labels={context.labels}
-            copy={context.copy.roleForm}
-            initial={initial}
-            template={template}
-            busy={busy}
-            error={error}
-            readOnly={readOnly}
-            // Unreachable while `readOnly`: the footer renders no submit.
-            onSubmit={onSubmit ?? (() => undefined)}
-            onCancel={onClose}
-          />
-        </DialogContent>
+        <RoleForm
+          permissions={context.permissions}
+          governance={context.governance}
+          labels={context.labels}
+          copy={context.copy.roleForm}
+          initial={initial}
+          template={template}
+          busy={busy}
+          error={error}
+          readOnly={readOnly}
+          // Unreachable while `readOnly`: the footer renders no submit.
+          onSubmit={onSubmit ?? (() => undefined)}
+          onCancel={onClose}
+          frame={dialogFrame}
+        />
       )}
     </Dialog>
   );
