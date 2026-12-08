@@ -33,7 +33,8 @@ const markerLookSx: Readonly<Record<MarkerKind, object>> = {
   done: { bgcolor: 'primary.main', color: 'primary.contrastText' },
   invalid: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'error.main', color: 'error.main' },
   current: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'primary.main', color: 'primary.main' },
-  todo: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'divider', color: 'text.secondary' },
+  // The digit's own ink: `text.secondary` on the todo card's `action.hover` fill read 4.3:1 light, 2.5:1 night (FUT-6400).
+  todo: { borderWidth: sxRem(2), borderStyle: 'solid', borderColor: 'divider', color: 'text.primary' },
 };
 
 /** The card's own edge and surface per state. */
@@ -72,11 +73,18 @@ const doneButtonSx = {
  * The visible "change" word at the card's end: a label inside the button, not a
  * second control. It gives up some padding in a container narrower than `sm`.
  */
+/** The light step of the primary drawn halfway toward the body ink: the night "change" word on the hover wash. */
+function lightedPrimary(theme: Theme): string {
+  return `color-mix(in srgb, ${theme.palette.primary.light} 50%, ${theme.palette.text.primary})`;
+}
+
 function changeWordSx(theme: Theme): SxProps<Theme> {
   return {
     flexShrink: 0,
     alignSelf: 'center',
-    color: 'primary.main',
+    // `primary.main` on the hovered card's `action.hover` wash read 4.14:1 light and 3.74:1 night (FUT-6400):
+    // the dark step on a light page, the light step drawn toward the page's ink on a dark one.
+    color: theme.palette.mode === 'dark' ? lightedPrimary(theme) : theme.palette.primary.dark,
     typography: 'body2',
     fontWeight: 600,
     py: 1,

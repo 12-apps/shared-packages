@@ -287,3 +287,50 @@ describe("a waiting step's name", () => {
     expect(getComputedStyle(screen.getByText("Price")).color).toBe(createTheme().palette.text.primary);
   });
 });
+
+describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
+  const themed = (mode: "light" | "dark") => createTheme({ palette: { mode } });
+  const inkOf = (element: Element): string => window.getComputedStyle(element).color;
+
+  it.each(["light", "dark"] as const)("draws the todo marker's digit in the page ink in %s mode", (mode) => {
+    const theme = themed(mode);
+    render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const marker = document.querySelector('[data-state="todo"] [data-marker]') as Element;
+    expect(marker).not.toBeNull();
+    // The token, not text.secondary: the digit sits on `action.hover`.
+    const probe = document.createElement("span");
+    probe.style.color = theme.palette.text.primary;
+    document.body.append(probe);
+    expect(inkOf(marker)).toBe(inkOf(probe));
+    probe.remove();
+  });
+
+  it("draws the change word in primary.dark in light mode", () => {
+    const theme = themed("light");
+    render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const probe = document.createElement("span");
+    probe.style.color = theme.palette.primary.dark;
+    document.body.append(probe);
+    expect(inkOf(screen.getByText("Edit"))).toBe(inkOf(probe));
+    probe.remove();
+  });
+
+  it("draws the change word at night as the light primary drawn halfway toward the body ink", () => {
+    const theme = themed("dark");
+    render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const css = [...document.querySelectorAll("style")].map((tag) => tag.textContent ?? "").join("\n");
+    expect(css).toContain(`color:color-mix(in srgb, ${theme.palette.primary.light} 50%, ${theme.palette.text.primary})`);
+  });
+});
