@@ -113,6 +113,13 @@ export interface AttentionCollapseButtonProps {
   readonly onCollapse: () => void;
 }
 
+/**
+ * The "−" is one opaque disc of the 40px touch floor: the box a thumb hits and the disc the eye sees are the
+ * same, so no transparent hit area lies over the page (ADR 0121: an overlay takes no room, and it covers only
+ * with its opaque parts).
+ */
+const COLLAPSE_PX = 40;
+
 /** The small round "−" beside the open button that folds it back into the tab. */
 export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapseButtonProps): JSX.Element {
   return (
@@ -125,8 +132,8 @@ export function AttentionCollapseButton({ label, onCollapse }: AttentionCollapse
       onPointerDown={(event: MouseEvent<HTMLElement>) => event.stopPropagation()}
       onClick={onCollapse}
       sx={{
-        width: 26,
-        height: 26,
+        width: COLLAPSE_PX,
+        height: COLLAPSE_PX,
         flexShrink: 0,
         p: 0,
         display: 'grid',
@@ -203,6 +210,7 @@ export function AttentionCollapseSpot({ label, below, hidden, onCollapse, childr
             position: 'absolute',
             left: '50%',
             transform: 'translateX(-50%)',
+            // The "−" sits clear of the button, never over it, so no tap meant for the button lands on it.
             [below ? 'top' : 'bottom']: 'calc(100% + 6px)',
           }}
         >

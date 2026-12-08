@@ -21,9 +21,10 @@ import { useDockDrag, type DockDrop, type DockFit } from './use-dock-drag';
 
 /**
  * How far the half disc reaches into the page: half its height. Wide enough to
- * be seen at a glance and to hold two digits — a thinner tab was missed.
+ * be seen at a glance and to hold two digits — a thinner tab was missed. 40px
+ * is the touch floor: at 28px the tab was a sliver a thumb missed.
  */
-const TAB_WIDTH_PX = 28;
+const TAB_WIDTH_PX = 40;
 const TAB_HEIGHT_PX = TAB_WIDTH_PX * 2;
 
 /** Flush with the edges it is dragged against; its `y` is a share of the screen less its own height. */

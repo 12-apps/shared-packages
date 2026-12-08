@@ -211,17 +211,17 @@ function pointerScreen(): void {
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
 }
 
-/** Where the tab rests halfway down the right edge of that screen. */
+/** Where the tab rests halfway down the right edge of that screen: 40×80, its own size. */
 function tabAtRest(tab: HTMLElement): void {
   vi.spyOn(tab, 'getBoundingClientRect').mockReturnValue({
-    left: 372,
-    top: 372,
-    width: 28,
-    height: 56,
+    left: 360,
+    top: 360,
+    width: 40,
+    height: 80,
     right: 400,
-    bottom: 428,
-    x: 372,
-    y: 372,
+    bottom: 440,
+    x: 360,
+    y: 360,
     toJSON: () => ({}),
   });
 }
@@ -230,7 +230,7 @@ function tabAtRest(tab: HTMLElement): void {
 function dragTab(x: number, y: number): void {
   const tab = screen.getByTestId('attention-tab');
   tabAtRest(tab);
-  fireEvent.pointerDown(tab, { clientX: 386, clientY: 400, pointerId: 1 });
+  fireEvent.pointerDown(tab, { clientX: 380, clientY: 400, pointerId: 1 });
   fireEvent.pointerMove(tab, { clientX: x, clientY: y, pointerId: 1 });
   fireEvent.pointerUp(tab, { clientX: x, clientY: y, pointerId: 1 });
   fireEvent.click(tab);
@@ -282,10 +282,10 @@ describe('the drag of the tab itself', () => {
     host([bell('12', 2)]);
     const tab = screen.getByTestId('attention-tab');
     tabAtRest(tab);
-    fireEvent.pointerDown(tab, { clientX: 386, clientY: 400, pointerId: 1 });
+    fireEvent.pointerDown(tab, { clientX: 380, clientY: 400, pointerId: 1 });
     fireEvent.pointerMove(tab, { clientX: 200, clientY: 300, pointerId: 1 });
     const moving = screen.getByTestId('attention-tab');
-    // Pressed at the half disc's centre (386, 400), carried 186px left and 100px up: the
+    // Pressed at the half disc's centre (380, 400), carried 180px left and 100px up: the
     // bubble's centre is the half disc's centre moved the same way, (200, 300).
     const style = getComputedStyle(moving);
     expect(Number.parseFloat(style.left) + 22).toBe(200);
@@ -345,9 +345,9 @@ describe('the drag of the tab itself', () => {
     host([bell('12', 2)]);
     const tab = screen.getByTestId('attention-tab');
     tabAtRest(tab);
-    fireEvent.pointerDown(tab, { clientX: 386, clientY: 400, pointerId: 1 });
-    fireEvent.pointerMove(tab, { clientX: 388, clientY: 402, pointerId: 1 });
-    fireEvent.pointerUp(tab, { clientX: 388, clientY: 402, pointerId: 1 });
+    fireEvent.pointerDown(tab, { clientX: 380, clientY: 400, pointerId: 1 });
+    fireEvent.pointerMove(tab, { clientX: 382, clientY: 402, pointerId: 1 });
+    fireEvent.pointerUp(tab, { clientX: 382, clientY: 402, pointerId: 1 });
     fireEvent.click(tab);
     expect(screen.getByTestId('attention-button')).toBeTruthy();
   });

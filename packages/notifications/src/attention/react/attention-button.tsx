@@ -136,7 +136,15 @@ function Ring({ progress }: { readonly progress: number }): JSX.Element {
     <Box
       component="svg"
       viewBox={`0 0 ${SIZE} ${SIZE}`}
-      sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        // A square box over a round button: its corners lie outside the disc, over
+        // the page seen through the halo. The tap goes to the round button below.
+        pointerEvents: 'none',
+      }}
     >
       <circle
         cx={centre}

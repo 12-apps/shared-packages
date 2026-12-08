@@ -5,7 +5,7 @@
  * `data-ui-overlay`, and it is drawn OPAQUE — the quiet fill is a see-through
  * token, which used to let the page's own text show through the tab.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { AttentionItem } from '../core';
@@ -52,5 +52,72 @@ describe('the folded tab as an overlay', () => {
     expect(style.backgroundImage).toContain('linear-gradient');
     expect(style.backgroundColor).not.toBe('');
     expect(style.backgroundColor).not.toBe('transparent');
+  });
+
+  it('is at least 40px wide and tall, the touch floor', () => {
+    host([bell('12', 2)]);
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-tab'));
+    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('has a fold "−" at least 40px wide and tall beside the open button', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse'));
+    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('has a fold "−" at least 40px wide and tall beside "nothing to see"', () => {
+    host([]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse'));
+    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(40);
+    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('draws the fold "−" as one opaque disc, so no transparent hit area lies over the page', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse'));
+    expect(style.backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(style.borderRadius).toBe('50%');
+  });
+
+  it('sets the fold "−" a few pixels clear of the open button, never over it', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    // Its disc is its whole box now (it was a 26px disc in a 40px transparent box), so the gap main drew stays.
+    const style = window.getComputedStyle(screen.getByTestId('attention-collapse-spot'));
+    expect(style.top === 'calc(100% + 6px)' || style.bottom === 'calc(100% + 6px)').toBe(true);
+  });
+
+  it('takes no tap in the box between its drawn parts, only on its buttons', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    // The dock's own box, and the wrapper that sets the "−" against the button, are transparent: a tap on
+    // them would be lost to the page under them (ADR 0121).
+    expect(window.getComputedStyle(screen.getByTestId('attention-dock')).pointerEvents).toBe('none');
+    expect(window.getComputedStyle(screen.getByTestId('attention-collapse')).pointerEvents).toBe('auto');
+    expect(window.getComputedStyle(screen.getByTestId('attention-button')).pointerEvents).toBe('auto');
+  });
+
+  it('draws the open button\'s ring in a box that takes no tap, so its square corners never cover the page', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const button = screen.getByTestId('attention-button');
+    const ring = button.querySelector(':scope > span > svg');
+    expect(ring).not.toBeNull();
+    // The ring's box is the button's whole square; only the round button under it may take the tap.
+    expect(window.getComputedStyle(ring as Element).pointerEvents).toBe('none');
+    expect(window.getComputedStyle(button).borderRadius).toBe('50%');
   });
 });

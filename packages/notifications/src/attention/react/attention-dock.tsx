@@ -127,6 +127,10 @@ export function AttentionDock({
         gap: '12px',
         touchAction: 'none',
         userSelect: 'none',
+        // The box between and around its drawn parts takes no tap (ADR 0121: an overlay covers only with its
+        // opaque parts): a press lands on a button or the note, and bubbles up to the drag handlers here.
+        pointerEvents: 'none',
+        '& button, & [data-testid="attention-empty"]': { pointerEvents: 'auto' },
         ...dragLook(live !== null),
       }}
     >
