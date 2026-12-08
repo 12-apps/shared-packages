@@ -161,7 +161,8 @@ const toolbarSx = {
   px: 1,
   position: 'sticky',
   top: 0,
-  zIndex: (theme: Theme) => theme.zIndex.mobileStepper,
+  // Only has to beat the text under it: the editor shell isolates its layers.
+  zIndex: 1,
   flexWrap: 'wrap',
   rowGap: 0.5,
   borderBottom: (theme: Theme) => `1px solid ${theme.palette.divider}`,

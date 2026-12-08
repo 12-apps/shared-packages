@@ -83,6 +83,9 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   '@supports (overflow: clip)': { overflow: 'clip' },
   // The toolbar sizes its buttons by the editor's own width, not the viewport's.
   containerType: 'inline-size',
+  // The sticky toolbar's z-index stays inside the editor, so it never draws
+  // over a host's own overlays (FUT-6451).
+  isolation: 'isolate',
   transition: 'border-color 0.2s ease-in-out',
   ...(isFocused && {
     borderColor: theme.palette.primary.main,
