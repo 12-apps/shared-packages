@@ -5,6 +5,7 @@ import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 import { IFOOD_COURIER } from "./courier";
 import { IFOOD_DISPUTES } from "./disputes";
 import { IFOOD_LOGISTICS } from "./logistics";
+import { IFOOD_SHIPPING } from "./shipping-calls";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_APP_LINKING } from "./app-linking";
 import { IFOOD_LINKING } from "./linking";
@@ -123,6 +124,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     // The buyer's disputes: accept, reject with iFood's reason, or one of its alternatives (FUT-6099).
     disputes: IFOOD_DISPUTES,
     logistics: IFOOD_LOGISTICS,
+    // The Shipping module: iFood's courier for the store's own deliveries, on the store's connection (FUT-6430).
+    shipping: IFOOD_SHIPPING,
     // No per-order deep link is known, so the portal, where a live order is
     // on the first screen.
     appLink: () => IFOOD_PORTAL_URL,
@@ -202,3 +205,4 @@ export {
   type IfoodShippingEventAddress,
   type IfoodShippingEventType,
 } from "./shipping-events";
+export { IFOOD_SHIPPING, type IfoodShippingCalls } from "./shipping-calls";

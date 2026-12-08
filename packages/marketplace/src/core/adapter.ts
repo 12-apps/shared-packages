@@ -4,13 +4,9 @@ import type { MarketplaceDisputeApi } from "./dispute-port";
 import type { CatalogueReader } from "./catalogue-read-port";
 import type { MarketplaceAppLinking, MarketplaceLinking } from "./linking-port";
 import type { LogisticsAdapter } from "./logistics";
+import type { ShippingAdapter } from "./shipping";
 import type { MarketplaceAvailability } from "./pause-port";
-import type {
-  MarketplaceDeliveredBy,
-  MarketplaceProvider,
-  NormalizedEvent,
-  NormalizedMarketplaceOrder,
-} from "./types";
+import type { MarketplaceDeliveredBy, MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
 /**
  * The adapter port: everything one marketplace is, behind one shape.
@@ -243,7 +239,7 @@ export interface CancellationRequestInput {
 }
 
 /** One marketplace, in and out. */
-export interface MarketplaceAdapter extends LogisticsAdapter {
+export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
   readonly provider: MarketplaceProvider;
   readonly capabilities: MarketplaceCapabilities;
   /** Inbound: one delivery into the canonical shape, or null when it carries no order id. */

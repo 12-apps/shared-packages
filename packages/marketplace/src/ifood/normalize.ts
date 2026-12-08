@@ -22,6 +22,7 @@ import {
 } from "../core/payload-read";
 import { readIfoodCourierEvent } from "./courier";
 import { readIfoodDispute } from "./disputes";
+import { readIfoodShippingEvent } from "./shipping-events";
 import { readIfoodAdditionalFees, readIfoodBuyerDocument, readIfoodOptions, readIfoodPayments } from "./order-details";
 
 /**
@@ -45,11 +46,12 @@ const ORDER_CANCELLED = new Set(["CAN", "CANCELLED", "ORDER_CANCELLED"]);
 const ORDER_CONFIRMED = new Set(["CFM", "CONFIRMED"]);
 /** iFood asked the customer's delivery code (FUT-6167), by its code or its full code. */
 const DELIVERY_CODE_REQUESTED = new Set(["DDCR", "DELIVERY_DROP_CODE_REQUESTED"]);
-/** The event's yes-or-no facts, present only when true. */
-function flagsOf(code: string): Pick<NormalizedEvent, "marketplaceConfirmed" | "deliveryCodeRequested"> {
+/** The event's yes-or-no facts, present only when true. A Shipping event (FUT-6431) is the host's first. */
+function flagsOf(code: string, payload: unknown): Pick<NormalizedEvent, "marketplaceConfirmed" | "deliveryCodeRequested" | "shipping"> {
   return {
     ...(ORDER_CONFIRMED.has(code) ? { marketplaceConfirmed: true } : {}),
     ...(DELIVERY_CODE_REQUESTED.has(code) ? { deliveryCodeRequested: true } : {}),
+    ...(readIfoodShippingEvent(payload) ? { shipping: true } : {}),
   };
 }
 
@@ -333,7 +335,7 @@ export function normalizeIfoodEvent(
     cancellationOutcome: cancelled ? "CONFIRMED" : refusedRequest ? "FAILED" : null,
     ...(LIFECYCLE_OF[eventType.toUpperCase()] ? { lifecycle: LIFECYCLE_OF[eventType.toUpperCase()] } : {}),
     ...optional("courier", readIfoodCourierEvent(payload, eventType) ?? undefined),
-    ...flagsOf(eventType.toUpperCase()),
+    ...flagsOf(eventType.toUpperCase(), payload),
     // The Negotiation Platform's HSD / HSS (FUT-6099): a dispute opened or closed, never an order body.
     ...optional("dispute", readIfoodDispute(payload, eventType) ?? undefined),
   };

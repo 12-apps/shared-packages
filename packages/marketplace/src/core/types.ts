@@ -358,4 +358,10 @@ export interface NormalizedEvent {
    * order or its acceptance.
    */
   dispute?: NormalizedDisputeEvent | null;
+  /**
+   * OPTIONAL (FUT-6431). An event of the marketplace's Shipping module (its
+   * courier on a delivery the store asked for): offered to the host's
+   * `shippingEvent` port before anything else. Absent: not one.
+   */
+  shipping?: boolean;
 }

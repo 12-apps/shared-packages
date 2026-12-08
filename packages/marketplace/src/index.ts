@@ -317,3 +317,12 @@ export {
   type LogisticsVehicle,
   type MarketplaceLogistics,
 } from "./core/logistics";
+export type {
+  MarketplaceShippingEngine,
+  MarketplaceShippingModule,
+  ShippingAdapter,
+  ShippingConnection,
+  ShippingEventAnswer,
+  ShippingEventDelivery,
+  ShippingPorts,
+} from "./core/shipping";
