@@ -1,0 +1,93 @@
+/**
+ * FUT-6427: clearing all the text leaves the browser's `<br>` (or an empty
+ * block) behind; the editor reports it as empty and shows its hint again.
+ */
+import { fireEvent, render } from '@testing-library/react';
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { RichTextEditor } from '../RichTextEditor';
+
+const ZERO_WIDTH_SPACE = '​';
+
+const SHAPES: Array<[string, string]> = [
+  ['a bare <br>', '<br>'],
+  ['<p><br></p>', '<p><br></p>'],
+  ['an empty <p></p>', '<p></p>'],
+  ['<div><br></div>', '<div><br></div>'],
+  ['<br> with a caret placeholder', `<br>${ZERO_WIDTH_SPACE}`],
+  ['<p><br></p> with a caret placeholder', `<p>${ZERO_WIDTH_SPACE}<br></p>`],
+  ['<p></p> holding only a placeholder', `<p>${ZERO_WIDTH_SPACE}</p>`],
+  ['<div><br></div> with a caret placeholder', `<div>${ZERO_WIDTH_SPACE}<br></div>`],
+];
+
+const setup = (value = 'hello') => {
+  const onChange = vi.fn();
+  const view = render(<RichTextEditor value={value} onChange={onChange} />);
+  const editor = view.getByTestId('editor-content');
+  return { editor, onChange };
+};
+
+describe('Given all the text deleted, leaving', () => {
+  it.each(SHAPES)('%s, the change handler emits an empty string and the hint shows', (_name, shape) => {
+    const { editor, onChange } = setup();
+    expect(editor.getAttribute('data-empty')).toBe('false');
+
+    editor.innerHTML = shape;
+    fireEvent.input(editor);
+
+    expect(onChange).toHaveBeenLastCalledWith('');
+    expect(editor.getAttribute('data-empty')).toBe('true');
+  });
+
+  it.each(SHAPES)('%s, the DOM is left as the browser made it', (_name, shape) => {
+    const { editor } = setup();
+
+    editor.innerHTML = shape;
+    fireEvent.input(editor);
+
+    expect(editor.innerHTML).toBe(shape);
+  });
+});
+
+describe('Given content that is not empty', () => {
+  it.each(['<p>x</p>', '<p><br>x</p>', '<ul><li><br></li></ul>', '<p><img src="a.png"></p>'])(
+    'then %s is emitted as it is and the hint stays off',
+    (html) => {
+      const { editor, onChange } = setup('');
+
+      editor.innerHTML = html;
+      fireEvent.input(editor);
+
+      expect(onChange).toHaveBeenLastCalledWith(html);
+      expect(editor.getAttribute('data-empty')).toBe('false');
+    },
+  );
+});
+
+// jsdom has no layout, so the hint's placement is read from the stylesheet the
+// editor injected: the hint must be out of the flow, or an empty block under it
+// (`<p><br></p>`) is pushed down a line when the hint comes back.
+describe('Given the empty hint', () => {
+  const hintRule = (): string => {
+    const rules = Array.from(document.styleSheets).flatMap((sheet) =>
+      Array.from(sheet.cssRules).map((rule) => rule.cssText),
+    );
+    return rules.find((text) => text.includes('data-empty="true"') && text.includes('::before')) ?? '';
+  };
+
+  it('shares one grid cell with the empty block, and never takes a click', () => {
+    render(<RichTextEditor value="" />);
+
+    const rule = hintRule();
+    expect(rule).toContain('grid-area: 1/2');
+    expect(rule).toContain('pointer-events: none');
+    expect(rule).not.toContain('position: absolute');
+  });
+
+  it('makes the content box a grid while it is empty, so the taller of the two sets the row', () => {
+    const { getByTestId } = render(<RichTextEditor value="" />);
+
+    expect(getComputedStyle(getByTestId('editor-content')).display).toBe('grid');
+  });
+});

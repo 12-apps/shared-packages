@@ -49,10 +49,26 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   p: 2,
   outline: 'none',
   cursor: disabled ? 'not-allowed' : 'text',
+  // While empty, the hint and the first empty block (`<p><br></p>`,
+  // `<div><br></div>`) share one grid cell: the row takes the taller of the two,
+  // so a hint that wraps is never clipped and clearing never changes the height,
+  // and the caret stays on the hint's line (FUT-6427). A lone `<br>` is an
+  // element too, but the browser lays it out as text, in an anonymous grid item
+  // that takes the first free cell: the zero-wide first column, on the hint's row.
+  '&[data-empty="true"]': { display: 'grid', gridTemplateColumns: '0px 1fr' },
+  '&[data-empty="true"] > *': { gridArea: '1 / 2' },
+  // Any later empty block takes a row of its own, below. Grid items keep both
+  // margins where the block flow collapses them into one, so the top one goes.
+  '&[data-empty="true"] > * + *': { gridRow: 'auto', marginTop: 0 },
   '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
+    gridArea: '1 / 2',
     color: theme.palette.text.disabled,
     pointerEvents: 'none' },
+  // Two empty lines or more (Enter, Shift+Enter) are lines the person made: the
+  // hint goes and the lines stack as they do once there is text.
+  '&[data-empty="true"]:has(> * + *)': { display: 'block' },
+  '&[data-empty="true"]:has(> * + *)::before': { content: 'none' },
   '& p': {
     margin: `${rem(theme, 8)} 0`,
     '&:first-of-type': { marginTop: 0 },
@@ -76,9 +92,16 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
 const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   border: `1px solid ${fieldEdge(theme)}`,
   borderRadius: fieldRadiusPx(theme),
+  // `clip` rounds the corners like `hidden` but makes no scroll container, so
+  // the toolbar can stay stuck to the page's scroll (FUT-6451); a browser
+  // without it keeps `hidden` and a toolbar that scrolls with the text.
   overflow: 'hidden',
+  '@supports (overflow: clip)': { overflow: 'clip' },
   // The toolbar sizes its buttons by the editor's own width, not the viewport's.
   containerType: 'inline-size',
+  // The sticky toolbar's z-index stays inside the editor, so it never draws
+  // over a host's own overlays (FUT-6451).
+  isolation: 'isolate',
   transition: 'border-color 0.2s ease-in-out',
   ...(isFocused && {
     borderColor: theme.palette.primary.main,

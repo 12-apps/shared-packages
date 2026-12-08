@@ -2,7 +2,8 @@
 // Range and then rebuilds the selection, so the caret ends up where the user
 // expects rather than at the start of the document.
 
-import { isWhollyFormatted, removeFormatFromSelection, unwrapSameFormat } from './RichTextEditor.selection-formats';
+import { BLOCK_CONTENT, wrapEachBlock, wrapRun } from './RichTextEditor.block-wrap';
+import { isWhollyFormatted, removeFormatFromSelection } from './RichTextEditor.selection-formats';
 import {
   CARET_PLACEHOLDER,
   blockElementFor,
@@ -11,7 +12,7 @@ import {
   isLonePlaceholder,
   placeCaret,
   placeCaretAfter,
-  selectContents,
+  selectAcross,
 } from './RichTextEditor.nodes';
 
 const BLOCK_TAGS_TO_HOIST = new Set(['pre', 'blockquote']);
@@ -149,26 +150,15 @@ const tightenToText = (range: globalThis.Range) => {
   if (last !== range.endContainer) range.setEnd(last, last.length);
 };
 
-const BLOCK_CONTENT = 'p, div, ul, ol, li, blockquote, pre, h1, h2, h3, h4, h5, h6';
-
 // The selected nodes go inside the new format, keeping the formats they already
 // had (bold on `a<em>b</em>c` keeps the italic); the same format inside is
-// unwrapped rather than nested. A selection across blocks still gets its text.
-const wrapInline = (range: globalThis.Range, wrapper: HTMLElement, selectedText: string) => {
+// unwrapped rather than nested. A selection across blocks wraps each block's own
+// part inside that block, so no inline element ever spans two blocks.
+const wrapInline = (range: globalThis.Range, wrapper: HTMLElement, editor: HTMLElement | null) => {
   tightenToText(range);
-  if (range.cloneContents().querySelector(BLOCK_CONTENT)) {
-    wrapper.appendChild(document.createTextNode(selectedText));
-    range.deleteContents();
-  } else {
-    const fragment = range.extractContents();
-    unwrapSameFormat(fragment, wrapper.tagName.toLowerCase());
-    wrapper.appendChild(fragment);
-  }
-  range.insertNode(wrapper);
-  // Extracting part of an element leaves an empty copy of it beside the cut.
-  [wrapper.previousSibling, wrapper.nextSibling].forEach((side) => {
-    if (isInlineElement(side) && !hasContent(side)) side.remove();
-  });
+  if (range.cloneContents().querySelector(BLOCK_CONTENT)) return wrapEachBlock(range, wrapper, editor);
+  const wrapped = wrapRun(range, wrapper);
+  return { first: wrapped, last: wrapped };
 };
 
 export const wrapSelection = (range: globalThis.Range, tagName: string, editor: HTMLElement | null = null) => {
@@ -194,10 +184,10 @@ export const wrapSelection = (range: globalThis.Range, tagName: string, editor: 
     return;
   }
 
-  wrapInline(range, wrapper, selectedText);
+  const { first, last } = wrapInline(range, wrapper, editor);
   // The text stays selected, as the browser's own toggle leaves it: pressing the
   // same format again switches it back off.
-  selectContents(wrapper);
+  selectAcross(first, last);
 };
 
 export const wrapSelectionWithLink = (range: globalThis.Range, url: string) => {

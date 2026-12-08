@@ -30,11 +30,12 @@ export const placeCaret = (node: Node, offset: number) => {
 export const isLonePlaceholder = (node: Node | null | undefined): node is Text =>
   node?.nodeType === globalThis.Node.TEXT_NODE && (node as Text).data === CARET_PLACEHOLDER;
 
-// Selects everything inside `node`, so a format applied to a selection leaves it
-// selected and pressing the same format again switches it back off.
-export const selectContents = (node: Node) => {
+// Selects from the start of `first` to the end of `last`: the text a format was
+// applied to, in one block or across several.
+export const selectAcross = (first: Node, last: Node) => {
   const range = document.createRange();
-  range.selectNodeContents(node);
+  range.setStart(first, 0);
+  range.setEnd(last, last.nodeType === globalThis.Node.TEXT_NODE ? (last as Text).length : last.childNodes.length);
 
   const selection = window.getSelection();
   selection?.removeAllRanges();
