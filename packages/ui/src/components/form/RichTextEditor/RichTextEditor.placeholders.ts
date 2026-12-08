@@ -20,9 +20,11 @@ export const stripCaretPlaceholders = (html: string): string => {
   return clean;
 };
 
-// True when the html holds no text and no image: what a browser leaves behind
-// when all the text is deleted (`<br>`, `<p><br></p>`, `<div><br></div>`, an
-// empty `<p></p>`), with or without caret placeholders.
+// True when the html is made only of the bare `<br>`, `<p>` and `<div>` tags
+// (and their closers, without attributes) a browser leaves behind when all the
+// text is deleted: `<br>`, `<p><br></p>`, `<div><br></div>`, an empty `<p></p>`,
+// with or without caret placeholders. Anything else (a `<strong><br></strong>`,
+// a tag with an attribute, a list item, an image) counts as content.
 export const isEmptyContent = (html: string): boolean =>
   /^(?:<br>|<\/?(?:p|div)>)*$/.test(stripCaretPlaceholders(html).trim());
 
