@@ -75,6 +75,10 @@ const GROUPS: Array<Array<{ key: keyof ResolvedToolbar; icon: ReactElement; labe
   ],
 ];
 
+// The buttons that switch a format on and off, and so are toggle buttons for
+// assistive tech. The others are actions: pressing them again does not undo them.
+const TOGGLE_KEYS = new Set(['bold', 'italic', 'underline', 'strikethrough', 'orderedList', 'unorderedList']);
+
 // Link and image need a target before they can run.
 const PROMPTS: Record<string, { message: 'linkPrompt' | 'imagePrompt'; initial?: string }> = {
   createLink: { message: 'linkPrompt', initial: 'https://' },
@@ -135,8 +139,8 @@ const ToolbarGroups: FC<{
                   onClick={() => onRun(item.command, item.commandValue)}
                   disabled={disabled || readOnly}
                   aria-label={labels[item.label]}
-                  aria-pressed={activeFormats.has(item.key)}
-                  sx={buttonSx(activeFormats.has(item.key))}
+                  aria-pressed={TOGGLE_KEYS.has(item.key) ? activeFormats.has(item.key) : undefined}
+                  sx={buttonSx(TOGGLE_KEYS.has(item.key) && activeFormats.has(item.key))}
                   data-testid={`toolbar-${item.key}`}
                 >
                   {item.icon}
