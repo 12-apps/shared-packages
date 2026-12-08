@@ -125,19 +125,22 @@ function useRoleConfirm(
 }
 
 /**
- * What the edit dialog opens on — the STORED pair, never the displayed one.
+ * What the edit dialog opens on.
  *
- * The difference matters exactly once, and it is the whole reason this is a
- * function with a docblock rather than an object literal. A seeded role whose
- * description is still the catalog's reads in the READER's language on the grid
- * beside this menu. Seeding the field with those words would turn "open the
- * dialog and save" into a tenant override written in one language — which every
- * other reader of that store would then be shown, in a language they did not
- * choose. The field edits what is stored, so it shows what is stored; whatever
- * the tenant types replaces it and, being theirs, is shown to everybody.
+ * A tenant's own role opens on what is stored: those are the tenant's words.
  *
- * `name` is stored for the older reason: it is the key `overrideTemplate` and
- * `resetTemplate` are called with.
+ * A seeded (system) role opens on what the READER sees on the grid beside this
+ * menu, never on its catalog key or its stored catalog sentence (FUT-6432: the
+ * Gerente override showed "MANAGER" and an English description to a pt-BR
+ * owner). The name field is locked in that mode, and the write below sends
+ * `row.name`, the key `overrideTemplate` and `resetTemplate` are called with,
+ * so showing the displayed name changes nothing that is saved.
+ *
+ * The description is the owner's call (2026-12-08): it opens in the reader's
+ * language, so saving the dialog writes the override in that language. The
+ * catalog has no per-language storage for a tenant override yet; until an
+ * entity holds one sentence per language for a row, that is the accepted
+ * trade-off.
  */
 function formDefaults(row: RoleRow): {
   name: string;
@@ -145,8 +148,8 @@ function formDefaults(row: RoleRow): {
   permissions: string[];
 } {
   return {
-    name: row.name,
-    description: row.description,
+    name: row.system ? row.displayName : row.name,
+    description: row.system ? row.displayDescription : row.description,
     permissions: row.permissions === '*' ? [] : [...row.permissions],
   };
 }
