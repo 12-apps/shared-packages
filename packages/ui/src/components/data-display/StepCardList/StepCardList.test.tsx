@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StepCardList } from "./StepCardList";
@@ -272,5 +273,17 @@ describe("heading focus and reveal on arrival", () => {
       <StepCardList items={items({ kind: { state: "current" }, amount: { state: "todo" } })} />,
     );
     await waitFor(() => expect(screen.getByRole("heading", { name: "What it is" })).toHaveFocus());
+  });
+});
+
+describe("a waiting step's name", () => {
+  it("reads in the page's own ink, not the secondary one, on its tinted card (FUT-6383)", () => {
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    // `text.secondary` on `action.hover` measured 4.35:1 in the admin's light theme.
+    expect(getComputedStyle(screen.getByText("Price")).color).toBe(createTheme().palette.text.primary);
   });
 });

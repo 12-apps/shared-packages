@@ -225,7 +225,8 @@ function ClosedFace(props: RowProps): React.JSX.Element {
     return (
       <Box sx={rowSx}>
         <Marker kind="todo" number={number} />
-        <Text as="span" size="md" color="secondary">
+        {/* The page's own ink: `text.secondary` on the card's `action.hover` fill read 4.35:1 (FUT-6383). */}
+        <Text as="span" size="md">
           {item.title}
         </Text>
       </Box>
