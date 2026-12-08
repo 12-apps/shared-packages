@@ -26,7 +26,7 @@ const emptyRules = (): string[] =>
     .filter((text) => text.includes('[data-empty="true"]'));
 
 const ruleFor = (selectorEnd: string): string =>
-  emptyRules().find((text) => text.split('{')[0].replace(/\s+/g, '').endsWith(selectorEnd)) ?? '';
+  emptyRules().find((text) => (text.split('{')[0] ?? '').replace(/\s+/g, '').endsWith(selectorEnd)) ?? '';
 
 describe('Given several empty lines in the editor', () => {
   it.each(SEVERAL_EMPTY_LINES)('%s still count as empty: the handler emits an empty string', (_name, html) => {
