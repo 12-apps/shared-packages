@@ -76,7 +76,11 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
 const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   border: `1px solid ${fieldEdge(theme)}`,
   borderRadius: fieldRadiusPx(theme),
+  // `clip` rounds the corners like `hidden` but makes no scroll container, so
+  // the toolbar can stay stuck to the page's scroll (FUT-6451); a browser
+  // without it keeps `hidden` and a toolbar that scrolls with the text.
   overflow: 'hidden',
+  '@supports (overflow: clip)': { overflow: 'clip' },
   // The toolbar sizes its buttons by the editor's own width, not the viewport's.
   containerType: 'inline-size',
   transition: 'border-color 0.2s ease-in-out',

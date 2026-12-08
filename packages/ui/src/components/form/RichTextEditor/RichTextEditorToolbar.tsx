@@ -182,10 +182,16 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
       sx={{
         minHeight: sxRem(48),
         px: 1,
+        // Stays at the top of the visible editor while a long body scrolls past,
+        // and stops where the editor ends (FUT-6451). Opaque so text under it
+        // does not show through.
+        position: 'sticky',
+        top: 0,
+        zIndex: (theme) => theme.zIndex.mobileStepper,
         flexWrap: 'wrap',
         rowGap: 0.5,
         borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
-        backgroundColor: (theme) => alpha(theme.palette.background.paper, 0.8),
+        backgroundColor: (theme) => theme.palette.background.paper,
       }}
     >
       <ToolbarGroups
