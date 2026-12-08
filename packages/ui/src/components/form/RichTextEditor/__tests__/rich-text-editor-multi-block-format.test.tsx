@@ -134,11 +134,7 @@ describe('Given whitespace between the blocks, as pretty-printed html has', () =
 
   it('then a selection of nothing but a space is still formatted', () => {
     const editor = editorWith('<p>a b</p>');
-    const text = textNodesOf(editor)[0] as Text;
-    const range = document.createRange();
-    range.setStart(text, 1);
-    range.setEnd(text, 2);
-    wrapSelection(range, 'strong', editor);
+    wrapSelection(selectAcross(editor, 1, 2), 'strong', editor);
 
     expect(editor.innerHTML).toBe('<p>a<strong> </strong>b</p>');
   });

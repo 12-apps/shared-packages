@@ -85,8 +85,8 @@ describe('Given the empty hint', () => {
   });
 
   it('is placed against the content box, which is the hint\'s containing block', () => {
-    const view = render(<RichTextEditor value="" />);
+    const { getByTestId } = render(<RichTextEditor value="" />);
 
-    expect(getComputedStyle(view.getByTestId('editor-content')).position).toBe('relative');
+    expect(getComputedStyle(getByTestId('editor-content')).position).toBe('relative');
   });
 });
