@@ -6,6 +6,7 @@ import { CARET_PLACEHOLDER } from './RichTextEditor.nodes';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
+  isEmptyContent,
   skipPlaceholdersAtCaret,
   stepLeftOverPlaceholder,
   stripCaretPlaceholders,
@@ -124,7 +125,7 @@ const useEditorContent = ({
     // writes it: the editor renders empty and the effect below fills it. Give
     // the first render its own markup and this must emit `sanitize(newContent)`.
     setContent(newContent);
-    onChange?.(stripCaretPlaceholders(newContent));
+    onChange?.(isEmptyContent(newContent) ? '' : stripCaretPlaceholders(newContent));
   }, [maxLength, onChange, content, editorRef]);
 
   return { content, handleContentChange };
@@ -354,7 +355,7 @@ export const useRichTextEditor = ({
     isFocused,
     characterCount: textLengthOf(sanitizedContent),
     activeFormats,
-    isEmpty: stripCaretPlaceholders(content) === '',
+    isEmpty: isEmptyContent(content),
     handleContentChange,
     handleFocus,
     handleBlur,

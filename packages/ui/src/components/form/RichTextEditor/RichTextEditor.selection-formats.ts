@@ -9,7 +9,7 @@ const SAME_FORMAT: Record<string, string[]> = {
   s: ['S'],
 };
 
-const closestFormat = (node: Node, tagName: string, editor: HTMLElement | null): HTMLElement | null => {
+export const closestFormat = (node: Node, tagName: string, editor: HTMLElement | null): HTMLElement | null => {
   const names = SAME_FORMAT[tagName] ?? [tagName.toUpperCase()];
   let current: Node | null = node.parentNode;
   while (current && current !== editor) {
@@ -31,7 +31,7 @@ export const unwrapSameFormat = (root: DocumentFragment | HTMLElement, tagName: 
 };
 
 // The text a range really covers: each text node with the stretch of it inside.
-const coveredText = (range: globalThis.Range): Array<{ node: Text; start: number; end: number }> => {
+export const coveredText = (range: globalThis.Range): Array<{ node: Text; start: number; end: number }> => {
   const root = range.commonAncestorContainer;
   const covered: Array<{ node: Text; start: number; end: number }> = [];
   const consider = (node: Text) => {

@@ -20,6 +20,12 @@ export const stripCaretPlaceholders = (html: string): string => {
   return clean;
 };
 
+// True when the html holds no text and no image: what a browser leaves behind
+// when all the text is deleted (`<br>`, `<p><br></p>`, `<div><br></div>`, an
+// empty `<p></p>`), with or without caret placeholders.
+export const isEmptyContent = (html: string): boolean =>
+  /^(?:<br>|<\/?(?:p|div)>)*$/.test(stripCaretPlaceholders(html).trim());
+
 // The text node the caret sits next to when that node holds nothing but the
 // placeholder: the browser may report the caret inside it or beside it.
 const lonePlaceholderBeside = (anchor: Node, offset: number, afterOnly: boolean): Text | null => {
