@@ -173,13 +173,17 @@ const REDACTED = '***REDACTED***';
  * browser-encrypted PAN blob and `id` under a `card` object is the vault
  * token — either one is enough to charge with, so neither may be written
  * anywhere, redacted in place so the pair still shows the field was sent.
+ * A decrypted Apple Pay token (FUT-5370) sends the device card number as
+ * `network_token` and its one-time `cryptogram`: both are the instrument too.
  */
+const CARD_SECRET_KEYS = new Set(['encrypted', 'network_token', 'cryptogram']);
+
 function redactCard(value: unknown, insideCard = false): unknown {
   if (Array.isArray(value)) return value.map((item) => redactCard(item, insideCard));
   if (value === null || typeof value !== 'object') return value;
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, child]) => {
-      if (key === 'encrypted' || (insideCard && key === 'id')) return [key, REDACTED];
+      if (CARD_SECRET_KEYS.has(key) || (insideCard && key === 'id')) return [key, REDACTED];
       return [key, redactCard(child, key === 'card')];
     }),
   );
@@ -204,7 +208,7 @@ export function pagbankIdempotencyKey(key: string): string {
  * A successful charge's body is noise and a standing PII surface; a refused
  * one is the thing support asks for.
  */
-function snapshotOf(
+export function snapshotOf(
   url: string,
   init: { method: string; body?: unknown; idempotencyKey?: string; accept?: string },
 ): ProviderRequestSnapshot {

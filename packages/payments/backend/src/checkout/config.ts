@@ -1,3 +1,4 @@
+import { servesDomain } from '../apple-pay/serves-domain';
 import type { ApplePayIdentityPort } from '../apple-pay/types';
 import { mintBrowserKey } from '../config/browser-key';
 import type { ProviderConfigStore } from '../config/types';
@@ -158,15 +159,21 @@ async function applePayConfigured(
   return credentials?.stub === true;
 }
 
-/** Ask the identity port at most once per config read, however many entries declare Apple Pay. */
-function identityOnce(deps: CheckoutConfigDeps, merchant: MerchantRef): () => Promise<boolean> {
+/**
+ * Ask the identity port at most once per config read, however many entries
+ * declare Apple Pay. With the page's `domain` (FUT-5370) the identity must
+ * also SERVE it ({@link servesDomain}): a store domain Apple has not
+ * registered draws no button, because its sheet would be refused with
+ * `INVALID_DOMAIN`.
+ */
+function identityOnce(deps: CheckoutConfigDeps, merchant: MerchantRef, domain?: string): () => Promise<boolean> {
   let answer: Promise<boolean> | undefined;
   return () => {
     const port = deps.applePay;
     answer ??= port
       ? Promise.resolve()
-          .then(() => port.merchantIdentity(merchant))
-          .then(Boolean, () => false)
+          .then(() => (domain ? port.merchantIdentity(merchant, { domain }) : port.merchantIdentity(merchant)))
+          .then((identity) => (identity ? !domain || servesDomain(identity, domain) : false), () => false)
       : Promise.resolve(false);
     return answer;
   };
@@ -252,7 +259,15 @@ async function toBuyerLink(
 export async function buyerCheckoutConfig(
   deps: CheckoutConfigDeps,
   merchant: MerchantRef,
-  options: { confirmation?: 'AUTOMATIC' } = {},
+  options: {
+    confirmation?: 'AUTOMATIC';
+    /**
+     * The storefront page's domain (FUT-5370). Given, Apple Pay is declared
+     * only when the merchant identity serves it; omitted, the read answers as
+     * before (any identity declares it).
+     */
+    domain?: string;
+  } = {},
 ): Promise<BuyerCheckoutConfig> {
   const all = await deps.gateway.clientConfigChain(merchant);
   // `clientConfigChain` is already the plan-limited, priority-ordered list.
@@ -261,7 +276,7 @@ export async function buyerCheckoutConfig(
   // (`ChargeOptions.confirmation`): a lane nobody watches leaves out the
   // providers only a person can confirm, exactly as its charge walk will.
   const entries = options.confirmation === 'AUTOMATIC' ? all.filter((entry) => entry.confirmation !== 'MANUAL') : all;
-  const asked = { identity: identityOnce(deps, merchant), approved: approvalOnce(deps) };
+  const asked = { identity: identityOnce(deps, merchant, options.domain?.toLowerCase()), approved: approvalOnce(deps) };
   const chain = await Promise.all(entries.map((entry) => toBuyerLink(deps, merchant, entry, asked)));
   const head = chain[0];
   if (!head) return NO_PROVIDER;
