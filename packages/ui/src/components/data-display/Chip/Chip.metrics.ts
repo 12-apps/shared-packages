@@ -121,5 +121,9 @@ export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
  */
 export const CHIP_DELETE_TARGET_PX = 40;
 
-/** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
-export const CHIP_DELETE_FOCUS_RING_PX = 2;
+/**
+ * The ring `:focus-visible` draws round the delete control, a tab stop of its own,
+ * in design px: an ink outline `width` wide, `offset` off the glyph, inside a
+ * page-surface halo reaching `halo` out, the Carousel's two-tone ring.
+ */
+export const CHIP_DELETE_FOCUS_RING = { width: 2, offset: 2, halo: 6 } as const;

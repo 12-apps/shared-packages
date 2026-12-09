@@ -79,11 +79,16 @@ describe("Chip delete control on the web", () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it("draws a focus ring on the delete control", () => {
+  it("draws a two-tone focus ring on the delete control, never the glyph's grey", () => {
     deletable();
     const rules = Array.from(document.querySelectorAll("style"))
       .map((s) => s.textContent ?? "")
       .join("\n");
-    expect(rules).toMatch(/MuiChip-deleteIcon\[role="button"\]:focus-visible\{[^}]*outline-style:solid/);
+    const ring = rules.match(/MuiChip-deleteIcon\[role="button"\]:focus-visible\{([^}]*)\}/)?.[1] ?? "";
+    expect(ring).toMatch(/outline-style:solid/);
+    // The glyph's own grey read 1.8:1 against the chip (FUT-6468): the ring takes the ink.
+    expect(ring).not.toMatch(/outline-color:currentColor/);
+    expect(ring).toMatch(/outline-color:rgba\(0, 0, 0, 0\.87\)/);
+    expect(ring).toMatch(/box-shadow:0 0 0 [^;]+ #fff/);
   });
 });

@@ -36,7 +36,7 @@ interface ChipProps {
 **A11y**
 
 - `role="option"` when in a listbox; otherwise `button` if clickable.
-- The delete control is a `role="button"` named by `deleteLabel` (pass `"Remove <label>"` when chips sit side by side), with a 40px hit area centred on the glyph; the chip's own box is unchanged. It is its own tab stop: Enter and Space delete, with a focus ring, and a disabled chip takes it out of the tab order.
+- The delete control is a `role="button"` named by `deleteLabel` (pass `"Remove <label>"` when chips sit side by side), with a 40px hit area centred on the glyph; the chip's own box is unchanged. It is its own tab stop: Enter and Space delete, with a two-tone focus ring (ink inside a page-surface halo, 3:1 on any ground), and a disabled chip takes it out of the tab order.
 
 **Stories / Tests**
 

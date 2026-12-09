@@ -8,7 +8,7 @@ import { alpha, darken } from '@mui/material/styles/index.js';
 
 import {
   CHIP_DELETE_TARGET_PX,
-  CHIP_DELETE_FOCUS_RING_PX,
+  CHIP_DELETE_FOCUS_RING,
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
@@ -186,10 +186,16 @@ export const chipStyles = ({
         height: (theme: Theme) => rem(theme, CHIP_DELETE_TARGET_PX),
         transform: 'translate(-50%, -50%)',
       },
+      // A two-tone ring: the ink (`text.primary`) inside a halo of the page
+      // surface, so it clears 3:1 on any chip ground, light or dark. The glyph's
+      // own grey (`currentColor`) read 1.8:1 against the chip (FUT-6468).
       '&:focus-visible': {
         outlineStyle: 'solid',
-        outlineWidth: (theme: Theme) => rem(theme, CHIP_DELETE_FOCUS_RING_PX),
-        outlineColor: 'currentColor',
+        outlineWidth: (theme: Theme) => rem(theme, CHIP_DELETE_FOCUS_RING.width),
+        outlineColor: (theme: Theme) => theme.palette.text.primary,
+        outlineOffset: (theme: Theme) => rem(theme, CHIP_DELETE_FOCUS_RING.offset),
+        boxShadow: (theme: Theme) =>
+          `0 0 0 ${rem(theme, CHIP_DELETE_FOCUS_RING.halo)} ${theme.palette.background.paper}`,
         borderRadius: '50%',
       },
     },
