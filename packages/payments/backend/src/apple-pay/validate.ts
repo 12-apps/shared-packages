@@ -6,6 +6,7 @@ import type { ProviderTransport } from '../providers/http';
 import { identityProblem, mtlsTransport, type ClientIdentity } from '../providers/mtls';
 
 import { applePayValidationUrl } from './gateway-hosts';
+import { servesDomain } from './serves-domain';
 import type {
   ApplePayIdentityPort,
   ApplePayMerchantIdentity,
@@ -102,9 +103,9 @@ function hostOf(raw: unknown): string {
  * declaration gate does. The port's error is not chained: it is the host's,
  * and may say anything about where its keys live.
  */
-async function identityFor(port: ApplePayIdentityPort, merchant: MerchantRef): Promise<ApplePayMerchantIdentity | null> {
+async function identityFor(port: ApplePayIdentityPort, merchant: MerchantRef, domain: string): Promise<ApplePayMerchantIdentity | null> {
   try {
-    return await port.merchantIdentity(merchant);
+    return await port.merchantIdentity(merchant, { domain });
   } catch {
     return fail('IDENTITY_UNAVAILABLE', 'The merchant identity could not be read');
   }
@@ -116,9 +117,7 @@ function fail(code: ApplePayValidationFailureCode, message: string, httpStatus?:
 
 /** Refuse a domain the identity says it is not registered for. */
 function assertRegistered(identity: ApplePayMerchantIdentity, domain: string): void {
-  if (!identity.domains) return;
-  const registered = identity.domains.some((entry) => entry.toLowerCase() === domain);
-  if (!registered) fail('INVALID_DOMAIN', `Domain ${domain} is not registered for this merchant identity`);
+  if (!servesDomain(identity, domain)) fail('INVALID_DOMAIN', `Domain ${domain} is not registered for this merchant identity`);
 }
 
 /** Apple's documented request body: who the merchant is, and which web page asks. */
@@ -207,7 +206,7 @@ export async function validateApplePayMerchant(
   const domain = applePayDomain(input.domain);
   if (!domain) fail('INVALID_DOMAIN', 'The domain is not a fully qualified domain name');
 
-  const identity = await identityFor(deps.identity, input.merchant);
+  const identity = await identityFor(deps.identity, input.merchant, domain);
   if (!identity) return { status: 'NOT_CONFIGURED' };
   assertRegistered(identity, domain);
 

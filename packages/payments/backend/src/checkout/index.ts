@@ -59,6 +59,8 @@ export type {
   ApplePayValidationFailureCode,
   ApplePayValidationRefusalCode,
   ApplePayValidationResult,
+  ApplePayDomainRegistry,
+  ApplePayIdentityContext,
 } from '../apple-pay/types';
 export type {
   AttachedCharge,

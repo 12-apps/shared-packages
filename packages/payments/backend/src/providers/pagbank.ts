@@ -47,6 +47,7 @@ import {
   verifiedByConsult,
 } from './pagbank-webhook-auth';
 import { chargeDescription, sha256Hex, stubCharge } from './shared';
+import { decryptedWallet, type DecryptedWallet } from './pagbank-apple-pay';
 
 /**
  * PagBank (PagSeguro) Orders API adapter — a port of the integration this
@@ -105,7 +106,7 @@ function fundingOf(card: NonNullable<ChargeInput['card']> | undefined) {
 }
 
 /** The single `charges[]` entry of a card order. */
-function cardCharge(input: ChargeInput) {
+function cardCharge(input: ChargeInput, applePay?: DecryptedWallet) {
   return {
     // PagBank requires a 1–64 char charge description.
     description: chargeDescription(input, 64),
@@ -113,7 +114,9 @@ function cardCharge(input: ChargeInput) {
     payment_method: {
       ...fundingOf(input.card),
       capture: true,
-      card: cardInstrument(input.card),
+      card: applePay ? applePay.card : cardInstrument(input.card),
+      // The decrypted token's ECI rides as the authentication PagBank reads it beside a network token.
+      ...(applePay?.eci ? { authentication_method: { type: 'INAPP', eci: applePay.eci } } : {}),
     },
     // Declares the stored-credential agreement to the issuer. Omitted
     // entirely for an ordinary storefront charge, where there is none.
@@ -121,12 +124,12 @@ function cardCharge(input: ChargeInput) {
   };
 }
 
-function cardPayload(input: ChargeInput, credentials: ResolvedCredentials, copy: PagbankCopy) {
+function cardPayload(input: ChargeInput, credentials: ResolvedCredentials, copy: PagbankCopy, applePay?: DecryptedWallet) {
   return {
     reference_id: input.reference,
     customer: customerPayload(input.customer),
     items: summaryItems(input, copy),
-    charges: [cardCharge(input)],
+    charges: [cardCharge(input, applePay)],
     notification_urls: notificationUrls(credentials),
   };
 }
@@ -149,10 +152,11 @@ function createChargeWith(
       });
       return mapPix(res, input, expiresAt);
     }
+    const applePay = decryptedWallet(input.card, options);
     try {
       const res = await pagbankRequest<PagBankCardResponse>('/orders', credentials, {
         method: 'POST',
-        body: cardPayload(input, credentials, copy),
+        body: cardPayload(input, credentials, copy, applePay),
         idempotencyKey,
       });
       return mapCard(res, input);

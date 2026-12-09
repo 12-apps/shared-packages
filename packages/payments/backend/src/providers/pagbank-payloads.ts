@@ -1,3 +1,4 @@
+import type { ApplePayTokenDecryptor } from '../apple-pay/payment-token';
 /**
  * PagBank request bodies shared by the adapter's create paths, split out of
  * `pagbank.ts` for its 400-line ceiling (same seam as `pagbank-snapshots.ts`,
@@ -70,4 +71,12 @@ export interface PagbankOptions {
    * (FUT-5371): the code, and why, by field name. A host forwards it to its log.
    */
   onUnresolvableLegacy?: (notice: { notificationCode: string; reason: string }) => void;
+  /**
+   * The platform's Apple Pay Payment Processing Certificate, as a decryptor
+   * (FUT-5370, `createApplePayTokenDecryptor` from `./apple-pay`). Given, an
+   * Apple Pay token encrypted to THAT certificate (a registered store domain's)
+   * is decrypted and charged as a network token; every other token passes
+   * through unchanged. Absent: every token passes through, as before.
+   */
+  applePayTokens?: Pick<ApplePayTokenDecryptor, 'isOurs' | 'decrypt'>;
 }

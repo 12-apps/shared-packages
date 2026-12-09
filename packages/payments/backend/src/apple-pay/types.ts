@@ -40,7 +40,32 @@ export interface ApplePayMerchantIdentity {
  * validation request with the typed not-configured result.
  */
 export interface ApplePayIdentityPort {
-  merchantIdentity(merchant: MerchantRef): Promise<ApplePayMerchantIdentity | null>;
+  /**
+   * `context.domain` is the page's domain when the caller knows it (FUT-5370):
+   * the merchant-session route always passes it, and so does a buyer config
+   * read that knows the storefront's host. A port that serves several
+   * identities answers the one registered for that domain; a port with one
+   * identity may ignore it. Either way the answer's `domains` is what
+   * {@link servesDomain} checks.
+   */
+  merchantIdentity(merchant: MerchantRef, context?: ApplePayIdentityContext): Promise<ApplePayMerchantIdentity | null>;
+}
+
+/** What the caller knows about the page asking (FUT-5370). */
+export interface ApplePayIdentityContext {
+  /** The page's domain, a bare lower-case FQDN. */
+  domain?: string;
+}
+
+/**
+ * The domains Apple accepted for ONE store through the Web Merchant
+ * Registration API (FUT-5370) — the host's record, never an environment list:
+ * a store's custom domain is registered by a job and recorded in the host's
+ * database, and only a domain recorded as registered is answered here.
+ */
+export interface ApplePayDomainRegistry {
+  /** The store's domains Apple registered, lower-case. Empty while none is. */
+  registeredDomains(tenantId: string): Promise<readonly string[]>;
 }
 
 /**
