@@ -17,53 +17,76 @@ import type { AttentionDockPosition } from './preferences';
 const CONTROL =
   'button, a[href], input, select, textarea, summary, [role="button"], [role="switch"], [role="checkbox"], [role="menuitem"], [role="tab"], [role="link"], [tabindex]:not([tabindex="-1"])';
 
-/** Samples per side of each drawn part: 5 x 5 points, so a control half covered is found, not only its centre. */
-const GRID = 5;
 /** How far one try moves, and how much of the screen's foot stays out of reach (a host's bottom bar). */
 const STEP_PX = 8;
 const FOOT_PX = 96;
 
-function drawnParts(dock: HTMLElement): DOMRect[] {
+interface Disc {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
+/** The dock's drawn parts are all round: a disc each, from its box. */
+function drawnParts(dock: HTMLElement): Disc[] {
   return Array.from(dock.querySelectorAll<HTMLElement>('button, [data-ui-overlay]'))
     .map((part) => part.getBoundingClientRect())
-    .filter((rect) => rect.width > 0 && rect.height > 0);
+    .filter((rect) => rect.width > 0 && rect.height > 0)
+    .map((rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, r: Math.min(rect.width, rect.height) / 2 }));
 }
 
-/** How many distinct page controls the parts would cover if the dock moved `dy` down. */
-function coveredAt(dock: HTMLElement, parts: readonly DOMRect[], dy: number): number {
-  const covered = new Set<Element>();
-  for (const rect of parts) {
-    for (let i = 0; i < GRID; i += 1) {
-      for (let j = 0; j < GRID; j += 1) {
-        const x = rect.left + (rect.width * (i + 0.5)) / GRID;
-        const y = rect.top + dy + (rect.height * (j + 0.5)) / GRID;
-        if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
-        const top = document.elementsFromPoint(x, y).find((element) => !dock.contains(element));
-        const control = top?.closest(CONTROL);
-        if (control && !dock.contains(control)) covered.add(control);
-      }
-    }
+/** The page's controls that are on screen, as boxes: the dock's own are not the page's. */
+function pageControls(dock: HTMLElement): DOMRect[] {
+  return Array.from(document.querySelectorAll<HTMLElement>(CONTROL))
+    .filter((element) => !dock.contains(element))
+    .map((element) => element.getBoundingClientRect())
+    .filter((rect) => rect.width >= 4 && rect.height >= 4 && rect.bottom > 0 && rect.top < window.innerHeight)
+    .filter((rect) => rect.right > 0 && rect.left < window.innerWidth);
+}
+
+function touches(disc: Disc, rect: DOMRect, dy: number): boolean {
+  const nearX = Math.min(rect.right, Math.max(rect.left, disc.x));
+  const nearY = Math.min(rect.bottom, Math.max(rect.top, disc.y + dy));
+  return (disc.x - nearX) ** 2 + (disc.y + dy - nearY) ** 2 < disc.r ** 2;
+}
+
+/**
+ * What the dock would cost at `dy` below where it is: a control with its centre under a part is out of reach
+ * (U5 reads the centre), and weighs a thousand; a control only grazed is still tappable, and weighs one.
+ */
+function costAt(parts: readonly Disc[], controls: readonly DOMRect[], dy: number): number {
+  let cost = 0;
+  for (const rect of controls) {
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    if (parts.some((part) => (part.x - cx) ** 2 + (part.y + dy - cy) ** 2 < part.r ** 2)) cost += 1000;
+    else if (parts.some((part) => touches(part, rect, dy))) cost += 1;
   }
-  return covered.size;
+  return cost;
 }
 
-/** The height, as a shift from where the dock is, that covers the fewest controls; 0 when it covers none. */
+/**
+ * The shift, along the edge, to the nearest height where the parts cost least; 0 when they cost nothing where
+ * the dock is. Where no height is clear (a table whose row controls run the whole column) it is the height that
+ * leaves every control's centre free, or failing that the fewest.
+ */
 export function clearShift(dock: HTMLElement): number {
   const parts = drawnParts(dock);
-  if (parts.length === 0) return 0;
-  const top = Math.min(...parts.map((rect) => rect.top));
-  const bottom = Math.max(...parts.map((rect) => rect.bottom));
-  const here = coveredAt(dock, parts, 0);
+  const controls = pageControls(dock);
+  if (parts.length === 0 || controls.length === 0) return 0;
+  const top = Math.min(...parts.map((part) => part.y - part.r));
+  const bottom = Math.max(...parts.map((part) => part.y + part.r));
+  const here = costAt(parts, controls, 0);
   if (here === 0) return 0;
   const lowest = EDGE_GAP_PX / 2 - top;
   const highest = window.innerHeight - FOOT_PX - bottom;
-  let best = { dy: 0, count: here };
+  let best = { dy: 0, cost: here };
   for (let reach = STEP_PX; reach <= Math.max(Math.abs(lowest), Math.abs(highest)); reach += STEP_PX) {
     for (const dy of [-reach, reach]) {
       if (dy < lowest || dy > highest) continue;
-      const count = coveredAt(dock, parts, dy);
-      if (count === 0) return dy;
-      if (count < best.count) best = { dy, count };
+      const cost = costAt(parts, controls, dy);
+      if (cost === 0) return dy;
+      if (cost < best.cost) best = { dy, cost };
     }
   }
   return best.dy;
@@ -80,7 +103,7 @@ export function useClearOfControls(
 ): void {
   useLayoutEffect(() => {
     const dock = ref.current;
-    if (!dock || !onClear || typeof document.elementsFromPoint !== 'function') return undefined;
+    if (!dock || !onClear) return undefined;
     const move = (): void => {
       const dy = clearShift(dock);
       if (dy === 0) return;
