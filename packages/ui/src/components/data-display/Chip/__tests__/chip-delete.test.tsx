@@ -2,7 +2,7 @@
  * The web delete control is a named button with a 40px hit area (FUT-6468):
  * a bare svg had no accessible name, and a 16px glyph was the whole target.
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -54,7 +54,7 @@ describe("Chip delete control on the web", () => {
     expect(rule).toMatch(/(^|;)align-items:center/);
     expect(rule).toMatch(/(^|;)justify-content:center/);
   });
-  it("is a tab stop that Enter and Space delete, without a click on the chip", () => {
+  it("is a tab stop that Enter and Space delete, without a click on the chip", async () => {
     const onClick = vi.fn();
     const onDelete = vi.fn();
     render(
@@ -63,17 +63,17 @@ describe("Chip delete control on the web", () => {
       </ThemeProvider>,
     );
     const button = screen.getByRole("button", { name: "Remover Drika" });
-    expect(button.getAttribute("tabindex")).toBe("0");
+    await waitFor(() => expect(button.getAttribute("tabindex")).toBe("0"));
     fireEvent.keyDown(button, { key: "Enter" });
     fireEvent.keyDown(button, { key: " " });
     expect(onDelete).toHaveBeenCalledTimes(2);
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("ignores other keys, and leaves the tab order when disabled", () => {
+  it("ignores other keys, and leaves the tab order when disabled", async () => {
     const onDelete = deletable({ deleteLabel: "Remover Drika", disabled: true });
     const button = screen.getByTestId("nick-delete");
-    expect(button.getAttribute("tabindex")).toBe("-1");
+    await waitFor(() => expect(button.getAttribute("tabindex")).toBe("-1"));
     fireEvent.keyDown(button, { key: "Enter" });
     fireEvent.keyDown(button, { key: "a" });
     expect(onDelete).not.toHaveBeenCalled();
