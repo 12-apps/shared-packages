@@ -220,7 +220,14 @@ export function AttentionHost({
         />
       ) : (
         <>
-          <AttentionDock position={dock.position} onMove={dock.onMove} bottom={bottom} zIndex={zIndex} rest={rest ?? dock.rest}>
+          <AttentionDock
+            position={dock.position}
+            onMove={dock.onMove}
+            onClear={collapsed === undefined ? undefined : dock.onMove}
+            bottom={bottom}
+            zIndex={zIndex}
+            rest={rest ?? dock.rest}
+          >
             <DockContents
               entries={entries}
               views={views}
