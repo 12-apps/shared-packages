@@ -24,6 +24,7 @@ import { declineBarsCard, isCardDataDecline, type CheckoutDecline } from "../dec
 import { useWalletCharge } from "../use-wallet-charge";
 
 import type { ListCard } from "./use-list-state";
+import { reportWalletRefusal, walletRefusal, type PaymentListWalletInputs, type WalletRefusalReason } from "./wallet-refusal";
 
 /** A charge that came back refused or unresolved — what the list shows beside the card. */
 export interface ListChargeFailure {
@@ -190,6 +191,10 @@ function useRefusedWords(type: CheckoutWalletType): string {
  * key is charged against that order only if the order asks the provider for
  * what the sheet showed — its amount due, which a balance the host holds may
  * have made less than its total (R4). A closed sheet sends nothing more.
+ *
+ * Every refusal that never reaches the server — that amount check, a sheet
+ * answer that rejected, a charge call that threw — is also told to the host
+ * through `onWalletRefused` (FUT-6543); the buyer's copy is the same.
  */
 export function WalletRun({
   order,
@@ -200,7 +205,8 @@ export function WalletRun({
   pollIntervalMs,
   onAccepted,
   onFailed,
-}: RunnerCallbacks & {
+  onWalletRefused,
+}: RunnerCallbacks & PaymentListWalletInputs & {
   order: CheckoutOrder;
   buyer: BuyerInfo;
   sheet: WalletSheet;
@@ -212,25 +218,28 @@ export function WalletRun({
   const wallet = useWalletCharge(order, buyer, onResolved, pollIntervalMs, scope);
   useFireOnce(true, () => {
     sheet.claimed = true;
-    const refused = { message: refusedWords, code: null };
+    const refuse = (reason: WalletRefusalReason, error?: unknown): void => {
+      reportWalletRefusal(onWalletRefused, walletRefusal(reason, { wallet: sheet.type, order, sheetCents: sheet.cents, error }));
+      sheet.complete?.(false);
+      onFailed({ message: refusedWords, code: null });
+    };
+    // Past the answer, whatever throws is the charge's (FUT-6543): the call, or the sheet told after it.
+    let answered = false;
     sheet.answer
       .then(async (key) => {
+        answered = true;
         if (key === null) return onFailed(null);
         // The sheet showed one amount; never charge another under it.
         if ((order.amountDueCents ?? order.totalCents) !== sheet.cents) {
           warnMissingAmountDue(order, sheet.cents, sheet.type);
-          sheet.complete?.(false);
-          return onFailed(refused);
+          return refuse("amount_mismatch");
         }
         // Charged FIRST, then the sheet told: `complete?.(await …)` would skip
         // the charge itself for a sheet with nothing to complete (Google's).
         const accepted = await wallet.payWithKey(sheet.type, key);
         sheet.complete?.(accepted);
       })
-      .catch(() => {
-        sheet.complete?.(false);
-        onFailed(refused);
-      });
+      .catch((error: unknown) => refuse(answered ? "pay_threw" : "answer_rejected", error));
   });
   const { error, errorCode, phase } = wallet;
   useEffect(() => {

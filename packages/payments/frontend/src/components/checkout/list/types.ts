@@ -24,9 +24,11 @@ import type { CheckoutBillingAddress, CheckoutBillingLookup, PaymentListDebitCop
 import type { CheckoutDoorOption, CheckoutDoorRowControls } from "./door-option-types";
 import type { PixFaceCopy } from "./pix-face-copy";
 import type { PaymentListAmountsCopy, PaymentListPricing } from "./price-types";
+import type { PaymentListWalletInputs } from "./wallet-refusal";
 
 export type { CheckoutBillingAddress, CheckoutBillingLookup, PaymentListDebitCopy };
 export type { ThreeDSFailureReport } from "./debit-copy";
+export type { WalletRefusalReason, WalletRefusalReport } from "./wallet-refusal";
 export type { CheckoutDoorOption, CheckoutDoorRowControls };
 export type { CheckoutChoicePrice, CheckoutListNudge, CheckoutListNudgeAction, CheckoutListPrices, CheckoutOnlineRowId, CheckoutPricedAs, CheckoutWalletPrice } from "./price-types";
 
@@ -54,7 +56,7 @@ export interface CheckoutListHold {
 }
 
 /** `CheckoutFlowProps.paymentList` — see the module comment. */
-export interface CheckoutPaymentList extends PaymentListCredit, PaymentListSummary, PaymentListDebitInputs, PaymentListPricing {
+export interface CheckoutPaymentList extends PaymentListCredit, PaymentListSummary, PaymentListDebitInputs, PaymentListPricing, PaymentListWalletInputs {
   /** Every sentence the list draws. REQUIRED, with no default (FUT-760). */
   copy: PaymentListCopy;
   /**
