@@ -42,6 +42,16 @@ const muiColorFor = (color: NonNullable<ChipProps['color']>): MuiChipColor => {
 const muiVariantFor = (variant: NonNullable<ChipProps['variant']>): 'filled' | 'outlined' =>
   variant === 'soft' ? 'filled' : variant;
 
+/**
+ * A named control rather than a bare svg: MUI wires the click to whatever node
+ * it is handed, and `chipStyles` gives it a 40px hit area.
+ */
+const deleteControl = (label: string | undefined, testId: string) => (
+  <span role="button" aria-label={label ?? EN_US_UI_LABELS.common.delete} data-testid={testId}>
+    <CancelIcon fontSize="inherit" aria-hidden />
+  </span>
+);
+
 export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   label,
   variant = 'filled',
@@ -56,7 +66,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   disabled,
   onClick,
   onDelete,
-  deleteLabel = EN_US_UI_LABELS.common.delete,
+  deleteLabel,
   className,
   dataTestId,
   // React Native's spelling of the same id; it names the component on both
@@ -78,13 +88,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       avatar={avatarFor(avatar, avatarSrc)}
       icon={iconWithTestId(icon, testId('icon'))}
       onDelete={deletable ? onDelete : undefined}
-      deleteIcon={deletable ? (
-        // A named control rather than a bare svg: MUI wires the click to
-        // whatever node it is handed, and `chipStyles` gives it a 40px hit area.
-        <span role="button" aria-label={deleteLabel} data-testid={testId('delete')}>
-          <CancelIcon fontSize="inherit" aria-hidden />
-        </span>
-      ) : undefined}
+      deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete')) : undefined}
       disabled={disabled}
       clickable={clickable}
       onClick={clickable ? onClick : undefined}
