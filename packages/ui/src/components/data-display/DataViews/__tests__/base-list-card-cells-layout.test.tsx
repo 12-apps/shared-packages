@@ -129,7 +129,7 @@ describe("the stacked row, below STACK_BREAK", () => {
     interactive: true,
     draggable: false,
   };
-  const stacked = (stack: { firstCell: string | null; valueCell?: string | null; expandable: boolean }): Record<string, unknown> =>
+  const stacked = (stack: { firstCell: string | null; valueCell?: string | null; keptCell?: string | null; expandable: boolean }): Record<string, unknown> =>
     rowSx(theme, { ...base, stack: { valueCell: null, ...stack } })[`@container (max-width: ${rem(theme, STACK_BREAK)})`] as Record<string, unknown>;
 
   it("spans the group's own track count, not the named-slot one", () => {
@@ -157,8 +157,8 @@ describe("the stacked row, below STACK_BREAK", () => {
     expect(stacked({ firstCell: "who", expandable: false })['& > [data-slot="disclose"]']).toEqual({ display: "none" });
   });
 
-  it("keeps an opted-in cell on line 2 beside the value, which then holds only the right edge (FUT-1360)", () => {
-    const rules = stacked({ firstCell: "who", valueCell: "balance", keptCell: "when", expandable: false } as never);
+  it("keeps an opted-in cell on line 2 beside the value, which then holds only the right edge", () => {
+    const rules = stacked({ firstCell: "who", valueCell: "balance", keptCell: "when", expandable: false });
     expect(rules['& > [data-slot="cell-when"]']).toEqual({ display: "flex", gridArea: "2 / 3", alignItems: "flex-start", textAlign: "left" });
     expect(rules['& > [data-slot="cell-balance"]']).toEqual({ display: "flex", gridArea: "2 / 4" });
     const keys = Object.keys(rules);
@@ -266,12 +266,21 @@ describe("which cell stands in for the value when the row stacks", () => {
   });
 });
 
-describe("a cell kept when the row stacks (keepWhenStacked, FUT-1360)", () => {
+describe("a cell kept when the row stacks (keepWhenStacked)", () => {
   /** The ids this row's injected CSS places on line 2 beside the value, and the value's own area. */
-  const stackedPlaces = (cells: readonly ListCardCellConfig<Row>[]): { kept: string | null; value: string | null } => {
+  const stackedPlaces = (
+    cells: readonly ListCardCellConfig<Row>[],
+    { inGroup = false }: { inGroup?: boolean } = {},
+  ): { kept: string | null; value: string | null } => {
     render(
       <ThemeProvider theme={theme}>
-        <BaseListCard row={ROW} cells={cells} testId="kept-row" />
+        {inGroup ? (
+          <ListCardGroup cells={cells} dataTestId="kept-group">
+            <BaseListCard row={ROW} testId="kept-row" />
+          </ListCardGroup>
+        ) : (
+          <BaseListCard row={ROW} cells={cells} testId="kept-row" />
+        )}
       </ThemeProvider>,
     );
     const css = [...document.querySelectorAll("style")].map((tag) => tag.textContent ?? "").join("\n");
@@ -298,6 +307,14 @@ describe("a cell kept when the row stacks (keepWhenStacked, FUT-1360)", () => {
 
   it("never moves the title's cell or the value's cell, even when they opt in", () => {
     expect(stackedPlaces([{ ...who(), keepWhenStacked: true }, { ...balance(), keepWhenStacked: true }])).toEqual({ kept: null, value: "balance" });
+  });
+
+  it("keeps the opted-in cell inside a ListCardGroup, whose config is the one that counts", () => {
+    expect(stackedPlaces([who(), when(true), balance()], { inGroup: true })).toEqual({ kept: "when", value: "balance" });
+  });
+
+  it("keeps nothing extra inside a ListCardGroup whose config does not opt in", () => {
+    expect(stackedPlaces([who(), when(), balance()], { inGroup: true })).toEqual({ kept: null, value: "balance" });
   });
 
   it("keeps only the first opted-in cell", () => {

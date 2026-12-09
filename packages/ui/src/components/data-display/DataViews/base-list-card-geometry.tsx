@@ -92,7 +92,7 @@ interface RowSxOptions {
 export interface StackPlacement {
   firstCell: string | null;
   valueCell: string | null;
-  /** The cell a config opted in with `keepWhenStacked`, placed beside the value (FUT-1360). */
+  /** The cell a config opted in with `keepWhenStacked`, placed beside the value. */
   keptCell?: string | null;
   expandable: boolean;
 }

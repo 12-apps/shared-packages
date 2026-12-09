@@ -56,7 +56,7 @@ export interface ListCardCellConfig<T extends Record<string, unknown> = Record<s
    * second line under the title, left of the value. Off by default: a stacked
    * row keeps only the title and the value, and every other cell waits for the
    * expandable body. A list turns it on for the one fact a phone reader must
-   * still see on the face (when and where a pedido came in, FUT-1360). Only the
+   * still see on the face (for example a date and its source). Only the
    * first such cell is kept, and never the first cell or the value cell, which
    * already have their places.
    */
