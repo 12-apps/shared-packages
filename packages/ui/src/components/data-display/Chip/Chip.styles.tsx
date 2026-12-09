@@ -171,6 +171,10 @@ export const chipStyles = ({
     // glyph's ink, and a second key of the same name would replace it.
     '& .MuiChip-deleteIcon[role="button"]': {
       display: 'inline-flex',
+      // A host that floors every `[role="button"]` at a touch size (the super-admin
+      // shell does, under 600px) grows this box; the glyph stays in its centre.
+      alignItems: 'center',
+      justifyContent: 'center',
       position: 'relative',
       '&::before': {
         content: '""',
