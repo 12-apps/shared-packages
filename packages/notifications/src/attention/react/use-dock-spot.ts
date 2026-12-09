@@ -13,8 +13,9 @@ const FOLDED_REST: AttentionDockPosition = TAB_REST;
 /**
  * Where the dock sits and what a drag does with it. Unfolded hosts keep the
  * device's remembered spot; a folded host remembers the TAB's own spot —
- * the button opens there — and keeps a drag of the open button for THIS
- * opening only, so folding back always lands where the tab is.
+ * the button opens there, or where it clears the page's controls
+ * (`use-clear-of-controls.ts`) — and keeps a drag or that nudge of the open button
+ * for THIS opening only, so folding back always lands where the tab is.
  */
 export function useDockSpot(
   store: AttentionPreferencesStore,

@@ -8,7 +8,7 @@
  * none of its drawn parts has a control under it. The reader can still drag it anywhere; the nudge is for this
  * opening only, as a drag of the opened dock is (`use-dock-spot.ts`). FUT-6400.
  */
-import { useLayoutEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { EDGE_GAP_PX, RESTING_SPAN_PX } from './use-dock-drag';
 import type { AttentionDockPosition } from './preferences';
@@ -17,105 +17,161 @@ import type { AttentionDockPosition } from './preferences';
 const CONTROL =
   'button, a[href], input, select, textarea, summary, [role="button"], [role="switch"], [role="checkbox"], [role="menuitem"], [role="tab"], [role="link"], [tabindex]:not([tabindex="-1"])';
 
-/** How far one try moves, and how much of the screen's foot stays out of reach (a host's bottom bar). */
-const STEP_PX = 8;
+/** How much of the screen's foot stays out of reach (a host's bottom bar). */
 const FOOT_PX = 96;
+/** The quiet time after the page last changed before the dock is placed again. */
+const SETTLE_MS = 150;
 
-interface Disc {
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
+/** A box in viewport pixels: a drawn part of the dock, or a control of the page. */
+interface Box {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
 }
 
-/** The dock's drawn parts are all round: a disc each, from its box. */
-function drawnParts(dock: HTMLElement): Disc[] {
+const boxOf = (rect: DOMRect): Box => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
+
+/** The dock's drawn parts, each as its own box: the buttons are round, the empty note is not. */
+function drawnParts(dock: HTMLElement): Box[] {
   return Array.from(dock.querySelectorAll<HTMLElement>('button, [data-ui-overlay]'))
     .map((part) => part.getBoundingClientRect())
     .filter((rect) => rect.width > 0 && rect.height > 0)
-    .map((rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, r: Math.min(rect.width, rect.height) / 2 }));
+    .map(boxOf);
 }
 
-/** The page's controls that are on screen, as boxes: the dock's own are not the page's. */
-function pageControls(dock: HTMLElement): DOMRect[] {
+/** True when a tap at the control's centre would reach it (or something inside it), the dock aside. */
+function reachable(element: HTMLElement, rect: DOMRect): boolean {
+  if (typeof document.elementsFromPoint !== 'function') return true;
+  const stack = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  return stack.length === 0 || stack.some((hit) => hit === element || element.contains(hit));
+}
+
+/** The page's controls that are on screen and tappable, as boxes: the dock's own are not the page's. */
+function pageControls(dock: HTMLElement): Box[] {
   return Array.from(document.querySelectorAll<HTMLElement>(CONTROL))
     .filter((element) => !dock.contains(element))
-    .map((element) => element.getBoundingClientRect())
-    .filter((rect) => rect.width >= 4 && rect.height >= 4 && rect.bottom > 0 && rect.top < window.innerHeight)
-    .filter((rect) => rect.right > 0 && rect.left < window.innerWidth);
+    .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+    .filter(({ rect }) => rect.width >= 4 && rect.height >= 4 && rect.bottom > 0 && rect.top < window.innerHeight)
+    .filter(({ rect }) => rect.right > 0 && rect.left < window.innerWidth)
+    .filter(({ element, rect }) => window.getComputedStyle(element).visibility !== 'hidden' && reachable(element, rect))
+    .map(({ rect }) => boxOf(rect));
 }
 
-/** How far (px) the disc reaches into the box: 0 when it only misses or touches. */
-function depth(disc: Disc, rect: DOMRect, dy: number): number {
-  const nearX = Math.min(rect.right, Math.max(rect.left, disc.x));
-  const nearY = Math.min(rect.bottom, Math.max(rect.top, disc.y + dy));
-  return Math.max(0, disc.r - Math.hypot(disc.x - nearX, disc.y + dy - nearY));
+/** How far the two boxes overlap, in px along the shorter side: 0 when they only miss or touch. */
+function overlap(part: Box, control: Box, dy: number): number {
+  const across = Math.min(part.right, control.right) - Math.max(part.left, control.left);
+  const down = Math.min(part.bottom + dy, control.bottom) - Math.max(part.top + dy, control.top);
+  return across > 0 && down > 0 ? Math.min(across, down) : 0;
 }
 
 /**
- * What the dock would cost at `dy` below where it is: a control with its centre under a part is out of reach
- * (U5 reads the centre), and weighs a thousand; a control only grazed is still tappable, and weighs how many
+ * What the dock would cost at `dy` below where it is. A control with its centre under a part is out of reach
+ * (U5 reads the centre) and weighs a thousand; one only overlapped is still tappable, and weighs how many
  * pixels the deepest part reaches into it.
  */
-function costAt(parts: readonly Disc[], controls: readonly DOMRect[], dy: number): number {
+function costAt(parts: readonly Box[], controls: readonly Box[], dy: number): number {
   let cost = 0;
-  for (const rect of controls) {
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    if (parts.some((part) => (part.x - cx) ** 2 + (part.y + dy - cy) ** 2 < part.r ** 2)) cost += 1000;
-    else cost += Math.max(...parts.map((part) => depth(part, rect, dy)));
+  for (const control of controls) {
+    const cx = (control.left + control.right) / 2;
+    const cy = (control.top + control.bottom) / 2;
+    const under = parts.some((part) => cx >= part.left && cx <= part.right && cy >= part.top + dy && cy <= part.bottom + dy);
+    cost += under ? 1000 : Math.max(...parts.map((part) => overlap(part, control, dy)));
   }
   return cost;
 }
 
+/** The shifts worth trying: where a part's edge meets a control's edge, which is where the cost can bottom out. */
+function candidates(parts: readonly Box[], controls: readonly Box[], lowest: number, highest: number): number[] {
+  const shifts = new Set<number>([0, lowest, highest]);
+  for (const control of controls) {
+    for (const part of parts) {
+      shifts.add(control.top - part.bottom);
+      shifts.add(control.bottom - part.top);
+    }
+  }
+  return Array.from(shifts)
+    .filter((dy) => dy >= lowest && dy <= highest)
+    .sort((a, b) => Math.abs(a) - Math.abs(b));
+}
+
 /**
  * The shift, along the edge, to the nearest height where the parts cost least; 0 when they cost nothing where
- * the dock is. Where no height is clear (a table whose row controls run the whole column) it is the height that
- * leaves every control's centre free, or failing that the fewest.
+ * the dock is, or no height does better. Where no height is clear (a table whose row controls run the whole
+ * column) it is the height that leaves every control's centre free, or failing that the least overlap.
  */
 export function clearShift(dock: HTMLElement): number {
   const parts = drawnParts(dock);
   const controls = pageControls(dock);
   if (parts.length === 0 || controls.length === 0) return 0;
-  const top = Math.min(...parts.map((part) => part.y - part.r));
-  const bottom = Math.max(...parts.map((part) => part.y + part.r));
+  const top = Math.min(...parts.map((part) => part.top));
+  const bottom = Math.max(...parts.map((part) => part.bottom));
   const here = costAt(parts, controls, 0);
   if (here === 0) return 0;
-  const lowest = EDGE_GAP_PX / 2 - top;
-  const highest = window.innerHeight - FOOT_PX - bottom;
   let best = { dy: 0, cost: here };
-  for (let reach = STEP_PX; reach <= Math.max(Math.abs(lowest), Math.abs(highest)); reach += STEP_PX) {
-    for (const dy of [-reach, reach]) {
-      if (dy < lowest || dy > highest) continue;
-      const cost = costAt(parts, controls, dy);
-      if (cost === 0) return dy;
-      if (cost < best.cost) best = { dy, cost };
-    }
+  for (const dy of candidates(parts, controls, EDGE_GAP_PX / 2 - top, window.innerHeight - FOOT_PX - bottom)) {
+    const cost = costAt(parts, controls, dy);
+    if (cost < best.cost) best = { dy, cost };
+    if (cost === 0) break;
   }
   return best.dy;
 }
 
 /**
- * Once, as the dock mounts (and again after the page has painted, since its rows may still be arriving):
- * if its parts cover a control, move it along its edge to where they do not.
+ * Places the opened dock off the page's controls, as it mounts and again whenever the page changes under it:
+ * a route (rows replaced), a resize, rows arriving late. Not while the reader holds it, and not at all after
+ * they have: a drag is theirs for this opening.
  */
 export function useClearOfControls(
   ref: RefObject<HTMLElement | null>,
   side: 'left' | 'right',
   onClear: ((position: AttentionDockPosition) => void) | undefined,
 ): void {
+  // The latest handler and side, read when a placement runs rather than when the effect was set up.
+  const latest = useRef({ side, onClear });
+  latest.current = { side, onClear };
+  const place = (dock: HTMLElement): void => {
+    const dy = clearShift(dock);
+    const { side: edge, onClear: report } = latest.current;
+    if (dy === 0 || !report) return;
+    const top = dock.getBoundingClientRect().top + dy;
+    const y = (top - EDGE_GAP_PX / 2) / Math.max(1, window.innerHeight - RESTING_SPAN_PX);
+    report({ side: edge, y: Math.min(1, Math.max(0, y)) });
+  };
   useLayoutEffect(() => {
     const dock = ref.current;
-    if (!dock || !onClear) return undefined;
-    const move = (): void => {
-      const dy = clearShift(dock);
-      if (dy === 0) return;
-      const top = dock.getBoundingClientRect().top + dy;
-      const y = (top - EDGE_GAP_PX / 2) / Math.max(1, window.innerHeight - RESTING_SPAN_PX);
-      onClear({ side, y: Math.min(1, Math.max(0, y)) });
-    };
-    move();
-    const frame = window.requestAnimationFrame(move);
-    return () => window.cancelAnimationFrame(frame);
+    if (dock && onClear) place(dock);
     // Once per opening: the dock mounts when the tab opens and unmounts when it folds.
+  }, []);
+  useEffect(() => {
+    const dock = ref.current;
+    if (!dock || !onClear) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let taken = false;
+    const settle = (): void => {
+      if (timer !== undefined) clearTimeout(timer);
+      if (taken) return;
+      timer = setTimeout(() => {
+        if (!taken) place(dock);
+      }, SETTLE_MS);
+    };
+    // The reader's hand on the dock ends the nudging for this opening, so a drag is never undone under them.
+    const take = (): void => {
+      taken = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
+    dock.addEventListener('pointerdown', take);
+    const watch = typeof MutationObserver === 'function' ? new MutationObserver(settle) : undefined;
+    watch?.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', settle);
+    window.addEventListener('popstate', settle);
+    settle();
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+      watch?.disconnect();
+      dock.removeEventListener('pointerdown', take);
+      window.removeEventListener('resize', settle);
+      window.removeEventListener('popstate', settle);
+    };
   }, []);
 }

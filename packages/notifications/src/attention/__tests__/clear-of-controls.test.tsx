@@ -1,63 +1,164 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AttentionDock } from '../react';
 
 /**
- * An opened dock covers no control of the page (ADR 0121, U5): it moves itself once, along its edge, to the
- * nearest height where no part of it is over a control. jsdom lays nothing out, so the boxes are stubbed: the dock's
- * button is a 64px disc at top 300, and one page control fills the band `taken` (top..bottom).
+ * An opened dock covers no control of the page (ADR 0121, U5): on opening, and again when the page changes under
+ * it, it moves along its edge to the height where no part is over a control's box. jsdom lays nothing out, so the
+ * boxes are stubbed: an element's `data-rect="left,top,right,bottom"` is its box, and the dock's box sits at 300.
  */
-function stage(taken: { top: number; bottom: number } | null) {
-  if (taken) document.body.appendChild(document.createElement('button')).dataset.testid = 'page-control';
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const live = this as HTMLElement;
-    if (live.closest('[data-testid="attention-dock"]')) {
-      return { top: 300, bottom: 364, left: 900, right: 964, width: 64, height: 64 } as DOMRect;
-    }
-    if (live.dataset.testid === 'page-control' && taken) {
-      return { top: taken.top, bottom: taken.bottom, left: 880, right: 980, width: 100, height: taken.bottom - taken.top } as DOMRect;
-    }
-    return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 } as DOMRect;
-  });
+const DOCK_TOP = 300;
+const innerHeight = 800;
+
+function rectOf(el: HTMLElement): DOMRect | null {
+  if (el.dataset.testid === 'attention-dock') return box(900, DOCK_TOP, 1000, DOCK_TOP + 100);
+  const raw = el.dataset.rect;
+  if (!raw) return null;
+  const [l = 0, t = 0, r = 0, b = 0] = raw.split(',').map(Number);
+  return box(l, t, r, b);
 }
+
+function box(l: number, t: number, r: number, b: number): DOMRect {
+  return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON: () => ({}) } as DOMRect;
+}
+
+function control(rect: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.dataset.rect = rect;
+  document.body.appendChild(button);
+  return button;
+}
+
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return rectOf(this as HTMLElement) ?? box(0, 0, 0, 0);
+  });
+  Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
+});
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
 
-function dock(onClear?: (p: unknown) => void) {
+function dock(onClear?: (p: { side: string; y: number }) => void, parts = ['900,300,964,364']) {
   return render(
     <AttentionDock position={{ side: 'right', y: 0.5 }} onMove={() => undefined} onClear={onClear}>
-      <button type="button">Fila</button>
+      {parts.map((rect) => (
+        <button key={rect} type="button" data-rect={rect}>
+          x
+        </button>
+      ))}
     </AttentionDock>,
   );
 }
 
+/** The top the reported spot puts the dock's box at, undoing `y = (top - 8) / (innerHeight - 80)`. */
+function topOf(spot: { y: number }): number {
+  return spot.y * (innerHeight - 80) + 8;
+}
+
 describe('the opened dock keeps off the page controls', () => {
   it('stays where it is when nothing under it is a control', () => {
-    stage(null);
     const onClear = vi.fn();
     dock(onClear);
     expect(onClear).not.toHaveBeenCalled();
   });
 
-  it('moves along its edge to a height with no control under any part of it', () => {
-    stage({ top: 280, bottom: 380 });
+  it('moves along its edge to a height where no part is over a control', () => {
+    control('880,280,980,380');
     const onClear = vi.fn();
     dock(onClear);
-    expect(onClear).toHaveBeenCalled();
     const spot = onClear.mock.calls[0]?.[0] as { side: string; y: number };
     expect(spot.side).toBe('right');
-    const top = spot.y * (window.innerHeight - 80) + 8;
+    // The part is 64px tall and starts at the dock's top: it clears the 280..380 band above or below.
+    const top = topOf(spot);
     expect(top + 64 <= 280 || top >= 380).toBe(true);
   });
 
+  it('finds a gap that is exactly as tall as the dock, which a coarse step would miss', () => {
+    // Controls end at 231 and resume at 345: a 114px gap. The 64px part has 50px to spare, but the dock's three
+    // parts (a ball, the disc, the "−") span 110px: 100 to 210 relative to the dock's top.
+    control('880,191,1000,231');
+    control('880,345,1000,385');
+    const onClear = vi.fn();
+    dock(onClear, ['900,288,940,328', '952,300,1016,364', '964,358,1004,398']);
+    const spot = onClear.mock.calls[0]?.[0] as { y: number };
+    const shift = topOf(spot) - DOCK_TOP;
+    const parts = [
+      [288, 328],
+      [300, 364],
+      [358, 398],
+    ];
+    for (const [t, b] of parts) {
+      expect(t! + shift).toBeGreaterThanOrEqual(231);
+      expect(b! + shift).toBeLessThanOrEqual(345);
+    }
+  });
+
+  it('keeps every control centre free when no height is clear, and says so by moving only to a better spot', () => {
+    // A column of 40px controls on a 53px pitch under the dock's x: no gap fits a 64px part.
+    for (let i = 0; i < 14; i += 1) control(`910,${60 + i * 53},950,${100 + i * 53}`);
+    const onClear = vi.fn();
+    dock(onClear);
+    const spot = onClear.mock.calls[0]?.[0] as { y: number } | undefined;
+    const top = spot ? topOf(spot) : DOCK_TOP;
+    for (let i = 0; i < 14; i += 1) {
+      const centre = 80 + i * 53;
+      expect(centre >= top && centre <= top + 64).toBe(false);
+    }
+  });
+
+  it('treats the empty note as the box it is, not a disc at its middle', () => {
+    // A 110x40 note; a control under its far end, 50px from its centre, is covered by a rect and missed by a disc.
+    control('955,300,975,340');
+    const onClear = vi.fn();
+    dock(onClear, ['860,300,970,340']);
+    expect(onClear).toHaveBeenCalled();
+  });
+
+  it('places it again when rows arrive after it opened', () => {
+    vi.useFakeTimers();
+    const onClear = vi.fn();
+    dock(onClear);
+    expect(onClear).not.toHaveBeenCalled();
+    act(() => {
+      control('880,280,980,380');
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).toHaveBeenCalled();
+  });
+
+  it('places it again when the window is resized', () => {
+    vi.useFakeTimers();
+    const onClear = vi.fn();
+    dock(onClear);
+    control('880,280,980,380');
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).toHaveBeenCalled();
+  });
+
+  it('never moves it once the reader has taken hold of it', () => {
+    vi.useFakeTimers();
+    const onClear = vi.fn();
+    const view = dock(onClear);
+    act(() => {
+      view.getByTestId('attention-dock').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      control('880,280,980,380');
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).not.toHaveBeenCalled();
+  });
+
   it('does nothing without a handler, so a dock a host places itself stays put', () => {
-    stage({ top: 280, bottom: 380 });
+    control('880,280,980,380');
     expect(() => dock()).not.toThrow();
   });
 });
