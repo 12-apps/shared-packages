@@ -654,9 +654,13 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   host's: answer such a pair's principal as `www.` once `www.` points to it,
   and keep the stored choice until then, so a root that serves never redirects
   to a `www.` that does not reach the host). The screen offers no principal
-  choice for a pair whose `www.` pointing record is a CNAME; while such a pair
-  is pending it says, with `pair.edgePrincipalPending(www)`, which address will
-  be the main one. `pointsHere` accepts, for such a name, its CNAME to the edge, the
+  choice for a pair whose `www.` pointing record is a CNAME AND whose `www.`
+  points here (send each name's answer in the item's optional `names`; without
+  it, the pair's folded `dnsPointsHere === true` stands for it); until then the
+  stored choice is what is served, so the choice stays offered. The optional
+  `pair.edgePrincipalPending(www)` line says `www.` will be the main address
+  once it points here (under the choice, or in its place on a pending pair); a
+  pack without it shows no line. `pointsHere` accepts, for such a name, its CNAME to the edge, the
   edge's addresses (a provider that flattens the CNAME) or still the deploy's
   own; pass `resolver.cname` (`(n) => resolveCname(n)`) to check the CNAME
   itself, else the check is by address. No edge: everything is as before.

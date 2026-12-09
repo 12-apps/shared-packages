@@ -7,7 +7,7 @@
 import { TenantConfigError } from '../../validate';
 import { PairAnnouncement, makeDomainsCard } from './card';
 import type { TenantDomainsComponents } from './context';
-import { TENANT_DOMAINS_COPY_SHAPE, type TenantDomainsCopy } from './copy';
+import { TENANT_DOMAINS_COPY_SHAPE, TENANT_DOMAINS_OPTIONAL_COPY_KEYS, type TenantDomainsCopy } from './copy';
 
 export interface TenantDomainsScreenConfig {
   copy: { locales: Record<string, TenantDomainsCopy>; defaultLocale: string };
@@ -41,7 +41,12 @@ const GROUPED_KEYS = (['records', 'pair'] as const).flatMap((group) =>
 function checkPack(value: unknown, key: string): void {
   const pack = requireBag(value, key);
   const groups = { records: requireBag(pack.records, `${key}.records`), pair: requireBag(pack.pair, `${key}.pair`) };
-  for (const [group, name, kind] of GROUPED_KEYS) checkEntry(groups[group][name], kind, `${key}.${group}.${name}`);
+  for (const [group, name, kind] of GROUPED_KEYS) {
+    const value = groups[group][name];
+    // An optional key may be absent; given, it is checked like any other.
+    if (value === undefined && TENANT_DOMAINS_OPTIONAL_COPY_KEYS.has(`${group}.${name}`)) continue;
+    checkEntry(value, kind, `${key}.${group}.${name}`);
+  }
   checkEntry(pack.closeAlert, TENANT_DOMAINS_COPY_SHAPE.closeAlert, `${key}.closeAlert`);
 }
 

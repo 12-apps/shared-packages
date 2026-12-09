@@ -60,8 +60,12 @@ export interface TenantDomainPairCopy {
   readonly principalRootPhone: string;
   readonly principalWwwPhone: string;
   readonly principalChangeActive: string;
-  /** A pending pair whose `www.` goes through an edge: which address will be the main one (there is no choice). */
-  edgePrincipalPending(www: string): string;
+  /**
+   * A pair whose `www.` goes through an edge, while that `www.` does not answer
+   * here yet: which address will be the main one once it does. OPTIONAL: a
+   * pack without it shows no such line.
+   */
+  edgePrincipalPending?(www: string): string;
   readonly txtStepPair: string;
   readonly txtStepPairPhone: string;
   readonly pointBothNames: string;
@@ -152,3 +156,6 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
   pair: { [K in keyof TenantDomainPairCopy]-?: Kind };
   closeAlert: Kind;
 };
+
+/** The keys a pack may leave out (added after the first release): the screen omits what they would say. */
+export const TENANT_DOMAINS_OPTIONAL_COPY_KEYS: ReadonlySet<string> = new Set(['pair.edgePrincipalPending']);

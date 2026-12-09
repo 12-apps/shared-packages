@@ -1,6 +1,6 @@
 /**
  * One claimed domain: its name and status, a pair's principal address
- * (pending or active; no choice when its `www.` goes through an edge), the records to publish, the pointing warning, where an
+ * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
 import { useEffect, useRef, type JSX } from 'react';
@@ -272,13 +272,45 @@ function useReveal(reveal: boolean, onRevealed: () => void) {
 
 /**
  * A pair whose `www.` the host serves through an edge: its pointing record is a
- * CNAME (`dnsRecords.pointing`, built by the host). Its root only redirects to
- * `www.`, so the host answers `www.` as the principal and there is no choice to
- * offer: while the pair is pending one caption says `www.` will be the main
- * address, and once active the answers line says where it answers.
+ * CNAME (`dnsRecords.pointing`, built by the host).
  */
 function servedThroughEdge(domain: TenantDomainItem): boolean {
   return domain.wwwHostname !== null && domain.dnsRecords.pointing.some((record) => record.type === 'CNAME' && record.fqdn === domain.wwwHostname);
+}
+
+/** Did the pair's `www.` itself point here at the last check? Without per-name answers, only a folded `true` says so. */
+function wwwPointsHere(domain: TenantDomainItem): boolean {
+  const www = domain.names?.find((name) => name.hostname === domain.wwwHostname);
+  return www === undefined ? domain.dnsPointsHere === true : www.dnsPointsHere === true;
+}
+
+/**
+ * The edge decides the principal: an edge pair whose `www.` points here. Its
+ * root only redirects to `www.`, so the host answers `www.` and there is no
+ * choice to offer. Until that `www.` points here the stored choice is what is
+ * served, so it stays offered, exactly as without the edge.
+ */
+function edgeDecidesPrincipal(domain: TenantDomainItem): boolean {
+  return servedThroughEdge(domain) && wwwPointsHere(domain);
+}
+
+/**
+ * The one line that says an edge pair's `www.` will be the main address once
+ * it points here: under the choice while the choice still decides, and in its
+ * place on a pending pair the edge already decides. Not on an ACTIVE pair the
+ * edge decides (the answers line says where it answers), and not when the
+ * host's pack leaves the optional key out.
+ */
+function EdgePrincipalLine({ domain, pending }: { domain: TenantDomainItem; pending: boolean }): JSX.Element | null {
+  const { copy } = useDomainsScreen();
+  const say = copy.pair.edgePrincipalPending;
+  if (say === undefined || domain.wwwHostname === null || !servedThroughEdge(domain)) return null;
+  if (!pending && edgeDecidesPrincipal(domain)) return null;
+  return (
+    <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
+      {say(domain.wwwHostname)}
+    </Text>
+  );
 }
 
 export function DomainRow({
@@ -332,15 +364,10 @@ export function DomainRow({
           <StatusChip domain={domain} />
         </Stack>
 
-        {isPair && !servedThroughEdge(domain) ? (
+        {isPair && !edgeDecidesPrincipal(domain) ? (
           <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
         ) : null}
-        {/* With no choice to show, a pending edge pair still says which address will be the main one. */}
-        {isPair && pending && servedThroughEdge(domain) ? (
-          <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
-            {copy.pair.edgePrincipalPending(domain.wwwHostname ?? '')}
-          </Text>
-        ) : null}
+        <EdgePrincipalLine domain={domain} pending={pending} />
         {told('principal')}
         <RowRecords domain={domain} dnsTargets={dnsTargets} />
         <AnswersLine domain={domain} />

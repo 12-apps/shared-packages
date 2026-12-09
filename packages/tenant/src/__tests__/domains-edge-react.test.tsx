@@ -138,41 +138,81 @@ describe('the records card with an edge', () => {
 });
 
 describe('the principal choice with an edge', () => {
-  const pairWith = (pointing: TenantDomainItem['dnsRecords']['pointing'], extra: Partial<TenantDomainItem> = {}) =>
-    item({ dnsRecords: { verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok'] }, pointing }, ...extra });
-
-  it('a pair whose www goes through the edge offers no choice: its root only redirects to www', () => {
-    renderCard(
-      pairWith(
-        [
-          { type: 'A', name: '@', fqdn: 'example.net', values: [DEPLOY] },
-          { type: 'CNAME', name: 'www', fqdn: 'www.example.net', values: [EDGE] },
-        ],
-        { principal: 'www', principalHostname: 'www.example.net' },
-      ),
-    );
-    expect(screen.queryByTestId('domain-principal')).toBeNull();
-  });
-
   const edgeRecords: TenantDomainItem['dnsRecords']['pointing'] = [
     { type: 'A', name: '@', fqdn: 'example.net', values: [DEPLOY] },
     { type: 'CNAME', name: 'www', fqdn: 'www.example.net', values: [EDGE] },
   ];
+  const pairWith = (pointing: TenantDomainItem['dnsRecords']['pointing'], extra: Partial<TenantDomainItem> = {}) =>
+    item({ dnsRecords: { verification: { type: 'TXT', name: '_check', fqdn: '_check.example.net', values: ['tok'] }, pointing }, ...extra });
+  /** An ACTIVE edge pair stored with `www` as principal, its root pointing here and its `www.` answering `www`. */
+  const storedWww = (www: boolean | null) =>
+    pairWith(edgeRecords, {
+      status: 'ACTIVE',
+      principal: 'www',
+      principalHostname: 'www.example.net',
+      dnsPointsHere: www === false ? false : www,
+      names: [
+        { hostname: 'example.net', dnsPointsHere: true },
+        { hostname: 'www.example.net', dnsPointsHere: www },
+      ],
+    });
 
-  it('a PENDING edge pair says, in one caption, that its www will be the main address', () => {
-    renderCard(pairWith(edgeRecords));
+  it('an edge pair whose www points here offers no choice: the edge serves www', () => {
+    renderRow(storedWww(true));
+    expect(screen.queryByTestId('domain-principal')).toBeNull();
+    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+    expect(screen.getByTestId('domain-answers')).toBeTruthy();
+  });
+
+  it('with no per-name answers, a folded `true` is the www pointing here: no choice', () => {
+    renderRow(pairWith(edgeRecords, { status: 'ACTIVE', dnsPointsHere: true, principal: 'www', principalHostname: 'www.example.net' }));
+    expect(screen.queryByTestId('domain-principal')).toBeNull();
+  });
+
+  it.each([
+    ['null (no www record yet)', null],
+    ['false (www points elsewhere)', false],
+  ] as const)('a stored www principal with the www at %s keeps its choice, and the line under it', (_label, www) => {
+    renderRow(storedWww(www));
+    expect(screen.getByTestId('domain-principal')).toBeTruthy();
     expect(screen.getAllByTestId('domain-principal-edge').map((caption) => caption.textContent)).toEqual([
       '«edgePrincipalPending www.example.net»',
     ]);
   });
 
-  it('an ACTIVE edge pair has no caption: its answers line says where it answers', () => {
-    renderRow(pairWith(edgeRecords, { status: 'ACTIVE', dnsPointsHere: true, principal: 'www', principalHostname: 'www.example.net' }));
-    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
-    expect(screen.getByTestId('domain-answers')).toBeTruthy();
+  it('a PENDING edge pair (www not checked yet) keeps its choice, with one line saying www will be the main address', () => {
+    renderCard(pairWith(edgeRecords));
+    expect(screen.getByTestId('domain-principal')).toBeTruthy();
+    expect(screen.getAllByTestId('domain-principal-edge').map((caption) => caption.textContent)).toEqual([
+      '«edgePrincipalPending www.example.net»',
+    ]);
   });
 
-  it('a pair with A records for both names keeps its choice, as before', () => {
+  it('a PENDING edge pair whose www already points here: no choice, and the line in its place', () => {
+    renderCard(pairWith(edgeRecords, { names: [{ hostname: 'example.net', dnsPointsHere: null }, { hostname: 'www.example.net', dnsPointsHere: true }] }));
+    expect(screen.queryByTestId('domain-principal')).toBeNull();
+    expect(screen.getAllByTestId('domain-principal-edge')).toHaveLength(1);
+  });
+
+  it('the line is optional: a pack without its key boots and shows no line', () => {
+    const pair = { ...PACK.pair };
+    delete pair.edgePrincipalPending;
+    const without = createDomainsScreen({ copy: { locales: { 'x-test': { ...PACK, pair } }, defaultLocale: 'x-test' }, components });
+    render(
+      <without.DomainsCard
+        domains={[pairWith(edgeRecords)]}
+        removed={[]}
+        dnsTargets={[DEPLOY]}
+        disabled={false}
+        copy={{ ...PACK, pair }}
+        writes={{ writes: { errors: [], isPending: () => false, dismiss: vi.fn() }, run: vi.fn(), remove: vi.fn(async () => undefined) }}
+      />,
+    );
+    expect(screen.getByTestId('domain-principal')).toBeTruthy();
+    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+  });
+
+  it('a pair with A records for both names keeps its choice, as before, with no edge line', () => {
     renderCard(
       pairWith([
         { type: 'A', name: '@', fqdn: 'example.net', values: [DEPLOY] },
