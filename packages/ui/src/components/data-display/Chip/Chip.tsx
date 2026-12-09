@@ -44,10 +44,29 @@ const muiVariantFor = (variant: NonNullable<ChipProps['variant']>): 'filled' | '
 
 /**
  * A named control rather than a bare svg: MUI wires the click to whatever node
- * it is handed, and `chipStyles` gives it a 40px hit area.
+ * it is handed, and `chipStyles` gives it a 40px hit area. It is a tab stop that
+ * Enter and Space activate, like any button: a role without a tab stop left the
+ * remove reachable only by an unannounced Delete on the chip (FUT-6468).
  */
-const deleteControl = (label: string | undefined, testId: string) => (
-  <span role="button" aria-label={label ?? EN_US_UI_LABELS.common.delete} data-testid={testId}>
+const deleteControl = (
+  label: string | undefined,
+  testId: string,
+  onDelete: (() => void) | undefined,
+  disabled: boolean | undefined,
+) => (
+  <span
+    role="button"
+    tabIndex={disabled ? -1 : 0}
+    aria-label={label ?? EN_US_UI_LABELS.common.delete}
+    data-testid={testId}
+    onKeyDown={(event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      // The chip's own handler would read Enter as a click on the chip.
+      event.preventDefault();
+      event.stopPropagation();
+      if (!disabled) onDelete?.();
+    }}
+  >
     <CancelIcon fontSize="inherit" aria-hidden />
   </span>
 );
@@ -88,7 +107,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       avatar={avatarFor(avatar, avatarSrc)}
       icon={iconWithTestId(icon, testId('icon'))}
       onDelete={deletable ? onDelete : undefined}
-      deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete')) : undefined}
+      deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete'), onDelete, disabled) : undefined}
       disabled={disabled}
       clickable={clickable}
       onClick={clickable ? onClick : undefined}
