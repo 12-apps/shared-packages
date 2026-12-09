@@ -18,7 +18,7 @@ import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Ha
  * reasons are read live (`GET /order/v1.0/orders/{id}/cancellationReasons`) in
  * a job after the ingest's commit, kept on the order for its life, and the
  * static list is only the fallback when that read failed. The request sends
- * `{ reason: "<code>" }` with a code of that list.
+ * `{ reason: "<label>", cancellationCode: "<code>" }` with a code of that list (FUT-6440).
  */
 
 const FIRST = { attempt: 1, maxAttempts: 3 };
@@ -99,7 +99,7 @@ describe("the live reasons are read in a job, never in the request", () => {
 });
 
 describe("a refusal uses the order's own list", () => {
-  it("[R4] a code iFood listed for this order is taken, and the request body is exactly { reason: code }", async () => {
+  it("[R4] a code iFood listed for this order is taken, and the request body carries it as cancellationCode", async () => {
     const http = api();
     const h = createHarness({ http });
     const orderId = await ingested(h);
@@ -109,7 +109,7 @@ describe("a refusal uses the order's own list", () => {
     expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("done");
 
     const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
-    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "510" });
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "MOTIVO NOVO", cancellationCode: "510" });
   });
 
   it("[R5] a code iFood did not list for this order is refused, naming the order's codes", async () => {
@@ -133,7 +133,7 @@ describe("a refusal uses the order's own list", () => {
 
     expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("done");
     const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
-    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "503" });
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "Item unavailable", cancellationCode: "503" });
   });
 
   it("[R8] an empty list is not kept: the static list stays the order's", async () => {
@@ -144,7 +144,7 @@ describe("a refusal uses the order's own list", () => {
     expect((await h.engine.orderReasons(TENANT, orderId)).map((r) => r.code)).toEqual(h.engine.reasons("IFOOD").map((r) => r.code));
   });
 
-  it("[R6] with the static fallback the body is still { reason: code }", async () => {
+  it("[R6] with the static fallback the body is still { reason, cancellationCode }", async () => {
     const http = api();
     const h = createHarness({ http });
     const orderId = await ingested(h);
@@ -153,7 +153,7 @@ describe("a refusal uses the order's own list", () => {
     await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST);
 
     const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
-    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "503" });
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "Item unavailable", cancellationCode: "503" });
   });
 });
 
@@ -227,7 +227,7 @@ describe("the reasons follow the order after its confirmation", () => {
 
     expect((await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, FIRST)).kind).toBe("done");
     const request = http.requests.find((r) => r.url.endsWith("/requestCancellation"));
-    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "510" });
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "MOTIVO NOVO", cancellationCode: "510" });
     expect((await h.engine.orderReasons(TENANT, orderId)).map((r) => r.code)).toEqual(["501", "510"]);
   });
 

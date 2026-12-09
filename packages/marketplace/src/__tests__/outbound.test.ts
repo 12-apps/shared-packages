@@ -119,7 +119,7 @@ describe("the cancellation request", () => {
     expect(http.requests[1]?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ext-1/cancellationReasons");
     const call = http.requests[2];
     expect(call?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ext-1/requestCancellation");
-    expect(JSON.parse(call?.body ?? "{}")).toEqual({ reason: "503" });
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ reason: "Item unavailable", cancellationCode: "503" });
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("REQUESTED");
   });
 
