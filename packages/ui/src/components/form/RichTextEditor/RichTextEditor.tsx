@@ -63,7 +63,10 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
     gridArea: '1 / 2',
-    color: theme.palette.text.disabled,
+    // A hint is text the person reads, so it takes the muted text ink, which
+    // clears 4.5:1 on the paper; `text.disabled` is for inactive controls and
+    // was 2.68:1 on white (FUT-6541).
+    color: theme.palette.text.secondary,
     pointerEvents: 'none' },
   // Two empty lines or more (Enter, Shift+Enter) are lines the person made: the
   // hint goes and the lines stack as they do once there is text.

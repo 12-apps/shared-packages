@@ -6,6 +6,10 @@ import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { getOverlayAlpha } from '@mui/material/styles/index.js';
+
+import { createTheme, ThemeProvider } from '../../../../mui/styles';
+import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
 import { RichTextEditor } from '../RichTextEditor';
 
 const ZERO_WIDTH_SPACE = '​';
@@ -114,4 +118,29 @@ describe('Given the empty hint', () => {
     expect(getComputedStyle(getByTestId('editor-content')).display).toBe('grid');
   });
 
+  // FUT-6541: the hint is text a person reads, so it clears 4.5:1 on the
+  // editor's own paper (`<Paper elevation={1}>`: in dark mode MUI lays a white
+  // overlay over it). It was `text.disabled`, 2.68:1 on white.
+  it.each(['light', 'dark'] as const)('is legible in %s mode: at least 4.5:1 on the paper', (mode) => {
+    const theme = createTheme({ palette: { mode } });
+    const { getByTestId } = render(
+      <ThemeProvider theme={theme}>
+        <RichTextEditor value="" />
+      </ThemeProvider>,
+    );
+    const classes = Array.from(getByTestId('editor-content').classList);
+    const rule = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules).map((r) => r.cssText))
+      .find((text) => text.includes('::before') && classes.some((c) => text.includes(`.${c}[data-empty="true"]`)));
+
+    const ink = decomposeColor(/(?:^|[;{\s])color:\s*([^;}]+)/.exec(rule ?? '')?.[1]?.trim() ?? '');
+    const paper =
+      mode === 'dark'
+        ? blend(theme.palette.background.paper, '#ffffff', Number(getOverlayAlpha(1)))
+        : theme.palette.background.paper;
+    const [r = 0, g = 0, b = 0, a = 1] = ink.values;
+    const painted = blend(paper, `rgb(${r}, ${g}, ${b})`, a);
+
+    expect(getContrastRatio(painted, paper)).toBeGreaterThanOrEqual(4.5);
+  });
 });
