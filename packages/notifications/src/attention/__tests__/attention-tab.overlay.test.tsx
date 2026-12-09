@@ -168,6 +168,23 @@ describe('the open dock as an overlay (FUT-6400)', () => {
     expect(chord).toBeGreaterThanOrEqual(40);
   });
 
+  it('fits the wait at every disc a host uses: 64px fits, the 52px a host once drew does not', () => {
+    host([bell('12', 2), sample('7', 12)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const circle = screen.getByTestId('attention-button').querySelector('svg circle');
+    const inner = Number(circle?.getAttribute('r')) - Number(circle?.getAttribute('stroke-width')) / 2;
+    // The ring is a 64-unit viewBox, so it scales with the disc; the 12px wait does not. The block is the glyph
+    // (22px, or 18px on a host's small disc), a 1px gap and the 12px line, centred: its foot is half of it down.
+    const chordAt = (disc: number, glyph: number): number => {
+      const foot = (glyph + 1 + 12) / 2;
+      const ring = (inner * disc) / 64;
+      return 2 * Math.sqrt(Math.max(0, ring * ring - foot * foot));
+    };
+    expect(chordAt(64, 22)).toBeGreaterThanOrEqual(40);
+    expect(chordAt(52, 18)).toBeLessThan(40);
+  });
+
   it('draws the "+N" ball at least 40px wide and tall', () => {
     host([bell('12', 2), sample('7', 12)]);
     fireEvent.click(screen.getByTestId('attention-tab'));
