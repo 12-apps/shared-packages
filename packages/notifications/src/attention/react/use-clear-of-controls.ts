@@ -21,6 +21,19 @@ const CONTROL =
 const FOOT_PX = 96;
 /** The quiet time after the page last changed before the dock is placed again. */
 const SETTLE_MS = 150;
+/**
+ * The longest a page that never stops changing (rows streaming in, a skeleton) holds the placement back: past
+ * it the dock is placed anyway, and again once the page is quiet. Without it a busy arrival kept the dock over
+ * the page's controls for seconds (FUT-6400, Produtos at 390 after an in-app navigation).
+ */
+const MAX_WAIT_MS = 500;
+/**
+ * What moves a control without adding a node: a style or class that shows it (a fade, `visibility`), `hidden`,
+ * and the attributes that enable it. A node added or removed is watched as well.
+ */
+const LAYOUT_ATTRIBUTES = ['style', 'class', 'hidden', 'aria-hidden', 'disabled', 'open'];
+/** Events after which the layout may have moved with no change to the DOM: an image or a font in, a transition out. */
+const LAYOUT_EVENTS = ['load', 'transitionend', 'animationend'] as const;
 /** A tap on a control's centre needs this much room from a part's edge, so a part ending a pixel short still counts. */
 const CENTRE_MARGIN_PX = 4;
 
@@ -152,13 +165,27 @@ export function useClearOfControls(
     const dock = ref.current;
     if (!dock || !onClear) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // When the first change of a busy spell came: the placement waits for quiet, but never past MAX_WAIT_MS of it.
+    let since: number | undefined;
     let taken = false;
+    const run = (): void => {
+      timer = undefined;
+      since = undefined;
+      if (!taken) place(dock);
+    };
     const settle = (): void => {
-      if (timer !== undefined) clearTimeout(timer);
       if (taken) return;
-      timer = setTimeout(() => {
-        if (!taken) place(dock);
-      }, SETTLE_MS);
+      const now = Date.now();
+      since ??= now;
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(run, Math.max(0, Math.min(SETTLE_MS, since + MAX_WAIT_MS - now)));
+    };
+    // The dock's own changes (its new spot, a part's hover) are not the page's: they never re-place it.
+    const changed = (records: readonly MutationRecord[]): void => {
+      if (records.some((record) => !dock.contains(record.target))) settle();
+    };
+    const shifted = (event: Event): void => {
+      if (!(event.target instanceof Node) || !dock.contains(event.target)) settle();
     };
     // The reader's hand on the dock ends the nudging for this opening, so a drag is never undone under them.
     const take = (): void => {
@@ -166,14 +193,20 @@ export function useClearOfControls(
       if (timer !== undefined) clearTimeout(timer);
     };
     dock.addEventListener('pointerdown', take);
-    const watch = typeof MutationObserver === 'function' ? new MutationObserver(settle) : undefined;
-    watch?.observe(document.body, { childList: true, subtree: true });
+    const watch = typeof MutationObserver === 'function' ? new MutationObserver(changed) : undefined;
+    watch?.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: LAYOUT_ATTRIBUTES });
+    // `load` does not bubble: it is heard on the way down.
+    for (const name of LAYOUT_EVENTS) document.addEventListener(name, shifted, true);
+    const fonts = typeof document.fonts?.addEventListener === 'function' ? document.fonts : undefined;
+    fonts?.addEventListener('loadingdone', settle);
     window.addEventListener('resize', settle);
     window.addEventListener('popstate', settle);
     settle();
     return () => {
       if (timer !== undefined) clearTimeout(timer);
       watch?.disconnect();
+      for (const name of LAYOUT_EVENTS) document.removeEventListener(name, shifted, true);
+      fonts?.removeEventListener('loadingdone', settle);
       dock.removeEventListener('pointerdown', take);
       window.removeEventListener('resize', settle);
       window.removeEventListener('popstate', settle);

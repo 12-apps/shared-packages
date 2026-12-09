@@ -133,6 +133,82 @@ describe('the opened dock keeps off the page controls', () => {
     expect(onClear).toHaveBeenCalled();
   });
 
+  it('places it again when a control is shown after it opened, with no node added', async () => {
+    // A row's control that fades or turns visible changes a style, not the tree: the dock must still clear it.
+    vi.useFakeTimers();
+    const late = control('880,280,980,380');
+    late.style.visibility = 'hidden';
+    const onClear = vi.fn();
+    dock(onClear);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).not.toHaveBeenCalled();
+    await act(async () => {
+      late.style.visibility = 'visible';
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(onClear).toHaveBeenCalled();
+  });
+
+  it('places it again when the layout moves a control with no change to the page, as an image loading does', () => {
+    vi.useFakeTimers();
+    const moving = control('880,500,980,560');
+    const onClear = vi.fn();
+    dock(onClear);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).not.toHaveBeenCalled();
+    act(() => {
+      // An image above it loads and pushes it up under the dock; only the image's `load` says so.
+      moving.dataset.rect = '880,280,980,380';
+      const image = document.createElement('img');
+      document.body.prepend(image);
+      vi.advanceTimersByTime(400);
+      onClear.mockClear();
+      moving.dataset.rect = '880,290,980,390';
+      image.dispatchEvent(new Event('load'));
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).toHaveBeenCalled();
+  });
+
+  it('places it while the page keeps changing, never waiting for a quiet that does not come', async () => {
+    // Rows streaming in every 100ms: a pure debounce would leave the dock over the control until they stop.
+    vi.useFakeTimers();
+    const onClear = vi.fn();
+    dock(onClear);
+    control('880,280,980,380');
+    let elapsed = 0;
+    while (elapsed < 1000 && onClear.mock.calls.length === 0) {
+      // eslint-disable-next-line no-await-in-loop -- each step lets the observer hear the last row before the next
+      await act(async () => {
+        document.body.appendChild(document.createElement('span'));
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      elapsed += 100;
+    }
+    expect(onClear).toHaveBeenCalled();
+    expect(elapsed).toBeLessThanOrEqual(600);
+  });
+
+  it('is not moved again by its own changes', () => {
+    vi.useFakeTimers();
+    control('880,280,980,380');
+    const onClear = vi.fn();
+    const view = dock(onClear);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    onClear.mockClear();
+    act(() => {
+      view.getByTestId('attention-dock').setAttribute('style', 'top: 10px');
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClear).not.toHaveBeenCalled();
+  });
+
   it('places it again when the window is resized', () => {
     vi.useFakeTimers();
     const onClear = vi.fn();
