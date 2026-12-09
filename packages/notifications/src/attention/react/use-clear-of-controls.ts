@@ -21,6 +21,8 @@ const CONTROL =
 const FOOT_PX = 96;
 /** The quiet time after the page last changed before the dock is placed again. */
 const SETTLE_MS = 150;
+/** A tap on a control's centre needs this much room from a part's edge, so a part ending a pixel short still counts. */
+const CENTRE_MARGIN_PX = 4;
 
 /** A box in viewport pixels: a drawn part of the dock, or a control of the page. */
 interface Box {
@@ -75,7 +77,10 @@ function costAt(parts: readonly Box[], controls: readonly Box[], dy: number): nu
   for (const control of controls) {
     const cx = (control.left + control.right) / 2;
     const cy = (control.top + control.bottom) / 2;
-    const under = parts.some((part) => cx >= part.left && cx <= part.right && cy >= part.top + dy && cy <= part.bottom + dy);
+    const under = parts.some((part) => cx >= part.left - CENTRE_MARGIN_PX &&
+        cx <= part.right + CENTRE_MARGIN_PX &&
+        cy >= part.top + dy - CENTRE_MARGIN_PX &&
+        cy <= part.bottom + dy + CENTRE_MARGIN_PX);
     cost += under ? 1000 : Math.max(...parts.map((part) => overlap(part, control, dy)));
   }
   return cost;
