@@ -248,7 +248,7 @@ for it (contract, cases and host steps: [ADOPTING.md §12](./ADOPTING.md#12-ifoo
 - each order's own cancellation reasons are read once
   (`GET /orders/{id}/cancellationReasons`) by the
   `marketplace.cancellation-reasons` job; the static list is the fallback; a
-  request sends `{ "reason": "<code>" }`;
+  request sends `{ "reason": "<label>", "cancellationCode": "<code>" }`;
 - a merchant bag is made ready (`readyToPickup`) before it is dispatched, and
   no step is told before the marketplace took the store's confirm;
 - a token is renewed only once expired (or on a 401, once, in the same call);

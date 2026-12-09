@@ -572,11 +572,11 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | A5 | an event older than 8 h | — | never acknowledged (iFood keeps events 8 h) | same |
 | A6 | a marketplace whose adapter states no `acknowledgement` (99Food, Keeta, Rappi) | nothing | nothing | same |
 | R1 | an iFood order ingested | static reasons only, no call | `marketplace.cancellation-reasons` `{ clientId, orderId }` queued after the ingest's commit, key `…:<orderId>`; an order not auto-accepted adds `deferredConfirmations: true` (C5) | `__tests__/cancellation-reasons.test.ts` |
-| R2 | the job | none exists | `GET /order/v1.0/orders/{id}/cancellationReasons` with the connection's bearer; `{ reasons: [{ code, description }] }` (or a bare array) is kept on the order (`marketplace_acceptances.cancellation_reasons`); a second run calls nobody unless it is a refresh (R9). `engine.orderReasons(clientId, orderId)` and `orderStates(…).cancellationReasons` answer it, each code labelled by the pack when the pack names it, else by iFood's own `description` | same |
+| R2 | the job | none exists | `GET /order/v1.0/orders/{id}/cancellationReasons` with the connection's bearer; `[{ cancelCodeId, description }]` (or `code`, bare or under `reasons`; an entry with a blank code is dropped) is kept on the order (`marketplace_acceptances.cancellation_reasons`); a second run calls nobody unless it is a refresh (R9). `engine.orderReasons(clientId, orderId)` and `orderStates(…).cancellationReasons` answer it, each code labelled by the pack when the pack names it, else by iFood's own `description` | same |
 | R3 | the read fails | — | retried (3 attempts); the last leaves the column null and the order's reasons are the adapter's static list (the fallback) | same |
-| R4 | the store refuses with a code of the order's list | the code must be in the static list; the body was `{ reason: <label>, cancellationCode: <code> }` | accepted; the body is exactly `{ "reason": "<code>" }` (`cancellation`: `-d '{"reason": "503"}'`) | same |
+| R4 | the store refuses with a code of the order's list | the code alone, `{ "reason": "<code>" }`: iFood answered `400 InvalidParameter: Field 'cancellationCode' is required` (FUT-6440) | accepted; the body is `{ "reason": "<the store's text, else the reason's label>", "cancellationCode": "<code>" }`, the code as iFood listed it; the list is read from `[{ cancelCodeId, description }]` (or `code`); a blank code sends nothing and fails as ours (`own`), never a 400 | same, and `src/ifood/__tests__/request-cancellation.test.ts` |
 | R5 | a code not in the order's list | judged against the static list | `INVALID_REASON` naming the order's codes | same |
-| R6 | the static fallback | body as R4 on `main` | `{ "reason": "<code>" }` | same |
+| R6 | the static fallback | `{ "reason": "<code>" }` | `{ "reason": "<label>", "cancellationCode": "<code>" }`, as R4 | same |
 | R7 | a refusal validated against the static list, the order's list stored before the send | — | the validated code is sent (resolved against the order's list, else the static one it was validated against); iFood's answer decides, never a FAILED of ours with no call | same |
 | R8 | iFood answers `{ reasons: [] }` | — | not kept: the static list stays the order's (an empty list would refuse every refusal) | same |
 | R9 | the confirm is accepted | the list read at ingest, before the confirm, kept for the order's life: a cancel after it sent a stale code and iFood answered `400` (`cancellation`: the codes differ "antes ou depois da confirmação") | the same job queued with `refresh: true`, key `…:<orderId>:refresh`, 30 s later; it reads again and replaces the kept list | same |
@@ -640,8 +640,8 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 - Acknowledgment for a WEBHOOK app: the Events concepts page says a webhook
   delivery has none; the Order homologation page asks `POST /acknowledgment`
   for every event. Both are honoured (202 fast AND acknowledge).
-- `cancellationReasons` answering a bare array instead of `{ reasons }`: read
-  either way.
+- `cancellationReasons` answering a bare array instead of `{ reasons }`, and
+  `cancelCodeId` instead of `code` (FUT-6440): read either way.
 - The order's list is read once, after ingest, and kept: iFood's page says it
   lists the codes accepted "now", so a list can be stale by a later cancel.
   iFood's own refusal of the request (CANCELLATION_REQUEST_FAILED) is then

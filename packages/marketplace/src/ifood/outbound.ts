@@ -151,20 +151,30 @@ export function ifoodRequestCancellation(
   order: OutboundOrderRef,
   input: CancellationRequestInput,
 ): Promise<OutboundResult> {
-  // The body is the code alone (`cancellation.md`: `-d '{"reason": "503"}'`), one of the order's own
-  // `cancellationReasons` (FUT-5984); iFood takes no free text with it.
-  return postOrder(ctx, order.externalOrderId, "requestCancellation", { reason: input.reason.code });
+  // `{ reason, cancellationCode }` (FUT-6440): iFood refuses the code alone with `400 InvalidParameter:
+  // Field 'cancellationCode' is required`. The code is one of the order's own `cancellationReasons`
+  // (FUT-5984), sent as the string iFood listed it (its type is not confirmed by a page we could read:
+  // the homologation run decides); `reason` is the store's text, else the reason's label.
+  const code = input.reason.code.trim();
+  // No code, nothing asked: a request iFood can only refuse is a FAILED of ours, never a silent 400.
+  if (code === "") return Promise.resolve({ kind: "refused", status: 0, message: "no iFood cancellation code to send", own: true });
+  const reason = input.text.trim() || input.reason.label.trim() || code;
+  return postOrder(ctx, order.externalOrderId, "requestCancellation", { reason, cancellationCode: code });
 }
 
-/** iFood's reasons for this order, read live (FUT-5984): `{ reasons: [{ code, description }] }`, or a bare array. */
+/** iFood's reasons for this order, read live (FUT-5984): `[{ cancelCodeId, description }]`, bare or under `reasons`. */
 function reasonsOf(body: string): OrderCancellationReason[] | null {
   try {
     const parsed = JSON.parse(body) as unknown;
     const list = Array.isArray(parsed) ? parsed : (parsed as { reasons?: unknown } | null)?.reasons;
     if (!Array.isArray(list)) return null;
     return list.flatMap((entry: unknown) => {
-      const { code, description } = (entry ?? {}) as { code?: unknown; description?: unknown };
+      // iFood lists `{ cancelCodeId, description }` (FUT-6440); `code` is kept for the shape read before it.
+      const { cancelCodeId, code: listed, description } = (entry ?? {}) as { cancelCodeId?: unknown; code?: unknown; description?: unknown };
+      const code = cancelCodeId ?? listed;
       if (typeof code !== "string" && typeof code !== "number") return [];
+      // A blank code could only be refused: never offered.
+      if (String(code).trim() === "") return [];
       return [{ code: String(code), description: typeof description === "string" ? description : String(code) }];
     });
   } catch {
