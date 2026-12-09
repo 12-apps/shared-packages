@@ -25,6 +25,11 @@ import { platformApplePayTokenDecryptor } from '../platform-token';
  * key is committed; nothing reaches the network.
  */
 
+/* eslint-disable test-flakiness/no-unmocked-fs --
+   the real file system IS the fixture: openssl issues a CA chain and signs a
+   CMS detached signature only from key files, so they live in a private
+   mkdtemp directory of this run, removed in afterAll. Nothing is shared
+   between runs or read back from anywhere else. */
 const dir = mkdtempSync(join(tmpdir(), 'apple-pay-token-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -91,6 +96,8 @@ function tokenFor(certificate: string, payload: object = DECRYPTED): ApplePayPay
   };
 }
 
+/* eslint-enable test-flakiness/no-unmocked-fs */
+
 function codeOf(run: () => unknown): string {
   try {
     run();
@@ -101,10 +108,22 @@ function codeOf(run: () => unknown): string {
   return 'no error';
 }
 
-const decryptor = createApplePayTokenDecryptor(PROCESSING, { rootCertificate: ROOT });
+const ourDecryptor = () => createApplePayTokenDecryptor(PROCESSING, { rootCertificate: ROOT });
+
+/**
+ * A decryptor whose clock is `minutes` away from the real one. The token is
+ * signed by openssl at the real wall-clock time, so the freshness window can
+ * only be tested against that same clock.
+ */
+function decryptorAt(minutes: number) {
+  // eslint-disable-next-line test-flakiness/no-random-data -- the real clock IS the subject: openssl signs at it
+  const signedAround = Date.now();
+  return createApplePayTokenDecryptor(PROCESSING, { rootCertificate: ROOT, now: () => signedAround + minutes * 60_000 });
+}
 
 describe('Apple Pay EC_v1 token decryption', () => {
   it('verifies and decrypts a token encrypted to our processing certificate, as a string or an object', () => {
+    const decryptor = ourDecryptor();
     const token = tokenFor(PROCESSING.certificate);
 
     expect(decryptor.isOurs(token)).toBe(true);
@@ -113,6 +132,7 @@ describe('Apple Pay EC_v1 token decryption', () => {
   });
 
   it('leaves another certificate\'s token alone: not ours, and refused if asked to decrypt', () => {
+    const decryptor = ourDecryptor();
     const token = tokenFor(read('other.pem'));
 
     expect(decryptor.isOurs(token)).toBe(false);
@@ -121,20 +141,20 @@ describe('Apple Pay EC_v1 token decryption', () => {
 
   it('refuses a token whose data was altered after signing', () => {
     const token = tokenFor(PROCESSING.certificate);
-    const data = Buffer.from(token.data, 'base64');
-    data[0] = data[0]! ^ 0xff;
+    const original = Buffer.from(token.data, 'base64');
+    const altered = Buffer.concat([Buffer.from([original[0]! ^ 0xff]), original.subarray(1)]);
 
-    expect(codeOf(() => decryptor.decrypt({ ...token, data: data.toString('base64') }))).toBe('SIGNATURE_INVALID');
+    expect(codeOf(() => ourDecryptor().decrypt({ ...token, data: altered.toString('base64') }))).toBe('SIGNATURE_INVALID');
   });
 
   it('refuses a token signed longer ago than the allowed age (a replay)', () => {
-    const late = createApplePayTokenDecryptor(PROCESSING, { rootCertificate: ROOT, now: () => Date.now() + 10 * 60_000 });
+    const late = decryptorAt(10);
 
     expect(codeOf(() => late.decrypt(tokenFor(PROCESSING.certificate)))).toBe('EXPIRED');
   });
 
   it('refuses a token signed further in the future than the allowed age', () => {
-    const early = createApplePayTokenDecryptor(PROCESSING, { rootCertificate: ROOT, now: () => Date.now() - 10 * 60_000 });
+    const early = decryptorAt(-10);
 
     expect(codeOf(() => early.decrypt(tokenFor(PROCESSING.certificate)))).toBe('EXPIRED');
   });
@@ -146,6 +166,7 @@ describe('Apple Pay EC_v1 token decryption', () => {
   });
 
   it('refuses an RSA_v1 token and a non-object without decrypting anything', () => {
+    const decryptor = ourDecryptor();
     const token = tokenFor(PROCESSING.certificate);
 
     expect(codeOf(() => decryptor.decrypt({ ...token, version: 'RSA_v1' }))).toBe('UNSUPPORTED');

@@ -11,7 +11,7 @@ import { servesDomain } from './serves-domain';
  * TWO identities, chosen by the page's domain:
  *
  * 1. The platform's own Merchant ID, on the platform's own domains
- *    (`APPLE_PAY_DOMAINS`, e.g. `app.paladira.com`):
+ *    (`APPLE_PAY_DOMAINS`, e.g. `app.example.com`):
  *
  *      APPLE_PAY_MERCHANT_ID    Apple's Merchant ID, e.g. `merchant.com.example`
  *      APPLE_PAY_MERCHANT_CERT  PEM merchant identity certificate

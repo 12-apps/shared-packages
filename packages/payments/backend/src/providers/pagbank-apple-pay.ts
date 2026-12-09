@@ -48,7 +48,7 @@ export interface DecryptedWallet {
  * Merchant Registration API — decrypted and sent as a network token:
  * `network_token` + `token_data { wallet: APPLE_PAY, cryptogram }`, the
  * "token de bandeira" fields of PagBank's Orders API. Any other Apple Pay
- * token (the ones `merchant.com.paladira` gets on the platform's own domain,
+ * token (the ones the platform Merchant ID gets on the platform's own domain,
  * encrypted to the certificate PagBank minted from its CSR) is NOT ours: it
  * passes through as `card.wallet.key`, exactly as before.
  *

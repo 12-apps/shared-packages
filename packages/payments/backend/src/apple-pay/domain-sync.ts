@@ -149,9 +149,21 @@ async function unregisterUnwanted(
 ): Promise<void> {
   const unwanted = rows.filter((row) => !row.wanted);
   const neverSent = unwanted.filter((row) => row.status === 'PENDING' || applePayDomain(row.hostname) === null);
-  const leaving = unwanted.filter((row) => !neverSent.includes(row)).map((row) => row.hostname);
   if (neverSent.length > 0) await deps.store.forget(input.tenantId, neverSent.map((row) => row.hostname));
-  if (leaving.length === 0) return;
+  const sent = unwanted.filter((row) => !neverSent.includes(row));
+  // Two calls, so a 417 a never-applied FAILED name provokes can never forget a REGISTERED sibling.
+  for (const status of ['REGISTERED', 'FAILED'] as const) {
+    const names = sent.filter((row) => row.status === status).map((row) => row.hostname);
+    if (names.length > 0) await unregisterNames(input, deps, names, result);
+  }
+}
+
+async function unregisterNames(
+  input: ApplePayDomainSyncInput,
+  deps: { store: ApplePayDomainStore; client: ApplePayRegistrationClient },
+  leaving: string[],
+  result: ApplePayDomainSyncResult,
+): Promise<void> {
   let refusal: unknown = null;
   try {
     await deps.client.unregisterMerchant({

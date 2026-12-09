@@ -12,29 +12,29 @@ import { ApplePayRegistrationError, type ApplePayRegistrationClient } from '../r
 const STORE = 'store-1';
 
 function memoryStore(initial: ApplePayDomainRecord[] = []) {
-  let rows = initial.map((row) => ({ ...row, error: undefined as string | undefined }));
+  const state = { rows: initial.map((row) => ({ ...row, error: undefined as string | undefined })) };
   const store: ApplePayDomainStore = {
     want: async (_tenant, names) => {
-      rows = rows.map((row) => ({ ...row, wanted: names.includes(row.hostname) }));
+      state.rows = state.rows.map((row) => ({ ...row, wanted: names.includes(row.hostname) }));
       for (const name of names) {
-        if (!rows.some((row) => row.hostname === name)) rows.push({ hostname: name, status: 'PENDING', wanted: true, error: undefined });
+        if (!state.rows.some((row) => row.hostname === name)) state.rows.push({ hostname: name, status: 'PENDING', wanted: true, error: undefined });
       }
     },
-    rows: async () => rows.map(({ hostname, status, wanted }) => ({ hostname, status, wanted })),
+    rows: async () => state.rows.map(({ hostname, status, wanted }) => ({ hostname, status, wanted })),
     markRegistered: async (_tenant, names) => {
-      rows = rows.map((row) => (names.includes(row.hostname) ? { ...row, status: 'REGISTERED', error: undefined } : row));
+      state.rows = state.rows.map((row) => (names.includes(row.hostname) ? { ...row, status: 'REGISTERED', error: undefined } : row));
     },
     markFailed: async (_tenant, names, error) => {
-      rows = rows.map((row) => (names.includes(row.hostname) ? { ...row, status: 'FAILED', error: error.code } : row));
+      state.rows = state.rows.map((row) => (names.includes(row.hostname) ? { ...row, status: 'FAILED', error: error.code } : row));
     },
     noteError: async (_tenant, names, error) => {
-      rows = rows.map((row) => (names.includes(row.hostname) ? { ...row, error: error.code } : row));
+      state.rows = state.rows.map((row) => (names.includes(row.hostname) ? { ...row, error: error.code } : row));
     },
     forget: async (_tenant, names) => {
-      rows = rows.filter((row) => !names.includes(row.hostname));
+      state.rows = state.rows.filter((row) => !names.includes(row.hostname));
     },
   };
-  return { store, current: () => rows };
+  return { store, current: () => state.rows };
 }
 
 function apple(fail?: { register?: Error; unregister?: Error }) {
@@ -80,7 +80,10 @@ describe('syncApplePayDomains', () => {
     const { client, calls } = apple();
     const result = await syncApplePayDomains(input([]), { store, client });
     // A FAILED name may be held by Apple (a timed-out registration that was applied).
-    expect(calls).toEqual([{ op: 'unregister', domains: ['gone.example', 'failed.example'], partner: STORE }]);
+    expect(calls).toEqual([
+      { op: 'unregister', domains: ['gone.example'], partner: STORE },
+      { op: 'unregister', domains: ['failed.example'], partner: STORE },
+    ]);
     expect(result.unregistered).toEqual(['gone.example', 'failed.example']);
     expect(current()).toEqual([]);
   });

@@ -19,7 +19,7 @@ import { bytesOf, childAt, childrenOf, contentOf, DerError, oidOf, readDer, type
  * On a store domain registered through the Web Merchant Registration API,
  * Apple encrypts the token to the PLATFORM INTEGRATOR's Payment Processing
  * Certificate (`encryptTo`), whose private key the platform holds — not to the
- * certificate PagBank minted from its own CSR for `merchant.com.paladira`. So
+ * certificate PagBank minted from its own CSR for the platform Merchant ID. So
  * PagBank cannot read those tokens, and the platform decrypts them and charges
  * the network token PagBank's Orders API takes (`network_token` +
  * `token_data.cryptogram`).
