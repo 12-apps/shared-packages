@@ -78,11 +78,15 @@ type Platform = Omit<ApplePayMerchantIdentity, 'displayName'>;
 
 /**
  * The identity for a store on `domain`: the platform Merchant ID on its own
- * domains (and on every read that names no domain), the integrator identity on
- * a store domain the record says Apple registered. Elsewhere the platform
- * identity when there is one (its `domains` refuse the domain), else the
- * integrator identity serving only the registered domains — so an unregistered
- * domain is always refused by `servesDomain`, never answered NOT_CONFIGURED.
+ * domains, the integrator identity on a store domain the record says Apple
+ * registered. Elsewhere the platform identity when it lists its domains (its
+ * `domains` refuse the store domain), else the integrator identity serving only
+ * the registered domains — so an unregistered domain is always refused by
+ * `servesDomain`, never answered NOT_CONFIGURED. A platform identity with no
+ * `APPLE_PAY_DOMAINS` would serve every domain, so next to an integrator it
+ * never answers for a store domain. A read that names no domain gets the
+ * platform identity, else the integrator one only for a store with a
+ * registered domain: nothing registered draws no button.
  */
 async function identityOn(
   tenantId: string,
@@ -90,10 +94,31 @@ async function identityOn(
   sources: { platform: Platform | null; integrator: ApplePayPlatformIntegrator | null; registrations?: ApplePayDomainRegistry },
 ): Promise<Platform | null> {
   const { platform, integrator, registrations } = sources;
-  const platformServes = platform !== null && (!domain || servesDomain(platform, domain));
-  if (platformServes || !integrator || !registrations) return platform;
+  if (!integrator || !registrations || answersFor(platform, domain)) return platform;
   const registered = await registrations.registeredDomains(tenantId);
-  if (platform && !registered.includes(domain ?? '')) return platform;
+  if (onRegistered(registered, domain)) return storeIdentity(tenantId, integrator, registered);
+  if (platform?.domains) return platform;
+  return domain ? storeIdentity(tenantId, integrator, registered) : null;
+}
+
+/**
+ * Whether the platform identity answers before the registry is read: on a read
+ * naming no domain, or on a domain its `APPLE_PAY_DOMAINS` lists. Without that
+ * list it would serve every domain, so it never answers for a store domain.
+ */
+function answersFor(platform: Platform | null, domain: string | undefined): boolean {
+  if (!platform) return false;
+  if (!domain) return true;
+  return platform.domains !== undefined && servesDomain(platform, domain);
+}
+
+/** Whether the page is on a registered domain; a read naming no domain asks whether any is. */
+function onRegistered(registered: readonly string[], domain: string | undefined): boolean {
+  return domain ? servesDomain({ domains: [...registered] }, domain) : registered.length > 0;
+}
+
+/** The store's identity over the integrator certificate, serving only its registered domains. */
+function storeIdentity(tenantId: string, integrator: ApplePayPlatformIntegrator, registered: readonly string[]): Platform {
   return {
     merchantIdentifier: applePayPartnerMerchantId(tenantId),
     certificate: integrator.certificate,

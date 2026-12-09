@@ -71,15 +71,17 @@ describe('syncApplePayDomains', () => {
     expect(calls).toEqual([]);
   });
 
-  it('unregisters a removed domain, then forgets it; a never-registered one is forgotten without a call', async () => {
+  it('unregisters a removed domain, then forgets it; a never-sent one is forgotten without a call', async () => {
     const { store, current } = memoryStore([
       { hostname: 'gone.example', status: 'REGISTERED', wanted: true },
       { hostname: 'failed.example', status: 'FAILED', wanted: true },
+      { hostname: 'pending.example', status: 'PENDING', wanted: true },
     ]);
     const { client, calls } = apple();
     const result = await syncApplePayDomains(input([]), { store, client });
-    expect(calls).toEqual([{ op: 'unregister', domains: ['gone.example'], partner: STORE }]);
-    expect(result.unregistered).toEqual(['gone.example']);
+    // A FAILED name may be held by Apple (a timed-out registration that was applied).
+    expect(calls).toEqual([{ op: 'unregister', domains: ['gone.example', 'failed.example'], partner: STORE }]);
+    expect(result.unregistered).toEqual(['gone.example', 'failed.example']);
     expect(current()).toEqual([]);
   });
 
@@ -117,5 +119,32 @@ describe('syncApplePayDomains', () => {
     const result = await syncApplePayDomains(input(['a.example', 'b.example']), { store, client });
     expect(calls[0]?.domains).toEqual(['a.example', 'b.example']);
     expect(result.registered).toEqual(['b.example']);
+  });
+
+  it("forgets a removed name when Apple answers 417 (not registered) instead of retrying it forever", async () => {
+    const { store, current } = memoryStore([{ hostname: 'gone.example', status: 'FAILED', wanted: true }]);
+    const { client } = apple({ unregister: new ApplePayRegistrationError('REJECTED', 'not registered', 417) });
+    const result = await syncApplePayDomains(input([]), { store, client });
+    expect(result).toMatchObject({ unregistered: ['gone.example'], failed: [], retry: false });
+    expect(current()).toEqual([]);
+  });
+
+  it('fails a name that is not a domain on its own and registers its siblings', async () => {
+    const { store, current } = memoryStore();
+    const { client, calls } = apple();
+    const result = await syncApplePayDomains(input(['menu.example.com', 'not a domain']), { store, client });
+    expect(calls).toEqual([{ op: 'register', domains: ['menu.example.com'], partner: STORE }]);
+    expect(result).toMatchObject({ registered: ['menu.example.com'], failed: ['not a domain'], retry: false });
+    expect(current()).toMatchObject([
+      { hostname: 'menu.example.com', status: 'REGISTERED' },
+      { hostname: 'not a domain', status: 'FAILED', error: 'INVALID_REQUEST' },
+    ]);
+  });
+
+  it("lets the store's own failure propagate instead of recording it as Apple's", async () => {
+    const { store } = memoryStore();
+    const { client } = apple();
+    const broken = { ...store, markRegistered: async () => { throw new Error('database down'); } };
+    await expect(syncApplePayDomains(input(['a.example']), { store: broken, client })).rejects.toThrow('database down');
   });
 });

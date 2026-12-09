@@ -279,7 +279,8 @@ function verifyToken(paymentData: ApplePayPaymentData, root: X509Certificate, no
   const digestNode = parts.attributes.get(OID_MESSAGE_DIGEST);
   if (!timeNode || !digestNode) fail('SIGNATURE_INVALID', 'The signature lacks its signing time or message digest');
   const signedAt = timeOf(timeNode);
-  if (now - signedAt > maxAgeMs) fail('EXPIRED', 'The token was signed too long ago');
+  // A signing time in the future is held to the same window: clock skew, never a replay key.
+  if (Math.abs(now - signedAt) > maxAgeMs) fail('EXPIRED', 'The token was signed outside the freshness window');
   const leaf = verifyChain(parts.certificates, root, signedAt);
   const { header } = paymentData;
   const content = Buffer.concat([

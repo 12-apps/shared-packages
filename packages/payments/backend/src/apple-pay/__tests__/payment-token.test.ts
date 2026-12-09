@@ -133,6 +133,12 @@ describe('Apple Pay EC_v1 token decryption', () => {
     expect(codeOf(() => late.decrypt(tokenFor(PROCESSING.certificate)))).toBe('EXPIRED');
   });
 
+  it('refuses a token signed further in the future than the allowed age', () => {
+    const early = createApplePayTokenDecryptor(PROCESSING, { rootCertificate: ROOT, now: () => Date.now() - 10 * 60_000 });
+
+    expect(codeOf(() => early.decrypt(tokenFor(PROCESSING.certificate)))).toBe('EXPIRED');
+  });
+
   it('refuses a chain that does not lead to the trusted root', () => {
     const pinnedApple = createApplePayTokenDecryptor(PROCESSING);
 

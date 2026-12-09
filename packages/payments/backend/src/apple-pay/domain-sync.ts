@@ -16,6 +16,7 @@
  */
 import { ApplePayRegistrationError, type ApplePayRegistrationClient } from './registration';
 import { applePayPartnerMerchantId } from './platform-identity';
+import { applePayDomain } from './validate';
 
 export type ApplePayDomainStatus = 'PENDING' | 'REGISTERED' | 'FAILED';
 
@@ -78,56 +79,98 @@ function normalize(names: readonly string[]): string[] {
   return [...new Set(names.map((name) => name.trim().toLowerCase()).filter(Boolean))].sort();
 }
 
+/** Apple answered that the merchant holds none of these names: an unregistration has nothing left to do. */
+function notRegistered(error: unknown): boolean {
+  return error instanceof ApplePayRegistrationError && error.httpStatus === 417;
+}
+
+const NOT_A_DOMAIN: ApplePayDomainError = {
+  code: 'INVALID_REQUEST',
+  message: 'A domain is not a fully qualified domain name',
+};
+
+/**
+ * Register the wanted names when any of them is not REGISTERED yet. A name
+ * that is not a domain at all fails on its own, so it never blocks its
+ * siblings; Apple's own answer still covers the whole list it was sent.
+ * Store writes run outside the call's `catch`: a database failure propagates
+ * instead of being recorded as Apple's.
+ */
 async function registerWanted(
   input: ApplePayDomainSyncInput,
   deps: { store: ApplePayDomainStore; client: ApplePayRegistrationClient },
   rows: readonly ApplePayDomainRecord[],
   result: ApplePayDomainSyncResult,
 ): Promise<void> {
-  const wanted = rows.filter((row) => row.wanted).map((row) => row.hostname);
-  const pending = rows.filter((row) => row.wanted && row.status !== 'REGISTERED').map((row) => row.hostname);
+  const wantedRows = rows.filter((row) => row.wanted);
+  const invalid = wantedRows.filter((row) => applePayDomain(row.hostname) === null && row.status !== 'FAILED');
+  if (invalid.length > 0) {
+    const names = invalid.map((row) => row.hostname);
+    await deps.store.markFailed(input.tenantId, names, NOT_A_DOMAIN);
+    result.failed.push(...names);
+  }
+  const valid = wantedRows.filter((row) => applePayDomain(row.hostname) !== null);
+  const pending = valid.filter((row) => row.status !== 'REGISTERED').map((row) => row.hostname);
   if (pending.length === 0) return;
+  let refusal: ReturnType<typeof errorOf> | null = null;
   try {
     await deps.client.registerMerchant({
       partnerInternalMerchantIdentifier: applePayPartnerMerchantId(input.tenantId),
       partnerMerchantName: input.merchantName,
-      domainNames: wanted,
+      domainNames: valid.map((row) => row.hostname),
       merchantUrl: input.merchantUrl,
     });
+  } catch (error) {
+    refusal = errorOf(error);
+  }
+  if (refusal === null) {
     await deps.store.markRegistered(input.tenantId, pending);
     result.registered.push(...pending);
-  } catch (error) {
-    const { retryable, ...recorded } = errorOf(error);
-    await deps.store.markFailed(input.tenantId, pending, recorded);
-    result.failed.push(...pending);
-    result.retry ||= retryable;
+    return;
   }
+  const { retryable, ...recorded } = refusal;
+  await deps.store.markFailed(input.tenantId, pending, recorded);
+  result.failed.push(...pending);
+  result.retry ||= retryable;
 }
 
+/**
+ * Unregister every name that left the wanted set and may be held by Apple:
+ * REGISTERED, and FAILED too, since a registration that timed out may have
+ * been applied. Only a name never sent (PENDING) is forgotten at once. Apple's
+ * 417 ("not registered") means there is nothing to undo, so the name is
+ * forgotten instead of retried forever.
+ */
 async function unregisterUnwanted(
   input: ApplePayDomainSyncInput,
   deps: { store: ApplePayDomainStore; client: ApplePayRegistrationClient },
   rows: readonly ApplePayDomainRecord[],
   result: ApplePayDomainSyncResult,
 ): Promise<void> {
-  const leaving = rows.filter((row) => !row.wanted && row.status === 'REGISTERED').map((row) => row.hostname);
-  const neverHeld = rows.filter((row) => !row.wanted && row.status !== 'REGISTERED').map((row) => row.hostname);
-  if (neverHeld.length > 0) await deps.store.forget(input.tenantId, neverHeld);
+  const unwanted = rows.filter((row) => !row.wanted);
+  const neverSent = unwanted.filter((row) => row.status === 'PENDING' || applePayDomain(row.hostname) === null);
+  const leaving = unwanted.filter((row) => !neverSent.includes(row)).map((row) => row.hostname);
+  if (neverSent.length > 0) await deps.store.forget(input.tenantId, neverSent.map((row) => row.hostname));
   if (leaving.length === 0) return;
+  let refusal: unknown = null;
   try {
     await deps.client.unregisterMerchant({
       partnerInternalMerchantIdentifier: applePayPartnerMerchantId(input.tenantId),
       domainNames: leaving,
       reason: input.removalReason ?? DEFAULT_REASON,
     });
+  } catch (error) {
+    refusal = error ?? new Error('unregisterMerchant failed');
+  }
+  if (refusal === null || notRegistered(refusal)) {
     await deps.store.forget(input.tenantId, leaving);
     result.unregistered.push(...leaving);
-  } catch (error) {
-    const { retryable, ...recorded } = errorOf(error);
-    await deps.store.noteError(input.tenantId, leaving, recorded);
-    result.failed.push(...leaving);
-    result.retry ||= retryable;
+    return;
   }
+  const { retryable, ...recorded } = errorOf(refusal);
+  await deps.store.noteError(input.tenantId, leaving, recorded);
+  result.failed.push(...leaving);
+  result.retry ||= retryable;
 }
 
 /** Reconcile one store. Never throws for Apple's answers; the store's own failures propagate. */

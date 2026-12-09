@@ -139,6 +139,11 @@ const SECRET_KEYS = new Set([
   'security_code',
   'securitycode',
   'encrypted',
+  // A decrypted Apple Pay token (FUT-5370): the device card number and its
+  // one-time cryptogram, sent to PagBank as a network-token charge.
+  'network_token',
+  'networktoken',
+  'cryptogram',
   // The 3-D Secure session (FUT-3754): it authorizes an authentication against
   // the seller's account for 30 minutes, so the evidence file never carries it.
   'session',
