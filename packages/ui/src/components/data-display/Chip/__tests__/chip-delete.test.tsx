@@ -44,4 +44,14 @@ describe("Chip delete control on the web", () => {
       .join("\n");
     expect(rules).toMatch(/MuiChip-deleteIcon\[role="button"\]::before\{[^}]*width:2\.5rem;height:2\.5rem/);
   });
+
+  it("keeps the glyph centred when a host grows the control", () => {
+    deletable();
+    const rules = Array.from(document.querySelectorAll("style"))
+      .map((s) => s.textContent ?? "")
+      .join("\n");
+    const rule = /MuiChip-deleteIcon\[role="button"\]\{([^}]*)\}/.exec(rules)?.[1] ?? "";
+    expect(rule).toMatch(/(^|;)align-items:center/);
+    expect(rule).toMatch(/(^|;)justify-content:center/);
+  });
 });
