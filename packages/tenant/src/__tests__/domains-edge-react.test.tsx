@@ -159,14 +159,14 @@ describe('the principal choice with an edge', () => {
 
   it('an edge pair whose www points here offers no choice: the edge serves www', () => {
     renderRow(storedWww(true));
-    expect(screen.queryByTestId('domain-principal')).toBeNull();
-    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+    expect(screen.queryAllByTestId('domain-principal')).toHaveLength(0);
+    expect(screen.queryAllByTestId('domain-principal-edge')).toHaveLength(0);
     expect(screen.getByTestId('domain-answers')).toBeTruthy();
   });
 
   it('with no per-name answers, a folded `true` is the www pointing here: no choice', () => {
     renderRow(pairWith(edgeRecords, { status: 'ACTIVE', dnsPointsHere: true, principal: 'www', principalHostname: 'www.example.net' }));
-    expect(screen.queryByTestId('domain-principal')).toBeNull();
+    expect(screen.queryAllByTestId('domain-principal')).toHaveLength(0);
   });
 
   it.each([
@@ -175,7 +175,7 @@ describe('the principal choice with an edge', () => {
   ] as const)('an ACTIVE stored www principal with the www at %s keeps its choice, with no edge line (nothing checks it again)', (_label, www) => {
     renderRow(storedWww(www));
     expect(screen.getByTestId('domain-principal')).toBeTruthy();
-    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+    expect(screen.queryAllByTestId('domain-principal-edge')).toHaveLength(0);
   });
 
   it.each([
@@ -206,7 +206,7 @@ describe('the principal choice with an edge', () => {
 
   it('a PENDING edge pair whose www already points here: no choice, and the line in its place', () => {
     renderCard(pairWith(edgeRecords, { names: [{ hostname: 'example.net', dnsPointsHere: null }, { hostname: 'www.example.net', dnsPointsHere: true }] }));
-    expect(screen.queryByTestId('domain-principal')).toBeNull();
+    expect(screen.queryAllByTestId('domain-principal')).toHaveLength(0);
     expect(screen.getAllByTestId('domain-principal-edge')).toHaveLength(1);
   });
 
@@ -225,7 +225,7 @@ describe('the principal choice with an edge', () => {
       />,
     );
     expect(screen.getByTestId('domain-principal')).toBeTruthy();
-    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+    expect(screen.queryAllByTestId('domain-principal-edge')).toHaveLength(0);
   });
 
   it('a pair with A records for both names keeps its choice, as before, with no edge line', () => {
@@ -236,7 +236,7 @@ describe('the principal choice with an edge', () => {
       ]),
     );
     expect(screen.getByTestId('domain-principal')).toBeTruthy();
-    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+    expect(screen.queryAllByTestId('domain-principal-edge')).toHaveLength(0);
   });
 
   it('a pair whose host sent no pointing records keeps its choice', () => {
