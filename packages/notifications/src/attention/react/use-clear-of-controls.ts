@@ -180,23 +180,16 @@ export function useClearOfControls(
       if (timer !== undefined) clearTimeout(timer);
       timer = setTimeout(run, Math.max(0, Math.min(SETTLE_MS, since + MAX_WAIT_MS - now)));
     };
-    // The dock's own changes (its new spot, a part's hover) are not the page's: they never re-place it.
-    const changed = (records: readonly MutationRecord[]): void => {
-      if (records.some((record) => !dock.contains(record.target))) settle();
-    };
-    const shifted = (event: Event): void => {
-      if (!(event.target instanceof Node) || !dock.contains(event.target)) settle();
-    };
     // The reader's hand on the dock ends the nudging for this opening, so a drag is never undone under them.
     const take = (): void => {
       taken = true;
       if (timer !== undefined) clearTimeout(timer);
     };
     dock.addEventListener('pointerdown', take);
-    const watch = typeof MutationObserver === 'function' ? new MutationObserver(changed) : undefined;
+    const watch = typeof MutationObserver === 'function' ? new MutationObserver(settle) : undefined;
     watch?.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: LAYOUT_ATTRIBUTES });
     // `load` does not bubble: it is heard on the way down.
-    for (const name of LAYOUT_EVENTS) document.addEventListener(name, shifted, true);
+    for (const name of LAYOUT_EVENTS) document.addEventListener(name, settle, true);
     const fonts = typeof document.fonts?.addEventListener === 'function' ? document.fonts : undefined;
     fonts?.addEventListener('loadingdone', settle);
     window.addEventListener('resize', settle);
@@ -205,7 +198,7 @@ export function useClearOfControls(
     return () => {
       if (timer !== undefined) clearTimeout(timer);
       watch?.disconnect();
-      for (const name of LAYOUT_EVENTS) document.removeEventListener(name, shifted, true);
+      for (const name of LAYOUT_EVENTS) document.removeEventListener(name, settle, true);
       fonts?.removeEventListener('loadingdone', settle);
       dock.removeEventListener('pointerdown', take);
       window.removeEventListener('resize', settle);

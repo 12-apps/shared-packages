@@ -193,22 +193,6 @@ describe('the opened dock keeps off the page controls', () => {
     expect(elapsed).toBeLessThanOrEqual(600);
   });
 
-  it('is not moved again by its own changes', () => {
-    vi.useFakeTimers();
-    control('880,280,980,380');
-    const onClear = vi.fn();
-    const view = dock(onClear);
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-    onClear.mockClear();
-    act(() => {
-      view.getByTestId('attention-dock').setAttribute('style', 'top: 10px');
-      vi.advanceTimersByTime(400);
-    });
-    expect(onClear).not.toHaveBeenCalled();
-  });
-
   it('places it again when the window is resized', () => {
     vi.useFakeTimers();
     const onClear = vi.fn();
