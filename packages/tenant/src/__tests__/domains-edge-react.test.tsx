@@ -172,12 +172,28 @@ describe('the principal choice with an edge', () => {
   it.each([
     ['null (no www record yet)', null],
     ['false (www points elsewhere)', false],
-  ] as const)('a stored www principal with the www at %s keeps its choice, and the line under it', (_label, www) => {
+  ] as const)('an ACTIVE stored www principal with the www at %s keeps its choice, with no edge line (nothing checks it again)', (_label, www) => {
     renderRow(storedWww(www));
+    expect(screen.getByTestId('domain-principal')).toBeTruthy();
+    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+  });
+
+  it.each([
+    ['null (not checked yet)', null],
+    ['false (www points elsewhere)', false],
+  ] as const)('a PENDING edge pair with the www at %s: the choice, and the line under it', (_label, www) => {
+    renderRow(pairWith(edgeRecords, { names: [{ hostname: 'example.net', dnsPointsHere: true }, { hostname: 'www.example.net', dnsPointsHere: www }] }));
     expect(screen.getByTestId('domain-principal')).toBeTruthy();
     expect(screen.getAllByTestId('domain-principal-edge').map((caption) => caption.textContent)).toEqual([
       '«edgePrincipalPending www.example.net»',
     ]);
+  });
+
+  it('the choice sits in a box whose long names break inside their part (overflow-wrap is inherited)', () => {
+    renderRow(storedWww(null));
+    const box = screen.getByTestId('domain-principal-box');
+    expect(box.contains(screen.getByTestId('domain-principal'))).toBe(true);
+    expect(getComputedStyle(box).overflowWrap).toBe('anywhere');
   });
 
   it('a PENDING edge pair (www not checked yet) keeps its choice, with one line saying www will be the main address', () => {

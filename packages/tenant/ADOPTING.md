@@ -659,8 +659,12 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   it, the pair's folded `dnsPointsHere === true` stands for it); until then the
   stored choice is what is served, so the choice stays offered. The optional
   `pair.edgePrincipalPending(www)` line says `www.` will be the main address
-  once it points here (under the choice, or in its place on a pending pair); a
-  pack without it shows no line. `pointsHere` accepts, for such a name, its CNAME to the edge, the
+  once both names point here, only while the pair is pending (a verify checks
+  the names again; nothing re-checks an active one): under the choice, or in
+  its place once `www.` points here. A pack without it shows no line. A long
+  name in the choice breaks inside its part (the choice sits in a box with an
+  inherited `overflow-wrap: anywhere`), so the host's segmented widget needs no
+  wrapping of its own. `pointsHere` accepts, for such a name, its CNAME to the edge, the
   edge's addresses (a provider that flattens the CNAME) or still the deploy's
   own; pass `resolver.cname` (`(n) => resolveCname(n)`) to check the CNAME
   itself, else the check is by address. No edge: everything is as before.

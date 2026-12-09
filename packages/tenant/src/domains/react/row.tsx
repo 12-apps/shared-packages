@@ -143,18 +143,24 @@ function PrincipalChoice({
       <Text variant="caption" size="xs" as="span">
         {pair.principalQuestion}
       </Text>
-      <Segmented
-        label={pair.principalQuestion}
-        value={domain.principal}
-        options={[
-          { value: 'root', label: phone ? pair.principalRootPhone : domain.hostname },
-          { value: 'www', label: phone ? pair.principalWwwPhone : (domain.wwwHostname ?? '') },
-        ]}
-        disabled={disabled}
-        busy={busy}
-        dataTestId="domain-principal"
-        onPick={onPick}
-      />
+      {/* A long name breaks INSIDE its part rather than running over the other
+          part and out of the card: overflow-wrap is inherited, so it reaches the
+          host's widget without styling its insides, and the options keep their
+          one row (one question, one line). A short name never breaks. */}
+      <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }} data-testid="domain-principal-box">
+        <Segmented
+          label={pair.principalQuestion}
+          value={domain.principal}
+          options={[
+            { value: 'root', label: phone ? pair.principalRootPhone : domain.hostname },
+            { value: 'www', label: phone ? pair.principalWwwPhone : (domain.wwwHostname ?? '') },
+          ]}
+          disabled={disabled}
+          busy={busy}
+          dataTestId="domain-principal"
+          onPick={onPick}
+        />
+      </Box>
       {saysAtOnce ? (
         <Text variant="caption" size="xs" as="span" data-testid="domain-principal-change">
           {pair.principalChangeActive}
@@ -296,16 +302,17 @@ function edgeDecidesPrincipal(domain: TenantDomainItem): boolean {
 
 /**
  * The one line that says an edge pair's `www.` will be the main address once
- * it points here: under the choice while the choice still decides, and in its
- * place on a pending pair the edge already decides. Not on an ACTIVE pair the
- * edge decides (the answers line says where it answers), and not when the
- * host's pack leaves the optional key out.
+ * both names point here, only while the pair is PENDING: a verify is what
+ * checks the names again, so there the promise comes true. Under the choice
+ * while the `www.` does not point here yet, in its place once it does. Never
+ * on an ACTIVE pair: nothing checks it again, so the line would promise what
+ * does not happen, beside an answers line saying where it answers now. Not
+ * when the host's pack leaves the optional key out.
  */
 function EdgePrincipalLine({ domain, pending }: { domain: TenantDomainItem; pending: boolean }): JSX.Element | null {
   const { copy } = useDomainsScreen();
   const say = copy.pair.edgePrincipalPending;
-  if (say === undefined || domain.wwwHostname === null || !servedThroughEdge(domain)) return null;
-  if (!pending && edgeDecidesPrincipal(domain)) return null;
+  if (!pending || say === undefined || domain.wwwHostname === null || !servedThroughEdge(domain)) return null;
   return (
     <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
       {say(domain.wwwHostname)}
