@@ -12,8 +12,11 @@ import { AttentionDock } from '../react';
 const DOCK_TOP = 300;
 const innerHeight = 800;
 
+/** The dock's own box; a test that needs it elsewhere sets it. */
+let dockBox: [number, number, number, number] = [900, DOCK_TOP, 1000, DOCK_TOP + 100];
+
 function rectOf(el: HTMLElement): DOMRect | null {
-  if (el.dataset.testid === 'attention-dock') return box(900, DOCK_TOP, 1000, DOCK_TOP + 100);
+  if (el.dataset.testid === 'attention-dock') return box(...dockBox);
   const raw = el.dataset.rect;
   if (!raw) return null;
   const [l = 0, t = 0, r = 0, b = 0] = raw.split(',').map(Number);
@@ -39,6 +42,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  dockBox = [900, DOCK_TOP, 1000, DOCK_TOP + 100];
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -119,6 +123,36 @@ describe('the opened dock keeps off the page controls', () => {
     const onClear = vi.fn();
     dock(onClear, ['860,300,970,340']);
     expect(onClear).toHaveBeenCalled();
+  });
+
+  it('counts the "−" on the side it takes once the dock crosses the middle', () => {
+    // The host hangs the "−" over the button in the bottom half and under it in the top half. Moved up from 500
+    // past the middle, a dock placed with the "−" still over the button would land it under the button, on a
+    // control (Produtos at 390: the dock moved from 410 to 138 and its "−" covered "Exibir", FUT-6400).
+    dockBox = [952, 500, 1016, 564];
+    // Narrow controls down the button's right edge, clear of the "−": no height fits the button below 192.
+    for (const y of [240, 300, 360, 420, 500, 580, 640]) control(`1008,${y},1016,${y + 40}`);
+    control('964,250,1004,290');
+    const onClear = vi.fn();
+    render(
+      <AttentionDock position={{ side: 'right', y: 0.68 }} onMove={() => undefined} onClear={onClear}>
+        <div data-rect="952,500,1016,564">
+          <button type="button" data-rect="952,500,1016,564">
+            button
+          </button>
+          <div data-testid="attention-collapse-spot" data-place="above">
+            <button type="button" data-rect="964,454,1004,494">
+              −
+            </button>
+          </div>
+        </div>
+      </AttentionDock>,
+    );
+    const spot = onClear.mock.calls[0]?.[0] as { y: number };
+    const top = topOf(spot);
+    expect(top).toBeLessThan(368);
+    // In the top half the "−" hangs 6px under the 64px button: 70..110 below the dock's top. Its control's centre is 270.
+    expect(270 >= top + 70 - 4 && 270 <= top + 110 + 4).toBe(false);
   });
 
   it('places it again when rows arrive after it opened', () => {

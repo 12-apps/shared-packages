@@ -47,12 +47,45 @@ interface Box {
 
 const boxOf = (rect: DOMRect): Box => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
 
+/**
+ * A drawn part of the dock where it is, and, for the "−", where it lands once the dock crosses the screen's middle:
+ * it hangs under the button in the top half and over it in the bottom half (`attention-host.tsx`), so a move
+ * across the middle mirrors it round the button. Placing the dock with the "−" where it was is what left it on
+ * "Exibir" (FUT-6400: moved up from 410 to 138, the "−" flipped from over the button to under it, onto the control).
+ */
+interface Part {
+  readonly box: Box;
+  /** The box the part takes on the other side of the button, for the "−"; absent for every other part. */
+  readonly mirrored?: Box;
+}
+
+/** Where the "−" hangs now (`above`/`below` the button), when the dock has one. */
+const collapsePlace = (dock: HTMLElement): string | undefined =>
+  dock.querySelector<HTMLElement>('[data-testid="attention-collapse-spot"]')?.dataset.place;
+
 /** The dock's drawn parts, each as its own box: the buttons are round, the empty note is not. */
-function drawnParts(dock: HTMLElement): Box[] {
+function drawnParts(dock: HTMLElement): Part[] {
   return Array.from(dock.querySelectorAll<HTMLElement>('button, [data-ui-overlay]'))
-    .map((part) => part.getBoundingClientRect())
-    .filter((rect) => rect.width > 0 && rect.height > 0)
-    .map(boxOf);
+    .map((part) => ({ part, rect: part.getBoundingClientRect() }))
+    .filter(({ rect }) => rect.width > 0 && rect.height > 0)
+    .map(({ part, rect }) => {
+      const box = boxOf(rect);
+      const anchor = part.closest<HTMLElement>('[data-testid="attention-collapse-spot"]')?.parentElement;
+      if (!anchor) return { box };
+      const { top, bottom } = anchor.getBoundingClientRect();
+      return { box, mirrored: { ...box, top: top + bottom - box.bottom, bottom: top + bottom - box.top } };
+    });
+}
+
+/** The spot's `y` for a dock whose box starts at `top`: the inverse of what `useClearOfControls` reports. */
+const spotY = (top: number): number =>
+  Math.min(1, Math.max(0, (top - EDGE_GAP_PX / 2) / Math.max(1, window.innerHeight - RESTING_SPAN_PX)));
+
+/** The parts' boxes once the dock is `dy` below where it is: the "−" on the side it takes at that height. */
+function partsAt(parts: readonly Part[], place: string | undefined, dockTop: number, dy: number): Box[] {
+  // The host hangs the "−" under the button in the top half (`y <= 0.5`), over it below.
+  const flips = dy !== 0 && place !== undefined && (spotY(dockTop + dy) <= 0.5 ? 'below' : 'above') !== place;
+  return parts.map(({ box, mirrored }) => (flips && mirrored ? mirrored : box));
 }
 
 /** True when a tap at the control's centre would reach it (or something inside it), the dock aside. */
@@ -122,13 +155,16 @@ export function clearShift(dock: HTMLElement): number {
   const parts = drawnParts(dock);
   const controls = pageControls(dock);
   if (parts.length === 0 || controls.length === 0) return 0;
-  const top = Math.min(...parts.map((part) => part.top));
-  const bottom = Math.max(...parts.map((part) => part.bottom));
-  const here = costAt(parts, controls, 0);
+  const place = collapsePlace(dock);
+  const dockTop = dock.getBoundingClientRect().top;
+  const every = parts.flatMap(({ box, mirrored }) => (mirrored ? [box, mirrored] : [box]));
+  const top = Math.min(...every.map((part) => part.top));
+  const bottom = Math.max(...every.map((part) => part.bottom));
+  const here = costAt(partsAt(parts, place, dockTop, 0), controls, 0);
   if (here === 0) return 0;
   let best = { dy: 0, cost: here };
-  for (const dy of candidates(parts, controls, EDGE_GAP_PX / 2 - top, window.innerHeight - FOOT_PX - bottom)) {
-    const cost = costAt(parts, controls, dy);
+  for (const dy of candidates(every, controls, EDGE_GAP_PX / 2 - top, window.innerHeight - FOOT_PX - bottom)) {
+    const cost = costAt(partsAt(parts, place, dockTop, dy), controls, dy);
     if (cost < best.cost) best = { dy, cost };
     if (cost === 0) break;
   }
@@ -152,9 +188,7 @@ export function useClearOfControls(
     const dy = clearShift(dock);
     const { side: edge, onClear: report } = latest.current;
     if (dy === 0 || !report) return;
-    const top = dock.getBoundingClientRect().top + dy;
-    const y = (top - EDGE_GAP_PX / 2) / Math.max(1, window.innerHeight - RESTING_SPAN_PX);
-    report({ side: edge, y: Math.min(1, Math.max(0, y)) });
+    report({ side: edge, y: spotY(dock.getBoundingClientRect().top + dy) });
   };
   useLayoutEffect(() => {
     const dock = ref.current;
