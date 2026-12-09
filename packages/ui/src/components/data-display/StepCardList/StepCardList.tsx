@@ -69,15 +69,15 @@ const doneButtonSx = {
   '&:focus-visible': { outlineWidth: sxRem(2), outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: sxRem(-2) },
 } as const;
 
-/**
- * The visible "change" word at the card's end: a label inside the button, not a
- * second control. It gives up some padding in a container narrower than `sm`.
- */
 /** The light step of the primary drawn halfway toward the body ink: the night "change" word on the hover wash. */
 function lightedPrimary(theme: Theme): string {
   return `color-mix(in srgb, ${theme.palette.primary.light} 50%, ${theme.palette.text.primary})`;
 }
 
+/**
+ * The visible "change" word at the card's end: a label inside the button, not a
+ * second control. It gives up some padding in a container narrower than `sm`.
+ */
 function changeWordSx(theme: Theme): SxProps<Theme> {
   return {
     flexShrink: 0,

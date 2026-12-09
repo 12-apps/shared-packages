@@ -45,7 +45,7 @@ interface StepCardListProps {
 - The **current** card renders `children` under its heading. When a step *becomes* current after the list was drawn (after "continue" or after a done card's change button), its heading takes focus and the card is revealed (see below). The first draw leaves the page's own focus alone unless `focusOnMount`.
 - A **todo** card shows the number and `title`.
 - There is no default copy: every word is a prop. The only generated string is the default caption's `N · title`.
-- Theme tokens only (`primary.main`, `error.main`, `divider`, `action.hover`, `text.secondary`); sizes in `sxRem`; the change word narrows by a container query, never a media query.
+- Theme tokens only (`primary.main`, `primary.dark`, `primary.light`, `error.main`, `divider`, `action.hover`, `text.primary`, `text.secondary`). The change word is `primary.dark` on a light page and, at night, `primary.light` mixed halfway toward `text.primary` (4.5:1 on the hovered card); a todo card's number takes `text.primary`; sizes in `sxRem`; the change word narrows by a container query, never a media query.
 
 ## Reveal helpers (`@12-apps/ui/utils`)
 
