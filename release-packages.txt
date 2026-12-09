@@ -30,6 +30,9 @@ packages/thermal-printing
 # and arithmetic. Same reasoning as the two above — a reader scanning for "what
 # needs nothing first" should meet it here.
 packages/qr
+# `@12-apps/pdf` has no workspace dependencies: pdf-lib, fontkit and a bundled
+# open font. Same reasoning as the leaves above.
+packages/pdf
 # `@12-apps/fiscal` needs nothing here at runtime (pure arithmetic; wiring is an
 # optional, type-only peer), so its position is free; it sits with the leaves.
 packages/fiscal
