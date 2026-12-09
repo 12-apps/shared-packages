@@ -44,15 +44,17 @@ function pageControls(dock: HTMLElement): DOMRect[] {
     .filter((rect) => rect.right > 0 && rect.left < window.innerWidth);
 }
 
-function touches(disc: Disc, rect: DOMRect, dy: number): boolean {
+/** How far (px) the disc reaches into the box: 0 when it only misses or touches. */
+function depth(disc: Disc, rect: DOMRect, dy: number): number {
   const nearX = Math.min(rect.right, Math.max(rect.left, disc.x));
   const nearY = Math.min(rect.bottom, Math.max(rect.top, disc.y + dy));
-  return (disc.x - nearX) ** 2 + (disc.y + dy - nearY) ** 2 < disc.r ** 2;
+  return Math.max(0, disc.r - Math.hypot(disc.x - nearX, disc.y + dy - nearY));
 }
 
 /**
  * What the dock would cost at `dy` below where it is: a control with its centre under a part is out of reach
- * (U5 reads the centre), and weighs a thousand; a control only grazed is still tappable, and weighs one.
+ * (U5 reads the centre), and weighs a thousand; a control only grazed is still tappable, and weighs how many
+ * pixels the deepest part reaches into it.
  */
 function costAt(parts: readonly Disc[], controls: readonly DOMRect[], dy: number): number {
   let cost = 0;
@@ -60,7 +62,7 @@ function costAt(parts: readonly Disc[], controls: readonly DOMRect[], dy: number
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     if (parts.some((part) => (part.x - cx) ** 2 + (part.y + dy - cy) ** 2 < part.r ** 2)) cost += 1000;
-    else if (parts.some((part) => touches(part, rect, dy))) cost += 1;
+    else cost += Math.max(...parts.map((part) => depth(part, rect, dy)));
   }
   return cost;
 }
