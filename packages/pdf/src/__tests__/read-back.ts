@@ -14,7 +14,7 @@ import {
  * ToUnicode map. Enough for the documents this package writes (one CID font
  * per `Tf`, hex strings shown with `Tj`), not a general extractor.
  */
-export interface ReadBack {
+interface ReadBack {
   pageCount: number;
   /** Per page, the text runs in drawing order. */
   pages: string[][];
