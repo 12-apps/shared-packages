@@ -212,7 +212,13 @@ export function useClearOfControls(
       const now = Date.now();
       since ??= now;
       if (timer !== undefined) clearTimeout(timer);
-      timer = setTimeout(run, Math.max(0, Math.min(SETTLE_MS, since + MAX_WAIT_MS - now)));
+      // A page busy loading starves timers for seconds (measured: 2.5 s with no placement while 500 changes came
+      // in), so a change heard past the longest wait places the dock there and then.
+      if (now - since >= MAX_WAIT_MS) {
+        run();
+        return;
+      }
+      timer = setTimeout(run, Math.min(SETTLE_MS, since + MAX_WAIT_MS - now));
     };
     // The reader's hand on the dock ends the nudging for this opening, so a drag is never undone under them.
     const take = (): void => {
