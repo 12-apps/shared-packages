@@ -120,3 +120,6 @@ export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
  * invisible square centred on it takes the tap, so the chip's box is unchanged.
  */
 export const CHIP_DELETE_TARGET_PX = 40;
+
+/** The ring `:focus-visible` draws round the delete control, a tab stop of its own. */
+export const CHIP_DELETE_FOCUS_RING_PX = 2;

@@ -8,6 +8,7 @@ import { alpha, darken } from '@mui/material/styles/index.js';
 
 import {
   CHIP_DELETE_TARGET_PX,
+  CHIP_DELETE_FOCUS_RING_PX,
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
@@ -184,6 +185,12 @@ export const chipStyles = ({
         width: (theme: Theme) => rem(theme, CHIP_DELETE_TARGET_PX),
         height: (theme: Theme) => rem(theme, CHIP_DELETE_TARGET_PX),
         transform: 'translate(-50%, -50%)',
+      },
+      '&:focus-visible': {
+        outlineStyle: 'solid',
+        outlineWidth: (theme: Theme) => rem(theme, CHIP_DELETE_FOCUS_RING_PX),
+        outlineColor: 'currentColor',
+        borderRadius: '50%',
       },
     },
     transition: `all ${CHIP_TRANSITION_MS / 1000}s ${CHIP_TRANSITION_EASING}`,
