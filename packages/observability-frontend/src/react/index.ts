@@ -2,7 +2,7 @@
  * The React layer of `@12-apps/observability-frontend`.
  *
  * The root entry (`@12-apps/observability-frontend`) is framework-free: init, the pre-init
- * buffer, the noise rules, the PII scrub, `reportRouteCrash`/`reportWarning`.
+ * buffer, the noise rules, the PII scrub, `reportRouteCrash`/`reportWarning`/`reportError`.
  * Everything that needs React or a router is here instead, so a consumer that
  * only wants the reporter — a worker, a non-React host, the Vite plugin — never
  * pulls React in through a barrel it did not ask for.

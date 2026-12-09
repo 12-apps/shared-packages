@@ -55,6 +55,7 @@ import { beforeSend } from "./before-send";
 
 import { DEFAULT_CONFIG_ENDPOINT, loadObservabilityConfig, type ObservabilityApp } from "./config";
 import { SOURCE_ROUTE_BOUNDARY, SOURCE_TAG } from "./noise";
+import { sendError } from "./caught";
 import { isUrgent, type Pending } from "./pending";
 import { whenNetworkQuiet } from "./quiet";
 import { scrub } from "./scrub";
@@ -219,6 +220,7 @@ function send(client: Sdk, item: Pending): void {
   if (item.kind === "error") client.captureException(item.error);
   if (item.kind === "crash") sendRouteCrash(client, item.error, item.componentStack);
   if (item.kind === "warning") sendWarning(client, item.message, item.context);
+  if (item.kind === "caught") sendError(client, item.error, item.context);
 }
 
 /** The SDK once it is up and initialised, else null. */
@@ -364,6 +366,18 @@ function sendWarning(client: Sdk, message: string, detail?: Record<string, unkno
     if (detail) scope.setContext("detail", scrub(detail) as Record<string, unknown>);
     client.captureMessage(message);
   });
+}
+
+/**
+ * Report an unexpected error that a `catch` handled (a 5xx, a request with no
+ * answer, a dependency's throw): at `error` level, detail scrubbed, never as the
+ * route boundary's. Not for an outcome the code decided itself. Held like a
+ * warning until the SDK is up; a no-op until a DSN is configured.
+ */
+export function reportError(error: unknown, detail?: Record<string, unknown>): void {
+  const live = liveSdk();
+  if (live) sendError(live, error, detail);
+  else if (phase === "waiting") hold({ kind: "caught", error, context: detail });
 }
 
 /** Test seam: forget that `startObservability` ran. */

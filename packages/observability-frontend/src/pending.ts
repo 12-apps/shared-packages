@@ -7,7 +7,8 @@ import { shouldReport, SOURCE_ROUTE_BOUNDARY } from "./noise";
 export type Pending =
   | { kind: "error"; error: unknown }
   | { kind: "crash"; error: unknown; componentStack?: string | null }
-  | { kind: "warning"; message: string; context?: Record<string, unknown> };
+  | { kind: "warning"; message: string; context?: Record<string, unknown> }
+  | { kind: "caught"; error: unknown; context?: Record<string, unknown> };
 
 /**
  * Whether a held report fetches the SDK NOW rather than at quiet.

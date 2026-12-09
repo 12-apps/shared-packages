@@ -33,7 +33,7 @@ Sentry project each app reports to, and how the upload token reaches
 
 | import | what it is | pulls in |
 |---|---|---|
-| `@12-apps/observability-frontend` | init, the pre-init buffer, context tags, `beforeSend`, `reportRouteCrash` / `reportWarning` | `@sentry/react` |
+| `@12-apps/observability-frontend` | init, the pre-init buffer, context tags, `beforeSend`, `reportRouteCrash` / `reportWarning` / `reportError` | `@sentry/react` |
 | `@12-apps/observability-frontend/react` | `createRouteErrorBoundary`, `createObservabilityPage` | + React, `react-router-dom` |
 | `@12-apps/observability-frontend/self-check` | the self-check page itself | + `@12-apps/ui` |
 | `@12-apps/observability-frontend/vite` | the two build plugins: source-map upload, and emitting the worker reporter | `@sentry/vite-plugin` (build only) |
@@ -209,6 +209,24 @@ in a tick past the check and cap nothing at all.
 unminified, so `sw.js:118` in the raw stack is already the answer; hand-writing
 a per-browser stack parser inside the code that reports failures is a second
 surface to get wrong.
+
+## Reporting a caught error
+
+A `catch` that turns an unexpected failure into a friendly line on screen (a
+5xx, a request that never got an answer, a throw from a dependency) leaves no
+trace on its own: nothing reaches the global handlers and no boundary sees it.
+Report it before wording it:
+
+```ts
+import { reportError } from "@12-apps/observability-frontend";
+
+reportError(failure, { operation: "PUT orders", status: 502 });
+```
+
+It sends at `error` level, with the detail scrubbed and attached as data, and is
+held like a warning until the SDK is up. An expected outcome the code decided
+itself (a validation refusal, a missing permission) is not reported. For a
+problem that did not throw, use `reportWarning`.
 
 ## The self-check page
 
