@@ -114,6 +114,19 @@ describe("the order's cancellationReasons", () => {
     });
   });
 
+  it("prefers cancelCodeId over code, and drops an entry with a blank code", async () => {
+    const list = [
+      { cancelCodeId: "503", code: "999", description: "Item indisponível" },
+      { cancelCodeId: " ", description: "Vazio" },
+    ];
+    const { ctx } = context(() => ({ status: 200, body: JSON.stringify(list) }));
+
+    expect(await adapter.orderCancellationReasons?.(ctx, ORDER)).toEqual({
+      kind: "reasons",
+      reasons: [{ code: "503", description: "Item indisponível" }],
+    });
+  });
+
   it("still reads { code, description } entries", async () => {
     const { ctx } = context(() => ({ status: 200, body: JSON.stringify({ reasons: [{ code: "510", description: "Motivo" }] }) }));
 

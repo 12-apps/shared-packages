@@ -153,7 +153,8 @@ export function ifoodRequestCancellation(
 ): Promise<OutboundResult> {
   // `{ reason, cancellationCode }` (FUT-6440): iFood refuses the code alone with `400 InvalidParameter:
   // Field 'cancellationCode' is required`. The code is one of the order's own `cancellationReasons`
-  // (FUT-5984), sent as iFood listed it; `reason` is the store's text, else the reason's label.
+  // (FUT-5984), sent as the string iFood listed it (its type is not confirmed by a page we could read:
+  // the homologation run decides); `reason` is the store's text, else the reason's label.
   const code = input.reason.code.trim();
   // No code, nothing asked: a request iFood can only refuse is a FAILED of ours, never a silent 400.
   if (code === "") return Promise.resolve({ kind: "refused", status: 0, message: "no iFood cancellation code to send", own: true });
@@ -172,6 +173,8 @@ function reasonsOf(body: string): OrderCancellationReason[] | null {
       const { cancelCodeId, code: listed, description } = (entry ?? {}) as { cancelCodeId?: unknown; code?: unknown; description?: unknown };
       const code = cancelCodeId ?? listed;
       if (typeof code !== "string" && typeof code !== "number") return [];
+      // A blank code could only be refused: never offered.
+      if (String(code).trim() === "") return [];
       return [{ code: String(code), description: typeof description === "string" ? description : String(code) }];
     });
   } catch {
