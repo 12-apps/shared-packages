@@ -3,8 +3,8 @@
  * drops the search field and draws its rail as a narrow card.
  *
  * Both default to the shape every existing consumer has — the field, and a
- * 300px column ruled off from the panel — so an upgrade changes nothing for an
- * area that does not ask.
+ * 300px column ruled off from the panel. The one deliberate change since is the
+ * active row's ink, now AA on both columns (FUT-6400).
  */
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { render, screen, waitFor } from '@testing-library/react';
