@@ -51,6 +51,16 @@ export interface ListCardCellConfig<T extends Record<string, unknown> = Record<s
   width?: string;
   /** Emphasise the first line — for the one figure the row is really about. */
   strong?: boolean;
+  /**
+   * OPT-IN: keep this cell when the row stacks (below `STACK_BREAK`), on the
+   * second line under the title, left of the value. Off by default: a stacked
+   * row keeps only the title and the value, and every other cell waits for the
+   * expandable body. A list turns it on for the one fact a phone reader must
+   * still see on the face (when and where a pedido came in, FUT-1360). Only the
+   * first such cell is kept, and never the first cell or the value cell, which
+   * already have their places.
+   */
+  keepWhenStacked?: boolean;
 }
 
 const ALIGN_ITEMS = { start: "flex-start", center: "center", end: "flex-end" } as const;

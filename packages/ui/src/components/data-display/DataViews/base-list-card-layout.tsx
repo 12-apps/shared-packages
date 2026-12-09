@@ -76,6 +76,15 @@ function valueCellId(cells: readonly ListCardCellConfig<never>[]): string | null
   return candidate != null && candidate !== first ? candidate.id : null;
 }
 
+/**
+ * The cell a list opted in to keep when the row stacks (`keepWhenStacked`):
+ * the first one that is neither the title's cell nor the value's.
+ */
+function keptCellId(cells: readonly ListCardCellConfig<never>[], valueCell: string | null): string | null {
+  const first = cells[0];
+  return cells.find((cell) => cell.keepWhenStacked === true && cell !== first && cell.id !== valueCell)?.id ?? null;
+}
+
 /** Everything the row's shape depends on, resolved once. */
 export function useRowLayout(
   props: BaseListCardProps,
@@ -84,12 +93,14 @@ export function useRowLayout(
 ): ReturnType<typeof useResolvedCells> & { opens: boolean; stack: StackPlacement } {
   const resolved = useResolvedCells(props, shell.group != null, rowGutters(props, shell));
   const cells = resolved.configured ? resolved.cells : null;
+  const valueCell = cells == null ? null : valueCellId(cells);
   return {
     ...resolved,
     opens: rowOpens(props, shell, resolved.configured, expandable),
     stack: {
       firstCell: cells?.[0]?.id ?? null,
-      valueCell: cells == null ? null : valueCellId(cells),
+      valueCell,
+      keptCell: cells == null ? null : keptCellId(cells, valueCell),
       expandable,
     },
   };

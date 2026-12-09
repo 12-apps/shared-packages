@@ -92,6 +92,8 @@ interface RowSxOptions {
 export interface StackPlacement {
   firstCell: string | null;
   valueCell: string | null;
+  /** The cell a config opted in with `keepWhenStacked`, placed beside the value (FUT-1360). */
+  keptCell?: string | null;
   expandable: boolean;
 }
 
@@ -114,10 +116,16 @@ const cellSlot = (id: string): string => `& > [data-slot=${JSON.stringify(`cell-
  */
 function stackedCells(stack: StackPlacement): Record<string, unknown> {
   if (stack.firstCell == null) return {};
+  const kept = stack.keptCell ?? null;
   return {
     '& > [data-slot^="cell-"]': { display: "none" },
     [cellSlot(stack.firstCell)]: { display: "flex", gridArea: "1 / 3" },
-    ...(stack.valueCell == null ? {} : { [cellSlot(stack.valueCell)]: { display: "flex", gridArea: "2 / 3 / 3 / 5" } }),
+    // A cell the list opted in (`keepWhenStacked`) takes line 2 under the
+    // title, read from its left edge; the value then keeps only the right one.
+    ...(kept == null ? {} : { [cellSlot(kept)]: { display: "flex", gridArea: "2 / 3", alignItems: "flex-start", textAlign: "left" } }),
+    ...(stack.valueCell == null
+      ? {}
+      : { [cellSlot(stack.valueCell)]: { display: "flex", gridArea: kept == null ? "2 / 3 / 3 / 5" : "2 / 4" } }),
   };
 }
 
