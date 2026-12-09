@@ -33,6 +33,12 @@ export interface TenantDomainItem {
   dnsRecords: { verification: TenantDomainItemRecord; pointing: TenantDomainItemRecord[] };
   /** `null` is unknown and is never told as a problem; only `false` is. */
   dnsPointsHere: boolean | null;
+  /**
+   * Each name's own pointing answer, when the host sends it (a pair's
+   * `dnsPointsHere` above is both names folded). Optional: without it, a
+   * pair's `www.` is taken to point here only when the fold says `true`.
+   */
+  names?: ReadonlyArray<{ hostname: string; dnsPointsHere: boolean | null }>;
   /** The tenant's main domain: the platform address redirects to its principal name. */
   canonical: boolean;
   archived: boolean;

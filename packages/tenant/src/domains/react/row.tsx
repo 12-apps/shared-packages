@@ -1,6 +1,6 @@
 /**
  * One claimed domain: its name and status, a pair's principal address
- * (pending or active), the records to publish, the pointing warning, where an
+ * (pending or active; no choice once its `www.` goes through an edge AND points here), the records to publish, the pointing warning, where an
  * active one answers, and the verify / remove buttons.
  */
 import { useEffect, useRef, type JSX } from 'react';
@@ -143,18 +143,24 @@ function PrincipalChoice({
       <Text variant="caption" size="xs" as="span">
         {pair.principalQuestion}
       </Text>
-      <Segmented
-        label={pair.principalQuestion}
-        value={domain.principal}
-        options={[
-          { value: 'root', label: phone ? pair.principalRootPhone : domain.hostname },
-          { value: 'www', label: phone ? pair.principalWwwPhone : (domain.wwwHostname ?? '') },
-        ]}
-        disabled={disabled}
-        busy={busy}
-        dataTestId="domain-principal"
-        onPick={onPick}
-      />
+      {/* A long name breaks INSIDE its part rather than running over the other
+          part and out of the card: overflow-wrap is inherited, so it reaches the
+          host's widget without styling its insides, and the options keep their
+          one row (one question, one line). A short name never breaks. */}
+      <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }} data-testid="domain-principal-box">
+        <Segmented
+          label={pair.principalQuestion}
+          value={domain.principal}
+          options={[
+            { value: 'root', label: phone ? pair.principalRootPhone : domain.hostname },
+            { value: 'www', label: phone ? pair.principalWwwPhone : (domain.wwwHostname ?? '') },
+          ]}
+          disabled={disabled}
+          busy={busy}
+          dataTestId="domain-principal"
+          onPick={onPick}
+        />
+      </Box>
       {saysAtOnce ? (
         <Text variant="caption" size="xs" as="span" data-testid="domain-principal-change">
           {pair.principalChangeActive}
@@ -234,7 +240,13 @@ function RowRecords({ domain, dnsTargets }: { domain: TenantDomainItem; dnsTarge
         domain.wwwHostname !== null ? (
           <PairPointingRecord domain={domain} dnsTargets={dnsTargets} numbered={pending} />
         ) : (
-          <PointingRecord dnsTargets={dnsTargets} hostname={domain.hostname} numbered={pending} copy={copy.records} />
+          <PointingRecord
+            dnsTargets={dnsTargets}
+            hostname={domain.hostname}
+            records={domain.dnsRecords.pointing}
+            numbered={pending}
+            copy={copy.records}
+          />
         )
       ) : null}
       <PointingWarning domain={domain} copy={copy.records} />
@@ -262,6 +274,50 @@ function useReveal(reveal: boolean, onRevealed: () => void) {
     onRevealed();
   }, [reveal, onRevealed]);
   return row;
+}
+
+/**
+ * A pair whose `www.` the host serves through an edge: its pointing record is a
+ * CNAME (`dnsRecords.pointing`, built by the host).
+ */
+function servedThroughEdge(domain: TenantDomainItem): boolean {
+  return domain.wwwHostname !== null && domain.dnsRecords.pointing.some((record) => record.type === 'CNAME' && record.fqdn === domain.wwwHostname);
+}
+
+/** Did the pair's `www.` itself point here at the last check? Without per-name answers, only a folded `true` says so. */
+function wwwPointsHere(domain: TenantDomainItem): boolean {
+  const www = domain.names?.find((name) => name.hostname === domain.wwwHostname);
+  return www === undefined ? domain.dnsPointsHere === true : www.dnsPointsHere === true;
+}
+
+/**
+ * The edge decides the principal: an edge pair whose `www.` points here. Its
+ * root only redirects to `www.`, so the host answers `www.` and there is no
+ * choice to offer. Until that `www.` points here the stored choice is what is
+ * served, so it stays offered, exactly as without the edge.
+ */
+function edgeDecidesPrincipal(domain: TenantDomainItem): boolean {
+  return servedThroughEdge(domain) && wwwPointsHere(domain);
+}
+
+/**
+ * The one line that says an edge pair's `www.` will be the main address once
+ * both names point here, only while the pair is PENDING: a verify is what
+ * checks the names again, so there the promise comes true. Under the choice
+ * while the `www.` does not point here yet, in its place once it does. Never
+ * on an ACTIVE pair: nothing checks it again, so the line would promise what
+ * does not happen, beside an answers line saying where it answers now. Not
+ * when the host's pack leaves the optional key out.
+ */
+function EdgePrincipalLine({ domain, pending }: { domain: TenantDomainItem; pending: boolean }): JSX.Element | null {
+  const { copy } = useDomainsScreen();
+  const say = copy.pair.edgePrincipalPending;
+  if (!pending || say === undefined || domain.wwwHostname === null || !servedThroughEdge(domain)) return null;
+  return (
+    <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
+      {say(domain.wwwHostname)}
+    </Text>
+  );
 }
 
 export function DomainRow({
@@ -315,7 +371,10 @@ export function DomainRow({
           <StatusChip domain={domain} />
         </Stack>
 
-        {isPair ? <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} /> : null}
+        {isPair && !edgeDecidesPrincipal(domain) ? (
+          <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
+        ) : null}
+        <EdgePrincipalLine domain={domain} pending={pending} />
         {told('principal')}
         <RowRecords domain={domain} dnsTargets={dnsTargets} />
         <AnswersLine domain={domain} />

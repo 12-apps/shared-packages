@@ -593,6 +593,8 @@ const tenant = createApiTenant({
       resolver: { txt: (n) => resolveTxt(n), ipv4: (n) => resolve4(n), ipv6: (n) => resolve6(n) },
       dnsTargets: () => readTargetsFromEnv(), // read on EVERY call; [] = unknown
       recordPrefix: '_yourapp-verify',        // one DNS label
+      // Optional: an edge (a CDN's custom hostnames) serving every non-apex name.
+      // edgeTarget: () => readEdgeHostnameFromEnv(), // a hostname; null = no edge
     },
     tls: {
       servable: async (hostname) => …,        // { tenantId } of an ACTIVE domain of a live tenant, or null
@@ -605,8 +607,9 @@ await tenant.domains?.ask('acme.com'); // 'allow' | 'unknown' | 'unentitled'
 ```
 
 Every member is checked at startup, named: `domains`, `domains.port.<member>`,
-`domains.quota.<member>`, `domains.dns.resolver.txt|ipv4|ipv6`,
-`domains.dns.dnsTargets`, `domains.dns.recordPrefix`,
+`domains.quota.<member>`, `domains.dns.resolver.txt|ipv4|ipv6` (and
+`domains.dns.resolver.cname` when given), `domains.dns.dnsTargets`,
+`domains.dns.edgeTarget` (when given), `domains.dns.recordPrefix`,
 `domains.tls.servable|entitled`. A host not on `createApiTenant` yet uses the
 pieces standalone, each checking its own: `createDnsChecks(dns)`,
 `createTenantDomains({ port, quota, dns: checks })`, `createTlsAsk(tls)`.
@@ -641,6 +644,30 @@ pieces standalone, each checking its own: `createDnsChecks(dns)`,
   every lookup. Pass lambdas (`(n) => resolveTxt(n)`) rather than the
   functions themselves, so a mock that leaves one out fails only the test that
   calls it.
+- **An edge, optionally.** A host that serves custom names through an edge
+  (a CDN's custom hostnames, whose registration is the host's own call) passes
+  `dns.edgeTarget`, the edge's hostname, and gives `createDomainDns`'s
+  `recordsOf` the same value as its third argument. Every name that is not a
+  zone apex (a pair's `www.`, a subdomain) is then told ONE CNAME to the edge;
+  the apex, where most providers refuse a CNAME, keeps its A/AAAA records to
+  `dnsTargets`, and the host keeps serving it (a redirect to `www.` is the
+  host's: answer such a pair's principal as `www.` once `www.` points to it,
+  and keep the stored choice until then, so a root that serves never redirects
+  to a `www.` that does not reach the host). The screen offers no principal
+  choice for a pair whose `www.` pointing record is a CNAME AND whose `www.`
+  points here (send each name's answer in the item's optional `names`; without
+  it, the pair's folded `dnsPointsHere === true` stands for it); until then the
+  stored choice is what is served, so the choice stays offered. The optional
+  `pair.edgePrincipalPending(www)` line says `www.` will be the main address
+  once both names point here, only while the pair is pending (a verify checks
+  the names again; nothing re-checks an active one): under the choice, or in
+  its place once `www.` points here. A pack without it shows no line. A long
+  name in the choice breaks inside its part (the choice sits in a box with an
+  inherited `overflow-wrap: anywhere`), so the host's segmented widget needs no
+  wrapping of its own. `pointsHere` accepts, for such a name, its CNAME to the edge, the
+  edge's addresses (a provider that flattens the CNAME) or still the deploy's
+  own; pass `resolver.cname` (`(n) => resolveCname(n)`) to check the CNAME
+  itself, else the check is by address. No edge: everything is as before.
 - **The TLS ask denies by default.** `ask` answers `allow` only when the name
   is servable AND the tenant is entitled, so a downgrade stops renewal, not
   just serving. Map `allow` to 200 and anything else to a refusal.

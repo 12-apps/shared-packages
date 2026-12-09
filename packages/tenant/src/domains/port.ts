@@ -100,6 +100,11 @@ export interface TenantDomainResolver {
   txt(name: string): Promise<string[][]>;
   ipv4(name: string): Promise<string[]>;
   ipv6(name: string): Promise<string[]>;
+  /**
+   * Optional: the name's CNAME targets. Asked only for a name served through
+   * an edge (`dns.edgeTarget`); without it, such a name is checked by address.
+   */
+  cname?(name: string): Promise<string[]>;
 }
 
 export const TENANT_DOMAIN_RESOLVER_METHODS = ['txt', 'ipv4', 'ipv6'] as const satisfies readonly (keyof TenantDomainResolver)[];

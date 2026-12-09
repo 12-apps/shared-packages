@@ -10,13 +10,17 @@
  *   failure it makes visible LOOKS LIKE SUCCESS: the TXT verifies, the domain
  *   goes ACTIVE, and the DNS still points somewhere else. So it is ADVISORY:
  *   it never gates verification, and a resolver failure is unknown (`null`),
- *   never "not pointed".
+ *   never "not pointed". A name the host serves through an edge (a non-apex
+ *   name, with `edgeTarget`) points here when its CNAME is the edge, or when
+ *   it resolves to the edge's addresses or still to the deploy's own: an edge's
+ *   addresses are the edge's, never the deploy's, so an A/AAAA compare alone
+ *   would call every such name "not pointed".
  *
  * Neither ever throws. The resolver is the host's so a host's tests can
  * replace it; nothing here imports a DNS module.
  */
 import { TenantConfigError } from '../validate';
-import { createDomainDns, validateRecordPrefix } from './dns-names';
+import { createDomainDns, edgeTargetFor, validateRecordPrefix } from './dns-names';
 import { TENANT_DOMAIN_RESOLVER_METHODS, type TenantDomainResolver } from './port';
 
 export interface TenantDomainDnsChecksConfig {
@@ -25,6 +29,11 @@ export interface TenantDomainDnsChecksConfig {
   dnsTargets: () => string[];
   /** The TXT record's label, one DNS label (`_verify`). */
   recordPrefix: string;
+  /**
+   * Optional: the hostname non-apex names point to with a CNAME when the host
+   * serves them through an edge. Read on EVERY call; null or empty = no edge.
+   */
+  edgeTarget?: () => string | null;
 }
 
 export interface TenantDomainDnsChecks {
@@ -47,6 +56,12 @@ function requireFunction(bag: Bag, name: string, key: string): void {
   if (typeof bag[name] !== 'function') throw new TenantConfigError(key, 'must be a function');
 }
 
+/** The two optional members of an edge: each a function when given. */
+function validateEdgeConfig(value: Bag, resolver: Bag, prefix: string): void {
+  if (resolver.cname !== undefined) requireFunction(resolver, 'cname', `${prefix}resolver.cname`);
+  if (value.edgeTarget !== undefined) requireFunction(value, 'edgeTarget', `${prefix}edgeTarget`);
+}
+
 /** Check the checks' config; keys are named under `prefix` (`domains.dns.`). */
 export function validateDnsChecksConfig(value: unknown, prefix: string): void {
   const where = prefix === '' ? 'dns' : prefix.replace(/\.$/, '');
@@ -63,6 +78,7 @@ export function validateDnsChecksConfig(value: unknown, prefix: string): void {
     requireFunction(value.resolver, method, `${prefix}resolver.${method}`);
   }
   requireFunction(value, 'dnsTargets', `${prefix}dnsTargets`);
+  validateEdgeConfig(value, value.resolver, prefix);
   validateRecordPrefix(value.recordPrefix, `${prefix}recordPrefix`);
 }
 
@@ -83,9 +99,20 @@ function canonicalAddress(address: string): string {
   }
 }
 
+/** A name as the resolver may answer it (`Edge.Example.net.`), in one spelling. */
+const canonicalName = (name: string): string => name.trim().toLowerCase().replace(/\.$/, '');
+
+/** True when an address of `addresses` is one of `ours`; null when either side is empty (unknown). */
+function anyOurs(addresses: readonly string[], ours: readonly string[]): boolean | null {
+  if (addresses.length === 0 || ours.length === 0) return null;
+  const set = new Set(ours.map(canonicalAddress));
+  return addresses.some((address) => set.has(canonicalAddress(address)));
+}
+
 export function createDnsChecks(config: TenantDomainDnsChecksConfig): TenantDomainDnsChecks {
   validateDnsChecksConfig(config, '');
   const { resolver, dnsTargets } = config;
+  const edgeOf = (hostname: string): string | null => edgeTargetFor(hostname, config.edgeTarget?.());
   const records = createDomainDns({ recordPrefix: config.recordPrefix });
 
   /**
@@ -98,6 +125,33 @@ export function createDnsChecks(config: TenantDomainDnsChecksConfig): TenantDoma
       Promise.resolve().then(() => resolver.ipv6(hostname)),
     ]);
     return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+  }
+
+  /** The name's CNAME answers, or none: no `cname` member, a failed or empty lookup. */
+  async function aliasesOf(hostname: string): Promise<string[]> {
+    const lookup = resolver.cname;
+    if (lookup === undefined) return [];
+    try {
+      return (await Promise.resolve().then(() => lookup(hostname))).map(canonicalName);
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * A name served through `edge`: its CNAME is the edge (`true`), or, with no
+   * CNAME answer (a provider that flattens it), its addresses are the edge's or
+   * the deploy's. A CNAME to another name still counts the deploy's addresses:
+   * a `www` aliased to its root, which points here, is served here.
+   */
+  async function pointsAtEdge(hostname: string, edge: string): Promise<boolean | null> {
+    const aliases = await aliasesOf(hostname);
+    if (aliases.includes(edge)) return true;
+    const [addresses, edgeAddresses] = await Promise.all([
+      addressesOf(hostname),
+      aliases.length > 0 ? Promise.resolve([]) : addressesOf(edge),
+    ]);
+    return anyOurs(addresses, [...dnsTargets(), ...edgeAddresses]);
   }
 
   return {
@@ -113,12 +167,11 @@ export function createDnsChecks(config: TenantDomainDnsChecksConfig): TenantDoma
       }
     },
     pointsHere: async (hostname) => {
+      const edge = edgeOf(hostname);
+      if (edge !== null) return pointsAtEdge(hostname, edge);
       const targets = dnsTargets();
       if (targets.length === 0) return null;
-      const addresses = await addressesOf(hostname);
-      if (addresses.length === 0) return null;
-      const ours = new Set(targets.map(canonicalAddress));
-      return addresses.some((address) => ours.has(canonicalAddress(address)));
+      return anyOurs(await addressesOf(hostname), targets);
     },
   };
 }

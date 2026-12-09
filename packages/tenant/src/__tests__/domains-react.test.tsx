@@ -61,6 +61,7 @@ const PACK: TenantDomainsCopy = {
     principalRootPhone: say('rootShort'),
     principalWwwPhone: say('wwwShort'),
     principalChangeActive: say('atOnce'),
+    edgePrincipalPending: (www) => say(`edgeMain ${www}`),
     txtStepPair: say('txtPair'),
     txtStepPairPhone: say('txtPairShort'),
     pointBothNames: say('pointBoth'),

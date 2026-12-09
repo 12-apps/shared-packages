@@ -11,6 +11,8 @@ export { draftHostname, hostnameOrNull } from './hostname';
 export {
   createDomainDns,
   dnsZoneOf,
+  edgeTargetFor,
+  edgeTargetOf,
   isZoneApex,
   pointingRecordType,
   relativeDnsName,

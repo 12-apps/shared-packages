@@ -24,6 +24,11 @@
  * record at the root proves both, and BOTH names point here. A subdomain stays
  * one name.
  *
+ * THE EDGE. A host that serves custom names through an edge (a CDN's custom
+ * hostnames) gives its hostname as `edgeTarget`: every name that is not a zone
+ * apex then points there with a CNAME, while the apex, where most providers
+ * refuse a CNAME, keeps its A/AAAA records to the deploy's addresses.
+ *
  * The TXT record's label (the prefix) is the host's: `createDomainDns` takes it
  * as config and refuses anything that is not one DNS label.
  */
@@ -154,10 +159,13 @@ export interface TenantDomainDnsRecords {
   /**
    * The records for a domain: `hostname` is the claimed name (the ROOT of a
    * pair), `wwwHostname` its companion or null, `verificationToken` the TXT value.
+   * With an `edgeTarget` (a hostname), every name that is not a zone apex points
+   * there with ONE CNAME; the apex keeps its A/AAAA records to `dnsTargets`.
    */
   recordsOf(
     domain: { hostname: string; wwwHostname: string | null; verificationToken: string },
     dnsTargets: readonly string[],
+    edgeTarget?: string | null,
   ): TenantDomainDns;
 }
 
@@ -173,8 +181,30 @@ export function validateRecordPrefix(value: unknown, key: string): string {
   return value;
 }
 
+/**
+ * The edge a host serves names through (a hostname, `edge.example.net`), in one
+ * spelling, or null when there is none: empty, blank, or not a hostname (an IP
+ * address goes into `dnsTargets`, never here).
+ */
+export function edgeTargetOf(value: string | null | undefined): string | null {
+  const name = (value ?? '').trim().toLowerCase().replace(/\.$/, '');
+  return name !== '' && pointingRecordType(name) === 'CNAME' ? name : null;
+}
+
+/**
+ * The edge `hostname` points to, or null when it points at `dnsTargets`. A zone
+ * apex can hold no CNAME at most providers, so it never goes through the edge;
+ * every other name (a pair's `www.`, a subdomain) does when the host has one.
+ */
+export function edgeTargetFor(hostname: string, edgeTarget: string | null | undefined): string | null {
+  const edge = edgeTargetOf(edgeTarget);
+  return edge !== null && !isZoneApex(hostname) ? edge : null;
+}
+
 /** One record per type for `fqdn`, in the deploy's order: an A with its IPv4s, an AAAA with its IPv6s. */
-function pointingFor(fqdn: string, zoneHost: string, dnsTargets: readonly string[]): DnsRecordSpec[] {
+function pointingFor(fqdn: string, zoneHost: string, dnsTargets: readonly string[], edgeTarget?: string | null): DnsRecordSpec[] {
+  const edge = edgeTargetFor(fqdn, edgeTarget);
+  if (edge !== null) return [{ type: 'CNAME', name: relativeDnsName(fqdn, zoneHost), fqdn, values: [edge] }];
   const types = dnsTargets.map(pointingRecordType);
   return [...new Set(types)].map((type) => ({
     type,
@@ -194,7 +224,7 @@ export function createDomainDns(config: { recordPrefix: string }): TenantDomainD
   return {
     recordPrefix,
     verificationRecordName,
-    recordsOf: (domain, dnsTargets) => {
+    recordsOf: (domain, dnsTargets, edgeTarget) => {
       const hostnames = domain.wwwHostname === null ? [domain.hostname] : [domain.hostname, domain.wwwHostname];
       const txt = verificationRecordName(domain.hostname);
       return {
@@ -207,7 +237,7 @@ export function createDomainDns(config: { recordPrefix: string }): TenantDomainD
           fqdn: txt,
           values: [domain.verificationToken],
         },
-        pointing: hostnames.flatMap((host) => pointingFor(host, domain.hostname, dnsTargets)),
+        pointing: hostnames.flatMap((host) => pointingFor(host, domain.hostname, dnsTargets, edgeTarget)),
         replaceRecordsNamed: hostnames.map((host) => relativeDnsName(host, domain.hostname)),
       };
     },
