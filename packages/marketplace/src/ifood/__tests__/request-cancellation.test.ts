@@ -21,7 +21,8 @@ const API = "https://merchant-api.ifood.com.br/order/v1.0/orders/ord-1";
 const NOW = new Date("2026-12-09T18:00:00.000Z");
 const TOKEN = { status: 200, body: JSON.stringify({ accessToken: "tok-1", expiresIn: 3600 }) };
 const ORDER = { externalOrderId: "ord-1", externalDisplayId: "3173", hostOrderCode: "o-1", placedAt: NOW };
-const adapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+/** The adapter, built per call: no state is shared between cases. */
+const ifood = () => createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
 
 function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse) {
   const requests: MarketplaceHttpRequest[] = [];
@@ -57,7 +58,7 @@ describe("requestCancellation's body", () => {
   it("carries cancellationCode and the reason's label as the reason text", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: "" }));
 
-    expect(await adapter.requestCancellation(ctx, ORDER, input())).toEqual({ kind: "accepted" });
+    expect(await ifood().requestCancellation(ctx, ORDER, input())).toEqual({ kind: "accepted" });
     expect(calls()).toHaveLength(1);
     const request = calls()[0];
     expect(request).toMatchObject({ method: "POST", url: `${API}/requestCancellation` });
@@ -68,21 +69,21 @@ describe("requestCancellation's body", () => {
   it("sends the store's own text as the reason when it wrote one", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: "" }));
 
-    await adapter.requestCancellation(ctx, ORDER, input({}, "  Acabou o queijo  "));
+    await ifood().requestCancellation(ctx, ORDER, input({}, "  Acabou o queijo  "));
     expect(JSON.parse(calls()[0]?.body ?? "{}")).toEqual({ reason: "Acabou o queijo", cancellationCode: "503" });
   });
 
   it("falls back to the code as the reason text when the reason has no label", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: "" }));
 
-    await adapter.requestCancellation(ctx, ORDER, input({ code: "510", label: " " }));
+    await ifood().requestCancellation(ctx, ORDER, input({ code: "510", label: " " }));
     expect(JSON.parse(calls()[0]?.body ?? "{}")).toEqual({ reason: "510", cancellationCode: "510" });
   });
 
   it("sends nothing without a code, and the refusal is ours, not iFood's", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: "" }));
 
-    const result = await adapter.requestCancellation(ctx, ORDER, input({ code: "  " }));
+    const result = await ifood().requestCancellation(ctx, ORDER, input({ code: "  " }));
     expect(result).toMatchObject({ kind: "refused", own: true });
     expect(calls()).toHaveLength(0);
   });
@@ -93,7 +94,7 @@ describe("requestCancellation's body", () => {
       body: JSON.stringify({ error: { code: "InvalidParameter", message: "Field 'cancellationCode' is required" } }),
     }));
 
-    expect(await adapter.requestCancellation(ctx, ORDER, input())).toMatchObject({ kind: "refused", status: 400 });
+    expect(await ifood().requestCancellation(ctx, ORDER, input())).toMatchObject({ kind: "refused", status: 400 });
   });
 });
 
@@ -105,7 +106,7 @@ describe("the order's cancellationReasons", () => {
     ];
     const { ctx } = context(() => ({ status: 200, body: JSON.stringify(list) }));
 
-    expect(await adapter.orderCancellationReasons?.(ctx, ORDER)).toEqual({
+    expect(await ifood().orderCancellationReasons?.(ctx, ORDER)).toEqual({
       kind: "reasons",
       reasons: [
         { code: "503", description: "Item indisponível" },
@@ -121,7 +122,7 @@ describe("the order's cancellationReasons", () => {
     ];
     const { ctx } = context(() => ({ status: 200, body: JSON.stringify(list) }));
 
-    expect(await adapter.orderCancellationReasons?.(ctx, ORDER)).toEqual({
+    expect(await ifood().orderCancellationReasons?.(ctx, ORDER)).toEqual({
       kind: "reasons",
       reasons: [{ code: "503", description: "Item indisponível" }],
     });
@@ -130,7 +131,7 @@ describe("the order's cancellationReasons", () => {
   it("still reads { code, description } entries", async () => {
     const { ctx } = context(() => ({ status: 200, body: JSON.stringify({ reasons: [{ code: "510", description: "Motivo" }] }) }));
 
-    expect(await adapter.orderCancellationReasons?.(ctx, ORDER)).toEqual({
+    expect(await ifood().orderCancellationReasons?.(ctx, ORDER)).toEqual({
       kind: "reasons",
       reasons: [{ code: "510", description: "Motivo" }],
     });
