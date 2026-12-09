@@ -89,7 +89,8 @@ export function halos(pulse: AttentionPulse): readonly { readonly animation: str
 const OTHERS_PX = 40;
 
 const SIZE = 64;
-const RADIUS = 27;
+/** The ring hugs the disc's rim (29 of 32), so the age line at 12px has a chord of about 41px at its foot (FUT-6400). */
+const RADIUS = 29;
 
 const BUTTON_SX = {
   position: 'relative',
@@ -206,7 +207,7 @@ function Face({
         position: 'absolute',
         inset: 0,
         borderRadius: '50%',
-        bgcolor: (theme: Theme) => severityFill(theme, severity),
+        // No fill of its own: the button under it draws the disc (and is what a screen's checks read as opaque).
         color: (theme: Theme) => severityInk(theme, severity),
         display: 'flex',
         alignItems: 'center',

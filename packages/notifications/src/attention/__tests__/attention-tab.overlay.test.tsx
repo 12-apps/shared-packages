@@ -153,6 +153,21 @@ describe('the open dock as an overlay (FUT-6400)', () => {
     expect(parseFloat(window.getComputedStyle(age as Element).fontSize)).toBeGreaterThanOrEqual(12);
   });
 
+  it('keeps the 12px wait inside the ring: at its foot the ring\'s inner chord is wider than "59 min" at 12px', () => {
+    host([bell('12', 2)]);
+    fireEvent.click(screen.getByTestId('attention-tab'));
+
+    const circle = screen.getByTestId('attention-button').querySelector('svg circle');
+    const outer = Number(circle?.getAttribute('r')) + Number(circle?.getAttribute('stroke-width')) / 2;
+    const inner = Number(circle?.getAttribute('r')) - Number(circle?.getAttribute('stroke-width')) / 2;
+    // The disc is 64px; the ring hugs its rim, and nothing of it crosses the rim.
+    expect(outer).toBeLessThanOrEqual(32);
+    // The block (22px glyph, 1px gap, 12px line) centred: the line's foot sits 17.5px under the centre. "59 min" at
+    // 12px / 600 is about 40px wide, so the ring's inner edge must leave a chord of at least that there.
+    const chord = 2 * Math.sqrt(inner * inner - 17.5 * 17.5);
+    expect(chord).toBeGreaterThanOrEqual(40);
+  });
+
   it('draws the "+N" ball at least 40px wide and tall', () => {
     host([bell('12', 2), sample('7', 12)]);
     fireEvent.click(screen.getByTestId('attention-tab'));
