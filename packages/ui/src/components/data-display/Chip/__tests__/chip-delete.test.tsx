@@ -1,0 +1,47 @@
+/**
+ * The web delete control is a named button with a 40px hit area (FUT-6468):
+ * a bare svg had no accessible name, and a 16px glyph was the whole target.
+ */
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { Chip } from "../Chip";
+
+const theme = createTheme();
+
+afterEach(cleanup);
+
+function deletable(props: { deleteLabel?: string; size?: "sm" | "md" } = {}) {
+  const onDelete = vi.fn();
+  render(
+    <ThemeProvider theme={theme}>
+      <Chip label="Drika" deletable onDelete={onDelete} dataTestId="nick" {...props} />
+    </ThemeProvider>,
+  );
+  return onDelete;
+}
+
+describe("Chip delete control on the web", () => {
+  it("is a button named by deleteLabel that deletes on click", () => {
+    const onDelete = deletable({ deleteLabel: "Remover Drika" });
+    const button = screen.getByRole("button", { name: "Remover Drika" });
+    expect(button).toBe(screen.getByTestId("nick-delete"));
+    fireEvent.click(button);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the library's delete label", () => {
+    deletable();
+    expect(screen.getByRole("button", { name: "delete" })).toBeTruthy();
+  });
+
+  it("centres a 40px hit area on the glyph", () => {
+    deletable({ size: "sm" });
+    // jsdom does not compute pseudo-elements, so the emitted rule is what is asserted.
+    const rules = Array.from(document.querySelectorAll("style"))
+      .map((s) => s.textContent ?? "")
+      .join("\n");
+    expect(rules).toMatch(/MuiChip-deleteIcon\[role="button"\]::before\{[^}]*width:2\.5rem;height:2\.5rem/);
+  });
+});

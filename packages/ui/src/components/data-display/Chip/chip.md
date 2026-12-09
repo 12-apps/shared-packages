@@ -22,7 +22,7 @@ interface ChipProps {
 
   onClick?: () => void; // select/toggle
   onDelete?: () => void; // shown when deletable
-  deleteLabel?: string; // React Native only: the delete button's accessible name; default `delete` (UI_LABELS[locale].common.delete)
+  deleteLabel?: string; // the delete control's accessible name, web and React Native; default `delete` (UI_LABELS[locale].common.delete)
   className?: string;
 }
 ```
@@ -36,7 +36,7 @@ interface ChipProps {
 **A11y**
 
 - `role="option"` when in a listbox; otherwise `button` if clickable.
-- Delete control labeled via `aria-label="Remove <label>"`.
+- The delete control is a `role="button"` named by `deleteLabel` (pass `"Remove <label>"` when chips sit side by side), with a 40px hit area centred on the glyph; the chip's own box is unchanged.
 
 **Stories / Tests**
 

@@ -7,6 +7,7 @@ import { chipKeyAction, type ChipKeyArgs } from './Chip.helpers';
 import { alpha, darken } from '@mui/material/styles/index.js';
 
 import {
+  CHIP_DELETE_TARGET_PX,
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
@@ -165,6 +166,21 @@ export const chipStyles = ({
       ...(lifts && {
         transform: 'translateY(0px)',
       }),
+    },
+    // Its own selector: a soft chip's `& .MuiChip-deleteIcon` key above sets the
+    // glyph's ink, and a second key of the same name would replace it.
+    '& .MuiChip-deleteIcon[role="button"]': {
+      display: 'inline-flex',
+      position: 'relative',
+      '&::before': {
+        content: '""',
+        position: 'absolute',
+        top: '50%',
+        left: '50%',
+        width: (theme: Theme) => rem(theme, CHIP_DELETE_TARGET_PX),
+        height: (theme: Theme) => rem(theme, CHIP_DELETE_TARGET_PX),
+        transform: 'translate(-50%, -50%)',
+      },
     },
     transition: `all ${CHIP_TRANSITION_MS / 1000}s ${CHIP_TRANSITION_EASING}`,
   };
