@@ -113,3 +113,10 @@ export const SOFT_HOVER_ALPHA = 0.22;
 export const SOFT_WARNING_LIGHT_DARKEN = 0.2;
 /** A soft chip's keyboard-focus ring, in design px (read through `rem`). */
 export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
+
+/**
+ * The delete control's hit area, in px: the 40px touch-target floor the rest of
+ * the library holds (`field-height.core.ts`). The glyph stays 16/22px; an
+ * invisible square centred on it takes the tap, so the chip's box is unchanged.
+ */
+export const CHIP_DELETE_TARGET_PX = 40;

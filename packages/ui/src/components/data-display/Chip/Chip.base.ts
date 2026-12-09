@@ -97,6 +97,13 @@ export interface ChipBaseProps {
   /** Delete action handler */
   onDelete?: () => void;
 
+  /**
+   * The delete control's accessible name, on the web and on React Native;
+   * defaults to `UI_LABELS['en-US'].common.delete`. Name the item it removes
+   * (`"Remove <label>"`) when several chips sit side by side.
+   */
+  deleteLabel?: string;
+
   /** Test ID for component testing */
   dataTestId?: string;
 
