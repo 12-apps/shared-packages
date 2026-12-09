@@ -12,7 +12,7 @@
 import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { must } from '../../../test-utils/must';
 
@@ -22,7 +22,7 @@ import type { RichTextEditorProps } from './RichTextEditor.types';
 const meta: Meta<typeof RichTextEditor> = {
   title: 'Form/RichTextEditor/Tests/Cleanup',
   component: RichTextEditor,
-  parameters: { layout: 'centered' },
+  parameters: { layout: 'padded' },
   tags: ['test', 'component:RichTextEditor'],
 };
 
@@ -33,7 +33,7 @@ export type Story = StoryObj<typeof meta>;
 const EmittedProbe = ({ value: initial = '', ...props }: Partial<RichTextEditorProps>) => {
   const [value, setValue] = useState(initial);
   return (
-    <Box sx={{ width: 600 }}>
+    <Box sx={{ width: '100%', maxWidth: 600 }}>
       <RichTextEditor {...props} value={initial} onChange={setValue} height={160} />
       <Box component="pre" data-testid="emitted" sx={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
         {JSON.stringify(value)}
@@ -60,7 +60,7 @@ export const SpanFromABlockMerge: Story = {
     const canvas = within(canvasElement);
     const editor = canvas.getByTestId('editor-content');
     await waitFor(() => expect(editor.querySelectorAll('p')).toHaveLength(2));
-    editor.focus();
+    await userEvent.click(editor);
 
     // The real merge: a selection from inside the first paragraph to inside
     // the second, typed over. `execCommand` runs Chromium's own editing.
@@ -69,13 +69,12 @@ export const SpanFromABlockMerge: Story = {
     document.execCommand('insertText', false, 'x');
     // Chromium keeps the space before `line` as a no-break space.
     await waitFor(() => expect(editor.textContent?.replace(/\s/g, ' ')).toBe('firstx line'));
-    await expect(editor.querySelector('span')).toBeNull();
+    await expect(editor.innerHTML).not.toContain('<span');
 
     // Styled html pasted in goes through the same `input` path.
     document.execCommand('insertHTML', false, '<span style="color: red">y</span>');
     await waitFor(() => expect(editor.textContent).toContain('y'));
-    await expect(editor.querySelector('span')).toBeNull();
-    await expect(editor.querySelector('[style]')).toBeNull();
+    await expect(editor.innerHTML).not.toMatch(/<span|style=/);
     await expect(canvas.getByTestId('emitted').textContent).not.toContain('span');
 
     // The caret stays where the person typed: the next letter follows the `y`.
@@ -88,10 +87,9 @@ export const ClearedListEmitsEmpty: Story = {
   render: () => <EmittedProbe />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('editor-content'));
+    await userEvent.click(canvas.getByTestId('toolbar-unorderedList'));
     const editor = canvas.getByTestId('editor-content');
-    editor.focus();
-
-    canvas.getByTestId('toolbar-unorderedList').click();
     document.execCommand('insertText', false, 'word');
     await waitFor(() => expect(canvas.getByTestId('emitted').textContent).toContain('word'));
 
@@ -106,7 +104,7 @@ export const ClearedListEmitsEmpty: Story = {
     // The empty bullet stays where the caret is, the value is empty, and the
     // hint stays off so it is not drawn over the bullet.
     await waitFor(() => expect(canvas.getByTestId('emitted').textContent).toBe('""'));
-    await expect(editor.querySelector('li')).not.toBeNull();
+    await expect(editor.innerHTML).toContain('<li>');
     await expect(editor.getAttribute('data-empty')).toBe('false');
   },
 };

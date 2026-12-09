@@ -18,9 +18,8 @@ import type { ToolbarConfig } from '../RichTextEditor.types';
 const setup = (value = '', toolbar?: ToolbarConfig) => {
   const onChange = vi.fn();
   const view = render(<RichTextEditor value={value} onChange={onChange} toolbar={toolbar} />);
-  const editor = view.getByTestId('editor-content');
   const lastEmitted = (): string => onChange.mock.calls.at(-1)?.[0] ?? '';
-  return { ...view, editor, onChange, lastEmitted };
+  return { ...view, editor: view.getByTestId('editor-content'), onChange, lastEmitted };
 };
 
 const select = (start: Node, startOffset: number, end: Node = start, endOffset = startOffset) => {
@@ -38,6 +37,13 @@ const textOf = (element: Element | null): Text => {
   return node as Text;
 };
 
+// What the browser's own editing (a merge, a paste) left in the editor.
+const browserLeaves = (editor: HTMLElement, html: string) => {
+  editor.innerHTML = html;
+};
+
+const spanIn = (root: HTMLElement): Element | null => root.querySelector('span');
+
 afterEach(() => {
   window.getSelection()?.removeAllRanges();
 });
@@ -45,19 +51,18 @@ afterEach(() => {
 describe('Given a span the browser left after a merge or a paste', () => {
   it('then the input emits the text without it and the DOM holds no span', () => {
     const { editor, lastEmitted } = setup('<p>ab</p>');
-    editor.innerHTML = '<p>ab<span style="font-size: 16px">cd</span></p>';
+    browserLeaves(editor, '<p>ab<span style="font-size: 16px">cd</span></p>');
 
     fireEvent.input(editor);
 
     expect(lastEmitted()).toBe('<p>abcd</p>');
-    expect(editor.querySelector('span')).toBeNull();
-    expect(editor.querySelector('[style]')).toBeNull();
+    expect(editor.innerHTML).toBe('<p>abcd</p>');
   });
 
   it('then a caret inside the span\'s text is still inside that text after the input', () => {
     const { editor } = setup('<p>ab</p>');
-    editor.innerHTML = '<p>ab<span style="font-size: 16px">cd</span></p>';
-    const cd = textOf(editor.querySelector('span'));
+    browserLeaves(editor, '<p>ab<span style="font-size: 16px">cd</span></p>');
+    const cd = textOf(spanIn(editor));
     select(cd, 1);
 
     fireEvent.input(editor);
@@ -70,7 +75,7 @@ describe('Given a span the browser left after a merge or a paste', () => {
 
   it('then a selection counted in the span\'s own children is recounted in its parent', () => {
     const { editor } = setup('<p>ab</p>');
-    editor.innerHTML = '<p>ab<span style="color: red">cd<em>ef</em></span>gh</p>';
+    browserLeaves(editor, '<p>ab<span style="color: red">cd<em>ef</em></span>gh</p>');
     const p = editor.querySelector('p') as HTMLElement;
     const span = editor.querySelector('span') as HTMLElement;
     // From between `cd` and `<em>` inside the span to after the span in the paragraph.
@@ -89,7 +94,7 @@ describe('Given a span the browser left after a merge or a paste', () => {
 
   it('then nested spans are all unwrapped, their formats kept', () => {
     const { editor, lastEmitted } = setup('<p>a</p>');
-    editor.innerHTML = '<p><span style="color: red">a<span style="font-weight: 700"><strong>b</strong></span></span></p>';
+    browserLeaves(editor, '<p><span style="color: red">a<span style="font-weight: 700"><strong>b</strong></span></span></p>');
 
     fireEvent.input(editor);
 
@@ -98,13 +103,13 @@ describe('Given a span the browser left after a merge or a paste', () => {
 
   it('then nothing is unwrapped while an IME composes, and the next input does it', () => {
     const { editor, lastEmitted } = setup('<p>ab</p>');
-    editor.innerHTML = '<p>ab<span style="color: red">cd</span></p>';
+    browserLeaves(editor, '<p>ab<span style="color: red">cd</span></p>');
 
     fireEvent.input(editor, { isComposing: true });
     expect(editor.querySelector('span')).not.toBeNull();
 
     fireEvent.input(editor);
-    expect(editor.querySelector('span')).toBeNull();
+    expect(editor.innerHTML).toBe('<p>abcd</p>');
     expect(lastEmitted()).toBe('<p>abcd</p>');
   });
 });

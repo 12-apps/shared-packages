@@ -37,29 +37,36 @@ const unwrap = (span: HTMLElement) => {
   parent.removeChild(span);
 };
 
+// The ends of the selection, when it is inside `editor`; null when it is not.
+const selectionEndsIn = (editor: HTMLElement): { anchor: Boundary; focus: Boundary } | null => {
+  const selection = window.getSelection();
+  const { anchorNode, focusNode } = selection ?? {};
+  if (!selection || !anchorNode || !focusNode || !editor.contains(anchorNode)) return null;
+  return {
+    anchor: { node: anchorNode, offset: selection.anchorOffset },
+    focus: { node: focusNode, offset: selection.focusOffset },
+  };
+};
+
 // Unwraps every span inside `editor` and puts back a selection that was in it.
 // Returns whether anything changed.
 export const unwrapSpans = (editor: HTMLElement): boolean => {
   if (!editor.querySelector('span')) return false;
 
-  const selection = window.getSelection();
-  const inEditor = Boolean(selection?.anchorNode && editor.contains(selection.anchorNode));
-  let anchor: Boundary | null = inEditor && selection?.anchorNode
-    ? { node: selection.anchorNode, offset: selection.anchorOffset }
-    : null;
-  let focus: Boundary | null = inEditor && selection?.focusNode
-    ? { node: selection.focusNode, offset: selection.focusOffset }
-    : null;
-
-  for (let span = editor.querySelector('span'); span; span = editor.querySelector('span')) {
+  const ends = selectionEndsIn(editor);
+  for (let span = editor.querySelector('span'); span?.parentNode; span = editor.querySelector('span')) {
     const parent = span.parentNode;
-    if (!parent) break;
-    if (anchor) anchor = boundaryAfterUnwrap(anchor, span, parent);
-    if (focus) focus = boundaryAfterUnwrap(focus, span, parent);
+    if (ends) {
+      ends.anchor = boundaryAfterUnwrap(ends.anchor, span, parent);
+      ends.focus = boundaryAfterUnwrap(ends.focus, span, parent);
+    }
     unwrap(span);
   }
 
-  if (selection && anchor && focus) selection.setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
+  if (ends) {
+    const { anchor, focus } = ends;
+    window.getSelection()?.setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
+  }
   return true;
 };
 
