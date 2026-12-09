@@ -28,6 +28,15 @@ export const stripCaretPlaceholders = (html: string): string => {
 export const isEmptyContent = (html: string): boolean =>
   /^(?:<br>|<\/?(?:p|div)>)*$/.test(stripCaretPlaceholders(html).trim());
 
+// True when the editor holds nothing a person wrote: no text (caret
+// placeholders and whitespace do not count) and no image, whatever empty blocks
+// hold it (a cleared list item, heading, quote or code block). This decides the
+// value the host receives (`''`); the hint keeps `isEmptyContent`'s narrower
+// shapes, so it is never drawn over an empty bullet (FUT-6539, FUT-6427).
+export const isBlankContent = (root: ParentNode): boolean =>
+  root.querySelector('img') === null &&
+  (root.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').trim() === '';
+
 // The text node the caret sits next to when that node holds nothing but the
 // placeholder: the browser may report the caret inside it or beside it.
 const lonePlaceholderBeside = (anchor: Node, offset: number, afterOnly: boolean): Text | null => {

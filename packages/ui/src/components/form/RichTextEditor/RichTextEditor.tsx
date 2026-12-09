@@ -160,7 +160,8 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
       onBlur,
       disabled,
       readOnly,
-      maxLength });
+      maxLength,
+      toolbarConfig });
 
     return (
       <Paper

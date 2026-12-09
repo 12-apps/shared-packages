@@ -51,7 +51,7 @@ describe('Given all the text deleted, leaving', () => {
 });
 
 describe('Given content that is not empty', () => {
-  it.each(['<p>x</p>', '<p><br>x</p>', '<ul><li><br></li></ul>', '<p><img src="a.png"></p>'])(
+  it.each(['<p>x</p>', '<p><br>x</p>', '<p><img src="a.png"></p>'])(
     'then %s is emitted as it is and the hint stays off',
     (html) => {
       const { editor, onChange } = setup('');
@@ -63,6 +63,29 @@ describe('Given content that is not empty', () => {
       expect(editor.getAttribute('data-empty')).toBe('false');
     },
   );
+});
+
+// FUT-6539 moved `<ul><li><br></li></ul>` here from the block above: it holds
+// no text, so the host receives an empty value, while the hint keeps FUT-6427's
+// shapes and stays off, since it would be drawn over the bullet.
+describe('Given emptied blocks that are not the hint\'s shapes', () => {
+  it.each([
+    '<ul><li><br></li></ul>',
+    `<ol><li>${ZERO_WIDTH_SPACE}</li></ol>`,
+    '<h2><br></h2>',
+    '<blockquote><br></blockquote>',
+    '<pre><br></pre>',
+    '<p> </p>',
+  ])('then %s emits an empty string, the hint stays off and the DOM is left as it is', (html) => {
+    const { editor, onChange } = setup();
+
+    editor.innerHTML = html;
+    fireEvent.input(editor);
+
+    expect(onChange).toHaveBeenLastCalledWith('');
+    expect(editor.getAttribute('data-empty')).toBe('false');
+    expect(editor.innerHTML).toBe(html);
+  });
 });
 
 // jsdom has no layout, so the hint's placement is read from the stylesheet the
@@ -90,4 +113,5 @@ describe('Given the empty hint', () => {
 
     expect(getComputedStyle(getByTestId('editor-content')).display).toBe('grid');
   });
+
 });

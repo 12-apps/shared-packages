@@ -6,6 +6,7 @@ import { CARET_PLACEHOLDER } from './RichTextEditor.nodes';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
+  isBlankContent,
   isEmptyContent,
   skipPlaceholdersAtCaret,
   stepLeftOverPlaceholder,
@@ -15,6 +16,8 @@ import { activeFormatsAt } from './RichTextEditor.selection-formats';
 import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
 import { useFocusState } from './RichTextEditor.focus';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
+import type { ToolbarConfig } from './RichTextEditor.types';
+import { unwrapSpansAfterInput } from './RichTextEditor.unwrap';
 
 // Deliberately narrow: anything not listed is stripped, and no data-* attributes
 // survive, so pasted markup cannot smuggle in behaviour.
@@ -28,7 +31,7 @@ const SANITIZE_CONFIG = {
   KEEP_CONTENT: true,
 };
 
-const SHORTCUT_FORMATS: Record<string, string> = { b: 'bold', i: 'italic' };
+const SHORTCUT_FORMATS: Record<string, 'bold' | 'italic' | 'underline'> = { b: 'bold', i: 'italic', u: 'underline' };
 
 // The keys that move the caret or delete around it: each acts on what the
 // person sees, so the invisible caret placeholder is dropped first.
@@ -54,7 +57,7 @@ const FORWARD_BY_KEY: Record<string, boolean> = {
 };
 
 // The format a Ctrl/Cmd shortcut stands for, if any.
-const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): string | undefined => {
+const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): 'bold' | 'italic' | 'underline' | undefined => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return undefined;
   return SHORTCUT_FORMATS[event.key.toLowerCase()];
 };
@@ -107,8 +110,11 @@ const useEditorContent = ({
   // the DOM through the same sanitiser, never by a direct innerHTML write.
   const [content, setContent] = useState(value ?? '');
 
-  const handleContentChange = useCallback(() => {
+  const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     if (!editorRef.current) return;
+
+    // A span the browser made (a merge, a paste) goes before the value is read.
+    unwrapSpansAfterInput(editorRef.current, event?.nativeEvent);
 
     const newContent = editorRef.current.innerHTML;
 
@@ -125,7 +131,7 @@ const useEditorContent = ({
     // writes it: the editor renders empty and the effect below fills it. Give
     // the first render its own markup and this must emit `sanitize(newContent)`.
     setContent(newContent);
-    onChange?.(isEmptyContent(newContent) ? '' : stripCaretPlaceholders(newContent));
+    onChange?.(isBlankContent(editorRef.current) ? '' : stripCaretPlaceholders(newContent));
   }, [maxLength, onChange, content, editorRef]);
 
   return { content, handleContentChange };
@@ -162,6 +168,7 @@ const useFormatCommands = ({
   handleContentChange,
   refreshActive,
   historyRef,
+  toolbarConfig,
 }: {
   editorRef: React.RefObject<HTMLDivElement | null>;
   disabled?: boolean;
@@ -169,6 +176,7 @@ const useFormatCommands = ({
   handleContentChange: () => void;
   refreshActive: () => void;
   historyRef: React.RefObject<FormatHistory | null>;
+  toolbarConfig?: ToolbarConfig;
 }) => {
   const applyFormat = useCallback(
     (formatType: string, formatValue?: string) => {
@@ -194,9 +202,11 @@ const useFormatCommands = ({
     [disabled, readOnly, editorRef, handleContentChange, refreshActive, historyRef],
   );
 
-  // Ctrl/Cmd+B and +I are the toolbar's own bold and italic. The browser's
-  // would insert `b` and `i`, which the sanitiser strips, rewriting the content
-  // and sending the caret to the start.
+  // Ctrl/Cmd+B, +I and +U are the toolbar's own bold, italic and underline.
+  // The browser's would insert `b` and `i`, which the sanitiser strips,
+  // rewriting the content and sending the caret to the start, and a `u` that
+  // skips the format history. A format the host turned off in the toolbar is
+  // not given from the keyboard either (FUT-6539).
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
       // An IME owns the keys while it composes.
@@ -211,9 +221,10 @@ const useFormatCommands = ({
       if (!formatType) return;
 
       event.preventDefault();
+      if (toolbarConfig?.[formatType] === false) return;
       applyFormat(formatType);
     },
-    [applyFormat, editorRef, readOnly, disabled],
+    [applyFormat, editorRef, readOnly, disabled, toolbarConfig],
   );
 
   return { applyFormat, handleKeyDown };
@@ -309,6 +320,7 @@ export const useRichTextEditor = ({
   disabled,
   readOnly,
   maxLength,
+  toolbarConfig,
 }: {
   value?: string;
   onChange?: (value: string) => void;
@@ -317,6 +329,7 @@ export const useRichTextEditor = ({
   disabled?: boolean;
   readOnly?: boolean;
   maxLength?: number;
+  toolbarConfig?: ToolbarConfig;
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
@@ -336,6 +349,7 @@ export const useRichTextEditor = ({
     handleContentChange,
     refreshActive,
     historyRef,
+    toolbarConfig,
   });
 
   const sanitizedContent = sanitize(content);
