@@ -274,7 +274,8 @@ function useReveal(reveal: boolean, onRevealed: () => void) {
  * A pair whose `www.` the host serves through an edge: its pointing record is a
  * CNAME (`dnsRecords.pointing`, built by the host). Its root only redirects to
  * `www.`, so the host answers `www.` as the principal and there is no choice to
- * offer; the answers line still says where it answers.
+ * offer: while the pair is pending one caption says `www.` will be the main
+ * address, and once active the answers line says where it answers.
  */
 function servedThroughEdge(domain: TenantDomainItem): boolean {
   return domain.wwwHostname !== null && domain.dnsRecords.pointing.some((record) => record.type === 'CNAME' && record.fqdn === domain.wwwHostname);
@@ -333,6 +334,12 @@ export function DomainRow({
 
         {isPair && !servedThroughEdge(domain) ? (
           <PrincipalChoice domain={domain} busy={busy} disabled={disabled} onPick={onPrincipal} />
+        ) : null}
+        {/* With no choice to show, a pending edge pair still says which address will be the main one. */}
+        {isPair && pending && servedThroughEdge(domain) ? (
+          <Text variant="caption" size="xs" as="span" style={{ overflowWrap: 'anywhere' }} data-testid="domain-principal-edge">
+            {copy.pair.edgePrincipalPending(domain.wwwHostname ?? '')}
+          </Text>
         ) : null}
         {told('principal')}
         <RowRecords domain={domain} dnsTargets={dnsTargets} />

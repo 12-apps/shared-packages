@@ -60,6 +60,8 @@ export interface TenantDomainPairCopy {
   readonly principalRootPhone: string;
   readonly principalWwwPhone: string;
   readonly principalChangeActive: string;
+  /** A pending pair whose `www.` goes through an edge: which address will be the main one (there is no choice). */
+  edgePrincipalPending(www: string): string;
   readonly txtStepPair: string;
   readonly txtStepPairPhone: string;
   readonly pointBothNames: string;
@@ -128,6 +130,7 @@ export const TENANT_DOMAINS_COPY_SHAPE = {
     principalRootPhone: 'text',
     principalWwwPhone: 'text',
     principalChangeActive: 'text',
+    edgePrincipalPending: 'sentence',
     txtStepPair: 'text',
     txtStepPairPhone: 'text',
     pointBothNames: 'text',

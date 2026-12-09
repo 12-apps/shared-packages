@@ -154,6 +154,24 @@ describe('the principal choice with an edge', () => {
     expect(screen.queryByTestId('domain-principal')).toBeNull();
   });
 
+  const edgeRecords: TenantDomainItem['dnsRecords']['pointing'] = [
+    { type: 'A', name: '@', fqdn: 'example.net', values: [DEPLOY] },
+    { type: 'CNAME', name: 'www', fqdn: 'www.example.net', values: [EDGE] },
+  ];
+
+  it('a PENDING edge pair says, in one caption, that its www will be the main address', () => {
+    renderCard(pairWith(edgeRecords));
+    expect(screen.getAllByTestId('domain-principal-edge').map((caption) => caption.textContent)).toEqual([
+      '«edgePrincipalPending www.example.net»',
+    ]);
+  });
+
+  it('an ACTIVE edge pair has no caption: its answers line says where it answers', () => {
+    renderRow(pairWith(edgeRecords, { status: 'ACTIVE', dnsPointsHere: true, principal: 'www', principalHostname: 'www.example.net' }));
+    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
+    expect(screen.getByTestId('domain-answers')).toBeTruthy();
+  });
+
   it('a pair with A records for both names keeps its choice, as before', () => {
     renderCard(
       pairWith([
@@ -162,6 +180,7 @@ describe('the principal choice with an edge', () => {
       ]),
     );
     expect(screen.getByTestId('domain-principal')).toBeTruthy();
+    expect(screen.queryByTestId('domain-principal-edge')).toBeNull();
   });
 
   it('a pair whose host sent no pointing records keeps its choice', () => {
