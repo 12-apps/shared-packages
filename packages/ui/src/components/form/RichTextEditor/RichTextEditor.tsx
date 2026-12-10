@@ -203,6 +203,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           ref={editor.editorRef}
           contentEditable={!disabled && !readOnly}
           onInput={editor.handleContentChange}
+          onPaste={editor.handlePaste}
           onKeyDown={editor.handleKeyDown}
           onFocus={editor.handleFocus}
           onBlur={editor.handleBlur}

@@ -4,16 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
-  isBlankContent,
   isEmptyContent,
   skipPlaceholdersAtCaret,
   stepLeftOverPlaceholder,
-  stripCaretPlaceholders,
 } from './RichTextEditor.placeholders';
 import { activeFormatsAt } from './RichTextEditor.selection-formats';
 import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
 import { useFocusState } from './RichTextEditor.focus';
 import { textLengthIn, useInputLimit } from './RichTextEditor.limit';
+import { usePaste } from './RichTextEditor.paste';
+import { useCompositionEnd } from './RichTextEditor.composition';
+import { useSettledAccept, valueOf } from './RichTextEditor.value';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 import type { ToolbarConfig } from './RichTextEditor.types';
 import { sanitize } from './RichTextEditor.sanitize';
@@ -100,10 +101,12 @@ const useEditorContent = ({
   // INVARIANT: if syncing a later `value` is ever added, the new value reaches
   // the DOM through the same sanitiser, never by a direct innerHTML write.
   const [content, setContent] = useState(value ?? '');
-  const { limitReached, refuseAfterInput } = useInputLimit(editorRef, maxLength);
+  const { limitReached, refuseAfterInput, refusePaste } = useInputLimit(editorRef, maxLength);
   // Whether the last input came from an IME composing: the DOM may then keep a
   // style the sanitiser drops, and rewriting it would end the composition.
   const composingRef = useRef(false);
+
+  const { settledRef, lastValue, accept } = useSettledAccept(content, setContent, onChange);
 
   const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     const editor = editorRef.current;
@@ -123,18 +126,23 @@ const useEditorContent = ({
     const restore = () => {
       editor.innerHTML = sanitize(content);
     };
+    // Firefox's input after `compositionend` that changed nothing is not judged:
+    // that would clear a refusal the composition made (RichTextEditor.composition.ts).
+    // Its html is still kept, so a later restore keeps a value-neutral change
+    // (a Bold toggled at the caret).
+    if (settledRef.current && valueOf(cleaned) === lastValue()) {
+      setContent(editor.innerHTML);
+      return;
+    }
     if (refuseAfterInput(editor, textLengthIn(cleaned), () => textLengthOf(sanitize(content)), restore)) return;
 
-    // `content` mirrors the live DOM, bare spans and all, so the render-path
-    // effect finds nothing to rewrite. Emitting from it is safe only because
-    // nothing but `sanitize()` ever writes the DOM: the editor renders empty and
-    // the effect below fills it. Give the first render its own markup and this
-    // must emit a sanitised value.
-    setContent(editor.innerHTML);
-    onChange?.(isBlankContent(cleaned) ? '' : stripCaretPlaceholders(cleaned.innerHTML));
-  }, [refuseAfterInput, onChange, content, editorRef]);
+    accept(editor, cleaned);
+  }, [refuseAfterInput, accept, lastValue, content, editorRef]);
 
-  return { content, handleContentChange, limitReached, composingRef };
+  useCompositionEnd(editorRef, composingRef, accept);
+  const handlePaste = usePaste({ editorRef, refusePaste, handleContentChange });
+
+  return { content, handleContentChange, handlePaste, limitReached, composingRef };
 };
 
 // The range the editor's own selection holds, or null when the caret is
@@ -336,7 +344,7 @@ export const useRichTextEditor = ({
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
-  const { content, handleContentChange, limitReached, composingRef } = useEditorContent({
+  const { content, handleContentChange, handlePaste, limitReached, composingRef } = useEditorContent({
     editorRef,
     value,
     onChange,
@@ -377,6 +385,7 @@ export const useRichTextEditor = ({
     activeFormats,
     isEmpty: isEmptyContent(content),
     handleContentChange,
+    handlePaste,
     handleFocus,
     handleBlur,
     handleKeyDown,
