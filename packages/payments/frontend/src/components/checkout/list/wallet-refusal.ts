@@ -2,12 +2,14 @@
  * A wallet charge the list refused BEFORE it reached the server (FUT-6543).
  *
  * `WalletRun` closes a sheet with `complete(false)` and shows the buyer the
- * wallet's "could not pay" copy in three places that never call the host's
- * payments surface: the order asks another amount than the sheet showed, the
- * sheet's answer rejected, or the charge call itself threw. None of them
- * reaches an uncaught-error funnel, so in production they were recorded
- * nowhere. This report is how a host hears of them — its error tracker — with
- * the amounts and the order's facts, and never the wallet's key or the buyer.
+ * wallet's "could not pay" copy in three places that get no answer from the
+ * host's payments surface: the order asks another amount than the sheet
+ * showed, the sheet's answer rejected, or the charge call itself threw (and
+ * then whether the request reached the server is UNKNOWN: a connection cut
+ * after the body was sent throws the same). None of them reaches an
+ * uncaught-error funnel, so in production they were recorded nowhere. This
+ * report is how a host hears of them — its error tracker — with the amounts
+ * and the order's facts, and never the wallet's key or the buyer.
  */
 import type { CheckoutOrder, CheckoutWalletType } from "../types";
 
@@ -17,7 +19,7 @@ export type WalletRefusalReason =
   | "amount_mismatch"
   /** The sheet's answer rejected (a wallet error that is not the buyer closing it). */
   | "answer_rejected"
-  /** The charge call threw instead of answering. */
+  /** The charge call threw instead of answering: whether it reached the server is unknown. */
   | "pay_threw";
 
 /** One wallet refusal that never reached the server, as `CheckoutPaymentList.onWalletRefused` hears it. */
@@ -33,7 +35,13 @@ export interface WalletRefusalReport {
   totalCents: number;
   /** What the order asks the provider for when a balance pays part of it; `null` when it answers none. */
   amountDueCents: number | null;
-  /** The thrown value's `name` and `message`, for `answer_rejected` and `pay_threw`. */
+  /**
+   * The thrown value's `name` and `message`, for `answer_rejected` and
+   * `pay_threw` — the message cut to {@link MESSAGE_MAX} characters, with any
+   * run of six or more digits and any token-shaped run of 24 or more
+   * characters replaced, so an error that echoes the request (the key, a tax
+   * id) does not carry it.
+   */
   errorName?: string;
   errorMessage?: string;
 }
@@ -62,10 +70,38 @@ function orderFacts(order: CheckoutOrder, sheetCents: number) {
   };
 }
 
-/** A thrown value's name and message, whatever was thrown. */
+/** The longest `errorMessage` a report carries. */
+export const MESSAGE_MAX = 200;
+
+/** A wallet key, a token, a tax id or a card number in a message, replaced. */
+function redacted(message: string): string {
+  return message
+    .replace(/[A-Za-z0-9+/=_-]{24,}/g, "[redacted]")
+    .replace(/\d[\d.\-/ ]{4,}\d/g, (run) => (run.replace(/\D/g, "").length >= 6 ? "[redacted]" : run))
+    .slice(0, MESSAGE_MAX);
+}
+
+/** A field of a thrown object, when it is text. */
+function textOf(value: unknown, keys: readonly string[]): string | null {
+  if (typeof value !== "object" || value === null) return null;
+  for (const key of keys) {
+    const field = (value as Record<string, unknown>)[key];
+    if (typeof field === "string" && field !== "") return field;
+  }
+  return null;
+}
+
+/**
+ * A thrown value's name and message, whatever was thrown: an Error, a
+ * DOMException, or a wallet SDK's plain object (Google Pay's
+ * `{ statusCode, statusMessage }`). Anything else is named "non-error" and
+ * carries no message: it is never stringified.
+ */
 function errorFacts(error: unknown): { errorName: string; errorMessage: string } {
-  if (error instanceof Error) return { errorName: error.name, errorMessage: error.message };
-  return { errorName: typeof error, errorMessage: String(error) };
+  const name = textOf(error, ["name", "statusCode", "code"]);
+  const message = textOf(error, ["message", "statusMessage"]);
+  if (name === null && message === null) return { errorName: "non-error", errorMessage: "" };
+  return { errorName: name ?? "Error", errorMessage: redacted(message ?? "") };
 }
 
 /** Build the report for `reason`; `error` only for the two that threw. */

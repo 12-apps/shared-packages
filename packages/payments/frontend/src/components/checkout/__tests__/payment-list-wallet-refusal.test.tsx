@@ -134,6 +134,82 @@ describe("onWalletRefused — pay_threw", () => {
   });
 });
 
+describe("onWalletRefused — what an error carries (FUT-6543 review)", () => {
+  it("never carries a key- or tax-id-shaped run that a client error echoed from the request", async () => {
+    const { sessions } = installApple();
+    const client = stubClient();
+    const key = "eyJkYXRhIjoiYXBwbGUtcGF5bWVudC1kYXRhLWtleS1zZWNyZXQifQ";
+    client.chargeWallet.mockRejectedValue(new Error(`POST /charge failed: {"key":"${key}","taxId":"123.456.789-09"}`));
+    const onWalletRefused = vi.fn<(report: WalletRefusalReport) => void>();
+    renderList({ config: walletStore(["APPLE_PAY"]), client, createOrder: createOrder(), list: { totalCents: 2700, onWalletRefused }, validateApplePayMerchant: validate() });
+    fireEvent.click(await appleButton());
+    await act(async () => sessions[0]?.onpaymentauthorized?.({ payment: { token: { paymentData: {} } } }));
+    await waitFor(() => expect(onWalletRefused).toHaveBeenCalledTimes(1));
+    const message = onWalletRefused.mock.calls[0]?.[0].errorMessage ?? "";
+    expect(message).toContain("POST /charge failed");
+    expect(message).not.toContain(key);
+    expect(message).not.toMatch(/123\.?456\.?789/);
+  });
+
+  it("reads a wallet SDK's plain object by its status fields, and never stringifies anything else", async () => {
+    const answer: { reject: (error: unknown) => void } = { reject: () => undefined };
+    const pending = new Promise<unknown>((_resolve, fail) => Object.assign(answer, { reject: fail }));
+    installGoogle(() => pending);
+    const raise = createOrder();
+    const onWalletRefused = vi.fn<(report: WalletRefusalReport) => void>();
+    renderList({ config: walletStore(), client: stubClient(), createOrder: raise, list: { totalCents: 2700, onWalletRefused } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    await waitFor(() => expect(raise).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await raise.mock.results[0]?.value;
+    });
+    await act(async () => answer.reject({ statusCode: "DEVELOPER_ERROR", statusMessage: "Unknown merchant" }));
+    await waitFor(() => expect(onWalletRefused).toHaveBeenCalledTimes(1));
+    expect(onWalletRefused.mock.calls[0]?.[0]).toMatchObject({ reason: "answer_rejected", errorName: "DEVELOPER_ERROR", errorMessage: "Unknown merchant" });
+  });
+});
+
+describe("onWalletRefused — a sheet that can no longer be told (FUT-6543 review)", () => {
+  it("reports nothing, and says no refusal, when the sheet throws on being told of an accepted charge", async () => {
+    const { sessions } = installApple();
+    const client = stubClient();
+    client.chargeWallet.mockResolvedValue({ ok: true, data: { status: "PAID" } });
+    const onWalletRefused = vi.fn<(report: WalletRefusalReport) => void>();
+    renderList({ config: walletStore(["APPLE_PAY"]), client, createOrder: createOrder(), list: { totalCents: 2700, onWalletRefused }, validateApplePayMerchant: validate() });
+    fireEvent.click(await appleButton());
+    const session = sessions[0];
+    if (!session) throw new Error("no session");
+    Object.assign(session, {
+      completePayment: () => {
+        throw new DOMException("The session is no longer active", "InvalidStateError");
+      },
+    });
+    await act(async () => session.onpaymentauthorized?.({ payment: { token: { paymentData: {} } } }));
+    await waitFor(() => expect(client.chargeWallet).toHaveBeenCalledTimes(1));
+    await screen.findByTestId("payment-status");
+    expect(onWalletRefused).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText(appleFailed)).toBeNull());
+  });
+
+  it("reports an amount mismatch ONCE, and still says the refusal, when the sheet throws on being failed", async () => {
+    const { sessions } = installApple();
+    const onWalletRefused = vi.fn<(report: WalletRefusalReport) => void>();
+    renderList({ config: walletStore(["APPLE_PAY"]), client: stubClient(), createOrder: createOrder(), list: { totalCents: 2500, onWalletRefused }, validateApplePayMerchant: validate() });
+    fireEvent.click(await appleButton());
+    const session = sessions[0];
+    if (!session) throw new Error("no session");
+    Object.assign(session, {
+      completePayment: () => {
+        throw new DOMException("The session is no longer active", "InvalidStateError");
+      },
+    });
+    await act(async () => session.onpaymentauthorized?.({ payment: { token: { paymentData: {} } } }));
+    await screen.findByText(appleFailed);
+    expect(onWalletRefused).toHaveBeenCalledTimes(1);
+    expect(onWalletRefused.mock.calls[0]?.[0].reason).toBe("amount_mismatch");
+  });
+});
+
 describe("onWalletRefused — what it never does", () => {
   it("reports nothing for a paid charge, nor for the provider's own decline (the server answered)", async () => {
     const { sessions } = installApple();

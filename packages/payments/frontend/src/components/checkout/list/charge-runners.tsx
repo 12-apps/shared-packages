@@ -216,30 +216,44 @@ export function WalletRun({
 }): JSX.Element | null {
   const refusedWords = useRefusedWords(sheet.type);
   const wallet = useWalletCharge(order, buyer, onResolved, pollIntervalMs, scope);
+  // Read when the sheet answers, seconds after the mount: the host's port as it is then.
+  const report = useRef(onWalletRefused);
+  report.current = onWalletRefused;
   useFireOnce(true, () => {
     sheet.claimed = true;
-    const refuse = (reason: WalletRefusalReason, error?: unknown): void => {
-      reportWalletRefusal(onWalletRefused, walletRefusal(reason, { wallet: sheet.type, order, sheetCents: sheet.cents, error }));
-      sheet.complete?.(false);
+    const close = (accepted: boolean): void => {
+      try {
+        sheet.complete?.(accepted);
+      } catch {
+        // A sheet that cannot be told any more (Apple's, timed out) changes nothing here.
+      }
+    };
+    // Said to the buyer as before, and told to the host (FUT-6543).
+    const fail = (reason: WalletRefusalReason, error?: unknown): void => {
+      reportWalletRefusal(report.current, walletRefusal(reason, { wallet: sheet.type, order, sheetCents: sheet.cents, error }));
+      close(false);
       onFailed({ message: refusedWords, code: null });
     };
-    // Past the answer, whatever throws is the charge's (FUT-6543): the call, or the sheet told after it.
-    let answered = false;
-    sheet.answer
-      .then(async (key) => {
-        answered = true;
+    sheet.answer.then(
+      async (key) => {
         if (key === null) return onFailed(null);
         // The sheet showed one amount; never charge another under it.
         if ((order.amountDueCents ?? order.totalCents) !== sheet.cents) {
           warnMissingAmountDue(order, sheet.cents, sheet.type);
-          return refuse("amount_mismatch");
+          return fail("amount_mismatch");
         }
         // Charged FIRST, then the sheet told: `complete?.(await …)` would skip
         // the charge itself for a sheet with nothing to complete (Google's).
-        const accepted = await wallet.payWithKey(sheet.type, key);
-        sheet.complete?.(accepted);
-      })
-      .catch((error: unknown) => refuse(answered ? "pay_threw" : "answer_rejected", error));
+        let accepted: boolean;
+        try {
+          accepted = await wallet.payWithKey(sheet.type, key);
+        } catch (error) {
+          return fail("pay_threw", error);
+        }
+        close(accepted);
+      },
+      (error: unknown) => fail("answer_rejected", error),
+    ).catch(() => close(false));
   });
   const { error, errorCode, phase } = wallet;
   useEffect(() => {
