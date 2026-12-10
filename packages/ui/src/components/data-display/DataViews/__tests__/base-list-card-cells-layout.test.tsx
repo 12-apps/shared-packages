@@ -129,7 +129,7 @@ describe("the stacked row, below STACK_BREAK", () => {
     interactive: true,
     draggable: false,
   };
-  const stacked = (stack: { firstCell: string | null; valueCell?: string | null; expandable: boolean }): Record<string, unknown> =>
+  const stacked = (stack: { firstCell: string | null; valueCell?: string | null; keptCell?: string | null; expandable: boolean }): Record<string, unknown> =>
     rowSx(theme, { ...base, stack: { valueCell: null, ...stack } })[`@container (max-width: ${rem(theme, STACK_BREAK)})`] as Record<string, unknown>;
 
   it("spans the group's own track count, not the named-slot one", () => {
@@ -155,6 +155,14 @@ describe("the stacked row, below STACK_BREAK", () => {
       justifySelf: "center",
     });
     expect(stacked({ firstCell: "who", expandable: false })['& > [data-slot="disclose"]']).toEqual({ display: "none" });
+  });
+
+  it("keeps an opted-in cell on line 2 beside the value, which then holds only the right edge", () => {
+    const rules = stacked({ firstCell: "who", valueCell: "balance", keptCell: "when", expandable: false });
+    expect(rules['& > [data-slot="cell-when"]']).toEqual({ display: "flex", gridArea: "2 / 3", alignItems: "flex-start", textAlign: "left" });
+    expect(rules['& > [data-slot="cell-balance"]']).toEqual({ display: "flex", gridArea: "2 / 4" });
+    const keys = Object.keys(rules);
+    expect(keys.indexOf('& > [data-slot="cell-when"]')).toBeGreaterThan(keys.indexOf('& > [data-slot^="cell-"]'));
   });
 
   it("adds no cell rules to a named-slot row", () => {
@@ -255,6 +263,63 @@ describe("which cell stands in for the value when the row stacks", () => {
 
   it("is none for a one-cell row: the first cell already holds the title's place", () => {
     expect(stackedValueOf([who()])).toBeNull();
+  });
+});
+
+describe("a cell kept when the row stacks (keepWhenStacked)", () => {
+  /** The ids this row's injected CSS places on line 2 beside the value, and the value's own area. */
+  const stackedPlaces = (
+    cells: readonly ListCardCellConfig<Row>[],
+    { inGroup = false }: { inGroup?: boolean } = {},
+  ): { kept: string | null; value: string | null } => {
+    render(
+      <ThemeProvider theme={theme}>
+        {inGroup ? (
+          <ListCardGroup cells={cells} dataTestId="kept-group">
+            <BaseListCard row={ROW} testId="kept-row" />
+          </ListCardGroup>
+        ) : (
+          <BaseListCard row={ROW} cells={cells} testId="kept-row" />
+        )}
+      </ThemeProvider>,
+    );
+    const css = [...document.querySelectorAll("style")].map((tag) => tag.textContent ?? "").join("\n");
+    for (const cls of screen.getByTestId("kept-row").classList) {
+      const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const kept = new RegExp(`\\.${escaped}>\\[data-slot="cell-([\\w-]+)"\\]\\{[^}]*grid-area:2/3;`).exec(css);
+      const value = new RegExp(`\\.${escaped}>\\[data-slot="cell-([\\w-]+)"\\]\\{[^}]*grid-area:2/(?:4|3/3/5);`).exec(css);
+      if (kept || value) return { kept: kept?.[1] ?? null, value: value?.[1] ?? null };
+    }
+    return { kept: null, value: null };
+  };
+
+  const who = (): ListCardCellConfig<Row> => ({ id: "who", primary: (row) => row.name });
+  const when = (keep?: boolean): ListCardCellConfig<Row> => ({ id: "when", primary: () => "19:42", secondary: () => "Entrega", keepWhenStacked: keep });
+  const balance = (): ListCardCellConfig<Row> => ({ id: "balance", primary: (row) => row.balance, align: "end" });
+
+  it("is off by default: a stacked row keeps only its title and its value", () => {
+    expect(stackedPlaces([who(), when(), balance()])).toEqual({ kept: null, value: "balance" });
+  });
+
+  it("keeps the opted-in cell beside the value", () => {
+    expect(stackedPlaces([who(), when(true), balance()])).toEqual({ kept: "when", value: "balance" });
+  });
+
+  it("never moves the title's cell or the value's cell, even when they opt in", () => {
+    expect(stackedPlaces([{ ...who(), keepWhenStacked: true }, { ...balance(), keepWhenStacked: true }])).toEqual({ kept: null, value: "balance" });
+  });
+
+  it("keeps the opted-in cell inside a ListCardGroup, whose config is the one that counts", () => {
+    expect(stackedPlaces([who(), when(true), balance()], { inGroup: true })).toEqual({ kept: "when", value: "balance" });
+  });
+
+  it("keeps nothing extra inside a ListCardGroup whose config does not opt in", () => {
+    expect(stackedPlaces([who(), when(), balance()], { inGroup: true })).toEqual({ kept: null, value: "balance" });
+  });
+
+  it("keeps only the first opted-in cell", () => {
+    const where = { ...when(true), id: "where" };
+    expect(stackedPlaces([who(), when(true), where, balance()])).toEqual({ kept: "when", value: "balance" });
   });
 });
 
