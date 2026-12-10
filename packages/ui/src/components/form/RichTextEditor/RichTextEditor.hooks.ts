@@ -1,4 +1,3 @@
-import DOMPurify from 'dompurify';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -17,19 +16,8 @@ import { useFocusState } from './RichTextEditor.focus';
 import { textLengthIn, useInputLimit } from './RichTextEditor.limit';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 import type { ToolbarConfig } from './RichTextEditor.types';
+import { sanitize } from './RichTextEditor.sanitize';
 import { cleanedCopyOf, stripStylesAfterInput } from './RichTextEditor.unwrap';
-
-// Deliberately narrow: anything not listed is stripped, and no data-* attributes
-// survive, so pasted markup cannot smuggle in behaviour.
-const SANITIZE_CONFIG = {
-  ALLOWED_TAGS: [
-    'p', 'br', 'strong', 'em', 'u', 's', 'a', 'img', 'ul', 'ol', 'li',
-    'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div',
-  ],
-  ALLOWED_ATTR: ['href', 'src', 'alt', 'target', 'rel', 'style', 'class'],
-  ALLOW_DATA_ATTR: false,
-  KEEP_CONTENT: true,
-};
 
 type ShortcutFormat = 'bold' | 'italic' | 'underline';
 
@@ -85,10 +73,6 @@ const spendPlaceholdersBeforeKey = (editor: HTMLElement, event: React.KeyboardEv
   if (forward !== undefined) skipPlaceholdersAtCaret(editor, forward);
 };
 
-// The one way editor html reaches the DOM. Both writes (the render-path effect
-// and the over-limit restore) use it, so they cannot drift to different configs.
-const sanitize = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CONFIG);
-
 // INVARIANT: only ever pass SANITISED html here. Assigning innerHTML to a
 // detached element still fetches `<img src>` and fires its `onerror`, so raw
 // markup would execute. Its one caller passes `sanitizedContent`.
@@ -117,10 +101,14 @@ const useEditorContent = ({
   // the DOM through the same sanitiser, never by a direct innerHTML write.
   const [content, setContent] = useState(value ?? '');
   const { limitReached, refuseAfterInput } = useInputLimit(editorRef, maxLength);
+  // Whether the last input came from an IME composing: the DOM may then keep a
+  // style the sanitiser drops, and rewriting it would end the composition.
+  const composingRef = useRef(false);
 
   const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     const editor = editorRef.current;
     if (!editor) return;
+    composingRef.current = (event?.nativeEvent as InputEvent | undefined)?.isComposing === true;
 
     // A style the browser copied in (a merge, a paste) goes in place; the
     // value and the limit read a copy with the bare span unwrapped.
@@ -146,7 +134,7 @@ const useEditorContent = ({
     onChange?.(isBlankContent(cleaned) ? '' : stripCaretPlaceholders(cleaned.innerHTML));
   }, [refuseAfterInput, onChange, content, editorRef]);
 
-  return { content, handleContentChange, limitReached };
+  return { content, handleContentChange, limitReached, composingRef };
 };
 
 // The range the editor's own selection holds, or null when the caret is
@@ -275,9 +263,12 @@ const useSpentPlaceholders = (
     const onStart = () => {
       composing = true;
     };
+    // The cleanup an input skipped while the IME composed (FUT-6581).
     const onEnd = () => {
       composing = false;
-      if (editor && !locked) dropSpentPlaceholders(editor);
+      if (!editor || locked) return;
+      dropSpentPlaceholders(editor);
+      stripStylesAfterInput(editor);
     };
     const onSelectionChange = () => {
       if (!composing && !locked && editor) dropSpentPlaceholders(editor);
@@ -345,7 +336,7 @@ export const useRichTextEditor = ({
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
-  const { content, handleContentChange, limitReached } = useEditorContent({
+  const { content, handleContentChange, limitReached, composingRef } = useEditorContent({
     editorRef,
     value,
     onChange,
@@ -368,12 +359,14 @@ export const useRichTextEditor = ({
 
   useSpentPlaceholders(editorRef, refreshActive, Boolean(readOnly || disabled));
 
-  // Reflect the sanitized result back when it differs from what is on screen.
+  // Reflect the sanitized result back when it differs from what is on screen,
+  // but not under a composing IME: its end strips the styles in place.
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== sanitizedContent) {
-      editorRef.current.innerHTML = sanitizedContent;
+    const editor = editorRef.current;
+    if (editor && !composingRef.current && editor.innerHTML !== sanitizedContent) {
+      editor.innerHTML = sanitizedContent;
     }
-  }, [sanitizedContent]);
+  }, [sanitizedContent, composingRef]);
 
   return {
     editorRef,

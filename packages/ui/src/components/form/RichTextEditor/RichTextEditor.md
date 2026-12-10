@@ -725,6 +725,11 @@ The component uses DOMPurify to sanitize HTML content. When testing:
   or font copied from a computed style does not outlive a theme change. An image keeps
   the `max-width`/`height` the image button gives it. Only the attribute is removed in
   the editor, never a node, so the browser's own undo still works.
+- The `value` the host passes is sanitised the same way on the first render: its
+  inline styles (but an image's sizing) are dropped before it is shown, so the first
+  keystroke changes only what was typed. An input made while an IME composes keeps
+  the browser's style until the composition ends, which strips it.
+  A read-only editor shows a host value without its inline styles too.
 - In the value passed to `onChange`, a span with no attribute left is unwrapped
   (its children kept); a span that still carries a `class` (a custom item's) is kept.
   The `maxLength` count reads that same value.

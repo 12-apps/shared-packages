@@ -7,7 +7,9 @@
  *   (`<em style="…">`); a paste of styled html does the same. Every element
  *   only loses its style in the DOM, so the browser's own undo still restores
  *   the markup exactly, and the value the host receives has no span or style;
- * - a list item emptied by deleting its text is an empty value, not html.
+ * - a list item emptied by deleting its text is an empty value, not html;
+ * - a host value's inline style is dropped on the first render, as an input
+ *   drops it, so the first keystroke changes only what was typed (FUT-6581).
  *
  * Each story prints the value the editor emitted under it, so a screenshot
  * shows what the host receives.
@@ -121,6 +123,27 @@ export const StyleFromAPaste: Story = {
     document.execCommand('undo');
     await waitFor(() => expect(editor.innerHTML).toBe('<p>ab</p>'));
     await waitFor(() => expect(emittedOf(canvas)).toBe(JSON.stringify('<p>ab</p>')));
+  },
+};
+
+const STYLED_VALUE = '<p><span style="color: red">Olá</span> mundo</p>';
+
+export const StyleFromTheInitialValue: Story = {
+  render: () => <EmittedProbe value={STYLED_VALUE} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvas.getByTestId('editor-content');
+    await waitFor(() => expect(editor.textContent).toBe('Olá mundo'));
+    // The first render already shows the text without the host's colour.
+    await expect(editor.innerHTML).toBe('<p><span>Olá</span> mundo</p>');
+
+    // One letter typed at the end changes the DOM and the value by that letter only.
+    await userEvent.click(editor);
+    const trailing = must(editor.querySelector('p')?.lastChild, 'trailing text');
+    selectAcross(trailing, trailing.textContent?.length ?? 0, trailing, trailing.textContent?.length ?? 0);
+    document.execCommand('insertText', false, '!');
+    await waitFor(() => expect(emittedOf(canvas)).toBe(JSON.stringify('<p>Olá mundo!</p>')));
+    await expect(editor.innerHTML).toBe('<p><span>Olá</span> mundo!</p>');
   },
 };
 
