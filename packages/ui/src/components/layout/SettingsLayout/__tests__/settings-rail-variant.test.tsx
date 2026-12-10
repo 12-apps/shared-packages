@@ -3,10 +3,10 @@
  * drops the search field and draws its rail as a narrow card.
  *
  * Both default to the shape every existing consumer has — the field, and a
- * 300px column ruled off from the panel — so an upgrade changes nothing for an
- * area that does not ask.
+ * 300px column ruled off from the panel. The one deliberate change since is the
+ * active row's ink, now AA on both columns (FUT-6400).
  */
-import { createTheme } from '@mui/material/styles';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -24,12 +24,13 @@ const GROUPS: SettingsNavGroup[] = [
   },
 ];
 
-function renderLayout(props: Partial<SettingsLayoutProps> = {}): void {
-  render(
+function renderLayout(props: Partial<SettingsLayoutProps> = {}, theme?: ReturnType<typeof createTheme>): void {
+  const layout = (
     <SettingsLayout title="Minha conta" groups={GROUPS} activeItemId="profile" railBreakpoint={1024} {...props}>
       <div data-testid="panel-child">Perfil</div>
-    </SettingsLayout>,
+    </SettingsLayout>
   );
+  render(theme ? <ThemeProvider theme={theme}>{layout}</ThemeProvider> : layout);
 }
 
 /** A stylesheet's rules, or none when the browser refuses to expose them. */
@@ -94,10 +95,20 @@ describe('the card rail rows', () => {
     expect(styleTextOf(active).toLowerCase()).toContain(`color:${norm(theme.palette.primary.dark)}`);
   });
 
-  it('keeps the active row in primary.main on the ruled column, so an upgrade changes nothing', () => {
+  // FUT-6400 (review B2): this used to pin primary.main on the ruled column ("an upgrade changes nothing"), which
+  // is 3.85:1 on a brand's red and 3.54:1 hovered, under AA at 16px. The ruled column's active row now takes the
+  // same darker step as the card's, so the sidebar's two columns agree.
+  it('draws the active row on the ruled column in the darker step too, which keeps AA on its wash', () => {
     renderLayout();
     const active = screen.getByTestId('settings-item-profile');
-    expect(styleTextOf(active).toLowerCase()).not.toContain(`color:${norm(theme.palette.primary.dark)}`);
+    expect(styleTextOf(active).toLowerCase()).toContain(`color:${norm(theme.palette.primary.dark)}`);
+  });
+
+  it('draws the active row in the lighter step at night, where the dark one sinks into the wash', () => {
+    renderLayout({ railVariant: 'card' }, createTheme({ palette: { mode: 'dark' } }));
+    const active = screen.getByTestId('settings-item-profile');
+    const dark = createTheme({ palette: { mode: 'dark' } });
+    expect(styleTextOf(active).toLowerCase()).toContain(`color:${norm(dark.palette.primary.light)}`);
   });
 
   it('rings keyboard focus instead of the grey fill', () => {

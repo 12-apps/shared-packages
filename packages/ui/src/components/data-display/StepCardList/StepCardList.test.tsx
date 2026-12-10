@@ -287,3 +287,49 @@ describe("a waiting step's name", () => {
     expect(getComputedStyle(screen.getByText("Price")).color).toBe(createTheme().palette.text.primary);
   });
 });
+
+describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
+  const themed = (mode: "light" | "dark") => createTheme({ palette: { mode } });
+  const inkOf = (element: Element): string => window.getComputedStyle(element).color;
+  /** The ink a colour resolves to, read off a probe in the test's own render container, which cleanup removes. */
+  const inkOfColour = (colour: string, container: HTMLElement): string => {
+    const probe = document.createElement("span");
+    probe.style.color = colour;
+    container.append(probe);
+    return inkOf(probe);
+  };
+
+  it.each(["light", "dark"] as const)("draws the todo marker's digit in the page ink in %s mode", (mode) => {
+    const theme = themed(mode);
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const marker = document.querySelector('[data-state="todo"] [data-marker]') as Element;
+    expect(marker).not.toBeNull();
+    // The token, not text.secondary: the digit sits on `action.hover`.
+    expect(inkOf(marker)).toBe(inkOfColour(theme.palette.text.primary, container));
+  });
+
+  it("draws the change word in primary.dark in light mode", () => {
+    const theme = themed("light");
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    expect(inkOf(screen.getByText("Edit"))).toBe(inkOfColour(theme.palette.primary.dark, container));
+  });
+
+  it("draws the change word at night as the light primary drawn halfway toward the body ink", () => {
+    const theme = themed("dark");
+    render(
+      <ThemeProvider theme={theme}>
+        <StepCardList items={items()} />
+      </ThemeProvider>,
+    );
+    const css = [...document.querySelectorAll("style")].map((tag) => tag.textContent ?? "").join("\n");
+    expect(css).toContain(`color:color-mix(in srgb, ${theme.palette.primary.light} 50%, ${theme.palette.text.primary})`);
+  });
+});

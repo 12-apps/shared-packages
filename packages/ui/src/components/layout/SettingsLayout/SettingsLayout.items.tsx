@@ -90,12 +90,13 @@ function RailItemContent({
 }
 
 /**
- * The row's text colour. On the card the active row's red is the darker one,
- * since `primary.main` on its 12% wash measured 4.19:1 — under AA at 16px —
- * and the rest read in the body colour, as the card's prototype draws them.
+ * The row's text colour. The active row's ink is the darker step of the primary in light mode, on the card and
+ * on the ruled column alike, since `primary.main` on its 12% wash measured 4.19:1 (3.85:1 on a brand's red,
+ * 3.54:1 hovered) — under AA at 16px; at night the lighter step, which holds 4.5:1 on the hovered wash too
+ * (FUT-6400). The rest read in the body colour on the card, as its prototype draws them.
  */
-function railItemColor(active: boolean, card: boolean): string {
-  if (active) return card ? 'primary.dark' : 'primary.main';
+function railItemColor(active: boolean, card: boolean, mode: 'light' | 'dark'): string {
+  if (active) return mode === 'dark' ? 'primary.light' : 'primary.dark';
   return card ? 'text.primary' : 'text.secondary';
 }
 
@@ -145,7 +146,7 @@ export function SettingsRailItem({
       gap: 1.5,
       ...touchFloor,
       ...(card ? cardRowSx(theme, breakpoint) : null),
-      color: railItemColor(active, card),
+      color: railItemColor(active, card, theme.palette.mode),
       '&.Mui-selected': {
         bgcolor: alpha(theme.palette.primary.main, 0.12),
         '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.18) },

@@ -228,7 +228,9 @@ function SectionChip({
         fontWeight: active ? 700 : 500,
         textDecoration: 'none',
         whiteSpace: 'nowrap',
-        color: active ? 'primary.main' : 'text.secondary',
+        // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
+        // on the chip's 12% wash measured 3.87:1 at 13px (FUT-6400), the same pairing the rail's active row fixed.
+        color: active ? (theme.palette.mode === 'dark' ? 'primary.light' : 'primary.dark') : 'text.secondary',
         ...chipTone(theme, active, item.status === 'attention'),
         // Spans the chip's width only, so neighbours never overlap: the strip
         // is a row, and the extra reach is vertical.

@@ -17,12 +17,13 @@
  * same `{ side, y }` a drag stores) — for a host whose own controls live in
  * the foot. A drag still snaps it to the nearer side; the rest is only the start.
  */
-import type { JSX, ReactNode } from 'react';
+import { useRef, type JSX, type ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/mui/Box';
 
 import { EDGE_GAP_PX, RESTING_SPAN_PX, useDockDrag } from './use-dock-drag';
 import type { AttentionDockPosition } from './preferences';
+import { useClearOfControls } from './use-clear-of-controls';
 
 /**
  * Where an unmoved dock rests: the foot's right corner, its centre, or a spot
@@ -38,6 +39,11 @@ export interface AttentionDockProps {
   readonly zIndex?: number;
   /** Where it rests until the reader moves it — the right corner by default. */
   readonly rest?: AttentionDockRest;
+  /**
+   * Given, the dock moves itself once as it mounts when its parts would cover a control of the page, and reports
+   * where (a spot for this opening only). Left out, it stays where it is put.
+   */
+  readonly onClear?: (position: AttentionDockPosition) => void;
   /** Laid out from the inner edge outwards: give them in reading order, the button last. */
   readonly children: ReactNode;
 }
@@ -107,12 +113,16 @@ export function AttentionDock({
   bottom = '16px',
   zIndex = 1200,
   rest = 'right',
+  onClear,
   children,
 }: AttentionDockProps): JSX.Element {
   const { live, handlers } = useDockDrag(onMove);
   const side = spotOf(position, rest)?.side ?? 'right';
+  const box = useRef<HTMLElement | null>(null);
+  useClearOfControls(box, side, onClear);
   return (
     <Box
+      ref={box}
       data-testid="attention-dock"
       data-side={namedSide(position, rest)}
       {...handlers}
