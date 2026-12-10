@@ -716,7 +716,8 @@ await waitFor(() => {
 
 The component uses DOMPurify to sanitize HTML content. When testing:
 - Scripts and dangerous tags are automatically removed
-- Only allowed tags: p, br, strong, em, u, s, a, img, ul, ol, li, blockquote, pre, code, h1-h6, span, div
+- Only allowed tags: p, br, strong, em, u, s, a, img, ul, ol, li, blockquote, pre, code, h1-h6, span, div;
+  the browser's `b` and `i` become `strong` and `em`
 - Only allowed attributes: href, src, alt, target, rel, style, class
 - Data attributes are not allowed (except data-testid on component root)
 - An inline `style` the browser puts in the content (typing over a selection across
@@ -729,7 +730,18 @@ The component uses DOMPurify to sanitize HTML content. When testing:
   inline styles (but an image's sizing) are dropped before it is shown, so the first
   keystroke changes only what was typed. An input made while an IME composes keeps
   the browser's style until the composition ends, which strips it.
-  A read-only editor shows a host value without its inline styles too.
+  A read-only editor shows a host value without its inline styles too. When the
+  composition ends, anything it left that the allow-list refuses is removed, with no
+  keystroke needed, and the caret keeps its place.
+- The value passed to `onChange` goes through the same sanitiser as the screen, so a
+  tag or attribute the allow-list refuses never reaches the host, even for the moment
+  before the editor redraws.
+- An html paste is the editor's own: the clipboard html is sanitised, then inserted at
+  the caret (replacing a selection) through the browser's `insertHTML`, so it can be
+  undone and the caret ends after it. A paste of `<b>` shows bold in the editor and is
+  `<strong>` in the value. A paste that would pass `maxLength` is refused before
+  anything is written: the text, the caret and the page's scroll stay, and the limit
+  message shows. A paste with no html (plain text, a file) is left to the browser.
 - In the value passed to `onChange`, a span with no attribute left is unwrapped
   (its children kept); a span that still carries a `class` (a custom item's) is kept.
   The `maxLength` count reads that same value.

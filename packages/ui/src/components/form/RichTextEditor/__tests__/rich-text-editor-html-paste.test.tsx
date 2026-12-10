@@ -11,7 +11,7 @@
  * browser's: when the editor does not take the paste, the raw html goes in at
  * the caret after a `beforeinput`, then `input` fires, as in Chromium.
  */
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -56,6 +56,18 @@ const paste = (editor: HTMLElement, data: Record<string, string>) => {
   return pasteEvent;
 };
 
+const firstTextOf = (editor: HTMLElement): ChildNode | null => editor.querySelector('p')?.firstChild ?? null;
+
+const selectText = (node: Node, start: number, end: number) => {
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  window.getSelection()!.removeAllRanges();
+  window.getSelection()!.addRange(range);
+};
+
+const limitStatus = () => screen.getByTestId('editor-limit-status').textContent;
+
 const placeCaret = (node: Node, offset: number) => {
   const range = document.createRange();
   range.setStart(node, offset);
@@ -77,10 +89,9 @@ const setup = (value: string, maxLength?: number) => {
   const onChange = vi.fn();
   const view = render(<RichTextEditor value={value} onChange={onChange} maxLength={maxLength} />);
   const editor = view.getByTestId('editor-content');
-  act(() => editor.focus());
   const text = editor.querySelector('p')!.firstChild as Text;
   placeCaret(text, text.length);
-  return { view, editor, onChange, text };
+  return { editor, onChange, text };
 };
 
 describe('Given "Início " typed and an html paste', () => {
@@ -93,7 +104,7 @@ describe('Given "Início " typed and an html paste', () => {
 
     expect(caretOffset(editor)).toBe('Início negrito itálico azul'.length);
     // The render path never rewrote the editor: the typed text is the same node.
-    expect(editor.querySelector('p')!.firstChild).toBe(text);
+    expect(firstTextOf(editor)).toBe(text);
   });
 
   it('then the pasted bold and italic show as the editor bold and italic, as the value holds them', () => {
@@ -108,11 +119,7 @@ describe('Given "Início " typed and an html paste', () => {
 
   it('then a selection is replaced by the paste', () => {
     const { editor, text, onChange } = setup('<p>Início velho</p>');
-    const range = document.createRange();
-    range.setStart(text, 7);
-    range.setEnd(text, 12);
-    window.getSelection()!.removeAllRanges();
-    window.getSelection()!.addRange(range);
+    selectText(text, 7, 12);
 
     paste(editor, { 'text/html': '<b>novo</b>' });
 
@@ -125,7 +132,7 @@ describe('Given "Início " typed and an html paste', () => {
 
     paste(editor, { 'text/html': '<img src="x.png" onerror="window.__xss=1"><script>window.__xss=2</script>b' });
 
-    expect(editor.querySelector('[onerror], script')).toBeNull();
+    expect(editor.innerHTML).toBe('<p>a<img src="x.png">b</p>');
     expect(onChange).toHaveBeenLastCalledWith('<p>a<img src="x.png">b</p>');
   });
 });
@@ -143,25 +150,25 @@ describe('Given a paste with no html', () => {
 
 describe('Given an html-only paste that would pass maxLength', () => {
   it('then nothing is written: the text, its nodes and the caret stay, and the limit is said', () => {
-    const { view, editor, onChange, text } = setup('<p>abcdefgh</p>', 10);
+    const { editor, onChange, text } = setup('<p>abcdefgh</p>', 10);
 
     paste(editor, { 'text/html': '<p>far too long</p>' });
 
     // No restore rewrote the editor (it scrolled the page): the same text node.
-    expect(editor.querySelector('p')!.firstChild).toBe(text);
+    expect(firstTextOf(editor)).toBe(text);
     expect(editor.innerHTML).toBe('<p>abcdefgh</p>');
     expect(caretOffset(editor)).toBe(8);
     expect(onChange).not.toHaveBeenCalled();
-    expect(view.getByTestId('editor-limit-status').textContent).not.toBe('');
+    expect(limitStatus()).not.toBe('');
   });
 
   it('then a paste that fits is accepted and clears the limit message', () => {
-    const { view, editor, onChange } = setup('<p>abcdefgh</p>', 10);
+    const { editor, onChange } = setup('<p>abcdefgh</p>', 10);
 
     paste(editor, { 'text/html': '<p>far too long</p>' });
     paste(editor, { 'text/html': '<b>ij</b>' });
 
     expect(onChange).toHaveBeenLastCalledWith('<p>abcdefgh<strong>ij</strong></p>');
-    expect(view.getByTestId('editor-limit-status').textContent).toBe('');
+    expect(limitStatus()).toBe('');
   });
 });
