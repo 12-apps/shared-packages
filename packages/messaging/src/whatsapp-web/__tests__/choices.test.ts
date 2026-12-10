@@ -40,6 +40,15 @@ describe("which choices an outbound message offers", () => {
     expect(choicesOf(MENU)).toEqual([{ replyId: "mus", title: "Mussarela" }, { replyId: "cal", title: "Calabresa" }]);
     expect(choicesOf({ kind: "TEXT", text: "Oi" })).toEqual([]);
   });
+
+  it("offers nothing for a URL button, and its send clears an earlier offer", () => {
+    const cta: OutboundContent = { kind: "CTA_URL", text: "Pague aqui", buttonLabel: "Pagar online", url: "https://loja.example.test/pagar" };
+    expect(choicesOf(cta)).toEqual([]);
+    const memory = new ChoiceMemory();
+    memory.offer(CONTACT, YES_NO);
+    memory.offer(CONTACT, cta);
+    expect(memory.resolve(CONTACT, "1")).toBeNull();
+  });
 });
 
 describe("reading an answer", () => {

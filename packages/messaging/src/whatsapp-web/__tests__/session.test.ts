@@ -309,6 +309,19 @@ describe("sending", () => {
     ).toBe("Escolha\n\n*Pizzas*\n1. Mussarela — grande\n\n2. Calabresa");
   });
 
+  it("sends a URL button as the text with the URL on its own line: the link is never dropped", async () => {
+    const cta = { kind: "CTA_URL", text: "Seu pedido está em preparo.", buttonLabel: "Acompanhar pedido", url: "https://loja.example.test/acompanhar/abc" } as const;
+    expect(renderOutboundText(cta)).toBe("Seu pedido está em preparo.\nhttps://loja.example.test/acompanhar/abc");
+    const t = setup();
+    await t.session.start();
+    t.last().open();
+    await settle();
+    await t.session.send(CONTACT, cta);
+    expect(t.last().sent).toEqual([
+      { jid: `${CONTACT}@s.whatsapp.net`, content: { text: "Seu pedido está em preparo.\nhttps://loja.example.test/acompanhar/abc" } },
+    ]);
+  });
+
   it("refuses with NOT_CONNECTED before the socket opens, and carries the socket's code on a refusal", async () => {
     const t = setup();
     await expect(t.session.send(CONTACT, { kind: "TEXT", text: "x" })).rejects.toMatchObject({ code: "NOT_CONNECTED" });

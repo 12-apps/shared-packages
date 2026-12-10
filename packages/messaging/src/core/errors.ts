@@ -16,7 +16,9 @@ export type MessagingSendErrorCode =
   /** No adapter for the conversation's channel is mounted. */
   | "UNKNOWN_CHANNEL"
   /** The channel was called and refused or failed; the outbound row is FAILED. */
-  | "CHANNEL_FAILED";
+  | "CHANNEL_FAILED"
+  /** The content breaks its kind's limits (a CTA-URL label over 20 characters, a URL that is not https); nothing is recorded. */
+  | "INVALID_CONTENT";
 
 export class MessagingSendError extends Error {
   readonly code: MessagingSendErrorCode;
