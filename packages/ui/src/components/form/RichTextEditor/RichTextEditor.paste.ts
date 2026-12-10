@@ -73,8 +73,11 @@ export const usePaste = ({
   useCallback(
     (event: React.ClipboardEvent<HTMLElement>) => {
       const editor = editorRef.current;
+      // A read-only or disabled editor still takes focus, and Ctrl+V on it
+      // still fires `paste`: it is not an edit.
+      if (editor?.getAttribute('contenteditable') !== 'true') return;
       const html = event.clipboardData?.getData('text/html');
-      if (!editor || !html) return;
+      if (!html) return;
       const clean = sanitize(html);
       // Nothing the editor keeps (a `script`, an empty fragment): the
       // browser's paste of the plain text, if any.

@@ -137,6 +137,23 @@ describe('Given "Início " typed and an html paste', () => {
   });
 });
 
+describe('Given a read-only or disabled editor', () => {
+  it.each([{ readOnly: true }, { disabled: true }])('then an html paste writes nothing (%o)', (lock) => {
+    const onChange = vi.fn();
+    const view = render(<RichTextEditor value="<p>a</p>" onChange={onChange} {...lock} />);
+    const editor = view.getByTestId('editor-content');
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEvent, 'clipboardData', { value: clipboardOf({ 'text/html': '<b>b</b>' }) });
+
+    act(() => {
+      editor.dispatchEvent(pasteEvent);
+    });
+
+    expect(editor.innerHTML).toBe('<p>a</p>');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('Given a paste with no html', () => {
   it('then the browser pastes the plain text, as before', () => {
     const { editor, onChange } = setup('<p>a</p>');
