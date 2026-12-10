@@ -191,6 +191,18 @@ describe('Given a paste copied from Google Docs', () => {
     expect(onChange).toHaveBeenLastCalledWith('<p>a<strong>x</strong></p>');
   });
 
+  it('then its bold and italic runs, styled spans, keep their format in the editor and the value', () => {
+    const { editor, onChange } = setup('<p>a</p>');
+    const runs =
+      '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1">' +
+      '<span style="font-weight:700">bold</span> <span style="font-style:italic">ital</span> plain</b>';
+
+    paste(editor, { 'text/html': runs, 'text/plain': 'bold ital plain' });
+
+    expect(editor.innerHTML).toBe('<p>a<span><strong>bold</strong></span> <span><em>ital</em></span> plain</p>');
+    expect(onChange).toHaveBeenLastCalledWith('<p>a<strong>bold</strong> <em>ital</em> plain</p>');
+  });
+
   it('then a host value in that shape renders without bold too', () => {
     render(<RichTextEditor value={DOCS} />);
 

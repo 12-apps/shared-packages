@@ -45,6 +45,47 @@ const unwrapAndRename = (root: HTMLElement) => {
   for (const element of Array.from(root.querySelectorAll('b, i'))) element.replaceWith(renamedCopyOf(element));
 };
 
+// A span whose style makes it bold or italic is the editor's `strong` or `em`,
+// before the style is dropped: Google Docs marks its bold and italic runs only
+// that way (`<span style="font-weight:700">`), so dropping the style lost them.
+const BOLD = /^(?:bold|bolder|[6-9]\d\d)$/;
+const ITALIC = /^(?:italic|oblique)$/;
+
+// The words of a `font:` shorthand, for a style that sets weight or slant there.
+const fontShorthandOf = (element: HTMLElement): string[] => {
+  const declared = /(?:^|;)\s*font\s*:\s*([^;]+)/i.exec(element.getAttribute('style') ?? '');
+  const value = declared?.[1];
+  return value ? value.trim().toLowerCase().split(/\s+/) : [];
+};
+
+const formatsOf = (element: HTMLElement): { bold: boolean; italic: boolean } => {
+  const words = fontShorthandOf(element);
+  const weight = element.style.fontWeight.trim().toLowerCase();
+  const slant = element.style.fontStyle.trim().toLowerCase();
+  return {
+    bold: weight ? BOLD.test(weight) : words.some((word) => BOLD.test(word)),
+    italic: slant ? ITALIC.test(slant) : words.some((word) => ITALIC.test(word)),
+  };
+};
+
+// The span stays (bare once its style goes, unwrapped in the value); its
+// children move into `strong`, `em`, or `strong` > `em`.
+const formatSpan = (span: HTMLElement) => {
+  const { bold, italic } = formatsOf(span);
+  const doc = span.ownerDocument;
+  const strong = bold ? doc.createElement('strong') : null;
+  const em = italic ? doc.createElement('em') : null;
+  const inner = em ?? strong;
+  if (!inner) return;
+  inner.append(...Array.from(span.childNodes));
+  if (strong && em) strong.append(em);
+  span.append(strong ?? inner);
+};
+
+const formatStyledSpans = (root: HTMLElement) => {
+  Array.from(root.querySelectorAll<HTMLElement>('span[style]')).forEach(formatSpan);
+};
+
 // The one way editor html reaches the DOM or the host. The writes (the
 // render-path effect, the over-limit restore, a paste) and the value `onChange`
 // emits all use it, so they cannot drift to different configs (FUT-6585).
@@ -60,6 +101,7 @@ export const sanitize = (html: string): string => {
   const { body } = document.implementation.createHTMLDocument('');
   body.innerHTML = DOMPurify.sanitize(html, SANITIZE_CONFIG);
   unwrapAndRename(body);
+  formatStyledSpans(body);
   dropStyles(body);
   return body.innerHTML;
 };

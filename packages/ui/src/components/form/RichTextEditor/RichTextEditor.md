@@ -719,7 +719,10 @@ The component uses DOMPurify to sanitize HTML content. When testing:
 - Only allowed tags: p, br, strong, em, u, s, a, img, ul, ol, li, blockquote, pre, code, h1-h6, span, div;
   the browser's `b` and `i` become `strong` and `em`, except one whose own style sets the
   weight or slant back to normal (Google Docs wraps every copy in
-  `<b style="font-weight:normal">`), which is unwrapped
+  `<b style="font-weight:normal">`), which is unwrapped; a weight below 600 is not bold.
+  A span made bold or italic only by its style (`font-weight` 600 or more, `bold`,
+  `bolder`, `font-style: italic|oblique`, or the `font:` shorthand), as Google Docs marks
+  its runs, gets `strong`, `em` or both before the style is dropped
 - Only allowed attributes: href, src, alt, target, rel, style, class
 - Data attributes are not allowed (except data-testid on component root)
 - An inline `style` the browser puts in the content (typing over a selection across
