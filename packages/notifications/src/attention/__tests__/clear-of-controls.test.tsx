@@ -186,6 +186,23 @@ describe('the opened dock keeps off the page controls', () => {
     expect(onClear).toHaveBeenCalled();
   });
 
+  it('places it as soon as rows arrive, not once the page has gone quiet', async () => {
+    // Pedidos at 1920 with its rows still loading: the dock stayed over a row's "Ações" for 0.4 s after they came,
+    // long enough for a tap meant for one to land on the dock (FUT-6400).
+    vi.useFakeTimers();
+    const onClear = vi.fn();
+    dock(onClear);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(onClear).not.toHaveBeenCalled();
+    await act(async () => {
+      control('880,280,980,380');
+      await Promise.resolve();
+    });
+    expect(onClear).toHaveBeenCalled();
+  });
+
   it('places it again when a control is shown after it opened, with no node added', async () => {
     // A row's control that fades or turns visible changes a style, not the tree: the dock must still clear it.
     vi.useFakeTimers();

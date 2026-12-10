@@ -220,7 +220,13 @@ export function useClearOfControls(
     const settle = (): void => {
       if (taken) return;
       const now = Date.now();
-      since ??= now;
+      if (since === undefined) {
+        // The first change of a spell places the dock there and then, in the frame the rows paint: waiting for
+        // quiet first left it over Pedidos' first "Ações" for 0.4 s after the rows came (FUT-6400). The spell's
+        // last change places it again, once the page has settled.
+        since = now;
+        place(dock);
+      }
       if (timer !== undefined) clearTimeout(timer);
       // A page busy loading starves timers for seconds (measured: 2.5 s with no placement while 500 changes came
       // in), so a change heard past the longest wait places the dock there and then.
