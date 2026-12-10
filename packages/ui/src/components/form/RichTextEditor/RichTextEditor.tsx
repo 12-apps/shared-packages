@@ -3,7 +3,7 @@ import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useMemo } from 'react';
 
 import type { Theme } from '@mui/material/styles/index.js';
 import { useRichTextEditor } from './RichTextEditor.hooks';
@@ -155,7 +155,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
     const theme = useTheme();
     const labels = resolveLabels(EN_US_UI_LABELS.richTextEditor, labelOverrides);
     const placeholder = placeholderProp ?? labels.placeholder;
-    const toolbarConfig = { ...DEFAULT_TOOLBAR, ...toolbar };
+    const toolbarConfig = useMemo(() => ({ ...DEFAULT_TOOLBAR, ...toolbar }), [toolbar]);
     const editor = useRichTextEditor({
       value,
       onChange,

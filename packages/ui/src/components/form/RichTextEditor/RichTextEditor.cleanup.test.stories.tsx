@@ -3,7 +3,10 @@
  * (FUT-6539), run in a real Chromium by `test-storybook`:
  *
  * - a selection across two blocks, typed over, may make Chromium wrap the
- *   moved text in a `<span style="…">`; a paste of styled html does the same;
+ *   moved text in a `<span style="…">` and copy its style onto a format
+ *   (`<em style="…">`); a paste of styled html does the same. Every element
+ *   only loses its style in the DOM, so the browser's own undo still restores
+ *   the markup exactly, and the value the host receives has no span or style;
  * - a list item emptied by deleting its text is an empty value, not html.
  *
  * Each story prints the value the editor emitted under it, so a screenshot
@@ -20,10 +23,12 @@ import { RichTextEditor } from './RichTextEditor';
 import type { RichTextEditorProps } from './RichTextEditor.types';
 
 const meta: Meta<typeof RichTextEditor> = {
-  title: 'Form/RichTextEditor/Tests/Cleanup',
+  // Ends in `/Tests`: the ui-stories gate runs only the runner's
+  // `*-tests.test.js` files (scripts/ui-stories-gate.mjs).
+  title: 'Form/RichTextEditor/Cleanup/Tests',
   component: RichTextEditor,
   parameters: { layout: 'padded' },
-  tags: ['test', 'component:RichTextEditor'],
+  tags: ['autodocs', 'test', 'component:RichTextEditor'],
 };
 
 export default meta;
@@ -54,32 +59,68 @@ const selectAcross = (start: Node, startOffset: number, end: Node, endOffset: nu
 
 const firstText = (element: Element | null | undefined): Node => must(element?.firstChild, 'text node');
 
-export const SpanFromABlockMerge: Story = {
-  render: () => <EmittedProbe value="<p>first line</p><p>second line</p>" />,
+const emittedOf = (canvas: ReturnType<typeof within>): string => canvas.getByTestId('emitted').textContent ?? '';
+
+// Chromium keeps the space before `line` as a no-break space.
+const plainText = (editor: HTMLElement): string => editor.textContent?.replace(/\s/g, ' ') ?? '';
+
+const MERGE_FIXTURE = '<p><strong>bold</strong> first line</p><p>second <em>ital</em> line</p>';
+
+export const StyleFromABlockMerge: Story = {
+  render: () => <EmittedProbe value={MERGE_FIXTURE} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const editor = canvas.getByTestId('editor-content');
-    await waitFor(() => expect(editor.querySelectorAll('p')).toHaveLength(2));
+    await waitFor(() => expect(editor.innerHTML).toBe(MERGE_FIXTURE));
     await userEvent.click(editor);
 
-    // The real merge: a selection from inside the first paragraph to inside
-    // the second, typed over. `execCommand` runs Chromium's own editing.
+    // The real merge: from `fi|rst` in the first paragraph to `sec|ond` in the
+    // second, typed over. `execCommand` runs Chromium's own editing, which
+    // copies the moved text's computed style onto a span and onto the `em`.
     const [first, second] = Array.from(editor.querySelectorAll('p'));
-    selectAcross(firstText(first), 5, firstText(second), 6);
-    document.execCommand('insertText', false, 'x');
-    // Chromium keeps the space before `line` as a no-break space.
-    await waitFor(() => expect(editor.textContent?.replace(/\s/g, ' ')).toBe('firstx line'));
-    await expect(editor.innerHTML).not.toContain('<span');
+    selectAcross(must(first?.childNodes[1], 'first text'), 3, firstText(second), 3);
+    document.execCommand('insertText', false, 'X');
+    await waitFor(() => expect(plainText(editor)).toBe('bold fiXond ital line'));
+    await expect(editor.innerHTML).not.toContain('style=');
+    await waitFor(() => expect(emittedOf(canvas)).toContain('fiX'));
+    await expect(emittedOf(canvas)).not.toMatch(/span|style=/);
 
-    // Styled html pasted in goes through the same `input` path.
-    document.execCommand('insertHTML', false, '<span style="color: red">y</span>');
-    await waitFor(() => expect(editor.textContent).toContain('y'));
-    await expect(editor.innerHTML).not.toMatch(/<span|style=/);
-    await expect(canvas.getByTestId('emitted').textContent).not.toContain('span');
+    // The browser's own undo puts the two paragraphs back exactly: no text
+    // twice ("first lineline"), no span, no style, and the host hears it.
+    document.execCommand('undo');
+    await waitFor(() => expect(editor.innerHTML).toBe(MERGE_FIXTURE));
+    await waitFor(() => expect(emittedOf(canvas)).toBe(JSON.stringify(MERGE_FIXTURE)));
+  },
+};
 
-    // The caret stays where the person typed: the next letter follows the `y`.
-    document.execCommand('insertText', false, 'z');
-    await waitFor(() => expect(editor.textContent).toContain('yz'));
+export const StyleFromAPaste: Story = {
+  render: () => <EmittedProbe value="<p>ab</p>" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvas.getByTestId('editor-content');
+    await waitFor(() => expect(editor.innerHTML).toBe('<p>ab</p>'));
+    await userEvent.click(editor);
+    const ab = firstText(editor.querySelector('p'));
+    selectAcross(ab, 2, ab, 2);
+
+    // Styled html pasted in goes through the same `input` path: a styled span
+    // and a styled format.
+    document.execCommand('insertHTML', false, '<span style="color: red">y</span><strong style="color: red">z</strong>');
+    await waitFor(() => expect(editor.textContent).toBe('abyz'));
+    await expect(editor.innerHTML).not.toContain('style=');
+    await waitFor(() => expect(emittedOf(canvas)).toContain('z'));
+    await expect(emittedOf(canvas)).not.toMatch(/span|style=/);
+
+    // The caret stays where the person typed: the next letter follows the `z`.
+    document.execCommand('insertText', false, 'w');
+    await waitFor(() => expect(editor.textContent).toBe('abyzw'));
+
+    // The browser's own undo takes the letter, then the paste, back out.
+    document.execCommand('undo');
+    await waitFor(() => expect(editor.textContent).toBe('abyz'));
+    document.execCommand('undo');
+    await waitFor(() => expect(editor.innerHTML).toBe('<p>ab</p>'));
+    await waitFor(() => expect(emittedOf(canvas)).toBe(JSON.stringify('<p>ab</p>')));
   },
 };
 

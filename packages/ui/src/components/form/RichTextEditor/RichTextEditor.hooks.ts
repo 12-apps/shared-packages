@@ -17,7 +17,7 @@ import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
 import { useFocusState } from './RichTextEditor.focus';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 import type { ToolbarConfig } from './RichTextEditor.types';
-import { unwrapSpansAfterInput } from './RichTextEditor.unwrap';
+import { cleanedCopyOf, stripStylesAfterInput } from './RichTextEditor.unwrap';
 
 // Deliberately narrow: anything not listed is stripped, and no data-* attributes
 // survive, so pasted markup cannot smuggle in behaviour.
@@ -31,7 +31,11 @@ const SANITIZE_CONFIG = {
   KEEP_CONTENT: true,
 };
 
-const SHORTCUT_FORMATS: Record<string, 'bold' | 'italic' | 'underline'> = { b: 'bold', i: 'italic', u: 'underline' };
+type ShortcutFormat = 'bold' | 'italic' | 'underline';
+
+const SHORTCUT_FORMATS: Record<string, ShortcutFormat> = { b: 'bold', i: 'italic', u: 'underline' };
+// The physical keys, for a layout whose letters are not Latin (Cyrillic, Greek).
+const SHORTCUT_CODES: Record<string, ShortcutFormat> = { KeyB: 'bold', KeyI: 'italic', KeyU: 'underline' };
 
 // The keys that move the caret or delete around it: each acts on what the
 // person sees, so the invisible caret placeholder is dropped first.
@@ -56,10 +60,13 @@ const FORWARD_BY_KEY: Record<string, boolean> = {
   Delete: true,
 };
 
-// The format a Ctrl/Cmd shortcut stands for, if any.
-const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): 'bold' | 'italic' | 'underline' | undefined => {
+// The format a Ctrl/Cmd shortcut stands for, if any. A Latin letter is read by
+// what it types, so Dvorak's B is still bold; any other letter by its key's
+// place, so Ctrl+И on a Russian layout is Ctrl+B, as the browser's own is.
+const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): ShortcutFormat | undefined => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return undefined;
-  return SHORTCUT_FORMATS[event.key.toLowerCase()];
+  const key = event.key.toLowerCase();
+  return /^[a-z]$/.test(key) ? SHORTCUT_FORMATS[key] : SHORTCUT_CODES[event.code];
 };
 
 // Before the browser acts on a key that moves or deletes: a format switched on
@@ -82,13 +89,16 @@ const spendPlaceholdersBeforeKey = (editor: HTMLElement, event: React.KeyboardEv
 // and the over-limit restore) use it, so they cannot drift to different configs.
 const sanitize = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CONFIG);
 
+// The characters a person wrote under `root`, caret placeholders not counted.
+const textLengthIn = (root: Node): number => (root.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
+
 // INVARIANT: only ever pass SANITISED html here. Assigning innerHTML to a
 // detached element still fetches `<img src>` and fires its `onerror`, so raw
 // markup would execute. Its one caller passes `sanitizedContent`.
 const textLengthOf = (html: string): number => {
   const probe = document.createElement('div');
   probe.innerHTML = html;
-  return (probe.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
+  return textLengthIn(probe);
 };
 
 // The editable content and the limit that guards it.
@@ -113,25 +123,27 @@ const useEditorContent = ({
   const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     if (!editorRef.current) return;
 
-    // A span the browser made (a merge, a paste) goes before the value is read.
-    unwrapSpansAfterInput(editorRef.current, event?.nativeEvent);
-
-    const newContent = editorRef.current.innerHTML;
+    // A style the browser copied in (a merge, a paste) goes in place; the
+    // value and the limit read a copy with the bare span unwrapped.
+    stripStylesAfterInput(editorRef.current, event?.nativeEvent);
+    const cleaned = cleanedCopyOf(editorRef.current);
 
     // Over the limit, put the last accepted content back rather than truncating
     // mid-markup. `content` may be the caller's raw `value`, so the restore is
     // sanitised exactly as the render path is: writing it raw ran an `onerror`
     // handler carried in `value` (FUT-2685).
-    if (maxLength && textLengthOf(newContent) > maxLength) {
+    if (maxLength && textLengthIn(cleaned) > maxLength) {
       editorRef.current.innerHTML = sanitize(content);
       return;
     }
 
-    // Emitting the live DOM is safe only because nothing but `sanitize()` ever
-    // writes it: the editor renders empty and the effect below fills it. Give
-    // the first render its own markup and this must emit `sanitize(newContent)`.
-    setContent(newContent);
-    onChange?.(isBlankContent(editorRef.current) ? '' : stripCaretPlaceholders(newContent));
+    // `content` mirrors the live DOM, bare spans and all, so the render-path
+    // effect finds nothing to rewrite. Emitting from it is safe only because
+    // nothing but `sanitize()` ever writes the DOM: the editor renders empty and
+    // the effect below fills it. Give the first render its own markup and this
+    // must emit a sanitised value.
+    setContent(editorRef.current.innerHTML);
+    onChange?.(isBlankContent(cleaned) ? '' : stripCaretPlaceholders(cleaned.innerHTML));
   }, [maxLength, onChange, content, editorRef]);
 
   return { content, handleContentChange };

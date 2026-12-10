@@ -1,76 +1,40 @@
-// The editor makes no `span` of its own (its wrappers are strong, em, u, s and
-// a), but the browser does: typing over a selection that spans two blocks makes
-// Chromium wrap the moved text in `<span style="…">` to keep its computed
-// style, and a paste of styled html brings its spans along. An inline colour
-// copied from a computed style stays fixed when the theme changes mode, so
-// every span is unwrapped after each input, its children kept in place
-// (FUT-6539).
+// The editor writes no inline style of its own but an image's sizing, and makes
+// no `span` (its wrappers are strong, em, u, s and a). The browser does both:
+// typing over a selection that spans two blocks makes Chromium copy the moved
+// text's computed style onto it (`<span style="…">`, `<em style="…">`), and a
+// paste of styled html brings its styles and spans along. A colour copied from
+// a computed style stays fixed when the theme changes mode (FUT-6539).
 //
-// Only nodes move: the content is never rewritten through `innerHTML`, which
-// would lose the browser's undo history and the caret.
+// The live DOM only loses the `style` attribute: removing an attribute is a
+// change the browser's undo history survives, while moving a span's children
+// out of it is not (an undo after a merge then duplicated text, and a paste
+// could no longer be undone). The bare span left behind is unwrapped in a COPY,
+// and that copy is the value the host receives and the limit counts.
 
-interface Boundary {
-  node: Node;
-  offset: number;
-}
+// Every styled element but an image, whose `max-width`/`height` the editor's
+// own image button sets (RichTextEditor.dom.ts `insertImage`).
+const STYLED = '[style]:not(img)';
 
-const indexIn = (parent: Node, child: Node): number =>
-  Array.prototype.indexOf.call(parent.childNodes, child) as number;
+const dropStyles = (root: ParentNode) => {
+  for (const element of Array.from(root.querySelectorAll(STYLED))) element.removeAttribute('style');
+};
 
-// Where a selection end must point once `span`'s children have moved up into
-// its parent. A text node keeps its identity when it moves, so an end inside
-// one is still right; an end counted in the span's own children, or in the
-// parent's children after the span, is recounted in the parent.
-const boundaryAfterUnwrap = (boundary: Boundary, span: HTMLElement, parent: Node): Boundary => {
-  const at = indexIn(parent, span);
-  if (boundary.node === span) return { node: parent, offset: at + boundary.offset };
-  if (boundary.node === parent && boundary.offset > at) {
-    return { node: parent, offset: boundary.offset + span.childNodes.length - 1 };
+// Strips the inline style of every element in `editor`. Not while an IME
+// composes: touching the nodes under it would end the composition; the next
+// input does it.
+export const stripStylesAfterInput = (editor: HTMLElement, event?: Event) => {
+  if ((event as InputEvent | undefined)?.isComposing === true) return;
+  dropStyles(editor);
+};
+
+// A copy of `editor` with no inline style (but an image's) and no bare span: a
+// span still carrying a class (a custom toolbar item's) or another attribute
+// is kept.
+export const cleanedCopyOf = (editor: HTMLElement): HTMLElement => {
+  const copy = editor.cloneNode(true) as HTMLElement;
+  dropStyles(copy);
+  for (const span of Array.from(copy.querySelectorAll('span'))) {
+    if (span.attributes.length === 0) span.replaceWith(...Array.from(span.childNodes));
   }
-  return boundary;
+  return copy;
 };
-
-const unwrap = (span: HTMLElement) => {
-  const parent = span.parentNode;
-  if (!parent) return;
-  while (span.firstChild) parent.insertBefore(span.firstChild, span);
-  parent.removeChild(span);
-};
-
-// The ends of the selection, when it is inside `editor`; null when it is not.
-const selectionEndsIn = (editor: HTMLElement): { anchor: Boundary; focus: Boundary } | null => {
-  const selection = window.getSelection();
-  const { anchorNode, focusNode } = selection ?? {};
-  if (!selection || !anchorNode || !focusNode || !editor.contains(anchorNode)) return null;
-  return {
-    anchor: { node: anchorNode, offset: selection.anchorOffset },
-    focus: { node: focusNode, offset: selection.focusOffset },
-  };
-};
-
-// Unwraps every span inside `editor` and puts back a selection that was in it.
-// Returns whether anything changed.
-export const unwrapSpans = (editor: HTMLElement): boolean => {
-  if (!editor.querySelector('span')) return false;
-
-  const ends = selectionEndsIn(editor);
-  for (let span = editor.querySelector('span'); span?.parentNode; span = editor.querySelector('span')) {
-    const parent = span.parentNode;
-    if (ends) {
-      ends.anchor = boundaryAfterUnwrap(ends.anchor, span, parent);
-      ends.focus = boundaryAfterUnwrap(ends.focus, span, parent);
-    }
-    unwrap(span);
-  }
-
-  if (ends) {
-    const { anchor, focus } = ends;
-    window.getSelection()?.setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
-  }
-  return true;
-};
-
-// The input path's call. Not while an IME composes: moving the text under it
-// would end the composition; the next input after it unwraps.
-export const unwrapSpansAfterInput = (editor: HTMLElement, event?: Event): boolean =>
-  (event as InputEvent | undefined)?.isComposing === true ? false : unwrapSpans(editor);
