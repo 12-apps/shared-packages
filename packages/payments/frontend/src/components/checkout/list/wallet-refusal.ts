@@ -71,7 +71,7 @@ function orderFacts(order: CheckoutOrder, sheetCents: number) {
 }
 
 /** The longest `errorMessage` a report carries. */
-export const MESSAGE_MAX = 200;
+const MESSAGE_MAX = 200;
 
 /** A wallet key, a token, a tax id or a card number in a message, replaced. */
 function redacted(message: string): string {
