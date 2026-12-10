@@ -26,18 +26,11 @@ import {
 } from '../core';
 
 import { useAttentionAlerts, type AttentionSounds } from './alerts';
-import { AttentionButton, AttentionOthersButton } from './attention-button';
-import {
-  AttentionCollapseSpot,
-  AttentionFoldedEmpty,
-  AttentionTab,
-  useCollapse,
-  type AttentionCollapsedMessages,
-} from './attention-collapsible';
-import { AttentionDock, type AttentionDockRest } from './attention-dock';
-import { AttentionOthersList } from './attention-others-list';
+import { AttentionTab, useCollapse, type AttentionCollapsedMessages } from './attention-collapsible';
+import { type AttentionDockRest } from './attention-dock';
+import { OpenedDock } from './attention-opened-dock';
 import { useDockSpot } from './use-dock-spot';
-import { actionsOf, iconOf, minutesOf, type AttentionKindView, type AttentionViews } from './views';
+import { actionsOf, type AttentionViews } from './views';
 import type { AttentionMessages } from './messages';
 import {
   useAttentionPreferences,
@@ -114,24 +107,6 @@ function useOpenEntry(
           close: () => setOpenId(null),
         }) ?? null);
   return { open, sheet };
-}
-
-/** The button read aloud: the next thing, how long it has waited, how many more. */
-function buttonLabel(
-  messages: AttentionMessages,
-  view: AttentionKindView,
-  head: AttentionEntry,
-  waited: string,
-  others: number,
-): string {
-  const named = view.describe(head.item);
-  return messages.button({
-    title: named.spoken ?? named.title,
-    what: named.what,
-    waited,
-    urgent: head.severity !== 'calm',
-    others,
-  });
 }
 
 /** What waits, ranked — less the kinds this host has no view for, which it cannot draw or open. */
@@ -219,38 +194,22 @@ export function AttentionHost({
           }}
         />
       ) : (
-        <>
-          <AttentionDock
-            position={dock.position}
-            onMove={dock.onMove}
-            onClear={collapsed === undefined ? undefined : dock.onMove}
-            bottom={bottom}
-            zIndex={zIndex}
-            rest={rest ?? dock.rest}
-          >
-            <DockContents
-              entries={entries}
-              views={views}
-              messages={messages}
-              words={collapsed}
-              collapseBelow={dock.high}
-              listOpen={listAnchor !== null}
-              onCollapse={fold.collapse}
-              onOthers={setListAnchor}
-              onOpen={open}
-              headInList={headInList}
-            />
-          </AttentionDock>
-          <AttentionOthersList
-            anchor={listAnchor}
-            side={dock.side}
-            entries={listed}
-            views={views}
-            messages={messages}
-            onClose={() => setListAnchor(null)}
-            onPick={open}
-          />
-        </>
+        <OpenedDock
+          entries={entries}
+          views={views}
+          messages={messages}
+          words={collapsed}
+          dock={dock}
+          rest={rest ?? dock.rest}
+          bottom={bottom}
+          zIndex={zIndex}
+          listAnchor={listAnchor}
+          onList={setListAnchor}
+          listed={listed}
+          headInList={headInList}
+          onCollapse={fold.collapse}
+          onOpen={open}
+        />
       )}
       {/* One place, folded or not: folding never remounts an open sheet. */}
       {sheet}
@@ -299,90 +258,3 @@ function FoldedTab({
  * screen's top half, over it in the bottom half, so it never leaves the screen.
  * With nothing waiting there is no button: the "−" sits beside "nothing to see".
  */
-function DockContents({
-  entries,
-  views,
-  messages,
-  words,
-  collapseBelow,
-  listOpen,
-  onCollapse,
-  onOthers,
-  onOpen,
-  headInList,
-}: {
-  readonly entries: readonly AttentionEntry[];
-  readonly views: AttentionViews;
-  readonly messages: AttentionMessages;
-  readonly words: AttentionCollapsedMessages | undefined;
-  readonly collapseBelow: boolean;
-  readonly listOpen: boolean;
-  readonly onCollapse: () => void;
-  readonly onOthers: (anchor: HTMLElement) => void;
-  readonly onOpen: (entry: AttentionEntry) => void;
-  readonly headInList: boolean;
-}): JSX.Element {
-  const [head, ...others] = entries;
-  const othersSeverity = worstSeverity(others.map((entry) => entry.severity)) ?? 'calm';
-  const button = head && (
-    <HeadButton
-      head={head}
-      others={others.length}
-      views={views}
-      messages={messages}
-      onOpen={headInList ? (button) => onOthers(button.closest<HTMLElement>('[data-testid="attention-dock"]') ?? button) : () => onOpen(head)}
-    />
-  );
-  return (
-    <>
-      {words !== undefined && head === undefined && (
-        <AttentionFoldedEmpty words={words} onCollapse={onCollapse} />
-      )}
-      {others.length > 0 && (
-        <AttentionOthersButton
-          count={others.length}
-          severity={othersSeverity}
-          label={messages.others(others.length, othersSeverity)}
-          expanded={listOpen}
-          // The list hangs off the whole dock, so it never covers the button.
-          onClick={(ball) => onOthers(ball.closest<HTMLElement>('[data-testid="attention-dock"]') ?? ball)}
-        />
-      )}
-      {words === undefined || button === undefined ? (
-        button
-      ) : (
-        // Hidden while the list is open: the list hangs off the same side.
-        <AttentionCollapseSpot label={words.collapse} below={collapseBelow} hidden={listOpen} onCollapse={onCollapse}>
-          {button}
-        </AttentionCollapseSpot>
-      )}
-    </>
-  );
-}
-
-/** The round button for the next thing to do. */
-function HeadButton({
-  head,
-  others,
-  views,
-  messages,
-  onOpen,
-}: {
-  readonly head: AttentionEntry;
-  readonly others: number;
-  readonly views: AttentionViews;
-  readonly messages: AttentionMessages;
-  readonly onOpen: (button: HTMLElement) => void;
-}): JSX.Element {
-  const headView = views[head.kind.id] as AttentionKindView;
-  const waited = messages.waited(minutesOf(head.waitedMs), head.waitedMs);
-  return (
-    <AttentionButton
-      entry={head}
-      icon={iconOf(headView, head.item)}
-      waited={waited}
-      label={buttonLabel(messages, headView, head, waited, others)}
-      onOpen={onOpen}
-    />
-  );
-}

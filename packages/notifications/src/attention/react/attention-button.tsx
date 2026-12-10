@@ -89,7 +89,7 @@ export function halos(pulse: AttentionPulse): readonly { readonly animation: str
 const OTHERS_PX = 40;
 
 const SIZE = 64;
-/** The ring hugs the disc's rim (29 of 32), so the age line at 12px has a chord of about 41px at its foot (FUT-6400). */
+/** The ring hugs the disc's rim (29 of 32), so the age line at 12px has a chord of about 41px at its foot. */
 const RADIUS = 29;
 
 const BUTTON_SX = {
@@ -253,7 +253,7 @@ export function AttentionButton({
       data-severity={entry.severity}
       data-pulse={pulse}
       // An overlay that takes no room (ADR 0121): it floats over the page and covers it only with its
-      // opaque disc, which the button's own fill draws, so a screen's checks read it as one (FUT-6400).
+      // opaque disc, which the button's own fill draws, so a screen's checks read it as one.
       data-ui-overlay=""
       sx={{ ...BUTTON_SX, bgcolor: (theme: Theme) => severityFill(theme, entry.severity) }}
     >
@@ -311,13 +311,13 @@ export function AttentionOthersButton({
       aria-label={label}
       data-testid={dataTestId}
       data-severity={severity}
-      // An opaque overlay (ADR 0121): the white ball covers the page and takes no room (FUT-6400).
+      // An opaque overlay (ADR 0121): the white ball covers the page and takes no room.
       data-ui-overlay=""
       onClick={(event: MouseEvent<HTMLElement>) => onClick(event.currentTarget)}
       sx={{
         position: 'relative',
         zIndex: 1,
-        // The 40px touch floor (FUT-6400): "+1" to "+99" fit with room.
+        // The 40px touch floor: "+1" to "+99" fit with room.
         minWidth: OTHERS_PX,
         height: OTHERS_PX,
         px: 1,

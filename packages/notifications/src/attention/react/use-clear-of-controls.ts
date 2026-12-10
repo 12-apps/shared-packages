@@ -6,7 +6,7 @@
  * ADR 0121 lets an overlay cover content but never leave a control out of reach (U5), and takes no room from
  * the page, so the dock moves instead: once, when it opens, along its own edge, to the nearest height at which
  * none of its drawn parts has a control under it. The reader can still drag it anywhere; the nudge is for this
- * opening only, as a drag of the opened dock is (`use-dock-spot.ts`). FUT-6400.
+ * opening only, as a drag of the opened dock is (`use-dock-spot.ts`).
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
@@ -24,7 +24,7 @@ const SETTLE_MS = 150;
 /**
  * The longest a page that never stops changing (rows streaming in, a skeleton) holds the placement back: past
  * it the dock is placed anyway, and again once the page is quiet. Without it a busy arrival kept the dock over
- * the page's controls for seconds (FUT-6400, Produtos at 390 after an in-app navigation).
+ * the page's controls for seconds (a product list at 390 px, reached by an in-app navigation).
  */
 const MAX_WAIT_MS = 500;
 /**
@@ -50,8 +50,8 @@ const boxOf = (rect: DOMRect): Box => ({ left: rect.left, right: rect.right, top
 /**
  * A drawn part of the dock where it is, and, for the "−", where it lands once the dock crosses the screen's middle:
  * it hangs under the button in the top half and over it in the bottom half (`attention-host.tsx`), so a move
- * across the middle mirrors it round the button. Placing the dock with the "−" where it was is what left it on
- * "Exibir" (FUT-6400: moved up from 410 to 138, the "−" flipped from over the button to under it, onto the control).
+ * across the middle mirrors it round the button. Placing the dock with the "−" where it was left it on a header
+ * control: moved up from 410 to 138, the "−" flipped from over the button to under it, onto the control.
  */
 interface Part {
   readonly box: Box;
@@ -98,7 +98,7 @@ function reachable(element: HTMLElement, rect: DOMRect): boolean {
 /**
  * True when the page draws the control and a tap there is meant for it: it is reached, or the page holds it inert
  * (`pointer-events: none`) while it loads, which no tap point finds but a tap reaches a moment later. Counting it
- * only once it woke left the dock over Produtos' row switches, so a tap meant for one folded the dock (FUT-6400).
+ * only once it woke left the dock over a list's row switches, so a tap meant for one folded the dock.
  */
 function counted(element: HTMLElement, rect: DOMRect): boolean {
   const style = window.getComputedStyle(element);
@@ -142,15 +142,17 @@ function costAt(parts: readonly Box[], controls: readonly Box[], dy: number): nu
   return cost;
 }
 
-/** The shifts worth trying: where a part's edge meets a control's edge, which is where the cost can bottom out. */
+/**
+ * The shifts worth trying: where a part's edge meets a control's edge, which is where the cost can bottom out. The
+ * parts' edges are a handful of distinct heights (three parts, the "−" on either side), so each control adds a few.
+ */
 function candidates(parts: readonly Box[], controls: readonly Box[], lowest: number, highest: number): number[] {
+  const bottoms = Array.from(new Set(parts.map((part) => part.bottom)));
+  const tops = Array.from(new Set(parts.map((part) => part.top)));
   const shifts = new Set<number>([0, lowest, highest]);
-  for (const control of controls) {
-    for (const part of parts) {
-      shifts.add(control.top - part.bottom);
-      shifts.add(control.bottom - part.top);
-    }
-  }
+  controls
+    .flatMap((control) => [...bottoms.map((edge) => control.top - edge), ...tops.map((edge) => control.bottom - edge)])
+    .forEach((dy) => shifts.add(dy));
   return Array.from(shifts)
     .filter((dy) => dy >= lowest && dy <= highest)
     .sort((a, b) => Math.abs(a) - Math.abs(b));
@@ -222,7 +224,7 @@ export function useClearOfControls(
       const now = Date.now();
       if (since === undefined) {
         // The first change of a spell places the dock there and then, in the frame the rows paint: waiting for
-        // quiet first left it over Pedidos' first "Ações" for 0.4 s after the rows came (FUT-6400). The spell's
+        // quiet first left it over a table's first row menu for 0.4 s after the rows came. The spell's
         // last change places it again, once the page has settled.
         since = now;
         place(dock);
