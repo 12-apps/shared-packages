@@ -12,16 +12,17 @@
 // and that copy is the value the host receives and the limit counts.
 
 // Every styled element but an image, whose `max-width`/`height` the editor's
-// own image button sets (RichTextEditor.dom.ts `insertImage`).
+// own image button sets (RichTextEditor.dom.ts `insertImage`). The sanitiser
+// drops them the same way from a host value (RichTextEditor.sanitize.ts).
 const STYLED = '[style]:not(img)';
 
-const dropStyles = (root: ParentNode) => {
+export const dropStyles = (root: ParentNode) => {
   for (const element of Array.from(root.querySelectorAll(STYLED))) element.removeAttribute('style');
 };
 
 // Strips the inline style of every element in `editor`. Not while an IME
-// composes: touching the nodes under it would end the composition; the next
-// input does it.
+// composes: touching the nodes under it would end the composition; the
+// composition's end or the next input does it.
 export const stripStylesAfterInput = (editor: HTMLElement, event?: Event) => {
   if ((event as InputEvent | undefined)?.isComposing === true) return;
   dropStyles(editor);
