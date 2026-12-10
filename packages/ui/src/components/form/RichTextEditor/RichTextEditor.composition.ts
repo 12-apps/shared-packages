@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { caretTextOffsetIn, placeCaretAtTextOffset } from './RichTextEditor.limit';
 import { sanitize } from './RichTextEditor.sanitize';
+import { cleanedCopyOf, dropStyles } from './RichTextEditor.unwrap';
 
 // What the render-path effect skipped while the IME composed: the editor shown
 // as the allow-list keeps it, the caret at the same text offset. The content
@@ -19,21 +20,27 @@ const reconcile = (editor: HTMLElement) => {
 // composing, so the editor's composing flag stayed set and the render-path
 // effect kept skipping until the next keystroke: whatever the composition left
 // that the allow-list refuses stayed on screen. Its end clears the flag,
-// handles the input the composition deferred and puts the screen right. Where `input` follows
-// `compositionend` (Firefox), that input is handled again, to the same value.
+// accepts what the composition left and puts the screen right.
+//
+// It does not judge the limit again: a composing input past it was already
+// refused (the restore ran, the limit message shows), and judging the restored
+// text would clear that message in the same tick. And settling emits only a
+// value that changed, as does the next input (Firefox's own after
+// `compositionend`), so neither reaches the host twice.
 export const useCompositionEnd = (
   editorRef: React.RefObject<HTMLDivElement | null>,
   composingRef: React.RefObject<boolean>,
-  handleContentChange: () => void,
+  accept: (editor: HTMLElement, cleaned: HTMLElement, settling: boolean) => void,
 ) => {
-  const changeRef = useRef(handleContentChange);
-  changeRef.current = handleContentChange;
+  const acceptRef = useRef(accept);
+  acceptRef.current = accept;
   useEffect(() => {
     const editor = editorRef.current;
     const onEnd = () => {
       if (!editor || !composingRef.current) return;
       composingRef.current = false;
-      changeRef.current();
+      dropStyles(editor);
+      acceptRef.current(editor, cleanedCopyOf(editor), true);
       reconcile(editor);
     };
     editor?.addEventListener('compositionend', onEnd);

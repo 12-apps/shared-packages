@@ -717,7 +717,9 @@ await waitFor(() => {
 The component uses DOMPurify to sanitize HTML content. When testing:
 - Scripts and dangerous tags are automatically removed
 - Only allowed tags: p, br, strong, em, u, s, a, img, ul, ol, li, blockquote, pre, code, h1-h6, span, div;
-  the browser's `b` and `i` become `strong` and `em`
+  the browser's `b` and `i` become `strong` and `em`, except one whose own style sets the
+  weight or slant back to normal (Google Docs wraps every copy in
+  `<b style="font-weight:normal">`), which is unwrapped
 - Only allowed attributes: href, src, alt, target, rel, style, class
 - Data attributes are not allowed (except data-testid on component root)
 - An inline `style` the browser puts in the content (typing over a selection across
@@ -732,7 +734,8 @@ The component uses DOMPurify to sanitize HTML content. When testing:
   the browser's style until the composition ends, which strips it.
   A read-only editor shows a host value without its inline styles too. When the
   composition ends, anything it left that the allow-list refuses is removed, with no
-  keystroke needed, and the caret keeps its place.
+  keystroke needed, and the caret keeps its place. The end emits only a value that
+  changed, and a composing input refused at `maxLength` stays refused, its message shown.
 - The value passed to `onChange` goes through the same sanitiser as the screen, so a
   tag or attribute the allow-list refuses never reaches the host, even for the moment
   before the editor redraws.

@@ -13,7 +13,7 @@
  */
 import { act, render, screen } from '@testing-library/react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RichTextEditor } from '../RichTextEditor';
 
@@ -30,6 +30,32 @@ const dispatchWith = (target: HTMLElement, event: Event, clipboard: ReturnType<t
   return !event.defaultPrevented;
 };
 
+// What the browser's editing does with html: it goes in place of the
+// selection and the caret ends after it. Returns the editing host.
+const insertAtSelection = (html: string): HTMLElement | null => {
+  const range = window.getSelection()!.getRangeAt(0);
+  range.deleteContents();
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const last = template.content.lastChild;
+  range.insertNode(template.content);
+  if (last) range.setStartAfter(last);
+  range.collapse(true);
+  window.getSelection()!.removeAllRanges();
+  window.getSelection()!.addRange(range);
+  const at = range.startContainer;
+  const element = at instanceof HTMLElement ? at : at.parentElement;
+  return element?.closest<HTMLElement>('[contenteditable]') ?? null;
+};
+
+// Chromium's `insertHTML`: the html in place, then the `input` it fires.
+const fakeInsertHtml = (command: string, _ui?: boolean, html?: string): boolean => {
+  if (command !== 'insertHTML' || html === undefined) return false;
+  const host = insertAtSelection(html);
+  host?.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertHTML' }));
+  return true;
+};
+
 // The browser's paste: the editor's `paste` handler first, then, unless it
 // took the paste, `beforeinput`, the raw html at the caret, and `input`.
 const paste = (editor: HTMLElement, data: Record<string, string>) => {
@@ -40,16 +66,7 @@ const paste = (editor: HTMLElement, data: Record<string, string>) => {
   const init = { bubbles: true, cancelable: true, inputType: 'insertFromPaste' };
   if (!dispatchWith(editor, new InputEvent('beforeinput', init), clipboard, 'dataTransfer')) return pasteEvent;
 
-  const range = window.getSelection()!.getRangeAt(0);
-  range.deleteContents();
-  const template = document.createElement('template');
-  template.innerHTML = data['text/html'] ?? data['text/plain'] ?? '';
-  const last = template.content.lastChild;
-  range.insertNode(template.content);
-  if (last) range.setStartAfter(last);
-  range.collapse(true);
-  window.getSelection()!.removeAllRanges();
-  window.getSelection()!.addRange(range);
+  insertAtSelection(data['text/html'] ?? data['text/plain'] ?? '');
   act(() => {
     editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
   });
@@ -134,6 +151,53 @@ describe('Given "Início " typed and an html paste', () => {
 
     expect(editor.innerHTML).toBe('<p>a<img src="x.png">b</p>');
     expect(onChange).toHaveBeenLastCalledWith('<p>a<img src="x.png">b</p>');
+  });
+});
+
+describe('Given a paste copied from Google Docs', () => {
+  const DOCS = '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr"><span>Hello</span></p></b>';
+
+  it('then its normal-weight b wrapper is not bold', () => {
+    const { editor, onChange } = setup('<p>a</p>');
+
+    paste(editor, { 'text/html': DOCS, 'text/plain': 'Hello' });
+
+    expect(editor.innerHTML).not.toContain('strong');
+    expect(onChange.mock.calls.at(-1)?.[0]).not.toContain('strong');
+    expect(onChange.mock.calls.at(-1)?.[0]).toContain('Hello');
+  });
+
+  it('then a normal-style i wrapper is not italic, while a real b and i still are', () => {
+    const { editor, onChange } = setup('<p>a</p>');
+
+    paste(editor, { 'text/html': '<i style="font-style:normal">x</i><b style="font-weight:400">y</b><b>z</b><i>w</i>' });
+
+    expect(onChange).toHaveBeenLastCalledWith('<p>axy<strong>z</strong><em>w</em></p>');
+  });
+
+  it('then a host value in that shape renders without bold too', () => {
+    render(<RichTextEditor value={DOCS} />);
+
+    expect(screen.getByTestId('editor-content').innerHTML).toBe('<p><span>Hello</span></p>');
+  });
+});
+
+describe('Given the browser inserts the html itself (execCommand insertHTML)', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'execCommand');
+  });
+
+  it('then the caret ends after the paste and the value holds it, from the browser input', () => {
+    const { editor, onChange } = setup('<p>Início </p>');
+    const insertHtml = vi.fn(fakeInsertHtml);
+    Object.defineProperty(document, 'execCommand', { value: insertHtml, configurable: true, writable: true });
+
+    paste(editor, { 'text/html': '<b>negrito</b>' });
+
+    expect(insertHtml).toHaveBeenCalledWith('insertHTML', false, '<strong>negrito</strong>');
+    expect(caretOffset(editor)).toBe('Início negrito'.length);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith('<p>Início <strong>negrito</strong></p>');
   });
 });
 

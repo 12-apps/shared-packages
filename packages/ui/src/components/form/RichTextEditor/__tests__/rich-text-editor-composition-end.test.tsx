@@ -62,18 +62,38 @@ describe('Given a controlled editor and a composition that leaves a tag the allo
   });
 });
 
-describe('Given a composition whose input came after its end (Firefox)', () => {
-  it('then the end handles nothing twice and the value is the composed text', () => {
+describe('Given Firefox order: the composing input, compositionend, then a final input', () => {
+  it('then each distinct value reaches the host once', () => {
     const onValue = vi.fn();
     const view = render(<Controlled onValue={onValue} />);
     const editor = view.getByTestId('editor-content');
 
     fireEvent.compositionStart(editor);
-    fireEvent.compositionEnd(editor);
     editor.innerHTML = '<p>Olá か</p>';
+    fireEvent.input(editor, { isComposing: true });
+    fireEvent.compositionEnd(editor);
     fireEvent.input(editor, { isComposing: false });
 
     expect(onValue).toHaveBeenCalledTimes(1);
     expect(onValue).toHaveBeenLastCalledWith('<p>Olá か</p>');
+  });
+});
+
+describe('Given a composing input refused past maxLength (Chrome order)', () => {
+  it('then compositionend keeps the refusal: the text, no change emitted, the limit message stays', () => {
+    const onChange = vi.fn();
+    const view = render(<RichTextEditor value="<p>abcd</p>" maxLength={5} onChange={onChange} />);
+    const editor = view.getByTestId('editor-content');
+
+    fireEvent.compositionStart(editor);
+    editor.innerHTML = '<p>abcdかな</p>';
+    fireEvent.input(editor, { isComposing: true });
+    const message = view.getByTestId('editor-limit-status').textContent;
+    fireEvent.compositionEnd(editor);
+
+    expect(message).not.toBe('');
+    expect(view.getByTestId('editor-limit-status').textContent).toBe(message);
+    expect(editor.innerHTML).toBe('<p>abcd</p>');
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

@@ -26,7 +26,19 @@ const renamedCopyOf = (element: Element): Element => {
   return renamed;
 };
 
-const renameTags = (root: HTMLElement) => {
+// A `b` or `i` whose own style sets the weight or the slant back to normal is
+// no bold or italic: Google Docs wraps every copy in
+// `<b style="font-weight:normal" id="docs-internal-guid-…">`, and renaming it
+// before the style is dropped made the whole paste bold.
+const isUndone = (element: HTMLElement): boolean =>
+  element.tagName === 'B'
+    ? ['normal', '400'].includes(element.style.fontWeight)
+    : element.style.fontStyle === 'normal';
+
+const unwrapAndRename = (root: HTMLElement) => {
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>('b[style], i[style]'))) {
+    if (isUndone(element)) element.replaceWith(...Array.from(element.childNodes));
+  }
   for (const element of Array.from(root.querySelectorAll('b, i'))) element.replaceWith(renamedCopyOf(element));
 };
 
@@ -44,7 +56,7 @@ const renameTags = (root: HTMLElement) => {
 export const sanitize = (html: string): string => {
   const { body } = document.implementation.createHTMLDocument('');
   body.innerHTML = DOMPurify.sanitize(html, SANITIZE_CONFIG);
-  renameTags(body);
+  unwrapAndRename(body);
   dropStyles(body);
   return body.innerHTML;
 };

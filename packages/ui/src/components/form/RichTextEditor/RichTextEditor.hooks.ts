@@ -4,11 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
-  isBlankContent,
   isEmptyContent,
   skipPlaceholdersAtCaret,
   stepLeftOverPlaceholder,
-  stripCaretPlaceholders,
 } from './RichTextEditor.placeholders';
 import { activeFormatsAt } from './RichTextEditor.selection-formats';
 import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
@@ -16,6 +14,7 @@ import { useFocusState } from './RichTextEditor.focus';
 import { textLengthIn, useInputLimit } from './RichTextEditor.limit';
 import { usePaste } from './RichTextEditor.paste';
 import { useCompositionEnd } from './RichTextEditor.composition';
+import { valueOf, valueOfContent } from './RichTextEditor.value';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 import type { ToolbarConfig } from './RichTextEditor.types';
 import { sanitize } from './RichTextEditor.sanitize';
@@ -107,6 +106,19 @@ const useEditorContent = ({
   // style the sanitiser drops, and rewriting it would end the composition.
   const composingRef = useRef(false);
 
+  // `content` mirrors the live DOM, bare spans and all, so the render-path
+  // effect finds nothing to rewrite. What a composition ends with, and the
+  // input Firefox fires after `compositionend`, reach the host only as a
+  // changed value: the composing inputs already emitted it, or were refused.
+  const settledRef = useRef(false);
+  const accept = useCallback((editor: HTMLElement, cleaned: HTMLElement, settling = false) => {
+    const onlyIfChanged = settling || settledRef.current;
+    settledRef.current = settling;
+    setContent(editor.innerHTML);
+    const next = valueOf(cleaned);
+    if (!onlyIfChanged || next !== valueOfContent(content)) onChange?.(next);
+  }, [onChange, content]);
+
   const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     const editor = editorRef.current;
     if (!editor) return;
@@ -127,15 +139,10 @@ const useEditorContent = ({
     };
     if (refuseAfterInput(editor, textLengthIn(cleaned), () => textLengthOf(sanitize(content)), restore)) return;
 
-    // `content` mirrors the live DOM, bare spans and all, so the render-path
-    // effect finds nothing to rewrite. The live DOM can still hold a tag the
-    // allow-list refuses (an IME's, a browser's) until that effect runs, so the
-    // value goes through the same sanitiser the screen does (FUT-6585).
-    setContent(editor.innerHTML);
-    onChange?.(isBlankContent(cleaned) ? '' : stripCaretPlaceholders(sanitize(cleaned.innerHTML)));
-  }, [refuseAfterInput, onChange, content, editorRef]);
+    accept(editor, cleaned);
+  }, [refuseAfterInput, accept, content, editorRef]);
 
-  useCompositionEnd(editorRef, composingRef, handleContentChange);
+  useCompositionEnd(editorRef, composingRef, accept);
   const handlePaste = usePaste({ editorRef, refusePaste, handleContentChange });
 
   return { content, handleContentChange, handlePaste, limitReached, composingRef };
