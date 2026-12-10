@@ -871,6 +871,7 @@ import { PAYMENT_LIST_COPY } from "@12-apps/payments-frontend/locales";
     totalCents: 2200,                          // integer cents: the AMOUNT DUE online, after a balance you hold
     amountDueLabel: "R$ 22,00",                // the same, formatted — only when it is not the cart's total
     onChoiceChange: (choice) => setChoice(choice),
+    ownedRefusals: ["DELIVERY_FRETE_CHANGED"], // codes YOUR screen explains: no error panel, no retry
   }}
 />
 ```

@@ -82,6 +82,15 @@ export interface CheckoutPaymentList extends PaymentListCredit, PaymentListSumma
   ungrouped?: boolean;
   /** Held by the host — see {@link CheckoutListHold}. */
   hold?: CheckoutListHold | null;
+  /**
+   * Refusal codes the HOST explains itself, on its own surface beside the list
+   * (a notice over the methods): a raise refused with one of these draws no
+   * error panel and no retry under the methods, so the step says it once and
+   * keeps one action. The press still settles back to the list, and the next
+   * press raises afresh. Absent or empty ⇒ every refusal draws the panel, as
+   * before.
+   */
+  ownedRefusals?: readonly string[];
   /** Told whenever the chosen option changes, including to nothing. */
   onChoiceChange?: (choice: CheckoutListChoice | null) => void;
   /**

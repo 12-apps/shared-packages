@@ -213,9 +213,13 @@ function PriceMismatch({ onFailed }: { onFailed: (failure: ListChargeFailure | n
   return null;
 }
 
-/** A raise the host refused, with the step's own retry — as the tabs layout shows it. */
-function RaiseError({ c, onRetry }: { c: Controller; onRetry: () => void }): JSX.Element | null {
+/**
+ * A raise the host refused, with the step's own retry — as the tabs layout shows
+ * it. Nothing for a code the host explains itself (`list.ownedRefusals`).
+ */
+function RaiseError({ c, owned, onRetry }: { c: Controller; owned: readonly string[] | undefined; onRetry: () => void }): JSX.Element | null {
   if (!c.createError || c.order || c.creating) return null;
+  if (c.errorCode && owned?.includes(c.errorCode)) return null;
   return <PaymentErrorPanel message={c.createError} emailFlagged={c.errorField === "email"} code={c.errorCode} onUseEmail={c.payWithEmail} onRetry={onRetry} />;
 }
 
@@ -359,7 +363,7 @@ export function ListFace(props: ListFaceProps): JSX.Element {
         </TopAndRows>
       ) : null}
       <Runners props={props} sheet={wallets.sheet.current} onFailed={onFailed} onWalletFailed={wallets.onFailed} />
-      <RaiseError c={c} onRetry={() => act()} />
+      <RaiseError c={c} owned={list.ownedRefusals} onRetry={() => act()} />
       {shown ? (
         <ListBar summary={list.summary} sheetHeld={facts.charging} sheetShut={props.revealed} extras={facts.extras} payer={facts.charging ? null : <Payer props={props} />} reason={facts.underButton} reasonTone={holdToneOf(list.hold, facts.underButton)} actionLabel={buttonFacts(props).label} heldTotal={state.choice ? null : props.total} live={facts.live} discount={facts.discount} nudges={<BarNudges props={props} hidden={facts.locked} root={root} />} due={facts.due}>
           <BarAction props={props} failure={failure ?? wallets.failure} act={act} onCancel={onCancel} reason={reason} returnFocus={returnFocus} />
