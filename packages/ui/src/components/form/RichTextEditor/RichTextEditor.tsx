@@ -13,6 +13,7 @@ import { RichTextEditorToolbar } from './RichTextEditorToolbar';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
+import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 
 const DEFAULT_TOOLBAR: Required<Omit<ToolbarConfig, 'customItems'>> & Pick<ToolbarConfig, 'customItems'> = {
   bold: true,
@@ -131,6 +132,15 @@ const HistoryMarker = forwardRef<HTMLDivElement, { editable: boolean }>(({ edita
 ));
 HistoryMarker.displayName = 'RichTextEditorHistoryMarker';
 
+// The polite live region for the limit (FUT-6540): set on the first refused
+// input of a burst and cleared by the next accepted one, so a screen reader
+// hears it once.
+const LimitStatus = ({ message }: { message: string }) => (
+  <Box role="status" aria-live="polite" data-testid="editor-limit-status" sx={VISUALLY_HIDDEN_SX}>
+    {message}
+  </Box>
+);
+
 export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
   (editorProps, ref) => {
     const {
@@ -181,6 +191,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
           readOnly={Boolean(readOnly)}
           maxLength={maxLength}
           characterCount={editor.characterCount}
+          limitReached={editor.limitReached}
           activeFormats={editor.activeFormats}
           editorRef={editor.editorRef}
           onFormat={editor.applyFormat}
@@ -206,6 +217,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
         />
 
         <HistoryMarker ref={editor.markerRef} editable={!disabled && !readOnly} />
+        {maxLength ? <LimitStatus message={editor.limitReached ? labels.limitReached : ''} /> : null}
       </Paper>
     );
   },

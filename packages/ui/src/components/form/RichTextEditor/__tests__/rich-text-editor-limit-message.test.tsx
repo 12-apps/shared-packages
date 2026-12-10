@@ -1,0 +1,223 @@
+/**
+ * AN INPUT PAST `maxLength` IS REFUSED, AND SAYS SO (FUT-6540).
+ *
+ * The editor used to undo such an input after the fact, with an innerHTML
+ * rewrite that lost the caret and said nothing. Now a measurable input is
+ * refused in `beforeinput`, before the DOM changes; the counter row shows the
+ * limit words and a polite live region reads them once per burst. An input
+ * that cannot be refused there is put back with the caret at its text offset.
+ * A value already over the limit can still be shortened and formatted.
+ *
+ * jsdom has no keyboard: a refused input is a cancellable `beforeinput` the
+ * test dispatches itself, and an accepted one is the DOM edit the browser
+ * would make, followed by `input`.
+ */
+import { act, fireEvent, render } from '@testing-library/react';
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { RichTextEditor } from '../RichTextEditor';
+
+const LIMIT_WORDS = 'Character limit reached';
+
+const setup = (value: string, maxLength: number) => {
+  const onChange = vi.fn();
+  const view = render(<RichTextEditor value={value} maxLength={maxLength} onChange={onChange} />);
+  const editor = view.getByTestId('editor-content');
+  const status = view.getByRole('status');
+  const words = () => view.queryByTestId('editor-limit-reached');
+  return { ...view, editor, status, words, onChange };
+};
+
+const firstText = (editor: HTMLElement): Text => {
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  const node = walker.nextNode();
+  if (!node) throw new Error('no text');
+  return node as Text;
+};
+
+const select = (node: Node, start: number, end = start) => {
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+};
+
+const caret = () => {
+  const range = window.getSelection()?.getRangeAt(0);
+  return { node: range?.startContainer, offset: range?.startOffset, collapsed: range?.collapsed };
+};
+
+// What the browser fires before it inserts `data` (or pastes `pasted`).
+const beforeInput = (
+  editor: HTMLElement,
+  init: { inputType: string; data?: string; pasted?: string; cancelable?: boolean },
+): InputEvent => {
+  const event = new InputEvent('beforeinput', {
+    bubbles: true,
+    cancelable: init.cancelable ?? true,
+    inputType: init.inputType,
+    data: init.data ?? null,
+  });
+  if (init.pasted !== undefined) {
+    const pasted = init.pasted;
+    Object.defineProperty(event, 'dataTransfer', {
+      value: { getData: (type: string) => (type === 'text/plain' ? pasted : '') },
+    });
+  }
+  // A native listener's state update: `act` lets React render it.
+  act(() => {
+    editor.dispatchEvent(event);
+  });
+  return event;
+};
+
+// An accepted edit: the browser deletes the character before the caret.
+const backspaceAtEnd = (editor: HTMLElement) => {
+  const text = firstText(editor);
+  text.deleteData(text.length - 1, 1);
+  select(text, text.length);
+  fireEvent.input(editor);
+};
+
+afterEach(() => {
+  window.getSelection()?.removeAllRanges();
+});
+
+describe('Given the text at maxLength', () => {
+  it('then one more character is prevented, the DOM and the caret stay, and the limit is said', () => {
+    const { editor, status, words } = setup('<p>abcde</p>', 5);
+    const text = firstText(editor);
+    select(text, 2);
+
+    const event = beforeInput(editor, { inputType: 'insertText', data: 'Z' });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(editor.innerHTML).toBe('<p>abcde</p>');
+    expect(caret()).toEqual({ node: text, offset: 2, collapsed: true });
+    expect(words()?.textContent).toBe(LIMIT_WORDS);
+    expect(status.textContent).toBe(LIMIT_WORDS);
+  });
+
+  it('then a paste is refused whole, not cut to fit', () => {
+    const { editor, words } = setup('<p>abc</p>', 5);
+    select(firstText(editor), 3);
+
+    const event = beforeInput(editor, { inputType: 'insertFromPaste', pasted: 'xyz' });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(editor.textContent).toBe('abc');
+    expect(words()?.textContent).toBe(LIMIT_WORDS);
+  });
+
+  it('then a paste over a selection as long as it is accepted', () => {
+    const { editor, words } = setup('<p>abcde</p>', 5);
+    select(firstText(editor), 1, 4);
+
+    const event = beforeInput(editor, { inputType: 'insertFromPaste', pasted: 'xyz' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(words()).toBeNull();
+  });
+
+  it('then a new paragraph, which adds no character, is not prevented', () => {
+    const { editor } = setup('<p>abcde</p>', 5);
+    select(firstText(editor), 5);
+
+    expect(beforeInput(editor, { inputType: 'insertParagraph' }).defaultPrevented).toBe(false);
+  });
+
+  it('then a second refusal does not set the live region again, and an accepted input clears both', () => {
+    const { editor, status, words } = setup('<p>abcde</p>', 5);
+    select(firstText(editor), 5);
+    beforeInput(editor, { inputType: 'insertText', data: 'Z' });
+
+    const mutations: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => mutations.push(...records));
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    beforeInput(editor, { inputType: 'insertText', data: 'Y' });
+    mutations.push(...observer.takeRecords());
+    observer.disconnect();
+
+    expect(mutations).toHaveLength(0);
+    expect(status.textContent).toBe(LIMIT_WORDS);
+
+    backspaceAtEnd(editor);
+
+    expect(editor.textContent).toBe('abcd');
+    expect(words()).toBeNull();
+    expect(status.textContent).toBe('');
+  });
+});
+
+describe('Given an input beforeinput could not cancel', () => {
+  it('then the content is put back and the caret returns to its text offset', () => {
+    const { editor, onChange, words, status } = setup('<p>abcde</p>', 5);
+    const before = firstText(editor);
+    select(before, 2);
+    beforeInput(editor, { inputType: 'insertReplacementText', cancelable: false });
+
+    before.insertData(2, 'Z');
+    select(before, 3);
+    fireEvent.input(editor);
+
+    expect(editor.innerHTML).toBe('<p>abcde</p>');
+    expect(caret()).toEqual({ node: firstText(editor), offset: 2, collapsed: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(words()?.textContent).toBe(LIMIT_WORDS);
+    expect(status.textContent).toBe(LIMIT_WORDS);
+  });
+
+  it('then with no beforeinput at all the caret goes back by what the input added', () => {
+    const { editor } = setup('<p>abcde</p>', 5);
+    const before = firstText(editor);
+
+    before.insertData(1, 'XY');
+    select(before, 3);
+    fireEvent.input(editor);
+
+    expect(editor.textContent).toBe('abcde');
+    expect(caret()).toEqual({ node: firstText(editor), offset: 1, collapsed: true });
+  });
+});
+
+describe('Given a value already longer than maxLength', () => {
+  it('then deleting one character is accepted and emitted', () => {
+    const { editor, onChange } = setup('<p>abcdefg</p>', 5);
+
+    backspaceAtEnd(editor);
+
+    expect(editor.textContent).toBe('abcdef');
+    expect(onChange).toHaveBeenCalledWith('<p>abcdef</p>');
+  });
+
+  it('then Bold on a selection is accepted and emitted', () => {
+    const { editor, onChange, getByTestId } = setup('<p>abcdefg</p>', 5);
+    select(firstText(editor), 0, 2);
+
+    fireEvent.click(getByTestId('toolbar-bold'));
+
+    expect(onChange).toHaveBeenLastCalledWith('<p><strong>ab</strong>cdefg</p>');
+  });
+
+  it('then one more character is still refused', () => {
+    const { editor, words } = setup('<p>abcdefg</p>', 5);
+    select(firstText(editor), 7);
+
+    expect(beforeInput(editor, { inputType: 'insertText', data: 'Z' }).defaultPrevented).toBe(true);
+    expect(words()?.textContent).toBe(LIMIT_WORDS);
+  });
+});
+
+describe('Given text under maxLength', () => {
+  it('then a character that fits is not prevented and nothing is said', () => {
+    const { editor, words, status } = setup('<p>abcd</p>', 5);
+    select(firstText(editor), 4);
+
+    expect(beforeInput(editor, { inputType: 'insertText', data: 'e' }).defaultPrevented).toBe(false);
+    expect(words()).toBeNull();
+    expect(status.textContent).toBe('');
+  });
+});

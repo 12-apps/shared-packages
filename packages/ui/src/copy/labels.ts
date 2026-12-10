@@ -63,6 +63,8 @@ export interface RichTextEditorLabels {
   quote: string;
   linkPrompt: string;
   imagePrompt: string;
+  /** Beside the counter, and read out once, when an input past `maxLength` is refused. */
+  limitReached: string;
 }
 
 /** `Table`'s sort buttons and selection checkboxes. */

@@ -109,6 +109,8 @@ export interface RichTextEditorToolbarProps {
   readOnly: boolean;
   maxLength?: number;
   characterCount: number;
+  /** An input past `maxLength` was refused and none accepted since. */
+  limitReached?: boolean;
   activeFormats: ReadonlySet<string>;
   editorRef: React.RefObject<HTMLDivElement | null>;
   onFormat: (command: string, value?: string) => void;
@@ -175,6 +177,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
   readOnly,
   maxLength,
   characterCount,
+  limitReached,
   activeFormats,
   editorRef,
   onFormat,
@@ -227,6 +230,12 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
       )}
 
       <Box sx={{ flexGrow: 1 }} />
+
+      {maxLength && limitReached && (
+        <Typography variant="caption" color="error" sx={{ mr: 1 }} data-testid="editor-limit-reached">
+          {labels.limitReached}
+        </Typography>
+      )}
 
       {maxLength && (
         <Typography

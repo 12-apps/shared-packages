@@ -80,12 +80,12 @@ function App() {
 | `value` | `string` | `''` | The current value of the rich text editor content |
 | `onChange` | `(value: string) => void` | - | Callback when the content changes. A body with no text and no image is emitted as `''`, whatever empty blocks hold it: the browser's leftover `<br>` or `<p><br></p>`, an emptied list item, or only whitespace and no-break spaces. The placeholder shows again for the empty paragraph, not over an empty bullet. The value carries no inline `style` (but an image's sizing) and no bare `<span>` (see Security Notes) |
 | `placeholder` | `string` | `'Start typing...'` | Placeholder text when empty; defaults to `labels.placeholder` |
-| `labels` | `Partial<RichTextEditorLabels>` | English pack | The toolbar's tooltips (`bold`, `italic`, `underline`, `strikethrough`, `numberedList`, `bulletedList`, `insertLink`, `insertImage`, `codeBlock`, `quote`), the link and image prompts (`linkPrompt`, `imagePrompt`), the new list item's text (`listItem`), the default `placeholder` and the default `ariaLabel`. Any key left out reads in English (`Bold`, `Enter URL:`, `Start typing...`, `Rich text editor`, …); a pt-BR host passes `UI_LABELS['pt-BR'].richTextEditor` |
+| `labels` | `Partial<RichTextEditorLabels>` | English pack | The toolbar's tooltips (`bold`, `italic`, `underline`, `strikethrough`, `numberedList`, `bulletedList`, `insertLink`, `insertImage`, `codeBlock`, `quote`), the link and image prompts (`linkPrompt`, `imagePrompt`), the new list item's text (`listItem`), the words shown and read out when an input past `maxLength` is refused (`limitReached`), the default `placeholder` and the default `ariaLabel`. Any key left out reads in English (`Bold`, `Enter URL:`, `Start typing...`, `Rich text editor`, …); a pt-BR host passes `UI_LABELS['pt-BR'].richTextEditor` |
 | `disabled` | `boolean` | `false` | Whether the editor is disabled |
 | `readOnly` | `boolean` | `false` | Whether the editor is read-only |
 | `toolbar` | `ToolbarConfig` | Default config | Configuration for toolbar buttons and features |
 | `height` | `number \| string` | `300` | Height of the editor |
-| `maxLength` | `number` | - | Maximum number of characters allowed |
+| `maxLength` | `number` | - | Maximum number of characters allowed. An input that would pass it is refused whole (a paste is never cut), the caret stays, and `labels.limitReached` shows beside the counter and is read once by a polite `role="status"` region until the next accepted input. A `value` already over it can still be shortened and formatted |
 | `onFocus` | `() => void` | - | Callback when editor receives focus |
 | `onBlur` | `() => void` | - | Callback when editor loses focus |
 | `className` | `string` | - | Additional CSS classes |
@@ -429,7 +429,7 @@ expect(italicButton).not.toBeInTheDocument();
 
 #### `maxLength`
 - **Values:** `number`
-- **Impact:** Shows character counter and enforces text limit
+- **Impact:** Shows character counter and enforces text limit; a refused input shows `editor-limit-reached` beside the counter and fills the `editor-limit-status` live region
 - **Test Tip:** Counter only appears when `maxLength` is set
 
 #### `height`
