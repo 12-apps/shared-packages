@@ -115,3 +115,40 @@ describe('Given a composing input refused past maxLength (Firefox order)', () =>
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Given a composition that leaves a bold span (round 3 of #1260)', () => {
+  it('then the value reaches the host once', () => {
+    const onChange = vi.fn();
+    const view = render(<RichTextEditor value="<p>ab</p>" onChange={onChange} />);
+
+    composeLeaving(view.getByTestId('editor-content'), '<p>ab<span style="font-weight:700">cd</span></p>');
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith('<p>abcd</p>');
+  });
+});
+
+const caretAtEndOf = (text: Text) => {
+  const range = document.createRange();
+  range.setStart(text, text.length);
+  range.collapse(true);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+};
+
+describe('Given Bold toggled at the caret right after a composition, then a keystroke past the limit', () => {
+  it('then the restore keeps the toggle', () => {
+    const view = render(<RichTextEditor value="<p>ab</p>" maxLength={4} onChange={vi.fn()} />);
+    const editor = view.getByTestId('editor-content');
+    composeLeaving(editor, '<p>abか</p>');
+    caretAtEndOf(editor.querySelector('p')?.firstChild as Text);
+
+    fireEvent.click(view.getByTestId('toolbar-bold'));
+    const toggled = editor.innerHTML;
+    editor.querySelector('strong')?.append('xy');
+    fireEvent.input(editor);
+
+    expect(toggled).toContain('<strong>');
+    expect(editor.innerHTML).toBe(toggled);
+  });
+});

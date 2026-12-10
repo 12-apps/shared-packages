@@ -30,12 +30,25 @@ const renamedCopyOf = (element: Element): Element => {
 // no bold or italic: Google Docs wraps every copy in
 // `<b style="font-weight:normal" id="docs-internal-guid-…">`, and renaming it
 // before the style is dropped made the whole paste bold.
-// A weight below 600 (normal, lighter, 100-500) is not bold.
-const NOT_BOLD = /^(?:normal|lighter|[1-5]\d\d)$/;
+// A weight is a keyword or any number from 1 to 1000 (CSS Fonts 4): 600 and
+// up is bold, below it is not.
+const numericWeightOf = (weight: string): number | null => {
+  const number = weight === '' ? Number.NaN : Number(weight);
+  return number >= 1 && number <= 1000 ? number : null;
+};
+
+const isBoldWeight = (weight: string): boolean =>
+  weight === 'bold' || weight === 'bolder' || (numericWeightOf(weight) ?? 0) >= 600;
+
+const isNotBoldWeight = (weight: string): boolean =>
+  weight === 'normal' || weight === 'lighter' || (numericWeightOf(weight) ?? 600) < 600;
+
+// `oblique` may carry an angle (`oblique 10deg`).
+const isItalicStyle = (style: string): boolean => /^(?:italic|oblique)\b/.test(style);
 
 const isUndone = (element: HTMLElement): boolean =>
   element.tagName === 'B'
-    ? NOT_BOLD.test(element.style.fontWeight.trim())
+    ? isNotBoldWeight(element.style.fontWeight.trim().toLowerCase())
     : element.style.fontStyle === 'normal';
 
 const unwrapAndRename = (root: HTMLElement) => {
@@ -48,30 +61,44 @@ const unwrapAndRename = (root: HTMLElement) => {
 // A span whose style makes it bold or italic is the editor's `strong` or `em`,
 // before the style is dropped: Google Docs marks its bold and italic runs only
 // that way (`<span style="font-weight:700">`), so dropping the style lost them.
-const BOLD = /^(?:bold|bolder|[6-9]\d\d)$/;
-const ITALIC = /^(?:italic|oblique)$/;
+// A declaration as the style attribute spells it: a parser that does not
+// know a value (jsdom and `oblique 10deg`) leaves the property empty.
+const declaredIn = (element: HTMLElement, property: string): string => {
+  const declared = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'i').exec(element.getAttribute('style') ?? '');
+  return declared?.[1]?.trim().toLowerCase() ?? '';
+};
 
 // The words of a `font:` shorthand, for a style that sets weight or slant there.
 const fontShorthandOf = (element: HTMLElement): string[] => {
-  const declared = /(?:^|;)\s*font\s*:\s*([^;]+)/i.exec(element.getAttribute('style') ?? '');
-  const value = declared?.[1];
-  return value ? value.trim().toLowerCase().split(/\s+/) : [];
+  const value = declaredIn(element, 'font');
+  return value ? value.split(/\s+/) : [];
 };
 
 const formatsOf = (element: HTMLElement): { bold: boolean; italic: boolean } => {
   const words = fontShorthandOf(element);
   const weight = element.style.fontWeight.trim().toLowerCase();
-  const slant = element.style.fontStyle.trim().toLowerCase();
+  const slant = element.style.fontStyle.trim().toLowerCase() || declaredIn(element, 'font-style');
   return {
-    bold: weight ? BOLD.test(weight) : words.some((word) => BOLD.test(word)),
-    italic: slant ? ITALIC.test(slant) : words.some((word) => ITALIC.test(word)),
+    bold: weight ? isBoldWeight(weight) : words.some(isBoldWeight),
+    italic: slant ? isItalicStyle(slant) : words.some(isItalicStyle),
   };
 };
 
 // The span stays (bare once its style goes, unwrapped in the value); its
-// children move into `strong`, `em`, or `strong` > `em`.
-const formatSpan = (span: HTMLElement) => {
+// children move into `strong`, `em`, or `strong` > `em`. A format an ancestor
+// already gives is not added again: `strong` > `strong` took two Bold clicks
+// to undo.
+const addedFormatsOf = (span: HTMLElement): { bold: boolean; italic: boolean } => {
   const { bold, italic } = formatsOf(span);
+  const outer = span.parentElement;
+  return {
+    bold: bold && !outer?.closest('strong, b'),
+    italic: italic && !outer?.closest('em, i'),
+  };
+};
+
+const formatSpan = (span: HTMLElement) => {
+  const { bold, italic } = addedFormatsOf(span);
   const doc = span.ownerDocument;
   const strong = bold ? doc.createElement('strong') : null;
   const em = italic ? doc.createElement('em') : null;

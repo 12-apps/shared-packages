@@ -30,14 +30,44 @@ describe('Given a span styled bold or italic another way', () => {
     ['font-style: oblique', '<em>x</em>'],
     ['font: italic bold 12px Arial', '<strong><em>x</em></strong>'],
     ['font: 700 11pt Arial', '<strong>x</strong>'],
+    ['font-weight: 1000', '<strong>x</strong>'],
+    ['font-style: oblique 10deg', '<em>x</em>'],
   ])('then "%s" keeps its format as %s', (style, inner) => {
     expect(sanitize(`<p><span style="${style}">x</span></p>`)).toBe(`<p><span>${inner}</span></p>`);
   });
 
-  it.each(['font-weight: 500', 'font-weight: normal', 'font-style: normal', 'color: red', 'font: 12px Arial'])(
+  it.each(['font-weight: 500', 'font-weight: 50', 'font-weight: 599', 'font-weight: normal', 'font-style: normal', 'color: red', 'font: 12px Arial'])(
     'then "%s" adds no format',
     (style) => {
       expect(sanitize(`<p><span style="${style}">x</span></p>`)).toBe('<p><span>x</span></p>');
     },
   );
+});
+
+describe('Given a weight on a b tag', () => {
+  it.each([
+    ['font-weight: 50', '<p>x</p>'],
+    ['font-weight: 599', '<p>x</p>'],
+    ['font-weight: 1000', '<p><strong>x</strong></p>'],
+  ])('then "%s" gives %s', (style, html) => {
+    expect(sanitize(`<p><b style="${style}">x</b></p>`)).toBe(html);
+  });
+});
+
+describe('Given a styled span inside the format it sets (round 3 of #1260)', () => {
+  it.each([
+    ['<p><b><span style="font-weight:700">x</span></b></p>', '<p><strong><span>x</span></strong></p>'],
+    ['<p><strong><span style="font-weight:bold">x</span></strong></p>', '<p><strong><span>x</span></strong></p>'],
+    [
+      '<p><span style="font-weight:700"><span style="font-weight:700">x</span></span></p>',
+      '<p><span><strong><span>x</span></strong></span></p>',
+    ],
+    ['<p><i><span style="font-style:italic">x</span></i></p>', '<p><em><span>x</span></em></p>'],
+    [
+      '<p><em><span style="font-weight:700;font-style:italic">x</span></em></p>',
+      '<p><em><span><strong>x</strong></span></em></p>',
+    ],
+  ])('then %s adds no second strong or em: %s', (html, expected) => {
+    expect(sanitize(html)).toBe(expected);
+  });
 });

@@ -14,7 +14,7 @@ import { useFocusState } from './RichTextEditor.focus';
 import { textLengthIn, useInputLimit } from './RichTextEditor.limit';
 import { usePaste } from './RichTextEditor.paste';
 import { useCompositionEnd } from './RichTextEditor.composition';
-import { valueOf, valueOfContent } from './RichTextEditor.value';
+import { useSettledAccept, valueOf } from './RichTextEditor.value';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 import type { ToolbarConfig } from './RichTextEditor.types';
 import { sanitize } from './RichTextEditor.sanitize';
@@ -106,17 +106,7 @@ const useEditorContent = ({
   // style the sanitiser drops, and rewriting it would end the composition.
   const composingRef = useRef(false);
 
-  // `content` mirrors the live DOM, so the render-path effect finds nothing to
-  // rewrite. A composition's end, and the input Firefox fires after it, reach
-  // the host only as a changed value: the composing inputs emitted it already.
-  const settledRef = useRef(false);
-  const accept = useCallback((editor: HTMLElement, cleaned: HTMLElement, settling = false) => {
-    const onlyIfChanged = settling || settledRef.current;
-    settledRef.current = settling;
-    setContent(editor.innerHTML);
-    const next = valueOf(cleaned);
-    if (!onlyIfChanged || next !== valueOfContent(content)) onChange?.(next);
-  }, [onChange, content]);
+  const { settledRef, lastValue, accept } = useSettledAccept(content, setContent, onChange);
 
   const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     const editor = editorRef.current;
@@ -138,11 +128,16 @@ const useEditorContent = ({
     };
     // Firefox's input after `compositionend` that changed nothing is not judged:
     // that would clear a refusal the composition made (RichTextEditor.composition.ts).
-    if (settledRef.current && valueOf(cleaned) === valueOfContent(content)) return;
+    // Its html is still kept, so a later restore keeps a value-neutral change
+    // (a Bold toggled at the caret).
+    if (settledRef.current && valueOf(cleaned) === lastValue()) {
+      setContent(editor.innerHTML);
+      return;
+    }
     if (refuseAfterInput(editor, textLengthIn(cleaned), () => textLengthOf(sanitize(content)), restore)) return;
 
     accept(editor, cleaned);
-  }, [refuseAfterInput, accept, content, editorRef]);
+  }, [refuseAfterInput, accept, lastValue, content, editorRef]);
 
   useCompositionEnd(editorRef, composingRef, accept);
   const handlePaste = usePaste({ editorRef, refusePaste, handleContentChange });
