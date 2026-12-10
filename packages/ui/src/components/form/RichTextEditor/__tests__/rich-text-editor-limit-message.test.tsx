@@ -12,7 +12,7 @@
  * test dispatches itself, and an accepted one is the DOM edit the browser
  * would make, followed by `input`.
  */
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -208,6 +208,113 @@ describe('Given a value already longer than maxLength', () => {
 
     expect(beforeInput(editor, { inputType: 'insertText', data: 'Z' }).defaultPrevented).toBe(true);
     expect(words()?.textContent).toBe(LIMIT_WORDS);
+  });
+});
+
+describe('Given a multi-line paste', () => {
+  // The browser makes each line break a `<p>` or a `<br>`, which the counter
+  // does not count: neither does the measure of the paste.
+  it.each(['12345\n67890', '12345\n\n6789', '12345\r\n67890', '12345\r67890'])(
+    'then %j that fits is not prevented and nothing is said',
+    (pasted) => {
+      const { editor, words } = setup('<p>abcdefghij</p>', 20);
+      select(firstText(editor), 10);
+
+      expect(beforeInput(editor, { inputType: 'insertFromPaste', pasted }).defaultPrevented).toBe(false);
+      expect(words()).toBeNull();
+    },
+  );
+
+  it('then a drop of lines that fits is not prevented', () => {
+    const { editor } = setup('<p>abcdefghij</p>', 20);
+    select(firstText(editor), 10);
+
+    expect(beforeInput(editor, { inputType: 'insertFromDrop', pasted: '12345\n67890' }).defaultPrevented).toBe(false);
+  });
+
+  it('then lines whose characters do exceed the limit are refused whole', () => {
+    const { editor, words } = setup('<p>abcdefghij</p>', 20);
+    select(firstText(editor), 10);
+
+    const event = beforeInput(editor, { inputType: 'insertFromPaste', pasted: '12345\n678901' });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(editor.textContent).toBe('abcdefghij');
+    expect(words()?.textContent).toBe(LIMIT_WORDS);
+  });
+});
+
+describe('Given the limit words on screen', () => {
+  it('then a new maxLength clears them and the live region', async () => {
+    const onChange = vi.fn();
+    const { getByTestId, queryByTestId, getByRole, rerender } = render(
+      <RichTextEditor value="<p>abcde</p>" maxLength={5} onChange={onChange} />,
+    );
+    const editor = getByTestId('editor-content');
+    select(firstText(editor), 5);
+    beforeInput(editor, { inputType: 'insertText', data: 'Z' });
+    expect(queryByTestId('editor-limit-reached')?.textContent).toBe(LIMIT_WORDS);
+
+    rerender(<RichTextEditor value="<p>abcde</p>" maxLength={10} onChange={onChange} />);
+
+    await waitFor(() => expect(queryByTestId('editor-limit-reached')).toBeNull());
+    expect(getByRole('status').textContent).toBe('');
+  });
+
+  it('then a host pack without limitReached still shows the en-US words', () => {
+    const { getByTestId, queryByTestId, getByRole } = render(
+      <RichTextEditor value="<p>abcde</p>" maxLength={5} labels={{ bold: 'Negrito' }} />,
+    );
+    const editor = getByTestId('editor-content');
+    select(firstText(editor), 5);
+    beforeInput(editor, { inputType: 'insertText', data: 'Z' });
+
+    expect(queryByTestId('editor-limit-reached')?.textContent).toBe(LIMIT_WORDS);
+    expect(getByRole('status').textContent).toBe(LIMIT_WORDS);
+  });
+});
+
+describe('Given the limit words appearing and going', () => {
+  it('then they sit with the counter in one group whose space is always held', () => {
+    const { editor, words, getByTestId } = setup('<p>abcde</p>', 5);
+    const group = getByTestId('editor-limit-group');
+    const heldText = group.textContent;
+    expect(group.contains(getByTestId('editor-counter'))).toBe(true);
+
+    select(firstText(editor), 5);
+    beforeInput(editor, { inputType: 'insertText', data: 'Z' });
+
+    expect(group.contains(words())).toBe(true);
+    expect(group.textContent).toBe(heldText);
+  });
+});
+
+describe('Given a caret recorded by a beforeinput that brought no input', () => {
+  it('then a later input with no beforeinput does not restore the caret to it', async () => {
+    const { editor } = setup('<p>abcde</p>', 5);
+    const before = firstText(editor);
+    // A Backspace at the start: the browser fires beforeinput, then no input.
+    select(before, 0);
+    beforeInput(editor, { inputType: 'deleteContentBackward' });
+    // The task ends with no input.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    // An `execCommand` past the limit: no beforeinput, then the input.
+    before.insertData(3, 'XY');
+    select(before, 5);
+    fireEvent.input(editor);
+
+    expect(editor.textContent).toBe('abcde');
+    expect(caret()).toEqual({ node: firstText(editor), offset: 3, collapsed: true });
+  });
+});
+
+describe('Given maxLength 0', () => {
+  it('then the toolbar renders no stray 0', async () => {
+    const { getByTestId, queryByTestId } = render(<RichTextEditor value="<p>abc</p>" maxLength={0} />);
+
+    expect(getByTestId('editor-toolbar').textContent).not.toContain('0');
+    await waitFor(() => expect(queryByTestId('editor-counter')).toBeNull());
   });
 });
 

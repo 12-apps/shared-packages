@@ -7,6 +7,7 @@ import React, { forwardRef, useMemo } from 'react';
 
 import type { Theme } from '@mui/material/styles/index.js';
 import { useRichTextEditor } from './RichTextEditor.hooks';
+import { limitWordsOf } from './RichTextEditor.limit';
 import type { RichTextEditorProps, ToolbarConfig } from './RichTextEditor.types';
 import { RichTextEditorToolbar } from './RichTextEditorToolbar';
 
@@ -217,7 +218,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
         />
 
         <HistoryMarker ref={editor.markerRef} editable={!disabled && !readOnly} />
-        {maxLength ? <LimitStatus message={editor.limitReached ? labels.limitReached : ''} /> : null}
+        {maxLength ? <LimitStatus message={editor.limitReached ? limitWordsOf(labels) : ''} /> : null}
       </Paper>
     );
   },

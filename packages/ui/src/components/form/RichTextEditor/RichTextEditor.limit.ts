@@ -1,3 +1,5 @@
+import type { RichTextEditorLabels } from '../../../copy/labels';
+import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -17,11 +19,20 @@ import { cleanedCopyOf } from './RichTextEditor.unwrap';
 // Only a LENGTHENING input is refused. A `value` that is already over the limit
 // can still be shortened one character at a time, and formatted.
 
+// `limitReached` is optional in a host's pack: the en-US words answer for it.
+export const limitWordsOf = (labels: RichTextEditorLabels): string =>
+  labels.limitReached ?? EN_US_UI_LABELS.richTextEditor.limitReached ?? '';
+
 // The characters a person wrote under `root`, caret placeholders not counted.
 export const textLengthIn = (root: Node): number =>
   (root.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
 
 const plainLength = (text: string): number => text.replaceAll(CARET_PLACEHOLDER, '').length;
+
+// A pasted or dropped line break becomes a `<p>` or a `<br>`, an element and
+// not text, so it is not counted: the measure matches `textLengthIn`.
+const LINE_BREAKS = /\r\n|\r|\n/g;
+const withoutLineBreaks = (text: string): string => text.replace(LINE_BREAKS, '');
 
 // The text an input will insert, when `beforeinput` can know it. A new
 // paragraph or line adds an element, not text. Anything else is undefined:
@@ -31,9 +42,11 @@ const insertedTextOf = (event: InputEvent): string | undefined => {
     case 'insertText':
       return event.data ?? undefined;
     case 'insertFromPaste':
-    case 'insertFromDrop':
+    case 'insertFromDrop': {
       // A paste with no plain text (an image, html alone) cannot be measured.
-      return event.dataTransfer?.getData('text/plain') || undefined;
+      const plain = event.dataTransfer?.getData('text/plain');
+      return plain ? withoutLineBreaks(plain) : undefined;
+    }
     case 'insertParagraph':
     case 'insertLineBreak':
       return '';
@@ -115,12 +128,20 @@ export const useInputLimit = (
   maxLength: number | undefined,
 ): InputLimit => {
   const [limitReached, setLimitReached] = useState(false);
+  // A refusal was against the old limit: a new one starts unsaid. Set during
+  // render, as React advises for state derived from a prop.
+  const [limitOfRefusal, setLimitOfRefusal] = useState(maxLength);
+  if (limitOfRefusal !== maxLength) {
+    setLimitOfRefusal(maxLength);
+    setLimitReached(false);
+  }
   // The caret's text offset when the pending input began, for the restore.
   const caretBeforeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || !maxLength) return undefined;
+    let staleTimer: number | undefined;
     const onBeforeInput = (event: Event) => {
       const input = event as InputEvent;
       if (lengthensPastLimit(editor, input, maxLength)) {
@@ -132,9 +153,20 @@ export const useInputLimit = (
         return;
       }
       caretBeforeRef.current = caretTextOffsetIn(editor);
+      // The offset belongs to this input alone. The browser fires its `input`
+      // in the same task, where `refuseAfterInput` takes it; a `beforeinput`
+      // that brought no input (Backspace at the start) must not leave it for
+      // a later input with none of its own (an `execCommand`).
+      window.clearTimeout(staleTimer);
+      staleTimer = window.setTimeout(() => {
+        caretBeforeRef.current = null;
+      });
     };
     editor.addEventListener('beforeinput', onBeforeInput);
-    return () => editor.removeEventListener('beforeinput', onBeforeInput);
+    return () => {
+      window.clearTimeout(staleTimer);
+      editor.removeEventListener('beforeinput', onBeforeInput);
+    };
   }, [editorRef, maxLength]);
 
   const refuseAfterInput = useCallback<InputLimit['refuseAfterInput']>(

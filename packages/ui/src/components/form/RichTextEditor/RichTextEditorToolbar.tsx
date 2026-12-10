@@ -20,6 +20,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
+import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
 import { rem, sxRem } from '../../../tokens/relative';
@@ -100,6 +101,39 @@ const buttonSx = (active: boolean) => (theme: Theme) => ({
     backgroundColor: alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity),
   }),
 });
+
+// The limit words and the counter, one unbreakable group so the words always
+// sit beside n/max. The words' width is held while they are not said, so the
+// toolbar keeps its rows when they appear and the text below never jumps.
+const LimitGroup: FC<{ maxLength: number; characterCount: number; limitReached: boolean; words: string }> = ({
+  maxLength,
+  characterCount,
+  limitReached,
+  words,
+}) => (
+  <Box
+    data-testid="editor-limit-group"
+    sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', mr: 1, whiteSpace: 'nowrap' }}
+  >
+    {limitReached ? (
+      <Typography variant="caption" color="error" data-testid="editor-limit-reached">
+        {words}
+      </Typography>
+    ) : (
+      <Typography variant="caption" aria-hidden sx={{ visibility: 'hidden' }}>
+        {words}
+      </Typography>
+    )}
+    <Typography
+      variant="caption"
+      // Turns red in the last fifth of the allowance.
+      color={characterCount > maxLength * 0.8 ? 'error' : 'text.secondary'}
+      data-testid="editor-counter"
+    >
+      {characterCount}/{maxLength}
+    </Typography>
+  </Box>
+);
 
 const Separator: FC = () => <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />;
 
@@ -193,6 +227,8 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
     const answer = window.prompt(labels[prompt.message], prompt.initial);
     if (answer) onFormat(command, answer);
   };
+  // `{maxLength && …}` would render a bare `0` for a zero limit.
+  const hasLimit = maxLength !== undefined && maxLength > 0;
 
   return (
     <Toolbar
@@ -231,22 +267,13 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
 
       <Box sx={{ flexGrow: 1 }} />
 
-      {maxLength && limitReached && (
-        <Typography variant="caption" color="error" sx={{ mr: 1 }} data-testid="editor-limit-reached">
-          {labels.limitReached}
-        </Typography>
-      )}
-
-      {maxLength && (
-        <Typography
-          variant="caption"
-          // Turns red in the last fifth of the allowance.
-          color={characterCount > maxLength * 0.8 ? 'error' : 'text.secondary'}
-          sx={{ mr: 1 }}
-          data-testid="editor-counter"
-        >
-          {characterCount}/{maxLength}
-        </Typography>
+      {hasLimit && (
+        <LimitGroup
+          maxLength={maxLength}
+          characterCount={characterCount}
+          limitReached={Boolean(limitReached)}
+          words={limitWordsOf(labels)}
+        />
       )}
     </Toolbar>
   );
