@@ -174,9 +174,9 @@ const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.lef
 // sits on the buttons' row and adds no space for words it is not showing
 // (FUT-6540, round 2: a held copy of the words once wrapped it to a 2nd row).
 const expectOneRowAtRest = async (canvas: ReturnType<typeof within>, reference: ReturnType<typeof within>) => {
-  const toolbar = canvas.getByTestId('editor-toolbar');
+  const toolbar: HTMLElement = canvas.getByTestId('editor-toolbar');
   const counter = canvas.getByTestId('editor-counter').getBoundingClientRect();
-  const centres = Array.from(toolbar.querySelectorAll('button'), (button) => {
+  const centres = Array.from(toolbar.querySelectorAll('button'), (button: HTMLButtonElement) => {
     const box = button.getBoundingClientRect();
     return box.top + box.height / 2;
   });
@@ -202,7 +202,8 @@ const expectWordsOnTheCounter = async (canvas: ReturnType<typeof within>, words:
     await expect(gap).toBeGreaterThan(0);
     await expect(gap).toBeLessThan(16);
   }
-  for (const button of Array.from(canvas.getByTestId('editor-toolbar').querySelectorAll('button'))) {
+  const toolbarEl: HTMLElement = canvas.getByTestId('editor-toolbar');
+  for (const button of Array.from(toolbarEl.querySelectorAll('button'))) {
     await expect(overlaps(box, button.getBoundingClientRect())).toBe(false);
   }
   await expect(box.left >= editor.left && box.right <= editor.right && box.bottom <= editor.bottom).toBe(true);
