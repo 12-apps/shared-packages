@@ -43,7 +43,8 @@ const insertedTextOf = (event: InputEvent): string | undefined => {
       return event.data ?? undefined;
     case 'insertFromPaste':
     case 'insertFromDrop': {
-      // A paste with no plain text (an image, html alone) cannot be measured.
+      // An html paste never comes here: the editor inserts it itself
+      // (RichTextEditor.paste.ts). A drop with no plain text cannot be measured.
       const plain = event.dataTransfer?.getData('text/plain');
       return plain ? withoutLineBreaks(plain) : undefined;
     }
@@ -121,6 +122,13 @@ export interface InputLimit {
    * back and the caret returns to where it was. Returns whether it refused.
    */
   refuseAfterInput: (editor: HTMLElement, length: number, previousLength: () => number, restore: () => void) => boolean;
+  /**
+   * Called before the editor inserts a paste of `pastedLength` characters
+   * itself (RichTextEditor.paste.ts). Refuses it when it would lengthen the
+   * text past the limit: nothing is written, so nothing moves. Returns whether
+   * it refused.
+   */
+  refusePaste: (editor: HTMLElement, pastedLength: number) => boolean;
 }
 
 export const useInputLimit = (
@@ -189,5 +197,15 @@ export const useInputLimit = (
     [maxLength],
   );
 
-  return { limitReached, refuseAfterInput };
+  const refusePaste = useCallback<InputLimit['refusePaste']>(
+    (editor, pastedLength) => {
+      const added = pastedLength - selectedLengthIn(editor);
+      if (!maxLength || added <= 0 || textLengthIn(cleanedCopyOf(editor)) + added <= maxLength) return false;
+      setLimitReached(true);
+      return true;
+    },
+    [maxLength],
+  );
+
+  return { limitReached, refuseAfterInput, refusePaste };
 };

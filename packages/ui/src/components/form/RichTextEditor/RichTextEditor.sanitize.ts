@@ -8,14 +8,29 @@ const SANITIZE_CONFIG = {
   ALLOWED_TAGS: [
     'p', 'br', 'strong', 'em', 'u', 's', 'a', 'img', 'ul', 'ol', 'li',
     'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div',
+    // Kept only to be renamed to `strong` and `em` below: never in the output.
+    'b', 'i',
   ],
   ALLOWED_ATTR: ['href', 'src', 'alt', 'target', 'rel', 'style', 'class'],
   ALLOW_DATA_ATTR: false,
   KEEP_CONTENT: true,
 };
 
-// The one way editor html reaches the DOM. Both writes (the render-path effect
-// and the over-limit restore) use it, so they cannot drift to different configs.
+// The browser's own bold and italic tags, which a paste brings in: they are the
+// editor's `strong` and `em`, so the editor shows what the value holds (FUT-6594).
+const renameTags = (root: HTMLElement) => {
+  const doc = root.ownerDocument;
+  for (const element of Array.from(root.querySelectorAll('b, i'))) {
+    const renamed = doc.createElement(element.tagName === 'B' ? 'strong' : 'em');
+    for (const { name, value } of Array.from(element.attributes)) renamed.setAttribute(name, value);
+    renamed.append(...Array.from(element.childNodes));
+    element.replaceWith(renamed);
+  }
+};
+
+// The one way editor html reaches the DOM or the host. The writes (the
+// render-path effect, the over-limit restore, a paste) and the value `onChange`
+// emits all use it, so they cannot drift to different configs (FUT-6585).
 // It drops every inline style but an image's, as an input does
 // (RichTextEditor.unwrap.ts): a host value's style kept on the first render
 // was removed by the first keystroke, so typing one letter changed the value
@@ -25,9 +40,9 @@ const SANITIZE_CONFIG = {
 // parsed into a document of its own, never the live one, so nothing fetches
 // or runs while the styles are dropped.
 export const sanitize = (html: string): string => {
-  const clean = DOMPurify.sanitize(html, SANITIZE_CONFIG);
   const { body } = document.implementation.createHTMLDocument('');
-  body.innerHTML = clean;
+  body.innerHTML = DOMPurify.sanitize(html, SANITIZE_CONFIG);
+  renameTags(body);
   dropStyles(body);
   return body.innerHTML;
 };

@@ -1,0 +1,167 @@
+/**
+ * FUT-6594: an html paste is the editor's own.
+ *
+ * Left to the browser, it put `b`/`i` (which the sanitiser dropped) into the
+ * live DOM; the render-path effect then rewrote the editor, sending the caret
+ * to the start and dropping the pasted bold from the screen while the value
+ * kept it. A paste past `maxLength` with only html could not be measured in
+ * `beforeinput`, so the restore rewrote the editor, which scrolled the page.
+ *
+ * jsdom has no default action for a paste, so `paste` below plays the
+ * browser's: when the editor does not take the paste, the raw html goes in at
+ * the caret after a `beforeinput`, then `input` fires, as in Chromium.
+ */
+import { act, render } from '@testing-library/react';
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { RichTextEditor } from '../RichTextEditor';
+
+const clipboardOf = (data: Record<string, string>) => ({
+  types: Object.keys(data),
+  getData: (type: string) => data[type] ?? '',
+});
+
+const dispatchWith = (target: HTMLElement, event: Event, clipboard: ReturnType<typeof clipboardOf>, key: string) => {
+  Object.defineProperty(event, key, { value: clipboard });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return !event.defaultPrevented;
+};
+
+// The browser's paste: the editor's `paste` handler first, then, unless it
+// took the paste, `beforeinput`, the raw html at the caret, and `input`.
+const paste = (editor: HTMLElement, data: Record<string, string>) => {
+  const clipboard = clipboardOf(data);
+  const pasteEvent = new Event('paste', { bubbles: true, cancelable: true });
+  if (!dispatchWith(editor, pasteEvent, clipboard, 'clipboardData')) return pasteEvent;
+
+  const init = { bubbles: true, cancelable: true, inputType: 'insertFromPaste' };
+  if (!dispatchWith(editor, new InputEvent('beforeinput', init), clipboard, 'dataTransfer')) return pasteEvent;
+
+  const range = window.getSelection()!.getRangeAt(0);
+  range.deleteContents();
+  const template = document.createElement('template');
+  template.innerHTML = data['text/html'] ?? data['text/plain'] ?? '';
+  const last = template.content.lastChild;
+  range.insertNode(template.content);
+  if (last) range.setStartAfter(last);
+  range.collapse(true);
+  window.getSelection()!.removeAllRanges();
+  window.getSelection()!.addRange(range);
+  act(() => {
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+  });
+  return pasteEvent;
+};
+
+const placeCaret = (node: Node, offset: number) => {
+  const range = document.createRange();
+  range.setStart(node, offset);
+  range.collapse(true);
+  window.getSelection()!.removeAllRanges();
+  window.getSelection()!.addRange(range);
+};
+
+// The caret's place as a count of the editor's text characters before it.
+const caretOffset = (editor: HTMLElement): number => {
+  const selection = window.getSelection()!;
+  const before = document.createRange();
+  before.selectNodeContents(editor);
+  before.setEnd(selection.focusNode!, selection.focusOffset);
+  return before.toString().length;
+};
+
+const setup = (value: string, maxLength?: number) => {
+  const onChange = vi.fn();
+  const view = render(<RichTextEditor value={value} onChange={onChange} maxLength={maxLength} />);
+  const editor = view.getByTestId('editor-content');
+  act(() => editor.focus());
+  const text = editor.querySelector('p')!.firstChild as Text;
+  placeCaret(text, text.length);
+  return { view, editor, onChange, text };
+};
+
+describe('Given "Início " typed and an html paste', () => {
+  const HTML = '<meta charset="utf-8"><b>negrito</b> <i>itálico</i> azul';
+
+  it('then the caret sits at the end of what was pasted, and the text before it is untouched', () => {
+    const { editor, text } = setup('<p>Início </p>');
+
+    paste(editor, { 'text/html': HTML, 'text/plain': 'negrito itálico azul' });
+
+    expect(caretOffset(editor)).toBe('Início negrito itálico azul'.length);
+    // The render path never rewrote the editor: the typed text is the same node.
+    expect(editor.querySelector('p')!.firstChild).toBe(text);
+  });
+
+  it('then the pasted bold and italic show as the editor bold and italic, as the value holds them', () => {
+    const { editor, onChange } = setup('<p>Início </p>');
+
+    paste(editor, { 'text/html': HTML, 'text/plain': 'negrito itálico azul' });
+
+    const expected = '<p>Início <strong>negrito</strong> <em>itálico</em> azul</p>';
+    expect(editor.innerHTML).toBe(expected);
+    expect(onChange).toHaveBeenLastCalledWith(expected);
+  });
+
+  it('then a selection is replaced by the paste', () => {
+    const { editor, text, onChange } = setup('<p>Início velho</p>');
+    const range = document.createRange();
+    range.setStart(text, 7);
+    range.setEnd(text, 12);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+
+    paste(editor, { 'text/html': '<b>novo</b>' });
+
+    expect(onChange).toHaveBeenLastCalledWith('<p>Início <strong>novo</strong></p>');
+    expect(caretOffset(editor)).toBe('Início novo'.length);
+  });
+
+  it('then markup the allow-list refuses never reaches the editor', () => {
+    const { editor, onChange } = setup('<p>a</p>');
+
+    paste(editor, { 'text/html': '<img src="x.png" onerror="window.__xss=1"><script>window.__xss=2</script>b' });
+
+    expect(editor.querySelector('[onerror], script')).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith('<p>a<img src="x.png">b</p>');
+  });
+});
+
+describe('Given a paste with no html', () => {
+  it('then the browser pastes the plain text, as before', () => {
+    const { editor, onChange } = setup('<p>a</p>');
+
+    const event = paste(editor, { 'text/plain': 'b' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(onChange).toHaveBeenLastCalledWith('<p>ab</p>');
+  });
+});
+
+describe('Given an html-only paste that would pass maxLength', () => {
+  it('then nothing is written: the text, its nodes and the caret stay, and the limit is said', () => {
+    const { view, editor, onChange, text } = setup('<p>abcdefgh</p>', 10);
+
+    paste(editor, { 'text/html': '<p>far too long</p>' });
+
+    // No restore rewrote the editor (it scrolled the page): the same text node.
+    expect(editor.querySelector('p')!.firstChild).toBe(text);
+    expect(editor.innerHTML).toBe('<p>abcdefgh</p>');
+    expect(caretOffset(editor)).toBe(8);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(view.getByTestId('editor-limit-status').textContent).not.toBe('');
+  });
+
+  it('then a paste that fits is accepted and clears the limit message', () => {
+    const { view, editor, onChange } = setup('<p>abcdefgh</p>', 10);
+
+    paste(editor, { 'text/html': '<p>far too long</p>' });
+    paste(editor, { 'text/html': '<b>ij</b>' });
+
+    expect(onChange).toHaveBeenLastCalledWith('<p>abcdefgh<strong>ij</strong></p>');
+    expect(view.getByTestId('editor-limit-status').textContent).toBe('');
+  });
+});
