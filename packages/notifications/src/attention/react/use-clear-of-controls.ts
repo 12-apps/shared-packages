@@ -95,14 +95,24 @@ function reachable(element: HTMLElement, rect: DOMRect): boolean {
   return stack.length === 0 || stack.some((hit) => hit === element || element.contains(hit));
 }
 
-/** The page's controls that are on screen and tappable, as boxes: the dock's own are not the page's. */
+/**
+ * True when the page draws the control and a tap there is meant for it: it is reached, or the page holds it inert
+ * (`pointer-events: none`) while it loads, which no tap point finds but a tap reaches a moment later. Counting it
+ * only once it woke left the dock over Produtos' row switches, so a tap meant for one folded the dock (FUT-6400).
+ */
+function counted(element: HTMLElement, rect: DOMRect): boolean {
+  const style = window.getComputedStyle(element);
+  return style.visibility !== 'hidden' && (style.pointerEvents === 'none' || reachable(element, rect));
+}
+
+/** The page's controls that are on screen and tappable, or soon will be, as boxes: the dock's own are not the page's. */
 function pageControls(dock: HTMLElement): Box[] {
   return Array.from(document.querySelectorAll<HTMLElement>(CONTROL))
     .filter((element) => !dock.contains(element))
     .map((element) => ({ element, rect: element.getBoundingClientRect() }))
     .filter(({ rect }) => rect.width >= 4 && rect.height >= 4 && rect.bottom > 0 && rect.top < window.innerHeight)
     .filter(({ rect }) => rect.right > 0 && rect.left < window.innerWidth)
-    .filter(({ element, rect }) => window.getComputedStyle(element).visibility !== 'hidden' && reachable(element, rect))
+    .filter(({ element, rect }) => counted(element, rect))
     .map(({ rect }) => boxOf(rect));
 }
 

@@ -125,6 +125,25 @@ describe('the opened dock keeps off the page controls', () => {
     expect(onClear).toHaveBeenCalled();
   });
 
+  it('counts a control the page holds inert while it loads, which a tap reaches a moment later', () => {
+    // Produtos at 390 holds its row switches at `pointer-events: none` while it loads: no tap point finds them, so
+    // the dock stayed over one and a tap meant for it folded the dock (FUT-6400).
+    const loading = control('880,280,980,380');
+    loading.style.pointerEvents = 'none';
+    const point = vi.fn(() => [document.body]);
+    Object.defineProperty(document, 'elementsFromPoint', { value: point, configurable: true });
+    try {
+      const onClear = vi.fn();
+      dock(onClear);
+      const spot = onClear.mock.calls[0]?.[0] as { side: string; y: number } | undefined;
+      expect(spot).toBeDefined();
+      const top = topOf(spot ?? { y: 0 });
+      expect(top + 64 <= 280 || top >= 380).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    }
+  });
+
   it('counts the "−" on the side it takes once the dock crosses the middle', () => {
     // The host hangs the "−" over the button in the bottom half and under it in the top half. Moved up from 500
     // past the middle, a dock placed with the "−" still over the button would land it under the button, on a
