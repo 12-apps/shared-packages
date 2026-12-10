@@ -14,12 +14,13 @@ import Divider from '@mui/material/Divider/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Toolbar from '@mui/material/Toolbar/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
+import { LimitCounter } from './RichTextEditor.counter';
+import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
 import { rem, sxRem } from '../../../tokens/relative';
@@ -109,6 +110,8 @@ export interface RichTextEditorToolbarProps {
   readOnly: boolean;
   maxLength?: number;
   characterCount: number;
+  /** An input past `maxLength` was refused and none accepted since. */
+  limitReached?: boolean;
   activeFormats: ReadonlySet<string>;
   editorRef: React.RefObject<HTMLDivElement | null>;
   onFormat: (command: string, value?: string) => void;
@@ -175,6 +178,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
   readOnly,
   maxLength,
   characterCount,
+  limitReached,
   activeFormats,
   editorRef,
   onFormat,
@@ -190,6 +194,8 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
     const answer = window.prompt(labels[prompt.message], prompt.initial);
     if (answer) onFormat(command, answer);
   };
+  // `{maxLength && …}` would render a bare `0` for a zero limit.
+  const hasLimit = maxLength !== undefined && maxLength > 0;
 
   return (
     <Toolbar
@@ -228,16 +234,13 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
 
       <Box sx={{ flexGrow: 1 }} />
 
-      {maxLength && (
-        <Typography
-          variant="caption"
-          // Turns red in the last fifth of the allowance.
-          color={characterCount > maxLength * 0.8 ? 'error' : 'text.secondary'}
-          sx={{ mr: 1 }}
-          data-testid="editor-counter"
-        >
-          {characterCount}/{maxLength}
-        </Typography>
+      {hasLimit && (
+        <LimitCounter
+          maxLength={maxLength}
+          characterCount={characterCount}
+          limitReached={Boolean(limitReached)}
+          words={limitWordsOf(labels)}
+        />
       )}
     </Toolbar>
   );

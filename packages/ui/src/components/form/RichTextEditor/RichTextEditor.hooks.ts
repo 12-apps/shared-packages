@@ -2,7 +2,6 @@ import DOMPurify from 'dompurify';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { CARET_PLACEHOLDER } from './RichTextEditor.nodes';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
@@ -15,6 +14,7 @@ import {
 import { activeFormatsAt } from './RichTextEditor.selection-formats';
 import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
 import { useFocusState } from './RichTextEditor.focus';
+import { textLengthIn, useInputLimit } from './RichTextEditor.limit';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
 import type { ToolbarConfig } from './RichTextEditor.types';
 import { cleanedCopyOf, stripStylesAfterInput } from './RichTextEditor.unwrap';
@@ -89,9 +89,6 @@ const spendPlaceholdersBeforeKey = (editor: HTMLElement, event: React.KeyboardEv
 // and the over-limit restore) use it, so they cannot drift to different configs.
 const sanitize = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CONFIG);
 
-// The characters a person wrote under `root`, caret placeholders not counted.
-const textLengthIn = (root: Node): number => (root.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
-
 // INVARIANT: only ever pass SANITISED html here. Assigning innerHTML to a
 // detached element still fetches `<img src>` and fires its `onerror`, so raw
 // markup would execute. Its one caller passes `sanitizedContent`.
@@ -119,34 +116,37 @@ const useEditorContent = ({
   // INVARIANT: if syncing a later `value` is ever added, the new value reaches
   // the DOM through the same sanitiser, never by a direct innerHTML write.
   const [content, setContent] = useState(value ?? '');
+  const { limitReached, refuseAfterInput } = useInputLimit(editorRef, maxLength);
 
   const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
-    if (!editorRef.current) return;
+    const editor = editorRef.current;
+    if (!editor) return;
 
     // A style the browser copied in (a merge, a paste) goes in place; the
     // value and the limit read a copy with the bare span unwrapped.
-    stripStylesAfterInput(editorRef.current, event?.nativeEvent);
-    const cleaned = cleanedCopyOf(editorRef.current);
+    stripStylesAfterInput(editor, event?.nativeEvent);
+    const cleaned = cleanedCopyOf(editor);
 
-    // Over the limit, put the last accepted content back rather than truncating
-    // mid-markup. `content` may be the caller's raw `value`, so the restore is
-    // sanitised exactly as the render path is: writing it raw ran an `onerror`
-    // handler carried in `value` (FUT-2685).
-    if (maxLength && textLengthIn(cleaned) > maxLength) {
-      editorRef.current.innerHTML = sanitize(content);
-      return;
-    }
+    // An input `beforeinput` could not refuse that lengthened the text past the
+    // limit: put the last accepted content back rather than truncating
+    // mid-markup (RichTextEditor.limit.ts). `content` may be the caller's raw
+    // `value`, so the restore is sanitised exactly as the render path is:
+    // writing it raw ran an `onerror` handler carried in `value` (FUT-2685).
+    const restore = () => {
+      editor.innerHTML = sanitize(content);
+    };
+    if (refuseAfterInput(editor, textLengthIn(cleaned), () => textLengthOf(sanitize(content)), restore)) return;
 
     // `content` mirrors the live DOM, bare spans and all, so the render-path
     // effect finds nothing to rewrite. Emitting from it is safe only because
     // nothing but `sanitize()` ever writes the DOM: the editor renders empty and
     // the effect below fills it. Give the first render its own markup and this
     // must emit a sanitised value.
-    setContent(editorRef.current.innerHTML);
+    setContent(editor.innerHTML);
     onChange?.(isBlankContent(cleaned) ? '' : stripCaretPlaceholders(cleaned.innerHTML));
-  }, [maxLength, onChange, content, editorRef]);
+  }, [refuseAfterInput, onChange, content, editorRef]);
 
-  return { content, handleContentChange };
+  return { content, handleContentChange, limitReached };
 };
 
 // The range the editor's own selection holds, or null when the caret is
@@ -345,7 +345,7 @@ export const useRichTextEditor = ({
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
-  const { content, handleContentChange } = useEditorContent({
+  const { content, handleContentChange, limitReached } = useEditorContent({
     editorRef,
     value,
     onChange,
@@ -380,6 +380,7 @@ export const useRichTextEditor = ({
     markerRef,
     isFocused,
     characterCount: textLengthOf(sanitizedContent),
+    limitReached,
     activeFormats,
     isEmpty: isEmptyContent(content),
     handleContentChange,
