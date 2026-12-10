@@ -19,10 +19,15 @@ const SANITIZE_CONFIG = {
 // It drops every inline style but an image's, as an input does
 // (RichTextEditor.unwrap.ts): a host value's style kept on the first render
 // was removed by the first keystroke, so typing one letter changed the value
-// (FUT-6581). DOMPurify returns an inert body, so nothing here fetches or runs.
+// (FUT-6581). The string mode is kept on purpose: with RETURN_DOM, DOMPurify
+// removes an element carrying a disallowed `is` attribute, text included,
+// where the string mode only empties the attribute. The clean string is then
+// parsed into a document of its own, never the live one, so nothing fetches
+// or runs while the styles are dropped.
 export const sanitize = (html: string): string => {
-  const body = DOMPurify.sanitize(html, { ...SANITIZE_CONFIG, RETURN_DOM: true });
-  if (!body) return '';
+  const clean = DOMPurify.sanitize(html, SANITIZE_CONFIG);
+  const { body } = document.implementation.createHTMLDocument('');
+  body.innerHTML = clean;
   dropStyles(body);
   return body.innerHTML;
 };

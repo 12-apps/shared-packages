@@ -12,6 +12,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RichTextEditor } from '../RichTextEditor';
+import { sanitize } from '../RichTextEditor.sanitize';
 
 const STYLED_VALUE = '<p><span style="color: red">Olá</span> mundo</p>';
 const IMAGE_VALUE = '<p>a<img src="https://example.test/a.png" alt="a" style="max-width:100%"></p>';
@@ -38,11 +39,12 @@ const addAtEnd = (editor: HTMLElement, character: string) => {
 const styledNonImages = (root: HTMLElement): Element[] => Array.from(root.querySelectorAll('[style]:not(img)'));
 
 describe('Given a host value with an inline style', () => {
-  it('then the first render shows it with no inline style on the span', () => {
-    const { editor } = setup(STYLED_VALUE);
+  it('then the first render shows it with no inline style on the span and emits nothing', () => {
+    const { editor, onChange } = setup(STYLED_VALUE);
 
     expect(styledNonImages(editor)).toEqual([]);
     expect(editor.textContent).toBe('Olá mundo');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('then typing one character changes the DOM and the value only by that character', () => {
@@ -111,5 +113,33 @@ describe("Given the editor's own emitted value given back as the value", () => {
     expect(second.lastEmitted()).toBe(emitted);
     expect(second.editor.innerHTML).toBe(domAtMount);
     expect(styledNonImages(second.editor)).toEqual([]);
+  });
+});
+
+describe('Given a styled host value at the length limit', () => {
+  it('then typing past the limit restores it without the style and emits nothing', () => {
+    const onChange = vi.fn();
+    const { getByTestId } = render(<RichTextEditor value={STYLED_VALUE} maxLength={9} onChange={onChange} />);
+    const editor = getByTestId('editor-content');
+
+    addAtEnd(editor, '!');
+
+    expect(editor.textContent).toBe('Olá mundo');
+    expect(styledNonImages(editor)).toEqual([]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// DOMPurify drops a disallowed `is` attribute by emptying it in string mode,
+// but removes the whole element, text included, when asked for a DOM.
+describe('Given a host value whose element carries an `is` attribute', () => {
+  it('then sanitising it keeps the text', () => {
+    expect(sanitize('<p is="x">Hello</p>')).toContain('Hello');
+  });
+
+  it('then the editor shows the text', () => {
+    const { editor } = setup('<p is="x">Hello</p>');
+
+    expect(editor.textContent).toBe('Hello');
   });
 });
