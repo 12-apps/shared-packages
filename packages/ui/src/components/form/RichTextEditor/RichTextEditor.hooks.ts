@@ -6,6 +6,7 @@ import { CARET_PLACEHOLDER } from './RichTextEditor.nodes';
 import {
   dropPlaceholderAtCaret,
   dropSpentPlaceholders,
+  isBlankContent,
   isEmptyContent,
   skipPlaceholdersAtCaret,
   stepLeftOverPlaceholder,
@@ -15,6 +16,8 @@ import { activeFormatsAt } from './RichTextEditor.selection-formats';
 import { applyFormatToRange, isSelectionFormat } from './RichTextEditor.format';
 import { useFocusState } from './RichTextEditor.focus';
 import { type FormatHistory, createFormatHistory } from './RichTextEditor.history';
+import type { ToolbarConfig } from './RichTextEditor.types';
+import { cleanedCopyOf, stripStylesAfterInput } from './RichTextEditor.unwrap';
 
 // Deliberately narrow: anything not listed is stripped, and no data-* attributes
 // survive, so pasted markup cannot smuggle in behaviour.
@@ -28,7 +31,11 @@ const SANITIZE_CONFIG = {
   KEEP_CONTENT: true,
 };
 
-const SHORTCUT_FORMATS: Record<string, string> = { b: 'bold', i: 'italic' };
+type ShortcutFormat = 'bold' | 'italic' | 'underline';
+
+const SHORTCUT_FORMATS: Record<string, ShortcutFormat> = { b: 'bold', i: 'italic', u: 'underline' };
+// The physical keys, for a layout whose letters are not Latin (Cyrillic, Greek).
+const SHORTCUT_CODES: Record<string, ShortcutFormat> = { KeyB: 'bold', KeyI: 'italic', KeyU: 'underline' };
 
 // The keys that move the caret or delete around it: each acts on what the
 // person sees, so the invisible caret placeholder is dropped first.
@@ -53,10 +60,13 @@ const FORWARD_BY_KEY: Record<string, boolean> = {
   Delete: true,
 };
 
-// The format a Ctrl/Cmd shortcut stands for, if any.
-const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): string | undefined => {
+// The format a Ctrl/Cmd shortcut stands for, if any. A Latin letter is read by
+// what it types, so Dvorak's B is still bold; any other letter by its key's
+// place, so Ctrl+И on a Russian layout is Ctrl+B, as the browser's own is.
+const shortcutFormatOf = (event: React.KeyboardEvent<HTMLElement>): ShortcutFormat | undefined => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return undefined;
-  return SHORTCUT_FORMATS[event.key.toLowerCase()];
+  const key = event.key.toLowerCase();
+  return /^[a-z]$/.test(key) ? SHORTCUT_FORMATS[key] : SHORTCUT_CODES[event.code];
 };
 
 // Before the browser acts on a key that moves or deletes: a format switched on
@@ -79,13 +89,16 @@ const spendPlaceholdersBeforeKey = (editor: HTMLElement, event: React.KeyboardEv
 // and the over-limit restore) use it, so they cannot drift to different configs.
 const sanitize = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CONFIG);
 
+// The characters a person wrote under `root`, caret placeholders not counted.
+const textLengthIn = (root: Node): number => (root.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
+
 // INVARIANT: only ever pass SANITISED html here. Assigning innerHTML to a
 // detached element still fetches `<img src>` and fires its `onerror`, so raw
 // markup would execute. Its one caller passes `sanitizedContent`.
 const textLengthOf = (html: string): number => {
   const probe = document.createElement('div');
   probe.innerHTML = html;
-  return (probe.textContent ?? '').replaceAll(CARET_PLACEHOLDER, '').length;
+  return textLengthIn(probe);
 };
 
 // The editable content and the limit that guards it.
@@ -107,25 +120,30 @@ const useEditorContent = ({
   // the DOM through the same sanitiser, never by a direct innerHTML write.
   const [content, setContent] = useState(value ?? '');
 
-  const handleContentChange = useCallback(() => {
+  const handleContentChange = useCallback((event?: { nativeEvent?: Event }) => {
     if (!editorRef.current) return;
 
-    const newContent = editorRef.current.innerHTML;
+    // A style the browser copied in (a merge, a paste) goes in place; the
+    // value and the limit read a copy with the bare span unwrapped.
+    stripStylesAfterInput(editorRef.current, event?.nativeEvent);
+    const cleaned = cleanedCopyOf(editorRef.current);
 
     // Over the limit, put the last accepted content back rather than truncating
     // mid-markup. `content` may be the caller's raw `value`, so the restore is
     // sanitised exactly as the render path is: writing it raw ran an `onerror`
     // handler carried in `value` (FUT-2685).
-    if (maxLength && textLengthOf(newContent) > maxLength) {
+    if (maxLength && textLengthIn(cleaned) > maxLength) {
       editorRef.current.innerHTML = sanitize(content);
       return;
     }
 
-    // Emitting the live DOM is safe only because nothing but `sanitize()` ever
-    // writes it: the editor renders empty and the effect below fills it. Give
-    // the first render its own markup and this must emit `sanitize(newContent)`.
-    setContent(newContent);
-    onChange?.(isEmptyContent(newContent) ? '' : stripCaretPlaceholders(newContent));
+    // `content` mirrors the live DOM, bare spans and all, so the render-path
+    // effect finds nothing to rewrite. Emitting from it is safe only because
+    // nothing but `sanitize()` ever writes the DOM: the editor renders empty and
+    // the effect below fills it. Give the first render its own markup and this
+    // must emit a sanitised value.
+    setContent(editorRef.current.innerHTML);
+    onChange?.(isBlankContent(cleaned) ? '' : stripCaretPlaceholders(cleaned.innerHTML));
   }, [maxLength, onChange, content, editorRef]);
 
   return { content, handleContentChange };
@@ -162,6 +180,7 @@ const useFormatCommands = ({
   handleContentChange,
   refreshActive,
   historyRef,
+  toolbarConfig,
 }: {
   editorRef: React.RefObject<HTMLDivElement | null>;
   disabled?: boolean;
@@ -169,6 +188,7 @@ const useFormatCommands = ({
   handleContentChange: () => void;
   refreshActive: () => void;
   historyRef: React.RefObject<FormatHistory | null>;
+  toolbarConfig?: ToolbarConfig;
 }) => {
   const applyFormat = useCallback(
     (formatType: string, formatValue?: string) => {
@@ -194,9 +214,11 @@ const useFormatCommands = ({
     [disabled, readOnly, editorRef, handleContentChange, refreshActive, historyRef],
   );
 
-  // Ctrl/Cmd+B and +I are the toolbar's own bold and italic. The browser's
-  // would insert `b` and `i`, which the sanitiser strips, rewriting the content
-  // and sending the caret to the start.
+  // Ctrl/Cmd+B, +I and +U are the toolbar's own bold, italic and underline.
+  // The browser's would insert `b` and `i`, which the sanitiser strips,
+  // rewriting the content and sending the caret to the start, and a `u` that
+  // skips the format history. A format the host turned off in the toolbar is
+  // not given from the keyboard either (FUT-6539).
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
       // An IME owns the keys while it composes.
@@ -211,9 +233,10 @@ const useFormatCommands = ({
       if (!formatType) return;
 
       event.preventDefault();
+      if (toolbarConfig?.[formatType] === false) return;
       applyFormat(formatType);
     },
-    [applyFormat, editorRef, readOnly, disabled],
+    [applyFormat, editorRef, readOnly, disabled, toolbarConfig],
   );
 
   return { applyFormat, handleKeyDown };
@@ -309,6 +332,7 @@ export const useRichTextEditor = ({
   disabled,
   readOnly,
   maxLength,
+  toolbarConfig,
 }: {
   value?: string;
   onChange?: (value: string) => void;
@@ -317,6 +341,7 @@ export const useRichTextEditor = ({
   disabled?: boolean;
   readOnly?: boolean;
   maxLength?: number;
+  toolbarConfig?: ToolbarConfig;
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
@@ -336,6 +361,7 @@ export const useRichTextEditor = ({
     handleContentChange,
     refreshActive,
     historyRef,
+    toolbarConfig,
   });
 
   const sanitizedContent = sanitize(content);

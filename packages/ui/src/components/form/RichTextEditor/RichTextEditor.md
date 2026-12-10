@@ -78,7 +78,7 @@ function App() {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `value` | `string` | `''` | The current value of the rich text editor content |
-| `onChange` | `(value: string) => void` | - | Callback when the content changes. A body whose text was all deleted is emitted as `''`, never as the browser's leftover `<br>` or `<p><br></p>`, and the placeholder shows again |
+| `onChange` | `(value: string) => void` | - | Callback when the content changes. A body with no text and no image is emitted as `''`, whatever empty blocks hold it: the browser's leftover `<br>` or `<p><br></p>`, an emptied list item, or only whitespace and no-break spaces. The placeholder shows again for the empty paragraph, not over an empty bullet. The value carries no inline `style` (but an image's sizing) and no bare `<span>` (see Security Notes) |
 | `placeholder` | `string` | `'Start typing...'` | Placeholder text when empty; defaults to `labels.placeholder` |
 | `labels` | `Partial<RichTextEditorLabels>` | English pack | The toolbar's tooltips (`bold`, `italic`, `underline`, `strikethrough`, `numberedList`, `bulletedList`, `insertLink`, `insertImage`, `codeBlock`, `quote`), the link and image prompts (`linkPrompt`, `imagePrompt`), the new list item's text (`listItem`), the default `placeholder` and the default `ariaLabel`. Any key left out reads in English (`Bold`, `Enter URL:`, `Start typing...`, `Rich text editor`, …); a pt-BR host passes `UI_LABELS['pt-BR'].richTextEditor` |
 | `disabled` | `boolean` | `false` | Whether the editor is disabled |
@@ -117,6 +117,12 @@ function App() {
 - **Ctrl/Cmd + K**: Insert Link
 - **Tab**: Indent (in lists)
 - **Shift + Tab**: Outdent (in lists)
+
+Bold, italic and underline go through the editor's own formatting (and its undo
+history), never the browser's. A shortcut whose toolbar item the host turned off
+(`toolbar={{ underline: false }}`) is swallowed: it does nothing, and the browser
+does not apply it either. On a layout whose letters are not Latin (Cyrillic,
+Greek) the shortcut is read by the key's place, so the key where B sits is bold.
 
 ## Toolbar
 
@@ -713,3 +719,12 @@ The component uses DOMPurify to sanitize HTML content. When testing:
 - Only allowed tags: p, br, strong, em, u, s, a, img, ul, ol, li, blockquote, pre, code, h1-h6, span, div
 - Only allowed attributes: href, src, alt, target, rel, style, class
 - Data attributes are not allowed (except data-testid on component root)
+- An inline `style` the browser puts in the content (typing over a selection across
+  two blocks copies the computed style onto a `<span>` or an `<em>`; a paste of styled
+  html brings its own) is removed from every element after each input, so a colour
+  or font copied from a computed style does not outlive a theme change. An image keeps
+  the `max-width`/`height` the image button gives it. Only the attribute is removed in
+  the editor, never a node, so the browser's own undo still works.
+- In the value passed to `onChange`, a span with no attribute left is unwrapped
+  (its children kept); a span that still carries a `class` (a custom item's) is kept.
+  The `maxLength` count reads that same value.

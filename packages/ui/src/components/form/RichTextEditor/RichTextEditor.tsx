@@ -3,7 +3,7 @@ import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useMemo } from 'react';
 
 import type { Theme } from '@mui/material/styles/index.js';
 import { useRichTextEditor } from './RichTextEditor.hooks';
@@ -63,7 +63,10 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
   '&[data-empty="true"]::before': {
     content: `"${placeholder}"`,
     gridArea: '1 / 2',
-    color: theme.palette.text.disabled,
+    // A hint is text the person reads, so it takes the muted text ink, which
+    // clears 4.5:1 on the paper; `text.disabled` is for inactive controls and
+    // was 2.68:1 on white (FUT-6541).
+    color: theme.palette.text.secondary,
     pointerEvents: 'none' },
   // Two empty lines or more (Enter, Shift+Enter) are lines the person made: the
   // hint goes and the lines stack as they do once there is text.
@@ -152,7 +155,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
     const theme = useTheme();
     const labels = resolveLabels(EN_US_UI_LABELS.richTextEditor, labelOverrides);
     const placeholder = placeholderProp ?? labels.placeholder;
-    const toolbarConfig = { ...DEFAULT_TOOLBAR, ...toolbar };
+    const toolbarConfig = useMemo(() => ({ ...DEFAULT_TOOLBAR, ...toolbar }), [toolbar]);
     const editor = useRichTextEditor({
       value,
       onChange,
@@ -160,7 +163,8 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
       onBlur,
       disabled,
       readOnly,
-      maxLength });
+      maxLength,
+      toolbarConfig });
 
     return (
       <Paper

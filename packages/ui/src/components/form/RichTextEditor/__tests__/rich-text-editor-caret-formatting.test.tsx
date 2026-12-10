@@ -191,7 +191,9 @@ describe('Given an empty caret, when the list button is used', () => {
     expect(item?.textContent?.replace(ZERO_WIDTH_SPACE, '')).toBe('');
     expect(editor.textContent).not.toContain('List item');
     expect(item?.contains(window.getSelection()?.anchorNode ?? null)).toBe(true);
-    expect(lastEmitted()).toBe('<ul><li></li></ul>');
+    // An item with no text yet is an empty value (FUT-6539): the host
+    // receives '' until something is typed in it.
+    expect(lastEmitted()).toBe('');
   });
 
   it('then typing fills the item', () => {
