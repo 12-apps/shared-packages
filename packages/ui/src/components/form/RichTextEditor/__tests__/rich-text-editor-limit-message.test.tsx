@@ -275,17 +275,26 @@ describe('Given the limit words on screen', () => {
 });
 
 describe('Given the limit words appearing and going', () => {
-  it('then they sit with the counter in one group whose space is always held', () => {
-    const { editor, words, getByTestId } = setup('<p>abcde</p>', 5);
+  it('then at rest the counter group holds the counter alone, with no hidden copy of the words', () => {
+    const { getByTestId } = setup('<p>abcde</p>', 5);
     const group = getByTestId('editor-limit-group');
-    const heldText = group.textContent;
-    expect(group.contains(getByTestId('editor-counter'))).toBe(true);
 
+    expect(group.textContent).toBe('5/5');
+    expect(group.children).toHaveLength(1);
+  });
+
+  it('then they are drawn out of flow on the counter, unhittable, with the live region as the voice', () => {
+    const { editor, words, getByTestId } = setup('<p>abcde</p>', 5);
     select(firstText(editor), 5);
     beforeInput(editor, { inputType: 'insertText', data: 'Z' });
 
-    expect(group.contains(words())).toBe(true);
-    expect(group.textContent).toBe(heldText);
+    const shown = words();
+    expect(getByTestId('editor-limit-group').contains(shown)).toBe(true);
+    expect(getComputedStyle(shown as HTMLElement).position).toBe('absolute');
+    expect(getComputedStyle(shown as HTMLElement).pointerEvents).toBe('none');
+    expect(shown?.getAttribute('aria-hidden')).toBe('true');
+    // jsdom lays nothing out, so no row has room: the words hang under the counter.
+    expect(shown?.getAttribute('data-placement')).toBe('below');
   });
 });
 

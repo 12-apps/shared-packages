@@ -10,7 +10,10 @@
  * - the next accepted input (a deletion) clears the words and the region;
  * - a multi-line paste that fits is not refused: its line breaks become
  *   paragraphs, which the counter does not count, and neither does the
- *   measure. One whose characters do not fit is refused.
+ *   measure. One whose characters do not fit is refused;
+ * - the words take no space in the toolbar: at rest it is one row where the
+ *   buttons and the counter fit, and they appear attached to the counter
+ *   without moving the counter, a row or the text.
  *
  * Each story prints the value the editor emitted under it.
  */
@@ -19,6 +22,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
 import { must } from '../../../test-utils/must';
 
 import { RichTextEditor } from './RichTextEditor';
@@ -153,21 +157,65 @@ export const PastingLines: Story = {
   },
 };
 
-// Where the text and the counter sit: the words coming and going move neither.
+// Where the text, the toolbar and the counter sit: the words coming and going
+// move none of them.
 const layoutOf = (canvas: ReturnType<typeof within>) => {
   const counter = canvas.getByTestId('editor-counter').getBoundingClientRect();
   return {
     textTop: canvas.getByTestId('editor-content').getBoundingClientRect().top,
-    counter: { top: counter.top, left: counter.left },
+    toolbarHeight: canvas.getByTestId('editor-toolbar').getBoundingClientRect().height,
+    counter: { top: counter.top, left: counter.left, right: counter.right },
   };
 };
 
-// Widths where the toolbar wraps: the words beside the counter, on its row,
-// and no row added or taken away when they appear (FUT-6540, round 1).
+const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+// At rest the toolbar is one row, as it is with no limit at all: the counter
+// sits on the buttons' row and adds no space for words it is not showing
+// (FUT-6540, round 2: a held copy of the words once wrapped it to a 2nd row).
+const expectOneRowAtRest = async (canvas: ReturnType<typeof within>, reference: ReturnType<typeof within>) => {
+  const toolbar = canvas.getByTestId('editor-toolbar');
+  const counter = canvas.getByTestId('editor-counter').getBoundingClientRect();
+  const centres = Array.from(toolbar.querySelectorAll('button'), (button) => {
+    const box = button.getBoundingClientRect();
+    return box.top + box.height / 2;
+  });
+  for (const centre of centres) await expect(Math.abs(centre - (counter.top + counter.height / 2))).toBeLessThan(1);
+  await expect(toolbar.getBoundingClientRect().height).toBe(
+    reference.getByTestId('editor-toolbar').getBoundingClientRect().height,
+  );
+};
+
+// The words are drawn out of flow, attached to the counter: on its row either
+// side of it, or hung under it. Never on a button, never past the editor.
+const expectWordsOnTheCounter = async (canvas: ReturnType<typeof within>, words: HTMLElement) => {
+  const box = words.getBoundingClientRect();
+  const counter = canvas.getByTestId('editor-counter').getBoundingClientRect();
+  const editor = canvas.getByTestId('rich-text-editor').getBoundingClientRect();
+  await expect(getComputedStyle(words).position).toBe('absolute');
+  if (words.dataset.placement === 'below') {
+    await expect(Math.abs(box.right - counter.right)).toBeLessThan(1);
+    await expect(box.top).toBeGreaterThanOrEqual(canvas.getByTestId('editor-toolbar').getBoundingClientRect().bottom);
+  } else {
+    await expect(Math.abs(box.top + box.height / 2 - (counter.top + counter.height / 2))).toBeLessThan(2);
+    const gap = words.dataset.placement === 'before' ? counter.left - box.right : box.left - counter.right;
+    await expect(gap).toBeGreaterThan(0);
+    await expect(gap).toBeLessThan(16);
+  }
+  for (const button of Array.from(canvas.getByTestId('editor-toolbar').querySelectorAll('button'))) {
+    await expect(overlaps(box, button.getBoundingClientRect())).toBe(false);
+  }
+  await expect(box.left >= editor.left && box.right <= editor.right && box.bottom <= editor.bottom).toBe(true);
+};
+
+// Widths where the toolbar is one row on main: it stays one row at rest, and
+// no row is added or taken away when the words appear (FUT-6540, rounds 1-2).
 const NoShiftPlay: Story['play'] = async ({ canvasElement }) => {
-  const canvas = within(canvasElement);
+  const canvas = within(within(canvasElement).getByTestId('probe'));
+  const reference = within(within(canvasElement).getByTestId('reference'));
   const editor = canvas.getByTestId('editor-content');
   await waitFor(() => expect(editor.innerHTML).toBe(AT_LIMIT));
+  await expectOneRowAtRest(canvas, reference);
   await userEvent.click(editor);
   caretAt(must(editor.querySelector('p')?.firstChild, 'text node'), TEXT.length);
   const before = layoutOf(canvas);
@@ -175,15 +223,28 @@ const NoShiftPlay: Story['play'] = async ({ canvasElement }) => {
   await userEvent.keyboard('Z');
   const words = await waitFor(() => canvas.getByTestId('editor-limit-reached'));
   await expect(layoutOf(canvas)).toEqual(before);
-  const wordsBox = words.getBoundingClientRect();
-  const counterBox = canvas.getByTestId('editor-counter').getBoundingClientRect();
-  await expect(Math.abs(wordsBox.top + wordsBox.height / 2 - (counterBox.top + counterBox.height / 2))).toBeLessThan(2);
-  await expect(wordsBox.right).toBeLessThanOrEqual(counterBox.left);
+  await expectWordsOnTheCounter(canvas, words);
 
   await userEvent.keyboard('{Backspace}');
   await waitFor(() => expect(canvas.queryByTestId('editor-limit-reached')).toBeNull());
-  await expect(layoutOf(canvas)).toEqual(before);
+  // One character fewer narrows the counter's text: its row and its right
+  // edge, where the spacer pushes it, stay.
+  const kept = ({ textTop, toolbarHeight, counter }: ReturnType<typeof layoutOf>) => [textTop, toolbarHeight, counter.top, counter.right];
+  await expect(kept(layoutOf(canvas))).toEqual(kept(before));
 };
+
+// The editor under test, and the same editor with no limit: the toolbar
+// height a counter that adds no row leaves unchanged.
+const NoShiftProbe = ({ width, toolbar, labels }: Pick<RichTextEditorProps, 'toolbar' | 'labels'> & { width: number }) => (
+  <>
+    <Box data-testid="probe">
+      <EmittedProbe value={AT_LIMIT} maxLength={LIMIT} width={width} toolbar={toolbar} labels={labels} />
+    </Box>
+    <Box data-testid="reference" sx={{ width: '100%', maxWidth: width, mt: 2 }}>
+      <RichTextEditor value={AT_LIMIT} toolbar={toolbar} labels={labels} height={120} />
+    </Box>
+  </>
+);
 
 const FIVE_BUTTONS = {
   bold: true,
@@ -199,12 +260,13 @@ const FIVE_BUTTONS = {
 } as const;
 
 export const NoShiftAt400: Story = {
-  render: () => <EmittedProbe value={AT_LIMIT} maxLength={LIMIT} width={400} />,
+  render: () => <NoShiftProbe width={400} />,
   play: NoShiftPlay,
 };
 
 export const NoShiftAt460WithFiveButtons: Story = {
-  render: () => <EmittedProbe value={AT_LIMIT} maxLength={LIMIT} width={460} toolbar={FIVE_BUTTONS} />,
+  // The pt-BR words, the longest pack's: a held copy of them wrapped this row.
+  render: () => <NoShiftProbe width={460} toolbar={FIVE_BUTTONS} labels={PT_BR_UI_LABELS.richTextEditor} />,
   play: NoShiftPlay,
 };
 
@@ -213,9 +275,11 @@ export const NoShiftAt460WithFiveButtons: Story = {
 const FULL_4000 = `<p>${'Promoção de verão. '.repeat(220).slice(0, 4000)}</p>`;
 
 export const MeasureDefault: Story = {
+  tags: ['!autodocs'],
   render: () => <EmittedProbe value={FULL_4000} maxLength={4000} width={4000} />,
 };
 
 export const MeasureFiveButtons: Story = {
+  tags: ['!autodocs'],
   render: () => <EmittedProbe value={FULL_4000} maxLength={4000} width={4000} toolbar={FIVE_BUTTONS} />,
 };

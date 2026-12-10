@@ -14,12 +14,12 @@ import Divider from '@mui/material/Divider/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Toolbar from '@mui/material/Toolbar/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
+import { LimitCounter } from './RichTextEditor.counter';
 import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
@@ -101,39 +101,6 @@ const buttonSx = (active: boolean) => (theme: Theme) => ({
     backgroundColor: alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity),
   }),
 });
-
-// The limit words and the counter, one unbreakable group so the words always
-// sit beside n/max. The words' width is held while they are not said, so the
-// toolbar keeps its rows when they appear and the text below never jumps.
-const LimitGroup: FC<{ maxLength: number; characterCount: number; limitReached: boolean; words: string }> = ({
-  maxLength,
-  characterCount,
-  limitReached,
-  words,
-}) => (
-  <Box
-    data-testid="editor-limit-group"
-    sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', mr: 1, whiteSpace: 'nowrap' }}
-  >
-    {limitReached ? (
-      <Typography variant="caption" color="error" data-testid="editor-limit-reached">
-        {words}
-      </Typography>
-    ) : (
-      <Typography variant="caption" aria-hidden sx={{ visibility: 'hidden' }}>
-        {words}
-      </Typography>
-    )}
-    <Typography
-      variant="caption"
-      // Turns red in the last fifth of the allowance.
-      color={characterCount > maxLength * 0.8 ? 'error' : 'text.secondary'}
-      data-testid="editor-counter"
-    >
-      {characterCount}/{maxLength}
-    </Typography>
-  </Box>
-);
 
 const Separator: FC = () => <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />;
 
@@ -268,7 +235,7 @@ export const RichTextEditorToolbar: FC<RichTextEditorToolbarProps> = ({
       <Box sx={{ flexGrow: 1 }} />
 
       {hasLimit && (
-        <LimitGroup
+        <LimitCounter
           maxLength={maxLength}
           characterCount={characterCount}
           limitReached={Boolean(limitReached)}
