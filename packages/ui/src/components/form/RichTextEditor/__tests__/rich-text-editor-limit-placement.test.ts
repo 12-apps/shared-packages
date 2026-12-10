@@ -3,8 +3,9 @@
  *
  * The words are drawn out of flow, so they never add a toolbar row. Where they
  * go is measured: left of the counter when its row has room there, right of it
- * when the counter starts a row of its own, and under it otherwise. jsdom lays
- * nothing out, so the boxes here are stubbed.
+ * when the counter starts a row of its own, and nowhere otherwise (round 4:
+ * nothing is drawn over the text; the red counter and the live region say it).
+ * jsdom lays nothing out, so the boxes here are stubbed.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -70,8 +71,8 @@ describe('Given the room either side of the counter', () => {
     expect(placementFor(150, 8, { before: 0, after: 252 })).toBe('after');
   });
 
-  it('then under it when neither side fits, or nothing was measured', () => {
-    expect(placementFor(150, 8, { before: 157, after: 157 })).toBe('below');
-    expect(placementFor(0, 8, { before: 400, after: 400 })).toBe('below');
+  it('then hidden when neither side fits, or nothing was measured', () => {
+    expect(placementFor(150, 8, { before: 157, after: 157 })).toBe('hidden');
+    expect(placementFor(0, 8, { before: 400, after: 400 })).toBe('hidden');
   });
 });

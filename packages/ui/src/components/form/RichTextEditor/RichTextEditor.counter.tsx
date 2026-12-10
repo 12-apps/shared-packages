@@ -1,13 +1,15 @@
 import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Where the limit words are drawn: on the counter's row, left of it when that
 // row has room there, else right of it (a counter wrapped onto a row of its own
-// starts that row); otherwise hung just under the counter.
-export type LimitWordsPlacement = 'before' | 'after' | 'below';
+// starts that row). Where neither side has room they are not drawn at all
+// (`hidden`): the red counter and the live region say it, and nothing covers
+// the text (FUT-6540, round 4).
+export type LimitWordsPlacement = 'before' | 'after' | 'hidden';
 
 export interface RowRoom {
   before: number;
@@ -52,35 +54,33 @@ const pxOf = (length: string): number => {
   return value * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 0);
 };
 
-// The words' own width, without the padding the `below` label adds.
-const textWidthOf = (words: HTMLElement): number => {
-  const style = getComputedStyle(words);
-  const padding = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
-  return words.getBoundingClientRect().width - padding;
-};
-
 // The first side of the counter where the words, and the gap they keep from
-// it, fit; under it when neither does.
+// it, fit; `hidden` when neither does, or when nothing was laid out.
 export const placementFor = (width: number, gap: number, room: RowRoom): LimitWordsPlacement => {
-  if (width <= 0) return 'below';
+  if (width <= 0) return 'hidden';
   if (width + gap <= room.before) return 'before';
-  return width + gap <= room.after ? 'after' : 'below';
+  return width + gap <= room.after ? 'after' : 'hidden';
 };
 
 const placementOf = (anchor: HTMLElement, words: HTMLElement, gap: string): LimitWordsPlacement => {
   const toolbar = anchor.parentElement;
-  return toolbar ? placementFor(textWidthOf(words), pxOf(gap), rowRoomOf(anchor, toolbar)) : 'below';
+  const width = words.getBoundingClientRect().width;
+  return toolbar ? placementFor(width, pxOf(gap), rowRoomOf(anchor, toolbar)) : 'hidden';
 };
 
-// Measured before paint, and again whenever the toolbar's width changes while
-// the words are up, so they never cover a button.
-const usePlacement = (shown: boolean) => {
+// Layout is read before paint in a browser; on a server there is none to read.
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+// Measured before paint, again when the words change, and whenever the
+// toolbar's width changes while they are up: widening the window shows them
+// once they fit, narrowing it hides them before they would cover a button.
+const usePlacement = (shown: boolean, words: string) => {
   const gap = useTheme().spacing(1);
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const wordsRef = useRef<HTMLSpanElement | null>(null);
-  const [placement, setPlacement] = useState<LimitWordsPlacement>('below');
+  const [placement, setPlacement] = useState<LimitWordsPlacement>('hidden');
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const anchor = anchorRef.current;
     if (!shown || !anchor) return undefined;
     const measure = () => {
@@ -91,29 +91,23 @@ const usePlacement = (shown: boolean) => {
     const observer = new ResizeObserver(measure);
     observer.observe(anchor.parentElement);
     return () => observer.disconnect();
-  }, [shown, gap]);
+  }, [shown, gap, words]);
 
   return { anchorRef, wordsRef, placement };
 };
 
+// `hidden` keeps the words laid out on the counter's own row, so their width
+// can be measured again on a resize, but draws nothing.
 const PLACED_SX = {
   before: { top: '50%', right: '100%', mr: 1, transform: 'translateY(-50%)' },
   after: { top: '50%', left: '100%', ml: 1, transform: 'translateY(-50%)' },
-  below: {
-    top: '100%',
-    right: 0,
-    mt: 0.5,
-    px: 1,
-    py: 0.25,
-    borderRadius: 1,
-    backgroundColor: (theme: Theme) => theme.palette.background.paper,
-    boxShadow: (theme: Theme) => theme.shadows[2],
-  },
+  hidden: { top: '50%', right: 0, transform: 'translateY(-50%)', visibility: 'hidden' },
 } as const;
 
 // Out of flow, so the toolbar is laid out exactly as with no words at all:
 // they come and go without moving a row, the counter or the text. The polite
-// live region in RichTextEditor speaks them; this copy is only seen.
+// live region in RichTextEditor speaks them; this copy is only seen, and only
+// where it fits beside the counter.
 const LimitWords: FC<{ words: string; placement: LimitWordsPlacement; wordsRef: React.Ref<HTMLSpanElement> }> = ({
   words,
   placement,
@@ -139,10 +133,9 @@ export interface LimitCounterProps {
   words: string;
 }
 
-// The n/max counter, and the limit words attached to it. The box takes its
-// row's full height, so the words hung under it clear every button on the row.
+// The n/max counter, and the limit words attached to it on its row.
 export const LimitCounter: FC<LimitCounterProps> = ({ maxLength, characterCount, limitReached, words }) => {
-  const { anchorRef, wordsRef, placement } = usePlacement(limitReached);
+  const { anchorRef, wordsRef, placement } = usePlacement(limitReached, words);
 
   return (
     <Box

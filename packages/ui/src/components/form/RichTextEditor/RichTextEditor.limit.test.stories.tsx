@@ -12,8 +12,10 @@
  *   paragraphs, which the counter does not count, and neither does the
  *   measure. One whose characters do not fit is refused;
  * - the words take no space in the toolbar: at rest it is one row where the
- *   buttons and the counter fit, and they appear attached to the counter
- *   without moving the counter, a row or the text.
+ *   buttons and the counter fit, and they appear beside the counter on its
+ *   row without moving the counter, a row or the text. Where that row has no
+ *   room for them they are not drawn at all: nothing covers the text or the
+ *   caret, and the red counter and the live region say it.
  *
  * Each story prints the value the editor emitted under it.
  */
@@ -186,22 +188,35 @@ const expectOneRowAtRest = async (canvas: ReturnType<typeof within>, reference: 
   );
 };
 
-// The words are drawn out of flow, attached to the counter: on its row either
-// side of it, or hung under it. Never on a button, never past the editor.
+// Nothing is drawn over the caret: the topmost element at its centre is the
+// text area's own content.
+const expectCaretUncovered = async (canvas: ReturnType<typeof within>) => {
+  const caret = must(window.getSelection(), 'selection').getRangeAt(0).getBoundingClientRect();
+  const hit = document.elementFromPoint(caret.left + caret.width / 2, caret.top + caret.height / 2);
+  await expect(canvas.getByTestId('editor-content').contains(hit)).toBe(true);
+};
+
+// The words are drawn out of flow, beside the counter on its row, where they
+// fit there. Where they do not, nothing is drawn (round 4). Either way the
+// caret is uncovered, and visible words stay inside the toolbar (which the
+// text scrolls under), never on a button, never past the editor.
 const expectWordsOnTheCounter = async (canvas: ReturnType<typeof within>, words: HTMLElement) => {
   const box = words.getBoundingClientRect();
   const counter = canvas.getByTestId('editor-counter').getBoundingClientRect();
   const editor = canvas.getByTestId('rich-text-editor').getBoundingClientRect();
+  const bar = canvas.getByTestId('editor-toolbar').getBoundingClientRect();
   await expect(getComputedStyle(words).position).toBe('absolute');
-  if (words.dataset.placement === 'below') {
-    await expect(Math.abs(box.right - counter.right)).toBeLessThan(1);
-    await expect(box.top).toBeGreaterThanOrEqual(canvas.getByTestId('editor-toolbar').getBoundingClientRect().bottom);
-  } else {
-    await expect(Math.abs(box.top + box.height / 2 - (counter.top + counter.height / 2))).toBeLessThan(2);
-    const gap = words.dataset.placement === 'before' ? counter.left - box.right : box.left - counter.right;
-    await expect(gap).toBeGreaterThan(0);
-    await expect(gap).toBeLessThan(16);
+  await expectCaretUncovered(canvas);
+  if (words.dataset.placement === 'hidden') {
+    await expect(getComputedStyle(words).visibility).toBe('hidden');
+    return;
   }
+  await expect(getComputedStyle(words).visibility).toBe('visible');
+  await expect(box.top >= bar.top && box.bottom <= bar.bottom).toBe(true);
+  await expect(Math.abs(box.top + box.height / 2 - (counter.top + counter.height / 2))).toBeLessThan(2);
+  const gap = words.dataset.placement === 'before' ? counter.left - box.right : box.left - counter.right;
+  await expect(gap).toBeGreaterThan(0);
+  await expect(gap).toBeLessThan(16);
   const toolbarEl: HTMLElement = canvas.getByTestId('editor-toolbar');
   for (const button of Array.from(toolbarEl.querySelectorAll('button'))) {
     await expect(overlaps(box, button.getBoundingClientRect())).toBe(false);
@@ -211,7 +226,9 @@ const expectWordsOnTheCounter = async (canvas: ReturnType<typeof within>, words:
 
 // Widths where the toolbar is one row on main: it stays one row at rest, and
 // no row is added or taken away when the words appear (FUT-6540, rounds 1-2).
-const NoShiftPlay: Story['play'] = async ({ canvasElement }) => {
+// `placement` is where the words go at that width: beside the counter where
+// its row has room, else `hidden` (round 4).
+const noShiftPlay = (placement: 'before' | 'hidden'): Story['play'] => async ({ canvasElement }) => {
   const canvas = within(within(canvasElement).getByTestId('probe'));
   const reference = within(within(canvasElement).getByTestId('reference'));
   const editor = canvas.getByTestId('editor-content');
@@ -224,6 +241,7 @@ const NoShiftPlay: Story['play'] = async ({ canvasElement }) => {
   await userEvent.keyboard('Z');
   const words = await waitFor(() => canvas.getByTestId('editor-limit-reached'));
   await expect(layoutOf(canvas)).toEqual(before);
+  await expect(words.dataset.placement).toBe(placement);
   await expectWordsOnTheCounter(canvas, words);
 
   await userEvent.keyboard('{Backspace}');
@@ -260,15 +278,22 @@ const FIVE_BUTTONS = {
   quote: false,
 } as const;
 
+// Too narrow for the words beside the counter: none are drawn.
 export const NoShiftAt400: Story = {
   render: () => <NoShiftProbe width={400} />,
-  play: NoShiftPlay,
+  play: noShiftPlay('hidden'),
+};
+
+// Room left of the counter: the words sit there, on its row.
+export const NoShiftAt600: Story = {
+  render: () => <NoShiftProbe width={600} />,
+  play: noShiftPlay('before'),
 };
 
 export const NoShiftAt460WithFiveButtons: Story = {
   // The pt-BR words, the longest pack's: a held copy of them wrapped this row.
   render: () => <NoShiftProbe width={460} toolbar={FIVE_BUTTONS} labels={PT_BR_UI_LABELS.richTextEditor} />,
-  play: NoShiftPlay,
+  play: noShiftPlay('hidden'),
 };
 
 // A host's long field, full to 4000, across the whole width: a browser at each

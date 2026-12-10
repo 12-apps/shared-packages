@@ -293,8 +293,18 @@ describe('Given the limit words appearing and going', () => {
     expect(getComputedStyle(shown as HTMLElement).position).toBe('absolute');
     expect(getComputedStyle(shown as HTMLElement).pointerEvents).toBe('none');
     expect(shown?.getAttribute('aria-hidden')).toBe('true');
-    // jsdom lays nothing out, so no row has room: the words hang under the counter.
-    expect(shown?.getAttribute('data-placement')).toBe('below');
+    // jsdom lays nothing out, so no row has room: the words are not drawn.
+    expect(shown?.getAttribute('data-placement')).toBe('hidden');
+    expect(getComputedStyle(shown as HTMLElement).visibility).toBe('hidden');
+  });
+
+  it('then with no room for the words the live region still announces the limit', () => {
+    const { editor, words, getByRole } = setup('<p>abcde</p>', 5);
+    select(firstText(editor), 5);
+    beforeInput(editor, { inputType: 'insertText', data: 'Z' });
+
+    expect(words()?.getAttribute('data-placement')).toBe('hidden');
+    expect(getByRole('status').textContent).toBe(LIMIT_WORDS);
   });
 });
 
