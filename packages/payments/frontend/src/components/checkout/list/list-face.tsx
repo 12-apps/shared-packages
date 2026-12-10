@@ -198,7 +198,7 @@ function Runners({ props, sheet, onFailed, onWalletFailed }: {
   if (charge.kind === "CARD") {
     return <CardRun {...common} card={props.state.card} config={cardTokenization(config)} chain={cardChain(config)} debit={debit} onWaitElapsed={c.handleWaitElapsed} />;
   }
-  if (charge.kind !== null && charge.kind === sheet?.type) return <WalletRun {...common} onFailed={onWalletFailed} sheet={sheet} />;
+  if (charge.kind !== null && charge.kind === sheet?.type) return <WalletRun {...common} onFailed={onWalletFailed} sheet={sheet} onWalletRefused={props.list.onWalletRefused} />;
   return null;
 }
 
