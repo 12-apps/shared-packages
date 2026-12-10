@@ -155,7 +155,7 @@ function candidates(parts: readonly Box[], controls: readonly Box[], lowest: num
     .forEach((dy) => shifts.add(dy));
   return Array.from(shifts)
     .filter((dy) => dy >= lowest && dy <= highest)
-    .sort((a, b) => Math.abs(a) - Math.abs(b));
+    .sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
 }
 
 /**
@@ -163,7 +163,7 @@ function candidates(parts: readonly Box[], controls: readonly Box[], lowest: num
  * the dock is, or no height does better. Where no height is clear (a table whose row controls run the whole
  * column) it is the height that leaves every control's centre free, or failing that the least overlap.
  */
-export function clearShift(dock: HTMLElement): number {
+function clearShift(dock: HTMLElement): number {
   const parts = drawnParts(dock);
   const controls = pageControls(dock);
   if (parts.length === 0 || controls.length === 0) return 0;

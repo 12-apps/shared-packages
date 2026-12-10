@@ -291,10 +291,17 @@ describe("a waiting step's name", () => {
 describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
   const themed = (mode: "light" | "dark") => createTheme({ palette: { mode } });
   const inkOf = (element: Element): string => window.getComputedStyle(element).color;
+  /** The ink a colour resolves to, read off a probe in the test's own render container, which cleanup removes. */
+  const inkOfColour = (colour: string, container: HTMLElement): string => {
+    const probe = document.createElement("span");
+    probe.style.color = colour;
+    container.append(probe);
+    return inkOf(probe);
+  };
 
   it.each(["light", "dark"] as const)("draws the todo marker's digit in the page ink in %s mode", (mode) => {
     const theme = themed(mode);
-    render(
+    const { container } = render(
       <ThemeProvider theme={theme}>
         <StepCardList items={items()} />
       </ThemeProvider>,
@@ -302,25 +309,17 @@ describe("inks that clear 4.5:1 on the card's hover wash (FUT-6400)", () => {
     const marker = document.querySelector('[data-state="todo"] [data-marker]') as Element;
     expect(marker).not.toBeNull();
     // The token, not text.secondary: the digit sits on `action.hover`.
-    const probe = document.createElement("span");
-    probe.style.color = theme.palette.text.primary;
-    document.body.append(probe);
-    expect(inkOf(marker)).toBe(inkOf(probe));
-    probe.remove();
+    expect(inkOf(marker)).toBe(inkOfColour(theme.palette.text.primary, container));
   });
 
   it("draws the change word in primary.dark in light mode", () => {
     const theme = themed("light");
-    render(
+    const { container } = render(
       <ThemeProvider theme={theme}>
         <StepCardList items={items()} />
       </ThemeProvider>,
     );
-    const probe = document.createElement("span");
-    probe.style.color = theme.palette.primary.dark;
-    document.body.append(probe);
-    expect(inkOf(screen.getByText("Edit"))).toBe(inkOf(probe));
-    probe.remove();
+    expect(inkOf(screen.getByText("Edit"))).toBe(inkOfColour(theme.palette.primary.dark, container));
   });
 
   it("draws the change word at night as the light primary drawn halfway toward the body ink", () => {

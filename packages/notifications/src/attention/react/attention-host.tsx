@@ -251,10 +251,3 @@ function FoldedTab({
     />
   );
 }
-
-/**
- * What the dock holds, from the inner edge outwards: the "+N", then the button,
- * with the folded mode's "−" over or under the button — under it in the
- * screen's top half, over it in the bottom half, so it never leaves the screen.
- * With nothing waiting there is no button: the "−" sits beside "nothing to see".
- */

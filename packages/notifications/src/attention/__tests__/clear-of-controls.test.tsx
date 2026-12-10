@@ -12,10 +12,12 @@ import { AttentionDock } from '../react';
 const DOCK_TOP = 300;
 const innerHeight = 800;
 
-/** The dock's own box; a test that needs it elsewhere sets it. */
-let dockBox: [number, number, number, number] = [900, DOCK_TOP, 1000, DOCK_TOP + 100];
+type Rect = readonly [number, number, number, number];
 
-function rectOf(el: HTMLElement): DOMRect | null {
+/** The dock's own box unless a test places it elsewhere. */
+const DOCK_BOX: Rect = [900, DOCK_TOP, 1000, DOCK_TOP + 100];
+
+function rectOf(el: HTMLElement, dockBox: Rect): DOMRect | null {
   if (el.dataset.testid === 'attention-dock') return box(...dockBox);
   const raw = el.dataset.rect;
   if (!raw) return null;
@@ -27,26 +29,60 @@ function box(l: number, t: number, r: number, b: number): DOMRect {
   return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON: () => ({}) } as DOMRect;
 }
 
+/** Lays every element out at its stubbed box, the dock at `dockBox`. */
+function layOut(dockBox: Rect = DOCK_BOX): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return rectOf(this as HTMLElement, dockBox) ?? box(0, 0, 0, 0);
+  });
+}
+
+/**
+ * The page under the dock: this test's own container, rendered before each test through testing-library so
+ * `cleanup` removes it with everything a test put in it.
+ */
+function page(): HTMLElement {
+  const container = document.querySelector<HTMLElement>('[data-test-page]');
+  if (!container) throw new Error('the page renders before each test');
+  return container;
+}
+
 function control(rect: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.dataset.rect = rect;
-  document.body.appendChild(button);
+  page().appendChild(button);
   return button;
 }
 
-beforeEach(() => {
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    return rectOf(this as HTMLElement) ?? box(0, 0, 0, 0);
+/** A node the page adds, as a streamed row or a loading image is. */
+function add<T extends HTMLElement>(node: T, at: 'start' | 'end' = 'end'): T {
+  if (at === 'start') page().prepend(node);
+  else page().append(node);
+  return node;
+}
+
+/**
+ * Adds a row every 100 ms, each step letting the observer hear the last row before the next, until `done` or `limit`
+ * ms; resolves to the time it took.
+ */
+async function streamRows(done: () => boolean, limit: number, elapsed = 0): Promise<number> {
+  if (elapsed >= limit || done()) return elapsed;
+  await act(async () => {
+    add(document.createElement('span'));
+    await vi.advanceTimersByTimeAsync(100);
   });
+  return streamRows(done, limit, elapsed + 100);
+}
+
+beforeEach(() => {
+  render(<div data-test-page="" />);
+  layOut();
   Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
 });
 
 afterEach(() => {
-  dockBox = [900, DOCK_TOP, 1000, DOCK_TOP + 100];
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
-  document.body.innerHTML = '';
 });
 
 function dock(onClear?: (p: { side: string; y: number }) => void, parts = ['900,300,964,364']) {
@@ -148,7 +184,7 @@ describe('the opened dock keeps off the page controls', () => {
     // The host hangs the "−" over the button in the bottom half and under it in the top half. Moved up from 500
     // past the middle, a dock placed with the "−" still over the button would land it under the button, on a
     // control (Produtos at 390: the dock moved from 410 to 138 and its "−" covered "Exibir", FUT-6400).
-    dockBox = [952, 500, 1016, 564];
+    layOut([952, 500, 1016, 564]);
     // Narrow controls down the button's right edge, clear of the "−": no height fits the button below 192.
     for (const y of [240, 300, 360, 420, 500, 580, 640]) control(`1008,${y},1016,${y + 40}`);
     control('964,250,1004,290');
@@ -233,8 +269,7 @@ describe('the opened dock keeps off the page controls', () => {
     act(() => {
       // An image above it loads and pushes it up under the dock; only the image's `load` says so.
       moving.dataset.rect = '880,280,980,380';
-      const image = document.createElement('img');
-      document.body.prepend(image);
+      const image = add(document.createElement('img'), 'start');
       vi.advanceTimersByTime(400);
       onClear.mockClear();
       moving.dataset.rect = '880,290,980,390';
@@ -250,15 +285,7 @@ describe('the opened dock keeps off the page controls', () => {
     const onClear = vi.fn();
     dock(onClear);
     control('880,280,980,380');
-    let elapsed = 0;
-    while (elapsed < 1000 && onClear.mock.calls.length === 0) {
-      // eslint-disable-next-line no-await-in-loop -- each step lets the observer hear the last row before the next
-      await act(async () => {
-        document.body.appendChild(document.createElement('span'));
-        await vi.advanceTimersByTimeAsync(100);
-      });
-      elapsed += 100;
-    }
+    const elapsed = await streamRows(() => onClear.mock.calls.length > 0, 1000);
     expect(onClear).toHaveBeenCalled();
     expect(elapsed).toBeLessThanOrEqual(600);
   });
