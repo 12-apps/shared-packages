@@ -175,6 +175,22 @@ describe('Given a paste copied from Google Docs', () => {
     expect(onChange).toHaveBeenLastCalledWith('<p>axy<strong>z</strong><em>w</em></p>');
   });
 
+  it.each(['lighter', '100', '300', '500'])('then a b set back to font-weight %s is not bold', (weight) => {
+    const { editor, onChange } = setup('<p>a</p>');
+
+    paste(editor, { 'text/html': `<b style="font-weight:${weight}">x</b>` });
+
+    expect(onChange).toHaveBeenLastCalledWith('<p>ax</p>');
+  });
+
+  it.each(['600', 'bold', 'bolder'])('then a b at font-weight %s stays bold', (weight) => {
+    const { editor, onChange } = setup('<p>a</p>');
+
+    paste(editor, { 'text/html': `<b style="font-weight:${weight}">x</b>` });
+
+    expect(onChange).toHaveBeenLastCalledWith('<p>a<strong>x</strong></p>');
+  });
+
   it('then a host value in that shape renders without bold too', () => {
     render(<RichTextEditor value={DOCS} />);
 

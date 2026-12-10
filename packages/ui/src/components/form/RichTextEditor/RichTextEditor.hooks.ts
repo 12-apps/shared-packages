@@ -106,10 +106,9 @@ const useEditorContent = ({
   // style the sanitiser drops, and rewriting it would end the composition.
   const composingRef = useRef(false);
 
-  // `content` mirrors the live DOM, bare spans and all, so the render-path
-  // effect finds nothing to rewrite. What a composition ends with, and the
-  // input Firefox fires after `compositionend`, reach the host only as a
-  // changed value: the composing inputs already emitted it, or were refused.
+  // `content` mirrors the live DOM, so the render-path effect finds nothing to
+  // rewrite. A composition's end, and the input Firefox fires after it, reach
+  // the host only as a changed value: the composing inputs emitted it already.
   const settledRef = useRef(false);
   const accept = useCallback((editor: HTMLElement, cleaned: HTMLElement, settling = false) => {
     const onlyIfChanged = settling || settledRef.current;
@@ -137,6 +136,9 @@ const useEditorContent = ({
     const restore = () => {
       editor.innerHTML = sanitize(content);
     };
+    // Firefox's input after `compositionend` that changed nothing is not judged:
+    // that would clear a refusal the composition made (RichTextEditor.composition.ts).
+    if (settledRef.current && valueOf(cleaned) === valueOfContent(content)) return;
     if (refuseAfterInput(editor, textLengthIn(cleaned), () => textLengthOf(sanitize(content)), restore)) return;
 
     accept(editor, cleaned);

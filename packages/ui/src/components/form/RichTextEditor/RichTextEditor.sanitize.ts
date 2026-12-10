@@ -30,9 +30,12 @@ const renamedCopyOf = (element: Element): Element => {
 // no bold or italic: Google Docs wraps every copy in
 // `<b style="font-weight:normal" id="docs-internal-guid-…">`, and renaming it
 // before the style is dropped made the whole paste bold.
+// A weight below 600 (normal, lighter, 100-500) is not bold.
+const NOT_BOLD = /^(?:normal|lighter|[1-5]\d\d)$/;
+
 const isUndone = (element: HTMLElement): boolean =>
   element.tagName === 'B'
-    ? ['normal', '400'].includes(element.style.fontWeight)
+    ? NOT_BOLD.test(element.style.fontWeight.trim())
     : element.style.fontStyle === 'normal';
 
 const unwrapAndRename = (root: HTMLElement) => {

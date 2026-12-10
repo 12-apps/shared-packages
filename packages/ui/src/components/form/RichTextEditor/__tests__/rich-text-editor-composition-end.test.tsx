@@ -97,3 +97,21 @@ describe('Given a composing input refused past maxLength (Chrome order)', () => 
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Given a composing input refused past maxLength (Firefox order)', () => {
+  it('then the input after compositionend keeps the refusal: the message stays and no change is emitted', () => {
+    const onChange = vi.fn();
+    const view = render(<RichTextEditor value="<p>abcd</p>" maxLength={5} onChange={onChange} />);
+    const editor = view.getByTestId('editor-content');
+
+    fireEvent.compositionStart(editor);
+    editor.innerHTML = '<p>abcdかな</p>';
+    fireEvent.input(editor, { isComposing: true });
+    fireEvent.compositionEnd(editor);
+    fireEvent.input(editor, { isComposing: false });
+
+    expect(view.getByTestId('editor-limit-status').textContent).toBe('Character limit reached');
+    expect(editor.innerHTML).toBe('<p>abcd</p>');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
