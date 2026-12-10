@@ -149,6 +149,17 @@ export function messageBody(to: string, content: OutboundContent): Json {
       },
     };
   }
+  if (content.kind === "CTA_URL") {
+    return {
+      ...base,
+      type: "interactive",
+      interactive: {
+        type: "cta_url",
+        body: { text: content.text },
+        action: { name: "cta_url", parameters: { display_text: content.buttonLabel, url: content.url } },
+      },
+    };
+  }
   return {
     ...base,
     type: "interactive",

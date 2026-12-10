@@ -132,9 +132,19 @@ interface ChannelAdapter {
 
 `NormalizedEvent` carries the channel account the event belongs to
 (`accountId`), so tenant resolution is the engine's and the same for every
-channel. `OutboundContent` is `TEXT`, `BUTTONS` or `LIST`; an adapter maps it
-to its wire. `serviceWindowPolicy(ms)` and `OPEN_SEND_POLICY` cover the two
-policies known so far.
+channel. `OutboundContent` is `TEXT`, `BUTTONS`, `LIST` or `CTA_URL`; an
+adapter maps it to its wire. `serviceWindowPolicy(ms)` and `OPEN_SEND_POLICY`
+cover the two policies known so far.
+
+`CTA_URL` is a text with ONE button that opens a URL: `{ kind: "CTA_URL", text,
+buttonLabel, url }`. WhatsApp's limits hold: the label is 1 to 20 characters
+(`CTA_URL_LIMITS`), the text 1 to 1024 and the URL https. `ctaUrlProblem(content)`
+names the first rule broken (`TEXT_EMPTY`, `TEXT_TOO_LONG`, `LABEL_EMPTY`,
+`LABEL_TOO_LONG`, `URL_NOT_HTTPS`), and `engine.send` refuses such a message
+with `INVALID_CONTENT` before anything is recorded. The Cloud adapter sends it
+as `interactive.cta_url`; a channel with no URL button (WhatsApp Web) sends the
+text with the URL on its own line under it (`ctaUrlFallbackText`), never
+dropping the link. It is stored `INTERACTIVE`, its options `{ cta: { buttonLabel, url } }`.
 
 ## Downloading media
 
@@ -216,7 +226,7 @@ const engine = createMessagingEngine({ adapters: [createWhatsAppWebAdapter({ ses
 | **Pairing** | `onStatus` reports `qr`: show it on the phone under *Linked devices › Link a device*. With `pairingPhoneNumber`, the session asks ONCE for a code instead (`pairing-code`). After pairing, `creds.update` is saved on every change, and the next `start()` resumes without pairing. |
 | **Inbound** | Each live socket event is normalized into the SAME `NormalizedEvent`s the Cloud parser produces, then handed to `deliver` as a small JSON envelope, one at a time and in socket order, except a phone-sent message held while a send was in flight (see *Sent from another device*), which is handed on when it is judged, after events that arrived later. The envelope holds no Baileys objects and no media keys. The inbox, dedupe, processing job and retention are the engine's, unchanged. A failed `deliver` is reported through `onError`, because a socket does not redeliver. |
 | **What is skipped** | Groups, broadcasts, Status, channels, history sync (`append`, `messaging-history.set`) and protocol messages. The engine's conversation is one contact. The account's own messages are not inbound, but see *Sent from another device*. |
-| **Outbound** | `send` goes through the session's socket. Personal accounts have no buttons or lists, so `BUTTONS` and `LIST` become numbered lines under the text. The session remembers the last choices offered to each contact (500 contacts, 2 h; `choiceMemorySize`, `choiceTtlMs`), keyed by the address the reply will carry (`+55 11 98765-4321`, `5511987654321:12@s.whatsapp.net` and a LID with its phone number all match the inbound contact), and a TEXT answer that is exactly a listed number (`1`, `1.`, ` 2 `) or exactly a choice's title (case and accents ignored) arrives as `INTERACTIVE { replyId, title }`, as a tap would on the Cloud adapter. Any other answer stays `TEXT` and clears nothing; a match uses the offer up. An offer maps only the first reply after it: any later message to that contact, a plain text from the session or a message from the phone, clears it. Failures are `ChannelSendFailure`: `NOT_CONNECTED`, the socket's code, or `NO_MESSAGE_ID`. |
+| **Outbound** | `send` goes through the session's socket. Personal accounts have no buttons or lists, so `BUTTONS` and `LIST` become numbered lines under the text, and a `CTA_URL` becomes its URL on its own line under the text. The session remembers the last choices offered to each contact (500 contacts, 2 h; `choiceMemorySize`, `choiceTtlMs`), keyed by the address the reply will carry (`+55 11 98765-4321`, `5511987654321:12@s.whatsapp.net` and a LID with its phone number all match the inbound contact), and a TEXT answer that is exactly a listed number (`1`, `1.`, ` 2 `) or exactly a choice's title (case and accents ignored) arrives as `INTERACTIVE { replyId, title }`, as a tap would on the Cloud adapter. Any other answer stays `TEXT` and clears nothing; a match uses the offer up. An offer maps only the first reply after it: any later message to that contact, a plain text from the session or a message from the phone, clears it. Failures are `ChannelSendFailure`: `NOT_CONNECTED`, the socket's code, or `NO_MESSAGE_ID`. |
 | **Receipts** | `messages.update` on our own messages maps to `SENT` / `DELIVERED` / `READ` / `FAILED`. |
 | **Media** | The last `mediaCacheSize` (200) audio messages stay in memory. `fetchMedia` downloads by message id, with the size cap and the deadline. After a restart an older audio is `NOT_FOUND`. |
 | **Reconnects** | An unexpected close reconnects with exponential backoff (5 attempts from 2 s), and 515 (restart after pairing) reconnects at once. 401 (logged out) clears the keys and stops. 440 (replaced) and 403 stop. |

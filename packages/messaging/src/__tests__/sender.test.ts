@@ -105,6 +105,39 @@ describe("an accepted send", () => {
     expect(h.dump().messages.at(-1)).toMatchObject({ kind: "INTERACTIVE", authorKind: "STAFF", staffUserId: "user-7", options: expect.stringContaining("\"yes\"") });
   });
 
+  it("sends a URL button as an interactive cta_url and records it INTERACTIVE with its label and URL", async () => {
+    const h = createHarness();
+    const conversation = await conversationOf(h);
+    const url = "https://loja.example.test/acompanhar/abc";
+    await h.engine.send({
+      tenantId: TENANT,
+      conversationId: conversation.id,
+      content: { kind: "CTA_URL", text: "Seu pedido está em preparo.", buttonLabel: "Acompanhar pedido", url },
+      author: { kind: "AGENT" },
+    });
+    const [call] = h.calls as [RecordedCall];
+
+    expect(call.body).toMatchObject({
+      type: "interactive",
+      interactive: { type: "cta_url", body: { text: "Seu pedido está em preparo." }, action: { name: "cta_url", parameters: { display_text: "Acompanhar pedido", url } } },
+    });
+    const row = h.dump().messages.at(-1);
+    expect(row).toMatchObject({ kind: "INTERACTIVE", body: "Seu pedido está em preparo.", deliveryStatus: "ACCEPTED" });
+    expect(JSON.parse(row?.options ?? "null")).toEqual({ cta: { buttonLabel: "Acompanhar pedido", url } });
+  });
+
+  it("refuses a URL button over WhatsApp's limits with INVALID_CONTENT, recording nothing and calling nobody", async () => {
+    const h = createHarness();
+    const conversation = await conversationOf(h);
+    const send = (buttonLabel: string, url: string) =>
+      h.engine.send({ tenantId: TENANT, conversationId: conversation.id, content: { kind: "CTA_URL", text: "Olá", buttonLabel, url }, author: { kind: "AGENT" } });
+
+    await expect(send("Acompanhar o seu pedido", "https://loja.example.test/a")).rejects.toMatchObject({ code: "INVALID_CONTENT", messageId: null });
+    await expect(send("Acompanhar pedido", "http://loja.example.test/a")).rejects.toMatchObject({ code: "INVALID_CONTENT" });
+    expect(h.dump().messages.filter((row) => row.direction === "OUTBOUND")).toHaveLength(0);
+    expect(h.calls).toHaveLength(0);
+  });
+
   it("marks the row FAILED with the channel's error when the channel refuses, and throws", async () => {
     const h = createHarness({
       answer: () => ({ status: 400, body: { error: { message: "(#131030) Recipient phone number not in allowed list", type: "OAuthException", code: 131030 } } }),

@@ -22,9 +22,9 @@ export interface OfferedChoice {
   title: string;
 }
 
-/** The choices an outbound message offers, in the order {@link renderOutboundText} numbers them. Empty for plain text. */
+/** The choices an outbound message offers, in the order {@link renderOutboundText} numbers them. Empty for plain text and a URL button. */
 export function choicesOf(content: OutboundContent): OfferedChoice[] {
-  if (content.kind === "TEXT") return [];
+  if (content.kind === "TEXT" || content.kind === "CTA_URL") return [];
   if (content.kind === "BUTTONS") return content.buttons.map((button) => ({ replyId: button.id, title: button.title }));
   return content.sections.flatMap((section) => section.rows.map((row) => ({ replyId: row.id, title: row.title })));
 }

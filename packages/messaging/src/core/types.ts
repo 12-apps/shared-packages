@@ -140,6 +140,19 @@ export type OutboundContent =
         title?: string;
         rows: readonly { id: string; title: string; description?: string }[];
       }[];
+    }
+  /**
+   * A text with ONE button that opens a URL (WhatsApp's `cta_url`). The label is at most 20
+   * characters (`CTA_URL_LIMITS`), the text at most 1024 and the URL https; `ctaUrlProblem` says why one is
+   * refused. A channel with no such button sends the text with the URL on its own line under it.
+   */
+  | {
+      kind: "CTA_URL";
+      text: string;
+      /** The words on the button — the host's copy. */
+      buttonLabel: string;
+      /** The https URL the button opens. */
+      url: string;
     };
 
 /** A connection as the package returns it: never the credential. */

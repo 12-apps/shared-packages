@@ -1,4 +1,5 @@
 import { ChannelSendFailure, type ChannelMedia } from "../core/channel";
+import { ctaUrlFallbackText } from "../core/cta-url";
 import type { NormalizedEvent, OutboundContent } from "../core/types";
 import { clearAuthState, loadAuthState, type AuthStateStore } from "./auth-state";
 import {
@@ -119,10 +120,12 @@ export interface WhatsAppWebSession {
 /**
  * The text a personal account sends for an outbound message. Reply buttons
  * and lists are a Business API feature: here their choices become numbered
- * lines under the text, and the contact's answer arrives as TEXT.
+ * lines under the text, and the contact's answer arrives as TEXT. A URL
+ * button becomes the URL on its own line under the text.
  */
 export function renderOutboundText(content: OutboundContent): string {
   if (content.kind === "TEXT") return content.text;
+  if (content.kind === "CTA_URL") return ctaUrlFallbackText(content);
   if (content.kind === "BUTTONS") return [content.text, "", ...content.buttons.map((button, i) => `${i + 1}. ${button.title}`)].join("\n");
   let n = 0;
   const sections = content.sections.map((section) => [

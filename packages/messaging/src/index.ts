@@ -47,6 +47,14 @@ export { PROCESS_DELIVERY_JOB, type DeliveryOutcome } from "./core/inbox";
 export type { EventOutcome } from "./core/inbound";
 export type { SendAuthor, SendInput } from "./core/sender";
 export { DEFAULT_MEDIA_MAX_BYTES, type DownloadMediaOptions } from "./core/media";
+export {
+  CTA_URL_LIMITS,
+  ctaUrlFallbackText,
+  ctaUrlProblem,
+  isCtaUrlContent,
+  type CtaUrlContent,
+  type CtaUrlProblem,
+} from "./core/cta-url";
 export type { ConnectInput } from "./core/connections";
 export type {
   ConversationPatch,
