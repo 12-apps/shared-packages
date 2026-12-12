@@ -48,6 +48,23 @@ function row(seed: SeedEntry, sequence: number): StoredRow {
   };
 }
 
+/**
+ * `contains` + `mode: 'insensitive'` as Postgres runs it: Prisma sends
+ * `ILIKE '%' || $1 || '%'` with the needle as given, so `%` and `_` in it are
+ * wildcards unless `\` (Postgres's default LIKE escape) precedes them. A plain
+ * `includes` here would read every needle literally and hide exactly that.
+ */
+export function ilikeContains(value: string, needle: string): boolean {
+  const regexLiteral = (char: string) => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = Array.from(needle.matchAll(/\\([\s\S])|[\s\S]/g), ([token, escaped]) => {
+    if (escaped !== undefined) return regexLiteral(escaped);
+    if (token === '%') return '.*';
+    if (token === '_') return '.';
+    return regexLiteral(token);
+  }).join('');
+  return new RegExp(pattern, 'is').test(value);
+}
+
 const matches = (stored: StoredRow, where: AuditLogWhere): boolean => {
   // `undefined` means NOT PROVIDED, exactly as Prisma reads it — so an omitted
   // (or `undefined`) `clientId` matches EVERY row rather than none.
@@ -67,7 +84,7 @@ const matches = (stored: StoredRow, where: AuditLogWhere): boolean => {
   if (
     where.resourceId &&
     typeof where.resourceId === 'object' &&
-    !stored.resourceId.toLowerCase().includes(where.resourceId.contains.toLowerCase())
+    !ilikeContains(stored.resourceId, where.resourceId.contains)
   ) {
     return false;
   }
