@@ -296,6 +296,7 @@ export function PaymentListStep(props: PaymentListStepProps): JSX.Element {
       credit={creditRows(list, state.choice)}
       priced={column}
       afterMethod={list.afterMethodLines}
+      afterTotal={list.afterTotal}
     >
       <ListFaceFor props={props} state={state} charge={charge} cap={cap} onHandOff={startHandOff} reveal={reveal} />
     </ListLayout>

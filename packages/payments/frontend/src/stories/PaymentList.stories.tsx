@@ -39,5 +39,11 @@ export const OnlineOnly: StoryObj = scene({ chain: [ON_PAGE], instruments: SAVED
 /** Paid by a card they did not save last time: "Cartão de crédito" comes chosen, its fields open, "Salvar cartão" unticked (FUT-4317). */
 export const LastCardNotSaved: StoryObj = scene({ chain: [ON_PAGE], amountCents: 2700 }, { taxIdOnFile: true, buyer: ON_FILE }, { lastMethod: "CARD" });
 
+/** The host's own rows right under "Total" (`afterTotal`, FUT-6728): in the bar's summary sheet on a phone. */
+export const AfterTotal: StoryObj = scene({ chain: [ON_PAGE], instruments: SAVED, amountCents: 2700 }, { taxIdOnFile: true, buyer: ON_FILE }, { afterTotal: true });
+
+/** The same on a computer: the line under "Total" in the summary column. */
+export const AfterTotalDesktop: StoryObj = scene({ chain: [ON_PAGE], instruments: SAVED, amountCents: 2700 }, { taxIdOnFile: true, buyer: ON_FILE }, { afterTotal: true, desktop: true });
+
 /** The same buyer on a computer: the whole width, the summary column beside the step (FUT-4317). */
 export const LastCardNotSavedDesktop: StoryObj = scene({ chain: [ON_PAGE], amountCents: 2700 }, { taxIdOnFile: true, buyer: ON_FILE }, { lastMethod: "CARD", desktop: true });

@@ -108,7 +108,7 @@ function usePricing(priced: boolean, door: CheckoutDoorOption[], creditAtStart: 
   }, [priced, door, choice, credit]);
 }
 
-function useDemoList(withDoor: boolean, totalCents: number | undefined, amountDueLabel: string | undefined, lastMethod: "PIX" | "CARD" | undefined, priced = false, credit = false): CheckoutPaymentList {
+function useDemoList(withDoor: boolean, totalCents: number | undefined, amountDueLabel: string | undefined, lastMethod: "PIX" | "CARD" | undefined, priced = false, credit = false, afterTotal = false): CheckoutPaymentList {
   const door = useDemoDoor();
   const { held, bumped } = useContext(Controls);
   const pricing = usePricing(priced, door, credit);
@@ -126,9 +126,10 @@ function useDemoList(withDoor: boolean, totalCents: number | undefined, amountDu
       ...(totalCents === undefined ? {} : { totalCents: bumped ? CART_CENTS.after : totalCents }),
       ...(amountDueLabel ? { amountDueLabel } : {}),
       ...(lastMethod ? { lastMethod } : {}),
+      ...(afterTotal ? { afterTotal: <Box sx={{ typography: "body2", color: "text.secondary" }}>Você ganha 27 pontos neste pedido</Box> } : {}),
       ...(withDoor ? pricing : { ...pricing, door: [] }),
     }),
-    [door, withDoor, held, bumped, totalCents, amountDueLabel, lastMethod, pricing],
+    [door, withDoor, held, bumped, totalCents, amountDueLabel, lastMethod, pricing, afterTotal],
   );
 }
 
@@ -188,13 +189,15 @@ interface SceneOptions {
   priced?: boolean;
   /** With `priced`: the buyer's R$ 20,00 store credit starts ticked, cancelling the method's discount (E28). */
   credit?: boolean;
+  /** The host's rows under "Total" in the column and the phone's sheet (FUT-6728). */
+  afterTotal?: boolean;
 }
 
 export function scene(spec: StorySpec, host: StoryHost, options: SceneOptions = {}): StoryObj {
   const { withDoor = true, totalCents, controls = false, desktop = false } = options;
   // The list is the host's HOOK, called inside the checkout on every render —
   // so the door options' own state (the troco answer) reaches the bar.
-  const usePaymentList = (): CheckoutPaymentList => useDemoList(withDoor, totalCents, options.amountDueLabel, options.lastMethod, options.priced, options.credit);
+  const usePaymentList = (): CheckoutPaymentList => useDemoList(withDoor, totalCents, options.amountDueLabel, options.lastMethod, options.priced, options.credit, options.afterTotal);
   const full: StoryHost = {
     ...host,
     usePaymentList,
