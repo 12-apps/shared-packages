@@ -125,6 +125,9 @@ describe('InputOTP (native)', () => {
  * The separator is a hidden spacer; the boxes and their IDs are unchanged.
  */
 describe('InputOTP (native) groupSize', () => {
+  /** How many group separators the row holds. */
+  const separatorsDrawn = (): number => document.querySelectorAll('[data-testid^="otp-separator-"]').length;
+
   /** A controlled 8-box field split by 4, the way the connect screens drive it. */
   function Grouped(props: { onComplete?: (code: string) => void }): React.JSX.Element {
     const [value, setValue] = React.useState('');
@@ -139,14 +142,16 @@ describe('InputOTP (native) groupSize', () => {
     expect(separator).toHaveStyle({ width: `${OTP_GROUP_GAP_PX}px` });
     expect(box(3).nextElementSibling).toBe(separator);
     expect(separator.nextElementSibling).toBe(box(4));
-    expect(screen.queryByTestId('otp-separator-0')).toBeNull();
+    expect(separatorsDrawn()).toBe(1);
   });
 
   it('draws no spacer when the option is left out or cannot split the code', () => {
     const { rerender } = render(<InputOTP dataTestId="otp" length={8} />);
-    expect(screen.queryByTestId('otp-separator-4')).toBeNull();
+    expect(screen.getAllByRole('textbox')).toHaveLength(8);
+    expect(separatorsDrawn()).toBe(0);
     rerender(<InputOTP dataTestId="otp" length={8} groupSize={8} />);
-    expect(screen.queryByTestId('otp-separator-4')).toBeNull();
+    expect(screen.getAllByRole('textbox')).toHaveLength(8);
+    expect(separatorsDrawn()).toBe(0);
   });
 
   it('types across the groups and spreads a filled code over both', async () => {

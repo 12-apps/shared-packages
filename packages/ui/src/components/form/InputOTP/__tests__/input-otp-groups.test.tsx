@@ -4,7 +4,7 @@
  * their test IDs, typing and paste run across it as one field. Left out, the
  * row is exactly what every caller drew before.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -66,12 +66,12 @@ describe('InputOTP groupSize (web)', () => {
     expect(must(slot(0).closest('.MuiTextField-root'))).toHaveStyle({ flexGrow: '1' });
   });
 
-  it('types across the separator from box 4 to box 5 and reports the whole code', () => {
+  it('types across the separator from box 4 to box 5 and reports the whole code', async () => {
     const onComplete = vi.fn();
     render(<Controlled groupSize={4} onComplete={onComplete} />);
 
     '4821'.split('').forEach((digit, index) => fireEvent.change(slot(index), { target: { value: digit } }));
-    expect(slot(4)).toHaveFocus();
+    await waitFor(() => expect(slot(4)).toHaveFocus());
     '7305'.split('').forEach((digit, index) => fireEvent.change(slot(index + 4), { target: { value: digit } }));
     expect(onComplete).toHaveBeenCalledWith('48217305');
   });
@@ -85,13 +85,13 @@ describe('InputOTP groupSize (web)', () => {
     expect(onComplete).toHaveBeenCalledWith('48217305');
   });
 
-  it('steps back across the separator on Backspace in an empty box 5', () => {
+  it('steps back across the separator on Backspace in an empty box 5', async () => {
     render(<Controlled groupSize={4} />);
 
     '4821'.split('').forEach((digit, index) => fireEvent.change(slot(index), { target: { value: digit } }));
-    expect(slot(4)).toHaveFocus();
+    await waitFor(() => expect(slot(4)).toHaveFocus());
     fireEvent.keyDown(slot(4), { key: 'Backspace' });
-    expect(slot(3)).toHaveFocus();
+    await waitFor(() => expect(slot(3)).toHaveFocus());
   });
 });
 
