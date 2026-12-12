@@ -26,9 +26,9 @@ describe('formatMoney', () => {
   });
 
   /**
-   * FUT-6784: a WebView below Chrome 85 (an Android TV box's WebView 83 on the TV
-   * board) has no `String.prototype.replaceAll`, and every price on the page threw.
-   * The formatter must not need it.
+   * An engine below Chrome 85 / Safari 13.1 (an old Android WebView) has no
+   * `String.prototype.replaceAll`, and every price on the page threw. The formatter
+   * must not need it.
    */
   it('formats on an engine without String.prototype.replaceAll', () => {
     const descriptor = Object.getOwnPropertyDescriptor(String.prototype, 'replaceAll');
