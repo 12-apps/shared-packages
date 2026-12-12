@@ -76,7 +76,7 @@ function HandOffFace({ props, method }: { props: PaymentListStepProps; method: P
   return (
     <>
       <HostedLinkScreen order={null} buyer={c.buyer} config={config} method={method} onResolved={c.handleResolved} />
-      <ListBar summary={list.summary}>
+      <ListBar summary={list.summary} summaryInfo={list.summaryInfo}>
         <WaitingLine text={list.copy.handOffWaiting(providerName(config))} />
       </ListBar>
     </>

@@ -65,6 +65,14 @@ export interface CheckoutPaymentList extends PaymentListCredit, PaymentListSumma
    */
   summary?: ReactNode;
   /**
+   * A control that explains `summary` (an (i) button), drawn beside it and
+   * OUTSIDE the phone's "Ver resumo" button, which a control cannot sit in. It
+   * is placed over the element of `summary` that carries the attribute
+   * `SUMMARY_INFO_ANCHOR` (an empty inline element holding the control's room),
+   * so it follows the words it explains when they wrap. Absent ⇒ nothing.
+   */
+  summaryInfo?: ReactNode;
+  /**
    * Host content drawn in the bar while an ONLINE option is chosen, under the
    * summary — the storefront's "Usar meus R$ 5,00 de crédito na loja". A door
    * option hides it: what it offers applies only to a payment made here.

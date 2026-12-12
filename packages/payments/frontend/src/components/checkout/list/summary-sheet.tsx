@@ -6,6 +6,7 @@ import { useCheckoutCopy } from "../copy-context";
 import { useCheckoutComponents } from "../ui";
 
 import { PartBoundary } from "./lazy-body";
+import { BesideSummary } from "./summary-info";
 import type { ColumnBodyProps } from "./summary-column-body";
 
 /**
@@ -237,7 +238,7 @@ function rehomeFocus(toggle: HTMLElement | null): void {
  * the bar sent the buyer up into the steps (the payer line's "Alterar" opened
  * the CPF at the top), where the sheet would cover what they went to.
  */
-export function SummaryToggleLine({ summary, testId, held = false, shut = false }: { summary: ReactNode; testId: string; held?: boolean; shut?: boolean }): JSX.Element {
+export function SummaryToggleLine({ summary, testId, held = false, shut = false, info }: { summary: ReactNode; testId: string; held?: boolean; shut?: boolean; info?: ReactNode }): JSX.Element {
   const sheet = useContext(SheetBody);
   const copy = useCheckoutCopy().screens.layout;
   const [open, setOpen] = useState(false);
@@ -268,10 +269,11 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false 
   useEffect(() => {
     if (!sheet) setOpen(false);
   }, [sheet]);
-  if (!sheet) return <Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box>;
+  if (!sheet) return <BesideSummary info={info}><Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box></BesideSummary>;
   const { Body, body, forget } = sheet;
   return (
     <>
+      <BesideSummary info={info}>
       <Box
         component="button"
         type="button"
@@ -289,6 +291,7 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false 
           <Chevron open={shown} />
         </Box>
       </Box>
+      </BesideSummary>
       {shown ? (
         <Sheet id={id} room={room} onClose={() => close()}>
           <PartBoundary fallback={null} retry={forget}>
