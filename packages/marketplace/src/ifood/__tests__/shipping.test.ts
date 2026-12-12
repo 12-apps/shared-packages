@@ -353,7 +353,8 @@ describe("create an order on demand (off the platform)", () => {
     expect(body).not.toHaveProperty("payments");
   });
 
-  it.each([
+  /** Every input the engine refuses before calling iFood, with the reason it answers. */
+  const REFUSED: ReadonlyArray<[typeof INPUT, string]> = [
     [{ ...INPUT, customer: { ...INPUT.customer, phone: "" } }, "CUSTOMER_PHONE"],
     [{ ...INPUT, customer: { ...INPUT.customer, phone: "12345" } }, "CUSTOMER_PHONE"],
     [{ ...INPUT, customer: { ...INPUT.customer, phone: "987654321" } }, "CUSTOMER_PHONE"],
@@ -371,7 +372,10 @@ describe("create an order on demand (off the platform)", () => {
     [{ ...INPUT, items: [] }, "ITEMS"],
     [{ ...INPUT, items: [{ ...INPUT.items[0]!, quantity: 0 }] }, "ITEMS"],
     [{ ...INPUT, displayId: "ABCDE" }, "DISPLAY_ID"],
-  ])("refuses an input iFood would reject (%#) before calling it", async (input, reason) => {
+  ];
+  const EXPIRED_QUOTE = { ...QUOTE, expiresAt: new Date(NOW.getTime() - 1) };
+
+  it.each(REFUSED)("refuses an input iFood would reject (%#) before calling it", async (input, reason) => {
     const { ctx, calls } = context(() => ({ status: 202, body: "{}" }));
 
     expect(await ifoodShippingCreateOrder(ctx, MERCHANT, input, KEY)).toEqual({ kind: "invalid", reason });
@@ -388,11 +392,23 @@ describe("create an order on demand (off the platform)", () => {
     expect((JSON.parse(call?.body ?? "") as { delivery: { quoteId: string } }).delivery.quoteId).toBe(QUOTE.id);
   });
 
-  it("still refuses a replay iFood would reject for another field, before calling it", async () => {
-    const { ctx, calls } = context(() => ({ status: 202, body: "{}" }));
-    const input = { ...INPUT, customer: { ...INPUT.customer, phone: "" }, delivery: { ...INPUT.delivery, quote: { ...QUOTE, expiresAt: new Date(NOW.getTime() - 1) } } };
+  // A replay skips the quote's expiry and nothing else: every other refusal still holds on an expired quote.
+  it.each(REFUSED.filter(([, reason]) => reason !== "QUOTE_EXPIRED"))(
+    "still refuses a replay iFood would reject for another field (%#), before calling it",
+    async (input, reason) => {
+      const { ctx, calls } = context(() => ({ status: 202, body: "{}" }));
+      const replayed = { ...input, delivery: { ...input.delivery, quote: EXPIRED_QUOTE } };
 
-    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, input, KEY, { replay: true })).toEqual({ kind: "invalid", reason: "CUSTOMER_PHONE" });
+      expect(await ifoodShippingCreateOrder(ctx, MERCHANT, replayed, KEY, { replay: true })).toEqual({ kind: "invalid", reason });
+      expect(calls()).toEqual([]);
+    },
+  );
+
+  it.each(["", "a b", "x".repeat(256)])("still refuses a replay under a missing or malformed idempotency key (%#), before calling it", async (idempotencyKey) => {
+    const { ctx, calls } = context(() => ({ status: 202, body: "{}" }));
+    const replayed = { ...INPUT, delivery: { ...INPUT.delivery, quote: EXPIRED_QUOTE } };
+
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, replayed, idempotencyKey, { replay: true })).toEqual({ kind: "invalid", reason: "IDEMPOTENCY_KEY" });
     expect(calls()).toEqual([]);
   });
 

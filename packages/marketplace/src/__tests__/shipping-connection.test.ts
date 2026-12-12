@@ -159,8 +159,28 @@ describe("engine.shipping: the calls on a valid connection", () => {
 
     expect(await shipping.createOrder(order, KEY)).toEqual({ kind: "invalid", reason: "QUOTE_EXPIRED" });
     expect(shippingCalls(http)).toEqual([]);
-    await shipping.createOrder(order, KEY, { replay: true });
+    expect(await shipping.createOrder(order, KEY, { replay: true })).toMatchObject({ kind: "uncertain" });
     expect(shippingCalls(http).map((sent) => sent.headers["Idempotency-Key"])).toEqual([KEY]);
+  });
+
+  it("sends a replay on a still-live quote exactly as a first create", async () => {
+    const http = iFood(() => ({ status: 202, body: JSON.stringify({ id: "ifood-1", trackingUrl: null }) }));
+    const h = createHarness({ http });
+    await h.connect();
+    const shipping = await opened(h);
+    const order = {
+      customer: { name: "Maria", phone: "11987654321" },
+      delivery: { merchantFeeCents: 599, quote: { id: "q-1", expiresAt: new Date(h.clock.at.getTime() + 60_000) }, address: ADDRESS },
+      items: [{ id: "i-1", name: "Burger", quantity: 1, unitPriceCents: 2500, optionsPriceCents: 0 }],
+    };
+
+    const first = await shipping.createOrder(order, KEY);
+    const replayed = await shipping.createOrder(order, KEY, { replay: true });
+
+    expect(replayed).toEqual(first);
+    const [sentFirst, sentReplay] = shippingCalls(http);
+    expect(sentReplay?.headers["Idempotency-Key"]).toBe(KEY);
+    expect(sentReplay?.body).toBe(sentFirst?.body);
   });
 });
 
