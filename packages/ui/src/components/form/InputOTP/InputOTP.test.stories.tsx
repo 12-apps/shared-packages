@@ -657,3 +657,31 @@ export const SecondKeyIntoFilledFirstSlot: Story = {
     expect(args.onChange).toHaveBeenCalledTimes(1);
   },
 };
+
+// `groupSize` (FUT-6875): 8 boxes as 4 + 4. One hidden separator sits between
+// the 4th and the 5th box; typing crosses it and the whole code completes.
+// `onChange` is an explicit spy: left out, Storybook's implicit action for it
+// throws while a play function runs, inside the change handler, before the
+// focus moves on.
+export const GroupedTypesAcrossTheSeparator: Story = {
+  args: {
+    variant: 'numeric',
+    length: 8,
+    groupSize: 4,
+    dataTestId: 'otp-group',
+    onChange: fn(),
+    onComplete: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getAllByRole('textbox')).toHaveLength(8);
+    const separator = canvas.getByTestId('otp-group-separator-4');
+    expect(separator).toHaveAttribute('aria-hidden', 'true');
+
+    await userEvent.type(canvas.getByTestId('otp-group-slot-0'), '4821');
+    await waitFor(() => expect(canvas.getByTestId('otp-group-slot-4')).toHaveFocus());
+    await userEvent.keyboard('7305');
+
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith('48217305'));
+  },
+};

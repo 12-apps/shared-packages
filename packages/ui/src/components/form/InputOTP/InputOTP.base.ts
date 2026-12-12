@@ -39,6 +39,17 @@ export interface InputOTPBaseProps {
   fit?: 'width';
 
   /**
+   * Splits the boxes into groups of this many, with a wider space between
+   * two groups (FUT-6875): `length={8} groupSize={4}` draws "XXXX XXXX", the
+   * device install code. The separator is only drawn: the code, the slots'
+   * test IDs, typing, paste and Backspace run across it as one field.
+   *
+   * Left out, or not a whole number from 1 to under `length`: one row, as
+   * every caller drew before the option.
+   */
+  groupSize?: number;
+
+  /**
    * Number of OTP digits
    */
   length?: number;

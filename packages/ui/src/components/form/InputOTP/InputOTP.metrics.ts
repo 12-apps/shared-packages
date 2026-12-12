@@ -25,6 +25,16 @@ export const OTP_BORDER = { rest: 1, focused: 2 } as const;
  */
 export const OTP_FIT_GAP_PX = 6;
 
+/**
+ * `groupSize` (FUT-6875): the separator between two groups, added to the gaps
+ * on either side of it — the approved device-connect prototype's 12px spacer,
+ * so 8 boxes read "XXXX XXXX".
+ */
+export const OTP_GROUP_GAP_PX = 12;
+
+/** `groupSize` under `fit="width"`: the prototype's narrow spacer, 6px. */
+export const OTP_FIT_GROUP_GAP_PX = 6;
+
 /** `fit="width"`: no box is narrower than this, however narrow the row. */
 export const OTP_FIT_MIN_WIDTH_PX = 32;
 
@@ -41,11 +51,21 @@ export const OTP_FIT_MIN_HEIGHT_PX = 40;
  * is tall (a wide row keeps squares) and never under
  * {@link OTP_FIT_MIN_WIDTH_PX}. A narrow row therefore draws PORTRAIT boxes
  * rather than dropping to a smaller size and its smaller type.
+ *
+ * `separators` (FUT-6875, `groupSize`): each one is a spacer in the row, so it
+ * takes its own {@link OTP_FIT_GROUP_GAP_PX} and one more gap off the share.
  */
-export function otpFitBox(rowWidth: number, side: number, length: number): { width: number; height: number } {
+export function otpFitBox(
+  rowWidth: number,
+  side: number,
+  length: number,
+  separators = 0,
+): { width: number; height: number } {
   const height = Math.max(side, OTP_FIT_MIN_HEIGHT_PX);
   const count = Math.max(1, Math.floor(length));
-  const share = Math.floor((rowWidth - (count - 1) * OTP_FIT_GAP_PX) / count);
+  const spacers = Math.max(0, Math.floor(separators));
+  const taken = (count - 1 + spacers) * OTP_FIT_GAP_PX + spacers * OTP_FIT_GROUP_GAP_PX;
+  const share = Math.floor((rowWidth - taken) / count);
   const width = Math.min(height, Math.max(OTP_FIT_MIN_WIDTH_PX, Number.isFinite(share) ? share : height));
   return { width, height };
 }
