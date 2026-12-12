@@ -675,6 +675,17 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     text: ["Preencha os dados do cartão."],
     absentText: ["Escolha como pagar."],
   },
+  // ------------------------------------- afterTotal (FUT-6728)
+  // jsdom measures no width, so the phone's sheet and the computer's column
+  // are the visual gate's; here the stories pin that they mount.
+  "PaymentList/AfterTotal": {
+    testIds: ["payment-list"],
+    absentText: ["Escolha como pagar."],
+  },
+  "PaymentList/AfterTotalDesktop": {
+    testIds: ["payment-list"],
+    absentText: ["Escolha como pagar."],
+  },
   // ------------------------------------- PaymentListPrices (FUT-4416)
   // The host prices each way to pay: every row says its amount, the chosen
   // one names its own on the button, and the card draws the nudge to Pix.

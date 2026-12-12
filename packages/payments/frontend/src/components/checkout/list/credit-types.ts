@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { CheckoutSummaryLine } from "../payment-summary";
 
 /**
@@ -51,6 +53,13 @@ export interface PaymentListSummary {
    * show through `cart.discountLines`, which a ready total still draws.
    */
   lines?: CheckoutSummaryLine[];
+  /**
+   * The host's own rows, drawn immediately under "Total" (and above the credit
+   * rows) in the computer's "Resumo do pedido" column and in the phone's
+   * summary sheet. Words and figures are the host's; the package computes
+   * nothing from it. Absent ⇒ the summary is drawn as before, nothing added.
+   */
+  afterTotal?: ReactNode;
 }
 
 /** The words of the column's credit rows (FUT-3711). */

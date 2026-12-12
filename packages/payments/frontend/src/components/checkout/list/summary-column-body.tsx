@@ -25,6 +25,8 @@ export interface ColumnBodyProps {
   priced?: { discount?: { label: string; amountLabel: string }; title?: string; amountLabel: string };
   /** The host's rows after the method line (`CheckoutPaymentList.afterMethodLines`). */
   afterMethod?: ReactNode;
+  /** The host's rows right under "Total" (`CheckoutPaymentList.afterTotal`). */
+  afterTotal?: ReactNode;
 }
 
 /** One label/amount row under "Total". */
@@ -62,7 +64,7 @@ function totalRow(totalLabel: string, credit: ColumnBodyProps["credit"], priced:
  * heading and the pay-button slot under them are the layout's own — eager —
  * so the bar's content never changes element when this lands.
  */
-export function SummaryBody({ lines, moneyLines, totalLabel, credit, priced, afterMethod }: ColumnBodyProps): JSX.Element {
+export function SummaryBody({ lines, moneyLines, totalLabel, credit, priced, afterMethod, afterTotal }: ColumnBodyProps): JSX.Element {
   const shown = lines ?? [];
   const total = totalRow(totalLabel, credit, priced);
   return (
@@ -73,6 +75,7 @@ export function SummaryBody({ lines, moneyLines, totalLabel, credit, priced, aft
       {afterMethod ? <Box data-testid="list-summary-after-method">{afterMethod}</Box> : null}
       <Box sx={{ height: "1px", bgcolor: "divider" }} />
       <SummaryTotal totalLabel={total.amountLabel} title={total.title} />
+      {afterTotal ? <Box data-testid="list-summary-after-total">{afterTotal}</Box> : null}
       {credit ? (
         <Box data-testid="list-summary-credit" sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
           <AmountRow label={credit.label} amount={credit.amountLabel} testId="list-summary-credit-row" />
