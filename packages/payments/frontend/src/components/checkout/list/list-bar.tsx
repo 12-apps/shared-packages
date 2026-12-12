@@ -8,7 +8,6 @@ import { useCheckoutComponents } from "../ui";
 
 import { PriceDiscountLine } from "./list-nudges";
 import { useSummaryColumnTarget } from "./summary-column";
-import { BesideSummary } from "./summary-info";
 import { SummaryToggleLine } from "./summary-sheet";
 import { CHARGE_WINDOW_MS } from "./use-list-charge";
 import type { CheckoutListHold, CheckoutListHoldTone } from "./types";
@@ -160,8 +159,9 @@ function BarLines({ discount, extras }: { discount?: { label: string; amountLabe
 export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, payer, reason, reasonTone, actionLabel, heldTotal, live, discount, nudges, due, children }: {
   summary?: ReactNode;
   /**
-   * A control that explains the summary (an (i) button), drawn beside it and OUTSIDE the phone's
-   * toggle button, over the element of `summary` that carries `SUMMARY_INFO_ANCHOR`.
+   * A control that explains the summary (an (i) button), drawn on a phone beside the summary and OUTSIDE its
+   * toggle button, in a `position: relative` box it shares with the toggle (the host places it). In the column the summary
+   * is not inside a button, so a host puts its control in the summary itself.
    */
   summaryInfo?: ReactNode;
   /** The chosen way to pay's discount line (FUT-4416) — drawn here on a phone; the column's body draws its own. */
@@ -203,7 +203,7 @@ export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, pa
     <LabelCutContext.Provider value={setLabelCut}>
     <Box data-testid={column ? "list-pay-bar" : undefined} sx={{ display: "flex", flexDirection: "column", gap: 1, width: "100%", minWidth: 0 }}>
       {/* The context line in the secondary ink in the column, as in the bar — the column inherits whatever the host's element is inked in. */}
-      {summary && column ? <BesideSummary info={summaryInfo}><Box data-testid="list-bar-summary" sx={{ ...NO_EMPTY_ROW, color: "text.secondary" }}>{summary}</Box></BesideSummary> : null}
+      {summary && column ? <Box data-testid="list-bar-summary" sx={{ ...NO_EMPTY_ROW, color: "text.secondary" }}>{summary}</Box> : null}
       {/* On a phone the line opens the "Resumo do pedido" sheet when the layout has one to show (FUT-589). */}
       {summary && !column ? <SummaryToggleLine summary={summary} info={summaryInfo} testId="list-bar-summary" held={sheetHeld} shut={sheetShut} /> : null}
       <BarLines discount={column ? null : discount} extras={extras} />

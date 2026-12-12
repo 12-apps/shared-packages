@@ -6,40 +6,26 @@
  *
  *  - the info node is a sibling of the toggle, never a descendant;
  *  - pressing it neither opens nor closes the summary sheet;
- *  - it is placed over the summary's `SUMMARY_INFO_ANCHOR` element;
- *  - a computer's column draws it too, beside the plain summary;
+ *  - both share a `position: relative` box, for the host to position the node in;
  *  - with no `summaryInfo` nothing is added: no wrapper, no node.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { JSX } from "react";
-
-import { SUMMARY_INFO_ANCHOR } from "../list/summary-info";
 
 import { SAVED_VISA, onPageStore, renderList, stubClient, uninstallWallets } from "./list-harness";
 
 const LINES = [{ key: "marmita", quantity: 1, name: "Marmita de Frango Grelhado", totalLabel: "R$ 26,90" }];
 
 function Summary(): JSX.Element {
-  return (
-    <span>
-      2 itens · Taxa de entrega <span style={{ whiteSpace: "nowrap" }}>R$ 6,00<span {...{ [SUMMARY_INFO_ANCHOR]: "" }} aria-hidden="true" /></span>
-    </span>
-  );
+  return <span>2 itens · Taxa de entrega R$ 6,00</span>;
 }
 
 const pressed = vi.fn();
 
 function Info(): JSX.Element {
   return <button type="button" aria-label="Por quê?" aria-expanded="false" onClick={pressed}>i</button>;
-}
-
-function frameWidth(width: number): void {
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    const at = this.hasAttribute(SUMMARY_INFO_ANCHOR) ? { left: 120, top: 4, width: 20, height: 20 } : { left: 0, top: 0, width, height: 800 };
-    return { ...at, right: at.left + at.width, bottom: at.top + at.height, x: at.left, y: at.top, toJSON: () => ({}) } as DOMRect;
-  });
 }
 
 function renderPhone(withInfo: boolean): void {
@@ -49,7 +35,6 @@ function renderPhone(withInfo: boolean): void {
 beforeEach(() => {
   window.sessionStorage.clear();
   pressed.mockClear();
-  frameWidth(390);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -64,8 +49,9 @@ describe("a phone", () => {
     const info = screen.getByRole("button", { name: "Por quê?" });
     expect(toggle.contains(info)).toBe(false);
     expect(toggle.querySelector("button")).toBeNull();
-    expect(screen.getByTestId("list-summary-info-host").contains(toggle)).toBe(true);
-    expect(screen.getByTestId("list-summary-info-host").contains(info)).toBe(true);
+    const host = info.parentElement;
+    expect(host?.contains(toggle)).toBe(true);
+    expect(host?.contains(info)).toBe(true);
   });
 
   it("presses the info node without toggling the summary sheet", async () => {
@@ -77,21 +63,18 @@ describe("a phone", () => {
     expect(screen.queryByTestId("list-summary-sheet")).toBeNull();
   });
 
-  it("places the node over the anchor in the summary", async () => {
+  it("shares a position: relative box with the toggle, for the host to place the node in", async () => {
     renderPhone(true);
-    await screen.findByTestId("list-summary-toggle");
-    await waitFor(() => expect(screen.getByTestId("list-summary-info").style.visibility).toBe("visible"));
-    const placed = screen.getByTestId("list-summary-info").style;
-    expect(placed.left).toBe("120px");
-    expect(placed.top).toBe("4px");
-    expect(placed.height).toBe("20px");
+    const toggle = await screen.findByTestId("list-summary-toggle");
+    const box = screen.getByRole("button", { name: "Por quê?" }).parentElement;
+    expect(box).toBe(toggle.parentElement);
+    expect(getComputedStyle(box as HTMLElement).position).toBe("relative");
   });
 
   it("adds nothing without an info node", async () => {
     renderPhone(false);
     const toggle = await screen.findByTestId("list-summary-toggle");
     expect(toggle.textContent).toContain("Ver resumo");
-    expect(screen.queryByTestId("list-summary-info-host")).toBeNull();
-    expect(screen.queryByTestId("list-summary-info")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Por quê?" })).toBeNull();
   });
 });

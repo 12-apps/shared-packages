@@ -42,7 +42,6 @@ export type { CheckoutBillingAddress, CheckoutBillingLookup, CheckoutChoicePrice
 export { PT_BR_PAYMENT_LIST_COPY } from './components/checkout/list/pt-BR';
 // Inside the phone's "Resumo do pedido" sheet (FUT-589): a host's money rows leave their controls out there.
 export { useInSummarySheet } from './components/checkout/list/summary-sheet';
-export { SUMMARY_INFO_ANCHOR } from './components/checkout/list/summary-info';
 export type { BackActionEmphasis } from './components/checkout/payment-status-parts';
 export type { CheckoutDeliverySummary, CheckoutSummaryLine } from './components/checkout/payment-summary';
 

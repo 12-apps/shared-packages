@@ -269,7 +269,7 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false,
   useEffect(() => {
     if (!sheet) setOpen(false);
   }, [sheet]);
-  if (!sheet) return <BesideSummary info={info}><Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box></BesideSummary>;
+  if (!sheet) return <Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box>;
   const { Body, body, forget } = sheet;
   return (
     <>

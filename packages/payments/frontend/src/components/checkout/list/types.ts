@@ -67,9 +67,10 @@ export interface CheckoutPaymentList extends PaymentListCredit, PaymentListSumma
   /**
    * A control that explains `summary` (an (i) button), drawn beside it and
    * OUTSIDE the phone's "Ver resumo" button, which a control cannot sit in. It
-   * is placed over the element of `summary` that carries the attribute
-   * `SUMMARY_INFO_ANCHOR` (an empty inline element holding the control's room),
-   * so it follows the words it explains when they wrap. Absent ⇒ nothing.
+   * is rendered right after the toggle in a `position: relative` box the two
+   * share, and the host positions it (absolute) over the words it explains. Phone
+   * only: the column's summary is no button, so a host puts its control in it.
+   * Absent ⇒ nothing.
    */
   summaryInfo?: ReactNode;
   /**
