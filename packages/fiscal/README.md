@@ -21,7 +21,7 @@ over sped-nfe, and the **fiscal document module** that issues through it.
 
 ```ts
 import { computeTax } from "@12-apps/fiscal/engine";
-import tables from "@12-apps/fiscal/tables/ibs-cbs-2026-11-13.json" with { type: "json" };
+import tables from "@12-apps/fiscal/tables/ibs-cbs-2026-12-11.json" with { type: "json" };
 
 const breakdown = computeTax({
   lines: [
