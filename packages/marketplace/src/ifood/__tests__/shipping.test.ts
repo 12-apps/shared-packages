@@ -378,6 +378,24 @@ describe("create an order on demand (off the platform)", () => {
     expect(calls()).toEqual([]);
   });
 
+  it("replays a create whose answer was lost under its own key past its quote's expiry: iFood answers the order it made", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: JSON.stringify({ id: ORDER, trackingUrl: null }) }));
+    const expired = { ...INPUT, delivery: { ...INPUT.delivery, quote: { ...QUOTE, expiresAt: new Date(NOW.getTime() - 1) } } };
+
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, expired, KEY, { replay: true })).toEqual({ kind: "created", id: ORDER, trackingUrl: null });
+    const [call] = calls();
+    expect(call?.headers["Idempotency-Key"]).toBe(KEY);
+    expect((JSON.parse(call?.body ?? "") as { delivery: { quoteId: string } }).delivery.quoteId).toBe(QUOTE.id);
+  });
+
+  it("still refuses a replay iFood would reject for another field, before calling it", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: "{}" }));
+    const input = { ...INPUT, customer: { ...INPUT.customer, phone: "" }, delivery: { ...INPUT.delivery, quote: { ...QUOTE, expiresAt: new Date(NOW.getTime() - 1) } } };
+
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, input, KEY, { replay: true })).toEqual({ kind: "invalid", reason: "CUSTOMER_PHONE" });
+    expect(calls()).toEqual([]);
+  });
+
   it.each(["PaymentTotalInvalid", "PaymentMethodNotFound", "MerchantEasyDeliveryDisabled", "BadRequestCustomer", "ServiceAreaMismatch"])(
     "answers the documented 400 %s as unavailable",
     async (code) => {

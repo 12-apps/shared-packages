@@ -145,6 +145,23 @@ describe("engine.shipping: the calls on a valid connection", () => {
     expect(await shipping.requestDriver({ externalOrderId: "ifood-1", quote, idempotencyKey: KEY })).toEqual({ kind: "invalid", reason: "QUOTE_EXPIRED" });
     expect(shippingCalls(http)).toEqual([]);
   });
+
+  it("sends a create replayed under its own key past its quote's expiry, and refuses the same create sent as new", async () => {
+    const http = iFood(() => ({ status: 500, body: "" }));
+    const h = createHarness({ http });
+    await h.connect();
+    const shipping = await opened(h);
+    const order = {
+      customer: { name: "Maria", phone: "11987654321" },
+      delivery: { merchantFeeCents: 599, quote: { id: "q-1", expiresAt: new Date(h.clock.at.getTime() - 1) }, address: ADDRESS },
+      items: [{ id: "i-1", name: "Burger", quantity: 1, unitPriceCents: 2500, optionsPriceCents: 0 }],
+    };
+
+    expect(await shipping.createOrder(order, KEY)).toEqual({ kind: "invalid", reason: "QUOTE_EXPIRED" });
+    expect(shippingCalls(http)).toEqual([]);
+    await shipping.createOrder(order, KEY, { replay: true });
+    expect(shippingCalls(http).map((sent) => sent.headers["Idempotency-Key"])).toEqual([KEY]);
+  });
 });
 
 describe("Shipping events reach the host's port first (FUT-6431)", () => {
