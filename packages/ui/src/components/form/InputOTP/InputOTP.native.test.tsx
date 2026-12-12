@@ -131,7 +131,7 @@ describe('InputOTP (native) groupSize', () => {
   /** A controlled 8-box field split by 4, the way the connect screens drive it. */
   function Grouped(props: { onComplete?: (code: string) => void }): React.JSX.Element {
     const [value, setValue] = React.useState('');
-    return <InputOTP dataTestId="otp" aria-label="Código da instalação" length={8} groupSize={4} value={value} onChange={setValue} {...props} />;
+    return <InputOTP dataTestId="otp" aria-label="Install code" length={8} groupSize={4} value={value} onChange={setValue} {...props} />;
   }
 
   it('draws one hidden 12px spacer between box 4 and box 5', () => {

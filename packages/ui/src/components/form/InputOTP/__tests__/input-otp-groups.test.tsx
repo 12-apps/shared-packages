@@ -23,7 +23,7 @@ function Controlled(props: { groupSize?: number; onComplete?: (code: string) => 
 
 describe('InputOTP groupSize (web)', () => {
   it('draws 8 boxes as two groups of 4, with one hidden separator between box 4 and box 5', () => {
-    render(<InputOTP dataTestId="code" length={8} groupSize={4} aria-label="Código da instalação" />);
+    render(<InputOTP dataTestId="code" length={8} groupSize={4} aria-label="Install code" />);
 
     expect(screen.getAllByRole('textbox')).toHaveLength(8);
     expect(separators()).toHaveLength(1);
@@ -36,7 +36,7 @@ describe('InputOTP groupSize (web)', () => {
     // The prototype's 12px spacer, in rem like every length the web writes.
     expect(separator).toHaveStyle({ width: '0.75rem', flexShrink: '0' });
     // The group is still one code, named once.
-    expect(screen.getByRole('group', { name: 'Código da instalação' })).toBe(screen.getByTestId('code'));
+    expect(screen.getByRole('group', { name: 'Install code' })).toBe(screen.getByTestId('code'));
   });
 
   it('draws no separator when the option is left out', () => {

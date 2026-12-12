@@ -660,12 +660,16 @@ export const SecondKeyIntoFilledFirstSlot: Story = {
 
 // `groupSize` (FUT-6875): 8 boxes as 4 + 4. One hidden separator sits between
 // the 4th and the 5th box; typing crosses it and the whole code completes.
+// `onChange` is an explicit spy: left out, Storybook's implicit action for it
+// throws while a play function runs, inside the change handler, before the
+// focus moves on.
 export const GroupedTypesAcrossTheSeparator: Story = {
   args: {
     variant: 'numeric',
     length: 8,
     groupSize: 4,
     dataTestId: 'otp-group',
+    onChange: fn(),
     onComplete: fn(),
   },
   play: async ({ canvasElement, args }) => {
