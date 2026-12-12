@@ -110,9 +110,12 @@ function customerBody(customer: IfoodShippingOrderInput["customer"]): Record<str
   return { name, phone: { ...phone, type: "CUSTOMER" } };
 }
 
-/** The delivery part, or the first field iFood would refuse. An expired quote is never sent. */
-function deliveryBody(delivery: IfoodShippingOrderInput["delivery"], now: Date): Record<string, unknown> | IfoodShippingInvalid {
-  if (delivery.quote.expiresAt.getTime() <= now.getTime()) return { kind: "invalid", reason: "QUOTE_EXPIRED" };
+/**
+ * The delivery part, or the first field iFood would refuse. An expired quote is never sent, unless
+ * the create is a {@link IfoodShippingCreateOptions.replay}: its quote was live when it was first sent.
+ */
+function deliveryBody(delivery: IfoodShippingOrderInput["delivery"], now: Date, replay: boolean): Record<string, unknown> | IfoodShippingInvalid {
+  if (!replay && delivery.quote.expiresAt.getTime() <= now.getTime()) return { kind: "invalid", reason: "QUOTE_EXPIRED" };
   if (!cents(delivery.merchantFeeCents)) return { kind: "invalid", reason: "MERCHANT_FEE" };
   if (!cents(delivery.preparationTimeSeconds ?? 0)) return { kind: "invalid", reason: "PREPARATION_TIME" };
   const deliveryAddress = ifoodShippingAddressBody(delivery.address, "order");
@@ -128,10 +131,10 @@ function deliveryBody(delivery: IfoodShippingOrderInput["delivery"], now: Date):
 const isInvalid = (value: Record<string, unknown> | IfoodShippingInvalid): value is IfoodShippingInvalid => value.kind === "invalid";
 
 /** The documented body, or the first input iFood would refuse. Never a `payments` object: paid online only. */
-function orderBody(input: IfoodShippingOrderInput, now: Date): Record<string, unknown> | IfoodShippingInvalid {
+function orderBody(input: IfoodShippingOrderInput, now: Date, replay: boolean): Record<string, unknown> | IfoodShippingInvalid {
   const customer = customerBody(input.customer);
   if (isInvalid(customer)) return customer;
-  const delivery = deliveryBody(input.delivery, now);
+  const delivery = deliveryBody(input.delivery, now, replay);
   if (isInvalid(delivery)) return delivery;
   const items = itemsBody(input.items);
   if (items === null) return { kind: "invalid", reason: "ITEMS" };
@@ -148,21 +151,34 @@ function httpsUrl(value: string | null): string | null {
   }
 }
 
+/** How a create is sent. */
+export interface IfoodShippingCreateOptions {
+  /**
+   * The same create sent again, under the same `idempotencyKey` and with the same input,
+   * after its answer was lost (`uncertain`): iFood answers with the order it already made
+   * under that key, so the quote is not checked for expiry here. It was live when the
+   * create was first sent, and a new key or another quote is never a replay.
+   */
+  replay?: boolean;
+}
+
 /**
  * `POST /shipping/v1.0/merchants/{merchantId}/orders`: registers the order
  * and starts the courier search; 202 `{id, trackingUrl}`. "Se a entrega não
  * for viável, o pedido não será criado." A create whose answer was lost, or a
  * 2xx without an id, is `uncertain`: the delivery may exist, so it is retried
- * only with the same `idempotencyKey`, never as a new one.
+ * only with the same `idempotencyKey`, never as a new one: once its quote
+ * expired, as a {@link IfoodShippingCreateOptions.replay}.
  */
 export async function ifoodShippingCreateOrder(
   ctx: AdapterCallContext,
   merchantId: string,
   input: IfoodShippingOrderInput,
   idempotencyKey: string,
+  options: IfoodShippingCreateOptions = {},
 ): Promise<IfoodShippingCreateResult> {
   if (!idempotencyKeyValid(idempotencyKey)) return { kind: "invalid", reason: "IDEMPOTENCY_KEY" };
-  const body = orderBody(input, ctx.now);
+  const body = orderBody(input, ctx.now, options.replay === true);
   if (isInvalid(body)) return body;
   const url = `${IFOOD_SHIPPING_API}/merchants/${encodeURIComponent(merchantId)}/orders`;
   const answer = await shippingCall(ctx, { method: "POST", url, body, idempotencyKey });

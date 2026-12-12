@@ -181,6 +181,7 @@ export {
   ifoodShippingCancel,
   ifoodShippingCancellationReasons,
   ifoodShippingCreateOrder,
+  type IfoodShippingCreateOptions,
   type IfoodShippingCreateResult,
   type IfoodShippingItem,
   type IfoodShippingOrderInput,

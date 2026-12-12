@@ -1005,7 +1005,8 @@ the job that makes it and what the store sees are the host's.
   `ifoodShippingDenyAddressChange`) and `ifoodShippingSafeDelivery`. Both kinds
   read `ifoodShippingTracking` (`notYet` before a courier is assigned).
 - **Money in cents** both ways. A quote carries `netCents` (what the store
-  pays) and `expiresAt`; an expired quote is refused here, never sent.
+  pays) and `expiresAt`; an expired quote is refused here, never sent, with
+  one exception: a `createOrder` replay (below).
 - **Paid online only.** `ifoodShippingCreateOrder` never sends `payments`. A
   customer phone with its area code is required (10 or 11 digits, `55`
   optional; `invalid CUSTOMER_PHONE` otherwise) and goes as `type: CUSTOMER`.
@@ -1028,6 +1029,18 @@ the job that makes it and what the store sees are the host's.
   retry it as a new request: retry with the SAME key only once iFood confirms
   it deduplicates, or wait for its event. Reasons are fixed strings: the
   host's HTTP error text is never carried.
+- **Replaying a lost create.** `ifoodShippingCreateOrder(ctx, merchantId,
+  input, idempotencyKey, { replay: true })` sends a create whose answer came
+  back `uncertain` again past its quote's expiry, so iFood can answer the
+  order it already made. Only the expiry check is skipped: every other
+  refusal (`IDEMPOTENCY_KEY`, `CUSTOMER_*`, `MERCHANT_FEE`,
+  `PREPARATION_TIME`, `ADDRESS`, `ITEMS`, `DISPLAY_ID`) still holds, and on a
+  live quote a replay is exactly a first create. The engine stores nothing,
+  so it cannot check what makes it a replay; the host guarantees it: the
+  SAME key and the SAME input (the same quote) as the first send, and only
+  after that send came back `uncertain`. A new key or another quote is never
+  a replay. Whether iFood answers a replay of an expired quote with the order
+  it made is pending iFood's confirmation (PAL-51).
 - **Token.** A Shipping call renews a cached token within 5 minutes of its
   expiry (`IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS`, the Shipping homologation),
   and once on a 401. Shipping and the order calls share ONE token cache entry
@@ -1072,7 +1085,8 @@ const quote = await shipping.quoteForAddress({ latitude, longitude });
   `quoteForOrder(externalOrderId)`, `requestDriver({ externalOrderId, quote,
   idempotencyKey })`, `cancelRequestDriver({ externalOrderId,
   idempotencyKey })`, `tracking(orderId)`, `createOrder(input,
-  idempotencyKey)`, `cancel(orderId, { code, reason }, idempotencyKey)`,
+  idempotencyKey, options?)` (`options.replay`, see "Replaying a lost
+  create" above), `cancel(orderId, { code, reason }, idempotencyKey)`,
   `cancellationReasons(orderId)`, `confirmAddress(orderId, key)`,
   `requestAddressChange(orderId, address, key, original?)`,
   `acceptAddressChange(orderId, key)`, `denyAddressChange(orderId, key)`,

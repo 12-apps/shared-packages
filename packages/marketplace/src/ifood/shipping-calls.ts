@@ -23,6 +23,7 @@ import {
   ifoodShippingCancel,
   ifoodShippingCancellationReasons,
   ifoodShippingCreateOrder,
+  type IfoodShippingCreateOptions,
   type IfoodShippingCreateResult,
   type IfoodShippingOrderInput,
   type IfoodShippingReasonsResult,
@@ -50,8 +51,8 @@ export interface IfoodShippingCalls {
   cancelRequestDriver(input: { externalOrderId: string; idempotencyKey: string }): Promise<IfoodShippingRequested | IfoodShippingFailure>;
   /** Where the courier is, for either kind of order. */
   tracking(orderId: string): Promise<IfoodShippingTrackingResult>;
-  /** Register an order placed off the platform (`/merchants/{merchantId}/orders`). */
-  createOrder(input: IfoodShippingOrderInput, idempotencyKey: string): Promise<IfoodShippingCreateResult>;
+  /** Register an order placed off the platform (`/merchants/{merchantId}/orders`); `replay` re-sends one whose answer was lost. */
+  createOrder(input: IfoodShippingOrderInput, idempotencyKey: string, options?: IfoodShippingCreateOptions): Promise<IfoodShippingCreateResult>;
   /** Cancel an off-platform delivery, with one of the reasons `cancellationReasons` read. */
   cancel(orderId: string, input: { code: string; reason: string }, idempotencyKey: string): Promise<IfoodShippingRequested | IfoodShippingFailure>;
   cancellationReasons(orderId: string): Promise<IfoodShippingReasonsResult>;
@@ -80,7 +81,7 @@ export const IFOOD_SHIPPING: MarketplaceShippingModule<IfoodShippingCalls> = {
       requestDriver: (input) => ifoodRequestDriver(ctx(), input),
       cancelRequestDriver: (input) => ifoodCancelRequestDriver(ctx(), input),
       tracking: (orderId) => ifoodShippingTracking(ctx(), orderId),
-      createOrder: (input, idempotencyKey) => ifoodShippingCreateOrder(ctx(), merchantId, input, idempotencyKey),
+      createOrder: (input, idempotencyKey, options) => ifoodShippingCreateOrder(ctx(), merchantId, input, idempotencyKey, options),
       cancel: (orderId, input, idempotencyKey) => ifoodShippingCancel(ctx(), orderId, input, idempotencyKey),
       cancellationReasons: (orderId) => ifoodShippingCancellationReasons(ctx(), orderId),
       confirmAddress: (orderId, idempotencyKey) => ifoodShippingConfirmAddress(ctx(), orderId, idempotencyKey),
