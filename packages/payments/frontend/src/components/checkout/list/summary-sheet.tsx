@@ -6,7 +6,6 @@ import { useCheckoutCopy } from "../copy-context";
 import { useCheckoutComponents } from "../ui";
 
 import { PartBoundary } from "./lazy-body";
-import { BesideSummary } from "./summary-info";
 import type { ColumnBodyProps } from "./summary-column-body";
 
 /**
@@ -222,6 +221,18 @@ function rehomeFocus(toggle: HTMLElement | null): void {
 }
 
 /**
+ * Draws a host's `info` node (a control that explains the summary, such as an
+ * (i) button) as a SIBLING of the toggle, never inside it: a control in a button
+ * is invalid and a screen reader reads it as one. They share a `position:
+ * relative` box, so the host positions its node (absolute) over the words it
+ * explains; `info` may be lazy, so it renders in a `Suspense` boundary.
+ */
+function beside(toggle: JSX.Element, info: ReactNode): JSX.Element {
+  if (!info) return toggle;
+  return <Box sx={{ position: "relative" }}>{toggle}<Suspense fallback={null}>{info}</Suspense></Box>;
+}
+
+/**
  * The bar's first line on a phone, when the layout has a summary to show
  * (FUT-589, option B): the host's line on the left, "Ver resumo" and a chevron
  * on the right, the whole line one button that opens the sheet above the bar.
@@ -273,7 +284,7 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false,
   const { Body, body, forget } = sheet;
   return (
     <>
-      <BesideSummary info={info}>
+      {beside(
       <Box
         component="button"
         type="button"
@@ -290,8 +301,9 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false,
           {copy.summaryOpen}
           <Chevron open={shown} />
         </Box>
-      </Box>
-      </BesideSummary>
+      </Box>,
+        info,
+      )}
       {shown ? (
         <Sheet id={id} room={room} onClose={() => close()}>
           <PartBoundary fallback={null} retry={forget}>
