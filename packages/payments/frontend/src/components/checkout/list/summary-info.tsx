@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { useCallback, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, type JSX, type ReactNode } from "react";
 
 /**
  * The attribute a host puts on one empty inline element inside its `summary`
@@ -8,35 +8,30 @@ import { useCallback, useLayoutEffect, useRef, useState, type JSX, type ReactNod
  */
 export const SUMMARY_INFO_ANCHOR = "data-summary-info-anchor";
 
-interface Place {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-/** Where the anchor is, in the wrapper's own coordinates; null while there is none to measure. */
-function placeOf(wrap: HTMLElement | null): Place | null {
+/** Put `info` over the anchor inside `wrap`, or hide it while there is none to measure. */
+function place(wrap: HTMLElement | null, info: HTMLElement | null): void {
   const anchor = wrap?.querySelector<HTMLElement>(`[${SUMMARY_INFO_ANCHOR}]`);
-  if (!wrap || !anchor) return null;
+  if (!wrap || !info) return;
+  const { style } = info;
+  if (!anchor) {
+    style.visibility = "hidden";
+    return;
+  }
   const from = wrap.getBoundingClientRect();
   const at = anchor.getBoundingClientRect();
-  return { left: at.left - from.left, top: at.top - from.top, width: at.width, height: at.height };
-}
-
-function samePlace(a: Place | null, b: Place | null): boolean {
-  if (a === null || b === null) return a === b;
-  return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
+  style.left = `${at.left - from.left}px`;
+  style.top = `${at.top - from.top}px`;
+  style.minWidth = `${at.width}px`;
+  style.height = `${at.height}px`;
+  style.visibility = "visible";
 }
 
 function Placed({ info, children }: { info: ReactNode; children: ReactNode }): JSX.Element {
   const wrap = useRef<HTMLDivElement | null>(null);
-  const [place, setPlace] = useState<Place | null>(null);
-  const measure = useCallback(() => setPlace((was) => {
-    const now = placeOf(wrap.current);
-    return samePlace(was, now) ? was : now;
-  }), []);
-  // After every render: the summary's words change under the wrapper (the fee arrives, a line wraps).
+  const node = useRef<HTMLDivElement | null>(null);
+  const measure = useCallback(() => place(wrap.current, node.current), []);
+  // After every render (the summary's words change under the wrapper: the fee arrives, a line wraps)
+  // and whenever the wrapper's width moves. Written straight to the node: no state, no second render.
   useLayoutEffect(measure);
   useLayoutEffect(() => {
     if (!wrap.current || typeof ResizeObserver === "undefined") return undefined;
@@ -48,10 +43,7 @@ function Placed({ info, children }: { info: ReactNode; children: ReactNode }): J
     <Box ref={wrap} data-testid="list-summary-info-host" sx={{ position: "relative" }}>
       {children}
       {/* A sibling of the toggle, never inside it: a control inside a button is invalid, and a screen reader reads it as one. */}
-      <Box
-        data-testid="list-summary-info"
-        sx={{ position: "absolute", left: place?.left ?? 0, top: place?.top ?? 0, minWidth: place?.width, height: place?.height, display: "flex", alignItems: "center", justifyContent: "center", visibility: place === null ? "hidden" : "visible" }}
-      >
+      <Box ref={node} data-testid="list-summary-info" sx={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", visibility: "hidden" }}>
         {info}
       </Box>
     </Box>

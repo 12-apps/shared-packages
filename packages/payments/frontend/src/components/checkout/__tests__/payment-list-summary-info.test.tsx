@@ -80,11 +80,11 @@ describe("a phone", () => {
   it("places the node over the anchor in the summary", async () => {
     renderPhone(true);
     await screen.findByTestId("list-summary-toggle");
-    await waitFor(() => expect(document.querySelector("[data-summary-info-anchor]")).not.toBeNull());
-    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-summary-info")).visibility).toBe("visible"));
-    const placed = getComputedStyle(screen.getByTestId("list-summary-info"));
+    await waitFor(() => expect(screen.getByTestId("list-summary-info").style.visibility).toBe("visible"));
+    const placed = screen.getByTestId("list-summary-info").style;
     expect(placed.left).toBe("120px");
     expect(placed.top).toBe("4px");
+    expect(placed.height).toBe("20px");
   });
 
   it("adds nothing without an info node", async () => {
