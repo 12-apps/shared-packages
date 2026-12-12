@@ -46,12 +46,6 @@ function renderPhone(withInfo: boolean): void {
   renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), lines: LINES, cartTotal: "R$ 26,90", list: { summary: <Summary />, summaryInfo: withInfo ? <Info /> : undefined } });
 }
 
-/** The node shows once its placing has landed (it is hidden, and so unread, until then). */
-async function placed(): Promise<HTMLElement> {
-  await waitFor(() => expect(screen.getByTestId("list-summary-info").style.visibility).toBe("visible"));
-  return screen.getByTestId("list-summary-info");
-}
-
 beforeEach(() => {
   window.sessionStorage.clear();
   pressed.mockClear();
@@ -67,7 +61,6 @@ describe("a phone", () => {
   it("draws the info node beside the toggle button, not inside it", async () => {
     renderPhone(true);
     const toggle = await screen.findByTestId("list-summary-toggle");
-    await placed();
     const info = screen.getByRole("button", { name: "Por quê?" });
     expect(toggle.contains(info)).toBe(false);
     expect(toggle.querySelector("button")).toBeNull();
@@ -78,7 +71,6 @@ describe("a phone", () => {
   it("presses the info node without toggling the summary sheet", async () => {
     renderPhone(true);
     const toggle = await screen.findByTestId("list-summary-toggle");
-    await placed();
     fireEvent.click(screen.getByRole("button", { name: "Por quê?" }));
     expect(pressed).toHaveBeenCalledTimes(1);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
@@ -88,10 +80,11 @@ describe("a phone", () => {
   it("places the node over the anchor in the summary", async () => {
     renderPhone(true);
     await screen.findByTestId("list-summary-toggle");
-    const placedStyle = (await placed()).style;
-    expect(placedStyle.left).toBe("120px");
-    expect(placedStyle.top).toBe("4px");
-    expect(placedStyle.height).toBe("20px");
+    await waitFor(() => expect(screen.getByTestId("list-summary-info").style.visibility).toBe("visible"));
+    const placed = screen.getByTestId("list-summary-info").style;
+    expect(placed.left).toBe("120px");
+    expect(placed.top).toBe("4px");
+    expect(placed.height).toBe("20px");
   });
 
   it("adds nothing without an info node", async () => {

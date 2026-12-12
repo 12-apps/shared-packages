@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { useLayoutEffect, useRef, type JSX, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, type JSX, type ReactNode } from "react";
 
 /**
  * The attribute a host puts on one empty inline element inside its `summary`
@@ -8,22 +8,37 @@ import { useLayoutEffect, useRef, type JSX, type ReactNode } from "react";
  */
 export const SUMMARY_INFO_ANCHOR = "data-summary-info-anchor";
 
+/** Put `info` over the anchor inside `wrap`, or hide it while there is none to measure. */
+function place(wrap: HTMLElement | null, info: HTMLElement | null): void {
+  const anchor = wrap?.querySelector<HTMLElement>(`[${SUMMARY_INFO_ANCHOR}]`);
+  if (!wrap || !info) return;
+  const { style } = info;
+  if (!anchor) {
+    style.visibility = "hidden";
+    return;
+  }
+  const from = wrap.getBoundingClientRect();
+  const at = anchor.getBoundingClientRect();
+  style.left = `${at.left - from.left}px`;
+  style.top = `${at.top - from.top}px`;
+  style.minWidth = `${at.width}px`;
+  style.height = `${at.height}px`;
+  style.visibility = "visible";
+}
+
 function Placed({ info, children }: { info: ReactNode; children: ReactNode }): JSX.Element {
   const wrap = useRef<HTMLDivElement | null>(null);
   const node = useRef<HTMLDivElement | null>(null);
-  // The placing is its own chunk (the host's storefront holds its critical path to a byte
-  // ceiling), so the node stays hidden until it lands; the wrapper never remounts what it holds.
+  const measure = useCallback(() => place(wrap.current, node.current), []);
+  // After every render (the summary's words change under the wrapper: the fee arrives, a line wraps)
+  // and whenever the wrapper's width moves. Written straight to the node: no state, no second render.
+  useLayoutEffect(measure);
   useLayoutEffect(() => {
-    let stop: (() => void) | undefined;
-    let gone = false;
-    void import("./summary-info-follow").then(({ followAnchor }) => {
-      if (!gone && wrap.current && node.current) stop = followAnchor(wrap.current, node.current);
-    });
-    return () => {
-      gone = true;
-      stop?.();
-    };
-  }, []);
+    if (!wrap.current || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(wrap.current);
+    return () => watch.disconnect();
+  }, [measure]);
   return (
     <Box ref={wrap} data-testid="list-summary-info-host" sx={{ position: "relative" }}>
       {children}
