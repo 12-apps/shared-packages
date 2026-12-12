@@ -26,7 +26,9 @@ export function formatMoney(minorUnits: number, format: MoneyFormat = {}): strin
   const { locale = 'pt-BR', currency = 'BRL' } = format;
   return new Intl.NumberFormat(locale, { style: 'currency', currency })
     .format(minorUnits / 100)
-    .replaceAll(' ', ' ');
+    // A global regex, not `replaceAll`: a WebView below Chrome 85 (an old Android TV
+    // box) has no `String.prototype.replaceAll`, and every price threw (FUT-6784).
+    .replace(/\u00a0/g, ' ');
 }
 
 /** {@link formatMoney} at its pt-BR / BRL default — the preset the SPAs use. */

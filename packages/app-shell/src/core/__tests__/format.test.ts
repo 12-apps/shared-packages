@@ -20,9 +20,25 @@ describe('formatMoney', () => {
   it('normalizes the narrow no-break space to an ordinary one', () => {
     const raw = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(19.9);
     // The premise: `Intl` really does emit something other than U+0020 here. If a
-    // future ICU stops doing so this assertion fails and the replaceAll can go.
+    // future ICU stops doing so this assertion fails and the replacement can go.
     expect(raw).toContain(' ');
     expect(formatBRL(1990)).not.toContain(' ');
+  });
+
+  /**
+   * FUT-6784: a WebView below Chrome 85 (an Android TV box's WebView 83 on the TV
+   * board) has no `String.prototype.replaceAll`, and every price on the page threw.
+   * The formatter must not need it.
+   */
+  it('formats on an engine without String.prototype.replaceAll', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(String.prototype, 'replaceAll');
+    Reflect.deleteProperty(String.prototype, 'replaceAll');
+    try {
+      expect(formatBRL(480)).toBe('R$ 4,80');
+      expect(formatMoney(123456)).toBe('R$ 1.234,56');
+    } finally {
+      if (descriptor) Object.defineProperty(String.prototype, 'replaceAll', descriptor);
+    }
   });
 
   /**
