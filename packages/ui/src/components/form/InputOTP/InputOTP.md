@@ -244,6 +244,10 @@ the device install code's "XXXX XXXX":
   typing, paste, the SMS fill and Backspace run across the separator as one
   field. The separator itself is `-separator-{index}`, `index` being the box
   it comes before.
+- Under `fit="width"` the boxes keep their 32px floor, so 8 boxes in groups of
+  4 need a row of at least 8 x 32 + 8 x 6 + 6 = 310px: a 320 phone fits them
+  with at most 5px of padding on each side. A narrower row overflows, as any
+  code too long for its row does.
 - An uneven split keeps full groups first: `length={6} groupSize={4}` draws
   4 + 2.
 - Left out, or not a whole number from 1 to under `length`, the row is drawn

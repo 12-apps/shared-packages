@@ -814,6 +814,13 @@ export const FitWidth: Story = {
   render: () => <FitWidthComponent />,
 };
 
+/**
+ * The phone rows 8 grouped boxes fit under `fit="width"`: they need
+ * 8 x 32 + 8 x 6 + 6 = 310px at the 32px floor, so a 320 phone's 272px row
+ * (24px padding) is too narrow — see `InputOTP.md`, "Grouping the boxes".
+ */
+const GROUPED_FIT_ROWS = FIT_ROWS.filter(({ row }) => row >= 310);
+
 /** The states the device install code is seen in, each as its own row. */
 const GROUPED_STATES = [
   { label: 'Empty', value: '', error: false },
@@ -848,7 +855,7 @@ const GroupedComponent = () => {
           <InputOTP length={8} groupSize={4} value={shown} error={error} aria-label={`Install code, ${label}`} />
         </Box>
       ))}
-      {FIT_ROWS.map(({ phone, row }) => (
+      {GROUPED_FIT_ROWS.map(({ phone, row }) => (
         <Box key={phone} sx={{ width: row, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Typography variant="subtitle2">
             fit="width", {phone}px phone, {row}px row
