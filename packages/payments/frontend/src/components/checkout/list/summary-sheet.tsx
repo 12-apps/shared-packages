@@ -280,7 +280,7 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false,
   useEffect(() => {
     if (!sheet) setOpen(false);
   }, [sheet]);
-  if (!sheet) return <Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box>;
+  if (!sheet) return beside(<Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box>, info);
   const { Body, body, forget } = sheet;
   return (
     <>

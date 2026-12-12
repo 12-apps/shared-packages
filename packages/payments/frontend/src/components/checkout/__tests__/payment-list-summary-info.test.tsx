@@ -7,6 +7,7 @@
  *  - the info node is a sibling of the toggle, never a descendant;
  *  - pressing it neither opens nor closes the summary sheet;
  *  - both share a `position: relative` box, for the host to position the node in;
+ *  - a bar with no sheet to open (the Pix screen, the hand-off, a list with no lines) draws it too, beside the plain summary;
  *  - with no `summaryInfo` nothing is added: no wrapper, no node.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,5 +77,18 @@ describe("a phone", () => {
     const toggle = await screen.findByTestId("list-summary-toggle");
     expect(toggle.textContent).toContain("Ver resumo");
     expect(screen.queryByRole("button", { name: "Por quê?" })).toBeNull();
+  });
+});
+
+describe("a bar with no summary sheet", () => {
+  it("still draws the info node, beside the plain summary", async () => {
+    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), cartTotal: "R$ 26,90", list: { summary: <Summary />, summaryInfo: <Info /> } });
+    const info = await screen.findByRole("button", { name: "Por quê?" });
+    expect(screen.queryByTestId("list-summary-toggle")).toBeNull();
+    const summary = screen.getByTestId("list-bar-summary");
+    expect(info.parentElement?.contains(summary)).toBe(true);
+    expect(summary.contains(info)).toBe(false);
+    fireEvent.click(info);
+    expect(pressed).toHaveBeenCalledTimes(1);
   });
 });
