@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { InputOTP } from './InputOTP.native';
-import { OTP_BORDER, OTP_FIT_GAP_PX, OTP_FONT_PX, otpFitBox } from './InputOTP.metrics';
+import { OTP_BORDER, OTP_FIT_GAP_PX, OTP_FIT_GROUP_GAP_PX, OTP_FONT_PX, OTP_GROUP_GAP_PX, otpFitBox } from './InputOTP.metrics';
 import { createUiTheme } from '../../../tokens/theme';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -121,6 +121,54 @@ describe('InputOTP (native)', () => {
 });
 
 /**
+ * `groupSize` (FUT-6875): the device install code, 8 boxes as two groups of 4.
+ * The separator is a hidden spacer; the boxes and their IDs are unchanged.
+ */
+describe('InputOTP (native) groupSize', () => {
+  /** A controlled 8-box field split by 4, the way the connect screens drive it. */
+  function Grouped(props: { onComplete?: (code: string) => void }): React.JSX.Element {
+    const [value, setValue] = React.useState('');
+    return <InputOTP dataTestId="otp" aria-label="Código da instalação" length={8} groupSize={4} value={value} onChange={setValue} {...props} />;
+  }
+
+  it('draws one hidden 12px spacer between box 4 and box 5', () => {
+    render(<Grouped />);
+    expect(screen.getAllByRole('textbox')).toHaveLength(8);
+    const separator = screen.getByTestId('otp-separator-4');
+    expect(separator).toHaveAttribute('aria-hidden', 'true');
+    expect(separator).toHaveStyle({ width: `${OTP_GROUP_GAP_PX}px` });
+    expect(box(3).nextElementSibling).toBe(separator);
+    expect(separator.nextElementSibling).toBe(box(4));
+    expect(screen.queryByTestId('otp-separator-0')).toBeNull();
+  });
+
+  it('draws no spacer when the option is left out or cannot split the code', () => {
+    const { rerender } = render(<InputOTP dataTestId="otp" length={8} />);
+    expect(screen.queryByTestId('otp-separator-4')).toBeNull();
+    rerender(<InputOTP dataTestId="otp" length={8} groupSize={8} />);
+    expect(screen.queryByTestId('otp-separator-4')).toBeNull();
+  });
+
+  it('types across the groups and spreads a filled code over both', async () => {
+    const onComplete = vi.fn();
+    render(<Grouped onComplete={onComplete} />);
+    '4821'.split('').forEach((digit, index) => type(index, digit));
+    await waitFor(() => expect(box(4)).toHaveFocus());
+    type(0, '48217305');
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith('48217305'));
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((index) => box(index).value).join('')).toBe('48217305');
+  });
+
+  it('steps back from box 5 to box 4 on Backspace', async () => {
+    render(<Grouped />);
+    '4821'.split('').forEach((digit, index) => type(index, digit));
+    await waitFor(() => expect(box(4)).toHaveFocus());
+    fireEvent.keyDown(box(4), { key: 'Backspace' });
+    await waitFor(() => expect(box(3)).toHaveFocus());
+  });
+});
+
+/**
  * `fit="width"` (FUT-4585): the courier's code sheet at phone widths. The row
  * is the sheet's content box, a 320 / 360 / 390 phone less 24 on each side.
  *
@@ -220,6 +268,16 @@ describe('InputOTP (native) fit="width"', () => {
     await waitFor(() => expect(box(0)).toHaveStyle({ width: '47px', height: `${lg}px` }));
   });
 
+  it('shares the row less the separator when the code is grouped (FUT-6875)', async () => {
+    render(<InputOTP dataTestId="otp" size="lg" fit="width" length={8} groupSize={4} />);
+    layOut(342);
+    const expected = otpFitBox(342, lg, 8, 1);
+    await waitFor(() => expect(box(0)).toHaveStyle({ width: `${expected.width}px` }));
+    expect(box(7)).toHaveStyle({ width: `${expected.width}px`, height: `${lg}px` });
+    expect(screen.getByTestId('otp-separator-4')).toHaveStyle({ width: `${OTP_FIT_GROUP_GAP_PX}px` });
+    expect(8 * expected.width + 8 * OTP_FIT_GAP_PX + OTP_FIT_GROUP_GAP_PX).toBeLessThanOrEqual(342);
+  });
+
   it('shares the row by flex until the row has been measured', () => {
     render(<InputOTP dataTestId="otp" size="lg" fit="width" />);
     expect(box(0)).toHaveStyle({ height: `${lg}px`, maxWidth: `${lg}px`, minWidth: '32px', flexGrow: '1' });
@@ -233,5 +291,13 @@ describe('otpFitBox', () => {
 
   it('keeps squares on a wide row', () => {
     expect(otpFitBox(1000, 48, 6)).toEqual({ width: 48, height: 48 });
+  });
+
+  it('takes a separator and its extra gap off the share (FUT-6875)', () => {
+    // 8 boxes, 7 gaps + 1 more beside the spacer, the spacer itself: 400 - 8 * 6 - 6 = 346, / 8 = 43.
+    expect(otpFitBox(400, 48, 8, 1)).toEqual({ width: 43, height: 48 });
+    expect(8 * 43 + 8 * OTP_FIT_GAP_PX + OTP_FIT_GROUP_GAP_PX).toBeLessThanOrEqual(400);
+    // Left out, the arithmetic is the one before the option: 400 - 7 * 6 = 358, / 8 = 44.
+    expect(otpFitBox(400, 48, 8)).toEqual({ width: 44, height: 48 });
   });
 });

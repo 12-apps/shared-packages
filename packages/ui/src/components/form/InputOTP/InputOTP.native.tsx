@@ -10,14 +10,17 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { separatorCount, startsGroup } from './InputOTP.core';
 import { useNativeOtpDigits } from './InputOTP.hooks.native';
 import {
   OTP_BORDER,
   OTP_FIT_GAP_PX,
+  OTP_FIT_GROUP_GAP_PX,
   OTP_FIT_MIN_HEIGHT_PX,
   OTP_FIT_MIN_WIDTH_PX,
   OTP_FONT_PX,
   OTP_GAP_PX,
+  OTP_GROUP_GAP_PX,
   otpFitBox,
 } from './InputOTP.metrics';
 import type { InputOTPProps } from './InputOTP.types.native';
@@ -71,8 +74,8 @@ interface BoxState {
  * the row has been laid out, and until then a flex share bounded by the same
  * limits, so the first frame already fits the row.
  */
-function fitFootprint(side: number, length: number, rowWidth: number | null): TextStyle {
-  if (rowWidth !== null) return otpFitBox(rowWidth, side, length);
+function fitFootprint(side: number, length: number, separators: number, rowWidth: number | null): TextStyle {
+  if (rowWidth !== null) return otpFitBox(rowWidth, side, length, separators);
   const height = Math.max(side, OTP_FIT_MIN_HEIGHT_PX);
   return { height, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: OTP_FIT_MIN_WIDTH_PX, maxWidth: height };
 }
@@ -86,11 +89,11 @@ function fitFootprint(side: number, length: number, rowWidth: number | null): Te
  * The share is of the row's OUTER width, so under `fit` the row's `style`
  * should set no horizontal padding and no gap: pad the parent instead.
  */
-function useFitWidth(fit: InputOTPProps['fit'], side: number, length: number) {
+function useFitWidth(fit: InputOTPProps['fit'], side: number, length: number, separators: number) {
   const [rowWidth, setRowWidth] = React.useState<number | null>(null);
   if (fit !== 'width') return { footprint: undefined, rowLayout: {}, rowStyles: [] };
   return {
-    footprint: fitFootprint(side, length, rowWidth),
+    footprint: fitFootprint(side, length, separators, rowWidth),
     rowLayout: { onLayout: (event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width) },
     rowStyles: [styles.fitRow],
   };
@@ -129,7 +132,9 @@ function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxSta
  * a code the phone fills (or a paste) across every box from the first.
  *
  * The same props as the web one; the row is a `group` named by `aria-label`,
- * each box is `${dataTestId}-slot-${index}`. Gaps against the web:
+ * each box is `${dataTestId}-slot-${index}`. With `groupSize`, a hidden spacer
+ * (`${dataTestId}-separator-${index}`, before box `index`) splits the groups.
+ * Gaps against the web:
  * `NATIVE-NOTES.md`.
  */
 export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
@@ -146,6 +151,7 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
     disabled = false,
     dataTestId,
     fit,
+    groupSize,
     style,
     'aria-label': ariaLabel,
   } = props;
@@ -153,7 +159,9 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
   const theme = useUiTheme();
   const accent = accentOf(theme, color);
   const [focusedIndex, setFocusedIndex] = React.useState<number | null>(null);
-  const { footprint, rowLayout, rowStyles } = useFitWidth(fit, fieldHeightPx(theme.fieldHeight, size), length);
+  const separators = separatorCount(length, groupSize);
+  const { footprint, rowLayout, rowStyles } = useFitWidth(fit, fieldHeightPx(theme.fieldHeight, size), length, separators);
+  const separatorStyle = fit === 'width' ? styles.fitSeparator : styles.separator;
   const { digits, boxRefs, handleChangeText, handleKey } = useNativeOtpDigits({
     variant,
     length,
@@ -172,26 +180,34 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
       style={[styles.row, ...rowStyles, style]}
     >
       {digits.map((digit, index) => (
-        <TextInput
-          key={index}
-          ref={(element) => {
-            boxRefs.current[index] = element;
-          }}
-          testID={dataTestId ? `${dataTestId}-slot-${index}` : undefined}
-          value={variant === 'masked' ? (digit ? '•' : '') : digit}
-          onChangeText={(text) => handleChangeText(index, text)}
-          onKeyPress={(event) => handleKey(index, event.nativeEvent.key)}
-          onFocus={() => setFocusedIndex(index)}
-          onBlur={() => setFocusedIndex((current) => (current === index ? null : current))}
-          autoFocus={autoFocus && index === 0}
-          editable={!disabled}
-          aria-disabled={disabled}
-          {...webAria({ 'aria-invalid': error })}
-          maxLength={boxMaxLength(variant, index, length)}
-          style={boxStyle(theme, size, accent, { focused: focusedIndex === index && !disabled, error, disabled }, footprint)}
-          {...webDisabled(disabled)}
-          {...keypadProps(variant, index)}
-        />
+        <React.Fragment key={index}>
+          {startsGroup(index, length, groupSize) && (
+            <View
+              aria-hidden
+              testID={dataTestId ? `${dataTestId}-separator-${index}` : undefined}
+              style={separatorStyle}
+            />
+          )}
+          <TextInput
+            ref={(element) => {
+              boxRefs.current[index] = element;
+            }}
+            testID={dataTestId ? `${dataTestId}-slot-${index}` : undefined}
+            value={variant === 'masked' ? (digit ? '•' : '') : digit}
+            onChangeText={(text) => handleChangeText(index, text)}
+            onKeyPress={(event) => handleKey(index, event.nativeEvent.key)}
+            onFocus={() => setFocusedIndex(index)}
+            onBlur={() => setFocusedIndex((current) => (current === index ? null : current))}
+            autoFocus={autoFocus && index === 0}
+            editable={!disabled}
+            aria-disabled={disabled}
+            {...webAria({ 'aria-invalid': error })}
+            maxLength={boxMaxLength(variant, index, length)}
+            style={boxStyle(theme, size, accent, { focused: focusedIndex === index && !disabled, error, disabled }, footprint)}
+            {...webDisabled(disabled)}
+            {...keypadProps(variant, index)}
+          />
+        </React.Fragment>
       ))}
     </View>
   );
@@ -214,4 +230,8 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: OTP_FIT_GAP_PX,
   } satisfies ViewStyle,
+  /** `groupSize`'s spacer between two groups (FUT-6875), on top of the gaps either side. */
+  separator: { width: OTP_GROUP_GAP_PX, alignSelf: 'stretch' },
+  /** The same under `fit="width"`: the prototype's narrow spacer, taken off the boxes' share. */
+  fitSeparator: { width: OTP_FIT_GROUP_GAP_PX, alignSelf: 'stretch' },
 });

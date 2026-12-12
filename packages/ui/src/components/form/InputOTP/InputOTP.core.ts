@@ -49,3 +49,24 @@ export function firstSlotFill(variant: string, index: number, inputValue: string
  */
 export const codeOfFill = (inputValue: string, current: string, length: number): string =>
   inputValue.length > length && current !== '' && inputValue.startsWith(current) ? inputValue.slice(1) : inputValue;
+
+/**
+ * `groupSize` (FUT-6875): how many boxes each group holds, or `null` when the
+ * code is drawn as one row. Only a whole number from 1 to under the code's
+ * length splits it; anything else (left out, 0, a fraction, the length or
+ * more) draws the single row every caller drew before the option.
+ */
+export const groupSizeOf = (length: number, groupSize: number | undefined): number | null =>
+  groupSize !== undefined && Number.isInteger(groupSize) && groupSize >= 1 && groupSize < length ? groupSize : null;
+
+/** Whether the box at `index` opens a new group, so a separator is drawn before it. */
+export const startsGroup = (index: number, length: number, groupSize: number | undefined): boolean => {
+  const size = groupSizeOf(length, groupSize);
+  return size !== null && index > 0 && index % size === 0;
+};
+
+/** How many separators a `length`-box code split by `groupSize` draws: 8 by 4 draws one. */
+export const separatorCount = (length: number, groupSize: number | undefined): number => {
+  const size = groupSizeOf(length, groupSize);
+  return size === null ? 0 : Math.ceil(length / size) - 1;
+};

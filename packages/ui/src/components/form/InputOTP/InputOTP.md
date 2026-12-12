@@ -28,6 +28,7 @@ The InputOTP component provides a specialized input field for one-time passwords
 | `color` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'primary'` | Theme color |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Input size |
 | `fit` | `'width'` | - | Share the row's width: each box keeps the size's height (never under 40) and type, and narrows to fit, never wider than tall nor under 32. Left out, each box is a square of the size's field height |
+| `groupSize` | `number` | - | Split the boxes into groups of this many, with a wider space between groups: `length={8} groupSize={4}` draws "XXXX XXXX". Left out, or not a whole number from 1 to under `length`, one row as before |
 | `autoFocus` | `boolean` | `false` | Auto-focus first input on mount |
 | `disabled` | `boolean` | `false` | Disable all inputs |
 | `error` | `boolean` | `false` | Show error state |
@@ -226,6 +227,28 @@ The arithmetic is `otpFitBox` in `InputOTP.metrics.ts`, shared by both
 renderers: React Native measures the row with `onLayout`, the web lets CSS flex
 share it under the same bounds.
 
+### Grouping the boxes: `groupSize`
+
+A long code is easier to read and copy in groups. `groupSize` splits the boxes
+into groups of that many and draws a separator between two groups (FUT-6875),
+the device install code's "XXXX XXXX":
+
+```tsx
+<InputOTP length={8} groupSize={4} value={code} onChange={setCode} aria-label="Install code" />
+```
+
+- The separator is an empty spacer, 12px on top of the gap either side of it
+  (6px under `fit="width"`, where it is taken off the boxes' share). It is
+  hidden from assistive tech: the row is still one group, one code.
+- Only the drawing changes: the slots keep their `-slot-{index}` test IDs, and
+  typing, paste, the SMS fill and Backspace run across the separator as one
+  field. The separator itself is `-separator-{index}`, `index` being the box
+  it comes before.
+- An uneven split keeps full groups first: `length={6} groupSize={4}` draws
+  4 + 2.
+- Left out, or not a whole number from 1 to under `length`, the row is drawn
+  exactly as before.
+
 ### Color Themes
 - `primary`: Main brand color
 - `secondary`: Alternative brand color
@@ -285,6 +308,7 @@ The InputOTP component supports automated testing through the `dataTestId` prop.
 
 - **Container**: Uses the `dataTestId` value directly
 - **Individual Slots**: Appends `-slot-{index}` to the `dataTestId` value (zero-indexed)
+- **Group separators** (`groupSize`): Appends `-separator-{index}`, `index` being the slot the separator comes before
 
 ### Usage in Tests
 

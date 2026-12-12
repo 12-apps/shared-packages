@@ -29,6 +29,9 @@ const meta: Meta<typeof InputOTP> = {
     length: {
       control: { type: 'number', min: 3, max: 10 },
     },
+    groupSize: {
+      control: { type: 'number', min: 1, max: 9 },
+    },
   },
 };
 
@@ -809,4 +812,66 @@ const FitWidthComponent = () => {
  */
 export const FitWidth: Story = {
   render: () => <FitWidthComponent />,
+};
+
+/** The states the device install code is seen in, each as its own row. */
+const GROUPED_STATES = [
+  { label: 'Empty', value: '', error: false },
+  { label: 'Typing', value: '48217', error: false },
+  { label: 'Filled', value: '48217305', error: false },
+  { label: 'Error', value: '48217305', error: true },
+] as const;
+
+const GroupedComponent = () => {
+  const [value, setValue] = useState('');
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box>
+        <Typography variant="subtitle2" gutterBottom>
+          Interactive: 8 boxes in groups of 4
+        </Typography>
+        <InputOTP
+          length={8}
+          groupSize={4}
+          value={value}
+          onChange={setValue}
+          aria-label="Install code"
+          dataTestId="otp-grouped"
+        />
+      </Box>
+      {GROUPED_STATES.map(({ label, value: shown, error }) => (
+        <Box key={label}>
+          <Typography variant="subtitle2" gutterBottom>
+            {label}
+          </Typography>
+          <InputOTP length={8} groupSize={4} value={shown} error={error} aria-label={`Install code, ${label}`} />
+        </Box>
+      ))}
+      {FIT_ROWS.map(({ phone, row }) => (
+        <Box key={phone} sx={{ width: row, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Typography variant="subtitle2">
+            fit="width", {phone}px phone, {row}px row
+          </Typography>
+          <InputOTP
+            fit="width"
+            length={8}
+            groupSize={4}
+            value="48217305"
+            aria-label={`Install code, ${phone}px row`}
+            dataTestId={`otp-grouped-fit-${phone}`}
+          />
+        </Box>
+      ))}
+    </Box>
+  );
+};
+
+/**
+ * `groupSize` (FUT-6875): 8 boxes drawn as two groups of 4 ("XXXX XXXX"), the
+ * device install code. Typing, paste and Backspace run across the separator;
+ * without the prop the row is drawn as before.
+ */
+export const Grouped: Story = {
+  render: () => <GroupedComponent />,
 };

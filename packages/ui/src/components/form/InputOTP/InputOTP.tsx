@@ -8,8 +8,9 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { rem } from '../../../tokens/relative';
 import { withDefaults } from '../../../utils/withDefaults';
 
+import { startsGroup } from './InputOTP.core';
 import { useOtpDigits } from './InputOTP.hooks';
-import { OTP_FIT_GAP_PX } from './InputOTP.metrics';
+import { OTP_FIT_GAP_PX, OTP_FIT_GROUP_GAP_PX, OTP_GROUP_GAP_PX } from './InputOTP.metrics';
 import { otpSlotSx } from './InputOTP.styles';
 import type { OtpSlotFlags } from './InputOTP.styles';
 import type { InputOTPProps } from './InputOTP.types';
@@ -63,6 +64,18 @@ const OTP_FIT_ROW_SX = {
   gap: (theme: Theme) => rem(theme, OTP_FIT_GAP_PX),
 } as const;
 
+/**
+ * `groupSize`'s separator (FUT-6875): an empty spacer that holds its width
+ * while the slots share the rest, so `fit="width"` needs no arithmetic here.
+ * Hidden from assistive tech: the group is one code, read as one.
+ */
+const separatorSx = (fit: InputOTPProps['fit']) =>
+  ({
+    flex: 'none',
+    alignSelf: 'stretch',
+    width: (theme: Theme) => rem(theme, fit === 'width' ? OTP_FIT_GROUP_GAP_PX : OTP_GROUP_GAP_PX),
+  }) as const;
+
 const DEFAULTS = {
   variant: 'numeric',
   color: 'primary',
@@ -81,7 +94,7 @@ type ResolvedProps = InputOTPProps & Required<Pick<InputOTPProps, keyof typeof D
 export const InputOTP = forwardRef<HTMLDivElement, InputOTPProps>((props, ref) => {
   const {
     variant, color, size, length, value, onChange, onComplete,
-    glass, gradient, autoFocus, error, disabled, dataTestId, fit,
+    glass, gradient, autoFocus, error, disabled, dataTestId, fit, groupSize,
     ...rest
   } = withDefaults(props, DEFAULTS) as ResolvedProps;
 
@@ -104,32 +117,41 @@ export const InputOTP = forwardRef<HTMLDivElement, InputOTPProps>((props, ref) =
       {...rest}
     >
       {digits.map((digit, index) => (
-        <StyledOTPInput
-          key={index}
-          ref={(el: HTMLDivElement | null) => {
-            inputRefs.current[index] = el?.querySelector('input') || null;
-          }}
-          customColor={color}
-          customSize={size}
-          glass={glass}
-          gradient={gradient}
-          fitWidth={fit === 'width'}
-          // `masked` keeps the digit in state and shows a bullet in its place.
-          value={variant === 'masked' ? (digit ? '•' : '') : digit}
-          onChange={(e) => handleInputChange(index, e.target.value)}
-          onKeyDown={(e) => handleKeyDown(index, e)}
-          // Only the first slot takes a paste; it fills the rest itself.
-          onPaste={index === 0 ? handlePaste : undefined}
-          autoFocus={autoFocus && index === 0}
-          error={error}
-          disabled={disabled}
-          inputProps={{
-            maxLength: slotMaxLength(variant, index, length),
-            style: { textAlign: 'center' },
-            'data-testid': dataTestId ? `${dataTestId}-slot-${index}` : undefined,
-            ...keypadProps(variant, index),
-          }}
-        />
+        <React.Fragment key={index}>
+          {startsGroup(index, length, groupSize) && (
+            <Box
+              aria-hidden
+              data-otp-separator=""
+              data-testid={dataTestId ? `${dataTestId}-separator-${index}` : undefined}
+              sx={separatorSx(fit)}
+            />
+          )}
+          <StyledOTPInput
+            ref={(el: HTMLDivElement | null) => {
+              inputRefs.current[index] = el?.querySelector('input') || null;
+            }}
+            customColor={color}
+            customSize={size}
+            glass={glass}
+            gradient={gradient}
+            fitWidth={fit === 'width'}
+            // `masked` keeps the digit in state and shows a bullet in its place.
+            value={variant === 'masked' ? (digit ? '•' : '') : digit}
+            onChange={(e) => handleInputChange(index, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(index, e)}
+            // Only the first slot takes a paste; it fills the rest itself.
+            onPaste={index === 0 ? handlePaste : undefined}
+            autoFocus={autoFocus && index === 0}
+            error={error}
+            disabled={disabled}
+            inputProps={{
+              maxLength: slotMaxLength(variant, index, length),
+              style: { textAlign: 'center' },
+              'data-testid': dataTestId ? `${dataTestId}-slot-${index}` : undefined,
+              ...keypadProps(variant, index),
+            }}
+          />
+        </React.Fragment>
       ))}
     </Box>
   );
