@@ -56,8 +56,8 @@ describe("on a computer", () => {
   it("absent: no slot is drawn", async () => {
     renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), lines: LINES });
     const drawn = await column();
-    expect(within(drawn).queryByTestId("list-summary-after-total")).toBeNull();
     expect(within(drawn).getByTestId("payment-step-total").textContent).toBe("TotalR$ 27,00");
+    await waitFor(() => expect(within(drawn).queryByTestId("list-summary-after-total")).toBeNull());
   });
 });
 
@@ -78,6 +78,7 @@ describe("on a phone", () => {
   it("absent: the sheet holds no slot", async () => {
     renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), lines: LINES, list: { summary: "1 item" } });
     const opened = await sheet();
+    expect(within(opened).getByTestId("payment-step-total").textContent).toBe("TotalR$ 27,00");
     await waitFor(() => expect(within(opened).queryByTestId("list-summary-after-total")).toBeNull());
   });
 });
