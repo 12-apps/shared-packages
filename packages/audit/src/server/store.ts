@@ -51,11 +51,26 @@ function createdAtRange(query: AuditLogQuery): Pick<AuditLogWhere, 'createdAt'> 
  * The resource-id predicate. An exact `resourceId` filter and the free-text `q`
  * both target the same column; the exact match WINS, because a caller that
  * supplied an id is asking for THAT resource's trail.
+ *
+ * `q` is matched as typed. Prisma sends `contains` as `ILIKE '%' || $1 || '%'`
+ * and does not escape the needle, so `%` and `_` in it would be wildcards
+ * (`q=_` listed every row). {@link likeLiteral} escapes them here, which is why
+ * a host must hand `q` over raw and never escape it itself (ADOPTING.md).
  */
 function resourceIdMatch(query: AuditLogQuery): Pick<AuditLogWhere, 'resourceId'> {
   if (query.resourceId) return { resourceId: query.resourceId };
-  if (query.q) return { resourceId: { contains: query.q, mode: 'insensitive' } };
+  if (query.q) return { resourceId: { contains: likeLiteral(query.q), mode: 'insensitive' } };
   return {};
+}
+
+/**
+ * `text` as a LIKE pattern that matches only itself: `\`, `%` and `_` each
+ * prefixed with `\`, the default LIKE escape on Postgres, where Prisma runs
+ * `contains` + `mode: 'insensitive'` as `ILIKE`. One pass, so the backslashes
+ * it adds are never escaped a second time.
+ */
+function likeLiteral(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 /**

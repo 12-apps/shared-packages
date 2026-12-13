@@ -176,6 +176,43 @@ describe('the filters, over a real Postgres', () => {
   });
 });
 
+describe('the q search is literal, over a real Postgres (FUT-6758)', () => {
+  /**
+   * `q` reaches Postgres as `ILIKE '%' || needle || '%'`, where an unescaped
+   * `%` or `_` is a wildcard: `q=_` used to match every row. The package escapes
+   * the needle, so each of these finds only the ids that literally contain it.
+   */
+  const LITERAL_IDS = ['till_2', 'a_b', 'axb', 'fifty%off'];
+
+  async function seedLiteralIds(): Promise<void> {
+    for (const resourceId of LITERAL_IDS) {
+      await backend.pg.query(
+        `INSERT INTO audit_logs (id, client_id, action, resource_type, resource_id)
+         VALUES ($1, 'audit-harness', 'lamp.relight', 'lamp', $2)`,
+        [crypto.randomUUID(), resourceId],
+      );
+    }
+  }
+
+  const ids = async (query: string): Promise<string[]> =>
+    (await list(query)).page.data.map((entry) => entry.resourceId).sort();
+
+  it('matches `_` only in ids that contain an underscore', async () => {
+    await seedLiteralIds();
+    expect(await ids('?q=_')).toEqual(['a_b', 'till_2']);
+  });
+
+  it('matches `%` only in ids that contain a percent sign', async () => {
+    await seedLiteralIds();
+    expect(await ids('?q=%25')).toEqual(['fifty%off']);
+  });
+
+  it('no longer lets `_` stand for any one character', async () => {
+    await seedLiteralIds();
+    expect(await ids('?q=a_b')).toEqual(['a_b']);
+  });
+});
+
 describe('paging a burst written into ONE millisecond', () => {
   /**
    * The defect the total order closes, proven against a REAL Postgres.

@@ -477,6 +477,14 @@ Deliberately asymmetric, in two places, and both drops are the point:
     another framework's adapter must preserve it.
 11. **Static imports only.** The package publishes TypeScript source; a dynamic
     non-literal `import()` of a subpath crashes a bundled server.
+12. **Pass `q` raw; never escape it yourself.** `q` is matched as typed: the
+    package escapes `\`, `%` and `_` with `\` before handing it to `contains`, so
+    `q=_` finds only resource ids that contain an underscore. A host that escapes
+    `q` too (or re-escapes the `contains` value it reads back from
+    `buildAuditWhere`) escapes it twice, and `q=Till_2` stops finding `Till_2`. The
+    predicate (`contains` with `mode: 'insensitive'`) is Postgres: Prisma sends it
+    as `ILIKE`, where `\` is the default LIKE escape. A hand-written `AuditDb` must
+    treat `contains` as an already-escaped LIKE needle with `\` escapes.
 
 ## 10. The config, field by field
 

@@ -53,6 +53,12 @@ export interface AuditLogCreateData {
 export interface AuditLogWhere {
   clientId: string;
   actorUserId?: string;
+  /**
+   * A string is an exact match. The object form is the `q` search, and its
+   * `contains` is an ALREADY-ESCAPED LIKE needle: `\` escapes `%`, `_` and `\`
+   * (Postgres's default LIKE escape), so a custom `AuditDb` must run it as
+   * `ILIKE '%' || contains || '%'` and never escape it again.
+   */
   resourceId?: string | { contains: string; mode: 'insensitive' };
   action?: { in: string[] };
   resourceType?: { in: string[] };
