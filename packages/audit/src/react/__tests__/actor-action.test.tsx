@@ -270,13 +270,14 @@ describe('the alteration line', () => {
     expect(held('state: EXTINGUISHED')).toEqual([]);
     expect(held('beacon: north-pier')).toEqual(['north-pier']);
     expect(held('requestedBy: Ivy Relief · requestId: req-1')).toEqual(['requestId: req-1']);
-    expect(held('note: asked again at e2e-keeper')).toEqual(['e2e-keeper']);
+    expect(held('note: asked again at north-pier')).toEqual(['north-pier']);
     expect(held('state: DARK · requestedBy: Ivy Relief')).toEqual(['state: DARK']);
   });
 
   it('keeps a short hyphenated token whole, and lets a long one break', () => {
     expect(keepsWhole('req-1')).toBe(true);
-    expect(keepsWhole('e2e-waiter')).toBe(true);
+    expect(keepsWhole('north-pier')).toBe(true);
+    expect(keepsWhole('north-pier-beacon')).toBe(false);
     expect(keepsWhole('approvedRequestId:')).toBe(false);
     expect(keepsWhole('2f0c1a52-9e6d-4b8a-8f1e-0a7c3d2b9e41')).toBe(false);
     expect(keepsWhole('-')).toBe(false);

@@ -179,14 +179,15 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
 
 /**
  * The longest piece of the change line held on one line: a token with a hyphen
- * ("req-1", "e2e-waiter") or a short " · " part ("state: LIT").
+ * ("req-1", "north-pier") or a short " · " part ("state: LIT").
  *
  * A hyphen and a space are break opportunities, so a narrow Change column
  * could leave "req-" over "1", or "state:" over "LIT", one word per line. A
- * piece this short is no wider than the longest word a change line already
- * holds unbroken ("requestedBy:", "2026-12-12T06"), so holding it never widens
- * the column and never takes room from the columns beside it; a longer one (a
- * UUID, an ISO stamp, a sentence, a longer pair) keeps its breaks.
+ * held piece can widen the column only up to its own length, and this cap
+ * keeps that close to the longest word a change line already holds unbroken
+ * ("requestedBy:", "2026-12-12T06"), so the columns beside it keep their room
+ * on the pages measured; a longer one (a UUID, an ISO stamp, a sentence, a
+ * longer pair) keeps its breaks.
  */
 const KEEP_WHOLE_MAX = 16;
 
