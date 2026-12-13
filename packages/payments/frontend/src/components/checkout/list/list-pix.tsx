@@ -132,7 +132,7 @@ function ListPixBar({ mode, afterCopy, onCopy, bankFlow, onOtherBank, again }: {
   const settled = !hold && !stale;
   const other = settled && !afterCopy ? otherBankLabel(bankFlow) : null;
   return (
-    <ListBar summary={mode.list.summary} reason={hold?.reason ?? null} reasonTone={holdToneOf(hold)} actionLabel={hold?.action} live={afterCopy && settled ? copy.waiting : null}>
+    <ListBar summary={mode.list.summary} summaryInfo={mode.list.summaryInfo} reason={hold?.reason ?? null} reasonTone={holdToneOf(hold)} actionLabel={hold?.action} live={afterCopy && settled ? copy.waiting : null}>
       <PixBarAction mode={mode} afterCopy={afterCopy} onCopy={onCopy} copyLabel={copyLabel(copy.copyCode, bankFlow)} again={again} />
       {other ? <OtherBankLink label={other} onClick={onOtherBank} /> : null}
     </ListBar>

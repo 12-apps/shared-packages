@@ -156,8 +156,14 @@ function BarLines({ discount, extras }: { discount?: { label: string; amountLabe
  * reason it is held, the charge under way, the wait — because a region that
  * mounts with its text already in it is announced by nobody.
  */
-export function ListBar({ summary, sheetHeld, sheetShut, extras, payer, reason, reasonTone, actionLabel, heldTotal, live, discount, nudges, due, children }: {
+export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, payer, reason, reasonTone, actionLabel, heldTotal, live, discount, nudges, due, children }: {
   summary?: ReactNode;
+  /**
+   * A control that explains the summary (an (i) button), drawn on a phone beside the summary and OUTSIDE its
+   * toggle button, in a `position: relative` box it shares with the toggle (the host places it). In the column the summary
+   * is not inside a button, so a host puts its control in the summary itself.
+   */
+  summaryInfo?: ReactNode;
   /** The chosen way to pay's discount line (FUT-4416) — drawn here on a phone; the column's body draws its own. */
   discount?: { label: string; amountLabel: string } | null;
   /** The host's nudges and notes, just before the action (FUT-4416, L24). */
@@ -199,7 +205,7 @@ export function ListBar({ summary, sheetHeld, sheetShut, extras, payer, reason, 
       {/* The context line in the secondary ink in the column, as in the bar — the column inherits whatever the host's element is inked in. */}
       {summary && column ? <Box data-testid="list-bar-summary" sx={{ ...NO_EMPTY_ROW, color: "text.secondary" }}>{summary}</Box> : null}
       {/* On a phone the line opens the "Resumo do pedido" sheet when the layout has one to show (FUT-589). */}
-      {summary && !column ? <SummaryToggleLine summary={summary} testId="list-bar-summary" held={sheetHeld} shut={sheetShut} /> : null}
+      {summary && !column ? <SummaryToggleLine summary={summary} info={summaryInfo} testId="list-bar-summary" held={sheetHeld} shut={sheetShut} /> : null}
       <BarLines discount={column ? null : discount} extras={extras} />
       {payer}
       {nudges}

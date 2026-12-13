@@ -221,6 +221,18 @@ function rehomeFocus(toggle: HTMLElement | null): void {
 }
 
 /**
+ * Draws a host's `info` node (a control that explains the summary, such as an
+ * (i) button) as a SIBLING of the toggle, never inside it: a control in a button
+ * is invalid and a screen reader reads it as one. They share a `position:
+ * relative` box, so the host positions its node (absolute) over the words it
+ * explains; `info` may be lazy, so it renders in a `Suspense` boundary.
+ */
+function beside(toggle: JSX.Element, info: ReactNode): JSX.Element {
+  if (!info) return toggle;
+  return <Box sx={{ position: "relative" }}>{toggle}<Suspense fallback={null}>{info}</Suspense></Box>;
+}
+
+/**
  * The bar's first line on a phone, when the layout has a summary to show
  * (FUT-589, option B): the host's line on the left, "Ver resumo" and a chevron
  * on the right, the whole line one button that opens the sheet above the bar.
@@ -237,7 +249,7 @@ function rehomeFocus(toggle: HTMLElement | null): void {
  * the bar sent the buyer up into the steps (the payer line's "Alterar" opened
  * the CPF at the top), where the sheet would cover what they went to.
  */
-export function SummaryToggleLine({ summary, testId, held = false, shut = false }: { summary: ReactNode; testId: string; held?: boolean; shut?: boolean }): JSX.Element {
+export function SummaryToggleLine({ summary, testId, held = false, shut = false, info }: { summary: ReactNode; testId: string; held?: boolean; shut?: boolean; info?: ReactNode }): JSX.Element {
   const sheet = useContext(SheetBody);
   const copy = useCheckoutCopy().screens.layout;
   const [open, setOpen] = useState(false);
@@ -268,10 +280,11 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false 
   useEffect(() => {
     if (!sheet) setOpen(false);
   }, [sheet]);
-  if (!sheet) return <Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box>;
+  if (!sheet) return beside(<Box data-testid={testId} sx={{ "&:empty": { display: "none" } }}>{summary}</Box>, info);
   const { Body, body, forget } = sheet;
   return (
     <>
+      {beside(
       <Box
         component="button"
         type="button"
@@ -288,7 +301,9 @@ export function SummaryToggleLine({ summary, testId, held = false, shut = false 
           {copy.summaryOpen}
           <Chevron open={shown} />
         </Box>
-      </Box>
+      </Box>,
+        info,
+      )}
       {shown ? (
         <Sheet id={id} room={room} onClose={() => close()}>
           <PartBoundary fallback={null} retry={forget}>
