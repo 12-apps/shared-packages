@@ -7,7 +7,6 @@
  * column list itself is still built there, in `auditColumns`.
  */
 import type { JSX, ReactNode } from 'react';
-import type { Theme } from '@12-apps/ui/mui/styles';
 
 import { Box } from '@12-apps/ui/mui/Box';
 import { Stack } from '@12-apps/ui/mui/Stack';
@@ -30,9 +29,11 @@ export const AUDIT_ACTOR_COLUMN = 'actor';
 export const AUDIT_ACTION_COLUMN = 'action';
 
 /**
- * The table's width, in design px (written as rem, so it follows the reader's
- * type size), from which the merged column holds its room and the actor's
- * role stays beside the name.
+ * The table's width, in CSS px, from which the merged column holds its room
+ * and the actor's role stays beside the name. CSS px and not rem: an enlarged
+ * root font (a 20 px browser default) only makes the table narrower in rem, so
+ * a rem edge switched the wide layout off on an 887 px table that a host keyed
+ * in px still laid out wide.
  *
  * A container query on the trail's own box, never the viewport: the table sits
  * beside a host's sidebar, so the screen's width says nothing about the
@@ -43,9 +44,8 @@ export const AUDIT_ACTION_COLUMN = 'action';
  */
 const AUDIT_WIDE_TABLE_PX = 800;
 
-/** The container query for a desktop-wide table, in the theme's rem. */
-const wideTable = (theme: Theme): string =>
-  `@container (min-width: ${rem(theme, AUDIT_WIDE_TABLE_PX)})`;
+/** The container query for a desktop-wide table, in CSS px. */
+const wideTable = (): string => `@container (min-width: ${AUDIT_WIDE_TABLE_PX}px)`;
 
 /**
  * The merged column's floor on a wide table, as a share of the table's width.
@@ -66,8 +66,8 @@ const CELL_PADDING_PX = 32;
  * the column is the floor below or the actor's line, and a long action or
  * "on behalf of" line folds under it as it did in a column of 30%.
  */
-const followsTheColumn = (theme: Theme) => ({
-  [wideTable(theme)]: { contain: 'inline-size' },
+const followsTheColumn = () => ({
+  [wideTable()]: { contain: 'inline-size' },
 });
 
 /** How the trail's columns are laid out. */
@@ -111,7 +111,7 @@ function ActorLine({ label }: { label: string }): JSX.Element {
       <Box
         component="span"
         data-audit-keep-whole=""
-        sx={(theme) => ({ [wideTable(theme)]: { whiteSpace: 'nowrap' } })}
+        sx={{ [wideTable()]: { whiteSpace: 'nowrap' } }}
       >
         {held}
       </Box>
@@ -144,7 +144,7 @@ function ActorCell({ row, keepRole = false }: { row: AuditRow; keepRole?: boolea
       {row.onBehalfOfLabel && keepRole ? (
         // A flex box, so the wrapper adds no line of the cell's own type
         // around the smaller caption.
-        <Box component="span" sx={(theme) => ({ display: 'flex', ...followsTheColumn(theme) })}>
+        <Box component="span" sx={{ display: 'flex', ...followsTheColumn() }}>
           {caption}
         </Box>
       ) : (
@@ -162,7 +162,7 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
       data-testid={`audit-log-actor-action-${row.id}`}
       data-audit-actor-action-floor=""
       sx={(theme) => ({
-        [wideTable(theme)]: {
+        [wideTable()]: {
           minWidth: `calc(${ACTOR_ACTION_SHARE_CQI}cqi - ${rem(theme, CELL_PADDING_PX)})`,
         },
       })}
@@ -170,7 +170,7 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
       <ActorCell row={row} keepRole />
       {/* The cell's own type, as the action column has it: the action is the
           second line, so it stays the smaller one under the actor's pair. */}
-      <Box component="span" data-testid={`audit-log-action-${row.id}`} sx={followsTheColumn}>
+      <Box component="span" data-testid={`audit-log-action-${row.id}`} sx={followsTheColumn()}>
         {row.actionLabel}
       </Box>
     </Stack>

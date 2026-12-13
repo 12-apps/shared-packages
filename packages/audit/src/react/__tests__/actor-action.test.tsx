@@ -297,7 +297,7 @@ describe('the merged column on screen', () => {
     expect(shown).not.toContain(EN_US_AUDIT_LABELS.columnActor);
   });
 
-  it('holds the last name word to " · ROLE" by a rem container rule on the table frame', async () => {
+  it('holds the last name word to " · ROLE" by a CSS px container rule on the table frame', async () => {
     mountViewer({ actorWithAction: true });
     const actor = await screen.findByTestId('audit-log-actor-a1');
     const held = actor.querySelector('[data-audit-keep-whole]');
@@ -305,20 +305,21 @@ describe('the merged column on screen', () => {
     expect(actor.textContent).toBe('Ivy Relief · SUPERADMIN');
     expect(screen.getByTestId('audit-log-table-frame').contains(actor)).toBe(true);
     // jsdom does not lay out container queries, so the rule itself is read:
-    // the held piece is nowrap only inside a 50rem (800 px) container.
-    expect(ruleFor(held)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
+    // the held piece is nowrap only inside an 800 CSS px container, never a rem one: a bigger root font must not turn
+    // the wide layout off on a table a host lays out wide.
+    expect(ruleFor(held)).toMatch(/@container \(min-width: ?800px\)\s*\{[^}]*white-space:\s*nowrap/);
   });
 
   it('floors the merged column at 30% of the table on a wide table', async () => {
     mountViewer({ actorWithAction: true });
     const cell = await screen.findByTestId('audit-log-actor-action-a1');
-    expect(ruleFor(cell)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*min-width:\s*calc\(30cqi - 2rem\)/);
+    expect(ruleFor(cell)).toMatch(/@container \(min-width: ?800px\)\s*\{[^}]*min-width:\s*calc\(30cqi - 2rem\)/);
   });
 
   it('leaves the action line out of the column\'s sizing on a wide table', async () => {
     mountViewer({ actorWithAction: true });
     const action = await screen.findByTestId('audit-log-action-a1');
-    expect(ruleFor(action)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*contain:\s*inline-size/);
+    expect(ruleFor(action)).toMatch(/@container \(min-width: ?800px\)\s*\{[^}]*contain:\s*inline-size/);
   });
 
   it('keeps "req-1" as one piece of the alteration line', async () => {

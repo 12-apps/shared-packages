@@ -274,8 +274,8 @@ default, which keeps the two columns.
   `auditViewsWithActorAction(views, ['yourId'])`, or
   `auditViewColumnsWithActorAction(ids, ['yourId'])` for a bare list.
 - **The package owns its widths.** The table sits in a size container. From
-  800 px of TABLE (not of screen, written in rem so it follows the reader's
-  type size), the column keeps at least 30% of the table, so a long Change
+  800 CSS px of TABLE (not of screen, and not rem: a larger root font must not
+  switch the wide layout off on a desktop table), the column keeps at least 30% of the table, so a long Change
   never takes the action's line, and grows past it when the others leave room;
   the name's last word stays with " · ROLE", so the role never drops alone
   while a long name still wraps at its spaces. Narrower, the actor and action
