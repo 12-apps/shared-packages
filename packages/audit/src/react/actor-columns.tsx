@@ -101,35 +101,57 @@ export interface AuditColumnOptions {
 }
 
 /**
+ * The longest "lastWord · ROLE" piece held on one line, in characters.
+ *
+ * A held piece cannot wrap, so it is as wide as the column must be. The
+ * column's share of a 1280 screen's table is about 240 px of text at the
+ * largest type (Confortável): measured there, "gerente.loja@pizzaria.com ·
+ * FINANCIAL" (37 characters) took 322 px and scrolled the table sideways, and
+ * at about 8.7 px a character 24 is about 210 px, under the share. A longer
+ * piece is a one-word name (the host shows a member's email when they have no
+ * name) or a long last word: it is not held, so it wraps as the line did
+ * before the hold, the role on the next line.
+ */
+const HOLD_ROLE_MAX = 24;
+
+/**
  * The actor's "Name · ROLE" line, its last name word held to " · ROLE".
  *
  * On a table wide enough for it (`HOLD_ROLE_REM`) the role never drops alone
  * under the name: the last word of the name goes with it. Only that piece is
- * held, never the whole line, so a long name still wraps at its own spaces.
- * A label with no role ("System", a bare name) is drawn as it is.
+ * held, never the whole line, so a long name still wraps at its own spaces;
+ * and only while it is short ({@link HOLD_ROLE_MAX}), so it never widens the
+ * column past its share. A label with no role ("System", a bare name) is
+ * drawn as it is.
  */
 export function actorLineParts(label: string): { lead: string; held: string } {
   const role = label.lastIndexOf(' · ');
   if (role < 0) return { lead: label, held: '' };
   const name = label.slice(0, role);
   const lastWord = name.lastIndexOf(' ') + 1;
-  return { lead: name.slice(0, lastWord), held: label.slice(lastWord) };
+  const held = label.slice(lastWord);
+  if (held.length > HOLD_ROLE_MAX) return { lead: label, held: '' };
+  return { lead: name.slice(0, lastWord), held };
 }
 
 function ActorLine({ label }: { label: string }): JSX.Element {
   const { lead, held } = actorLineParts(label);
-  if (!held) return <>{label}</>;
   return (
-    <>
+    // A word longer than the column (an email, a hyphenated surname) breaks
+    // at the column's edge on a wide table, where the column has its share:
+    // unbroken, it would widen the column and push the table sideways.
+    <Box component="span" data-audit-actor-line="" sx={{ [wideTable()]: { overflowWrap: 'anywhere' } }}>
       {lead}
-      <Box
-        component="span"
-        data-audit-keep-whole=""
-        sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
-      >
-        {held}
-      </Box>
-    </>
+      {held ? (
+        <Box
+          component="span"
+          data-audit-keep-whole=""
+          sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
+        >
+          {held}
+        </Box>
+      ) : null}
+    </Box>
   );
 }
 

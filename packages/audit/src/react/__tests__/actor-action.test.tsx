@@ -107,12 +107,20 @@ const ClickableRowsTable = (props: AuditTableProps): JSX.Element => (
 
 /** The trail's body, as an embedding host mounts it, with the given saved views. */
 function mountViewer(
-  options: { actorWithAction?: boolean; views?: SavedViewSummary[]; clickableRows?: boolean } = {},
+  options: {
+    actorWithAction?: boolean;
+    views?: SavedViewSummary[];
+    clickableRows?: boolean;
+    entry?: Partial<AuditLogWire>;
+  } = {},
 ) {
+  const page: AuditLogPageWire = options.entry ? { ...PAGE, data: [{ ...ENTRY, ...options.entry }] } : PAGE;
   const { Viewer } = createWebAudit({
     apiBase: '/api/admin/beacon-authority',
     vocabulary: VOCABULARY,
-    transport,
+    transport: options.entry
+      ? { get: <T,>(url: string) => Promise.resolve((url.endsWith('/actors') ? { data: [] } : page) as T) }
+      : transport,
     ...(options.actorWithAction === undefined ? {} : { actorWithAction: options.actorWithAction }),
     ...(options.clickableRows ? { table: ClickableRowsTable } : {}),
   });
@@ -259,6 +267,26 @@ describe('the actor line', () => {
     expect(actorLineParts('Cher · OWNER')).toEqual({ lead: '', held: 'Cher · OWNER' });
     expect(actorLineParts('System')).toEqual({ lead: 'System', held: '' });
   });
+
+  it('holds nothing when the last word and the role are longer than the column share', () => {
+    // A member with no name is shown by their email (`name ?? email`): one
+    // word, so the held piece was the whole line. At 1280 a 34-character email
+    // held to its role scrolled the table 125 px (Confortável); 47-49
+    // characters scrolled it 86-91 px (Normal).
+    for (const label of [
+      'contato@restaurantebomsabor.com.br · FINANCIAL',
+      'gerente.loja@pizzaria.com · FINANCIAL',
+      'Wolfeschlegelsteinhausenbergerdorff-Albuquerque · FINANCIAL',
+      'Ana Carolina Souza-Vasconcelos · FINANCIAL',
+    ]) {
+      expect(actorLineParts(label)).toEqual({ lead: label, held: '' });
+    }
+    // 24 characters, the longest piece held.
+    expect(actorLineParts('Ana Fernandes · PROPRIETÁRIO')).toEqual({
+      lead: 'Ana ',
+      held: 'Fernandes · PROPRIETÁRIO',
+    });
+  });
 });
 
 describe('the alteration line', () => {
@@ -320,6 +348,31 @@ describe('the merged column on screen', () => {
     const rule = ruleFor(held);
     expect(rule).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
     expect(rule).not.toMatch(/@container \(min-width: ?800px\)/);
+  });
+
+  it('lets a one-word 34-character email wrap inside the column of a wide table', async () => {
+    mountViewer({ actorWithAction: true, entry: { actorName: 'contato@restaurantebomsabor.com.br', actorRole: 'FINANCIAL' } });
+    const actor = await screen.findByTestId('audit-log-actor-a1');
+    expect(actor.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
+    // Nothing is held, so the role can go to the next line as before the hold.
+    expect(actor.querySelector('[data-audit-keep-whole]')).toBeNull();
+    // jsdom lays out no table, so the rule is read: on the wide table, where
+    // the column has its 30% share at 1280 in either density, a word longer
+    // than the share breaks at its edge instead of widening the column past
+    // the table's box (main scrolled 15 px with this email in Confortável).
+    const line = actor.querySelector('[data-audit-actor-line]');
+    expect(ruleFor(line)).toMatch(/@container \(min-width: ?800px\)\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(ruleFor(line)).not.toMatch(/white-space:\s*nowrap/);
+  });
+
+  it('still holds a short last name word to its role inside the breakable line', async () => {
+    mountViewer({ actorWithAction: true });
+    const actor = await screen.findByTestId('audit-log-actor-a1');
+    const line = actor.querySelector('[data-audit-actor-line]');
+    const held = line?.querySelector('[data-audit-keep-whole]');
+    expect(line?.textContent).toBe('Ivy Relief · SUPERADMIN');
+    expect(held?.textContent).toBe('Relief · SUPERADMIN');
+    expect(ruleFor(held ?? null)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
   });
 
   it('gives the merged column a 30% share of a wide table on its cell, never a floor', async () => {
