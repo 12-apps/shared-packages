@@ -28,8 +28,8 @@ export const AUDIT_ACTOR_COLUMN = 'actor';
 export const AUDIT_ACTION_COLUMN = 'action';
 
 /**
- * The table's width, in CSS px, from which the merged column holds its room
- * and the actor's role stays beside the name.
+ * The table's width, in CSS px, from which the merged column takes its share
+ * of the table (the role's hold has its own edge, {@link HOLD_ROLE_REM}).
  *
  * A container query on the trail's own box, never the viewport: the table sits
  * beside a host's sidebar, so the screen's width says nothing about the
@@ -38,7 +38,9 @@ export const AUDIT_ACTION_COLUMN = 'action';
  * at a 20 px root, 887 at the default and 848 at the largest, the narrowest
  * desktop table and so the bound the edge must stay under. At 1024 the table is
  * about 650 to 720. 800 sits between the two, so every desktop table gets the
- * rule and a narrower one (or a phone) wraps as any text does.
+ * share and a narrower one (or a phone) sizes the column as any text does.
+ * The hold starts at 50rem, which is 800 px only at a 16 px root: at a 14 px
+ * root it starts at 700 px, below this edge.
  *
  * CSS px, never rem, because a larger root font moves the two the opposite
  * way: the host's sidebar and padding grow with it, so the table gets narrower

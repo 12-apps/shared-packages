@@ -281,11 +281,12 @@ default, which keeps the two columns.
   the column narrows to its longest word before the table scrolls sideways.
   From 50rem of table, the name's last word stays with " · ROLE", so the role
   never drops alone while a long name still wraps at its spaces. That edge is
-  in rem because the held text grows with the root font. It sits about 6.6rem
+  in rem because the held text grows with the root font, so it is 800 px only
+  at a 16 px root (700 px at 14 px, 1000 px at 20 px). It sits about 6.6rem
   below the narrowest desktop table measured at a 16 px root (906 px), so a
   classic scrollbar or a 110% zoom keeps it, and above the widest at a 20 px
-  root (926 px), where holding it pushed the table sideways. Narrower, the
-  actor and action lines wrap like any text, so a phone never scrolls for
+  root (926 px), where holding it pushed the table sideways. Below both edges
+  the actor and action lines wrap like any text, so a phone never scrolls for
   them. Add no width or share of your own on the column. A host that adds its
   own narrow layout under it (column floors, stacked cards) keys that at the
   same CSS px edge, `@container (max-width: 799.98px)`, never in rem, so the
