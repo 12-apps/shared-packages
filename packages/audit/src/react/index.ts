@@ -39,21 +39,23 @@ export {
 export {
   auditColumns,
   auditExportColumns,
-  auditViewColumns,
-  auditViewsWithActorAction,
   auditFields,
   auditRangeFields,
   auditSortFields,
   filtersFromQuery,
   stateFromFilters,
-  AUDIT_ACTION_COLUMN,
-  AUDIT_ACTOR_COLUMN,
   AUDIT_FIELD,
   AUDIT_RANGE_PERIOD,
   AUDIT_SORT_COLUMN,
+} from './grid-config';
+export {
+  auditViewColumns,
+  auditViewsWithActorAction,
+  AUDIT_ACTION_COLUMN,
+  AUDIT_ACTOR_COLUMN,
   AUDIT_WIDE_TABLE_PX,
   type AuditColumnOptions,
-} from './grid-config';
+} from './actor-columns';
 export {
   formatDiff,
   toAuditRow,

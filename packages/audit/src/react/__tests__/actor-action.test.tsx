@@ -17,12 +17,11 @@ import { EN_US_AUDIT_LABELS } from '../en-US';
 import {
   AUDIT_ACTION_COLUMN,
   AUDIT_ACTOR_COLUMN,
-  AUDIT_SORT_COLUMN,
-  auditColumns,
   auditViewColumns,
   auditViewsWithActorAction,
   keepsWhole,
-} from '../grid-config';
+} from '../actor-columns';
+import { AUDIT_SORT_COLUMN, auditColumns } from '../grid-config';
 import { PT_BR_AUDIT_LABELS } from '../pt-BR';
 import type { AuditTransport } from '../transport';
 
@@ -59,13 +58,20 @@ const PAGE: AuditLogPageWire = {
 };
 
 const transport: AuditTransport = {
-  get<T>(path: string): Promise<T> {
-    return Promise.resolve((path.includes('/actors') ? { data: [] } : PAGE) as T);
+  get<T>(url: string): Promise<T> {
+    return Promise.resolve((url.endsWith('/actors') ? { data: [] } : PAGE) as T);
   },
 };
 
 /** The ids every column list here starts from: the five a two-column view stored, plus Data. */
-const TWO_COLUMN_IDS = [AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN, AUDIT_ACTION_COLUMN, 'resource', 'resourceId', 'change'];
+const twoColumnIds = (): string[] => [
+  AUDIT_SORT_COLUMN,
+  AUDIT_ACTOR_COLUMN,
+  AUDIT_ACTION_COLUMN,
+  'resource',
+  'resourceId',
+  'change',
+];
 
 const state = (visibleColumns: string[], order?: string[]): DataViewState => ({
   search: '',
@@ -111,13 +117,13 @@ const headers = (): string[] =>
 
 describe('the columns, with and without the merged one', () => {
   it('keeps two columns when the host does not ask for one', () => {
-    expect(auditColumns(EN_US_AUDIT_LABELS).map((column) => column.id)).toEqual(TWO_COLUMN_IDS);
+    expect(auditColumns(EN_US_AUDIT_LABELS).map((column) => column.id)).toEqual(twoColumnIds());
   });
 
   it('declares the pair under the actor id, with no action column', () => {
     const columns = auditColumns(EN_US_AUDIT_LABELS, { actorWithAction: true });
     expect(columns.map((column) => column.id)).toEqual(
-      TWO_COLUMN_IDS.filter((id) => id !== AUDIT_ACTION_COLUMN),
+      twoColumnIds().filter((id) => id !== AUDIT_ACTION_COLUMN),
     );
     const merged = columns.find((column) => column.id === AUDIT_ACTOR_COLUMN);
     expect(merged?.header).toBe(EN_US_AUDIT_LABELS.columnActorAction);
@@ -140,7 +146,7 @@ describe('the columns, with and without the merged one', () => {
 
 describe('a stored column list, read by the merged column', () => {
   it('turns actor and action into the actor once, at its place', () => {
-    expect(auditViewColumns(TWO_COLUMN_IDS)).toEqual([
+    expect(auditViewColumns(twoColumnIds())).toEqual([
       AUDIT_SORT_COLUMN,
       AUDIT_ACTOR_COLUMN,
       'resource',
@@ -177,8 +183,8 @@ describe('a stored column list, read by the merged column', () => {
   });
 
   it('maps both the visible columns and the order of every view', () => {
-    const [mapped] = auditViewsWithActorAction([view('old', state(TWO_COLUMN_IDS, TWO_COLUMN_IDS))]);
-    const expected = TWO_COLUMN_IDS.filter((id) => id !== AUDIT_ACTION_COLUMN);
+    const [mapped] = auditViewsWithActorAction([view('old', state(twoColumnIds(), twoColumnIds()))]);
+    const expected = twoColumnIds().filter((id) => id !== AUDIT_ACTION_COLUMN);
     expect(mapped?.state.visibleColumns).toEqual(expected);
     expect(mapped?.state.order).toEqual(expected);
   });
@@ -227,7 +233,7 @@ describe('the merged column on screen', () => {
   });
 
   it('opens a default view saved with two columns showing the pair once', async () => {
-    mountViewer({ actorWithAction: true, views: [view('two-columns', state(TWO_COLUMN_IDS), true)] });
+    mountViewer({ actorWithAction: true, views: [view('two-columns', state(twoColumnIds()), true)] });
     await waitFor(() => expect(screen.getAllByTestId('audit-log-actor-action-a1')).toHaveLength(1));
     expect(headers().filter((text) => text === EN_US_AUDIT_LABELS.columnActorAction)).toHaveLength(1);
   });
@@ -241,15 +247,20 @@ describe('the merged column on screen', () => {
   it('keeps a view that hid both halves hiding the pair', async () => {
     const neither = state([AUDIT_SORT_COLUMN, 'resource', 'resourceId', 'change']);
     mountViewer({ actorWithAction: true, views: [view('neither', neither, true)] });
-    await waitFor(() => expect(headers()).toContain(EN_US_AUDIT_LABELS.columnChange));
-    expect(screen.queryByTestId('audit-log-actor-action-a1')).toBeNull();
+    await screen.findByTestId('audit-log-grid');
+    await waitFor(() => {
+      expect(headers()).toContain(EN_US_AUDIT_LABELS.columnChange);
+      expect(screen.queryByTestId('audit-log-actor-action-a1')).toBeNull();
+    });
   });
 
   it('draws two columns and no frame by default', async () => {
     mountViewer();
     await screen.findByTestId('audit-log-actor-a1');
     expect(headers()).toEqual(expect.arrayContaining([EN_US_AUDIT_LABELS.columnActor, EN_US_AUDIT_LABELS.columnAction]));
-    expect(screen.queryByTestId('audit-log-actor-action-a1')).toBeNull();
-    expect(screen.queryByTestId('audit-log-table-frame')).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId('audit-log-actor-action-a1')).toBeNull();
+      expect(screen.queryByTestId('audit-log-table-frame')).toBeNull();
+    });
   });
 });

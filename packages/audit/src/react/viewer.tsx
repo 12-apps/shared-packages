@@ -36,13 +36,13 @@ import type { AuditVocabulary } from '../core/vocabulary';
 import type { AuditApiClient } from './api';
 import {
   auditColumns,
-  auditViewsWithActorAction,
   auditFields,
   auditRangeFields,
   auditSortFields,
   filtersFromQuery,
   stateFromFilters,
 } from './grid-config';
+import { auditViewsWithActorAction } from './actor-columns';
 import { toAuditRows } from './grid-rows';
 import { StandaloneAuditTable, type AuditTableComponent } from './grid-table';
 import { useActorOptions, useAuditPage } from './use-audit-data';
@@ -195,7 +195,7 @@ function serverFor(
 
 /**
  * The box the table sits in. With the merged column it is a size container, so
- * the actor line's width rule (`AUDIT_WIDE_TABLE_PX` in `grid-config.tsx`)
+ * the actor line's width rule (`AUDIT_WIDE_TABLE_PX` in `actor-columns.tsx`)
  * answers to the table's own width, which a host's sidebar makes unrelated to
  * the screen's. Without it, nothing wraps the table: the default layout is the
  * one hosts have today.
@@ -206,6 +206,21 @@ function TableFrame({ measured, children }: { measured: boolean; children: React
     <Box data-testid="audit-log-table-frame" sx={{ containerType: 'inline-size', width: '100%', minWidth: 0 }}>
       {children}
     </Box>
+  );
+}
+
+/**
+ * The saved views the grid opens. With the merged column, a view saved while
+ * the action was a column of its own opens with the merged one: read as
+ * stored, it would hide the pair wherever it hid the actor.
+ */
+function useAuditViews(
+  views: AuditViewerProps['views'],
+  actorWithAction = false,
+): NonNullable<AuditViewerProps['views']> {
+  return useMemo(
+    () => (actorWithAction ? auditViewsWithActorAction(views ?? []) : (views ?? [])),
+    [views, actorWithAction],
   );
 }
 
@@ -232,15 +247,7 @@ export function AuditViewer(props: AuditViewerProps): JSX.Element {
     locale,
     props.actorWithAction,
   );
-  // A view saved while the action was a column of its own opens with the merged
-  // one: read as stored, it would hide the pair wherever it hid the actor.
-  const views = useMemo(
-    () =>
-      props.actorWithAction
-        ? auditViewsWithActorAction(props.views ?? [])
-        : (props.views ?? []),
-    [props.views, props.actorWithAction],
-  );
+  const views = useAuditViews(props.views, props.actorWithAction);
 
   // The grid owns the page-reset rule — it emits page 1 on any effective-query
   // change and the requested page on a pager click — so nothing here re-decides
