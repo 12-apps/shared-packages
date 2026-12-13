@@ -1,6 +1,12 @@
 import type { AuditLabels } from './labels';
 
 /**
+ * The merged column's header in en-US, which the package also falls back to
+ * for a label pack written before `columnActorAction` existed.
+ */
+export const DEFAULT_ACTOR_ACTION_HEADER = 'Actor and action';
+
+/**
  * The en-US labels — a NAMED export a host passes by hand
  * (`createWebAudit({ labels: EN_US_AUDIT_LABELS })`). The same sentences the
  * package falls back to (`DEFAULT_LABELS` is this object), named so a host
@@ -16,6 +22,7 @@ export const EN_US_AUDIT_LABELS: AuditLabels = {
   columnActor: 'Actor',
   columnOnBehalfOf: 'On behalf of',
   columnAction: 'Action',
+  columnActorAction: DEFAULT_ACTOR_ACTION_HEADER,
   columnResource: 'Resource',
   columnResourceId: 'Identifier',
   columnChange: 'Change',

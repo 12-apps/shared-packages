@@ -20,10 +20,6 @@
  * label is the host's `AuditLabels` or the host's `AuditVocabulary`, and the
  * grid's own chrome is the host's `DataViewsCopy`.
  */
-import type { JSX } from 'react';
-
-import { Stack } from '@12-apps/ui/mui/Stack';
-import { Text } from '@12-apps/ui/typography/Text';
 import type {
   DataViewColumn,
   DataViewQuery,
@@ -43,6 +39,13 @@ import type { AuditVocabulary } from '../core/vocabulary';
 
 import type { AuditRow } from './grid-rows';
 import type { AuditLabels } from './labels';
+import {
+  AUDIT_ACTION_COLUMN,
+  changeContent,
+  actorActionColumn,
+  actorColumn,
+  type AuditColumnOptions,
+} from './actor-columns';
 
 /**
  * The grid's own ids for the things a saved view, the URL and the query all
@@ -66,28 +69,6 @@ export const AUDIT_RANGE_PERIOD = 'period';
 export const AUDIT_SORT_COLUMN = 'date';
 
 /**
- * The ACTOR cell: the attribution pair, as two lines naming both people.
- *
- * A `cell` renderer rather than a plain accessor because this is the one column
- * whose value is two facts. Both are on the row already (see `grid-rows.ts`),
- * so the search scan and the export still reach them through `accessor`.
- */
-function ActorCell({ row }: { row: AuditRow }): JSX.Element {
-  return (
-    <Stack spacing={0.25}>
-      <Text variant="body" as="span" data-testid={`audit-log-actor-${row.id}`}>
-        {row.actorLabel}
-      </Text>
-      {row.onBehalfOfLabel ? (
-        <Text variant="caption" as="span" data-testid={`audit-log-on-behalf-of-${row.id}`}>
-          {row.onBehalfOfLabel}
-        </Text>
-      ) : null}
-    </Stack>
-  );
-}
-
-/**
  * The trail's columns.
  *
  * Only the date sorts. That is a property of the data rather than an omission:
@@ -95,7 +76,21 @@ function ActorCell({ row }: { row: AuditRow }): JSX.Element {
  * is a repeated categorical value that would sort rows into an order no reader
  * could page through.
  */
-export function auditColumns(labels: AuditLabels): DataViewColumn<AuditRow>[] {
+export function auditColumns(
+  labels: AuditLabels,
+  options: AuditColumnOptions = {},
+): DataViewColumn<AuditRow>[] {
+  const who: DataViewColumn<AuditRow>[] = options.actorWithAction
+    ? [actorActionColumn(labels)]
+    : [
+        actorColumn(labels),
+        {
+          id: AUDIT_ACTION_COLUMN,
+          header: labels.columnAction,
+          enableSort: false,
+          accessor: (row) => row.actionLabel,
+        },
+      ];
   return [
     {
       id: AUDIT_SORT_COLUMN,
@@ -104,23 +99,7 @@ export function auditColumns(labels: AuditLabels): DataViewColumn<AuditRow>[] {
       // Never hidden: a trail row with no stamp is not evidence of anything.
       hideable: false,
     },
-    {
-      id: 'actor',
-      header: labels.columnActor,
-      enableSort: false,
-      // Both halves of the pair, so "who did the screen claim to be" is
-      // searchable and exportable and not only visible.
-      accessor: (row) =>
-        row.onBehalfOfLabel ? `${row.actorLabel} ${row.onBehalfOfLabel}` : row.actorLabel,
-      searchable: true,
-      cell: ({ row }) => <ActorCell row={row} />,
-    },
-    {
-      id: 'action',
-      header: labels.columnAction,
-      enableSort: false,
-      accessor: (row) => row.actionLabel,
-    },
+    ...who,
     {
       id: 'resource',
       header: labels.columnResource,
@@ -139,6 +118,9 @@ export function auditColumns(labels: AuditLabels): DataViewColumn<AuditRow>[] {
       header: labels.columnChange,
       enableSort: false,
       accessor: (row) => row.changeLabel,
+      // Only with the merged column: without it the cell is the accessor's
+      // text, as every host has it today.
+      ...(options.actorWithAction ? { cell: ({ row }) => changeContent(row.changeLabel) } : {}),
     },
   ];
 }

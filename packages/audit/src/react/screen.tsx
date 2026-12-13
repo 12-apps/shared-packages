@@ -68,6 +68,8 @@ interface AuditScreenParts {
   locale?: string;
   exportLimits: AuditExportLimits;
   fixedFilters?: AuditLogFilters;
+  /** The actor and the action as one column. See `AuditWebConfig.actorWithAction`. */
+  actorWithAction?: boolean;
 }
 
 /** The export's two formats, in menu order. */
@@ -172,6 +174,7 @@ export function AuditScreen(props: AuditScreenProps & { parts: AuditScreenParts 
           {...(parts.fixedFilters ? { fixedFilters: parts.fixedFilters } : {})}
           {...(props.table ? { table: props.table } : {})}
           {...(props.views ? { views: props.views } : {})}
+          actorWithAction={parts.actorWithAction ?? false}
         />
       </Dashboard.Body>
     </Dashboard>

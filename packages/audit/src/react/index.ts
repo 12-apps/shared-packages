@@ -49,6 +49,13 @@ export {
   AUDIT_SORT_COLUMN,
 } from './grid-config';
 export {
+  auditViewColumnsWithActorAction,
+  auditViewsWithActorAction,
+  AUDIT_ACTION_COLUMN,
+  AUDIT_ACTOR_COLUMN,
+  type AuditColumnOptions,
+} from './actor-columns';
+export {
   formatDiff,
   toAuditRow,
   toAuditRows,
