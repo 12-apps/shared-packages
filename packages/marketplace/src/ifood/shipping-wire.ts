@@ -106,7 +106,7 @@ export interface IfoodShippingInvalid {
 
 /** How a Shipping call can fail. */
 export type IfoodShippingFailure =
-  /** A documented "not now / not here" answer: iFood's code, and whether the guides say to try again later. */
+  /** A named (documented or measured) "not now / not here" answer: iFood's code, and whether the guides say to try again later. */
   | { kind: "unavailable"; status: number; code: IfoodShippingErrorCode; transient: boolean }
   /** Any other final 4xx. The message names the status and code only: an answer body can echo a customer. */
   | { kind: "refused"; status: number; message: string; own?: true }
@@ -181,7 +181,7 @@ function failureOf(method: "GET" | "POST", status: number, body: string): IfoodS
   const reason = `iFood Shipping answered ${status}`;
   if (status >= 400 && retriable(method, status)) return { kind: "retry", reason };
   if (mayBeApplied(method, status)) return { kind: "uncertain", reason };
-  // The guides document their codes on 400s, and on the address answers' 409s; a 3xx is refused.
+  // iFood names its codes (documented or measured) on 400s, and on the address answers' 409s; a 3xx is refused.
   if ((status === 400 || status === 409) && code !== null) return { kind: "unavailable", status, code, transient: TRANSIENT_CODES.has(code) };
   return { kind: "refused", status, message: `${reason}${code ? ` ${code}` : ""}` };
 }
