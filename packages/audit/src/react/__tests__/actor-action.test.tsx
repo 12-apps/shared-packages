@@ -13,6 +13,7 @@ import { EN_US_DATA_VIEWS_COPY } from '@12-apps/ui/en-US';
 import type { AuditLogPageWire, AuditLogWire } from '../../core/types';
 import { defineAuditVocabulary } from '../../core/vocabulary';
 import { createWebAudit } from '../create-web-audit';
+import { StandaloneAuditTable, type AuditTableProps } from '../grid-table';
 import { EN_US_AUDIT_LABELS } from '../en-US';
 import {
   AUDIT_ACTION_COLUMN,
@@ -99,13 +100,21 @@ const Host = ({ children }: { children: ReactNode }): JSX.Element => (
   <DataViewsCopyProvider copy={EN_US_DATA_VIEWS_COPY}>{children}</DataViewsCopyProvider>
 );
 
+/** A host's table whose rows open on a click, which wraps every cell's content. */
+const ClickableRowsTable = (props: AuditTableProps): JSX.Element => (
+  <StandaloneAuditTable {...props} viewsUnavailable="no views" onRowClick={() => undefined} />
+);
+
 /** The trail's body, as an embedding host mounts it, with the given saved views. */
-function mountViewer(options: { actorWithAction?: boolean; views?: SavedViewSummary[] } = {}) {
+function mountViewer(
+  options: { actorWithAction?: boolean; views?: SavedViewSummary[]; clickableRows?: boolean } = {},
+) {
   const { Viewer } = createWebAudit({
     apiBase: '/api/admin/beacon-authority',
     vocabulary: VOCABULARY,
     transport,
     ...(options.actorWithAction === undefined ? {} : { actorWithAction: options.actorWithAction }),
+    ...(options.clickableRows ? { table: ClickableRowsTable } : {}),
   });
   return render(
     <Host>
@@ -297,7 +306,7 @@ describe('the merged column on screen', () => {
     expect(shown).not.toContain(EN_US_AUDIT_LABELS.columnActor);
   });
 
-  it('holds the last name word to " · ROLE" only on a table 56rem wide', async () => {
+  it('holds the last name word to " · ROLE" only on a table 50rem wide', async () => {
     mountViewer({ actorWithAction: true });
     const actor = await screen.findByTestId('audit-log-actor-a1');
     const held = actor.querySelector('[data-audit-keep-whole]');
@@ -309,7 +318,7 @@ describe('the merged column on screen', () => {
     // wide edge, it held "removido · SUPERADMIN" on an 848 px table at a 20 px
     // root and pushed the table sideways where the host's own column fit.
     const rule = ruleFor(held);
-    expect(rule).toMatch(/@container \(min-width: ?56rem\)\s*\{[^}]*white-space:\s*nowrap/);
+    expect(rule).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
     expect(rule).not.toMatch(/@container \(min-width: ?800px\)/);
   });
 
@@ -321,9 +330,20 @@ describe('the merged column on screen', () => {
     // the table cell that holds the column, which the table gives back before
     // it scrolls sideways; a min-width on the cell's content cannot shrink, so
     // once the other columns' own minimums grow (a 20 px root font) it forces
-    // the table past its box.
-    expect(rule).toMatch(/@container \(min-width: ?800px\)\s*\{\s*td:has\(> ?\.[\w-]+\)\s*\{[^}]*width:\s*30%/);
-    expect(rule).not.toMatch(/[{;]\s*min-width:/);
+    // the table past its box. A max-width would cap the column, not share it.
+    expect(rule).toMatch(/@container \(min-width: ?800px\)\s*\{\s*td:has\([^)]*\)\s*\{(?:[^}]*;)?\s*width:\s*30%/);
+    expect(rule).not.toMatch(/[{;]\s*(min|max)-width:/);
+  });
+
+  it('reaches the cell with its share when a clickable row wraps the cell content', async () => {
+    mountViewer({ actorWithAction: true, clickableRows: true });
+    const stack = await screen.findByTestId('audit-log-actor-action-a1');
+    const td = stack.closest('td');
+    // The row click puts a box of its own between the cell and the stack.
+    expect(stack.parentElement).not.toBe(td);
+    const selector = /td:has\([^)]*\)/.exec(ruleFor(stack))?.[0] ?? '';
+    expect(selector).not.toBe('');
+    expect(td?.matches(selector)).toBe(true);
   });
 
   it('lets the action and "on behalf of" lines size the column by their words', async () => {

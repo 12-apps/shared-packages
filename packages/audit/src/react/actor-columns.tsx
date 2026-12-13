@@ -72,13 +72,15 @@ const ACTOR_ACTION_SHARE = '30%';
  * In rem, unlike {@link AUDIT_WIDE_TABLE_PX}, because the question is whether
  * the held piece's own text, which grows with the root font, fits the column
  * beside the others' minimums. Measured in the origin host at a 1280 screen:
- * at a 16 px root the table is 906 to 974 px, at least 56.6rem, and holds it
- * with no row taller than without; at a 20 px root it is 848 to 926 px, at
- * most 46.3rem, and the held piece widened the column past the table's box. So
- * 56rem (896 px at 16 px, 1120 px at 20 px) holds it on the first and lets the
- * name wrap at its own spaces on the second.
+ * at a 16 px root the table is 906 to 974 px (56.6 to 60.9rem) and holds it
+ * with no row taller than without; at a 20 px root it is 848 to 926 px (42.4
+ * to 46.3rem), and the held piece widened the column past the table's box.
+ * 50rem (800 px at 16 px, 1000 px at 20 px) sits between them with about
+ * 6.6rem (106 px) to spare below the narrowest 16 px table, so a classic
+ * scrollbar (15 to 17 px) or a 110% zoom still holds it, and 3.7rem above the
+ * widest 20 px one.
  */
-const HOLD_ROLE_REM = 56;
+const HOLD_ROLE_REM = 50;
 
 /** How the trail's columns are laid out. */
 export interface AuditColumnOptions {
@@ -164,8 +166,11 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
       data-testid={`audit-log-actor-action-${row.id}`}
       data-audit-actor-action-share=""
       // The share goes on the table cell that holds this stack, the one box a
-      // table sizes its column from.
-      sx={{ [wideTable()]: { 'td:has(> &)': { width: ACTOR_ACTION_SHARE } } }}
+      // table sizes its column from. Any depth, not only a direct child: a
+      // clickable row (`onRowClick`) wraps every cell's content in a box of its
+      // own. The trail's grid holds no table inside a cell, so the only `td`
+      // around this stack is its own.
+      sx={{ [wideTable()]: { 'td:has(&)': { width: ACTOR_ACTION_SHARE } } }}
     >
       <ActorCell row={row} keepRole />
       {/* The cell's own type, as the action column has it: the action is the

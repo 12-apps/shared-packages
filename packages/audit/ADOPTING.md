@@ -279,17 +279,20 @@ default, which keeps the two columns.
   of the table, so a long Change never takes the action's line. It is a share
   the table gives back, never a floor: when the other columns need more room,
   the column narrows to its longest word before the table scrolls sideways.
-  From 56rem of table, the name's last word stays with " · ROLE", so the role
-  never drops alone while a long name still wraps at its spaces; that edge is
-  in rem because the held text grows with the root font. Narrower, the actor
-  and action lines wrap like any text, so a phone never scrolls for them. Add
-  no width or share of your own on the column. A host that adds its own narrow
-  layout under it (column floors, stacked cards) keys that at the same CSS px
-  edge, `@container (max-width: 799.98px)`, never in rem, so the two meet with
-  no gap at any root font. With the merged column, Change holds a short
-  "field: value" pair ("state: LIT") and a short hyphenated token ("req-1"),
-  each up to 16 characters, on one line at every width; a line with nothing
-  to hold stays the plain text. Without the option the column is drawn
+  From 50rem of table, the name's last word stays with " · ROLE", so the role
+  never drops alone while a long name still wraps at its spaces. That edge is
+  in rem because the held text grows with the root font. It sits about 6.6rem
+  below the narrowest desktop table measured at a 16 px root (906 px), so a
+  classic scrollbar or a 110% zoom keeps it, and above the widest at a 20 px
+  root (926 px), where holding it pushed the table sideways. Narrower, the
+  actor and action lines wrap like any text, so a phone never scrolls for
+  them. Add no width or share of your own on the column. A host that adds its
+  own narrow layout under it (column floors, stacked cards) keys that at the
+  same CSS px edge, `@container (max-width: 799.98px)`, never in rem, so the
+  two meet with no gap at any root font. With the merged column, Change holds
+  a short "field: value" pair ("state: LIT") and a short hyphenated token
+  ("req-1"), each up to 16 characters, on one line at every width; a line with
+  nothing to hold stays the plain text. Without the option the column is drawn
   exactly as before.
 - **Nothing else moves.** Actor and Action stay filter pills, the server search
   is still `q`, and the export keeps Actor, On behalf of and Action as three
