@@ -93,6 +93,18 @@ export interface AuditWebConfig {
    * (`gatePermissions.read`) — pinning a filter here hides nothing.
    */
   fixedFilters?: AuditLogFilters;
+  /**
+   * The actor and the action as ONE column: the actor (and its "on behalf of"
+   * line) over the action, under the actor's column id and
+   * `labels.columnActorAction`. Default `false`: two columns, as before.
+   *
+   * The column keeps "Name · ROLE" on one line on a desktop-wide table and the
+   * other columns take the room the second column used. Saved views that name
+   * the two columns open with the merged one. The filters, the server search and
+   * the export are unchanged: Actor and Action stay pills, and the download keeps
+   * them as separate columns. See ADOPTING.md §4b.
+   */
+  actorWithAction?: boolean;
 }
 
 export interface WebAudit {
@@ -129,6 +141,7 @@ interface SurfaceParts {
   exportLimits: AuditExportLimits;
   table?: AuditTableComponent;
   fixedFilters?: AuditLogFilters;
+  actorWithAction: boolean;
 }
 
 function surfaceParts(config: AuditWebConfig): SurfaceParts {
@@ -155,6 +168,7 @@ function surfaceParts(config: AuditWebConfig): SurfaceParts {
     ...(config.locale === undefined ? {} : { locale: config.locale }),
     ...(config.table ? { table: config.table } : {}),
     ...(config.fixedFilters ? { fixedFilters: config.fixedFilters } : {}),
+    actorWithAction: config.actorWithAction ?? false,
   };
 }
 
@@ -180,6 +194,7 @@ export function createWebAudit(config: AuditWebConfig): WebAudit {
         {...props}
         table={props.table ?? parts.table}
         {...(parts.fixedFilters ? { fixedFilters: parts.fixedFilters } : {})}
+        actorWithAction={parts.actorWithAction}
       />
     ),
   };

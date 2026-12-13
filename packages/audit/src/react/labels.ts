@@ -52,6 +52,13 @@ export interface AuditLabels {
    */
   columnOnBehalfOf: string;
   columnAction: string;
+  /**
+   * The header of the ONE column the actor and the action share, when the host
+   * turns it on (`AuditWebConfig.actorWithAction`). Optional so a pack written
+   * before it still compiles; a host that turns the column on passes its own,
+   * or the screen falls back to this package's English.
+   */
+  columnActorAction?: string;
   columnResource: string;
   columnResourceId: string;
   columnChange: string;

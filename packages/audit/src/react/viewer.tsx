@@ -13,9 +13,10 @@
  * the state (`filters` / `onFiltersChange`); one that does not gets the same
  * screen holding its own.
  */
-import { useCallback, useMemo, useState, type JSX } from 'react';
+import { useCallback, useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/mui/Box';
 import { Stack } from '@12-apps/ui/mui/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import type {
@@ -35,6 +36,7 @@ import type { AuditVocabulary } from '../core/vocabulary';
 import type { AuditApiClient } from './api';
 import {
   auditColumns,
+  auditViewsWithActorAction,
   auditFields,
   auditRangeFields,
   auditSortFields,
@@ -72,6 +74,8 @@ export interface AuditViewerProps {
   fixedFilters?: AuditLogFilters;
   /** Opt-in "Exportar" control — the whole filtered set, re-queried. */
   exportConfig?: DataViewExport;
+  /** The actor and the action as one column. See `AuditWebConfig.actorWithAction`. */
+  actorWithAction?: boolean;
 }
 
 /** The error panel, above a trail that may still be showing its last page. */
@@ -127,9 +131,10 @@ function useGridConfig(
   actors: readonly AuditActorOptionWire[],
   filterKey: string,
   locale?: string,
+  actorWithAction = false,
 ) {
   return {
-    columns: useMemo(() => auditColumns(labels), [labels]),
+    columns: useMemo(() => auditColumns(labels, { actorWithAction }), [labels, actorWithAction]),
     fields: useMemo(
       () => auditFields(labels, vocabulary, actors, locale),
       [labels, vocabulary, actors, locale],
@@ -188,6 +193,22 @@ function serverFor(
   };
 }
 
+/**
+ * The box the table sits in. With the merged column it is a size container, so
+ * the actor line's width rule (`AUDIT_WIDE_TABLE_PX` in `grid-config.tsx`)
+ * answers to the table's own width, which a host's sidebar makes unrelated to
+ * the screen's. Without it, nothing wraps the table: the default layout is the
+ * one hosts have today.
+ */
+function TableFrame({ measured, children }: { measured: boolean; children: ReactNode }): JSX.Element {
+  if (!measured) return <>{children}</>;
+  return (
+    <Box data-testid="audit-log-table-frame" sx={{ containerType: 'inline-size', width: '100%', minWidth: 0 }}>
+      {children}
+    </Box>
+  );
+}
+
 export function AuditViewer(props: AuditViewerProps): JSX.Element {
   const { api, labels, vocabulary, formatDate, locale, fixedFilters } = props;
   const [filters, applyFilters] = useFilterState(props);
@@ -203,7 +224,23 @@ export function AuditViewer(props: AuditViewerProps): JSX.Element {
     () => toAuditRows(page?.data ?? [], { labels, vocabulary, formatDate, locale }),
     [page, labels, vocabulary, formatDate, locale],
   );
-  const config = useGridConfig(labels, vocabulary, actors, JSON.stringify(filters), locale);
+  const config = useGridConfig(
+    labels,
+    vocabulary,
+    actors,
+    JSON.stringify(filters),
+    locale,
+    props.actorWithAction,
+  );
+  // A view saved while the action was a column of its own opens with the merged
+  // one: read as stored, it would hide the pair wherever it hid the actor.
+  const views = useMemo(
+    () =>
+      props.actorWithAction
+        ? auditViewsWithActorAction(props.views ?? [])
+        : (props.views ?? []),
+    [props.views, props.actorWithAction],
+  );
 
   // The grid owns the page-reset rule — it emits page 1 on any effective-query
   // change and the requested page on a pager click — so nothing here re-decides
@@ -220,7 +257,7 @@ export function AuditViewer(props: AuditViewerProps): JSX.Element {
     inlineFilters: true,
     rows,
     server: serverFor(page, filters, onQueryChange),
-    views: props.views ?? [],
+    views,
     getRowId: (row: { id: string }) => row.id,
     dataTestId: 'audit-log-grid',
     testIdPrefix: 'audit-log',
@@ -244,11 +281,13 @@ export function AuditViewer(props: AuditViewerProps): JSX.Element {
           onRetry={() => setReloadToken((token) => token + 1)}
         />
       ) : null}
-      {Table ? (
-        <Table {...tableProps} />
-      ) : (
-        <StandaloneAuditTable {...tableProps} viewsUnavailable={labels.viewsUnavailable} />
-      )}
+      <TableFrame measured={props.actorWithAction ?? false}>
+        {Table ? (
+          <Table {...tableProps} />
+        ) : (
+          <StandaloneAuditTable {...tableProps} viewsUnavailable={labels.viewsUnavailable} />
+        )}
+      </TableFrame>
     </Stack>
   );
 }

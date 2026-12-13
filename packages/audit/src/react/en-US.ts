@@ -16,6 +16,7 @@ export const EN_US_AUDIT_LABELS: AuditLabels = {
   columnActor: 'Actor',
   columnOnBehalfOf: 'On behalf of',
   columnAction: 'Action',
+  columnActorAction: 'Actor and action',
   columnResource: 'Resource',
   columnResourceId: 'Identifier',
   columnChange: 'Change',

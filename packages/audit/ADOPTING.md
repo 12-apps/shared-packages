@@ -255,6 +255,34 @@ A blank override is refused at assembly: a blank message renders a denial as an
 empty box, and a blank label renders an empty cell — both read as a broken
 screen rather than as an untranslated one.
 
+### The actor and the action as one column (`actorWithAction`)
+
+`actorWithAction: true` draws ONE column for who did what: the actor and its
+"on behalf of" line, with the action under them, headed `labels.columnActorAction`
+(pass your own; the packs say "Actor and action" and "Autor e ação"). Off by
+default, which keeps the two columns.
+
+- **Its id is `actor`.** A saved view that showed the actor shows the pair. The
+  surface also reads every view you pass in `views` through
+  `auditViewsWithActorAction`: `action` becomes `actor` in `visibleColumns` and
+  `order`, once, at its first place. So a view that showed both opens with the
+  pair once, one that showed only the action opens with the pair rather than
+  with neither, and one that hid both still hides it. If you stored the pair
+  under an id of your own, map it before you pass the views:
+  `auditViewsWithActorAction(views, ['yourId'])`, or `auditViewColumns(ids, ['yourId'])`
+  for a bare list.
+- **The package owns its widths.** The table sits in a size container, and from
+  `AUDIT_WIDE_TABLE_PX` (800 px of TABLE, not of screen) the actor's
+  "Name · ROLE" keeps to one line; narrower, it wraps like any text, so a phone
+  never scrolls for it. Add no width or share of your own on the column: one
+  column less is the room the others needed. In Alteração, a short token with
+  a hyphen inside it ("req-1") never splits at the hyphen, in either layout.
+- **Nothing else moves.** Actor and Action stay filter pills, the server search
+  is still `q`, and the export keeps Actor, On behalf of and Action as three
+  columns, because a spreadsheet filters on them separately.
+- `auditColumns(labels)` still returns the two separate columns, for a host
+  that draws its own layout (a phone card, say) from the same declarations.
+
 ## 5. What assembly refuses, and why each one is a fail-open
 
 Every refusal below is a case where declaring **nothing**, or declaring it
@@ -513,7 +541,8 @@ and dropped, because an accepted-and-dropped sort answers a caller's request
 with the opposite order and no way to notice.
 
 Viewer config: `apiBase` and `vocabulary` are required; `transport`, `labels`,
-`locale`, `formatDate`, `table`, `exportLimits` and `fixedFilters` are optional.
+`locale`, `formatDate`, `table`, `exportLimits`, `fixedFilters` and
+`actorWithAction` (§4b, default `false`) are optional.
 
 ## 11. Checklist
 
