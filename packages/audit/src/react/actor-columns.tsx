@@ -11,7 +11,6 @@ import type { JSX, ReactNode } from 'react';
 import { Box } from '@12-apps/ui/mui/Box';
 import { Stack } from '@12-apps/ui/mui/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import { rem } from '@12-apps/ui/tokens';
 import type {
   DataViewColumn,
   DataViewState,
@@ -30,17 +29,22 @@ export const AUDIT_ACTION_COLUMN = 'action';
 
 /**
  * The table's width, in CSS px, from which the merged column holds its room
- * and the actor's role stays beside the name. CSS px and not rem: an enlarged
- * root font (a 20 px browser default) only makes the table narrower in rem, so
- * a rem edge switched the wide layout off on an 887 px table that a host keyed
- * in px still laid out wide.
+ * and the actor's role stays beside the name.
  *
  * A container query on the trail's own box, never the viewport: the table sits
  * beside a host's sidebar, so the screen's width says nothing about the
- * table's. Measured in the origin host at a 1280 screen: 974 px of table at its
- * smallest type, 940 at the default and 906 at its largest; at 1024 it is
+ * table's. Measured in the origin host at a 1280 screen: at a 16 px root, 974
+ * px of table at its smallest type, 940 at the default and 906 at its largest;
+ * at a 20 px root, 887 at the default and 848 at the largest, the narrowest
+ * desktop table and so the bound the edge must stay under. At 1024 the table is
  * about 650 to 720. 800 sits between the two, so every desktop table gets the
  * rule and a narrower one (or a phone) wraps as any text does.
+ *
+ * CSS px, never rem, because a larger root font moves the two the opposite
+ * way: the host's sidebar and padding grow with it, so the table gets narrower
+ * in px, while a rem edge gets wider (50rem is 1000 px at a 20 px root). Keyed
+ * in rem, the edge passed both 887 and 848 and switched the wide layout off on
+ * desktop tables a host keyed in px still laid out wide.
  */
 const AUDIT_WIDE_TABLE_PX = 800;
 
@@ -48,27 +52,33 @@ const AUDIT_WIDE_TABLE_PX = 800;
 const wideTable = (): string => `@container (min-width: ${AUDIT_WIDE_TABLE_PX}px)`;
 
 /**
- * The merged column's floor on a wide table, as a share of the table's width.
+ * The merged column's share of a wide table, set as the `width` of its cell.
  *
- * A floor, not a width: the column never gets less than this share, so a long
- * Change cannot take the room the action needs for its line, and it still
- * grows past it when the other columns leave room (a one-row search keeps the
- * whole "Name · ROLE" line). 30% of the table, less the cell's padding, is the
- * share the origin host's own two-line column had, so every action that held
- * one line there holds it here.
+ * A share the table can give back, never a floor. A table lays a column with
+ * a percentage width out at that share while there is room, and narrows it
+ * down to its words' own minimum before it scrolls sideways. A floor on the
+ * cell's content cannot narrow: once the other columns' minimums grow (a 20 px
+ * root font), it pushes the table past its box. A long action or Change cannot
+ * widen the column past its share either, so the action folds under the actor
+ * as it did in the origin host's own two-line column of 30%, and every action
+ * that held one line there holds it here.
  */
-const ACTOR_ACTION_SHARE_CQI = 30;
-const CELL_PADDING_PX = 32;
+const ACTOR_ACTION_SHARE = '30%';
 
 /**
- * A line that wraps to the column and never widens it: on a wide table its
- * own length is left out of the column's sizing (`contain: inline-size`), so
- * the column is the floor below or the actor's line, and a long action or
- * "on behalf of" line folds under it as it did in a column of 30%.
+ * The table's width, in rem, from which the actor's last name word is held to
+ * " · ROLE" (see {@link actorLineParts}).
+ *
+ * In rem, unlike {@link AUDIT_WIDE_TABLE_PX}, because the question is whether
+ * the held piece's own text, which grows with the root font, fits the column
+ * beside the others' minimums. Measured in the origin host at a 1280 screen:
+ * at a 16 px root the table is 906 to 974 px, at least 56.6rem, and holds it
+ * with no row taller than without; at a 20 px root it is 848 to 926 px, at
+ * most 46.3rem, and the held piece widened the column past the table's box. So
+ * 56rem (896 px at 16 px, 1120 px at 20 px) holds it on the first and lets the
+ * name wrap at its own spaces on the second.
  */
-const followsTheColumn = () => ({
-  [wideTable()]: { contain: 'inline-size' },
-});
+const HOLD_ROLE_REM = 56;
 
 /** How the trail's columns are laid out. */
 export interface AuditColumnOptions {
@@ -89,9 +99,9 @@ export interface AuditColumnOptions {
 /**
  * The actor's "Name · ROLE" line, its last name word held to " · ROLE".
  *
- * On a wide table the role never drops alone under the name: the last word of
- * the name goes with it. Only that piece is held, never the whole line, so a
- * long name still wraps at its own spaces and cannot push the table sideways.
+ * On a table wide enough for it (`HOLD_ROLE_REM`) the role never drops alone
+ * under the name: the last word of the name goes with it. Only that piece is
+ * held, never the whole line, so a long name still wraps at its own spaces.
  * A label with no role ("System", a bare name) is drawn as it is.
  */
 export function actorLineParts(label: string): { lead: string; held: string } {
@@ -111,7 +121,7 @@ function ActorLine({ label }: { label: string }): JSX.Element {
       <Box
         component="span"
         data-audit-keep-whole=""
-        sx={{ [wideTable()]: { whiteSpace: 'nowrap' } }}
+        sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
       >
         {held}
       </Box>
@@ -141,15 +151,7 @@ function ActorCell({ row, keepRole = false }: { row: AuditRow; keepRole?: boolea
       <Text variant="body" as="span" data-testid={`audit-log-actor-${row.id}`}>
         {keepRole ? <ActorLine label={row.actorLabel} /> : row.actorLabel}
       </Text>
-      {row.onBehalfOfLabel && keepRole ? (
-        // A flex box, so the wrapper adds no line of the cell's own type
-        // around the smaller caption.
-        <Box component="span" sx={{ display: 'flex', ...followsTheColumn() }}>
-          {caption}
-        </Box>
-      ) : (
-        caption
-      )}
+      {caption}
     </Stack>
   );
 }
@@ -160,17 +162,15 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
     <Stack
       spacing={0.25}
       data-testid={`audit-log-actor-action-${row.id}`}
-      data-audit-actor-action-floor=""
-      sx={(theme) => ({
-        [wideTable()]: {
-          minWidth: `calc(${ACTOR_ACTION_SHARE_CQI}cqi - ${rem(theme, CELL_PADDING_PX)})`,
-        },
-      })}
+      data-audit-actor-action-share=""
+      // The share goes on the table cell that holds this stack, the one box a
+      // table sizes its column from.
+      sx={{ [wideTable()]: { 'td:has(> &)': { width: ACTOR_ACTION_SHARE } } }}
     >
       <ActorCell row={row} keepRole />
       {/* The cell's own type, as the action column has it: the action is the
           second line, so it stays the smaller one under the actor's pair. */}
-      <Box component="span" data-testid={`audit-log-action-${row.id}`} sx={followsTheColumn()}>
+      <Box component="span" data-testid={`audit-log-action-${row.id}`}>
         {row.actionLabel}
       </Box>
     </Stack>
