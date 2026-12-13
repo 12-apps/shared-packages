@@ -273,15 +273,25 @@ default, which keeps the two columns.
   id of your own, map it before you pass the views:
   `auditViewsWithActorAction(views, ['yourId'])`, or
   `auditViewColumnsWithActorAction(ids, ['yourId'])` for a bare list.
-- **The package owns its widths.** The table sits in a size container. From
-  800 px of TABLE (not of screen, written in rem so it follows the reader's
-  type size), the column keeps at least 30% of the table, so a long Change
-  never takes the action's line, and grows past it when the others leave room;
-  the name's last word stays with " · ROLE", so the role never drops alone
-  while a long name still wraps at its spaces. Narrower, the actor and action
-  lines wrap like any text, so a phone never scrolls for them. Add no width or
-  share of your own on the column. With the merged column, Change holds a
-  short "field: value" pair ("state: LIT") and a short hyphenated token
+- **The package owns its widths.** The table sits in a size container. From 800
+  CSS px of TABLE (not of screen, and not rem: a larger root font must not
+  switch the wide layout off on a desktop table), the column's cell takes 30%
+  of the table, so a long Change never takes the action's line. It is a share
+  the table gives back, never a floor: when the other columns need more room,
+  the column narrows to its longest word before the table scrolls sideways.
+  From 50rem of table, the name's last word stays with " · ROLE", so the role
+  never drops alone while a long name still wraps at its spaces. That edge is
+  in rem because the held text grows with the root font, so it is 800 px only
+  at a 16 px root (700 px at 14 px, 1000 px at 20 px). It sits about 6.6rem
+  below the narrowest desktop table measured at a 16 px root (906 px), so a
+  classic scrollbar or a 110% zoom keeps it, and above the widest at a 20 px
+  root (926 px), where holding it pushed the table sideways. Below both edges
+  the actor and action lines wrap like any text, so a phone never scrolls for
+  them. Add no width or share of your own on the column. A host that adds its
+  own narrow layout under it (column floors, stacked cards) keys that at the
+  same CSS px edge, `@container (max-width: 799.98px)`, never in rem, so the
+  two meet with no gap at any root font. With the merged column, Change holds
+  a short "field: value" pair ("state: LIT") and a short hyphenated token
   ("req-1"), each up to 16 characters, on one line at every width; a line with
   nothing to hold stays the plain text. Without the option the column is drawn
   exactly as before.
