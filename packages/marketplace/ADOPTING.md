@@ -1017,9 +1017,16 @@ the job that makes it and what the store sees are the host's.
 - **Idempotency.** Every state-changing call takes the host's
   `idempotencyKey`, sent as `Idempotency-Key`. Make it stable for the logical
   operation (the pedido and the act), never per attempt.
-- **Results.** `unavailable` carries iFood's documented code
+- **Results.** `unavailable` carries iFood's code
   (`IFOOD_SHIPPING_ERROR_CODES`, anything else `UNKNOWN`) and whether the
-  guides say to try later (`transient`). `retry`: nothing changed, ask again
+  guides say to try later (`transient`). Three codes are measured, not
+  documented, none of them transient. `OrderAlreadyHasRequestedDriver` is
+  iFood's answer to any `requestDriver`, and to the order's quote, on an order
+  that already has a driver request, whatever the key or the quote: iFood
+  judges the order, not the key, so it says a request is held, not whose.
+  `RequestDriverUnavailable` (`requestDriver`) and `OrderStatusInvalid` (the
+  order's quote) refuse an order whose state takes no driver, such as a
+  cancelled one. `retry`: nothing changed, ask again
   after `ifoodShippingRetryDelayMs(attempt)` (immediate, 1, 2, 4, 8 s plus
   jitter; null after the 5th): a read answered 408, 425, 429 or 5xx, a
   state-changing call answered 425, 429 or 503, a lost read or token grant.
