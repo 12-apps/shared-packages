@@ -93,7 +93,10 @@ describe('the fake ILIKE agrees with Postgres on raw needles', () => {
     expect(ilikeContains('a\u{1F600}b', 'a_b')).toBe(true);
   });
 
-  it('rejects a needle that ends in a lone backslash', () => {
-    expect(() => ilikeContains('a\\', 'a\\')).toThrow(/must not end with escape character/);
+  it('reads a trailing lone backslash as escaping the closing `%`', () => {
+    // Postgres runs `'%' || 'a\' || '%'`: ids ENDING in `a%`, never an error.
+    expect(ilikeContains('xa%', 'a\\')).toBe(true);
+    expect(ilikeContains('a\\', 'a\\')).toBe(false);
+    expect(ilikeContains('a%b', 'a\\')).toBe(false);
   });
 });
