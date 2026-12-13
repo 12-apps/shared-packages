@@ -33,9 +33,20 @@ export const IFOOD_SHIPPING_API = `${IFOOD_API}/shipping/v1.0`;
 export const IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS = 5 * 60_000;
 
 /**
- * Every error code the Shipping guides document for a 400 (and the address
- * answers' 409s). Anything else iFood names is read as `UNKNOWN`, so a code a
- * host branches on is always one of these.
+ * Every error code iFood answers a Shipping 400 with (and the address answers'
+ * 409s) that the engine names. Anything else iFood names is read as `UNKNOWN`,
+ * so a code a host branches on is always one of these.
+ *
+ * The guides document all but the last three. Those were measured on iFood's
+ * test merchant on 2026-12-13 (FUT-6914), not documented:
+ *
+ * - `OrderAlreadyHasRequestedDriver`: the order already has a driver request.
+ *   iFood answers it to `requestDriver` whatever the idempotency key or the
+ *   quote, before and after a courier is assigned, and to the order's quote
+ *   (`deliveryAvailabilities`). It judges the order, not the key.
+ * - `RequestDriverUnavailable`: `requestDriver` on an order whose state no
+ *   longer takes one (a cancelled order).
+ * - `OrderStatusInvalid`: the order's quote on such an order.
  */
 export const IFOOD_SHIPPING_ERROR_CODES = [
   "BadRequest",
@@ -60,6 +71,9 @@ export const IFOOD_SHIPPING_ERROR_CODES = [
   "ChangeAddressOperationNotStarted",
   "MaxDistanceHigherThanAllowed",
   "RegionMismatch",
+  "OrderAlreadyHasRequestedDriver",
+  "RequestDriverUnavailable",
+  "OrderStatusInvalid",
 ] as const;
 
 export type IfoodShippingErrorCode = (typeof IFOOD_SHIPPING_ERROR_CODES)[number] | "UNKNOWN";

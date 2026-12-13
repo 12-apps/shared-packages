@@ -50,6 +50,9 @@ const QUOTE_BODY = {
   paymentMethods: [{ id: "pm-1", brand: "Visa", liability: "IFOOD", paymentType: "OFFLINE", method: "CREDIT" }],
 };
 
+/** FUT-6914: measured on iFood's test merchant (2026-12-13), not documented; none of them transient. */
+const MEASURED_CODES = ["OrderAlreadyHasRequestedDriver", "RequestDriverUnavailable", "OrderStatusInvalid"];
+
 const LOST = "iFood Shipping request sent, no answer";
 const errorBody = (code: string): string => JSON.stringify({ code, message: "Fulano, (11) 99999-9999", details: [code] });
 
@@ -161,6 +164,12 @@ describe("quote (deliveryAvailabilities)", () => {
     const { ctx } = context(() => ({ status: 400, body: errorBody("<script>") }));
 
     expect(await ifoodShippingQuoteForOrder(ctx, ORDER)).toEqual({ kind: "unavailable", status: 400, code: "UNKNOWN", transient: false });
+  });
+
+  it.each(MEASURED_CODES)("names the measured 400 %s on the order's quote, not transient", async (code) => {
+    const { ctx } = context(() => ({ status: 400, body: errorBody(code) }));
+
+    expect(await ifoodShippingQuoteForOrder(ctx, ORDER)).toEqual({ kind: "unavailable", status: 400, code, transient: false });
   });
 
   it.each([429, 500, 503])("answers %s as a retry", async (status) => {
@@ -297,6 +306,17 @@ describe("requestDriver and cancelRequestDriver (an order on the platform)", () 
     const result = await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY });
 
     expect(result).toMatchObject({ kind: "unavailable", status: 400, code });
+  });
+
+  it.each(MEASURED_CODES)("names the measured 400 %s on requestDriver, not transient", async (code) => {
+    const { ctx } = context(() => ({ status: 400, body: errorBody(code) }));
+
+    expect(await ifoodRequestDriver(ctx, { externalOrderId: ORDER, quote: QUOTE, idempotencyKey: KEY })).toEqual({
+      kind: "unavailable",
+      status: 400,
+      code,
+      transient: false,
+    });
   });
 
   it("cancels the driver request with no body and the caller's key", async () => {
