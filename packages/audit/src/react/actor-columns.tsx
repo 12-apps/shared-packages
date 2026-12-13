@@ -97,9 +97,11 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
   return (
     <Stack spacing={0.25} data-testid={`audit-log-actor-action-${row.id}`}>
       <ActorCell row={row} keepWhole />
-      <Text variant="body" as="span" data-testid={`audit-log-action-${row.id}`}>
+      {/* The cell's own type, as the action column has it: the action is the
+          second line, so it stays the smaller one under the actor's pair. */}
+      <Box component="span" data-testid={`audit-log-action-${row.id}`}>
         {row.actionLabel}
-      </Text>
+      </Box>
     </Stack>
   );
 }
