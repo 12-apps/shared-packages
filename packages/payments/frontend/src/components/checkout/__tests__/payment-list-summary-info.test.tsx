@@ -49,7 +49,7 @@ describe("a phone", () => {
     const toggle = await screen.findByTestId("list-summary-toggle");
     const info = screen.getByRole("button", { name: "Por quê?" });
     expect(toggle.contains(info)).toBe(false);
-    expect(toggle.querySelector("button")).toBeNull();
+    expect(toggle.querySelectorAll("button")).toHaveLength(0);
     const host = info.parentElement;
     expect(host?.contains(toggle)).toBe(true);
     expect(host?.contains(info)).toBe(true);
@@ -61,7 +61,7 @@ describe("a phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Por quê?" }));
     expect(pressed).toHaveBeenCalledTimes(1);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByTestId("list-summary-sheet")).toBeNull();
+    expect(screen.queryAllByTestId("list-summary-sheet")).toHaveLength(0);
   });
 
   it("shares a position: relative box with the toggle, for the host to place the node in", async () => {
@@ -76,7 +76,7 @@ describe("a phone", () => {
     renderPhone(false);
     const toggle = await screen.findByTestId("list-summary-toggle");
     expect(toggle.textContent).toContain("Ver resumo");
-    expect(screen.queryByRole("button", { name: "Por quê?" })).toBeNull();
+    expect(screen.queryAllByRole("button", { name: "Por quê?" })).toHaveLength(0);
   });
 });
 
@@ -84,7 +84,7 @@ describe("a bar with no summary sheet", () => {
   it("still draws the info node, beside the plain summary", async () => {
     renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), cartTotal: "R$ 26,90", list: { summary: <Summary />, summaryInfo: <Info /> } });
     const info = await screen.findByRole("button", { name: "Por quê?" });
-    expect(screen.queryByTestId("list-summary-toggle")).toBeNull();
+    expect(screen.queryAllByTestId("list-summary-toggle")).toHaveLength(0);
     const summary = screen.getByTestId("list-bar-summary");
     expect(info.parentElement?.contains(summary)).toBe(true);
     expect(summary.contains(info)).toBe(false);
