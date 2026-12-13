@@ -51,18 +51,24 @@ function row(seed: SeedEntry, sequence: number): StoredRow {
 /**
  * `contains` + `mode: 'insensitive'` as Postgres runs it: Prisma sends
  * `ILIKE '%' || $1 || '%'` with the needle as given, so `%` and `_` in it are
- * wildcards unless `\` (Postgres's default LIKE escape) precedes them. A plain
- * `includes` here would read every needle literally and hide exactly that.
+ * wildcards unless `\` (Postgres's default LIKE escape) precedes them. `_` is one
+ * CHARACTER (code point, hence the `u` flag), not one UTF-16 unit, and a needle
+ * that ends in a lone `\` throws, as Postgres rejects it ("LIKE pattern must not
+ * end with escape character"). A plain `includes` here would read every needle
+ * literally and hide exactly that.
  */
 export function ilikeContains(value: string, needle: string): boolean {
   const regexLiteral = (char: string) => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = Array.from(needle.matchAll(/\\([\s\S])|[\s\S]/g), ([token, escaped]) => {
+  const pattern = Array.from(needle.matchAll(/\\([\s\S])|[\s\S]/gu), ([token, escaped]) => {
+    if (token === '\\') {
+      throw new Error('LIKE pattern must not end with escape character');
+    }
     if (escaped !== undefined) return regexLiteral(escaped);
     if (token === '%') return '.*';
     if (token === '_') return '.';
     return regexLiteral(token);
   }).join('');
-  return new RegExp(pattern, 'is').test(value);
+  return new RegExp(pattern, 'isu').test(value);
 }
 
 const matches = (stored: StoredRow, where: AuditLogWhere): boolean => {

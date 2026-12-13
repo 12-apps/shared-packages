@@ -65,8 +65,9 @@ function resourceIdMatch(query: AuditLogQuery): Pick<AuditLogWhere, 'resourceId'
 
 /**
  * `text` as a LIKE pattern that matches only itself: `\`, `%` and `_` each
- * prefixed with `\`, the default LIKE escape on Postgres and MySQL. One pass,
- * so the backslashes it adds are never escaped a second time.
+ * prefixed with `\`, the default LIKE escape on Postgres, where Prisma runs
+ * `contains` + `mode: 'insensitive'` as `ILIKE`. One pass, so the backslashes
+ * it adds are never escaped a second time.
  */
 function likeLiteral(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);

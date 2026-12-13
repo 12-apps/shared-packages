@@ -8,7 +8,7 @@ import { DEFAULT_MESSAGES } from '../config';
 import { buildAuditWhere, createAuditStore } from '../store';
 import { parseAuditLogQuery } from '../wire';
 
-import { fakeAuditDb } from './fake-db';
+import { fakeAuditDb, ilikeContains } from './fake-db';
 
 /**
  * `q` IS MATCHED AS TYPED (FUT-6758).
@@ -33,7 +33,7 @@ async function searchIds(q: string): Promise<string[]> {
   fake.seed(
     ...[
       '3f2b9c1e-8a4d-4e2f-9b7a-1c5d6e7f8a90',
-      'Caixa_2',
+      'Till_2',
       'axb',
       'a_b',
       'fifty%off',
@@ -59,7 +59,7 @@ describe('the q search is literal', () => {
   });
 
   it('matches `_` only in ids that contain an underscore', async () => {
-    expect(await searchIds('_')).toEqual(['Caixa_2', 'a_b']);
+    expect(await searchIds('_')).toEqual(['Till_2', 'a_b']);
   });
 
   it('matches `%` only in ids that contain a percent sign', async () => {
@@ -75,8 +75,8 @@ describe('the q search is literal', () => {
   });
 
   it('still finds an id with an underscore, case-insensitively', async () => {
-    expect(await searchIds('Caixa_2')).toEqual(['Caixa_2']);
-    expect(await searchIds('caixa_2')).toEqual(['Caixa_2']);
+    expect(await searchIds('Till_2')).toEqual(['Till_2']);
+    expect(await searchIds('till_2')).toEqual(['Till_2']);
   });
 
   it('keeps the exact resourceId filter a plain equality that wins over q', () => {
@@ -85,5 +85,15 @@ describe('the q search is literal', () => {
       parseAuditLogQuery(VOCABULARY, { resourceId: 'a_b', q: '%' }, DEFAULT_MESSAGES),
     );
     expect(where.resourceId).toBe('a_b');
+  });
+});
+
+describe('the fake ILIKE agrees with Postgres on raw needles', () => {
+  it('reads `_` as one character, an emoji included', () => {
+    expect(ilikeContains('a\u{1F600}b', 'a_b')).toBe(true);
+  });
+
+  it('rejects a needle that ends in a lone backslash', () => {
+    expect(() => ilikeContains('a\\', 'a\\')).toThrow(/must not end with escape character/);
   });
 });

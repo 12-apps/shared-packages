@@ -119,7 +119,8 @@ What you get back:
 | `GET` | `/audit-logs` | the tenant's trail, newest first — `{ data, pagination }` |
 | `GET` | `/audit-logs/actors` | the viewer's actor-filter options — `{ data }` |
 
-Filters: `q` (resource id contains, ≤200 chars), `action_in`, `resourceType_in`,
+Filters: `q` (resource id contains `q`, matched literally: `%` and `_` are not
+wildcards; ≤200 chars), `action_in`, `resourceType_in`,
 `actorUserId`, `resourceId`, `from`/`to` (inclusive `YYYY-MM-DD`), `sort`,
 `page`, `pageSize`. The paging numbers are config (`pagination`), defaulting to
 20 / 100 / 10 000, and they are published as bounded integers rather than as

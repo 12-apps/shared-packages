@@ -482,8 +482,9 @@ Deliberately asymmetric, in two places, and both drops are the point:
     `q=_` finds only resource ids that contain an underscore. A host that escapes
     `q` too (or re-escapes the `contains` value it reads back from
     `buildAuditWhere`) escapes it twice, and `q=Till_2` stops finding `Till_2`. The
-    escape assumes Postgres or MySQL, where `\` is the default LIKE escape; a
-    hand-written `AuditDb` must treat `contains` as a LIKE needle with `\` escapes.
+    predicate (`contains` with `mode: 'insensitive'`) is Postgres: Prisma sends it
+    as `ILIKE`, where `\` is the default LIKE escape. A hand-written `AuditDb` must
+    treat `contains` as an already-escaped LIKE needle with `\` escapes.
 
 ## 10. The config, field by field
 
