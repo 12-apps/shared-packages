@@ -265,23 +265,31 @@ default, which keeps the two columns.
 - **Its id is `actor`.** A saved view that showed the actor shows the pair. The
   surface also reads every view you pass in `views` through
   `auditViewsWithActorAction`: `action` becomes `actor` in `visibleColumns` and
-  `order`, once, at its first place. So a view that showed both opens with the
-  pair once, one that showed only the action opens with the pair rather than
-  with neither, and one that hid both still hides it. If you stored the pair
-  under an id of your own, map it before you pass the views:
-  `auditViewsWithActorAction(views, ['yourId'])`, or `auditViewColumns(ids, ['yourId'])`
-  for a bare list.
-- **The package owns its widths.** The table sits in a size container, and from
-  `AUDIT_WIDE_TABLE_PX` (800 px of TABLE, not of screen) the actor's
-  "Name · ROLE" keeps to one line; narrower, it wraps like any text, so a phone
-  never scrolls for it. Add no width or share of your own on the column: one
-  column less is the room the others needed. In Alteração, a short token with
-  a hyphen inside it ("req-1") never splits at the hyphen, in either layout.
+  `order`, once. So a view that showed both opens with the pair once, one that
+  showed only the action opens with the pair rather than with neither, and one
+  that hid both still hides it. In `order` the pair takes the place of the
+  first of those ids the view shows, so an action the reader moved first and
+  then hid does not put the pair ahead of Date. If you stored the pair under an
+  id of your own, map it before you pass the views:
+  `auditViewsWithActorAction(views, ['yourId'])`, or
+  `auditViewColumnsWithActorAction(ids, ['yourId'])` for a bare list.
+- **The package owns its widths.** The table sits in a size container. From
+  800 px of TABLE (not of screen, written in rem so it follows the reader's
+  type size), the column keeps at least 30% of the table, so a long Alteração
+  never takes the action's line, and grows past it when the others leave room;
+  the name's last word stays with " · ROLE", so the role never drops alone
+  while a long name still wraps at its spaces. Narrower, everything wraps like
+  any text, so a phone never scrolls for it. Add no width or share of your own
+  on the column. With the merged column, Alteração holds a short
+  "field: value" pair ("status: PAID") and a short hyphenated token ("req-1")
+  on one line; a line with nothing to hold stays the plain text. Without the
+  option the column is drawn exactly as before.
 - **Nothing else moves.** Actor and Action stay filter pills, the server search
   is still `q`, and the export keeps Actor, On behalf of and Action as three
   columns, because a spreadsheet filters on them separately.
-- `auditColumns(labels)` still returns the two separate columns, for a host
-  that draws its own layout (a phone card, say) from the same declarations.
+- `auditColumns(labels)` still returns the two separate columns, cell for cell
+  as before the option existed, for a host that draws its own layout (a phone
+  card, say) from the same declarations.
 
 ## 5. What assembly refuses, and why each one is a fail-open
 

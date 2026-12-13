@@ -41,7 +41,7 @@ import type { AuditRow } from './grid-rows';
 import type { AuditLabels } from './labels';
 import {
   AUDIT_ACTION_COLUMN,
-  ChangeCell,
+  changeContent,
   actorActionColumn,
   actorColumn,
   type AuditColumnOptions,
@@ -67,7 +67,6 @@ export const AUDIT_RANGE_PERIOD = 'period';
 
 /** The sortable column's id. `createdAt` is the trail's only meaningful axis. */
 export const AUDIT_SORT_COLUMN = 'date';
-
 
 /**
  * The trail's columns.
@@ -119,11 +118,12 @@ export function auditColumns(
       header: labels.columnChange,
       enableSort: false,
       accessor: (row) => row.changeLabel,
-      cell: ({ row }) => <ChangeCell text={row.changeLabel} />,
+      // Only with the merged column: without it the cell is the accessor's
+      // text, as every host has it today.
+      ...(options.actorWithAction ? { cell: ({ row }) => changeContent(row.changeLabel) } : {}),
     },
   ];
 }
-
 
 /**
  * The filter pills: action, resource and actor.

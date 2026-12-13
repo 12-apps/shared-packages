@@ -17,8 +17,10 @@ import { EN_US_AUDIT_LABELS } from '../en-US';
 import {
   AUDIT_ACTION_COLUMN,
   AUDIT_ACTOR_COLUMN,
-  auditViewColumns,
+  actorLineParts,
+  auditViewColumnsWithActorAction,
   auditViewsWithActorAction,
+  changeContent,
   keepsWhole,
 } from '../actor-columns';
 import { AUDIT_SORT_COLUMN, auditColumns } from '../grid-config';
@@ -112,6 +114,14 @@ function mountViewer(options: { actorWithAction?: boolean; views?: SavedViewSumm
   );
 }
 
+/** The CSS text of the Emotion rules for an element's generated class. */
+function ruleFor(element: Element | null): string {
+  const generated = [...(element?.classList ?? [])].filter((name) => name.startsWith('css-'));
+  const css = [...document.querySelectorAll('style')].map((style) => style.textContent ?? '').join('\n');
+  const blocks = css.split(/(?=@container|\n)/);
+  return blocks.filter((block) => generated.some((name) => block.includes(`.${name}`))).join('\n');
+}
+
 const headers = (): string[] =>
   screen.getAllByRole('columnheader').map((cell) => cell.textContent?.trim() ?? '');
 
@@ -146,7 +156,7 @@ describe('the columns, with and without the merged one', () => {
 
 describe('a stored column list, read by the merged column', () => {
   it('turns actor and action into the actor once, at its place', () => {
-    expect(auditViewColumns(twoColumnIds())).toEqual([
+    expect(auditViewColumnsWithActorAction(twoColumnIds())).toEqual([
       AUDIT_SORT_COLUMN,
       AUDIT_ACTOR_COLUMN,
       'resource',
@@ -156,7 +166,7 @@ describe('a stored column list, read by the merged column', () => {
   });
 
   it('keeps the pair where only the action was shown, never neither', () => {
-    expect(auditViewColumns([AUDIT_SORT_COLUMN, AUDIT_ACTION_COLUMN, 'change'])).toEqual([
+    expect(auditViewColumnsWithActorAction([AUDIT_SORT_COLUMN, AUDIT_ACTION_COLUMN, 'change'])).toEqual([
       AUDIT_SORT_COLUMN,
       AUDIT_ACTOR_COLUMN,
       'change',
@@ -164,18 +174,18 @@ describe('a stored column list, read by the merged column', () => {
   });
 
   it('keeps the place the action had when the reader put it first', () => {
-    expect(auditViewColumns([AUDIT_ACTION_COLUMN, AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN])).toEqual([
+    expect(auditViewColumnsWithActorAction([AUDIT_ACTION_COLUMN, AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN])).toEqual([
       AUDIT_ACTOR_COLUMN,
       AUDIT_SORT_COLUMN,
     ]);
   });
 
   it('leaves a list that hid both halves hiding them', () => {
-    expect(auditViewColumns([AUDIT_SORT_COLUMN, 'change'])).toEqual([AUDIT_SORT_COLUMN, 'change']);
+    expect(auditViewColumnsWithActorAction([AUDIT_SORT_COLUMN, 'change'])).toEqual([AUDIT_SORT_COLUMN, 'change']);
   });
 
   it("reads a host's own id for the pair as the actor's", () => {
-    expect(auditViewColumns([AUDIT_SORT_COLUMN, 'actorAction', 'change'], ['actorAction'])).toEqual([
+    expect(auditViewColumnsWithActorAction([AUDIT_SORT_COLUMN, 'actorAction', 'change'], ['actorAction'])).toEqual([
       AUDIT_SORT_COLUMN,
       AUDIT_ACTOR_COLUMN,
       'change',
@@ -189,13 +199,83 @@ describe('a stored column list, read by the merged column', () => {
     expect(mapped?.state.order).toEqual(expected);
   });
 
+  it('places the pair by what the view shows, never ahead of Date for a hidden action', () => {
+    const order = [AUDIT_ACTION_COLUMN, AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN, 'resource', 'resourceId', 'change'];
+    const visible = [AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN, 'resource', 'resourceId', 'change'];
+    const [mapped] = auditViewsWithActorAction([view('hidden-first', state(visible, order))]);
+    expect(mapped?.state.order).toEqual(visible);
+    expect(mapped?.state.visibleColumns).toEqual(visible);
+  });
+
+  it('keeps the first place when no member of the pair is shown', () => {
+    expect(
+      auditViewColumnsWithActorAction([AUDIT_ACTION_COLUMN, AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN], [], [AUDIT_SORT_COLUMN]),
+    ).toEqual([AUDIT_ACTOR_COLUMN, AUDIT_SORT_COLUMN]);
+  });
+
+  it("maps a host's own id through the views helper too", () => {
+    const stored = state([AUDIT_SORT_COLUMN, 'actorAction', 'change'], ['change', 'actorAction', AUDIT_SORT_COLUMN]);
+    const [mapped] = auditViewsWithActorAction([view('host-id', stored)], ['actorAction']);
+    expect(mapped?.state.visibleColumns).toEqual([AUDIT_SORT_COLUMN, AUDIT_ACTOR_COLUMN, 'change']);
+    expect(mapped?.state.order).toEqual(['change', AUDIT_ACTOR_COLUMN, AUDIT_SORT_COLUMN]);
+  });
+
+  it('collapses an order that repeats the pair to one place', () => {
+    expect(
+      auditViewColumnsWithActorAction([AUDIT_ACTOR_COLUMN, AUDIT_ACTION_COLUMN, AUDIT_ACTOR_COLUMN, 'change']),
+    ).toEqual([AUDIT_ACTOR_COLUMN, 'change']);
+  });
+
+  it('keeps the rest of a stored state as stored, list-shaped values included', () => {
+    const pills = [['action', ['lamp.extinguish']]];
+    const stored = { ...state([AUDIT_ACTION_COLUMN]), pills } as unknown as DataViewState;
+    const [mapped] = auditViewsWithActorAction([view('wire', stored)]);
+    expect((mapped?.state as unknown as { pills: unknown }).pills).toBe(pills);
+    expect(mapped?.state.visibleColumns).toEqual([AUDIT_ACTOR_COLUMN]);
+  });
+
   it('returns a view with no stored column list as it came', () => {
     const stored = view('legacy', { search: 'lamp' } as unknown as DataViewState);
     expect(auditViewsWithActorAction([stored])[0]).toBe(stored);
   });
 });
 
+describe('the actor line', () => {
+  it('holds only the last name word to the role', () => {
+    expect(actorLineParts('Ivy Relief · SUPERADMIN')).toEqual({ lead: 'Ivy ', held: 'Relief · SUPERADMIN' });
+    expect(actorLineParts('Maria Aparecida dos Santos Albuquerque · FINANCIAL')).toEqual({
+      lead: 'Maria Aparecida dos Santos ',
+      held: 'Albuquerque · FINANCIAL',
+    });
+    expect(actorLineParts('Cher · OWNER')).toEqual({ lead: '', held: 'Cher · OWNER' });
+    expect(actorLineParts('System')).toEqual({ lead: 'System', held: '' });
+  });
+});
+
 describe('the alteration line', () => {
+  it('stays the plain string when there is nothing to hold', () => {
+    expect(changeContent('')).toBe('');
+    expect(changeContent('approvedByName: Waiter User')).toBe('approvedByName: Waiter User');
+    expect(changeContent('cancelReason: Cliente pediu para cancelar')).toBe(
+      'cancelReason: Cliente pediu para cancelar',
+    );
+  });
+
+  it('holds a short pair, and only the short hyphenated token of a long one', () => {
+    const held = (text: string): string[] => {
+      const { container, unmount } = render(<>{changeContent(text)}</>);
+      const nodes = [...container.querySelectorAll('[data-audit-keep-whole]')].map((node) => node.textContent ?? '');
+      unmount();
+      return nodes;
+    };
+    expect(held('status: PAID')).toEqual(['status: PAID']);
+    expect(held('approverName: 1a099fca')).toEqual(['approverName: 1a099fca']);
+    expect(held('approvedByName: Waiter User · approvedRequestId: req-1')).toEqual(['approvedRequestId: req-1']);
+    expect(held('cancelReason: asked again at e2e-waiter')).toEqual(['e2e-waiter']);
+    expect(held('status: CANCELED · approverName: Waiter User')).toEqual(['status: CANCELED']);
+  });
+
+
   it('keeps a short hyphenated token whole, and lets a long one break', () => {
     expect(keepsWhole('req-1')).toBe(true);
     expect(keepsWhole('e2e-waiter')).toBe(true);
@@ -218,24 +298,44 @@ describe('the merged column on screen', () => {
     expect(shown).not.toContain(EN_US_AUDIT_LABELS.columnActor);
   });
 
-  it('holds "Name · ROLE" whole inside a size container the table is measured by', async () => {
+  it('holds the last name word to " · ROLE" by a rem container rule on the table frame', async () => {
     mountViewer({ actorWithAction: true });
     const actor = await screen.findByTestId('audit-log-actor-a1');
-    expect(actor.querySelector('[data-audit-keep-whole]')?.textContent).toBe('Ivy Relief · SUPERADMIN');
+    const held = actor.querySelector('[data-audit-keep-whole]');
+    expect(held?.textContent).toBe('Relief · SUPERADMIN');
+    expect(actor.textContent).toBe('Ivy Relief · SUPERADMIN');
     expect(screen.getByTestId('audit-log-table-frame').contains(actor)).toBe(true);
+    // jsdom does not lay out container queries, so the rule itself is read:
+    // the held piece is nowrap only inside a 50rem (800 px) container.
+    expect(ruleFor(held)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
+  });
+
+  it('floors the merged column at 30% of the table on a wide table', async () => {
+    mountViewer({ actorWithAction: true });
+    const cell = await screen.findByTestId('audit-log-actor-action-a1');
+    expect(ruleFor(cell)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*min-width:\s*calc\(30cqi - 2rem\)/);
   });
 
   it('keeps "req-1" as one piece of the alteration line', async () => {
     mountViewer({ actorWithAction: true });
     await screen.findByTestId('audit-log-actor-action-a1');
     const kept = [...document.querySelectorAll('td[data-col-id="change"] [data-audit-keep-whole]')];
-    expect(kept.map((node) => node.textContent)).toEqual(['req-1']);
+    expect(kept.map((node) => node.textContent)).toEqual(['state: LIT → DARK', 'requestId: req-1']);
   });
 
-  it('opens a default view saved with two columns showing the pair once', async () => {
-    mountViewer({ actorWithAction: true, views: [view('two-columns', state(twoColumnIds()), true)] });
+  it('opens a default view saved with two columns with the pair once, where the action stood', async () => {
+    // The reader put the action right after Date and the actor after Resource:
+    // only the mapping moves the pair to the action's place.
+    const order = [AUDIT_SORT_COLUMN, AUDIT_ACTION_COLUMN, 'resource', AUDIT_ACTOR_COLUMN, 'resourceId', 'change'];
+    mountViewer({ actorWithAction: true, views: [view('two-columns', state(twoColumnIds(), order), true)] });
     await waitFor(() => expect(screen.getAllByTestId('audit-log-actor-action-a1')).toHaveLength(1));
-    expect(headers().filter((text) => text === EN_US_AUDIT_LABELS.columnActorAction)).toHaveLength(1);
+    await waitFor(() => {
+      const shown = headers();
+      expect(shown.filter((text) => text === EN_US_AUDIT_LABELS.columnActorAction)).toHaveLength(1);
+      expect(shown.indexOf(EN_US_AUDIT_LABELS.columnActorAction ?? '')).toBe(
+        shown.indexOf(EN_US_AUDIT_LABELS.columnDate) + 1,
+      );
+    });
   });
 
   it('opens a default view that showed only the action with the pair, not neither', async () => {
@@ -252,6 +352,15 @@ describe('the merged column on screen', () => {
       expect(headers()).toContain(EN_US_AUDIT_LABELS.columnChange);
       expect(screen.queryByTestId('audit-log-actor-action-a1')).toBeNull();
     });
+  });
+
+  it('leaves the change cell as the plain text without the option', async () => {
+    mountViewer();
+    await screen.findByTestId('audit-log-actor-a1');
+    const change = document.querySelector('td[data-col-id="change"]');
+    expect(change?.textContent).toBe('state: LIT → DARK · requestId: req-1');
+    expect(change?.querySelector('[data-audit-keep-whole]')).toBeNull();
+    expect(change?.querySelector('span')).toBeNull();
   });
 
   it('draws two columns and no frame by default', async () => {
