@@ -255,26 +255,24 @@ describe('the actor line', () => {
 describe('the alteration line', () => {
   it('stays the plain string when there is nothing to hold', () => {
     expect(changeContent('')).toBe('');
-    expect(changeContent('approvedByName: Waiter User')).toBe('approvedByName: Waiter User');
-    expect(changeContent('cancelReason: Cliente pediu para cancelar')).toBe(
-      'cancelReason: Cliente pediu para cancelar',
-    );
+    expect(changeContent('requestedBy: Ivy Relief')).toBe('requestedBy: Ivy Relief');
+    expect(changeContent('note: asked again at night')).toBe('note: asked again at night');
   });
 
-  it('holds a short pair, and only the short hyphenated token of a long one', () => {
+  it('holds a pair of up to 16 characters, and only the short hyphenated token of a longer one', () => {
     const held = (text: string): string[] => {
       const { container, unmount } = render(<>{changeContent(text)}</>);
       const nodes = [...container.querySelectorAll('[data-audit-keep-whole]')].map((node) => node.textContent ?? '');
       unmount();
       return nodes;
     };
-    expect(held('status: PAID')).toEqual(['status: PAID']);
-    expect(held('approverName: 1a099fca')).toEqual(['approverName: 1a099fca']);
-    expect(held('approvedByName: Waiter User · approvedRequestId: req-1')).toEqual(['approvedRequestId: req-1']);
-    expect(held('cancelReason: asked again at e2e-waiter')).toEqual(['e2e-waiter']);
-    expect(held('status: CANCELED · approverName: Waiter User')).toEqual(['status: CANCELED']);
+    expect(held('state: LIT')).toEqual(['state: LIT']);
+    expect(held('state: EXTINGUISHED')).toEqual([]);
+    expect(held('beacon: north-pier')).toEqual(['north-pier']);
+    expect(held('requestedBy: Ivy Relief · requestId: req-1')).toEqual(['requestId: req-1']);
+    expect(held('note: asked again at e2e-keeper')).toEqual(['e2e-keeper']);
+    expect(held('state: DARK · requestedBy: Ivy Relief')).toEqual(['state: DARK']);
   });
-
 
   it('keeps a short hyphenated token whole, and lets a long one break', () => {
     expect(keepsWhole('req-1')).toBe(true);
@@ -316,11 +314,17 @@ describe('the merged column on screen', () => {
     expect(ruleFor(cell)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*min-width:\s*calc\(30cqi - 2rem\)/);
   });
 
+  it('leaves the action line out of the column\'s sizing on a wide table', async () => {
+    mountViewer({ actorWithAction: true });
+    const action = await screen.findByTestId('audit-log-action-a1');
+    expect(ruleFor(action)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*contain:\s*inline-size/);
+  });
+
   it('keeps "req-1" as one piece of the alteration line', async () => {
     mountViewer({ actorWithAction: true });
     await screen.findByTestId('audit-log-actor-action-a1');
     const kept = [...document.querySelectorAll('td[data-col-id="change"] [data-audit-keep-whole]')];
-    expect(kept.map((node) => node.textContent)).toEqual(['state: LIT → DARK', 'requestId: req-1']);
+    expect(kept.map((node) => node.textContent)).toEqual(['requestId: req-1']);
   });
 
   it('opens a default view saved with two columns with the pair once, where the action stood', async () => {

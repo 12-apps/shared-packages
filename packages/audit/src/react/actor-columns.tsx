@@ -51,7 +51,7 @@ const wideTable = (theme: Theme): string =>
  * The merged column's floor on a wide table, as a share of the table's width.
  *
  * A floor, not a width: the column never gets less than this share, so a long
- * Alteração cannot take the room the action needs for its line, and it still
+ * Change cannot take the room the action needs for its line, and it still
  * grows past it when the other columns leave room (a one-row search keeps the
  * whole "Name · ROLE" line). 30% of the table, less the cell's padding, is the
  * share the origin host's own two-line column had, so every action that held
@@ -178,23 +178,17 @@ function ActorActionCell({ row }: { row: AuditRow }): JSX.Element {
 }
 
 /**
- * The longest token of the change line held whole at a hyphen: "req-1",
- * "e2e-waiter", a slug.
+ * The longest piece of the change line held on one line: a token with a hyphen
+ * ("req-1", "e2e-waiter") or a short " · " part ("state: LIT").
  *
- * A hyphen and a space are break opportunities, so a narrow Alteração could
- * leave "req-" over "1", or "status:" over "PAID", one word per line. A piece
- * this short always fits a column's line, so it is held together, and the
- * table gives the column the room for it; a longer one (a UUID, an ISO stamp,
- * a sentence) keeps its breaks, or it would push the table sideways.
+ * A hyphen and a space are break opportunities, so a narrow Change column
+ * could leave "req-" over "1", or "state:" over "LIT", one word per line. A
+ * piece this short is no wider than the longest word a change line already
+ * holds unbroken ("requestedBy:", "2026-12-12T06"), so holding it never widens
+ * the column and never takes room from the columns beside it; a longer one (a
+ * UUID, an ISO stamp, a sentence, a longer pair) keeps its breaks.
  */
 const KEEP_WHOLE_MAX = 16;
-
-/**
- * The longest " · " part of the change line held whole: a short "field: value"
- * pair ("status: PAID", "approverName: 1a099fca"). About 160 px at the
- * largest type, under the narrowest Alteração a wide table gives.
- */
-const KEEP_PAIR_MAX = 24;
 
 /** A short token with a hyphen inside it, which the change cell keeps on one line. */
 export function keepsWhole(token: string): boolean {
@@ -203,7 +197,7 @@ export function keepsWhole(token: string): boolean {
 
 /** A short "field: value" pair (one " · " part of the line), held on one line. */
 function keepsPair(part: string): boolean {
-  return part.length <= KEEP_PAIR_MAX && /\S\s\S/.test(part);
+  return part.length <= KEEP_WHOLE_MAX && /\S\s\S/.test(part);
 }
 
 const Held = ({ children }: { children: string }): JSX.Element => (
@@ -222,7 +216,7 @@ function changePart(part: string, key: number): ReactNode {
 }
 
 /**
- * The ALTERATION cell's content with the merged column: the diff line, its
+ * The Change cell's content with the merged column: the diff line, its
  * short pairs and short hyphenated tokens held whole.
  *
  * A line with nothing to hold comes back as the plain string (and an empty one

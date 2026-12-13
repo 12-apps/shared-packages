@@ -98,8 +98,10 @@ export interface AuditWebConfig {
    * line) over the action, under the actor's column id and
    * `labels.columnActorAction`. Default `false`: two columns, as before.
    *
-   * The column keeps "Name · ROLE" on one line on a desktop-wide table and the
-   * other columns take the room the second column used. Saved views that name
+   * On a desktop-wide table the column keeps at least 30% of the table, the
+   * name's last word stays with " · ROLE" (a long name wraps at its spaces),
+   * the action folds under the actor, and the other columns take the room the
+   * second column used. Saved views that name
    * the two columns open with the merged one. The filters, the server search and
    * the export are unchanged: Actor and Action stay pills, and the download keeps
    * them as separate columns. See ADOPTING.md §4b.

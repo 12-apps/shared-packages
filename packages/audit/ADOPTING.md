@@ -275,15 +275,16 @@ default, which keeps the two columns.
   `auditViewColumnsWithActorAction(ids, ['yourId'])` for a bare list.
 - **The package owns its widths.** The table sits in a size container. From
   800 px of TABLE (not of screen, written in rem so it follows the reader's
-  type size), the column keeps at least 30% of the table, so a long Alteração
+  type size), the column keeps at least 30% of the table, so a long Change
   never takes the action's line, and grows past it when the others leave room;
   the name's last word stays with " · ROLE", so the role never drops alone
-  while a long name still wraps at its spaces. Narrower, everything wraps like
-  any text, so a phone never scrolls for it. Add no width or share of your own
-  on the column. With the merged column, Alteração holds a short
-  "field: value" pair ("status: PAID") and a short hyphenated token ("req-1")
-  on one line; a line with nothing to hold stays the plain text. Without the
-  option the column is drawn exactly as before.
+  while a long name still wraps at its spaces. Narrower, the actor and action
+  lines wrap like any text, so a phone never scrolls for them. Add no width or
+  share of your own on the column. With the merged column, Change holds a
+  short "field: value" pair ("state: LIT") and a short hyphenated token
+  ("req-1"), each up to 16 characters, on one line at every width; a line with
+  nothing to hold stays the plain text. Without the option the column is drawn
+  exactly as before.
 - **Nothing else moves.** Actor and Action stay filter pills, the server search
   is still `q`, and the export keeps Actor, On behalf of and Action as three
   columns, because a spreadsheet filters on them separately.
