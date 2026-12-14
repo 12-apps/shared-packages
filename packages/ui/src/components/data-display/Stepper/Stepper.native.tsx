@@ -22,7 +22,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import type { SizeValue } from '../../../tokens/scales';
+import type { SizeValue } from '../../../tokens/vocabulary';
 import type { UiTheme } from '../../../tokens/theme';
 import { resolveLabels } from '../../../utils/resolve-labels';
 

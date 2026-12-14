@@ -23,4 +23,6 @@ a light ground, in night mode too. The matrix comes from `qrcode-generator`
 (`qrMatrix`, exported for a host that needs the path itself) and is drawn as one
 SVG path with each row's runs merged, `crispEdges`, so it stays sharp at any
 size. The web draws an `<svg role="img">`; native draws `react-native-svg`
-inside a `View` with `role="img"`.
+inside a `View` with `role="img"`; `react-native-svg` has no `shape-rendering`,
+so a fractional size there may soften the module edges by one pixel. Give native
+a `size` that is a multiple of the module count when it must be pixel-sharp.

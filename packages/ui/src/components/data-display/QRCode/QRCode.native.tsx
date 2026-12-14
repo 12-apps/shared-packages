@@ -16,7 +16,7 @@ export function QRCode({ value, size = QR_DEFAULT_SIZE, level, quietZone, title,
       testID={resolveTestId(ids, QR_TEST_ID)}
       style={{ width: size, height: size, flexShrink: 0 }}
     >
-      <Svg width={size} height={size} viewBox={`0 0 ${side} ${side}`} shapeRendering="crispEdges">
+      <Svg width={size} height={size} viewBox={`0 0 ${side} ${side}`}>
         <Rect width={side} height={side} fill={QR_LIGHT} />
         <Path d={path} fill={QR_DARK} />
       </Svg>

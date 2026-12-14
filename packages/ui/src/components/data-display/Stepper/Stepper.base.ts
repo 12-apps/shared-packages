@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { StepperLabels } from '../../../copy/labels';
-import type { SizeValue } from '../../../tokens/scales';
+import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
  * THE CONTRACT BOTH RENDERERS HONOUR. No MUI and no react-native here: this

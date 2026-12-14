@@ -1,4 +1,4 @@
-import type { SizeValue } from '../../../tokens/scales';
+import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
  * The numbers both renderers read (FUT-6984).
