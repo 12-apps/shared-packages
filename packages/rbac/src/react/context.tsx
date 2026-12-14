@@ -51,3 +51,12 @@ export function useCan(): (permission: string) => boolean {
     [permissions],
   );
 }
+
+/**
+ * Whether the actor holds `permission` in the current scope. The one-question
+ * form of {@link useCan}, for a screen that gates on a single permission.
+ * @example const canRefund = usePermission('orders:refund');
+ */
+export function usePermission(permission: string): boolean {
+  return useRbacPermissions().has(permission);
+}

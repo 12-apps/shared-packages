@@ -1,6 +1,7 @@
 export {
   RbacProvider,
   useCan,
+  usePermission,
   useRbacPermissions,
   type RbacProviderProps,
 } from './context';
