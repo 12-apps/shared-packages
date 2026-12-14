@@ -52,6 +52,27 @@ function Refusing({ disabledWhole = false }: { disabledWhole?: boolean }) {
   );
 }
 
+/** A screen that accepts the pick; a later state from elsewhere turns `waiter` off. */
+function Accepting() {
+  const [value, setValue] = useState('market');
+  const [off, setOff] = useState(false);
+  return (
+    <>
+      <ToggleGroup
+        variant="exclusive"
+        look="segmented"
+        dataTestId="use"
+        value={value}
+        options={USES.map((option) => ({ ...option, disabled: off && option.value === 'waiter' }))}
+        onChange={(_event, next: string | null) => next && setValue(next)}
+      />
+      <button type="button" data-testid="realtime" onClick={() => setOff(true)}>
+        Plan change
+      </button>
+    </>
+  );
+}
+
 /** Focus through the prototype inside `act`: the flakiness lint flags `.focus()` (as SectionNav's tests do). */
 async function focusOn(element: HTMLElement): Promise<void> {
   await act(async () => {
@@ -97,5 +118,19 @@ describe('ToggleGroup, a disabled part', () => {
 
     await waitFor(() => expect(waiter).toBeDisabled());
     await waitFor(() => expect(elsewhere).toHaveFocus());
+  });
+
+  it('leaves the focus alone when a pick made without focus is turned off later from elsewhere', async () => {
+    // A click that does not focus the button (Safari, Firefox on macOS, iOS): nothing is in the group to keep.
+    draw(<Accepting />);
+    const waiter = screen.getByTestId('use-item-waiter');
+    fireEvent.click(waiter);
+    await waitFor(() => expect(waiter).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(document.body).toHaveFocus());
+
+    fireEvent.click(screen.getByTestId('realtime'));
+
+    await waitFor(() => expect(waiter).toBeDisabled());
+    await waitFor(() => expect(document.body).toHaveFocus());
   });
 });

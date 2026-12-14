@@ -12,7 +12,7 @@ import type { ToggleOption } from './ToggleGroup.base';
  * one, else the group itself.
  *
  * Only for the person's own act: the pick is remembered from the group's
- * `change`, and forgotten when they move the focus elsewhere themselves, so a
+ * `change` when its part holds the focus, and forgotten when they move the focus elsewhere themselves, so a
  * state arriving later from elsewhere never moves the focus. A group disabled
  * whole keeps no focus to hand. Native has no keyboard focus to lose
  * (NATIVE-NOTES.md).
@@ -55,14 +55,26 @@ export function useKeepFocus(
   const picking = <E, V>(onChange: ((event: E, next: V) => void) | undefined) =>
     onChange &&
     ((event: E, next: V) => {
-      picked.current = typeof next === 'string' ? next : null;
+      // Only a pick whose part holds the focus: where a click does not focus the
+      // button (Safari, Firefox on macOS, iOS), nothing is in the group to keep,
+      // and a later state from elsewhere must not pull the focus in (FUT-6799).
+      const node = group.current;
+      picked.current = typeof next === 'string' && node !== null && holdsFocus(node, dataTestId, next) ? next : null;
       onChange(event, next);
     });
   return { ref, picking };
 }
 
-const partOf = (group: HTMLElement, dataTestId: string, value: string): HTMLButtonElement | null =>
-  group.querySelector<HTMLButtonElement>(`[data-testid="${dataTestId}-item-${value}"]`);
+/** The part by its test id, compared as a string: no selector is built, so any value is safe. */
+const partOf = (group: HTMLElement, dataTestId: string, value: string): HTMLButtonElement | null => {
+  const id = `${dataTestId}-item-${value}`;
+  return [...group.querySelectorAll<HTMLButtonElement>('[data-testid]')].find((part) => part.getAttribute('data-testid') === id) ?? null;
+};
+
+const holdsFocus = (group: HTMLElement, dataTestId: string, value: string): boolean => {
+  const part = partOf(group, dataTestId, value);
+  return part !== null && part === group.ownerDocument.activeElement;
+};
 
 /** The picked part was turned off on its own, and the focus is lost: on the page, or still on it. */
 function lostFocus(group: HTMLElement, last: string, options: readonly ToggleOption[], dataTestId: string): boolean {

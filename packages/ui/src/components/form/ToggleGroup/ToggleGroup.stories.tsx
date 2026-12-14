@@ -685,10 +685,11 @@ export const Segmented: Story = {
 };
 
 /**
- * A segmented group with a part held off: the off part keeps `text.disabled`
- * ink on the paper ground (AA), and a chosen part that is off keeps the primary
- * ink on the disabled grey. A pick the host refuses (its value does not change)
- * hands the keyboard focus back to the chosen part, so focus stays in the group.
+ * A segmented group with a part held off: the off part draws the theme's
+ * `text.disabled` ink on the paper ground (AA where the theme holds that ink at
+ * AA), and a chosen part that is off keeps the primary ink on the disabled grey.
+ * A pick the host refuses keeps its value; when the picked part comes back
+ * disabled, the keyboard focus moves to the chosen part (not shown here).
  */
 export const SegmentedDisabled: Story = {
   args: { options: [] },
@@ -702,7 +703,7 @@ export const SegmentedDisabled: Story = {
           size="sm"
           aria-label="Use"
           value={use}
-          // The host refuses `tables`: the value stays and the focus returns to the chosen part.
+          // The host refuses `tables`: the value stays where it was.
           onChange={(_event, next: string | null) => next && next !== 'tables' && setUse(next)}
           options={[
             { value: 'till', label: 'Till' },
