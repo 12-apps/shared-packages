@@ -94,6 +94,14 @@ export interface ChipBaseProps {
    */
   onClick?: () => void;
 
+  /**
+   * The 40px tap-target floor for a chip that acts (docs: the touch floor):
+   * on the web the chip draws at least 40px tall below the `sm` breakpoint and
+   * at its own height above it; on native, a phone, the press area reaches
+   * 40px round the pill (NATIVE-NOTES.md). A chip that does not act is left as is.
+   */
+  tapFloor?: boolean;
+
   /** Delete action handler */
   onDelete?: () => void;
 

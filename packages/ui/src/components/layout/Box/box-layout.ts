@@ -33,6 +33,7 @@ export interface BoxLayout {
   backgroundColor?: string;
   borderRadius?: number;
   borderWidth?: number;
+  borderTopWidth?: number;
   borderStyle?: 'solid';
   borderColor?: string;
   width?: BoxDimension;
@@ -138,7 +139,10 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     // `borderStyle` spelled out: CSS defaults it to `none`, under which a
     // border-width computes to 0 and nothing paints. React Native's default is
     // `solid`, which is how a box can pass natively and vanish on the web.
-    layout.borderWidth = 1;
+    // A top edge zeroes the other three first: a solid style with no width
+    // draws CSS's `medium` (3px) on every side.
+    layout.borderWidth = props.bordered === 'top' ? 0 : 1;
+    if (props.bordered === 'top') layout.borderTopWidth = 1;
     layout.borderStyle = 'solid';
     layout.borderColor = theme.palette.divider;
   }

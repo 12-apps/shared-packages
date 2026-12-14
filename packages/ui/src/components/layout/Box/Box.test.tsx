@@ -47,6 +47,18 @@ describe('Box (web)', () => {
     });
   });
 
+  it('draws the top edge alone for bordered="top"', () => {
+    render(<Box bordered="top" dataTestId="row" />);
+    expect(screen.getByTestId('row')).toHaveStyle({
+      borderTopWidth: '1px',
+      borderRightWidth: '0px',
+      borderBottomWidth: '0px',
+      borderLeftWidth: '0px',
+      borderStyle: 'solid',
+      borderColor: createTheme().palette.divider,
+    });
+  });
+
   it('paints a surface, a radius and a divider border from the MUI theme', () => {
     render(<Box bg="primary" radius="lg" bordered dataTestId="surface" />);
     const theme = createTheme();

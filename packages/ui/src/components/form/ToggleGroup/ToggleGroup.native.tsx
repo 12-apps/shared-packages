@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text as RNText, View, type GestureResponderEvent
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
 import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
-import { fieldDisabledOf, fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
+import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -70,12 +70,7 @@ function segmentColours(
   const greyed =
     tone === 'field'
       ? fieldDisabledOf(theme.palette)
-      : {
-          ground: theme.palette.background.paper,
-          ink: theme.palette.action.disabled,
-          chosenGround: theme.palette.action.disabledBackground,
-          chosenInk: theme.palette.text.disabled,
-        };
+      : surfaceDisabledOf(theme.palette);
   return (chosen, disabled) => {
     if (disabled) return chosen ? { ground: greyed.chosenGround, ink: greyed.chosenInk } : { ground: greyed.ground, ink: greyed.ink };
     return chosen ? { ground: fill.main, ink: fill.contrastText } : { ground, ink: theme.palette.text.primary };

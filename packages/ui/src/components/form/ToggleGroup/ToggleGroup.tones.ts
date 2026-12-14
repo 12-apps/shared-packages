@@ -44,3 +44,28 @@ export function fieldDisabledOf(palette: TonePalette): { ground: string; ink: st
     chosenInk: mixOpaque(chosenGround, palette.text.primary, 1),
   };
 }
+
+/**
+ * A disabled surface-tone part: the paper ground with the theme's
+ * `text.disabled` ink, and the chosen part the primary ink on the
+ * `action.disabledBackground` grey. `action.disabled` is an icon tint, not a
+ * text ink. The colours are the theme's own, alpha included, passed through
+ * unmixed. How far they clear depends on the theme: in a host theme that holds
+ * `text.disabled` at AA on paper they clear 4.5:1 (one adopter's: 4.54:1 by
+ * day, 4.69:1 by night; the chosen part 11.2:1 and 8.4:1). In this
+ * library's default light theme `text.disabled` on white is 2.68:1, up from
+ * 1.88:1 for `action.disabled`; by night 5.28:1. The chosen part, the one place
+ * that says which choice is kept, reads at full ink on its grey (FUT-6799).
+ */
+export function surfaceDisabledOf(palette: {
+  text: { primary: string; disabled: string };
+  background: { paper: string };
+  action: { disabledBackground: string };
+}): { ground: string; ink: string; chosenGround: string; chosenInk: string } {
+  return {
+    ground: palette.background.paper,
+    ink: palette.text.disabled,
+    chosenGround: palette.action.disabledBackground,
+    chosenInk: palette.text.primary,
+  };
+}

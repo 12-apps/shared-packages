@@ -6,6 +6,7 @@ import {
   CHIP_FONT_SIZE,
   CHIP_RADIUS,
   CHIP_SIZES,
+  CHIP_TAP_FLOOR_PX,
   DELETE_ICON_ALPHA,
   DELETE_ICON_ON_COLOR_ALPHA,
   OUTLINED_BORDER_ALPHA,
@@ -114,6 +115,12 @@ export function chipPaint(
     ...paint,
     container: { ...paint.container, backgroundColor: theme.palette.action.selected },
   };
+}
+
+/** `tapFloor` on native: the press area reaches {@link CHIP_TAP_FLOOR_PX} round a shorter pill; the pill is drawn as is. */
+export function chipTapSlop(metrics: ChipSizeMetrics, tapFloor: boolean | undefined, clickable: boolean): number | undefined {
+  // Opt-in: an unset `tapFloor` leaves the press area at the pill.
+  return tapFloor === true && clickable ? Math.max(0, (CHIP_TAP_FLOOR_PX - metrics.height) / 2) : undefined;
 }
 
 /** The pill itself: MUI's height, its 16px radius, and the disabled fade. */

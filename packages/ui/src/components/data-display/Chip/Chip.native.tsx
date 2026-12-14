@@ -18,6 +18,7 @@ import {
   chipLeadingSlotStyle,
   chipMetrics,
   chipPaint,
+  chipTapSlop,
   type ChipPaint,
 } from './Chip.look.native';
 import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
@@ -215,6 +216,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     onPress,
     onDelete,
     deleteLabel,
+    tapFloor,
     dataTestId,
     testID,
     style,
@@ -250,6 +252,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       // would otherwise give every Pressable a tab stop.
       tabIndex={clickable ? 0 : -1}
       onPress={clickable ? press : undefined}
+      hitSlop={chipTapSlop(metrics, tapFloor, clickable)}
       {...webKeyDown(
         makeChipKeyDown({ role, disabled, deletable, selectable, acts, onClick, onDelete }),
       )}

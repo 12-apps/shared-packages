@@ -683,3 +683,37 @@ export const Segmented: Story = {
     );
   },
 };
+
+/**
+ * A segmented group with a part held off: the off part draws the theme's
+ * `text.disabled` ink on the paper ground (AA where the theme holds that ink at
+ * AA), and a chosen part that is off keeps the primary ink on the disabled grey.
+ * A pick the host refuses keeps its value; when the picked part comes back
+ * disabled, the keyboard focus moves to the chosen part (not shown here).
+ */
+export const SegmentedDisabled: Story = {
+  args: { options: [] },
+  render: function SegmentedDisabledStory() {
+    const [use, setUse] = useState<string | null>('till');
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: 420 }}>
+        <ToggleGroup
+          look="segmented"
+          variant="exclusive"
+          size="sm"
+          aria-label="Use"
+          value={use}
+          // The host refuses `tables`: the value stays where it was.
+          onChange={(_event, next: string | null) => next && next !== 'tables' && setUse(next)}
+          options={[
+            { value: 'till', label: 'Till' },
+            { value: 'tables', label: 'Tables' },
+            { value: 'market', label: 'Market', disabled: true },
+          ]}
+          dataTestId="segmented-disabled"
+        />
+        <Typography variant="caption">Tables is refused by the host; Market is off.</Typography>
+      </Box>
+    );
+  },
+};

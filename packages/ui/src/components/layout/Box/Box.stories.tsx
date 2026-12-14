@@ -77,6 +77,19 @@ export const Surfaces: Story = {
   ),
 };
 
+/** `bordered="top"`: the divider line between one row of a list and the next. */
+export const TopBorder: Story = {
+  render: () => (
+    <Box bordered radius="lg" width={320} dataTestId="rows">
+      {['First row', 'Second row', 'Third row'].map((row, index) => (
+        <Box key={row} bordered={index === 0 ? undefined : 'top'} px={2} py={1.5} dataTestId={`row-${index}`}>
+          <Text>{row}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
 export const Radii: Story = {
   render: () => (
     <Box direction="row" gap={2} align="end">
