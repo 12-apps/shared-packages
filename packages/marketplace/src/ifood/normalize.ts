@@ -206,6 +206,18 @@ function readDiscounts(order: unknown): NormalizedOrderDiscount[] | undefined {
 }
 
 /**
+ * iFood's `salesChannel` tells a sale made on the platform (`IFOOD`) from an
+ * order placed off it (`POS`): the integrator's own Shipping order, which
+ * iFood serves as `orderType: "OFF_PLATFORM"` (measured, PAL-51, FUT-6944).
+ * Either field is enough. Read off the order and off the event alike.
+ */
+function readOffPlatform(source: unknown): { offPlatform?: boolean } {
+  const channel = firstString(source, [["salesChannel"]])?.toUpperCase();
+  const type = firstString(source, [["orderType"]])?.toUpperCase();
+  return channel === "POS" || type === "OFF_PLATFORM" ? { offPlatform: true } : {};
+}
+
+/**
  * Where a delivery goes. The street is what a courier cannot find a door
  * without, so an address with none is none; a missing number reads as the
  * host's own words for "no number" (`copy.missingStreetNumber`), which keeps
@@ -281,6 +293,8 @@ export function readIfoodOrder(
     // FUT-5803: how the buyer pays and the fees besides delivery; absent when unstated.
     ...optional("payments", readIfoodPayments(order)),
     ...optional("additionalFees", readIfoodAdditionalFees(order)),
+    // FUT-6944: never a pedido (the engine settles it IGNORED).
+    ...readOffPlatform(order),
   };
 }
 
@@ -338,6 +352,8 @@ export function normalizeIfoodEvent(
     ...flagsOf(eventType.toUpperCase(), payload),
     // The Negotiation Platform's HSD / HSS (FUT-6099): a dispute opened or closed, never an order body.
     ...optional("dispute", readIfoodDispute(payload, eventType) ?? undefined),
+    // FUT-6944: a PLACED that names POS is settled on arrival, with no order read.
+    ...readOffPlatform(payload),
   };
 }
 

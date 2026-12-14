@@ -1,7 +1,7 @@
 import { applyDeliveryCodeRequest } from "./delivery-code";
 import { cancelAcceptance } from "./acceptance";
 import { failCancellationRequest } from "./cancellation";
-import { awaitOrderBody, merchantMismatch, requeueOwedFetch } from "./fetch-order";
+import { OFF_PLATFORM_REASON, awaitOrderBody, merchantMismatch, requeueOwedFetch } from "./fetch-order";
 import { deferInboxEvent, recordInboxEvent, settleInboxEvent } from "./inbox";
 import { ingestMarketplaceOrder, type IngestSettings } from "./ingest";
 import { connectionMerchantId, resolveIngestionTarget } from "./integration";
@@ -125,9 +125,19 @@ export async function processDelivery(
   }
 }
 
-/** The event names an order whose body the marketplace serves apart (`orderToFetch`). */
+/** The event names an order whose body the marketplace serves apart (`orderToFetch`), and one worth fetching. */
 function announcesOrderToFetch(event: NormalizedEvent): boolean {
-  return event.order === null && event.orderToFetch === true && event.externalOrderId !== null;
+  return event.order === null && event.orderToFetch === true && event.externalOrderId !== null && event.offPlatform !== true;
+}
+
+/**
+ * The event carries or announces an order placed off the platform (FUT-6944):
+ * the event says so itself, or the order it carries does. Never a pedido, so
+ * never fetched either.
+ */
+function offPlatformOrder(event: NormalizedEvent): boolean {
+  if (event.order?.offPlatform === true) return true;
+  return event.offPlatform === true && (event.order !== null || event.orderToFetch === true);
 }
 
 /**
@@ -183,6 +193,12 @@ async function applyEvent(
     if (!(await cancelAcceptance(ctx, { ...order, now }))) await markCancelledBeforeIngest(ctx, order);
     await settleInboxEvent(ctx, inboxId, "PROCESSED");
     return { kind: "cancelled" };
+  }
+
+  if (offPlatformOrder(event)) {
+    // No sale (FUT-6944): understood and settled, never ingested, never fetched.
+    await settleInboxEvent(ctx, inboxId, "IGNORED", OFF_PLATFORM_REASON);
+    return { kind: "ignored", reason: OFF_PLATFORM_REASON };
   }
 
   if (announcesOrderToFetch(event)) {

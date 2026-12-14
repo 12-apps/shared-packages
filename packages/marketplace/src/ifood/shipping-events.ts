@@ -13,7 +13,8 @@ import { readIfoodCourierEvent } from "./courier";
  *
  * `salesChannel` tells the two kinds apart: `POS` for an order placed off the
  * platform, `IFOOD` for one placed on it. It is returned as it came; the host
- * filters.
+ * filters. An order placed off the platform is never ingested as a pedido
+ * (FUT-6944, `readOffPlatform` in `./normalize.ts`).
  *
  * `DELIVERY_DROP_CODE_REQUESTED` carries the customer's code in
  * `metadata.CODE`; it is NOT read: the code stays on iFood's tracking page,

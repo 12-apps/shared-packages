@@ -246,6 +246,14 @@ export interface NormalizedMarketplaceOrder {
    * Absent is "did not say"; an empty array is "none".
    */
   additionalFees?: NormalizedOrderFee[];
+  /**
+   * OPTIONAL (FUT-6944). The marketplace serves this order, but it is no sale
+   * made on it: an order placed off the platform (the integrator's own
+   * delivery request, iFood's `salesChannel: POS`). The engine never ingests
+   * it: its inbox row is IGNORED, with no pedido, no confirm and no
+   * connection stamp. Absent: a sale.
+   */
+  offPlatform?: boolean;
 }
 
 /**
@@ -364,4 +372,10 @@ export interface NormalizedEvent {
    * `shippingEvent` port before anything else. Absent: not one.
    */
   shipping?: boolean;
+  /**
+   * OPTIONAL (FUT-6944). The event itself says its order was placed off the
+   * platform: an order it carries or announces is never ingested, and one it
+   * only announces is never fetched. Absent: the event does not say.
+   */
+  offPlatform?: boolean;
 }
