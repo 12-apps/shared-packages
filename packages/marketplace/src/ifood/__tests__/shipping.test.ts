@@ -555,13 +555,30 @@ describe("cancel an order on demand", () => {
     expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "not-cancellable" });
   });
 
-  it("posts the code as an integer and the reason text with the caller's key", async () => {
+  it("posts the code as the string iFood lists and the reason text with the caller's key", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: "" }));
 
     expect(await ifoodShippingCancel(ctx, ORDER, { code: "817", reason: "Cliente desistiu" }, "pedido-123:cancel")).toEqual({ kind: "requested" });
     expect(calls()[0]?.url).toBe(`${API}/orders/${ORDER}/cancel`);
     expect(calls()[0]?.headers["Idempotency-Key"]).toBe("pedido-123:cancel");
-    expect(JSON.parse(calls()[0]?.body ?? "")).toEqual({ reason: "Cliente desistiu", cancellationCode: 817 });
+    expect(JSON.parse(calls()[0]?.body ?? "")).toEqual({ reason: "Cliente desistiu", cancellationCode: "817" });
+  });
+
+  it("sends a numeric-looking code as a string, which iFood takes (a number is refused with 400, as measured)", async () => {
+    // FUT-6943, measured on iFood's test merchant (2026-12-14): `cancellationCode: 802` answered
+    // 400 "Unmarshal type error: expected=string, got=number, field=cancellationCode"; `"802"` answered 202.
+    const { ctx, calls } = context((request) => {
+      const body: unknown = JSON.parse(request.body ?? "{}");
+      const code = typeof body === "object" && body !== null ? (body as { cancellationCode?: unknown }).cancellationCode : undefined;
+      return typeof code === "string"
+        ? { status: 202, body: "" }
+        : { status: 400, body: errorBody("BadRequest") };
+    });
+
+    expect(await ifoodShippingCancel(ctx, ORDER, { code: "802", reason: "Cliente desistiu" }, KEY)).toEqual({ kind: "requested" });
+    const sent: unknown = JSON.parse(calls()[0]?.body ?? "");
+    expect(sent).toEqual({ reason: "Cliente desistiu", cancellationCode: "802" });
+    expect(typeof (sent as { cancellationCode: unknown }).cancellationCode).toBe("string");
   });
 
   it("refuses a code that is not one of iFood's numbers before calling it", async () => {

@@ -257,6 +257,10 @@ export async function ifoodShippingCancellationReasons(ctx: AdapterCallContext, 
  * `ifoodShippingOrderDetails` found carrying the call key of an order the host
  * already holds, cancelled under a key of its own (that order's id and the
  * act), never the kept order's.
+ *
+ * `cancellationCode` goes as the string iFood lists (FUT-6943): measured on
+ * iFood's test merchant, a number is refused with `400 BadRequest`
+ * ("expected=string, got=number") and the same code as a string answers 202.
  */
 export function ifoodShippingCancel(
   ctx: AdapterCallContext,
@@ -268,5 +272,5 @@ export function ifoodShippingCancel(
   // `reason` is required (the `outside` guide's table): an empty one is refused here.
   const reason = input.reason.trim();
   if (reason === "") return Promise.resolve({ kind: "invalid", reason: "CANCELLATION_REASON" });
-  return shippingPost(ctx, orderUrl(orderId, "cancel"), idempotencyKey, { reason, cancellationCode: Number(input.code) });
+  return shippingPost(ctx, orderUrl(orderId, "cancel"), idempotencyKey, { reason, cancellationCode: input.code });
 }
