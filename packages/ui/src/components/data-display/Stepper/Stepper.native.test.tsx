@@ -36,6 +36,13 @@ describe('Stepper (native)', () => {
     expect(screen.getByRole('button', { name: 'Step 3: Estações' })).toBeInTheDocument();
   });
 
+  it('marks a completed step with the check icon under the web icon test id', () => {
+    render(<Stepper steps={makeSteps()} activeId="weighing" completed={new Set(['pin'])} />);
+    const check = screen.getByTestId('CheckCircleIcon');
+    expect(screen.getByTestId('stepper-step-icon-0')).toContainElement(check);
+    expect(screen.getAllByTestId('CheckCircleIcon')).toHaveLength(1);
+  });
+
   it('takes the host words for the names', () => {
     render(
       <Stepper

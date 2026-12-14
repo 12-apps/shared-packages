@@ -124,8 +124,9 @@ function StepCircle({ step, index, isActive, isCompleted, size, clickable, onPre
       testID={`stepper-step-icon-${index}`}
       style={circleStyle(theme, size, lit, disabled)}
     >
+      {/* `CheckCircleIcon` is the web MUI icon's test id, so the shared stories find a completed step on both. */}
       {isCompleted ? (
-        <Icon name="CheckCircle" size={STEP_ICON_SIZE[size]} color={ink} />
+        <Icon name="CheckCircle" size={STEP_ICON_SIZE[size]} color={ink} testID="CheckCircleIcon" />
       ) : (
         <RNText style={{ ...muiTypeStyle(theme, labelVariantFor(size)), fontWeight: 'bold', color: ink }}>{index + 1}</RNText>
       )}
