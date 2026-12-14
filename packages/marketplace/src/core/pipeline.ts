@@ -1,7 +1,7 @@
 import { applyDeliveryCodeRequest } from "./delivery-code";
 import { cancelAcceptance } from "./acceptance";
 import { failCancellationRequest } from "./cancellation";
-import { awaitOrderBody, merchantMismatch, requeueOwedFetch } from "./fetch-order";
+import { OFF_PLATFORM_REASON, awaitOrderBody, merchantMismatch, requeueOwedFetch } from "./fetch-order";
 import { deferInboxEvent, recordInboxEvent, settleInboxEvent } from "./inbox";
 import { ingestMarketplaceOrder, type IngestSettings } from "./ingest";
 import { connectionMerchantId, resolveIngestionTarget } from "./integration";
@@ -125,9 +125,19 @@ export async function processDelivery(
   }
 }
 
-/** The event names an order whose body the marketplace serves apart (`orderToFetch`). */
+/** The event names an order whose body the marketplace serves apart (`orderToFetch`), and one worth fetching. */
 function announcesOrderToFetch(event: NormalizedEvent): boolean {
-  return event.order === null && event.orderToFetch === true && event.externalOrderId !== null;
+  return event.order === null && event.orderToFetch === true && event.externalOrderId !== null && event.offPlatform !== true;
+}
+
+/**
+ * The event carries or announces an order placed off the platform (FUT-6944):
+ * the event says so itself, or the order it carries does. Never a pedido, so
+ * never fetched either.
+ */
+function offPlatformOrder(event: NormalizedEvent): boolean {
+  if (event.order?.offPlatform === true) return true;
+  return event.offPlatform === true && (event.order !== null || event.orderToFetch === true);
 }
 
 /**
@@ -145,6 +155,28 @@ async function carriedOrderMismatch(
   if (!order.externalMerchantId) return null;
   // The one column, never the whole target: no credentials opened per order.
   return merchantMismatch(order, await connectionMerchantId(ctx, clientId, order.provider));
+}
+
+/**
+ * An order placed off the platform is no sale (FUT-6944): settled IGNORED,
+ * never ingested, never fetched. An order whose body the marketplace serves
+ * apart is fetched by a job, never by this request (a call to the
+ * marketplace): the row waits PENDING and the fetch is queued. Null for any
+ * other event.
+ */
+async function settleOffPlatformOrQueueFetch(
+  ctx: EngineContext,
+  inboxId: string,
+  clientId: string,
+  event: NormalizedEvent,
+): Promise<DeliveryOutcome | null> {
+  if (offPlatformOrder(event)) {
+    await settleInboxEvent(ctx, inboxId, "IGNORED", OFF_PLATFORM_REASON);
+    return { kind: "ignored", reason: OFF_PLATFORM_REASON };
+  }
+  if (!announcesOrderToFetch(event)) return null;
+  await awaitOrderBody(ctx, clientId, inboxId);
+  return { kind: "awaitingOrder" };
 }
 
 /**
@@ -185,13 +217,8 @@ async function applyEvent(
     return { kind: "cancelled" };
   }
 
-  if (announcesOrderToFetch(event)) {
-    // The event announces an order whose body the marketplace serves apart.
-    // Fetching is a call to the marketplace, so it is a job's, never this
-    // request's: the row waits PENDING and the fetch is queued.
-    await awaitOrderBody(ctx, clientId, inboxId);
-    return { kind: "awaitingOrder" };
-  }
+  const unfetched = await settleOffPlatformOrQueueFetch(ctx, inboxId, clientId, event);
+  if (unfetched) return unfetched;
 
   // A courier event (FUT-5665) reaches a host that binds `onCourier`; a
   // lifecycle event (dispatched, collected, concluded) of an order we hold:

@@ -23,9 +23,10 @@ import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder }
  * itself, so a host that holds the job (its enqueue port answers "held")
  * holds every fetch.
  *
- * Two things are judged before a fetched order is ingested: a cancellation
- * that outran the fetch (`./order-fetch-marks.ts`) wins, and an order naming a
- * merchant other than the connection's is refused.
+ * Three things are judged before a fetched order is ingested: an order placed
+ * off the platform is no sale and is never ingested (FUT-6944), a
+ * cancellation that outran the fetch (`./order-fetch-marks.ts`) wins, and an
+ * order naming a merchant other than the connection's is refused.
  *
  * Nothing here knows a marketplace: which events need a fetch is the adapter's
  * `orderToFetch`, and how to fetch is its `fetchOrder`.
@@ -53,6 +54,9 @@ export class FetchOrderRetryError extends Error {
     this.name = "FetchOrderRetryError";
   }
 }
+
+/** Why an order placed off the platform (`offPlatform`) is never ingested (FUT-6944). */
+export const OFF_PLATFORM_REASON = "an off-platform order is not a marketplace sale";
 
 /** The reason a recorded row waits for its fetch. */
 const AWAITING_ORDER_REASON = "order details to fetch";
@@ -257,6 +261,11 @@ export async function runFetchOrder(
   const { result, sealed } = await fetchThroughAdapter(ctx, payload.clientId, event.provider, event.externalOrderId ?? "");
   const stamp = sealed === null ? null : { clientId: payload.clientId, provider: event.provider, sealed };
   if (result.kind === "order") {
+    // No sale (FUT-6944): no pedido, no confirm, and the connection is not stamped by an order that is not one.
+    if (result.order.offPlatform) {
+      await settleInboxEvent(ctx, row.id, "IGNORED", OFF_PLATFORM_REASON);
+      return { kind: "skipped", reason: OFF_PLATFORM_REASON };
+    }
     // The credentials worked: a FAILED stamp left by an earlier refusal of these same ones is lifted.
     if (stamp) await markCredentialsAccepted(ctx, stamp);
     return ingestFetched(ctx, row, payload.clientId, result.order, target);

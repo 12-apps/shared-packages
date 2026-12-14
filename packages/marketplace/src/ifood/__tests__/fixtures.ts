@@ -207,3 +207,32 @@ export function ifoodOrderWithOptions() {
     },
   };
 }
+
+/**
+ * FUT-6944: the order iFood serves for a Sob Demanda (Shipping) call the store
+ * made for its own pedido, in the shape measured on QA 2026-12-13 (PAL-51):
+ * `salesChannel: "POS"`, `orderType: "OFF_PLATFORM"`, delivered by iFood's
+ * fleet, prepaid. It is the integrator's own courier order, never an iFood
+ * sale. Ids are the fixtures'; the other values are the measured ones.
+ */
+export function ifoodOffPlatformOrder() {
+  return {
+    id: IFOOD_ORDER_ID,
+    displayId: "6945",
+    orderType: "OFF_PLATFORM",
+    salesChannel: "POS",
+    category: "FOOD",
+    createdAt: "2026-12-13T19:25:34.855Z",
+    merchant: { id: IFOOD_MERCHANT, name: "Teste" },
+    customer: { name: "Maria", phone: { number: "11987654321" } },
+    delivery: {
+      mode: "DEFAULT",
+      deliveredBy: "IFOOD",
+      deliveryAddress: { streetName: "Rua TESTE", coordinates: { latitude: -23.5, longitude: -46.6 } },
+    },
+    items: [{ id: "446ed7cd-5dc5-48ec-8e54-d6022ffa4e67", externalCode: "fut6945-ref", name: "X", quantity: 1, unitPrice: 7, totalPrice: 7, price: 7 }],
+    total: { subTotal: 7, deliveryFee: 0, orderAmount: 7 },
+    payments: { prepaid: 7, pending: 0, methods: [{ value: 7, type: "ONLINE", method: "CREDIT" }] },
+    additionalInfo: { metadata: { callKey: "run-1:1" } },
+  };
+}

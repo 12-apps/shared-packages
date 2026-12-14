@@ -10,7 +10,7 @@ import {
 import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../en-US";
 import { normalizeIfoodEvent } from "../normalize";
-import { IFOOD_MERCHANT, IFOOD_ORDER_ID, ifoodDocumentedOrder, ifoodPlacedById } from "./fixtures";
+import { IFOOD_MERCHANT, IFOOD_ORDER_ID, ifoodDocumentedOrder, ifoodOffPlatformOrder, ifoodPlacedById } from "./fixtures";
 
 /**
  * FUT-5800: iFood's events carry only the order id, so a PLACED is recorded,
@@ -40,11 +40,14 @@ function ifoodApi(options: { order?: Answer; token?: Answer } = {}) {
   return scripted;
 }
 
-/** A harness connected to iFood under the fixtures' merchant. */
-async function connected(http: ReturnType<typeof scriptedHttp>): Promise<Harness> {
+/** A harness connected to iFood under the fixtures' merchant (auto-accepting, or with a stamp, when asked). */
+async function connected(
+  http: ReturnType<typeof scriptedHttp>,
+  options: { autoAccept?: boolean; status?: string } = {},
+): Promise<Harness> {
   const h = createHarness({ http, dedupeQueue: true });
-  await h.connect("IFOOD");
-  h.patchIntegration({ externalMerchantId: IFOOD_MERCHANT });
+  await h.connect("IFOOD", { autoAccept: options.autoAccept ?? false });
+  h.patchIntegration({ externalMerchantId: IFOOD_MERCHANT, ...(options.status ? { status: options.status } : {}) });
   return h;
 }
 
@@ -335,5 +338,104 @@ describe("iFood PLACED by id → fetched → ingested (FUT-5800)", () => {
     expect(integrationStatus(h)).toBe("VERIFIED");
     expect(h.memory.tables.marketplaceIntegration.rows[0]?.lastVerifiedAt).toEqual(h.clock.at);
     expect(h.published.length).toBeGreaterThan(publishedBefore);
+  });
+});
+
+/**
+ * FUT-6944: a Sob Demanda call makes an ordinary iFood order whose PLACED
+ * reaches the store's stream like any other; its body reads `salesChannel:
+ * "POS"`, `orderType: "OFF_PLATFORM"` (measured, PAL-51). It is the store's
+ * own courier order, never a sale: no pedido, no confirm, no connection stamp.
+ */
+describe("an off-platform iFood order is never ingested (FUT-6944)", () => {
+  const OFF_PLATFORM = "an off-platform order is not a marketplace sale";
+  const options = { missingStreetNumber: IFOOD_ADAPTER_COPY_EN_US.missingStreetNumber };
+  const serving = (body: unknown) => ifoodApi({ order: () => ({ status: 200, body: JSON.stringify(body) }) });
+  /** The calls a decision owes iFood (the confirm), past the fetch job itself. */
+  const owedCalls = (subject: Harness) => subject.enqueued.filter((job) => job.name !== MARKETPLACE_FETCH_ORDER_JOB);
+
+  it("[P1] reads the measured order off-platform, by salesChannel or orderType alone; an iFood sale is not", () => {
+    const read = (body: unknown) => normalizeIfoodEvent({ ...ifoodPlacedById(), order: body }, options)?.order;
+    expect(read(ifoodOffPlatformOrder())?.offPlatform).toBe(true);
+    expect(read({ ...ifoodOffPlatformOrder(), orderType: "DELIVERY" })?.offPlatform).toBe(true);
+    expect(read({ ...ifoodOffPlatformOrder(), salesChannel: undefined })?.offPlatform).toBe(true);
+    expect(read(ifoodDocumentedOrder())?.offPlatform).toBeUndefined();
+    expect(read({ ...ifoodDocumentedOrder(), salesChannel: "IFOOD" })?.offPlatform).toBeUndefined();
+  });
+
+  it("[P2] a fetched POS order settles its row IGNORED: no pedido, no confirm, the FAILED stamp left as it was", async () => {
+    const http = serving(ifoodOffPlatformOrder());
+    const h = await connected(http, { autoAccept: true, status: "FAILED" });
+    await deliverIfood(h, ifoodPlacedById());
+    const publishedBefore = h.published.length;
+
+    expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toEqual({ kind: "skipped", reason: OFF_PLATFORM });
+
+    expect(gets(http)).toHaveLength(1);
+    expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
+    expect(h.created).toEqual([]);
+    expect(owedCalls(h)).toEqual([]);
+    expect(h.memory.tables.marketplaceAcceptance.rows).toEqual([]);
+    expect(integrationStatus(h)).toBe("FAILED");
+    expect(h.published.length).toBe(publishedBefore);
+  });
+
+  it("[P3] an order whose orderType alone says OFF_PLATFORM is refused the same way", async () => {
+    const h = await connected(serving({ ...ifoodOffPlatformOrder(), salesChannel: undefined }));
+    await deliverIfood(h, ifoodPlacedById());
+
+    expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toEqual({ kind: "skipped", reason: OFF_PLATFORM });
+    expect(h.created).toEqual([]);
+    expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
+  });
+
+  it("[P4] a PLACED that names POS itself is settled IGNORED on arrival: no fetch queued, no call to iFood", async () => {
+    const http = serving(ifoodOffPlatformOrder());
+    const h = await connected(http);
+
+    expect(await deliverIfood(h, { ...ifoodPlacedById(), salesChannel: "POS" })).toEqual({ kind: "ignored", reason: OFF_PLATFORM });
+
+    expect(fetchJobs(h)).toEqual([]);
+    expect(http.requests).toEqual([]);
+    expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
+    expect(h.created).toEqual([]);
+  });
+
+  it("[P5] a PLACED carrying a POS order in its body is not ingested either", async () => {
+    const h = await connected(serving(ifoodOffPlatformOrder()));
+
+    expect(await deliverIfood(h, { ...ifoodPlacedById(), order: ifoodOffPlatformOrder() })).toEqual({ kind: "ignored", reason: OFF_PLATFORM });
+    expect(h.created).toEqual([]);
+    expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
+  });
+
+  it("[P7] the sweep's re-run of a POS PLACED left PENDING settles it IGNORED, never re-queues its fetch", async () => {
+    const http = serving(ifoodOffPlatformOrder());
+    const h = await connected(http);
+    await h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled: false });
+    expect(await deliverIfood(h, { ...ifoodPlacedById(), salesChannel: "POS" })).toEqual({ kind: "ignored", reason: "integration is not enabled" });
+
+    await h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled: true });
+    const [stored] = await h.engine.retryable();
+    expect(await h.engine.reprocess(stored!)).toEqual({ kind: "ignored", reason: OFF_PLATFORM });
+
+    expect(fetchJobs(h)).toEqual([]);
+    expect(http.requests).toEqual([]);
+    expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
+    expect(h.created).toEqual([]);
+  });
+
+  it("[P6] an iFood sale (salesChannel IFOOD) still lands exactly one pedido and its confirm", async () => {
+    const http = serving({ ...ifoodDocumentedOrder(), salesChannel: "IFOOD" });
+    const h = await connected(http, { autoAccept: true });
+
+    expect(await deliverIfood(h, { ...ifoodPlacedById(), salesChannel: "IFOOD" })).toEqual({ kind: "awaitingOrder" });
+    expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toMatchObject({ kind: "ingested" });
+
+    expect(h.created).toHaveLength(1);
+    expect(h.created[0]!.order.offPlatform).toBeUndefined();
+    // The confirm [P2] never sees: auto-accept queues it for a sale.
+    expect(owedCalls(h).length).toBeGreaterThan(0);
+    expect(inboxRow(h, "evt-plc-1")?.status).toBe("PROCESSED");
   });
 });
