@@ -165,6 +165,10 @@
       "default": "./dist/data-display/Badge.js"
     },
     "./data-display/Banner": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Banner/index.native.d.ts",
+        "default": "./dist/native/data-display/Banner.js"
+      },
       "types": "./dist/types/components/data-display/Banner/index.d.ts",
       "default": "./dist/data-display/Banner.js"
     },

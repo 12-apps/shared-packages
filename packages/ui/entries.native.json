@@ -29,5 +29,6 @@
   "typography/Text": "src/components/typography/Text/index.native.ts",
   "layout/Screen": "src/components/layout/Screen/index.native.ts",
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
-  "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts"
+  "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",
+  "data-display/Banner": "src/components/data-display/Banner/index.native.ts"
 }

@@ -56,7 +56,8 @@ Components for displaying data, visualizations, and information to users.
 ### Banner
 **Purpose**: Display prominent messages across the top or bottom of the page
 **Use Cases**: Important announcements, system-wide alerts, promotional messages
-**Features**: Dismissible, sticky positioning, action buttons
+**Features**: Dismissible, sticky positioning, action buttons; below 600px the sentence, then the actions, then the X; every control at least 40px; labels drawn as written
+**Native**: yes
 **Location**: `src/components/data-display/Banner`
 **Docs**: `src/components/data-display/Banner/Banner.md`
 

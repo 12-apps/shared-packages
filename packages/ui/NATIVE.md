@@ -82,7 +82,7 @@ does not already supply one. See [Screen](./src/components/layout/Screen/Screen.
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **31 of 163** public subpaths carry a `react-native` condition.
+Ported: **32 of 163** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -117,4 +117,5 @@ Ported: **31 of 163** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/layout/Screen` | 11 | 0 | Keyboard geometry uses React Native KeyboardAvoidingView; react-native-web unit/story lanes verify its wiring, not a real Android/iOS keyboard. Device keyboard/rotation QA remains explicit.; Web safe-area values come from CSS environment variables; native values come from the existing navigator or an internal safe-area provider. Browser keyboard resizing remains browser-managed. |
 | `@12-apps/ui/navigation/Link` | 0 | 0 | A device has no address bar and no new tab: a press always moves through the bound navigator, and `href` is set only under react-native-web, where the text is an anchor. `onClick` cannot cancel the move on a device; it runs, then the navigator moves.; The text link carries no underline: the web draws one on hover, which a touch screen does not have. |
 | `@12-apps/ui/data-display/QRCode` | 0 | 0 | — |
+| `@12-apps/ui/data-display/Banner` | 29 | 3 | Hover and press have no tint layer on the surface: the web's inset `box-shadow` wash and the stepped ink under a pointer are web-only. The X takes the 10% hue wash and full opacity while pressed.; The entrance fade-and-slide and the icon's pulsing halo are not drawn: React Native has no keyframes on a pseudo-element.; `sticky` and `fullWidth` do nothing: a native screen places the banner itself, and there is no viewport for `100vw`.; The stacked layout follows the WINDOW width (`useWindowDimensions() < 600`), as MUI's `sm` media query does, not the banner's own width.; The actions are the house `Button` (solid for `primary`, outline for `secondary`) in the variant's colour, at 40px; the web draws MUI's small buttons at the 13px label size, also at 40px. |
 <!-- native-parity:end -->

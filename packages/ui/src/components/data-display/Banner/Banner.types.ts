@@ -1,43 +1,8 @@
-import type { ReactNode } from 'react';
+import type { BannerBaseProps } from './Banner.base';
 
-export type BannerVariant = 'info' | 'success' | 'warning' | 'critical';
+export type { BannerAction, BannerActionVariant, BannerBaseProps, BannerVariant } from './Banner.base';
 
-export type BannerActionVariant = 'primary' | 'secondary';
-
-export interface BannerAction {
-  /** Button label text */
-  label: string;
-  /** Click handler function */
-  onClick: () => void;
-  /** Visual style variant */
-  variant?: BannerActionVariant;
-}
-
-export interface BannerProps {
-  /** The dismiss button's accessible name — it carries a glyph only. REQUIRED. */
-  dismissLabel: string;
-  /** Message severity type */
-  variant?: BannerVariant;
-  /** Main message title text */
-  title?: string;
-  /** Additional description text */
-  description?: string;
-  /** Custom icon React node */
-  icon?: ReactNode;
-  /** Whether banner can be dismissed */
-  dismissible?: boolean;
-  /** Callback when banner is dismissed */
-  onDismiss?: () => void;
-  /** Array of action buttons */
-  actions?: BannerAction[];
-  /** Affix banner to top on scroll */
-  sticky?: boolean;
-  /** Span container or full viewport width */
-  fullWidth?: boolean;
-  /** Custom CSS class name */
+export interface BannerProps extends BannerBaseProps {
+  /** Custom CSS class name (web only). */
   className?: string;
-  /** Children content */
-  children?: ReactNode;
-  /** Test ID for component testing */
-  'data-testid'?: string;
 }

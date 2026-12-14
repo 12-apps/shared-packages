@@ -102,6 +102,15 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
     },
   },
 
+  // The icon and the sentence: one row on every width (FUT-6973).
+  '.banner-main': {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: theme.spacing(1.5),
+    flex: 1,
+    minWidth: 0,
+  },
+
   // Content area
   '.banner-content': {
     flex: 1,
@@ -138,10 +147,8 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
     flexShrink: 0,
     gap: theme.spacing(1),
     alignItems: 'center',
-    marginTop: theme.spacing(1),
 
     [theme.breakpoints.up('sm')]: {
-      marginTop: 0,
       marginLeft: theme.spacing(2),
     },
   },
