@@ -78,31 +78,43 @@ export type IfoodOrderReadFailure = Exclude<FetchOrderResult, { kind: "order" }>
  * no answer is a retry. Shared by the ingest's fetch and Shipping's order
  * read (`./shipping-order-read.ts`), so both read the order one way.
  */
-export async function ifoodReadOrderResource(ctx: AdapterCallContext, externalOrderId: string): Promise<{ kind: "body"; parsed: unknown } | IfoodOrderReadFailure> {
+export async function ifoodReadOrderResource(ctx: AdapterCallContext, externalOrderId: string): Promise<IfoodOrderBody | IfoodOrderReadFailure> {
   try {
-    let answer = await getOrder(ctx, externalOrderId);
-    if ("response" in answer && answer.response.status === 401) {
-      // A token that went stale under us: forget it and try once with a new one.
-      ctx.tokens.delete(ifoodTokenKey(ctx));
-      answer = await getOrder(ctx, externalOrderId);
-    }
+    const answer = await getOrderOnce401(ctx, externalOrderId);
     if (!("response" in answer)) return answer;
     const { response } = answer;
     if (response.status < 200 || response.status >= 300) return failureOf(response);
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(response.body) as unknown;
-    } catch {
-      return { kind: "retry", reason: "iFood answered the order read with a body that is not JSON" };
-    }
-    const named = firstString(parsed, [["id"]]);
-    if (named !== null && named !== externalOrderId) {
-      return { kind: "refused", status: 200, message: `iFood answered order ${named} for ${externalOrderId}` };
-    }
-    return { kind: "body", parsed };
+    return bodyOf(response.body, externalOrderId);
   } catch (error) {
     return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** The parsed 2xx body of an order read. */
+type IfoodOrderBody = { kind: "body"; parsed: unknown };
+
+/** One authenticated GET; on a 401, the cached token is forgotten and the GET made ONCE more with a new one. */
+async function getOrderOnce401(ctx: AdapterCallContext, externalOrderId: string): ReturnType<typeof getOrder> {
+  const answer = await getOrder(ctx, externalOrderId);
+  if (!("response" in answer) || answer.response.status !== 401) return answer;
+  // A token that went stale under us: forget it and try once with a new one.
+  ctx.tokens.delete(ifoodTokenKey(ctx));
+  return getOrder(ctx, externalOrderId);
+}
+
+/** A 2xx body as THAT order: not JSON is a retry, another order's id is refused. */
+function bodyOf(body: string, externalOrderId: string): IfoodOrderBody | IfoodOrderReadFailure {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body) as unknown;
+  } catch {
+    return { kind: "retry", reason: "iFood answered the order read with a body that is not JSON" };
+  }
+  const named = firstString(parsed, [["id"]]);
+  if (named !== null && named !== externalOrderId) {
+    return { kind: "refused", status: 200, message: `iFood answered order ${named} for ${externalOrderId}` };
+  }
+  return { kind: "body", parsed };
 }
 
 /** Fetch one order iFood's event only named. Never throws: no answer is a retry. */
