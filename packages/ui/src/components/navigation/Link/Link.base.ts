@@ -31,8 +31,16 @@ export interface NavigateOptions {
   readonly state?: unknown;
 }
 
-/** Moves to `to`, a path relative to the host's base (`/loja/x/config`) or a history delta (`-1`). */
-export type NavigateFunction = (to: string | number, options?: NavigateOptions) => void;
+/**
+ * Moves to `to`, a path relative to the host's base (`/loja/x/config`), or by
+ * a history delta (`-1`). Two call signatures, as react-router's own
+ * `NavigateFunction` has, so a host's `useNavigate` is assignable to it under
+ * `strictFunctionTypes`.
+ */
+export interface NavigateFunction {
+  (to: string, options?: NavigateOptions): void;
+  (delta: number): void;
+}
 
 /**
  * What the host binds. Each member is a HOOK, called exactly once per render

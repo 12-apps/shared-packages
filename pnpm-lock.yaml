@@ -2663,6 +2663,9 @@ importers:
       react-native-web:
         specifier: 0.20.0
         version: 0.20.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      react-router-dom:
+        specifier: ^7.1.1
+        version: 7.18.2(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       start-server-and-test:
         specifier: ^2.1.2
         version: 2.1.5
