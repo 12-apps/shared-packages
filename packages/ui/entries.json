@@ -50,6 +50,7 @@
   "data-display/StepCardList": "src/components/data-display/StepCardList/index.ts",
   "data-display/HoverCard": "src/components/data-display/HoverCard/index.ts",
   "data-display/InteractiveTooltip": "src/components/data-display/InteractiveTooltip/index.ts",
+  "data-display/Image": "src/components/data-display/Image/index.ts",
   "data-display/LazyImage": "src/components/data-display/LazyImage/index.ts",
   "data-display/Lightbox": "src/components/data-display/Lightbox/index.ts",
   "data-display/MapPreview": "src/components/data-display/MapPreview/index.ts",

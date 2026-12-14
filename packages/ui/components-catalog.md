@@ -185,6 +185,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
 
+### Image
+**Purpose**: A picture drawn the same on the web and on a device; the portable replacement for `<img>`
+**Use Cases**: Product photos, logos, avatars-as-pictures in any screen that also runs on native
+**Features**: `src`, `alt` (`""` is decorative), `width`/`height`/`aspectRatio`, `fit` (cover, contain, fill, none), `radius` steps; web `<img loading="lazy">`, native `Image` with `resizeMode`
+**Native**: yes
+**Location**: `src/components/data-display/Image`
+**Docs**: `src/components/data-display/Image/Image.md`
+
 ### LazyImage
 **Purpose**: High-performance image loading with lazy loading and progressive enhancement
 **Use Cases**: Image galleries, content images, product photos, user avatars, hero images
