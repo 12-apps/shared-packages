@@ -3,7 +3,8 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from './ToggleGroup.native';
-import { fieldLineOf } from './ToggleGroup.tones';
+import { fieldDisabledOf, fieldLineOf } from './ToggleGroup.tones';
+import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -68,5 +69,19 @@ describe('ToggleGroup (native)', () => {
   it('sizes fit parts to their labels, never under 40 x 40', () => {
     render(<ToggleGroup look="fit" value="unit" options={OPTIONS} />);
     expect(screen.getByTestId('toggle-group-item-kg')).toHaveStyle({ minWidth: '40px', minHeight: '40px', flexGrow: '0' });
+  });
+
+  it('greys a disabled field-tone group, its ink at 4.5:1 or better, with no brand fill or seam (sp#1277 B1)', () => {
+    render(<ToggleGroup disabled look="segmented" tone="field" value="kg" options={OPTIONS} />);
+    const greyed = fieldDisabledOf(theme.palette);
+    expect(screen.getByTestId('toggle-group-item-unit')).toHaveStyle({ backgroundColor: greyed.ground });
+    expect(screen.getByText('Por unidade')).toHaveStyle({ color: greyed.ink });
+    expect(screen.getByTestId('toggle-group-item-kg')).toHaveStyle({ backgroundColor: greyed.chosenGround, borderLeftColor: fieldLineOf(theme.palette) });
+    expect(screen.getByText('Por kg')).toHaveStyle({ color: greyed.chosenInk });
+    for (const mode of ['light', 'dark'] as const) {
+      const pair = fieldDisabledOf(createUiTheme({ mode }).palette);
+      expect(getContrastRatio(pair.ink, pair.ground)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(pair.chosenInk, pair.chosenGround)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

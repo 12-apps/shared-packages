@@ -3,7 +3,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { ToggleGroupLook, ToggleGroupTone } from './ToggleGroup.base';
 import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
 import type { ToggleGroupProps } from './ToggleGroup.types';
-import { fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
+import { fieldDisabledOf, fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 
@@ -88,7 +88,16 @@ function partSx(theme: Theme, fit: boolean, part: SegmentPart, ground: string): 
 }
 
 /** Disabled reads disabled (FUT-3830): the part rules outrank MUI's own `.Mui-disabled`; the chosen part keeps its place. */
-function disabledSx(theme: Theme): Record<string, unknown> {
+function disabledSx(theme: Theme, tone: ToggleGroupTone, line: string): Record<string, unknown> {
+  if (tone === 'field') {
+    const greyed = fieldDisabledOf(theme.palette);
+    return {
+      [`${PART}.Mui-disabled`]: { backgroundColor: greyed.ground, color: greyed.ink },
+      [`${PART}.Mui-selected.Mui-disabled`]: { backgroundColor: greyed.chosenGround, color: greyed.chosenInk },
+      // No brand seam beside a greyed chosen part.
+      [`${PART} + ${NEXT}.Mui-selected.Mui-disabled`]: { borderLeft: `${lineOf(line)} !important` },
+    };
+  }
   return {
     [`${PART}.Mui-disabled`]: { backgroundColor: theme.palette.background.paper, color: theme.palette.action.disabled },
     [`${PART}.Mui-selected.Mui-disabled`]: {
@@ -118,7 +127,7 @@ function seamSx(
       color: fill.contrastText,
       fontWeight: part.chosenWeight,
     },
-    ...(field ? {} : disabledSx(theme)),
+    ...disabledSx(theme, tone, paint.line),
   };
 }
 

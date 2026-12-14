@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleGroupProps } from '../ToggleGroup.types';
-import { fieldLineOf } from '../ToggleGroup.tones';
+import { fieldDisabledOf, fieldLineOf } from '../ToggleGroup.tones';
+import { getContrastRatio } from '../../../../tokens/color';
 
 const theme = createTheme();
 const options = [
@@ -52,5 +53,21 @@ describe('ToggleGroup look (segmented, fit)', () => {
     expect(screen.getByTestId('sells-by')).toHaveAttribute('aria-busy', 'true');
     fireEvent.click(screen.getByTestId('sells-by-item-unit'));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('greys a disabled field-tone group, its ink at 4.5:1 or better, with no brand fill (sp#1277 B1)', () => {
+    draw({ look: 'segmented', tone: 'field', disabled: true });
+    const greyed = fieldDisabledOf(theme.palette);
+    const unit = getComputedStyle(screen.getByTestId('sells-by-item-unit'));
+    expect(unit.backgroundColor).toBe(greyed.ground);
+    expect(unit.color).toBe(greyed.ink);
+    const kg = getComputedStyle(screen.getByTestId('sells-by-item-kg'));
+    expect(kg.backgroundColor).toBe(greyed.chosenGround);
+    expect(kg.color).toBe(greyed.chosenInk);
+    for (const mode of ['light', 'dark'] as const) {
+      const pair = fieldDisabledOf(createTheme({ palette: { mode } }).palette);
+      expect(getContrastRatio(pair.ink, pair.ground)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(pair.chosenInk, pair.chosenGround)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

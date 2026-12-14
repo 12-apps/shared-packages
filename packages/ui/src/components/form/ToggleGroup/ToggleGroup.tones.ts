@@ -8,7 +8,7 @@ import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 interface TonePalette {
   mode: 'light' | 'dark';
   divider: string;
-  text: { disabled: string };
+  text: { primary: string; disabled: string };
   background: { paper: string };
 }
 
@@ -26,3 +26,21 @@ export const fieldLineOf = (palette: TonePalette): string => mixOpaque(palette.d
 /** A field's own ground: white by day, the paper surface by night. */
 export const fieldGroundOf = (palette: TonePalette): string =>
   palette.mode === 'dark' ? palette.background.paper : ABSOLUTE_INK.white;
+
+/**
+ * A disabled field-tone part (FUT-3830, sp#1277 B1): a greyed ground and a
+ * muted ink that still reads at 4.5:1 or better, and the chosen part a darker
+ * grey with the full ink, so a disabled control among disabled fields reads
+ * disabled without losing which option is chosen. Opaque, for both renderers.
+ */
+export function fieldDisabledOf(palette: TonePalette): { ground: string; ink: string; chosenGround: string; chosenInk: string } {
+  const field = fieldGroundOf(palette);
+  const ground = mixOpaque(field, palette.text.primary, 0.06);
+  const chosenGround = mixOpaque(field, palette.text.primary, 0.18);
+  return {
+    ground,
+    ink: mixOpaque(ground, palette.text.primary, 0.7),
+    chosenGround,
+    chosenInk: mixOpaque(chosenGround, palette.text.primary, 1),
+  };
+}

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text as RNText, View, type GestureResponderEvent
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
 import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
-import { fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
+import { fieldDisabledOf, fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -60,6 +60,28 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, qui
   };
 }
 
+/** A part's ground and ink: the fill or the ground, or the tone's disabled pair (FUT-3830) — the web's `disabledSx`. */
+function segmentColours(
+  theme: UiTheme,
+  fill: UiPaletteColor,
+  tone: ToggleGroupTone,
+  ground: string,
+): (chosen: boolean, disabled: boolean) => { ground: string; ink: string } {
+  const greyed =
+    tone === 'field'
+      ? fieldDisabledOf(theme.palette)
+      : {
+          ground: theme.palette.background.paper,
+          ink: theme.palette.action.disabled,
+          chosenGround: theme.palette.action.disabledBackground,
+          chosenInk: theme.palette.text.disabled,
+        };
+  return (chosen, disabled) => {
+    if (disabled) return chosen ? { ground: greyed.chosenGround, ink: greyed.chosenInk } : { ground: greyed.ground, ink: greyed.ink };
+    return chosen ? { ground: fill.main, ink: fill.contrastText } : { ground, ink: theme.palette.text.primary };
+  };
+}
+
 function segmentedPaint(
   theme: UiTheme,
   fill: UiPaletteColor,
@@ -73,6 +95,7 @@ function segmentedPaint(
   const ground = tone === 'field' ? fieldGroundOf(theme.palette) : theme.palette.background.paper;
   const fit = look === 'fit';
   const fontSize = part.fontSize ?? SIZE[size].fontSize;
+  const colours = segmentColours(theme, fill, tone, ground);
   return {
     frame: {
       flexDirection: 'row',
@@ -91,15 +114,12 @@ function segmentedPaint(
       paddingVertical: theme.spacing(part.py),
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor:
-        tone === 'surface' && disabled
-          ? chosen ? theme.palette.action.disabledBackground : theme.palette.background.paper
-          : chosen ? fill.main : ground,
+      backgroundColor: colours(chosen, disabled).ground,
       ...(first
         ? {}
         : {
             borderLeftWidth: FIELD_BORDER_WIDTH,
-            borderLeftColor: tone === 'field' && chosen && !previousChosen ? fill.main : line,
+            borderLeftColor: tone === 'field' && chosen && !previousChosen && !disabled ? fill.main : line,
           }),
     }),
     label: (chosen, disabled) => ({
@@ -108,10 +128,7 @@ function segmentedPaint(
       textAlign: 'center',
       fontWeight: String(chosen ? part.chosenWeight : 500) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
-      color:
-        tone === 'surface' && disabled
-          ? chosen ? theme.palette.text.disabled : theme.palette.action.disabled
-          : chosen ? fill.contrastText : theme.palette.text.primary,
+      color: colours(chosen, disabled).ink,
     }),
   };
 }

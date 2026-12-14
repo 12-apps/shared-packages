@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NumberField } from './NumberField.native';
+import { createUiTheme } from '../../../tokens/theme';
 
 function Controlled({ initial = null, onChange, ...rest }: { initial?: number | null; onChange?: (v: number | null) => void; min?: number; max?: number; step?: number; hint?: string; flush?: boolean; suffix?: React.ReactNode }) {
   const [value, setValue] = React.useState<number | null>(initial);
@@ -55,5 +56,13 @@ describe('NumberField (native)', () => {
     render(<Controlled initial={5} suffix="min" flush />);
     expect(screen.getByText('min')).toBeTruthy();
     expect(screen.getByTestId('minutes')).toHaveStyle({ paddingLeft: '0px', paddingRight: '0px' });
+  });
+
+  it('puts a word or a number before the digits in a Text, never bare in a View (sp#1277 B2)', () => {
+    const ink = createUiTheme().palette.text.secondary;
+    const { rerender } = render(<NumberField aria-label="Code" value={12} onChange={() => {}} startAdornment="Code" flush />);
+    expect(screen.getByText('Code')).toHaveStyle({ color: ink });
+    rerender(<NumberField aria-label="Code" value={12} onChange={() => {}} startAdornment={7} />);
+    expect(screen.getByText('7')).toHaveStyle({ color: ink });
   });
 });
