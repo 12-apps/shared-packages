@@ -409,6 +409,22 @@ describe("an off-platform iFood order is never ingested (FUT-6944)", () => {
     expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
   });
 
+  it("[P7] the sweep's re-run of a POS PLACED left PENDING settles it IGNORED, never re-queues its fetch", async () => {
+    const http = serving(ifoodOffPlatformOrder());
+    const h = await connected(http);
+    await h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled: false });
+    expect(await deliverIfood(h, { ...ifoodPlacedById(), salesChannel: "POS" })).toEqual({ kind: "ignored", reason: "integration is not enabled" });
+
+    await h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled: true });
+    const [stored] = await h.engine.retryable();
+    expect(await h.engine.reprocess(stored!)).toEqual({ kind: "ignored", reason: OFF_PLATFORM });
+
+    expect(fetchJobs(h)).toEqual([]);
+    expect(http.requests).toEqual([]);
+    expect(inboxRow(h, "evt-plc-1")).toMatchObject({ status: "IGNORED", error: OFF_PLATFORM });
+    expect(h.created).toEqual([]);
+  });
+
   it("[P6] an iFood sale (salesChannel IFOOD) still lands exactly one pedido and its confirm", async () => {
     const http = serving({ ...ifoodDocumentedOrder(), salesChannel: "IFOOD" });
     const h = await connected(http, { autoAccept: true });
