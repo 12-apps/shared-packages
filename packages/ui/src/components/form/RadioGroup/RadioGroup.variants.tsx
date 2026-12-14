@@ -65,6 +65,8 @@ export interface VariantProps {
   label?: string;
   /** The cards variant draws a radio in each card (FUT-4477). */
   indicator?: boolean;
+  /** `rows`: the width from which a pickable row shows its description. */
+  descriptionsFrom?: number;
 }
 
 /** `${dataTestId}-${suffix}`, or nothing when the caller supplied no id. */

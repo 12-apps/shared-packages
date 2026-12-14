@@ -85,6 +85,37 @@ export const Default: Story = {
   },
 };
 
+/**
+ * `rows`: one bordered row per option, the label on the left and its
+ * description on the right; the chosen row takes the colour's edge and tint,
+ * a disabled row is greyed with its description as a tag. Below
+ * `descriptionsFrom` px of group width, only disabled rows keep theirs.
+ */
+const RowsComponent = () => {
+  const [value, setValue] = useState('r1');
+  return (
+    <Box sx={{ maxWidth: 560 }}>
+      <RadioGroup
+        variant="rows"
+        aria-label="Which till is this?"
+        descriptionsFrom={432}
+        value={value}
+        onChange={(_event, next) => setValue(next)}
+        options={[
+          { value: 'r1', label: 'Till 1', description: 'no station yet' },
+          { value: 'r2', label: 'Till 2', description: 'already FRONT-PC', disabled: true },
+          { value: 'r3', label: 'Till 3', description: 'last used yesterday' },
+        ]}
+        dataTestId="rows"
+      />
+    </Box>
+  );
+};
+
+export const Rows: Story = {
+  render: () => <RowsComponent />,
+};
+
 const VariantsComponent = () => {
   const [values, setValues] = useState<Record<string, string>>({
     default: '',

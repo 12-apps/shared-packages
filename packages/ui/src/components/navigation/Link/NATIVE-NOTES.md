@@ -1,0 +1,2 @@
+- `underline="hover"` draws no underline: a touch screen has no hover.
+- There is no address to copy or open in a new window: a native link has no `href`, so it opens only by a press.

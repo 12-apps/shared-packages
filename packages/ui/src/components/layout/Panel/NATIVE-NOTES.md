@@ -1,0 +1,3 @@
+- The narrow frame is read from the panel's laid-out width (`onLayout`), so the first frame draws wide until the layout arrives.
+- The frame is `background.paper`: the web's host-stated `raised` surface (`theme.uiSurfaces`) has no native theme key yet.
+- There is no `form`: the submit runs `onSubmit` on press, and a field's return key does not submit.

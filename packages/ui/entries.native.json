@@ -29,5 +29,9 @@
   "typography/Text": "src/components/typography/Text/index.native.ts",
   "layout/Screen": "src/components/layout/Screen/index.native.ts",
   "form/NumberField": "src/components/form/NumberField/index.native.ts",
-  "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts"
+  "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",
+  "feedback/ConfirmAction": "src/components/feedback/ConfirmAction/index.native.ts",
+  "form/RadioGroup": "src/components/form/RadioGroup/index.native.ts",
+  "navigation/Link": "src/components/navigation/Link/index.native.ts",
+  "layout/Panel": "src/components/layout/Panel/index.native.ts"
 }

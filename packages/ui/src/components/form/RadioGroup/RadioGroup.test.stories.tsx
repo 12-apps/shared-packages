@@ -163,6 +163,7 @@ export const CardInteraction: Story = {
 
 // Button Variant Interaction Tests
 export const ButtonInteraction: Story = {
+  tags: ['native-skip'],
   name: '🔘 Button Interaction Test',
   args: {
     variant: 'buttons',
@@ -197,6 +198,7 @@ export const ButtonInteraction: Story = {
 
 // Segments Variant Interaction Tests
 export const SegmentInteraction: Story = {
+  tags: ['native-skip'],
   name: '📊 Segment Interaction Test',
   args: {
     variant: 'segments',
@@ -229,6 +231,7 @@ export const SegmentInteraction: Story = {
 
 // Keyboard Navigation Tests
 export const KeyboardNavigation: Story = {
+  tags: ['native-skip'],
   name: '⌨️ Keyboard Navigation Test',
   args: {
     options: simpleOptions,
@@ -332,6 +335,7 @@ export const ScreenReaderTest: Story = {
 
 // Focus Management Tests
 export const FocusManagement: Story = {
+  tags: ['native-skip'],
   name: '🎯 Focus Management Test',
   args: {
     options: priorityOptions,
@@ -515,6 +519,7 @@ export const ErrorState: Story = {
 
 // Special Effects Tests
 export const SpecialEffects: Story = {
+  tags: ['native-skip'],
   name: '✨ Special Effects Test',
   args: {
     variant: 'cards',
@@ -558,6 +563,7 @@ export const SpecialEffects: Story = {
 
 // Edge Cases Tests
 export const EdgeCases: Story = {
+  tags: ['native-skip'],
   name: '🔧 Edge Cases Test',
   args: {
     variant: 'buttons',
@@ -703,6 +709,7 @@ export const IntegrationTest: Story = {
  * what each MUI size actually draws.
  */
 export const SizeVocabulary: Story = {
+  tags: ['native-skip'],
   name: '📐 Size Vocabulary Test',
   render: () => (
     <Stack direction="row" spacing={4} flexWrap="wrap" alignItems="center">

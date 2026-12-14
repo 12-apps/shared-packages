@@ -171,6 +171,7 @@ const box = (testId: string): DOMRect => body().getByTestId(testId).getBoundingC
  * order, `components-guidelines.md`), and Cancel still first to tab to.
  */
 export const NarrowFrameStacksTheTitleAndTheButtons: Story = {
+  tags: ['native-skip'],
   name: '🧪 At 320 the icon sits above the title and the buttons span the row',
   args: LONG_ASK,
   decorators: [inFrame(320)],
@@ -202,6 +203,7 @@ export const NarrowFrameStacksTheTitleAndTheButtons: Story = {
 
 /** The same question given 800px: the icon stays beside the title — the frame decides, not the screen. */
 export const WideFrameKeepsTheIconBeside: Story = {
+  tags: ['native-skip'],
   name: '🧪 At 800 the icon stays beside the title',
   args: LONG_ASK,
   decorators: [inFrame(800)],

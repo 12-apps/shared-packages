@@ -304,7 +304,7 @@ Components for providing feedback to users about system state and actions.
 ### ConfirmAction
 **Purpose**: The one confirmation popup for destructive actions — nothing runs until the operator confirms
 **Use Cases**: Delete, cancel, end-of-shift and other acts with no or a costly undo; a guarded button (`withConfirmation`, `createConfirmButton`), a render-prop trigger, or the headless `useConfirmAction` + `ConfirmActionDialog`
-**Features**: One write per confirmation, the failure shown in the open popup, focus on Cancel when destructive, the entity named, optional type-to-confirm; drawn by `AlertDialog`, so a narrow popup (a phone) puts its icon above the title and stacks its buttons across the row, the verb on top and Cancel at the bottom
+**Features**: One write per confirmation, the failure shown in the open popup, focus on Cancel when destructive, the entity named, optional type-to-confirm; drawn by `AlertDialog`, so a narrow popup (a phone) puts its icon above the title and stacks its buttons across the row, the verb on top and Cancel at the bottom; ported to React Native (`ConfirmAction`, `useConfirmAction`, `ConfirmActionDialog` over the native `Dialog`)
 **Location**: `src/components/feedback/ConfirmAction`
 **Docs**: `src/components/feedback/ConfirmAction/ConfirmAction.md`
 
@@ -547,7 +547,7 @@ Components for user input and form interactions.
 ### RadioGroup
 **Purpose**: Single selection from multiple options
 **Use Cases**: Exclusive choices, settings, surveys
-**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark
+**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; ported to React Native (default and rows looks)
 **Location**: `src/components/form/RadioGroup`
 **Docs**: `src/components/form/RadioGroup/RadioGroup.md`
 
@@ -683,6 +683,13 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/Drawer`
 **Docs**: `src/components/layout/Drawer/Drawer.md`
 
+### Panel
+**Purpose**: A framed card that never outgrows its container: header, a body that scrolls inside, a fixed band, a footer of 48px actions
+**Use Cases**: One-question steps (first-run, setup), short forms that must fit any window
+**Features**: With `onSubmit` a `form` (Enter submits); below `narrowBelow` px of its own width (container query) the hint goes and the footer stacks full width, submit on top; ported to React Native
+**Location**: `src/components/layout/Panel`
+**Docs**: `src/components/layout/Panel/Panel.md`
+
 ### TableFilter
 **Purpose**: Compound filter-panel that slides in beside table content
 **Use Cases**: List/table pages needing a keyword + faceted filter panel (paired with ContentToolbar's FilterTrigger)
@@ -811,6 +818,13 @@ Components for site and app navigation.
 **Features**: Icons, submenus, keyboard navigation, separators
 **Location**: `src/components/navigation/DropdownMenu`
 **Docs**: `src/components/navigation/DropdownMenu/DropdownMenu.md`
+
+### Link
+**Purpose**: A link that moves through the host's router without the package importing one
+**Use Cases**: In-app links, outside addresses, a button that leads somewhere (`useOpenLink`)
+**Features**: `LinkPortProvider` takes the host's `navigate`/`href`/`openExternal`; a real anchor on the web (modified clicks left to the browser), a pressable `Text` on React Native
+**Location**: `src/components/navigation/Link`
+**Docs**: `src/components/navigation/Link/Link.md`
 
 ### NavigationMenu
 **Purpose**: Main site navigation with infinite-level nesting support

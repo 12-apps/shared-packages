@@ -102,8 +102,9 @@ describe("the build emits one module per component", () => {
     // adds `data-display/DataViews/wire`, the saved-view schema (FUT-4867);
     // 158 → 159 adds `data-display/HeatMap` (FUT-4063); 159 → 160 adds
     // `data-display/ShareBar` (FUT-145); 160 → 161 adds
-    // `feedback/InlineConfirm` (FUT-5615).
-    expect(Object.keys(entries).length - internal.length).toBe(161);
+    // `feedback/InlineConfirm` (FUT-5615); 161 → 163 adds the portable
+    // `navigation/Link` and `layout/Panel` (FUT-6792).
+    expect(Object.keys(entries).length - internal.length).toBe(163);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {
