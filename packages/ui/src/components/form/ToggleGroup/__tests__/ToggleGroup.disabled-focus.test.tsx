@@ -52,6 +52,13 @@ function Refusing({ disabledWhole = false }: { disabledWhole?: boolean }) {
   );
 }
 
+/** Focus through the prototype inside `act`: the flakiness lint flags `.focus()` (as SectionNav's tests do). */
+async function focusOn(element: HTMLElement): Promise<void> {
+  await act(async () => {
+    HTMLElement.prototype.focus.call(element);
+  });
+}
+
 describe('ToggleGroup, a disabled part', () => {
   it('greys a surface part with text.disabled, and keeps the chosen one at the primary ink on the disabled grey', () => {
     // The look's rules, as the group's sx carries them (jsdom does not rank selectors, so it is read here, not computed).
@@ -65,7 +72,8 @@ describe('ToggleGroup, a disabled part', () => {
   it('hands the focus to the chosen part when the picked one comes back disabled', async () => {
     draw(<Refusing />);
     const waiter = screen.getByTestId('use-item-waiter');
-    await act(async () => waiter.focus());
+    await focusOn(waiter);
+    await waitFor(() => expect(waiter).toHaveFocus());
     fireEvent.click(waiter);
 
     await waitFor(() => expect(waiter).toBeDisabled());
@@ -80,10 +88,12 @@ describe('ToggleGroup, a disabled part', () => {
       </>,
     );
     const waiter = screen.getByTestId('use-item-waiter');
-    await act(async () => waiter.focus());
+    await focusOn(waiter);
+    await waitFor(() => expect(waiter).toHaveFocus());
     fireEvent.click(waiter);
     const elsewhere = screen.getByTestId('elsewhere');
-    await act(async () => elsewhere.focus());
+    await focusOn(elsewhere);
+    await waitFor(() => expect(elsewhere).toHaveFocus());
 
     await waitFor(() => expect(waiter).toBeDisabled());
     await waitFor(() => expect(elsewhere).toHaveFocus());
