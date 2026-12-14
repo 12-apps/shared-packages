@@ -162,6 +162,8 @@ export const KeyboardNavigation: Story = {
 
 // Test 4: Screen Reader Test
 export const ScreenReader: Story = {
+  // Asserts an `<ol>` and `toBeDisabled()` on a real `<button>`; the native list is `role="list"` and a disabled step is `aria-disabled` (Stepper.native.test.tsx covers both).
+  tags: ['native-skip'],
   args: {
     steps: [
       { id: 'step1', label: 'Personal Info', description: 'Enter details' },
@@ -331,6 +333,8 @@ export const ThemeVariations: Story = {
 
 // Test 8: Visual States
 export const VisualStates: Story = {
+  // Asserts `toBeDisabled()`, which reads the DOM `disabled` attribute a native pressable does not carry; it is `aria-disabled` there.
+  tags: ['native-skip'],
   args: {
     steps: [
       { id: 'completed', label: 'Completed', description: 'Done' },
@@ -493,6 +497,8 @@ export const EdgeCases: Story = {
 
 // Test 11: Integration Test
 export const Integration: Story = {
+  // Asserts CSS `pointer-events: none` and `toBeDisabled()`, which only the DOM renderer has.
+  tags: ['native-skip'],
   render: () => {
     const TestComponent = () => {
       const [activeId, setActiveId] = useState('step1');

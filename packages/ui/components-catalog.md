@@ -252,6 +252,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display progress through multi-step processes
 **Use Cases**: Wizards, checkout flows, onboarding processes
 **Features**: Linear/non-linear, customizable steps, icons, validation
+**Native**: yes
 **Location**: `src/components/data-display/Stepper`
 **Docs**: `src/components/data-display/Stepper/Stepper.md`
 

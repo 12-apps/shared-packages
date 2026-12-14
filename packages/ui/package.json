@@ -289,6 +289,10 @@
       "default": "./dist/data-display/Sheet.js"
     },
     "./data-display/Stepper": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Stepper/index.native.d.ts",
+        "default": "./dist/native/data-display/Stepper.js"
+      },
       "types": "./dist/types/components/data-display/Stepper/index.d.ts",
       "default": "./dist/data-display/Stepper.js"
     },

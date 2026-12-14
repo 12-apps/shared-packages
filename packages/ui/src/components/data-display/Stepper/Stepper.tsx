@@ -9,22 +9,19 @@ import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import {
+  CIRCLE_SIZE,
+  CONNECTOR_MIN,
+  STEP_ICON_SIZE,
+  STEP_MIN_WIDTH,
+  stepAriaLabel,
+  stepIsClickable,
+} from './Stepper.metrics';
 import type { Step, StepItemProps, StepperProps } from './Stepper.types';
 import { neutralTones } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
 
-/**
- * The five house stops, drawn rather than collapsed.
- *
- * These were two-way ternaries on `sm`, which is what a two-value size prop
- * allows; with the full scale they have to be real values or the three new
- * stops would render identically to `md` and the prop would be a lie.
- */
-const STEP_MIN_WIDTH: Record<SizeValue, number> = { xs: 44, sm: 56, md: 80, lg: 96, xl: 112 };
-const STEP_ICON_SIZE: Record<SizeValue, number> = { xs: 14, sm: 18, md: 24, lg: 30, xl: 36 };
-/** A horizontal connector's shortest dash; its 8px margins either side add 16. */
-const CONNECTOR_MIN = 8;
 
 
 const StepperRoot = styled(Box, {
@@ -58,8 +55,6 @@ const StepItem = styled(Box, {
   }),
 }));
 
-/** Circle diameter per size. */
-const CIRCLE_SIZE: Record<SizeValue, number> = { xs: 24, sm: 32, md: 48, lg: 60, xl: 72 };
 
 const StepButton = styled(Button, {
   shouldForwardProp: (prop) =>
@@ -184,7 +179,6 @@ interface StepPartProps {
 const StepCircle: React.FC<
   StepPartProps & { isCompleted: boolean; isClickable: boolean; onClick: () => void }
 > = ({ step, index, isActive, isCompleted, isClickable, size, labelVariant, onClick, labels }) => {
-  const state = isCompleted ? ` (${labels.completed})` : isActive ? ` (${labels.current})` : '';
   return (
     <StepButton
       isActive={isActive}
@@ -194,7 +188,7 @@ const StepCircle: React.FC<
       onClick={onClick}
       disabled={step.disabled}
       aria-current={isActive ? 'step' : undefined}
-      aria-label={`${labels.step(index + 1, step.label)}${step.optional ? ` (${labels.optional})` : ''}${state}`}
+      aria-label={stepAriaLabel(labels, index, step, isActive, isCompleted)}
       data-testid={`stepper-step-icon-${index}`}
     >
       {isCompleted ? (
@@ -262,7 +256,7 @@ const StepperItem: React.FC<StepItemProps> = ({
   labels,
 }) => {
   const labelVariant: LabelVariant = size === 'sm' ? 'caption' : 'body2';
-  const isClickable = Boolean(clickable) && !step.disabled && (variant === 'non-linear' || !isActive);
+  const isClickable = stepIsClickable(Boolean(clickable), step.disabled, variant, isActive);
   const handleStepClick = () => {
     if (isClickable && onStepClick) onStepClick(step.id);
   };
@@ -326,8 +320,11 @@ export const Stepper: React.FC<StepperProps> = ({
   renderConnector,
   labels: labelOverrides,
   className,
-  'data-testid': dataTestId,
+  'data-testid': rawTestId,
+  dataTestId: camelTestId,
+  testID,
 }) => {
+  const dataTestId = rawTestId ?? camelTestId ?? testID;
   const labels = resolveLabels(EN_US_UI_LABELS.stepper, labelOverrides);
   // Determine clickable behavior
   const isClickable = clickable ?? variant === 'non-linear';

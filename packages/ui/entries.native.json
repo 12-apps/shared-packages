@@ -30,5 +30,6 @@
   "layout/Screen": "src/components/layout/Screen/index.native.ts",
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
   "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",
-  "data-display/Banner": "src/components/data-display/Banner/index.native.ts"
+  "data-display/Banner": "src/components/data-display/Banner/index.native.ts",
+  "data-display/Stepper": "src/components/data-display/Stepper/index.native.ts"
 }

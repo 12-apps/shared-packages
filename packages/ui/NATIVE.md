@@ -82,7 +82,7 @@ does not already supply one. See [Screen](./src/components/layout/Screen/Screen.
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **32 of 163** public subpaths carry a `react-native` condition.
+Ported: **33 of 163** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -118,4 +118,5 @@ Ported: **32 of 163** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/navigation/Link` | 0 | 0 | A device has no address bar and no new tab: a press always moves through the bound navigator, and `href` is set only under react-native-web, where the text is an anchor. `onClick` cannot cancel the move on a device; it runs, then the navigator moves.; The text link carries no underline: the web draws one on hover, which a touch screen does not have. |
 | `@12-apps/ui/data-display/QRCode` | 0 | 0 | — |
 | `@12-apps/ui/data-display/Banner` | 29 | 3 | Hover and press have no tint layer on the surface: the web's inset `box-shadow` wash and the stepped ink under a pointer are web-only. The X takes the 10% hue wash and full opacity while pressed.; The entrance fade-and-slide and the icon's pulsing halo are not drawn: React Native has no keyframes on a pseudo-element.; `sticky` and `fullWidth` do nothing: a native screen places the banner itself, and there is no viewport for `100vw`.; The stacked layout follows the WINDOW width (`useWindowDimensions() < 600`), as MUI's `sm` media query does, not the banner's own width.; The actions are the house `Button` (solid for `primary`, outline for `secondary`) in the variant's colour, at 40px; the web draws MUI's small buttons at the 13px label size, also at 40px. |
+| `@12-apps/ui/data-display/Stepper` | 24 | 3 | The list is a `View` with `role="list"` and each step `role="listitem"`, not an `<ol>`. react-native-web announces it as a list, but there is no ordinal markup.; A disabled step is `aria-disabled` on a pressable, not a `disabled` `<button>`. A step that is not clickable still announces itself as a button, and a press does nothing, as the web's `pointer-events: none` does.; Hover has no touch equivalent: the circle's 1.05 scale and its darker hover fill are web-only. The colour change between states is drawn at once, with no 150ms transition.; On a phone the web lets a horizontal step's column shrink to its longest word (`min-content`) and lets the connectors give up the rest. Native keeps the size stop's `minWidth` on every width, so a row of many steps can overflow a narrow screen. Pass `orientation="vertical"` there.; The optional marker is a nested text run after the label, with no `<wbr>` break opportunity. A long label wraps by word, as React Native text does. |
 <!-- native-parity:end -->
