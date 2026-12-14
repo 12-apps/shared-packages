@@ -105,12 +105,12 @@ export interface AuditColumnOptions {
  *
  * A held piece cannot wrap, so it is as wide as the column must be. The
  * column's share of a 1280 screen's table is about 240 px of text at the
- * largest type (Confortável): measured there, "gerente.loja@pizzaria.com ·
- * FINANCIAL" (37 characters) took 322 px and scrolled the table sideways, and
- * at about 8.7 px a character 24 is about 210 px, under the share. A longer
- * piece is a one-word name (the host shows a member's email when they have no
- * name) or a long last word: it is not held, so it wraps as the line did
- * before the hold, the role on the next line.
+ * largest type (the roomiest density): measured there, a 25-character email
+ * held to " · FINANCIAL" (37 characters) took 322 px and scrolled the table
+ * sideways, and at about 8.7 px a character 24 is about 210 px, under the
+ * share. A longer piece is a one-word name (the host shows a member's email
+ * when they have no name) or a long last word: it is not held, so it wraps as
+ * the line did before the hold, the role on the next line.
  */
 const HOLD_ROLE_MAX = 24;
 
