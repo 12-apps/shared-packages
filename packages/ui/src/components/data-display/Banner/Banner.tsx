@@ -80,9 +80,14 @@ const StyledBanner = styled(Box, {
         justifyContent: 'space-between',
       },
 
+      // The actions may shrink (the base rule holds them at `flexShrink: 0`
+      // for the one-row layout), so they wrap inside a phone's width instead
+      // of pushing the X off screen.
       '.banner-actions': {
         justifyContent: 'flex-start',
         flexWrap: 'wrap',
+        flex: '1 1 auto',
+        minWidth: 0,
         marginLeft: 0,
       },
     },

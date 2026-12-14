@@ -46,6 +46,16 @@ describe('Banner layout (web)', () => {
     expect(css).not.toMatch(/(^|[;{\s])order:/);
   });
 
+  it('lets the actions shrink and wrap on a phone, so they never push the X off screen', () => {
+    renderBanner();
+    const css = [...document.querySelectorAll('style')].map((tag) => tag.textContent ?? '').join('\n');
+    const phone = css.split('@media').find((block) => block.includes('max-width') && block.includes('banner-actions')) ?? '';
+    const actions = phone.slice(phone.indexOf('banner-actions'));
+    expect(actions).toMatch(/flex-wrap:\s*wrap/);
+    expect(actions).toMatch(/flex:\s*1 1 auto/);
+    expect(actions).toMatch(/min-width:\s*0/);
+  });
+
   it('draws every control at least 40px tall, and the X 40px wide', () => {
     renderBanner();
     expect(screen.getByTestId('return-action')).toHaveStyle({ minHeight: '2.5rem' });
