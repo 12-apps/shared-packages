@@ -113,5 +113,10 @@ export async function ifoodFetchOrder(
 ): Promise<FetchOrderResult> {
   const answer = await ifoodReadOrderResource(ctx, ref.externalOrderId);
   if (answer.kind !== "body") return answer;
-  return orderOf(answer.parsed, ref.externalOrderId, options.missingStreetNumber);
+  try {
+    return orderOf(answer.parsed, ref.externalOrderId, options.missingStreetNumber);
+  } catch (error) {
+    // The reader is defensive; should it throw on a shape nobody foresaw, the fetch still never does.
+    return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
+  }
 }
