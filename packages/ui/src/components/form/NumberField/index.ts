@@ -1,2 +1,2 @@
 export { NumberField } from './NumberField';
-export type { NumberFieldProps } from './NumberField.types';
+export type { NumberFieldBaseProps, NumberFieldProps } from './NumberField.types';

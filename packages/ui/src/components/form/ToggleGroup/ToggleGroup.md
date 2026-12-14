@@ -333,3 +333,43 @@ Multiple selection mode works well for filter controls where users can select mu
 ### Form Controls
 
 Integration with form libraries for controlled form state management.
+
+## Looks: `segmented` and `fit`
+
+`look="segmented"` draws the segmented control (ADR 0190): equal parts inside
+ONE field border, joined by a hairline, the chosen part filled with `color`.
+`look="fit"` is the same frame with parts sized to their labels (at least
+40 x 40). `tone` picks the ground: `surface` (the paper and the divider, for a
+settings question) or `field` (a field's own ground and hairline, for a control
+among fields; labels stay on one line).
+
+| prop | type | default | effect |
+|---|---|---|---|
+| `look` | `'grouped' \| 'segmented' \| 'fit'` | `'grouped'` | How the parts are drawn. |
+| `tone` | `'surface' \| 'field'` | `'surface'` | The ground of a `segmented` or `fit` control. |
+| `fullWidth` | `boolean` | `true` for `segmented` | Span the row; `false` keeps equal parts as wide as the widest needs. |
+| `partMinWidth` / `partMinHeight` | `number` | the look's | A part's least size, in design px (48 for a touch target). |
+| `partPaddingX` | `number` | the look's | A part's side padding, in spacing units. |
+| `busy` | `boolean` | `false` | A save is in flight: the look stays, taps are ignored, `aria-busy` is set. |
+
+An option's `ariaLabel` names a part whose label says too little ("2" → "a cada
+2 semanas"). The same import runs on React Native (`ToggleGroup.native.tsx`);
+see `NATIVE-NOTES.md` beside it.
+
+```tsx
+<ToggleGroup
+  look="segmented"
+  tone="field"
+  fullWidth={false}
+  partMinWidth={120}
+  partMinHeight={48}
+  partPaddingX={1.5}
+  variant="exclusive"
+  size="sm"
+  aria-label="Sells by"
+  value={value}
+  options={[{ value: 'unit', label: 'By unit' }, { value: 'kg', label: 'By kg' }]}
+  onChange={(_event, next) => next && setValue(next)}
+/>
+```
+

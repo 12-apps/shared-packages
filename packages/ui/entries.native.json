@@ -27,5 +27,7 @@
   "typography/Heading": "src/components/typography/Heading/index.native.ts",
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
   "typography/Text": "src/components/typography/Text/index.native.ts",
-  "layout/Screen": "src/components/layout/Screen/index.native.ts"
+  "layout/Screen": "src/components/layout/Screen/index.native.ts",
+  "form/NumberField": "src/components/form/NumberField/index.native.ts",
+  "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts"
 }

@@ -618,3 +618,68 @@ const ResponsiveComponent = () => {
 export const Responsive: Story = {
   render: () => <ResponsiveComponent />,
 };
+
+/**
+ * The segmented control (ADR 0190): equal parts in one frame, the chosen one
+ * filled — on the `surface` ground (a settings question), on the `field`
+ * ground as wide as its parts (a control among fields, 48px touch targets),
+ * and `fit`, parts sized to their labels.
+ */
+export const Segmented: Story = {
+  args: { options: [] },
+  render: function SegmentedStory() {
+    const [question, setQuestion] = useState<string | null>('station');
+    const [sellsBy, setSellsBy] = useState<string | null>('unit');
+    const [every, setEvery] = useState<string | null>('1');
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, maxWidth: 420 }}>
+        <ToggleGroup
+          look="segmented"
+          variant="exclusive"
+          size="sm"
+          aria-label="Seguir o horário"
+          value={question}
+          onChange={(_event, next: string | null) => next && setQuestion(next)}
+          options={[
+            { value: 'station', label: 'Estação' },
+            { value: 'category', label: 'Categoria' },
+            { value: 'own', label: 'Próprio' },
+          ]}
+          dataTestId="segmented-surface"
+        />
+        <ToggleGroup
+          look="segmented"
+          tone="field"
+          fullWidth={false}
+          partMinWidth={120}
+          partMinHeight={48}
+          partPaddingX={1.5}
+          variant="exclusive"
+          size="sm"
+          aria-label="Como vende"
+          value={sellsBy}
+          onChange={(_event, next: string | null) => next && setSellsBy(next)}
+          options={[
+            { value: 'unit', label: 'Por unidade' },
+            { value: 'kg', label: 'Por kg' },
+          ]}
+          dataTestId="segmented-field"
+        />
+        <ToggleGroup
+          look="fit"
+          variant="exclusive"
+          size="sm"
+          aria-label="Repetir"
+          value={every}
+          onChange={(_event, next: string | null) => next && setEvery(next)}
+          options={[
+            { value: '1', label: '1', ariaLabel: 'toda semana' },
+            { value: '2', label: '2', ariaLabel: 'a cada 2 semanas' },
+            { value: '4', label: '4', ariaLabel: 'a cada 4 semanas' },
+          ]}
+          dataTestId="segmented-fit"
+        />
+      </Box>
+    );
+  },
+};

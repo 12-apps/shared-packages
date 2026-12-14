@@ -20,6 +20,8 @@ export interface BoxLayout {
   flexShrink?: number;
   flexBasis?: BoxDimension;
   gap?: number;
+  rowGap?: number;
+  columnGap?: number;
   paddingTop?: number;
   paddingRight?: number;
   paddingBottom?: number;
@@ -36,6 +38,9 @@ export interface BoxLayout {
   width?: BoxDimension;
   height?: BoxDimension;
   minHeight?: BoxDimension;
+  minWidth?: BoxDimension;
+  /** Web only: `Box.native.tsx` drops it, since Yoga has no grid. */
+  gridArea?: string;
 }
 
 const ALIGN: Record<BoxAlign, NonNullable<BoxLayout['alignItems']>> = {
@@ -95,13 +100,15 @@ function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
   const isFlex =
-    [props.direction, props.align, props.justify, props.gap].some((value) => value !== undefined) ||
+    [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
     props.wrap === true;
   if (!isFlex) return layout;
 
   layout.display = 'flex';
   layout.flexDirection = props.direction ?? 'column';
   if (props.gap !== undefined) layout.gap = theme.spacing(props.gap);
+  if (props.rowGap !== undefined) layout.rowGap = theme.spacing(props.rowGap);
+  if (props.columnGap !== undefined) layout.columnGap = theme.spacing(props.columnGap);
   if (props.align !== undefined) layout.alignItems = ALIGN[props.align];
   if (props.justify !== undefined) layout.justifyContent = JUSTIFY[props.justify];
   if (props.wrap) layout.flexWrap = 'wrap';
@@ -121,6 +128,8 @@ function flexItemLayout(props: BoxBaseProps): BoxLayout {
   return { flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
+const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth'] as const;
+
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
@@ -133,9 +142,12 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     layout.borderStyle = 'solid';
     layout.borderColor = theme.palette.divider;
   }
-  if (props.width !== undefined) layout.width = props.width;
-  if (props.height !== undefined) layout.height = props.height;
-  if (props.minHeight !== undefined) layout.minHeight = props.minHeight;
+  // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
+  for (const key of SIZE_KEYS) {
+    const size = props[key];
+    if (size !== undefined) layout[key] = size;
+  }
+  if (props.area !== undefined) layout.gridArea = props.area;
   return layout;
 }
 
@@ -147,7 +159,7 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 /** The keys a scrolling native box lays out INSIDE its `ScrollView`: what arranges the children. */
 const CONTENT_KEYS = new Set<keyof BoxLayout>([
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
-  'display', 'flexDirection', 'alignItems', 'justifyContent', 'flexWrap', 'gap',
+  'display', 'flexDirection', 'alignItems', 'justifyContent', 'flexWrap', 'gap', 'rowGap', 'columnGap',
 ]);
 
 /**

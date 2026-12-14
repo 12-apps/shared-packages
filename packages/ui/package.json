@@ -481,6 +481,10 @@
       "default": "./dist/form/MenuSelect.js"
     },
     "./form/NumberField": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/NumberField/index.native.d.ts",
+        "default": "./dist/native/form/NumberField.js"
+      },
       "types": "./dist/types/components/form/NumberField/index.d.ts",
       "default": "./dist/form/NumberField.js"
     },
@@ -537,6 +541,10 @@
       "default": "./dist/form/Toggle.js"
     },
     "./form/ToggleGroup": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/ToggleGroup/index.native.d.ts",
+        "default": "./dist/native/form/ToggleGroup.js"
+      },
       "types": "./dist/types/components/form/ToggleGroup/index.d.ts",
       "default": "./dist/form/ToggleGroup.js"
     },

@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react';
+
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+
+/**
+ * THE CONTRACT BOTH RENDERERS HONOUR — no MUI and no react-native here, so it
+ * ships in both declaration outputs (see `Input.base.ts`). `onChange` is not
+ * here: its name is the same on both sides, its event is each renderer's own.
+ */
+export interface ToggleOption {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+  disabled?: boolean;
+  /**
+   * The part's accessible name when its label alone says too little ("2" →
+   * "a cada 2 semanas"). The label is still what is drawn.
+   */
+  ariaLabel?: string;
+}
+
+/**
+ * How the parts are drawn.
+ *
+ * - `'grouped'` (default): each option its own rounded field, a gap between.
+ * - `'segmented'`: equal parts across ONE field border, joined by a hairline,
+ *   each label on one line — the segmented control (ADR 0190, L-seg).
+ * - `'fit'`: the segmented frame with parts sized to their labels, at least
+ *   40px square; a long label wraps inside its part (FUT-5017, `.pseg`).
+ */
+export type ToggleGroupLook = 'grouped' | 'segmented' | 'fit';
+
+/**
+ * The ground a `segmented` or `fit` control is drawn on.
+ *
+ * - `'surface'` (default): the paper surface and the divider line; a part
+ *   lightens under the pointer; a label may take a second line.
+ * - `'field'`: a field's own ground (white by day) and the field hairline; a
+ *   part keeps its ground under the pointer, labels stay on one line, and the
+ *   line beside the chosen part takes its fill. For a control among fields.
+ */
+export type ToggleGroupTone = 'surface' | 'field';
+
+export interface ToggleGroupBaseProps {
+  /** `single` and `exclusive` choose one option; `multiple` toggles each. */
+  variant?: 'single' | 'multiple' | 'exclusive';
+  color?: ColorValue;
+  size?: SizeValue;
+  options: ToggleOption[];
+  /** The chosen value (`single`/`exclusive`) or values (`multiple`); null for none. */
+  value?: string | string[] | null;
+  /** How the CHOSEN option is drawn (FUT-4063): filled with `color`, or `quiet` (neutral). */
+  selection?: 'fill' | 'quiet';
+  /** How the parts are drawn (see {@link ToggleGroupLook}). */
+  look?: ToggleGroupLook;
+  /** The ground of a `segmented` or `fit` control (see {@link ToggleGroupTone}). */
+  tone?: ToggleGroupTone;
+  /**
+   * Span the row. A `segmented` control does by default; `false` makes it as
+   * wide as its parts, still equal parts. A `grouped` one does only when asked,
+   * its options then sharing the row.
+   */
+  fullWidth?: boolean;
+  /** A `segmented` or `fit` part's least width, in design px. */
+  partMinWidth?: number;
+  /** A `segmented` or `fit` part's least height, in design px (a touch target: 48). */
+  partMinHeight?: number;
+  /** A `segmented` or `fit` part's side padding, in spacing units. */
+  partPaddingX?: number;
+  /** Every option takes no input and reads disabled; the chosen one keeps its place. */
+  disabled?: boolean;
+  /**
+   * A save is in flight: the control keeps its look, ignores a tap and says
+   * `aria-busy` (FUT-3830, FUT-3881). Unlike `disabled`, nothing greys out.
+   */
+  busy?: boolean;
+  glow?: boolean;
+  glass?: boolean;
+  gradient?: boolean;
+  'aria-label'?: string;
+  /**
+   * The container's test id; each part gets `${dataTestId}-item-${value}`.
+   * @default 'toggle-group'
+   */
+  dataTestId?: string;
+}

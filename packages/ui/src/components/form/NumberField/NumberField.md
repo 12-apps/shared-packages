@@ -53,6 +53,11 @@ this field owns (`value`, `onChange`, `type`, `inputMode`, `pattern`, `min`,
 | `max` | `number` | — | Where ArrowUp stops, and what a blur lowers a larger value to. |
 | `step` | `number` | `1` | How far one arrow press moves. |
 | `suffix` | `ReactNode` | — | The unit, inside the field's border. Also read as part of the field's description. |
+| `hint` | `string` | — | What the digits mean, past the field's name: the `<input>`'s `title` on the web, the accessibility hint on native. |
+| `flush` | `boolean` | `false` | The digits keep no side padding of their own: the field's and its adornments' spacing is all there is. For a narrow cell that must hold every digit. |
+
+The same import runs on React Native (`NumberField.native.tsx`, on the native
+`Input`); see `NATIVE-NOTES.md` beside it for what differs.
 
 ## Behaviour notes
 

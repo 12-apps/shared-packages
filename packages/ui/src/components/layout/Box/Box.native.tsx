@@ -24,7 +24,8 @@ const styles = StyleSheet.create({
 export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props }, ref) => {
   const theme = useUiTheme();
   const { layout, rest } = splitBoxProps(props);
-  const resolved = resolveBoxLayout(layout, theme);
+  // `area` names a CSS grid cell; Yoga has no grid, so the name is not a style here.
+  const { gridArea: _gridArea, ...resolved } = resolveBoxLayout(layout, theme);
   const testID = resolveTestId(layout);
 
   if (!layout.scroll) {
