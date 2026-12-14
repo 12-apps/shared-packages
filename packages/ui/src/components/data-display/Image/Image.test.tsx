@@ -10,10 +10,11 @@ describe('Image (web)', () => {
     const img = screen.getByRole('img', { name: 'Banana prata' });
     expect(img.tagName).toBe('IMG');
     expect(img).toHaveAttribute('src', '/a.png');
-    expect(img).toHaveAttribute('width', '120');
-    expect(img).toHaveAttribute('height', '80');
+    expect(img.style.width).toBe('7.5rem');
+    expect(img.style.height).toBe('5rem');
     expect(img).toHaveAttribute('data-testid', 'product-photo');
-    expect(img).toHaveStyle({ objectFit: 'contain', borderRadius: '8px' });
+    expect(img.style.objectFit).toBe('contain');
+    expect(img.style.borderRadius).toBe('0.5rem');
   });
 
   it('defaults to cover, no radius, lazy loading and the image test id', () => {
@@ -22,7 +23,7 @@ describe('Image (web)', () => {
     expect(img).toHaveAttribute('loading', 'lazy');
     expect(img.style.objectFit).toBe('cover');
     expect(img.style.height).toBe('auto');
-    expect(['0', '0px']).toContain(img.style.borderRadius);
+    expect(['0', '0rem', '0px']).toContain(img.style.borderRadius);
   });
 
   it('hides a decorative picture (empty alt) from assistive technology', () => {
@@ -48,6 +49,7 @@ describe('Image (web)', () => {
     render(<Image src="/e.png" alt="Capa" width={200} aspectRatio={2} radius="full" />);
     const img = screen.getByRole('img', { name: 'Capa' });
     expect(img.style.aspectRatio).toBe('2');
-    expect(img).toHaveStyle({ borderRadius: '9999px' });
+    expect(img.style.borderRadius).toBe('50%');
+    expect(img.style.width).toBe('12.5rem');
   });
 });

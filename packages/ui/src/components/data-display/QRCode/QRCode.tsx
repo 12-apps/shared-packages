@@ -1,22 +1,24 @@
+import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { QR_DARK, QR_DEFAULT_SIZE, QR_LIGHT, QR_TEST_ID, qrMatrix } from './QRCode.matrix';
 import type { QRCodeProps } from './QRCode.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { rem } from '../../../tokens/relative';
 
-/** A QR code, drawn as one crisp SVG path at any size. */
+/** A QR code, drawn as one crisp SVG path; `size` is design px through the theme's type scale. */
 export function QRCode({ value, size = QR_DEFAULT_SIZE, level, quietZone, title, ...ids }: QRCodeProps): React.JSX.Element {
+  const theme = useTheme();
+  const edge = rem(theme, size);
   const { side, path } = React.useMemo(() => qrMatrix(value, level, quietZone), [value, level, quietZone]);
   return (
     <svg
       role="img"
       aria-label={title}
-      width={size}
-      height={size}
       viewBox={`0 0 ${side} ${side}`}
       shapeRendering="crispEdges"
       data-testid={resolveTestId(ids, QR_TEST_ID)}
-      style={{ display: 'block', flexShrink: 0 }}
+      style={{ display: 'block', flexShrink: 0, width: edge, height: edge }}
     >
       {title ? <title>{title}</title> : null}
       <rect width={side} height={side} fill={QR_LIGHT} />

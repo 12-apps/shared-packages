@@ -85,54 +85,79 @@ interface ItemProps {
   labels: StepperLabels;
 }
 
-function StepItem({ step, index, isActive, isCompleted, isLast, orientation, size, clickable, onPress, connector, labels }: ItemProps): React.JSX.Element {
+/** The circle's ink: contrast text on a lit circle, disabled grey, or the body colour. */
+function stepInk(theme: UiTheme, lit: boolean, disabled: boolean): string {
+  if (disabled) return theme.palette.text.disabled;
+  return lit ? theme.palette.primary.contrastText : theme.palette.text.primary;
+}
+
+/** The step's own box and its circle-plus-label column, per orientation. */
+function itemLayout(horizontal: boolean, isLast: boolean, size: SizeValue): { item: ViewStyle; content: ViewStyle } {
+  if (!horizontal) {
+    return {
+      item: { flexDirection: 'column', alignItems: 'center', width: '100%' },
+      content: { alignItems: 'center', flexShrink: 0 },
+    };
+  }
+  return {
+    item: { flexDirection: 'row', alignItems: 'flex-start', ...(isLast ? { flexShrink: 1 } : { flex: 1 }) },
+    content: { alignItems: 'center', minWidth: STEP_MIN_WIDTH[size], maxWidth: STEP_CONTENT_MAX_WIDTH, flexShrink: 1 },
+  };
+}
+
+type CircleProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'isCompleted' | 'size' | 'clickable' | 'onPress' | 'labels'>;
+
+function StepCircle({ step, index, isActive, isCompleted, size, clickable, onPress, labels }: CircleProps): React.JSX.Element {
   const theme = useUiTheme();
   const lit = isActive || isCompleted;
   const disabled = Boolean(step.disabled);
-  const ink = lit && !disabled ? theme.palette.primary.contrastText : disabled ? theme.palette.text.disabled : theme.palette.text.primary;
-  const horizontal = orientation === 'horizontal';
-  const itemStyle: ViewStyle = horizontal
-    ? { flexDirection: 'row', alignItems: 'flex-start', ...(isLast ? { flexShrink: 1 } : { flex: 1 }) }
-    : { flexDirection: 'column', alignItems: 'center', width: '100%' };
-  const contentStyle: ViewStyle = horizontal
-    ? { alignItems: 'center', minWidth: STEP_MIN_WIDTH[size], maxWidth: STEP_CONTENT_MAX_WIDTH, flexShrink: 1 }
-    : { alignItems: 'center', flexShrink: 0 };
-
+  const ink = stepInk(theme, lit, disabled);
   return (
-    <View role="listitem" testID={`stepper-step-${index}`} style={itemStyle}>
-      <View testID={`stepper-step-content-${index}`} style={contentStyle}>
-        <Pressable
-          role="button"
-          aria-label={stepAriaLabel(labels, index, step, isActive, isCompleted)}
-          aria-current={isActive ? 'step' : undefined}
-          aria-disabled={disabled || undefined}
-          disabled={disabled}
-          // Not clickable is not disabled: the step is announced as itself and a press does nothing, as on the web.
-          onPress={clickable ? onPress : undefined}
-          testID={`stepper-step-icon-${index}`}
-          style={circleStyle(theme, size, lit, disabled)}
-        >
-          {isCompleted ? (
-            <Icon name="CheckCircle" size={STEP_ICON_SIZE[size]} color={ink} />
-          ) : (
-            <RNText style={{ ...muiTypeStyle(theme, labelVariantFor(size)), fontWeight: 'bold', color: ink }}>{index + 1}</RNText>
-          )}
-        </Pressable>
-        <View testID={`stepper-step-label-${index}`} style={{ marginTop: horizontal ? labelGap(size) : 0, alignItems: 'center' }}>
-          <RNText style={labelStyle(theme, size, isActive)}>
-            {step.label}
-            {step.optional ? (
-              <RNText style={{ ...muiTypeStyle(theme, 'caption'), color: theme.palette.text.secondary }}>
-                {` (${labels.optional})`}
-              </RNText>
-            ) : null}
-          </RNText>
-          {step.description ? (
-            <RNText style={{ ...muiTypeStyle(theme, 'caption'), color: theme.palette.text.secondary, textAlign: 'center' }}>
-              {step.description}
-            </RNText>
-          ) : null}
-        </View>
+    <Pressable
+      role="button"
+      aria-label={stepAriaLabel(labels, index, step, isActive, isCompleted)}
+      aria-current={isActive ? 'step' : undefined}
+      aria-disabled={disabled || undefined}
+      disabled={disabled}
+      // Not clickable is not disabled: the step is announced as itself and a press does nothing, as on the web.
+      onPress={clickable ? onPress : undefined}
+      testID={`stepper-step-icon-${index}`}
+      style={circleStyle(theme, size, lit, disabled)}
+    >
+      {isCompleted ? (
+        <Icon name="CheckCircle" size={STEP_ICON_SIZE[size]} color={ink} />
+      ) : (
+        <RNText style={{ ...muiTypeStyle(theme, labelVariantFor(size)), fontWeight: 'bold', color: ink }}>{index + 1}</RNText>
+      )}
+    </Pressable>
+  );
+}
+
+type LabelProps = Pick<ItemProps, 'step' | 'index' | 'isActive' | 'size' | 'labels'> & { horizontal: boolean };
+
+function StepLabel({ step, index, isActive, size, labels, horizontal }: LabelProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const caption = { ...muiTypeStyle(theme, 'caption'), color: theme.palette.text.secondary };
+  return (
+    <View testID={`stepper-step-label-${index}`} style={{ marginTop: horizontal ? labelGap(size) : 0, alignItems: 'center' }}>
+      <RNText style={labelStyle(theme, size, isActive)}>
+        {step.label}
+        {step.optional ? <RNText style={caption}>{` (${labels.optional})`}</RNText> : null}
+      </RNText>
+      {step.description ? <RNText style={{ ...caption, textAlign: 'center' }}>{step.description}</RNText> : null}
+    </View>
+  );
+}
+
+function StepItem(props: ItemProps): React.JSX.Element {
+  const { index, isLast, orientation, connector } = props;
+  const horizontal = orientation === 'horizontal';
+  const layout = itemLayout(horizontal, isLast, props.size);
+  return (
+    <View role="listitem" testID={`stepper-step-${index}`} style={layout.item}>
+      <View testID={`stepper-step-content-${index}`} style={layout.content}>
+        <StepCircle {...props} />
+        <StepLabel {...props} horizontal={horizontal} />
       </View>
       {isLast ? null : connector}
     </View>

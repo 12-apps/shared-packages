@@ -103,6 +103,70 @@ function ActionButton({ action, variant, testID }: { action: BannerAction; varia
   );
 }
 
+type TextProps = Pick<BannerProps, 'title' | 'description' | 'children'> & { ink: string; testId: string };
+
+/** The sentence: the title, the description, and any child content. */
+function BannerText({ title, description, children, ink, testId }: TextProps): React.JSX.Element {
+  return (
+    <View style={styles.content}>
+      {title ? (
+        <RNText testID={bannerTestId(testId, 'title')} style={titleStyle(ink)}>
+          {title}
+        </RNText>
+      ) : null}
+      {description ? (
+        <RNText testID={bannerTestId(testId, 'message')} style={messageStyle(ink)}>
+          {description}
+        </RNText>
+      ) : null}
+      {typeof children === 'string' ? <RNText style={messageStyle(ink)}>{children}</RNText> : children}
+    </View>
+  );
+}
+
+interface TrailingProps {
+  actions: readonly BannerAction[];
+  dismissible: boolean;
+  dismissLabel?: string;
+  onDismiss: () => void;
+  variant: BannerVariant;
+  stacked: boolean;
+  ink: string;
+  testId: string;
+}
+
+/** The actions, then the X; below 600px a full-width row with the X at its end. */
+function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant, stacked, ink, testId }: TrailingProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const hue = bannerHue(theme, variant);
+  return (
+    <View style={[styles.trailing, stacked ? styles.trailingStacked : null, { gap: theme.spacing(1) }]}>
+      {actions.length > 0 ? (
+        <View style={[styles.actions, { gap: theme.spacing(1) }]}>
+          {actions.map((action, index) => (
+            <ActionButton key={index} action={action} variant={variant} testID={bannerTestId(testId, 'action')} />
+          ))}
+        </View>
+      ) : null}
+      {dismissible ? (
+        <Pressable
+          role="button"
+          aria-label={dismissLabel}
+          onPress={onDismiss}
+          testID={bannerTestId(testId, 'close')}
+          style={({ pressed }) => [
+            styles.close,
+            { opacity: pressed ? 1 : BANNER_CLOSE_OPACITY, borderRadius: BANNER_CONTROL_MIN / 2 },
+            pressed ? { backgroundColor: alpha(hue.main, BANNER_WASH_ALPHA) } : null,
+          ]}
+        >
+          <Icon name="Close" size={BANNER_CLOSE_ICON_SIZE} color={ink} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * The native `Banner`: the web's message strip on `View`s. At 600px and up it
  * is one row — icon, sentence, actions, X; below, the icon and the sentence
@@ -116,7 +180,7 @@ export function Banner({
   dismissible = false,
   dismissLabel,
   onDismiss,
-  actions,
+  actions = [],
   sticky: _sticky,
   fullWidth: _fullWidth,
   children,
@@ -128,7 +192,7 @@ export function Banner({
   if (!visible) return null;
 
   const stacked = width < BANNER_STACK_BELOW;
-  const testId = resolveTestId(ids, 'banner');
+  const testId = resolveTestId(ids) ?? 'banner';
   const hue = bannerHue(theme, variant);
   const ink = bannerInk(theme, hue.main);
   const { role, live } = bannerAnnouncement(variant);
@@ -136,7 +200,6 @@ export function Banner({
     setVisible(false);
     onDismiss?.();
   };
-  const hasActions = (actions?.length ?? 0) > 0;
 
   return (
     <View
@@ -153,45 +216,21 @@ export function Banner({
         <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
           {icon ?? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} />}
         </View>
-        <View style={styles.content}>
-          {title ? (
-            <RNText testID={bannerTestId(testId, 'title')} style={titleStyle(ink)}>
-              {title}
-            </RNText>
-          ) : null}
-          {description ? (
-            <RNText testID={bannerTestId(testId, 'message')} style={messageStyle(ink)}>
-              {description}
-            </RNText>
-          ) : null}
-          {typeof children === 'string' ? <RNText style={messageStyle(ink)}>{children}</RNText> : children}
-        </View>
+        <BannerText title={title} description={description} ink={ink} testId={testId}>
+          {children}
+        </BannerText>
       </View>
-      {hasActions || dismissible ? (
-        <View style={[styles.trailing, stacked ? styles.trailingStacked : null, { gap: theme.spacing(1) }]}>
-          {hasActions ? (
-            <View style={[styles.actions, { gap: theme.spacing(1) }]}>
-              {actions?.map((action, index) => (
-                <ActionButton key={index} action={action} variant={variant} testID={bannerTestId(testId, 'action')} />
-              ))}
-            </View>
-          ) : null}
-          {dismissible ? (
-            <Pressable
-              role="button"
-              aria-label={dismissLabel}
-              onPress={dismiss}
-              testID={bannerTestId(testId, 'close')}
-              style={({ pressed }) => [
-                styles.close,
-                { opacity: pressed ? 1 : BANNER_CLOSE_OPACITY, borderRadius: BANNER_CONTROL_MIN / 2 },
-                pressed ? { backgroundColor: alpha(hue.main, BANNER_WASH_ALPHA) } : null,
-              ]}
-            >
-              <Icon name="Close" size={BANNER_CLOSE_ICON_SIZE} color={ink} />
-            </Pressable>
-          ) : null}
-        </View>
+      {actions.length > 0 || dismissible ? (
+        <BannerTrailing
+          actions={actions}
+          dismissible={dismissible}
+          dismissLabel={dismissLabel}
+          onDismiss={dismiss}
+          variant={variant}
+          stacked={stacked}
+          ink={ink}
+          testId={testId}
+        />
       ) : null}
     </View>
   );

@@ -41,6 +41,21 @@ export interface QRMatrix {
   readonly path: string;
 }
 
+/** One row's dark runs, each as a 1-module-high rectangle, in a single pass. */
+function rowPath(isDark: (col: number) => boolean, count: number, y: number, margin: number): string {
+  let out = '';
+  let start = -1;
+  for (let col = 0; col <= count; col += 1) {
+    const dark = col < count && isDark(col);
+    if (dark && start < 0) start = col;
+    if (!dark && start >= 0) {
+      out += `M${start + margin} ${y}h${col - start}v1h-${col - start}z`;
+      start = -1;
+    }
+  }
+  return out;
+}
+
 /**
  * The code for `value` as one SVG path on a `side`×`side` grid. The type
  * number is left at 0, so the encoder picks the smallest version that fits.
@@ -51,18 +66,8 @@ export function qrMatrix(value: string, level: QRCodeLevel = QR_DEFAULT_LEVEL, q
   code.make();
   const count = code.getModuleCount();
   const margin = Math.max(0, Math.floor(quietZone));
-  const parts: string[] = [];
-  for (let row = 0; row < count; row += 1) {
-    let col = 0;
-    while (col < count) {
-      if (!code.isDark(row, col)) {
-        col += 1;
-        continue;
-      }
-      const start = col;
-      while (col < count && code.isDark(row, col)) col += 1;
-      parts.push(`M${start + margin} ${row + margin}h${col - start}v1h-${col - start}z`);
-    }
-  }
-  return { side: count + margin * 2, path: parts.join('') };
+  const rows = Array.from({ length: count }, (_, row) =>
+    rowPath((col) => code.isDark(row, col), count, row + margin, margin),
+  );
+  return { side: count + margin * 2, path: rows.join('') };
 }

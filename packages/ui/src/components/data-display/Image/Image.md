@@ -13,10 +13,10 @@ import { Image } from '@12-apps/ui/data-display/Image';
 |---|---|
 | `src` | the picture's URL |
 | `alt` | what it shows; `""` marks it decorative (hidden from screen readers) |
-| `width`, `height` | the box in px |
+| `width`, `height` | the box in design px (rem through the theme's type scale on the web) |
 | `aspectRatio` | width over height, when only one side is set |
 | `fit` | `cover` (default), `contain`, `fill`, `none`, as CSS `object-fit` |
-| `radius` | `none` (default), `sm` 4, `md` 8, `lg` 16, `full` (a circle) |
+| `radius` | `none` (default), `sm` 4, `md` 8, `lg` 16 design px, `full` (a circle) |
 | `onLoad`, `onError` | load and failure callbacks |
 | `dataTestId` | default `image` |
 

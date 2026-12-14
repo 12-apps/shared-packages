@@ -66,7 +66,7 @@ describe('QRCode (web)', () => {
     render(<QRCode value="https://x.y" size={64} title="Código para pagar" dataTestId="pay-qr" />);
     const svg = screen.getByRole('img', { name: 'Código para pagar' });
     expect(svg).toHaveAttribute('data-testid', 'pay-qr');
-    expect(svg).toHaveAttribute('width', '64');
+    expect(svg.style.width).toBe('4rem');
     expect(svg).toHaveAttribute('viewBox', '0 0 21 21');
     expect(svg.querySelector('rect')).toHaveAttribute('fill', QR_LIGHT);
     expect(svg.querySelector('path')).toHaveAttribute('fill', QR_DARK);
@@ -75,6 +75,6 @@ describe('QRCode (web)', () => {
 
   it('defaults to 128 px and the qr-code test id', () => {
     render(<QRCode value="a" />);
-    expect(screen.getByTestId('qr-code')).toHaveAttribute('height', '128');
+    expect(screen.getByTestId('qr-code').style.height).toBe('8rem');
   });
 });
