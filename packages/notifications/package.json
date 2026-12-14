@@ -54,6 +54,10 @@
       "default": "./dist/attention/react/index.js"
     },
     "./toast": {
+      "react-native": {
+        "types": "./dist/toast/index.d.ts",
+        "default": "./dist/toast/index.js"
+      },
       "types": "./dist/toast/index.d.ts",
       "default": "./dist/toast/index.js"
     },
