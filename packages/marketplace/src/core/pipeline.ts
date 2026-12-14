@@ -158,6 +158,28 @@ async function carriedOrderMismatch(
 }
 
 /**
+ * An order placed off the platform is no sale (FUT-6944): settled IGNORED,
+ * never ingested, never fetched. An order whose body the marketplace serves
+ * apart is fetched by a job, never by this request (a call to the
+ * marketplace): the row waits PENDING and the fetch is queued. Null for any
+ * other event.
+ */
+async function settleOffPlatformOrQueueFetch(
+  ctx: EngineContext,
+  inboxId: string,
+  clientId: string,
+  event: NormalizedEvent,
+): Promise<DeliveryOutcome | null> {
+  if (offPlatformOrder(event)) {
+    await settleInboxEvent(ctx, inboxId, "IGNORED", OFF_PLATFORM_REASON);
+    return { kind: "ignored", reason: OFF_PLATFORM_REASON };
+  }
+  if (!announcesOrderToFetch(event)) return null;
+  await awaitOrderBody(ctx, clientId, inboxId);
+  return { kind: "awaitingOrder" };
+}
+
+/**
  * Act on one recorded delivery: cancel, ingest, or deliberately nothing.
  *
  * Extracted so both producers share the ACTION as well as the recording — the
@@ -195,19 +217,8 @@ async function applyEvent(
     return { kind: "cancelled" };
   }
 
-  if (offPlatformOrder(event)) {
-    // No sale (FUT-6944): understood and settled, never ingested, never fetched.
-    await settleInboxEvent(ctx, inboxId, "IGNORED", OFF_PLATFORM_REASON);
-    return { kind: "ignored", reason: OFF_PLATFORM_REASON };
-  }
-
-  if (announcesOrderToFetch(event)) {
-    // The event announces an order whose body the marketplace serves apart.
-    // Fetching is a call to the marketplace, so it is a job's, never this
-    // request's: the row waits PENDING and the fetch is queued.
-    await awaitOrderBody(ctx, clientId, inboxId);
-    return { kind: "awaitingOrder" };
-  }
+  const unfetched = await settleOffPlatformOrQueueFetch(ctx, inboxId, clientId, event);
+  if (unfetched) return unfetched;
 
   // A courier event (FUT-5665) reaches a host that binds `onCourier`; a
   // lifecycle event (dispatched, collected, concluded) of an order we hold:

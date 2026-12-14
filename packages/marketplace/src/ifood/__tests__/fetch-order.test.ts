@@ -40,11 +40,14 @@ function ifoodApi(options: { order?: Answer; token?: Answer } = {}) {
   return scripted;
 }
 
-/** A harness connected to iFood under the fixtures' merchant. */
-async function connected(http: ReturnType<typeof scriptedHttp>): Promise<Harness> {
+/** A harness connected to iFood under the fixtures' merchant (auto-accepting, or with a stamp, when asked). */
+async function connected(
+  http: ReturnType<typeof scriptedHttp>,
+  options: { autoAccept?: boolean; status?: string } = {},
+): Promise<Harness> {
   const h = createHarness({ http, dedupeQueue: true });
-  await h.connect("IFOOD");
-  h.patchIntegration({ externalMerchantId: IFOOD_MERCHANT });
+  await h.connect("IFOOD", { autoAccept: options.autoAccept ?? false });
+  h.patchIntegration({ externalMerchantId: IFOOD_MERCHANT, ...(options.status ? { status: options.status } : {}) });
   return h;
 }
 
@@ -349,7 +352,7 @@ describe("an off-platform iFood order is never ingested (FUT-6944)", () => {
   const options = { missingStreetNumber: IFOOD_ADAPTER_COPY_EN_US.missingStreetNumber };
   const serving = (body: unknown) => ifoodApi({ order: () => ({ status: 200, body: JSON.stringify(body) }) });
   /** The calls a decision owes iFood (the confirm), past the fetch job itself. */
-  const owedCalls = (h: Harness) => h.enqueued.filter((job) => job.name !== MARKETPLACE_FETCH_ORDER_JOB);
+  const owedCalls = (subject: Harness) => subject.enqueued.filter((job) => job.name !== MARKETPLACE_FETCH_ORDER_JOB);
 
   it("[P1] reads the measured order off-platform, by salesChannel or orderType alone; an iFood sale is not", () => {
     const read = (body: unknown) => normalizeIfoodEvent({ ...ifoodPlacedById(), order: body }, options)?.order;
@@ -362,9 +365,7 @@ describe("an off-platform iFood order is never ingested (FUT-6944)", () => {
 
   it("[P2] a fetched POS order settles its row IGNORED: no pedido, no confirm, the FAILED stamp left as it was", async () => {
     const http = serving(ifoodOffPlatformOrder());
-    const h = createHarness({ http, dedupeQueue: true });
-    await h.connect("IFOOD", { autoAccept: true });
-    h.patchIntegration({ externalMerchantId: IFOOD_MERCHANT, status: "FAILED" });
+    const h = await connected(http, { autoAccept: true, status: "FAILED" });
     await deliverIfood(h, ifoodPlacedById());
     const publishedBefore = h.published.length;
 
@@ -410,9 +411,7 @@ describe("an off-platform iFood order is never ingested (FUT-6944)", () => {
 
   it("[P6] an iFood sale (salesChannel IFOOD) still lands exactly one pedido and its confirm", async () => {
     const http = serving({ ...ifoodDocumentedOrder(), salesChannel: "IFOOD" });
-    const h = createHarness({ http, dedupeQueue: true });
-    await h.connect("IFOOD", { autoAccept: true });
-    h.patchIntegration({ externalMerchantId: IFOOD_MERCHANT });
+    const h = await connected(http, { autoAccept: true });
 
     expect(await deliverIfood(h, { ...ifoodPlacedById(), salesChannel: "IFOOD" })).toEqual({ kind: "awaitingOrder" });
     expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toMatchObject({ kind: "ingested" });
