@@ -812,6 +812,14 @@ Components for site and app navigation.
 **Location**: `src/components/navigation/DropdownMenu`
 **Docs**: `src/components/navigation/DropdownMenu/DropdownMenu.md`
 
+### Link
+**Purpose**: Move between screens, and read where the screen is, without importing the host's router
+**Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action — in any screen that must also run on a device
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Native**: yes
+**Location**: `src/components/navigation/Link`
+**Docs**: `src/components/navigation/Link/Link.md`
+
 ### NavigationMenu
 **Purpose**: Main site navigation with infinite-level nesting support
 **Use Cases**: Header navigation, sidebar navigation, mega menus, dropdown navigation

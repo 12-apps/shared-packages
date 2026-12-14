@@ -775,6 +775,14 @@
       },
       "types": "./dist/types/components/layout/Screen/index.d.ts",
       "default": "./dist/layout/Screen.js"
+    },
+    "./navigation/Link": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Link/index.native.d.ts",
+        "default": "./dist/native/navigation/Link.js"
+      },
+      "types": "./dist/types/components/navigation/Link/index.d.ts",
+      "default": "./dist/navigation/Link.js"
     }
   },
   "typesVersions": {

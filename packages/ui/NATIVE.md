@@ -82,7 +82,7 @@ does not already supply one. See [Screen](./src/components/layout/Screen/Screen.
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **29 of 161** public subpaths carry a `react-native` condition.
+Ported: **30 of 162** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -115,4 +115,5 @@ Ported: **29 of 161** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/typography/Paragraph` | 17 | 1 | — |
 | `@12-apps/ui/typography/Text` | 28 | 3 | `align`'s `start` and `end` are React Native's `left` and `right`: its `textAlign` has no logical values. The web uses CSS's own `start` and `end`; the stories measure a left-to-right page only. |
 | `@12-apps/ui/layout/Screen` | 11 | 0 | Keyboard geometry uses React Native KeyboardAvoidingView; react-native-web unit/story lanes verify its wiring, not a real Android/iOS keyboard. Device keyboard/rotation QA remains explicit.; Web safe-area values come from CSS environment variables; native values come from the existing navigator or an internal safe-area provider. Browser keyboard resizing remains browser-managed. |
+| `@12-apps/ui/navigation/Link` | 0 | 0 | A device has no address bar and no new tab: a press always moves through the bound navigator, and `href` is set only under react-native-web, where the text is an anchor. `onClick` cannot cancel the move on a device; it runs, then the navigator moves.; The text link carries no underline: the web draws one on hover, which a touch screen does not have. |
 <!-- native-parity:end -->
