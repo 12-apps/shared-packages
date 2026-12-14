@@ -354,13 +354,15 @@ describe('the merged column on screen', () => {
     mountViewer({ actorWithAction: true, entry: { actorName: 'contato@restaurantebomsabor.com.br', actorRole: 'FINANCIAL' } });
     const actor = await screen.findByTestId('audit-log-actor-a1');
     expect(actor.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
-    // Nothing is held, so the role can go to the next line as before the hold.
-    expect(actor.querySelector('[data-audit-keep-whole]')).toBeNull();
+    // The breakable line is drawn, and nothing in it is held, so the role can
+    // go to the next line as before the hold.
+    const line = actor.querySelector('[data-audit-actor-line]');
+    expect(line?.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
+    expect(line?.children).toHaveLength(0);
     // jsdom lays out no table, so the rule is read: on the wide table, where
     // the column has its 30% share at 1280 in either density, a word longer
     // than the share breaks at its edge instead of widening the column past
     // the table's box (main scrolled 15 px with this email in Confortável).
-    const line = actor.querySelector('[data-audit-actor-line]');
     expect(ruleFor(line)).toMatch(/@container \(min-width: ?800px\)\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(ruleFor(line)).not.toMatch(/white-space:\s*nowrap/);
   });
