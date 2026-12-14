@@ -18,6 +18,7 @@ import type {
 } from '@12-apps/ui/data-display/DataViews';
 
 import type { AuditRow } from './grid-rows';
+import { AUDIT_RELEASED_ATTR } from './held-roles';
 import { DEFAULT_ACTOR_ACTION_HEADER } from './en-US';
 import type { AuditLabels } from './labels';
 
@@ -101,56 +102,69 @@ export interface AuditColumnOptions {
 }
 
 /**
- * The longest "lastWord · ROLE" piece held on one line, in characters.
- *
- * A held piece cannot wrap, so it is as wide as the column must be. The
- * column's share of a 1280 screen's table is about 240 px of text at the
- * largest type (the roomiest density): measured there, a 25-character email
- * held to " · FINANCIAL" (37 characters) took 322 px and scrolled the table
- * sideways, and at about 8.7 px a character 24 is about 210 px, under the
- * share. A longer piece is a one-word name (the host shows a member's email
- * when they have no name) or a long last word: it is not held, so it wraps as
- * the line did before the hold, the role on the next line.
- */
-const HOLD_ROLE_MAX = 24;
-
-/**
- * The actor's "Name · ROLE" line, its last name word held to " · ROLE".
+ * The actor's "Name · ROLE" line, split where the role is held: the lead, the
+ * name's last word, and " · ROLE".
  *
  * On a table wide enough for it (`HOLD_ROLE_REM`) the role never drops alone
  * under the name: the last word of the name goes with it. Only that piece is
- * held, never the whole line, so a long name still wraps at its own spaces;
- * and only while it is short ({@link HOLD_ROLE_MAX}), so it never widens the
- * column past its share. A label with no role ("System", a bare name) is
+ * held, never the whole line, so a long name still wraps at its own spaces.
+ * A label with no role ("System", a bare name) has no word and no role, and is
  * drawn as it is.
  */
-export function actorLineParts(label: string): { lead: string; held: string } {
+export function actorLineParts(label: string): { lead: string; word: string; role: string } {
   const role = label.lastIndexOf(' · ');
-  if (role < 0) return { lead: label, held: '' };
+  if (role < 0) return { lead: label, word: '', role: '' };
   const name = label.slice(0, role);
   const lastWord = name.lastIndexOf(' ') + 1;
-  const held = label.slice(lastWord);
-  if (held.length > HOLD_ROLE_MAX) return { lead: label, held: '' };
-  return { lead: name.slice(0, lastWord), held };
+  return { lead: name.slice(0, lastWord), word: name.slice(lastWord), role: label.slice(role) };
+}
+
+/** How many of the last word's characters a released piece keeps with the role. */
+const HELD_TAIL_CHARS = 3;
+
+/**
+ * The last word split into the part a released line may break inside and the
+ * tail that stays with " · ROLE", by character, never inside a surrogate pair.
+ */
+export function heldWordParts(word: string): { head: string; tail: string } {
+  const chars = [...word];
+  if (chars.length <= HELD_TAIL_CHARS) return { head: '', tail: word };
+  const head = chars.slice(0, -HELD_TAIL_CHARS).join('');
+  return { head, tail: word.slice(head.length) };
 }
 
 function ActorLine({ label }: { label: string }): JSX.Element {
-  const { lead, held } = actorLineParts(label);
+  const { lead, word, role } = actorLineParts(label);
+  if (!role) return <>{label}</>;
+  const { head, tail } = heldWordParts(word);
   return (
-    // A word longer than the column (an email, a hyphenated surname) breaks
-    // at the column's edge on a wide table, where the column has its share:
-    // unbroken, it would widen the column and push the table sideways.
-    <Box component="span" data-audit-actor-line="" sx={{ [wideTable()]: { overflowWrap: 'anywhere' } }}>
+    <Box
+      component="span"
+      data-audit-actor-line=""
+      // Released (see releaseHeldRoles): the name may break inside a word at
+      // the column's edge, the way an email or a long surname has to.
+      sx={{ [`&[${AUDIT_RELEASED_ATTR}]`]: { overflowWrap: 'anywhere' } }}
+    >
       {lead}
-      {held ? (
-        <Box
-          component="span"
-          data-audit-keep-whole=""
-          sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
-        >
-          {held}
-        </Box>
-      ) : null}
+      <Box
+        component="span"
+        data-audit-keep-whole=""
+        sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
+      >
+        {head ? (
+          <Box
+            component="span"
+            data-audit-word-head=""
+            // Released, only the word's head wraps: its tail and the role stay
+            // one piece, so the role is never split and never alone on a line.
+            sx={{ [`[${AUDIT_RELEASED_ATTR}] &`]: { whiteSpace: 'normal' } }}
+          >
+            {head}
+          </Box>
+        ) : null}
+        {tail}
+        {role}
+      </Box>
     </Box>
   );
 }

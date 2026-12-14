@@ -19,12 +19,14 @@ import {
   AUDIT_ACTION_COLUMN,
   AUDIT_ACTOR_COLUMN,
   actorLineParts,
+  heldWordParts,
   auditViewColumnsWithActorAction,
   auditViewsWithActorAction,
   changeContent,
   keepsWhole,
 } from '../actor-columns';
 import { AUDIT_SORT_COLUMN, auditColumns } from '../grid-config';
+import { AUDIT_RELEASED_ATTR, releaseHeldRoles } from '../held-roles';
 import { PT_BR_AUDIT_LABELS } from '../pt-BR';
 import type { AuditTransport } from '../transport';
 
@@ -258,34 +260,39 @@ describe('a stored column list, read by the merged column', () => {
 });
 
 describe('the actor line', () => {
-  it('holds only the last name word to the role', () => {
-    expect(actorLineParts('Ivy Relief · SUPERADMIN')).toEqual({ lead: 'Ivy ', held: 'Relief · SUPERADMIN' });
+  it('splits the line into the lead, the last name word and " · ROLE"', () => {
+    expect(actorLineParts('Ivy Relief · SUPERADMIN')).toEqual({ lead: 'Ivy ', word: 'Relief', role: ' · SUPERADMIN' });
     expect(actorLineParts('Maria Aparecida dos Santos Albuquerque · FINANCIAL')).toEqual({
       lead: 'Maria Aparecida dos Santos ',
-      held: 'Albuquerque · FINANCIAL',
+      word: 'Albuquerque',
+      role: ' · FINANCIAL',
     });
-    expect(actorLineParts('Cher · OWNER')).toEqual({ lead: '', held: 'Cher · OWNER' });
-    expect(actorLineParts('System')).toEqual({ lead: 'System', held: '' });
+    expect(actorLineParts('Cher · OWNER')).toEqual({ lead: '', word: 'Cher', role: ' · OWNER' });
+    expect(actorLineParts('System')).toEqual({ lead: 'System', word: '', role: '' });
   });
 
-  it('holds nothing when the last word and the role are longer than the column share', () => {
-    // A member with no name is shown by their email (`name ?? email`): one
-    // word, so the held piece was the whole line. At 1280 a 34-character email
-    // held to its role scrolled the table 125 px (Confortável); 47-49
-    // characters scrolled it 86-91 px (Normal).
-    for (const label of [
-      'contato@restaurantebomsabor.com.br · FINANCIAL',
-      'gerente.loja@pizzaria.com · FINANCIAL',
-      'Wolfeschlegelsteinhausenbergerdorff-Albuquerque · FINANCIAL',
-      'Ana Carolina Souza-Vasconcelos · FINANCIAL',
+  it('holds every last word, however long, as the hold always did', () => {
+    // No cap on the piece's length: a cap let go of pieces that fit (a
+    // hyphenated surname, a 25-character email) and dropped the role alone
+    // under them. Whether a piece fits is the laid-out table's question
+    // (releaseHeldRoles), never the label's.
+    for (const [label, word] of [
+      ['Ana Carolina Souza-Vasconcelos · FINANCIAL', 'Souza-Vasconcelos'],
+      ['gerente.loja@pizzaria.com · MANAGER', 'gerente.loja@pizzaria.com'],
+      ['contato@restaurantebomsabor.com.br · FINANCIAL', 'contato@restaurantebomsabor.com.br'],
+      ['Luiza Wolfeschlegelsteinhausenbergerdorff · FINANCIAL', 'Wolfeschlegelsteinhausenbergerdorff'],
     ]) {
-      expect(actorLineParts(label)).toEqual({ lead: label, held: '' });
+      expect(actorLineParts(label ?? '').word).toBe(word);
     }
-    // 24 characters, the longest piece held.
-    expect(actorLineParts('Ana Fernandes · PROPRIETÁRIO')).toEqual({
-      lead: 'Ana ',
-      held: 'Fernandes · PROPRIETÁRIO',
-    });
+  });
+
+  it('keeps the word\'s last three characters with the role, never half a surrogate pair', () => {
+    expect(heldWordParts('Souza-Vasconcelos')).toEqual({ head: 'Souza-Vasconce', tail: 'los' });
+    expect(heldWordParts('Ana')).toEqual({ head: '', tail: 'Ana' });
+    expect(heldWordParts('Li')).toEqual({ head: '', tail: 'Li' });
+    // Three code points: the woman, the joiner and the cook, never one half of a pair.
+    expect(heldWordParts('Chef\u{1F469}\u200D\u{1F373}')).toEqual({ head: 'Chef', tail: '\u{1F469}\u200D\u{1F373}' });
+    expect(heldWordParts('Zoë😀😀')).toEqual({ head: 'Zo', tail: 'ë😀😀' });
   });
 });
 
@@ -350,31 +357,43 @@ describe('the merged column on screen', () => {
     expect(rule).not.toMatch(/@container \(min-width: ?800px\)/);
   });
 
-  it('lets a one-word 34-character email wrap inside the column of a wide table', async () => {
+  it('draws a one-word 34-character email held to its role, ready to break inside the word', async () => {
     mountViewer({ actorWithAction: true, entry: { actorName: 'contato@restaurantebomsabor.com.br', actorRole: 'FINANCIAL' } });
     const actor = await screen.findByTestId('audit-log-actor-a1');
-    expect(actor.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
-    // The breakable line is drawn, and nothing in it is held, so the role can
-    // go to the next line as before the hold.
     const line = actor.querySelector('[data-audit-actor-line]');
+    const held = line?.querySelector('[data-audit-keep-whole]');
+    const head = held?.querySelector('[data-audit-word-head]');
     expect(line?.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
-    expect(line?.children).toHaveLength(0);
-    // jsdom lays out no table, so the rule is read: on the wide table, where
-    // the column has its 30% share at 1280 in either density, a word longer
-    // than the share breaks at its edge instead of widening the column past
-    // the table's box (main scrolled 15 px with this email in Confortável).
-    expect(ruleFor(line)).toMatch(/@container \(min-width: ?800px\)\s*\{[^}]*overflow-wrap:\s*anywhere/);
-    expect(ruleFor(line)).not.toMatch(/white-space:\s*nowrap/);
+    // Held as on main: the whole word and the role, one piece.
+    expect(held?.textContent).toBe('contato@restaurantebomsabor.com.br · FINANCIAL');
+    expect(ruleFor(held ?? null)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
+    // Nothing is released until the laid-out table says it does not fit.
+    expect(line?.hasAttribute(AUDIT_RELEASED_ATTR)).toBe(false);
+    // jsdom lays out no table, so the rules are read: released, the line may
+    // break inside a word and the word's head wraps, while its last three
+    // characters stay with " · FINANCIAL" in the held piece.
+    expect(head?.textContent).toBe('contato@restaurantebomsabor.com');
+    expect(ruleFor(line)).toMatch(/\[data-audit-released\][^{]*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(ruleFor(head ?? null)).toMatch(/\[data-audit-released\][^{]*\{[^}]*white-space:\s*normal/);
   });
 
-  it('still holds a short last name word to its role inside the breakable line', async () => {
+  it('draws a short last name word held to its role, its head unbroken until released', async () => {
     mountViewer({ actorWithAction: true });
     const actor = await screen.findByTestId('audit-log-actor-a1');
     const line = actor.querySelector('[data-audit-actor-line]');
     const held = line?.querySelector('[data-audit-keep-whole]');
     expect(line?.textContent).toBe('Ivy Relief · SUPERADMIN');
     expect(held?.textContent).toBe('Relief · SUPERADMIN');
+    expect(held?.querySelector('[data-audit-word-head]')?.textContent).toBe('Rel');
     expect(ruleFor(held ?? null)).toMatch(/@container \(min-width: ?50rem\)\s*\{[^}]*white-space:\s*nowrap/);
+  });
+
+  it('draws a label with no role as plain text, as before', async () => {
+    mountViewer({ actorWithAction: true, entry: { actorName: null, actorRole: null, actorUserId: null } });
+    const cell = await screen.findByTestId('audit-log-actor-a1');
+    expect(cell.textContent).toBe('System');
+    // Text alone: no line, no held piece.
+    expect(cell.children).toHaveLength(0);
   });
 
   it('gives the merged column a 30% share of a wide table on its cell, never a floor', async () => {
@@ -466,5 +485,66 @@ describe('the merged column on screen', () => {
       expect(screen.queryByTestId('audit-log-actor-action-a1')).toBeNull();
       expect(screen.queryByTestId('audit-log-table-frame')).toBeNull();
     });
+  });
+});
+
+describe('releasing the holds a table cannot fit', () => {
+  /**
+   * A frame and its table, laid out by hand: jsdom has no layout. The table is
+   * as wide as its fixed columns plus the widest piece still held, as a table
+   * sizes a column from its longest unbreakable piece.
+   */
+  function layout(frameWidth: number, pieces: { width: number; nowrap?: boolean }[]) {
+    const frame = document.createElement('div');
+    const table = document.createElement('table');
+    frame.append(table);
+    const lines = pieces.map(({ width, nowrap = true }) => {
+      const line = document.createElement('span');
+      line.setAttribute('data-audit-actor-line', '');
+      const piece = document.createElement('span');
+      piece.setAttribute('data-audit-keep-whole', '');
+      if (nowrap) piece.style.whiteSpace = 'nowrap';
+      piece.getBoundingClientRect = () => ({ width }) as DOMRect;
+      line.append(piece);
+      table.append(line);
+      return line;
+    });
+    frame.dataset.width = String(frameWidth);
+    frame.getBoundingClientRect = () => ({ width: Number(frame.dataset.width) }) as DOMRect;
+    table.getBoundingClientRect = () => {
+      const held = pieces.filter((piece, at) => (piece.nowrap ?? true) && !lines[at]?.hasAttribute(AUDIT_RELEASED_ATTR));
+      return { width: 600 + Math.max(0, ...held.map((piece) => piece.width)) } as DOMRect;
+    };
+    document.body.append(frame);
+    const released = (): boolean[] => lines.map((line) => line.hasAttribute(AUDIT_RELEASED_ATTR));
+    return { frame, released };
+  }
+
+  it('holds every piece while the table fits', () => {
+    const { frame, released } = layout(940, [{ width: 300 }, { width: 340 }]);
+    releaseHeldRoles(frame);
+    expect(released()).toEqual([false, false]);
+  });
+
+  it('lets go of the widest pieces first, and only until the table fits', () => {
+    // 906 px of frame: 600 of other columns leaves 306 for the widest held piece.
+    const { frame, released } = layout(906, [{ width: 250 }, { width: 382 }, { width: 339 }, { width: 300 }]);
+    releaseHeldRoles(frame);
+    expect(released()).toEqual([false, true, true, false]);
+  });
+
+  it('holds them all again once the table has room', () => {
+    const { frame, released } = layout(906, [{ width: 250 }, { width: 382 }]);
+    releaseHeldRoles(frame);
+    expect(released()).toEqual([false, true]);
+    frame.dataset.width = '1066';
+    releaseHeldRoles(frame);
+    expect(released()).toEqual([false, false]);
+  });
+
+  it('leaves a piece that is not holding (a table under 50rem) as it is', () => {
+    const { frame, released } = layout(700, [{ width: 382, nowrap: false }]);
+    releaseHeldRoles(frame);
+    expect(released()).toEqual([false]);
   });
 });
