@@ -43,6 +43,7 @@ import {
   stateFromFilters,
 } from './grid-config';
 import { auditViewsWithActorAction } from './actor-columns';
+import { useReleaseHeldRoles } from './held-roles';
 import { toAuditRows } from './grid-rows';
 import { StandaloneAuditTable, type AuditTableComponent } from './grid-table';
 import { useActorOptions, useAuditPage } from './use-audit-data';
@@ -198,12 +199,20 @@ function serverFor(
  * the actor line's width rule (`AUDIT_WIDE_TABLE_PX` in `actor-columns.tsx`)
  * answers to the table's own width, which a host's sidebar makes unrelated to
  * the screen's. Without it, nothing wraps the table: the default layout is the
- * one hosts have today.
+ * one hosts have today. A held "word · ROLE" piece the table cannot fit is
+ * let go (`releaseHeldRoles`), so the table never scrolls sideways for one.
  */
 function TableFrame({ measured, children }: { measured: boolean; children: ReactNode }): JSX.Element {
   if (!measured) return <>{children}</>;
+  return <MeasuredFrame>{children}</MeasuredFrame>;
+}
+
+/** The size container itself, which also lets go of the role holds its table cannot fit. */
+function MeasuredFrame({ children }: { children: ReactNode }): JSX.Element {
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  useReleaseHeldRoles(frame);
   return (
-    <Box data-testid="audit-log-table-frame" sx={{ containerType: 'inline-size', width: '100%', minWidth: 0 }}>
+    <Box ref={setFrame} data-testid="audit-log-table-frame" sx={{ containerType: 'inline-size', width: '100%', minWidth: 0 }}>
       {children}
     </Box>
   );

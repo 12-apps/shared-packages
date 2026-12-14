@@ -18,6 +18,7 @@ import type {
 } from '@12-apps/ui/data-display/DataViews';
 
 import type { AuditRow } from './grid-rows';
+import { AUDIT_RELEASED_ATTR } from './held-roles';
 import { DEFAULT_ACTOR_ACTION_HEADER } from './en-US';
 import type { AuditLabels } from './labels';
 
@@ -101,35 +102,70 @@ export interface AuditColumnOptions {
 }
 
 /**
- * The actor's "Name · ROLE" line, its last name word held to " · ROLE".
+ * The actor's "Name · ROLE" line, split where the role is held: the lead, the
+ * name's last word, and " · ROLE".
  *
  * On a table wide enough for it (`HOLD_ROLE_REM`) the role never drops alone
  * under the name: the last word of the name goes with it. Only that piece is
  * held, never the whole line, so a long name still wraps at its own spaces.
- * A label with no role ("System", a bare name) is drawn as it is.
+ * A label with no role ("System", a bare name) has no word and no role, and is
+ * drawn as it is.
  */
-export function actorLineParts(label: string): { lead: string; held: string } {
+export function actorLineParts(label: string): { lead: string; word: string; role: string } {
   const role = label.lastIndexOf(' · ');
-  if (role < 0) return { lead: label, held: '' };
+  if (role < 0) return { lead: label, word: '', role: '' };
   const name = label.slice(0, role);
   const lastWord = name.lastIndexOf(' ') + 1;
-  return { lead: name.slice(0, lastWord), held: label.slice(lastWord) };
+  return { lead: name.slice(0, lastWord), word: name.slice(lastWord), role: label.slice(role) };
+}
+
+/** How many of the last word's characters a released piece keeps with the role. */
+const HELD_TAIL_CHARS = 3;
+
+/**
+ * The last word split into the part a released line may break inside and the
+ * tail that stays with " · ROLE", by character, never inside a surrogate pair.
+ */
+export function heldWordParts(word: string): { head: string; tail: string } {
+  const chars = [...word];
+  if (chars.length <= HELD_TAIL_CHARS) return { head: '', tail: word };
+  const head = chars.slice(0, -HELD_TAIL_CHARS).join('');
+  return { head, tail: word.slice(head.length) };
 }
 
 function ActorLine({ label }: { label: string }): JSX.Element {
-  const { lead, held } = actorLineParts(label);
-  if (!held) return <>{label}</>;
+  const { lead, word, role } = actorLineParts(label);
+  if (!role) return <>{label}</>;
+  const { head, tail } = heldWordParts(word);
   return (
-    <>
+    <Box
+      component="span"
+      data-audit-actor-line=""
+      // Released (see releaseHeldRoles): the name may break inside a word at
+      // the column's edge, the way an email or a long surname has to.
+      sx={{ [`&[${AUDIT_RELEASED_ATTR}]`]: { overflowWrap: 'anywhere' } }}
+    >
       {lead}
       <Box
         component="span"
         data-audit-keep-whole=""
         sx={{ [`@container (min-width: ${HOLD_ROLE_REM}rem)`]: { whiteSpace: 'nowrap' } }}
       >
-        {held}
+        {head ? (
+          <Box
+            component="span"
+            data-audit-word-head=""
+            // Released, only the word's head wraps: its tail and the role stay
+            // one piece, so the role is never split and never alone on a line.
+            sx={{ [`[${AUDIT_RELEASED_ATTR}] &`]: { whiteSpace: 'normal' } }}
+          >
+            {head}
+          </Box>
+        ) : null}
+        {tail}
+        {role}
       </Box>
-    </>
+    </Box>
   );
 }
 

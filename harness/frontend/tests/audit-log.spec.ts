@@ -293,3 +293,96 @@ test.describe('The filters', () => {
     await expect(page.getByTestId('audit-log-pagination')).toHaveCount(0);
   });
 });
+
+/**
+ * The merged column's LAYOUT, in a real browser (FUT-6947): the one thing jsdom
+ * cannot answer, because it lays out no table.
+ *
+ * The page draws fixed names at a table width and a type size (see
+ * `layoutAsked` in `src/pages/audit-log.tsx`), the two measured at a 1280
+ * screen in the origin host: 940 px at 13 px, 906 px at 14.3 px. The case that
+ * broke is the second: a member with no name is shown by their 34-character
+ * email, held whole to its role, and the table scrolled sideways. The case the
+ * first fix broke is every other one: a cap on the held piece's length let the
+ * role drop alone under names that fit ("Beatriz Albuquerquezinha · ⏎ MANAGER").
+ */
+test.describe('The actor over action column, laid out', () => {
+  /** The actor lines of every row, each as the text on each drawn line. */
+  async function actorLines(page: Page): Promise<string[][]> {
+    return page.locator('[data-testid^="audit-log-actor-layout-"]').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const range = document.createRange();
+        // Each character with the top of the line it is drawn on.
+        const drawn: { char: string; top: number }[] = [];
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const textNode = walker.currentNode as Text;
+          for (let at = 0; at < textNode.length; at += 1) {
+            range.setStart(textNode, at);
+            range.setEnd(textNode, at + 1);
+            const box = [...range.getClientRects()].find((rect) => rect.width > 0);
+            drawn.push({ char: textNode.data[at] ?? '', top: box ? Math.round(box.top) : -1 });
+          }
+        }
+        const rows = [...new Set(drawn.map(({ top }) => top).filter((top) => top >= 0))];
+        return rows.map((top) =>
+          drawn
+            .filter((each) => each.top === top)
+            .map(({ char }) => char)
+            .join('')
+            .trim(),
+        );
+      }),
+    );
+  }
+
+  /** How far the table reaches past its frame: what a reader scrolls sideways. */
+  async function sideways(page: Page): Promise<number> {
+    return page.getByTestId('audit-layout-frame').evaluate((frame) => {
+      const table = frame.querySelector('table');
+      return Math.round((table?.getBoundingClientRect().width ?? 0) - frame.getBoundingClientRect().width);
+    });
+  }
+
+  async function openLayout(page: Page, table: number, type: number): Promise<string[][]> {
+    await page.setViewportSize({ width: table + 400, height: 900 });
+    await page.goto(`#/audit-log?table=${table}&type=${type}`);
+    await expect(page.locator('[data-testid^="audit-log-actor-layout-"]')).toHaveCount(8);
+    await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
+    return actorLines(page);
+  }
+
+  /** The line " · ROLE" is drawn on: never the role alone, never split. */
+  function expectRoleWithName(lines: string[]): void {
+    const last = lines.at(-1) ?? '';
+    const role = last.lastIndexOf('·');
+    expect(role, `role on the last line of ${JSON.stringify(lines)}`).toBeGreaterThan(0);
+    expect(last.slice(0, role).trim(), `name before the role in ${JSON.stringify(lines)}`).not.toBe('');
+  }
+
+  for (const [density, table, type] of [
+    ['Confortável', 906, 14.3],
+    ['Normal', 940, 13],
+  ] as const) {
+    test(`at ${table} px and ${type} px type (${density}) the table fits and every role keeps its name`, async ({
+      page,
+    }) => {
+      const lines = await openLayout(page, table, type);
+      for (const actor of lines) expectRoleWithName(actor);
+      // A short last word, and a 30-character hyphenated name, hold their role
+      // on one line as they always did.
+      expect(lines[2]?.at(-1)).toBe('Beatriz Albuquerquezinha · MANAGER');
+      expect(lines[3]?.at(-1)).toMatch(/Souza-Vasconcelos · FINANCIAL$/);
+      expect(lines[1]?.at(-1)).toBe('gerente.loja@pizzaria.com · MANAGER');
+    });
+  }
+
+  test('a table with room holds every name as it was drawn, the long ones whole', async ({ page }) => {
+    // 1920 at the largest type: 1546 px.
+    const lines = await openLayout(page, 1546, 14.3);
+    for (const actor of lines) expectRoleWithName(actor);
+    expect(lines[0]).toEqual(['contato@restaurantebomsabor.com.br · FINANCIAL']);
+    expect(lines[4]).toEqual(['Luiza Wolfeschlegelsteinhausenbergerdorff · FINANCIAL']);
+    await expect(page.locator('[data-audit-released]')).toHaveCount(0);
+  });
+});
