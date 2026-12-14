@@ -118,8 +118,9 @@ export function chipPaint(
 }
 
 /** `tapFloor` on native: the press area reaches {@link CHIP_TAP_FLOOR_PX} round a shorter pill; the pill is drawn as is. */
-export function chipTapSlop(metrics: ChipSizeMetrics, tapFloor = true, clickable = true): number | undefined {
-  return tapFloor && clickable ? Math.max(0, (CHIP_TAP_FLOOR_PX - metrics.height) / 2) : undefined;
+export function chipTapSlop(metrics: ChipSizeMetrics, tapFloor: boolean | undefined, clickable: boolean): number | undefined {
+  // Opt-in: an unset `tapFloor` leaves the press area at the pill.
+  return tapFloor === true && clickable ? Math.max(0, (CHIP_TAP_FLOOR_PX - metrics.height) / 2) : undefined;
 }
 
 /** The pill itself: MUI's height, its 16px radius, and the disabled fade. */

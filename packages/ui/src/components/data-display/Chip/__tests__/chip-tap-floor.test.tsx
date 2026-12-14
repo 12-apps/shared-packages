@@ -49,8 +49,9 @@ describe("Chip tapFloor", () => {
   });
 
   it("reaches the same floor through the press area on native", () => {
-    expect(CHIP_SIZES.small.height + 2 * (chipTapSlop(CHIP_SIZES.small) ?? 0)).toBe(CHIP_TAP_FLOOR_PX);
-    expect(CHIP_SIZES.medium.height + 2 * (chipTapSlop(CHIP_SIZES.medium) ?? 0)).toBe(CHIP_TAP_FLOOR_PX);
+    expect(CHIP_SIZES.small.height + 2 * (chipTapSlop(CHIP_SIZES.small, true, true) ?? 0)).toBe(CHIP_TAP_FLOOR_PX);
+    expect(CHIP_SIZES.medium.height + 2 * (chipTapSlop(CHIP_SIZES.medium, true, true) ?? 0)).toBe(CHIP_TAP_FLOOR_PX);
+    expect(chipTapSlop(CHIP_SIZES.small, undefined, true)).toBeUndefined();
     expect(chipTapSlop(CHIP_SIZES.small, false, true)).toBeUndefined();
     expect(chipTapSlop(CHIP_SIZES.small, true, false)).toBeUndefined();
   });
