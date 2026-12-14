@@ -1,0 +1,199 @@
+import * as React from 'react';
+import { Pressable, StyleSheet, Text as RNText, View, type GestureResponderEvent, type TextStyle, type ViewStyle } from 'react-native';
+
+import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
+import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
+import { fieldDisabledOf, fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
+import type { ToggleGroupProps } from './ToggleGroup.types.native';
+import { resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+
+/** The web's per-size padding (px) and type size, `ToggleGroup.tsx`'s `sizeMap`. */
+const SIZE: Record<SizeValue, { px: number; fontSize: number }> = {
+  xs: { px: 8, fontSize: 12 },
+  sm: { px: 12, fontSize: 14 },
+  md: { px: 16, fontSize: 16 },
+  lg: { px: 20, fontSize: 18 },
+  xl: { px: 24, fontSize: 20 },
+};
+
+const isChosen = (value: ToggleGroupProps['value'], option: string): boolean =>
+  Array.isArray(value) ? value.includes(option) : value === option;
+
+/** What a press reports, as MUI's `ToggleButtonGroup` does. */
+function nextValue(value: ToggleGroupProps['value'], option: string, multiple: boolean): string | string[] | null {
+  if (!multiple) return value === option ? null : option;
+  const list = Array.isArray(value) ? value : [];
+  return list.includes(option) ? list.filter((v) => v !== option) : [...list, option];
+}
+
+interface Paint {
+  frame: ViewStyle;
+  part: (chosen: boolean, disabled: boolean, first: boolean, previousChosen: boolean) => ViewStyle;
+  label: (chosen: boolean, disabled: boolean) => TextStyle;
+}
+
+function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, quiet: boolean, fullWidth: boolean): Paint {
+  const { px, fontSize } = SIZE[size];
+  return {
+    frame: { flexDirection: 'row', flexWrap: fullWidth ? 'nowrap' : 'wrap', alignSelf: fullWidth ? 'stretch' : 'flex-start' },
+    part: (chosen) => ({
+      ...(fullWidth ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
+      margin: theme.spacing(0.5),
+      minHeight: fieldHeightPx(theme.fieldHeight, size),
+      paddingHorizontal: px,
+      borderRadius: theme.radius.field,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: chosen ? (quiet ? theme.palette.action.selected : fill.main) : 'transparent',
+      ...(chosen && quiet ? { borderWidth: 1, borderColor: theme.palette.text.secondary } : {}),
+    }),
+    label: (chosen, disabled) => ({
+      fontSize,
+      fontWeight: '500',
+      fontFamily: theme.typography.fontFamily,
+      color: disabled ? theme.palette.text.disabled : chosen && !quiet ? fill.contrastText : theme.palette.text.primary,
+    }),
+  };
+}
+
+/** A part's ground and ink: the fill or the ground, or the tone's disabled pair (FUT-3830) — the web's `disabledSx`. */
+function segmentColours(
+  theme: UiTheme,
+  fill: UiPaletteColor,
+  tone: ToggleGroupTone,
+  ground: string,
+): (chosen: boolean, disabled: boolean) => { ground: string; ink: string } {
+  const greyed =
+    tone === 'field'
+      ? fieldDisabledOf(theme.palette)
+      : {
+          ground: theme.palette.background.paper,
+          ink: theme.palette.action.disabled,
+          chosenGround: theme.palette.action.disabledBackground,
+          chosenInk: theme.palette.text.disabled,
+        };
+  return (chosen, disabled) => {
+    if (disabled) return chosen ? { ground: greyed.chosenGround, ink: greyed.chosenInk } : { ground: greyed.ground, ink: greyed.ink };
+    return chosen ? { ground: fill.main, ink: fill.contrastText } : { ground, ink: theme.palette.text.primary };
+  };
+}
+
+function segmentedPaint(
+  theme: UiTheme,
+  fill: UiPaletteColor,
+  size: SizeValue,
+  look: Exclude<ToggleGroupLook, 'grouped'>,
+  tone: ToggleGroupTone,
+  part: SegmentPart,
+  fullWidth: boolean,
+): Paint {
+  const line = tone === 'field' ? fieldLineOf(theme.palette) : theme.palette.divider;
+  const ground = tone === 'field' ? fieldGroundOf(theme.palette) : theme.palette.background.paper;
+  const fit = look === 'fit';
+  const fontSize = part.fontSize ?? SIZE[size].fontSize;
+  const colours = segmentColours(theme, fill, tone, ground);
+  return {
+    frame: {
+      flexDirection: 'row',
+      alignSelf: fit || !fullWidth ? 'flex-start' : 'stretch',
+      borderWidth: FIELD_BORDER_WIDTH,
+      borderColor: line,
+      borderRadius: SEGMENT_FRAME.radius,
+      overflow: 'hidden',
+      maxWidth: '100%',
+    },
+    part: (chosen, disabled, first, previousChosen) => ({
+      ...(fit ? { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' } : { flexGrow: 1, flexShrink: 1, flexBasis: 0 }),
+      minWidth: part.minWidth,
+      minHeight: part.minHeight,
+      paddingHorizontal: theme.spacing(part.px),
+      paddingVertical: theme.spacing(part.py),
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colours(chosen, disabled).ground,
+      ...(first
+        ? {}
+        : {
+            borderLeftWidth: FIELD_BORDER_WIDTH,
+            borderLeftColor: tone === 'field' && chosen && !previousChosen && !disabled ? fill.main : line,
+          }),
+    }),
+    label: (chosen, disabled) => ({
+      fontSize,
+      ...(part.lineHeight === undefined ? {} : { lineHeight: Math.round(fontSize * part.lineHeight) }),
+      textAlign: 'center',
+      fontWeight: String(chosen ? part.chosenWeight : 500) as TextStyle['fontWeight'],
+      fontFamily: theme.typography.fontFamily,
+      color: colours(chosen, disabled).ink,
+    }),
+  };
+}
+
+const styles = StyleSheet.create({ content: { flexDirection: 'row', alignItems: 'center', gap: 8 } });
+
+/** The paint for the props' look. */
+function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
+  const { color = 'primary', size = 'md', look = 'grouped', tone = 'surface', fullWidth } = props;
+  const fill = theme.palette[color as ColorValue] ?? theme.palette.primary;
+  if (look === 'grouped') return groupedPaint(theme, fill, size, props.selection === 'quiet', fullWidth === true);
+  const part = segmentPart(look, tone, props.partMinWidth, props.partMinHeight, props.partPaddingX);
+  return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
+}
+
+/**
+ * The native `ToggleGroup`: the same options, looks and test ids on a row of
+ * `Pressable`s, with the web's semantics — a `group` of `button`s, each saying
+ * whether it is pressed (`aria-pressed`), as MUI's `ToggleButton` does.
+ */
+export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function ToggleGroup(props, ref) {
+  const { variant, options, value, onChange, disabled = false, busy = false, dataTestId = 'toggle-group', style } = props;
+  const theme = useUiTheme();
+  const multiple = variant === 'multiple';
+  const paint = paintFor(theme, props);
+
+  const press = (option: ToggleOption) => (event: GestureResponderEvent) => {
+    if (busy) return;
+    onChange?.(event, nextValue(value, option.value, multiple));
+  };
+
+  return (
+    <View
+      ref={ref}
+      testID={resolveTestId({ testID: props.testID, 'data-testid': props['data-testid'] }, dataTestId)}
+      role="group"
+      aria-label={props['aria-label']}
+      aria-busy={busy || undefined}
+      style={[paint.frame, style]}
+    >
+      {options.map((option, index) => {
+        const chosen = isChosen(value, option.value);
+        const off = disabled || option.disabled === true;
+        const previousChosen = index > 0 && isChosen(value, options[index - 1]!.value);
+        return (
+          <Pressable
+            key={option.value}
+            testID={`${dataTestId}-item-${option.value}`}
+            role="button"
+            aria-pressed={chosen}
+            aria-label={option.ariaLabel ?? option.label}
+            disabled={off}
+            aria-disabled={off}
+            onPress={press(option)}
+            style={paint.part(chosen, off, index === 0, previousChosen)}
+          >
+            <View style={styles.content}>
+              {option.icon}
+              <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+});
+
+ToggleGroup.displayName = 'ToggleGroup';

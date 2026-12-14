@@ -1,0 +1,89 @@
+import * as React from 'react';
+import {
+  Text as RNText,
+  View,
+  type AccessibilityActionEvent,
+  type NativeSyntheticEvent,
+  type TextInput as RNTextInput,
+  type TextInputKeyPressEventData,
+} from 'react-native';
+
+import { Input } from '../Input/Input.native';
+import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
+import type { NumberFieldProps } from './NumberField.types.native';
+import { webAria } from '../../../platform/aria';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+
+const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
+const FLUSH = { paddingLeft: 0, paddingRight: 0 } as const;
+
+/**
+ * The native `NumberField`: the web's digits-only field on the native `Input`.
+ *
+ * - The number pad (`inputMode="numeric"`), and a change keeps only its digits,
+ *   so a pasted `"1.500 min"` reads `1500`, as on the web.
+ * - ArrowUp / ArrowDown move by `step` where a keyboard has them
+ *   (react-native-web, a hardware keyboard); a screen reader's increment and
+ *   decrement do the same everywhere.
+ * - The blur brings a value back inside `min` / `max`; clearing reports `null`.
+ */
+export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(function NumberField(props, ref) {
+  const { value, onChange, min, max, step = 1, suffix, hint, flush = false, onBlur, onKeyPress, inputStyle, ...rest } = props;
+  const theme = useUiTheme();
+  const suffixId = `number-field-${React.useId().replace(/:/g, '')}-suffix`;
+
+  const commit = React.useCallback(
+    (next: number | null) => {
+      if (next !== value) onChange(next);
+    },
+    [value, onChange],
+  );
+  const stepBy = (direction: 1 | -1): void => commit(stepValue(value, direction, step, { min, max }));
+
+  const handleKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>): void => {
+    onKeyPress?.(event);
+    if (event.nativeEvent.key === 'ArrowUp') stepBy(1);
+    else if (event.nativeEvent.key === 'ArrowDown') stepBy(-1);
+  };
+  const handleAction = (event: AccessibilityActionEvent): void => {
+    if (event.nativeEvent.actionName === 'increment') stepBy(1);
+    else if (event.nativeEvent.actionName === 'decrement') stepBy(-1);
+  };
+
+  return (
+    <Input
+      ref={ref}
+      {...rest}
+      type="number"
+      inputMode="numeric"
+      autoComplete="off"
+      value={formatValue(value)}
+      onChangeText={(text) => commit(parseDigits(text))}
+      onBlur={(event) => {
+        if (value !== null) commit(clamp(value, { min, max }));
+        onBlur?.(event);
+      }}
+      onKeyPress={handleKeyPress}
+      accessibilityHint={hint}
+      accessibilityActions={STEP_ACTIONS}
+      onAccessibilityAction={handleAction}
+      role="spinbutton"
+      aria-valuenow={value ?? undefined}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      {...(suffix == null ? {} : webAria({ 'aria-describedby': suffixId }))}
+      inputStyle={flush ? [FLUSH, inputStyle] : inputStyle}
+      endAdornment={
+        suffix == null ? undefined : typeof suffix === 'string' || typeof suffix === 'number' ? (
+          <RNText nativeID={suffixId} style={{ color: theme.palette.text.secondary, fontFamily: theme.typography.fontFamily }}>
+            {suffix}
+          </RNText>
+        ) : (
+          <View nativeID={suffixId}>{suffix}</View>
+        )
+      }
+    />
+  );
+});
+
+NumberField.displayName = 'NumberField';

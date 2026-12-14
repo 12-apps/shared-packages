@@ -299,6 +299,8 @@ export const ThemeVariations: Story = {
 
 // 8. Visual States Tests
 export const VisualStates: Story = {
+  // Reads the glass frame's CSS backdrop blur, which React Native core does not have (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <Box>
@@ -571,6 +573,8 @@ const ControlledGlowTest = () => {
 
 // 11. Glow Effect Tests
 export const GlowEffectTest: Story = {
+  // Reads the glass frame's CSS backdrop blur, which React Native core does not have (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => <ControlledGlowTest />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -979,6 +983,8 @@ export const SelectedKeepsItsFill: Story = {
 
 /** FUT-4063: the chosen option drawn neutral, whatever the brand colour. */
 export const QuietSelection: Story = {
+  // Reads the quiet ring as a CSS inset box-shadow; native draws it as a 1px border (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   args: {
     variant: 'exclusive',
     selection: 'quiet',

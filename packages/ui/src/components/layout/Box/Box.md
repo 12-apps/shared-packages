@@ -23,6 +23,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p` |
 | `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` | margin, same rules |
 | `gap` | `number` | between children; makes the box a flex container |
+| `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
 | `direction` | `row` `column` `row-reverse` `column-reverse` | makes the box a flex container (`column` when only `gap`/`align`/`justify` is set) |
 | `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
 | `justify` | `start` `center` `end` `between` `around` `evenly` | `justifyContent` |
@@ -31,6 +32,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
 | `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
 | `minHeight` | `number` `'auto'` `'50%'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
+| `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
+| `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
 | `bg` | `default` `paper` `transparent` or a palette slot | a surface, or the slot's `main` |
 | `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |

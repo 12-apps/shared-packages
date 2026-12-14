@@ -79,6 +79,17 @@ describe('Box (web)', () => {
     expect(screen.getByTestId('item')).toHaveStyle({ flexGrow: '1', flexShrink: '0', flexBasis: 'auto', minHeight: '0rem' });
   });
 
+  it('writes the per-axis gaps in px, the width floor in rem, and the grid area', () => {
+    expect(layoutToSx({ rowGap: 6, columnGap: 12, minWidth: 64, gridArea: 'code' }, createTheme())).toEqual({
+      rowGap: '6px',
+      columnGap: '12px',
+      minWidth: '4rem',
+      gridArea: 'code',
+    });
+    render(<Box area="code" minWidth={0} dataTestId="cell" />);
+    expect(screen.getByTestId('cell')).toHaveStyle({ gridArea: 'code', minWidth: '0rem' });
+  });
+
   it('scrolls itself, vertically, only when asked', () => {
     render(
       <>

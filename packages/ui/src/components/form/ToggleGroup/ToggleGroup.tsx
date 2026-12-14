@@ -5,6 +5,7 @@ import { alpha, useTheme, styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
+import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -140,6 +141,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
   ) => {
     const theme = useTheme();
     const colorPalette = getColorFromTheme(theme, color);
+    const { group, rest } = splitLook(theme, colorPalette, onChange, props);
 
     const sizeMap = {
       xs: { padding: rems(theme, 4, 8), fontSize: rem(theme, 12) },
@@ -156,17 +158,18 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
         customSize={size}
         glass={glass}
         value={value}
-        onChange={onChange}
         exclusive={variant === 'exclusive' || variant === 'single'}
         data-testid={dataTestId}
         data-selection={selection === 'quiet' ? 'quiet' : undefined}
-        {...props}
+        {...rest}
+        {...group}
       >
         {options.map((option) => (
           <ToggleButton
             key={option.value}
             value={option.value}
             disabled={option.disabled}
+            aria-label={option.ariaLabel}
             data-testid={`${dataTestId}-item-${option.value}`}
             sx={{
               textTransform: 'none',
