@@ -20,6 +20,8 @@ import {
   ifoodShippingSafeDelivery,
 } from "../shipping-address";
 import { readIfoodShippingEvent } from "../shipping-events";
+import { ifoodShippingOrderDetails } from "../shipping-order-read";
+import { ifoodDocumentedOrder } from "./fixtures";
 
 /* eslint-disable test-flakiness/no-test-isolation --
    Every case builds its own context; nothing is shared. */
@@ -392,6 +394,9 @@ describe("create an order on demand (off the platform)", () => {
     [{ ...INPUT, items: [] }, "ITEMS"],
     [{ ...INPUT, items: [{ ...INPUT.items[0]!, quantity: 0 }] }, "ITEMS"],
     [{ ...INPUT, displayId: "ABCDE" }, "DISPLAY_ID"],
+    [{ ...INPUT, callKey: "k".repeat(21) }, "CALL_KEY"],
+    [{ ...INPUT, callKey: "" }, "CALL_KEY"],
+    [{ ...INPUT, callKey: "run 1" }, "CALL_KEY"],
   ];
   const EXPIRED_QUOTE = { ...QUOTE, expiresAt: new Date(NOW.getTime() - 1) };
 
@@ -402,7 +407,7 @@ describe("create an order on demand (off the platform)", () => {
     expect(calls()).toEqual([]);
   });
 
-  it("replays a create whose answer was lost under its own key past its quote's expiry: iFood answers the order it made", async () => {
+  it("still sends a (deprecated) replay past its quote's expiry, under its own key and quote", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: JSON.stringify({ id: ORDER, trackingUrl: null }) }));
     const expired = { ...INPUT, delivery: { ...INPUT.delivery, quote: { ...QUOTE, expiresAt: new Date(NOW.getTime() - 1) } } };
 
@@ -440,6 +445,24 @@ describe("create an order on demand (off the platform)", () => {
       expect(await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY)).toMatchObject({ kind: "unavailable", code });
     },
   );
+
+  it("sends the per-call key in additionalInfo.metadata, never in metadata.quoteId (FUT-6962)", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: JSON.stringify({ id: ORDER, trackingUrl: null }) }));
+    const callKey = "r".repeat(17) + ":12";
+
+    expect(await ifoodShippingCreateOrder(ctx, MERCHANT, { ...INPUT, callKey }, KEY)).toEqual({ kind: "created", id: ORDER, trackingUrl: null });
+    const body = JSON.parse(calls()[0]?.body ?? "") as Record<string, unknown>;
+    expect(body.additionalInfo).toEqual({ metadata: { callKey } });
+    expect(body).not.toHaveProperty("metadata");
+    expect(body.delivery).toEqual(expect.not.objectContaining({ metadata: expect.anything() }));
+  });
+
+  it("sends no additionalInfo when the create has no key", async () => {
+    const { ctx, calls } = context(() => ({ status: 202, body: JSON.stringify({ id: ORDER, trackingUrl: null }) }));
+
+    await ifoodShippingCreateOrder(ctx, MERCHANT, INPUT, KEY);
+    expect(JSON.parse(calls()[0]?.body ?? "")).not.toHaveProperty("additionalInfo");
+  });
 
   it("answers a create whose answer was lost as uncertain: the delivery may exist", async () => {
     const { ctx } = context(() => Promise.reject(new Error("timeout")));
@@ -559,6 +582,90 @@ describe("cancel an order on demand", () => {
 
     expect(await ifoodShippingCancel(ctx, ORDER, { code: "817", reason: "  " }, KEY)).toEqual({ kind: "invalid", reason: "CANCELLATION_REASON" });
     expect(calls()).toEqual([]);
+  });
+});
+
+describe("read an order Shipping made, to match it on the call key (FUT-6962)", () => {
+  const ORDER_API = "https://merchant-api.ifood.com.br/order/v1.0/orders";
+  const posOrder = (overrides: Record<string, unknown> = {}) => ({
+    ...ifoodDocumentedOrder(),
+    id: ORDER,
+    salesChannel: "POS",
+    additionalInfo: { metadata: { callKey: "run-7:1", other: 3 } },
+    ...overrides,
+  });
+
+  it("answers the raw metadata, the key in it, each item's id and externalCode, and the sales channel", async () => {
+    const { ctx, calls } = context(() => ({ status: 200, body: JSON.stringify(posOrder()) }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toEqual({
+      kind: "order",
+      order: {
+        id: ORDER,
+        metadata: { callKey: "run-7:1", other: 3 },
+        callKey: "run-7:1",
+        items: [
+          { id: "item-1", externalCode: "PIZZA-G" },
+          { id: "item-2", externalCode: "REFRI-LATA" },
+        ],
+        salesChannel: "POS",
+      },
+    });
+    expect(calls()[0]?.url).toBe(`${ORDER_API}/${ORDER}`);
+    expect(calls()[0]?.method).toBe("GET");
+    expect(calls()[0]?.headers.Authorization).toBe("Bearer tok");
+  });
+
+  it("reads the key out of metadata served as a JSON string, and keeps the string raw", async () => {
+    const metadata = JSON.stringify({ callKey: "run-7:1" });
+    const { ctx } = context(() => ({ status: 200, body: JSON.stringify(posOrder({ additionalInfo: { metadata } })) }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toMatchObject({ kind: "order", order: { metadata, callKey: "run-7:1" } });
+  });
+
+  it("answers nulls for an order with no metadata, no channel and items without codes: it is not ours", async () => {
+    const { ctx } = context(() => ({ status: 200, body: JSON.stringify({ id: ORDER, items: [{ name: "x" }] }) }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toEqual({
+      kind: "order",
+      order: { id: ORDER, metadata: null, callKey: null, items: [{ id: null, externalCode: null }], salesChannel: null },
+    });
+  });
+
+  it("answers an order naming another id as refused: it is never matched", async () => {
+    const { ctx } = context(() => ({ status: 200, body: JSON.stringify(posOrder({ id: "another-order" })) }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toEqual({ kind: "refused", status: 200, message: `iFood answered order another-order for ${ORDER}` });
+  });
+
+  it("answers a 404 (not served yet) as a retry", async () => {
+    const { ctx } = context(() => ({ status: 404, body: "not found" }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toEqual({ kind: "retry", reason: "status 404: not found" });
+  });
+
+  it("answers a body that is not JSON, and a lost read, as a retry", async () => {
+    const garbled = context(() => ({ status: 200, body: "<html>" }));
+    expect(await ifoodShippingOrderDetails(garbled.ctx, ORDER)).toMatchObject({ kind: "retry" });
+
+    const lost = context(() => Promise.reject(new Error("socket hang up")));
+    expect(await ifoodShippingOrderDetails(lost.ctx, ORDER)).toEqual({ kind: "retry", reason: "socket hang up" });
+  });
+
+  it("renews the token once on a 401 and reads the order with the new one", async () => {
+    let reads = 0;
+    const { ctx, calls, grants } = context(() => (++reads === 1 ? { status: 401, body: "" } : { status: 200, body: JSON.stringify(posOrder()) }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toMatchObject({ kind: "order", order: { callKey: "run-7:1" } });
+    expect(calls()).toHaveLength(2);
+    expect(grants()).toHaveLength(2);
+  });
+
+  it("answers a second 401 as our credentials refused, never a third read", async () => {
+    const { ctx, calls } = context(() => ({ status: 401, body: "unauthorized" }));
+
+    expect(await ifoodShippingOrderDetails(ctx, ORDER)).toEqual({ kind: "refused", status: 401, message: "unauthorized", own: true });
+    expect(calls()).toHaveLength(2);
   });
 });
 

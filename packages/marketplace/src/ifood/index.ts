@@ -178,6 +178,7 @@ export {
   type IfoodShippingTrackingResult,
 } from "./shipping";
 export {
+  IFOOD_SHIPPING_CALL_KEY_MAX,
   ifoodShippingCancel,
   ifoodShippingCancellationReasons,
   ifoodShippingCreateOrder,
@@ -206,4 +207,11 @@ export {
   type IfoodShippingEventAddress,
   type IfoodShippingEventType,
 } from "./shipping-events";
+export {
+  IFOOD_SHIPPING_CALL_KEY_FIELD,
+  ifoodShippingOrderDetails,
+  type IfoodShippingOrderDetails,
+  type IfoodShippingOrderDetailsItem,
+  type IfoodShippingOrderDetailsResult,
+} from "./shipping-order-read";
 export { IFOOD_SHIPPING, type IfoodShippingCalls } from "./shipping-calls";
