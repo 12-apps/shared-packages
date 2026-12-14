@@ -82,8 +82,11 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** A surface, `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
   radius?: BoxRadius;
-  /** A 1px border in the theme's divider colour. */
-  bordered?: boolean;
+  /**
+   * A 1px border in the theme's divider colour: all round (`true`), or the top
+   * edge only (`'top'`), the line between one row of a list and the next.
+   */
+  bordered?: boolean | 'top';
   width?: BoxDimension;
   height?: BoxDimension;
   testID?: string;

@@ -3,7 +3,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { ToggleGroupLook, ToggleGroupTone } from './ToggleGroup.base';
 import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
 import type { ToggleGroupProps } from './ToggleGroup.types';
-import { fieldDisabledOf, fieldGroundOf, fieldLineOf } from './ToggleGroup.tones';
+import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 
@@ -98,12 +98,10 @@ function disabledSx(theme: Theme, tone: ToggleGroupTone, line: string): Record<s
       [`${PART} + ${NEXT}.Mui-selected.Mui-disabled`]: { borderLeft: `${lineOf(line)} !important` },
     };
   }
+  const greyed = surfaceDisabledOf(theme.palette);
   return {
-    [`${PART}.Mui-disabled`]: { backgroundColor: theme.palette.background.paper, color: theme.palette.action.disabled },
-    [`${PART}.Mui-selected.Mui-disabled`]: {
-      backgroundColor: theme.palette.action.disabledBackground,
-      color: theme.palette.text.disabled,
-    },
+    [`${PART}.Mui-disabled`]: { backgroundColor: greyed.ground, color: greyed.ink },
+    [`${PART}.Mui-selected.Mui-disabled`]: { backgroundColor: greyed.chosenGround, color: greyed.chosenInk },
   };
 }
 

@@ -8,6 +8,7 @@ import { alpha, darken } from '@mui/material/styles/index.js';
 
 import {
   CHIP_DELETE_TARGET_PX,
+  CHIP_TAP_FLOOR_PX,
   CHIP_DELETE_FOCUS_RING,
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
@@ -61,6 +62,8 @@ interface ChipStyleArgs {
   selected?: boolean;
   clickable?: boolean;
   disabled?: boolean;
+  /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
+  tapFloor?: boolean;
 }
 
 /** The lift's shadow, per mode — the same numbers the native chip reads. */
@@ -136,7 +139,15 @@ const accentedStates = (
   },
 });
 
-export const chipStyles = ({
+/** Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height. */
+const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
+  [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) },
+});
+
+export const chipStyles = (args: ChipStyleArgs): SxProps<Theme> =>
+  args.tapFloor && args.clickable ? ([chipLook(args), tapFloorSx] as SxProps<Theme>) : chipLook(args);
+
+const chipLook = ({
   variant,
   color = 'primary',
   selected,

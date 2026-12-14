@@ -48,6 +48,12 @@ describe('Box (native)', () => {
       borderStyle: 'solid',
       borderColor: theme.palette.divider,
     });
+    expect(resolveBoxLayout({ bordered: 'top' }, theme)).toEqual({
+      borderWidth: 0,
+      borderTopWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
   });

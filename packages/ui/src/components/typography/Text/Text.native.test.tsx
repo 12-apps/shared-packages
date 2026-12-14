@@ -14,6 +14,17 @@ import { createUiTheme } from '../../../tokens/theme';
 const theme = createUiTheme();
 
 describe('Text (native)', () => {
+  it('draws a caption faded, and at full ink with fade={false}', () => {
+    render(
+      <>
+        <Text variant="caption" testID="faded">a</Text>
+        <Text variant="caption" fade={false} testID="full">b</Text>
+      </>,
+    );
+    expect(screen.getByTestId('faded').style.opacity).toBe('0.8');
+    expect(screen.getByTestId('full').style.opacity).toBe('1');
+  });
+
   it('renders its children under the test id', () => {
     render(<Text dataTestId="greeting">Olá</Text>);
     expect(screen.getByTestId('greeting')).toHaveTextContent('Olá');
@@ -55,6 +66,7 @@ describe('Text (native)', () => {
   it('caption shrinks only at the default size', () => {
     expect(textStyle(theme, base({ variant: 'caption' })).fontSize).toBe(12);
     expect(textStyle(theme, base({ variant: 'caption' })).opacity).toBe(0.8);
+    expect(textStyle(theme, base({ variant: 'caption', fade: false })).opacity).toBe(1);
     expect(textStyle(theme, base({ variant: 'caption', size: 'lg' })).fontSize).toBe(18);
   });
 

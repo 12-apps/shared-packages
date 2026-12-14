@@ -51,6 +51,8 @@ interface TextStyleArgs {
   italic: boolean;
   underline: boolean;
   strikethrough: boolean;
+  /** Unset fades a caption, as the web does. */
+  fade?: boolean;
   align?: TextAlign;
 }
 
@@ -92,7 +94,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         ...base,
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        opacity: CAPTION_OPACITY,
+        opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: CAPTION_LETTER_SPACING_EM * fontSize,
       };
     }
@@ -126,6 +128,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       italic = false,
       underline = false,
       strikethrough = false,
+      fade,
       align,
       children,
       style,
@@ -136,8 +139,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, align }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, align],
+      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align }),
+      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align],
     );
 
     return (

@@ -122,6 +122,21 @@ export const Disabled: Story = {
   },
 };
 
+/**
+ * `tapFloor`: an acting chip is at least 40px tall below `sm` (the tap-target
+ * floor), its own height above; on native its press area reaches 40px.
+ */
+export const TapFloor: Story = {
+  args: {
+    label: 'Compare plans',
+    size: 'sm',
+    variant: 'outlined',
+    tapFloor: true,
+    onClick: () => undefined,
+    dataTestId: 'chip-tap-floor',
+  },
+};
+
 export const SmallSize: Story = {
   args: {
     label: 'Small',
