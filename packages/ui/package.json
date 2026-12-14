@@ -783,6 +783,14 @@
       },
       "types": "./dist/types/components/navigation/Link/index.d.ts",
       "default": "./dist/navigation/Link.js"
+    },
+    "./data-display/QRCode": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/QRCode/index.native.d.ts",
+        "default": "./dist/native/data-display/QRCode.js"
+      },
+      "types": "./dist/types/components/data-display/QRCode/index.d.ts",
+      "default": "./dist/data-display/QRCode.js"
     }
   },
   "typesVersions": {
@@ -872,6 +880,7 @@
     "fuse.js": "^7.1.0",
     "libphonenumber-js": "^1.12.31",
     "monaco-editor": "^0.53.0",
+    "qrcode-generator": "^2.0.4",
     "recharts": "^3.5.1"
   },
   "devDependencies": {
@@ -899,6 +908,7 @@
     "globals": "^16.5.0",
     "http-server": "^14.1.1",
     "jsdom": "^26.1.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.545.0",
     "playwright": "^1.56.1",
     "react": "19.2.0",

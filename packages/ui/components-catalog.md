@@ -127,6 +127,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/EmptyState`
 **Docs**: `src/components/data-display/EmptyState/EmptyState.md`
 
+### QRCode
+**Purpose**: A QR code a phone scans, drawn the same on the web and on a device
+**Use Cases**: Pay links, PIX, pairing a device, a station's ticket; any screen that shows a code instead of importing a QR library
+**Features**: `value` (UTF-8), `size` px, error-correction `level`, `quietZone`, `title` as the accessible name; always black on white; one crisp SVG path; `qrMatrix` exported
+**Native**: yes
+**Location**: `src/components/data-display/QRCode`
+**Docs**: `src/components/data-display/QRCode/QRCode.md`
+
 ### SectionOnboarding
 **Purpose**: Render a configurable page section three ways by lifecycle so first-time users get a friendly hero + CTA instead of a wall of empty fields
 **Use Cases**: Settings/integration sections (payments, AI, location), any "set up once then manage" surface

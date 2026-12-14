@@ -28,5 +28,6 @@
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
   "typography/Text": "src/components/typography/Text/index.native.ts",
   "layout/Screen": "src/components/layout/Screen/index.native.ts",
-  "navigation/Link": "src/components/navigation/Link/index.native.ts"
+  "navigation/Link": "src/components/navigation/Link/index.native.ts",
+  "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts"
 }
