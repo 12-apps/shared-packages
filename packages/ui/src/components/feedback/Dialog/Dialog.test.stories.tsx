@@ -1152,3 +1152,34 @@ export const BottomSheetTest: Story = {
     }
   },
 };
+
+/**
+ * `side-panel` opens as one dialog at any width — the right-hand panel from
+ * 900px, the sheet with a grip below — and its header closes it with the
+ * caller's label, twice in a row (FUT-6980).
+ */
+export const SidePanelTest: Story = {
+  render: () => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Open side panel</Button>
+        <Dialog open={open} variant="side-panel" size="xs" title="Courier" closeLabel="Close panel"
+          onClose={() => setOpen(false)} dataTestId="side-panel">
+          <DialogContent>On the way.</DialogContent>
+        </Dialog>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await userEvent.click(canvas.getByRole('button', { name: 'Open side panel' }));
+      const dialog = await body.findByRole('dialog');
+      await waitFor(() => expect(within(dialog).getByText('Courier')).toBeVisible());
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Close panel' }));
+      await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+  },
+};

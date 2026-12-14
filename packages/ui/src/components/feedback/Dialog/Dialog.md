@@ -6,7 +6,7 @@ The Dialog component provides a powerful, flexible modal dialog system with mult
 
 ## Features
 
-- **Multiple Variants**: Default, glass, fullscreen, and drawer modes
+- **Multiple Variants**: Default, glass, fullscreen, drawer, bottom-sheet, and the width-aware side-panel
 - **Flexible Sizing**: Five size options (xs, sm, md, lg, xl)
 - **Composable Architecture**: Separate DialogHeader, DialogContent, and DialogActions components
 - **Padded By Default**: Raw children (no DialogContent/DialogActions) get comfortable body padding automatically; composed dialogs keep managing their own spacing — including when the slot arrives through a fragment or from inside your own component (see [Body padding](#body-padding))
@@ -26,7 +26,7 @@ The Dialog component provides a powerful, flexible modal dialog system with mult
 |------|------|---------|-------------|
 | `open` | `boolean` | (required) | Controls dialog visibility |
 | `onClose` | `() => void` | `undefined` | Callback when dialog is closed |
-| `variant` | `'default' \| 'glass' \| 'fullscreen' \| 'drawer' \| 'bottom-sheet'` | `'default'` | Visual style variant of the dialog |
+| `variant` | `'default' \| 'glass' \| 'fullscreen' \| 'drawer' \| 'bottom-sheet' \| 'side-panel'` | `'default'` | Visual style variant of the dialog; `side-panel` picks its shape by width (see [Side panel](#side-panel-adr-0369)) |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Dialog size (xs: 400px, sm: 600px, md: 800px, lg: 1000px, xl: 1200px) |
 | `title` | `ReactNode` | `undefined` | Dialog title content |
 | `description` | `string` | `undefined` | Dialog subtitle/description text |
@@ -586,6 +586,39 @@ slot behaviour, make it a direct child.
 - **Modal** - Lower-level modal component
 - **Popover** - Lightweight overlay for contextual content
 - **Sheet** - Bottom sheet component for mobile-first experiences
+
+## Side panel (ADR 0369)
+
+`variant="side-panel"` is the one overlay a staff screen opens on a computer
+and on a phone alike, and the screen does not pick the shape: the component
+reads the width itself (`theme.breakpoints.up('md')` on the web,
+`useWindowDimensions()` on native, both 900px), so a screen passes one variant
+and stays portable (ADR 0369 decision 4).
+
+- **From 900px:** the `drawer` panel as it is — right edge, full height, as
+  wide as `size` (400px at `xs`, ADR 0369's width), over the veil. Its content
+  scrolls inside it.
+- **Below 900px:** a bottom sheet, edge to edge, rounded at the top corners
+  only (the dialog's `borderRadius`, `lg` by default), with a grip (5 × 0.5
+  spacing units in the divider colour, kitchen-display's `SheetGrip`). It grows
+  to `spacing(6)` short of the top and scrolls past it. On the web its bottom
+  clears the home indicator (`env(safe-area-inset-bottom)`); on native see
+  `NATIVE-NOTES.md`.
+- **Both:** the paper is `role="dialog"` with `aria-modal`, named by a string
+  `title`; initial focus lands inside it (`focusDialogOnEntered`); it opens
+  above a held sheet like the `drawer` variant; the header and its close
+  button behave as in every variant, with the caller's `closeLabel`;
+  `persistent`, Escape and the veil behave as in `drawer`.
+
+The `drawer` and `bottom-sheet` variants are unchanged; `side-panel` is new.
+
+```tsx
+<Dialog open={open} variant="side-panel" size="xs" title={copy.title}
+  closeLabel={copy.close} onClose={onClose}>
+  <DialogContent>{body}</DialogContent>
+  <DialogActions>{actions}</DialogActions>
+</Dialog>
+```
 
 ## Bottom-anchored confirmation surface
 

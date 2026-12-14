@@ -14,6 +14,7 @@ import React from 'react';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { focusDialogOnEntered } from './Dialog.focus';
 import { hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
+import { SheetGrip, sidePanelPaperOf, useDialogShape } from './Dialog.shape';
 import {
   DIALOG_ACTIONS,
   DIALOG_BODY_PADDING_UNITS,
@@ -24,7 +25,6 @@ import {
 } from './Dialog.metrics';
 import { mergedBackdropSlot, mergedPaperSlot, mergedTransitionSlot } from './Dialog.slots';
 import { backdropSxOf, variantStylesOf } from './Dialog.styles';
-import { useStyleAboveHeldSheets } from '../../data-display/Sheet/use-style-above-held-sheets';
 import { childTestId, resolveTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
   DialogActionsProps,
@@ -155,20 +155,27 @@ function DrawerDialog({
   testId,
   drawerProps,
   children,
-}: RendererProps & { drawerProps: DrawerProps }) {
+  sidePanel,
+}: RendererProps & {
+  drawerProps: DrawerProps;
+  /** `side-panel`: whether it is the bottom sheet, and the title that names it. */
+  sidePanel?: { sheet: boolean; title: React.ReactNode };
+}) {
   const { PaperProps: callerPaper, BackdropProps: callerBackdrop, SlideProps: callerTransition, slotProps, ...rest } = drawerProps;
+  const legacyPaper = sidePanel ? { ...sidePanelPaperOf(sidePanel.title), ...callerPaper } : callerPaper;
   return (
     <Drawer
-      anchor="right"
+      anchor={sidePanel?.sheet ? 'bottom' : 'right'}
       data-testid={testId}
       {...rest}
       slotProps={{
         ...slotProps,
-        paper: mergedPaperSlot(paperSx, undefined, callerPaper, slotProps?.paper),
+        paper: mergedPaperSlot(paperSx, undefined, legacyPaper, slotProps?.paper),
         backdrop: mergedBackdropSlot(backdropSx, callerBackdrop, slotProps?.backdrop),
         transition: mergedTransitionSlot(focusDialogOnEntered, callerTransition, slotProps?.transition),
       }}
     >
+      {sidePanel?.sheet ? <SheetGrip /> : null}
       {children}
     </Drawer>
   );
@@ -176,23 +183,8 @@ function DrawerDialog({
 
 export const Dialog: React.FC<DialogProps> = (rawProps) => {
   const {
-    children,
-    variant,
-    size,
-    title,
-    description,
-    showCloseButton,
-    closeLabel,
-    backdrop,
-    persistent,
-    glass,
-    gradient,
-    glow,
-    pulse,
-    borderRadius,
-    onClose,
-    open,
-    ...others
+    children, variant, size, title, description, showCloseButton, closeLabel, backdrop, persistent,
+    glass, gradient, glow, pulse, borderRadius, onClose, open, ...others
   } = withDialogDefaults(rawProps);
   const theme = useTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
@@ -201,13 +193,13 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
   // the same in reverse.
   const testId = resolveTestId(others, 'dialog');
   const props = withoutTestIdProps(others);
+  const { shape, isDrawer, rootStyle } = useDialogShape(variant, open, props.style);
   const looks: DialogLooks = {
-    paperSx: variantStylesOf(theme, { variant, size, borderRadius, glass, gradient, glow, pulse }),
+    paperSx: variantStylesOf(theme, { variant: shape, size, borderRadius, glass, gradient, glow, pulse }),
     backdropSx: backdropSxOf(theme, glass),
     testId,
   };
   const handleClose = closeHandlerOf(persistent, onClose);
-  const rootStyle = useStyleAboveHeldSheets(open, props.style, variant === 'drawer' ? 'drawer' : 'modal'); // FUT-4748
 
   const header = title ? (
     <DialogHeader
@@ -221,9 +213,13 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
   ) : null;
   const body = bodyOf(children, Boolean(title));
 
-  if (variant === 'drawer') {
+  if (isDrawer) {
     return (
-      <DrawerDialog {...looks} drawerProps={{ ...props, style: rootStyle, open, onClose: handleClose }}>
+      <DrawerDialog
+        {...looks}
+        sidePanel={variant === 'side-panel' ? { sheet: shape === 'sheet', title } : undefined}
+        drawerProps={{ ...props, style: rootStyle, open, onClose: handleClose }}
+      >
         {header}
         {body}
       </DrawerDialog>

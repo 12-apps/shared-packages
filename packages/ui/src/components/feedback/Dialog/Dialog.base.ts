@@ -13,7 +13,14 @@ import type { SizeValue } from '../../../tokens/vocabulary';
  * either side: MUI's own `onClose` reason argument is dropped by `Dialog.tsx`
  * before it reaches the caller, so both renderers pass a bare `() => void`.
  */
-export type DialogVariant = 'default' | 'glass' | 'fullscreen' | 'drawer' | 'bottom-sheet';
+export type DialogVariant = 'default' | 'glass' | 'fullscreen' | 'drawer' | 'bottom-sheet' | 'side-panel';
+
+/**
+ * What a dialog is drawn as once `side-panel` has read the width: the `drawer`
+ * panel from 900px, the edge-to-edge `sheet` below it (ADR 0369). Every other
+ * variant is drawn as itself.
+ */
+export type DialogShape = Exclude<DialogVariant, 'side-panel'> | 'sheet';
 export type DialogSize = SizeValue;
 export type DialogBorderRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type DialogActionsAlignment = 'left' | 'center' | 'right' | 'space-between';
@@ -21,7 +28,11 @@ export type DialogActionsAlignment = 'left' | 'center' | 'right' | 'space-betwee
 export interface DialogBaseProps {
   open: boolean;
   children: ReactNode;
-  /** `bottom-sheet` keeps the default paper and inset, aligned to the bottom. */
+  /**
+   * `bottom-sheet` keeps the default paper and inset, aligned to the bottom.
+   * `side-panel` picks its own shape by width: the `drawer` panel from 900px
+   * (the theme's `md`), an edge-to-edge bottom sheet with a grip below it.
+   */
   variant?: DialogVariant;
   size?: DialogSize;
   title?: ReactNode;

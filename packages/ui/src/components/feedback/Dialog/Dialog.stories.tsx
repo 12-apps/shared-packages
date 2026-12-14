@@ -22,7 +22,7 @@ const meta: Meta<typeof Dialog> = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'glass', 'fullscreen', 'drawer', 'bottom-sheet'],
+      options: ['default', 'glass', 'fullscreen', 'drawer', 'bottom-sheet', 'side-panel'],
       description: 'Visual style variant of the dialog',
     },
     size: {
@@ -850,6 +850,33 @@ export const BottomSheet: Story = {
               <Button fullWidth variant="outlined" onClick={() => setOpen(false)}>Continue</Button>
             </Box>
           </DialogContent>
+        </Dialog>
+      </>
+    );
+  },
+};
+
+/**
+ * `side-panel` (ADR 0369): the right-hand panel from 900px, an edge-to-edge
+ * bottom sheet with a grip below it. Resize the canvas across 900px to see it
+ * change shape; the screen passes one variant.
+ */
+export const SidePanel: Story = {
+  args: { open: false, children: null, variant: 'side-panel', size: 'xs' },
+  render: (args) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button variant="contained" onClick={() => setOpen(true)}>Open side panel</Button>
+        <Dialog {...args} open={open} title="Courier on the way" closeLabel="Close panel" onClose={() => setOpen(false)}>
+          <DialogContent>
+            <Typography paragraph>The courier picked the order up and is heading to the customer.</Typography>
+            <Typography paragraph color="text.secondary">Arrives in about 12 minutes.</Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setOpen(false)}>Close</Button>
+            <Button variant="contained" onClick={() => setOpen(false)}>Send message</Button>
+          </DialogActions>
         </Dialog>
       </>
     );
