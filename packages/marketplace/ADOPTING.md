@@ -998,15 +998,17 @@ the job that makes it and what the store sees are the host's.
   `ifoodShippingQuoteForOrder`, `ifoodRequestDriver`,
   `ifoodCancelRequestDriver` (free, only before a courier accepts). Off the
   platform (the store's own pedido): `ifoodShippingQuoteForAddress`,
-  `ifoodShippingCreateOrder` (answers iFood's id and `trackingUrl`),
+  `ifoodShippingCreateOrder` (answers iFood's id and `trackingUrl`; tags the
+  order with the host's `callKey`), `ifoodShippingOrderDetails` (reads an
+  order back to match it on that key, below),
   `ifoodShippingCancellationReasons` (`not-cancellable` on iFood's 204) and
   `ifoodShippingCancel`, the address calls (`ifoodShippingConfirmAddress`,
   `ifoodShippingRequestAddressChange`, `ifoodShippingAcceptAddressChange`,
   `ifoodShippingDenyAddressChange`) and `ifoodShippingSafeDelivery`. Both kinds
   read `ifoodShippingTracking` (`notYet` before a courier is assigned).
 - **Money in cents** both ways. A quote carries `netCents` (what the store
-  pays) and `expiresAt`; an expired quote is refused here, never sent, with
-  one exception: a `createOrder` replay (below).
+  pays) and `expiresAt`; an expired quote is refused here, never sent (the
+  deprecated `createOrder` `replay` option skips that check, below).
 - **Paid online only.** `ifoodShippingCreateOrder` never sends `payments`. A
   customer phone with its area code is required (10 or 11 digits, `55`
   optional; `invalid CUSTOMER_PHONE` otherwise) and goes as `type: CUSTOMER`.
@@ -1032,22 +1034,37 @@ the job that makes it and what the store sees are the host's.
   state-changing call answered 425, 429 or 503, a lost read or token grant.
   **`uncertain`**: a state-changing request left and may have been applied:
   no answer came back, or it was answered 408, 500, 502, 504 (any 5xx but
-  503). iFood does not document that it drops a duplicate by key, so never
-  retry it as a new request: retry with the SAME key only once iFood confirms
-  it deduplicates, or wait for its event. Reasons are fixed strings: the
-  host's HTTP error text is never carried.
-- **Replaying a lost create.** `ifoodShippingCreateOrder(ctx, merchantId,
-  input, idempotencyKey, { replay: true })` sends a create whose answer came
-  back `uncertain` again past its quote's expiry, so iFood can answer the
-  order it already made. Only the expiry check is skipped: every other
-  refusal (`IDEMPOTENCY_KEY`, `CUSTOMER_*`, `MERCHANT_FEE`,
-  `PREPARATION_TIME`, `ADDRESS`, `ITEMS`, `DISPLAY_ID`) still holds, and on a
-  live quote a replay is exactly a first create. The engine stores nothing,
-  so it cannot check what makes it a replay; the host guarantees it: the
-  SAME key and the SAME input (the same quote) as the first send, and only
-  after that send came back `uncertain`. A new key or another quote is never
-  a replay. Whether iFood answers a replay of an expired quote with the order
-  it made is pending iFood's confirmation (PAL-51).
+  503). Never retry it as a new request. A **create** is never sent again,
+  under any key: iFood does not drop a duplicate create by its
+  `Idempotency-Key` (its Shipping homologation guide names the key for cancel
+  and confirm only, and QA measured every re-send of a create making a NEW
+  order). Find the order it may have made as the next item says. Reasons are
+  fixed strings: the host's HTTP error text is never carried.
+- **A lost create is never sent again: tag it and match it (FUT-6962).**
+  Shipping has no search and no list, and its events carry no reference of
+  ours, so the create carries one:
+  - **Tag.** Give every create a `callKey` (`IfoodShippingOrderInput.callKey`):
+    the host's key for that one call, unique per call and never per attempt,
+    1 to 20 (`IFOOD_SHIPPING_CALL_KEY_MAX`) letters, digits, `_`, `:`, `.` or
+    `-`. It is sent as `additionalInfo.metadata.callKey`
+    (`IFOOD_SHIPPING_CALL_KEY_FIELD`), the order's documented "informações de
+    interesse próprio"; never as `metadata.quoteId`, which iFood does not
+    document. A longer key is refused (`invalid CALL_KEY`), never cut.
+  - **Match.** While a create is `uncertain`, a Shipping event naming an order
+    id the host does not know is read with
+    `ifoodShippingOrderDetails(ctx, orderId)` (`GET /order/v1.0/orders/{id}`,
+    the ingest's read: a 401 renews the token once, a 404 is a `retry`, an
+    answer naming another order is `refused`). It answers `metadata` exactly
+    as iFood serves it, the `callKey` read from it (null when absent),
+    `items[]` (`id`, `externalCode`) and `salesChannel` (`POS` off the
+    platform). A `callKey` equal to the lost call's is that call's order.
+  - **Cancel a duplicate.** A second order carrying the key of an order the
+    host already holds is withdrawn with `ifoodShippingCancellationReasons`
+    then `ifoodShippingCancel`, under an idempotency key of its own.
+  - **`replay` is deprecated.** `{ replay: true }` still skips the quote's
+    expiry check and nothing else, so existing callers compile, but a create
+    is never re-sent: each send makes a new order, whatever the key. It is
+    removed in the next major release.
 - **Token.** A Shipping call renews a cached token within 5 minutes of its
   expiry (`IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS`, the Shipping homologation),
   and once on a 401. Shipping and the order calls share ONE token cache entry
@@ -1092,9 +1109,11 @@ const quote = await shipping.quoteForAddress({ latitude, longitude });
   `quoteForOrder(externalOrderId)`, `requestDriver({ externalOrderId, quote,
   idempotencyKey })`, `cancelRequestDriver({ externalOrderId,
   idempotencyKey })`, `tracking(orderId)`, `createOrder(input,
-  idempotencyKey, options?)` (`options.replay`, see "Replaying a lost
-  create" above), `cancel(orderId, { code, reason }, idempotencyKey)`,
-  `cancellationReasons(orderId)`, `confirmAddress(orderId, key)`,
+  idempotencyKey, options?)` (`input.callKey`; `options.replay` is
+  deprecated, see "A lost create is never sent again" above),
+  `cancel(orderId, { code, reason }, idempotencyKey)`,
+  `cancellationReasons(orderId)`, `orderDetails(orderId)`,
+  `confirmAddress(orderId, key)`,
   `requestAddressChange(orderId, address, key, original?)`,
   `acceptAddressChange(orderId, key)`, `denyAddressChange(orderId, key)`,
   `safeDelivery(orderId)`. Each is the `ifoodShipping*` function of the same

@@ -37,7 +37,7 @@ const orderResourceUrl = (externalOrderId: string): string =>
 async function getOrder(
   ctx: AdapterCallContext,
   externalOrderId: string,
-): Promise<{ response: MarketplaceHttpResponse } | Exclude<FetchOrderResult, { kind: "order" }>> {
+): Promise<{ response: MarketplaceHttpResponse } | IfoodOrderReadFailure> {
   const auth = await bearer(ctx);
   if (!("token" in auth)) {
     return auth.kind === "accepted" ? { kind: "retry", reason: "iFood answered the token grant without a token" } : auth;
@@ -51,7 +51,59 @@ async function getOrder(
 }
 
 /** The order in a 2xx answer, or why it is not one. */
-function orderOf(body: string, externalOrderId: string, missingStreetNumber: string): FetchOrderResult {
+function orderOf(parsed: unknown, externalOrderId: string, missingStreetNumber: string): FetchOrderResult {
+  const order = readIfoodOrder(parsed, externalOrderId, missingStreetNumber);
+  if (!order) return { kind: "refused", status: 200, message: "iFood answered an order with no items" };
+  return { kind: "order", order: { ...order, externalMerchantId: firstString(parsed, [["merchant", "id"]]) } };
+}
+
+/** What a non-2xx answer means for the fetch. */
+function failureOf(response: MarketplaceHttpResponse): IfoodOrderReadFailure {
+  const message = response.body.slice(0, 300);
+  if (response.status === 401 || response.status === 403) {
+    return { kind: "refused", status: response.status, message, own: true };
+  }
+  if (response.status === 404) return { kind: "retry", reason: `status 404: ${message}` };
+  const result = outboundResultOf(response);
+  return result.kind === "accepted" ? { kind: "retry", reason: `status ${response.status}` } : result;
+}
+
+/** Why an order read did not answer an order: the same failures as {@link ifoodFetchOrder}'s. */
+export type IfoodOrderReadFailure = Exclude<FetchOrderResult, { kind: "order" }>;
+
+/**
+ * `GET /order/v1.0/orders/{id}`, read as this file's header says: the parsed
+ * 2xx body of THAT order, or why not (401 once with a new token, 404 a retry,
+ * a body that is not JSON a retry, another order's id refused). Never throws:
+ * no answer is a retry. Shared by the ingest's fetch and Shipping's order
+ * read (`./shipping-order-read.ts`), so both read the order one way.
+ */
+export async function ifoodReadOrderResource(ctx: AdapterCallContext, externalOrderId: string): Promise<IfoodOrderBody | IfoodOrderReadFailure> {
+  try {
+    const answer = await getOrderOnce401(ctx, externalOrderId);
+    if (!("response" in answer)) return answer;
+    const { response } = answer;
+    if (response.status < 200 || response.status >= 300) return failureOf(response);
+    return bodyOf(response.body, externalOrderId);
+  } catch (error) {
+    return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** The parsed 2xx body of an order read. */
+type IfoodOrderBody = { kind: "body"; parsed: unknown };
+
+/** One authenticated GET; on a 401, the cached token is forgotten and the GET made ONCE more with a new one. */
+async function getOrderOnce401(ctx: AdapterCallContext, externalOrderId: string): ReturnType<typeof getOrder> {
+  const answer = await getOrder(ctx, externalOrderId);
+  if (!("response" in answer) || answer.response.status !== 401) return answer;
+  // A token that went stale under us: forget it and try once with a new one.
+  ctx.tokens.delete(ifoodTokenKey(ctx));
+  return getOrder(ctx, externalOrderId);
+}
+
+/** A 2xx body as THAT order: not JSON is a retry, another order's id is refused. */
+function bodyOf(body: string, externalOrderId: string): IfoodOrderBody | IfoodOrderReadFailure {
   let parsed: unknown;
   try {
     parsed = JSON.parse(body) as unknown;
@@ -62,20 +114,7 @@ function orderOf(body: string, externalOrderId: string, missingStreetNumber: str
   if (named !== null && named !== externalOrderId) {
     return { kind: "refused", status: 200, message: `iFood answered order ${named} for ${externalOrderId}` };
   }
-  const order = readIfoodOrder(parsed, externalOrderId, missingStreetNumber);
-  if (!order) return { kind: "refused", status: 200, message: "iFood answered an order with no items" };
-  return { kind: "order", order: { ...order, externalMerchantId: firstString(parsed, [["merchant", "id"]]) } };
-}
-
-/** What a non-2xx answer means for the fetch. */
-function failureOf(response: MarketplaceHttpResponse): Exclude<FetchOrderResult, { kind: "order" }> {
-  const message = response.body.slice(0, 300);
-  if (response.status === 401 || response.status === 403) {
-    return { kind: "refused", status: response.status, message, own: true };
-  }
-  if (response.status === 404) return { kind: "retry", reason: `status 404: ${message}` };
-  const result = outboundResultOf(response);
-  return result.kind === "accepted" ? { kind: "retry", reason: `status ${response.status}` } : result;
+  return { kind: "body", parsed };
 }
 
 /** Fetch one order iFood's event only named. Never throws: no answer is a retry. */
@@ -84,20 +123,12 @@ export async function ifoodFetchOrder(
   ref: { externalOrderId: string },
   options: { missingStreetNumber: string },
 ): Promise<FetchOrderResult> {
+  const answer = await ifoodReadOrderResource(ctx, ref.externalOrderId);
+  if (answer.kind !== "body") return answer;
   try {
-    let answer = await getOrder(ctx, ref.externalOrderId);
-    if ("response" in answer && answer.response.status === 401) {
-      // A token that went stale under us: forget it and try once with a new one.
-      ctx.tokens.delete(ifoodTokenKey(ctx));
-      answer = await getOrder(ctx, ref.externalOrderId);
-    }
-    if (!("response" in answer)) return answer;
-    const { response } = answer;
-    if (response.status >= 200 && response.status < 300) {
-      return orderOf(response.body, ref.externalOrderId, options.missingStreetNumber);
-    }
-    return failureOf(response);
+    return orderOf(answer.parsed, ref.externalOrderId, options.missingStreetNumber);
   } catch (error) {
+    // The reader is defensive; should it throw on a shape nobody foresaw, the fetch still never does.
     return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
   }
 }

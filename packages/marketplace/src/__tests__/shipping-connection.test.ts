@@ -134,6 +134,21 @@ describe("engine.shipping: the calls on a valid connection", () => {
     if (method === "POST") expect(sent?.headers["Idempotency-Key"]).toBe(KEY);
   });
 
+  it("orderDetails reads the order iFood made on the store's token, for matching on the call key (FUT-6962)", async () => {
+    const http = iFood(() => ({ status: 200, body: JSON.stringify({ id: "ship-1", salesChannel: "POS", additionalInfo: { metadata: { callKey: "run-1:1" } }, items: [] }) }));
+    const h = createHarness({ http });
+    await h.connect();
+
+    expect(await (await opened(h)).orderDetails("ship-1")).toEqual({
+      kind: "order",
+      order: { id: "ship-1", metadata: { callKey: "run-1:1" }, callKey: "run-1:1", items: [], salesChannel: "POS" },
+    });
+    const sent = http.requests.find((r) => !r.url.endsWith("/oauth/token"));
+    expect(sent?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ship-1");
+    expect(sent?.method).toBe("GET");
+    expect(sent?.headers.Authorization).toBe("Bearer store-tok");
+  });
+
   it("reads the clock at each call, not when the connection was opened", async () => {
     const http = iFood();
     const h = createHarness({ http });

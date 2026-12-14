@@ -100,6 +100,7 @@ export interface IfoodShippingInvalid {
     | "PREPARATION_TIME"
     | "ITEMS"
     | "DISPLAY_ID"
+    | "CALL_KEY"
     | "CANCELLATION_CODE"
     | "CANCELLATION_REASON";
 }
@@ -118,7 +119,9 @@ export type IfoodShippingFailure =
   /**
    * A state-changing request was SENT and may have been applied: no answer
    * came back, or a POST was answered 408, 500, 502, 504 (or another 5xx but
-   * 503). Never retried blindly; a retry goes with the SAME idempotency key.
+   * 503). Never retried blindly. A create is never sent again at all: iFood
+   * does not deduplicate it by key (each send makes a new order); its order is
+   * found with `ifoodShippingOrderDetails` and matched on the call key.
    */
   | { kind: "uncertain"; reason: string }
   | IfoodShippingInvalid;

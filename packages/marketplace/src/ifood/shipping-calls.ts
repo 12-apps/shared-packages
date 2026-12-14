@@ -28,6 +28,7 @@ import {
   type IfoodShippingOrderInput,
   type IfoodShippingReasonsResult,
 } from "./shipping-orders";
+import { ifoodShippingOrderDetails, type IfoodShippingOrderDetailsResult } from "./shipping-order-read";
 import type { IfoodShippingFailure, IfoodShippingRequested } from "./shipping-wire";
 
 /**
@@ -51,11 +52,23 @@ export interface IfoodShippingCalls {
   cancelRequestDriver(input: { externalOrderId: string; idempotencyKey: string }): Promise<IfoodShippingRequested | IfoodShippingFailure>;
   /** Where the courier is, for either kind of order. */
   tracking(orderId: string): Promise<IfoodShippingTrackingResult>;
-  /** Register an order placed off the platform (`/merchants/{merchantId}/orders`); `replay` re-sends one whose answer was lost. */
+  /**
+   * Register an order placed off the platform (`/merchants/{merchantId}/orders`), tagged with the
+   * input's `callKey`. A create whose answer was lost is never sent again: iFood makes a new order per
+   * send. `replay` is deprecated (see {@link IfoodShippingCreateOptions.replay}).
+   */
   createOrder(input: IfoodShippingOrderInput, idempotencyKey: string, options?: IfoodShippingCreateOptions): Promise<IfoodShippingCreateResult>;
-  /** Cancel an off-platform delivery, with one of the reasons `cancellationReasons` read. */
+  /**
+   * Cancel an off-platform delivery, with one of the reasons `cancellationReasons` read: one the create
+   * answered, or a duplicate `orderDetails` found carrying the call key of an order already held.
+   */
   cancel(orderId: string, input: { code: string; reason: string }, idempotencyKey: string): Promise<IfoodShippingRequested | IfoodShippingFailure>;
   cancellationReasons(orderId: string): Promise<IfoodShippingReasonsResult>;
+  /**
+   * Read an order iFood's Shipping made (`GET /order/v1.0/orders/{id}`): its `additionalInfo.metadata`,
+   * the call key in it, its items and its sales channel, to match it to the create that made it.
+   */
+  orderDetails(orderId: string): Promise<IfoodShippingOrderDetailsResult>;
   /** The customer confirmed the original address. */
   confirmAddress(orderId: string, idempotencyKey: string): Promise<IfoodAddressChangeResult>;
   requestAddressChange(
@@ -84,6 +97,7 @@ export const IFOOD_SHIPPING: MarketplaceShippingModule<IfoodShippingCalls> = {
       createOrder: (input, idempotencyKey, options) => ifoodShippingCreateOrder(ctx(), merchantId, input, idempotencyKey, options),
       cancel: (orderId, input, idempotencyKey) => ifoodShippingCancel(ctx(), orderId, input, idempotencyKey),
       cancellationReasons: (orderId) => ifoodShippingCancellationReasons(ctx(), orderId),
+      orderDetails: (orderId) => ifoodShippingOrderDetails(ctx(), orderId),
       confirmAddress: (orderId, idempotencyKey) => ifoodShippingConfirmAddress(ctx(), orderId, idempotencyKey),
       requestAddressChange: (orderId, address, idempotencyKey, original) =>
         ifoodShippingRequestAddressChange(ctx(), orderId, address, idempotencyKey, original),

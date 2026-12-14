@@ -1,6 +1,7 @@
 import type { AdapterCallContext, OrderCancellationReason } from "../core/adapter";
 import { firstString, pick } from "../core/payload-read";
 import type { IfoodShippingQuoteRef } from "./shipping";
+import { IFOOD_SHIPPING_CALL_KEY_FIELD } from "./shipping-order-read";
 import { ifoodShippingAddressBody, type IfoodShippingAddress } from "./shipping-address";
 import {
   IFOOD_SHIPPING_API,
@@ -56,7 +57,21 @@ export interface IfoodShippingOrderInput {
   items: IfoodShippingItem[];
   /** A short id iFood shows, at most 4 characters. */
   displayId?: string;
+  /**
+   * The host's key for this one call (FUT-6962), at most
+   * {@link IFOOD_SHIPPING_CALL_KEY_MAX} characters of letters, digits, `_`, `:`,
+   * `.` and `-`: sent as `additionalInfo.metadata.callKey`, which iFood serves
+   * back on the order (`ifoodShippingOrderDetails`), so the order a lost create
+   * made can be told from any other. Never sent as `metadata.quoteId`
+   * (undocumented). A key past the limit is refused (`invalid CALL_KEY`), never
+   * cut: a cut key could match another call's order. Make it unique per call,
+   * never per attempt.
+   */
+  callKey?: string;
 }
+
+/** The longest per-call key the create carries (the owner's design, FUT-6945). */
+export const IFOOD_SHIPPING_CALL_KEY_MAX = 20;
 
 export type IfoodShippingCreateResult =
   /** 202: the order exists at iFood and a courier is being allocated. `trackingUrl` is null unless https. */
@@ -128,6 +143,9 @@ function deliveryBody(delivery: IfoodShippingOrderInput["delivery"], now: Date, 
   };
 }
 
+/** 1 to {@link IFOOD_SHIPPING_CALL_KEY_MAX} (20) characters, the idempotency key's alphabet. */
+const CALL_KEY = /^[\w:.-]{1,20}$/;
+
 const isInvalid = (value: Record<string, unknown> | IfoodShippingInvalid): value is IfoodShippingInvalid => value.kind === "invalid";
 
 /** The documented body, or the first input iFood would refuse. Never a `payments` object: paid online only. */
@@ -139,7 +157,14 @@ function orderBody(input: IfoodShippingOrderInput, now: Date, replay: boolean): 
   const items = itemsBody(input.items);
   if (items === null) return { kind: "invalid", reason: "ITEMS" };
   if (input.displayId !== undefined && !/^\S{1,4}$/.test(input.displayId)) return { kind: "invalid", reason: "DISPLAY_ID" };
-  return { customer, delivery, items, ...(input.displayId === undefined ? {} : { displayId: input.displayId }) };
+  if (input.callKey !== undefined && !CALL_KEY.test(input.callKey)) return { kind: "invalid", reason: "CALL_KEY" };
+  return {
+    customer,
+    delivery,
+    items,
+    ...(input.displayId === undefined ? {} : { displayId: input.displayId }),
+    ...(input.callKey === undefined ? {} : { additionalInfo: { metadata: { [IFOOD_SHIPPING_CALL_KEY_FIELD]: input.callKey } } }),
+  };
 }
 
 function httpsUrl(value: string | null): string | null {
@@ -154,10 +179,15 @@ function httpsUrl(value: string | null): string | null {
 /** How a create is sent. */
 export interface IfoodShippingCreateOptions {
   /**
-   * The same create sent again, under the same `idempotencyKey` and with the same input,
-   * after its answer was lost (`uncertain`): iFood answers with the order it already made
-   * under that key, so the quote is not checked for expiry here. It was live when the
-   * create was first sent, and a new key or another quote is never a replay.
+   * Skips the quote's expiry check, and nothing else.
+   *
+   * @deprecated A create whose answer was lost is never sent again. iFood does
+   * not deduplicate the Shipping create by its `Idempotency-Key`: measured on
+   * iFood's test merchant, every send makes a NEW order, whatever the key. Send
+   * the create with a {@link IfoodShippingOrderInput.callKey} instead, and find
+   * the order a lost send made with `ifoodShippingOrderDetails` (ADOPTING.md,
+   * "A lost create is never sent again"). Kept only so existing callers still
+   * compile; it will be removed in a major release.
    */
   replay?: boolean;
 }
@@ -165,10 +195,15 @@ export interface IfoodShippingCreateOptions {
 /**
  * `POST /shipping/v1.0/merchants/{merchantId}/orders`: registers the order
  * and starts the courier search; 202 `{id, trackingUrl}`. "Se a entrega não
- * for viável, o pedido não será criado." A create whose answer was lost, or a
- * 2xx without an id, is `uncertain`: the delivery may exist, so it is retried
- * only with the same `idempotencyKey`, never as a new one: once its quote
- * expired, as a {@link IfoodShippingCreateOptions.replay}.
+ * for viável, o pedido não será criado." With a
+ * {@link IfoodShippingOrderInput.callKey}, the body carries it in
+ * `additionalInfo.metadata`. A create whose answer was lost, or a 2xx without
+ * an id, is `uncertain`: an order may exist, and iFood does not deduplicate
+ * the create by `idempotencyKey`, so it is NEVER sent again (each send makes
+ * a new order). The order it made is found through the event naming an
+ * unknown order id, read with `ifoodShippingOrderDetails` and matched on the
+ * call key; a second order with the same key is cancelled
+ * (`ifoodShippingCancellationReasons`, then `ifoodShippingCancel`).
  */
 export async function ifoodShippingCreateOrder(
   ctx: AdapterCallContext,
@@ -195,7 +230,11 @@ export type IfoodShippingReasonsResult =
   | { kind: "not-cancellable" }
   | IfoodShippingFailure;
 
-/** `GET /shipping/v1.0/orders/{orderId}/cancellationReasons`: `[{cancelCodeId, description}]`, never hard-coded. */
+/**
+ * `GET /shipping/v1.0/orders/{orderId}/cancellationReasons`: `[{cancelCodeId, description}]`, never hard-coded.
+ * For any order iFood's Shipping made off the platform: one the create answered, or one the host found
+ * with `ifoodShippingOrderDetails` (a duplicate a lost create made, matched on its call key).
+ */
 export async function ifoodShippingCancellationReasons(ctx: AdapterCallContext, orderId: string): Promise<IfoodShippingReasonsResult> {
   const answer = await shippingCall(ctx, { method: "GET", url: orderUrl(orderId, "cancellationReasons") });
   if (answer.kind !== "answer") return answer;
@@ -213,7 +252,11 @@ export async function ifoodShippingCancellationReasons(ctx: AdapterCallContext, 
 /**
  * `POST /shipping/v1.0/orders/{orderId}/cancel {reason, cancellationCode}`:
  * 202, then `CANCELLED` or `CANCELLATION_REQUEST_FAILED` (e.g. the courier
- * already left) as an event.
+ * already left) as an event. `code` is one `ifoodShippingCancellationReasons`
+ * read for the same order. Also how a duplicate is withdrawn: a second order
+ * `ifoodShippingOrderDetails` found carrying the call key of an order the host
+ * already holds, cancelled under a key of its own (that order's id and the
+ * act), never the kept order's.
  */
 export function ifoodShippingCancel(
   ctx: AdapterCallContext,
