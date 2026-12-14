@@ -70,6 +70,7 @@ interface TextStyleArgs {
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  fade?: boolean;
 }
 
 // underline and strikethrough combine into one declaration rather than one
@@ -111,7 +112,7 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
       return {
         ...base,
         fontSize: sizeOverride(theme, a.customSize, CAPTION_FONT_SIZE),
-        opacity: CAPTION_OPACITY,
+        opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: `${CAPTION_LETTER_SPACING_EM}em`,
       };
     case 'code':
@@ -139,6 +140,7 @@ const StyledText = styled(Typography, {
       'italic',
       'underline',
       'strikethrough',
+      'fade',
       'customAlign',
     ].includes(prop as string),
 })<{
@@ -149,6 +151,7 @@ const StyledText = styled(Typography, {
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  fade?: boolean;
   customAlign?: TextAlign;
 }>((args) => {
   const { theme, customAlign } = args;
@@ -170,6 +173,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       italic = false,
       underline = false,
       strikethrough = false,
+      fade,
       align,
       children,
       ...others
@@ -191,6 +195,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         italic={italic}
         underline={underline}
         strikethrough={strikethrough}
+        fade={fade}
         customAlign={align}
         {...(as && { as })}
         {...props}

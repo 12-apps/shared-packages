@@ -53,4 +53,16 @@ describe('Text (web)', () => {
     // A prop, not an attribute: MUI's Typography never sees it.
     expect(screen.getByTestId('center')).not.toHaveAttribute('align');
   });
+
+  it('fades a caption unless told not to, and never sees fade as an attribute', () => {
+    render(
+      <>
+        <Text variant="caption" dataTestId="faded">x</Text>
+        <Text variant="caption" fade={false} dataTestId="full">x</Text>
+      </>,
+    );
+    expect(screen.getByTestId('faded')).toHaveStyle({ opacity: '0.8' });
+    expect(screen.getByTestId('full')).toHaveStyle({ opacity: '1' });
+    expect(screen.getByTestId('full')).not.toHaveAttribute('fade');
+  });
 });

@@ -121,6 +121,9 @@ export const SOFT_FOCUS_RING = { width: 2, offset: 2 } as const;
  */
 export const CHIP_DELETE_TARGET_PX = 40;
 
+/** `tapFloor`'s least height for an acting chip, in design px: the same 40px floor. */
+export const CHIP_TAP_FLOOR_PX = 40;
+
 /**
  * The ring `:focus-visible` draws round the delete control, a tab stop of its own,
  * in design px: an ink outline `width` wide, `offset` off the glyph, inside a

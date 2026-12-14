@@ -8,3 +8,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - An `avatarSrc` is drawn as a round `Image` at MUI's 24px (18px small) box; MUI's own `Avatar` additionally shows an initials fallback and repaints itself in `primary.dark`/`secondary.dark` for those two colours.
 - MUI's `transition: background-color, box-shadow` and this package's `all 0.2s cubic-bezier(0.4, 0, 0.2, 1)` have no equivalent: a colour change is drawn immediately.
 - A keyboard activation (Space on a selectable chip, Delete on a deletable one) fires `onClick` and `onDelete` but not `onPress`: it only exists under react-native-web, where the chip synthesizes the activation `Pressable` will not, and so has no `GestureResponderEvent` to pass. A press on a device fires both.
+- `tapFloor` reaches the 40px floor through the press area (`hitSlop`) and draws the pill at its own height; the web draws the chip 40px tall below `sm`. A phone has no `sm` breakpoint to switch at.
