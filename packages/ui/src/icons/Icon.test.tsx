@@ -12,6 +12,20 @@ import { describe, expect, it } from 'vitest';
 import { Icon } from './Icon';
 import { ICON_PATHS } from './paths.generated';
 
+/**
+ * Every shape a rendered MUI icon draws, in order, as path data: a `<path>`'s
+ * `d`, and a `<circle>` as the two arcs that draw the same disc (the form
+ * `scripts/generate-icon-paths.mjs` writes).
+ */
+function shapes(svg: Element): Array<string | null> {
+  return Array.from(svg.querySelectorAll('path, circle'), (element) => {
+    if (element.tagName.toLowerCase() === 'path') return element.getAttribute('d');
+    const at = (key: string): number => Number(element.getAttribute(key));
+    const [cx, cy, r] = [at('cx'), at('cy'), at('r')];
+    return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  });
+}
+
 describe('Icon (web)', () => {
   it.each(['Home', 'FitnessCenter', 'History', 'VolumeUp', 'VolumeOff'] as const)('renders the shared %s glyph', (name) => {
     render(<Icon name={name} label={name} />);
@@ -38,7 +52,15 @@ describe('Icon (web)', () => {
     const d = (id: string): Array<string | null> =>
       Array.from(screen.getByTestId(id).querySelectorAll('path'), (element) => element.getAttribute('d'));
     expect(d('ours')).toEqual(ICON_PATHS[name]);
-    expect(d('ours')).toEqual(d('mui'));
+    expect(d('ours')).toEqual(shapes(screen.getByTestId('mui')));
+  });
+
+  // PrintOutlined draws its dot as a <circle>; reading only <path> dropped it (FUT-6887).
+  it('keeps the dot PrintOutlined draws as a circle, as the path of the same disc', () => {
+    render(<Icon name="PrintOutlined" testID="print" />);
+    const paths = screen.getByTestId('print').querySelectorAll('path');
+    expect(paths).toHaveLength(2);
+    expect(paths[1]?.getAttribute('d')).toBe('M17 11.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0');
   });
 
   it('draws the generated path through SvgIcon at the md size', () => {

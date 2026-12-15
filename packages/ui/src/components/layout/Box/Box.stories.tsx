@@ -129,3 +129,33 @@ export const Scroll: Story = {
     </Box>
   ),
 };
+
+/**
+ * A bar placed over a clipped pane (FUT-6991): `position`, `inset`, a layer,
+ * `overflow`, `maxWidth` and `aspectRatio`, with no `sx`.
+ */
+export const Placement: Story = {
+  render: () => (
+    <Box position="relative" overflow="hidden" maxWidth={320} aspectRatio={4 / 3} radius="lg" bg="neutral" dataTestId="pane">
+      <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" dataTestId="bar">
+        <Text>Barra sobre a câmera</Text>
+      </Box>
+      <Box position="absolute" inset={0} align="center" justify="center" direction="column">
+        <Box width={120} height={120} radius="lg" bordered borderColor="primary" />
+      </Box>
+    </Box>
+  ),
+};
+
+/** One edge only, in a palette role: the line between a card's body and its footer. */
+export const SingleEdge: Story = {
+  render: () => (
+    <Box width={280} gap={2}>
+      {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
+        <Box key={side} bordered={side} borderColor={side === 'left' ? 'primary' : 'divider'} p={1} dataTestId={`edge-${side}`}>
+          <Text>{side}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};

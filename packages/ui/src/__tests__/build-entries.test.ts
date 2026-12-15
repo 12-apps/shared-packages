@@ -110,9 +110,9 @@ describe("the build emits one module per component", () => {
     // `utility/VisuallyHidden`, `data-display/FactList`, `layout/RowButton`
     // and `layout/WidthQuery` (FUT-7017); 173 → 174 adds `utility/TopLayer`,
     // the overlay above the modal stack (FUT-6992); 174 → 175 adds
-    // `utility/Storage`, the key-value store a screen keeps across reloads
-    // (FUT-6802).
-    expect(Object.keys(entries).length - internal.length).toBe(175);
+    // `layout/Columns` (FUT-6991); 175 → 176 adds `utility/Storage`, the
+    // key-value store a screen keeps across reloads (FUT-6802).
+    expect(Object.keys(entries).length - internal.length).toBe(176);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

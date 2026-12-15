@@ -10,7 +10,8 @@ export type {
   NavigationBinding,
   NavigationLocation,
 } from './Link.base';
-export type { NavigationProviderProps } from './navigation-context';
+export type { NavigationProviderProps, SetSearchParams } from './navigation-context';
+export type { SearchParamsInit } from './search-params';
 
 /** The web `Link`: an anchor. `onClick` runs before the move; cancelling it (`preventDefault`) keeps the screen where it is. */
 export interface LinkProps extends LinkBaseProps {

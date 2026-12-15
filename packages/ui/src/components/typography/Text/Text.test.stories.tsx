@@ -787,3 +787,22 @@ export const Responsive: Story = {
     </Text>
   ),
 };
+
+/** FUT-6991: a noWrap code stays on one line in a box too narrow for it. */
+export const NoWrapCode: Story = {
+  name: '🔢 NoWrap Code',
+  render: () => (
+    <LayoutBox width={60}>
+      <Text noWrap tabularNums tracking={0.08} dataTestId="code">
+        483 920
+      </Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const code = within(canvasElement).getByTestId('code');
+    const style = window.getComputedStyle(code);
+    await expect(style.fontVariantNumeric).toBe('tabular-nums');
+    await expect(parseFloat(style.letterSpacing)).toBeCloseTo(0.08 * parseFloat(style.fontSize), 1);
+    await expect(lineBoxes(code)).toHaveLength(1);
+  },
+};

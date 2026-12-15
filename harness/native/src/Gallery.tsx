@@ -7,6 +7,7 @@ import * as React from 'react';
 
 import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
@@ -155,6 +156,7 @@ export function Gallery(): React.JSX.Element {
   return (
     <Stack gap={3} testID="gallery">
       <TextSection />
+      <LayoutPiecesSection />
       <HeadingSection />
       <ParagraphSection />
       <ButtonSection onCount={onCount} presses={presses} />

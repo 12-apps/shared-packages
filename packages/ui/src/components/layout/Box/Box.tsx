@@ -20,14 +20,19 @@ import { surfaces } from '../../../tokens/surfaces';
  *
  * Spacing, radius and the border are already the host theme's own px (read
  * through `uiThemeFromMui`), so they stay px: through `rem` they would scale
- * twice. `width`/`height` are the caller's design px, so they go through `rem`.
+ * twice. `width`/`height`, the size limits and the offsets are the caller's
+ * design px, so they go through `rem`. `zIndex` and `aspectRatio` are bare
+ * numbers in CSS too and pass through untouched.
  */
 const PX_KEYS = new Set<keyof BoxLayout>([
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
   'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
-  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth', 'borderTopWidth', 'borderBottomWidth',
+  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth',
+  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
 ]);
-const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height', 'minHeight', 'minWidth', 'flexBasis']);
+const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
+  'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'flexBasis', 'top', 'right', 'bottom', 'left',
+]);
 
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);

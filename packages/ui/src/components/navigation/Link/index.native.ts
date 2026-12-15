@@ -1,6 +1,6 @@
 export { Link } from './Link.native';
 export { isOpenable } from './Link.safe';
-export { NavigationProvider, useHref, useLocation, useNavigate, useParams } from './navigation-context';
+export { NavigationProvider, useHref, useLocation, useNavigate, useParams, useSearchParams } from './navigation-context';
 export type {
   LinkAppearance,
   LinkBaseProps,
@@ -10,4 +10,6 @@ export type {
   NavigationBinding,
   NavigationLocation,
   NavigationProviderProps,
+  SearchParamsInit,
+  SetSearchParams,
 } from './Link.types.native';

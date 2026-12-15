@@ -10,7 +10,8 @@ export type {
   NavigationBinding,
   NavigationLocation,
 } from './Link.base';
-export type { NavigationProviderProps } from './navigation-context';
+export type { NavigationProviderProps, SetSearchParams } from './navigation-context';
+export type { SearchParamsInit } from './search-params';
 
 /** The native `Link`: a pressable text (or the house button) that moves through the host's navigator. */
 export interface LinkProps extends LinkBaseProps {

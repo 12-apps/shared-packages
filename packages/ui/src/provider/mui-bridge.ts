@@ -162,6 +162,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       snackbar: theme.zIndex.snackbar,
       tooltip: theme.zIndex.tooltip,
     },
+    breakpoints: { ...theme.breakpoints.values },
   };
 }
 
@@ -215,5 +216,6 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
       headingScale: headingScaleFrom(ui.typography.heading),
     },
     zIndex: { ...ui.zIndex },
+    breakpoints: { values: { ...ui.breakpoints } },
   };
 }
