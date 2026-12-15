@@ -111,38 +111,6 @@ export interface QrCameraBaseProps {
   dataTestId?: string;
 }
 
-/** The aim frame's geometry, shared so both renderers draw the same frame. */
-export const AIM = {
-  /** A QR frame's share of the pane's width, and its cap. */
-  qrShare: 0.64,
-  qrMax: 260,
-  /** A 1D frame's share of the pane's width, its cap, and its width:height. */
-  barShare: 0.88,
-  barMax: 400,
-  barRatio: 5 / 2,
-  /** The frame's line. */
-  border: 3,
-  /** Corner radius on a device: the default frame, and a frame sized by `aimRatio`. */
-  radius: 12,
-  ratioRadius: 20,
-} as const;
-
-/** The aim frame's size in a pane of this size. */
-export function aimSize(
-  pane: { width: number; height: number },
-  options: { oneDimensional: boolean; aimRatio?: number },
-): { width: number; height: number } {
-  if (options.oneDimensional) {
-    const width = Math.min(pane.width * AIM.barShare, AIM.barMax);
-    return { width, height: width / AIM.barRatio };
-  }
-  const side =
-    options.aimRatio === undefined
-      ? Math.min(pane.width * AIM.qrShare, AIM.qrMax)
-      : Math.min(pane.width, pane.height) * options.aimRatio;
-  return { width: side, height: side };
-}
-
 /** The palette with the host's roles laid over the defaults. */
 export function resolvePalette(palette: Partial<QrCameraPalette> | undefined): QrCameraPalette {
   return { ...DEFAULT_QR_CAMERA_PALETTE, ...palette };
