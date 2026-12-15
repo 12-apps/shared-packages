@@ -3,8 +3,6 @@ import * as React from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import {
-  AIM,
-  aimSize,
   needsOneDimensional,
   QR_ONLY,
   resolvePalette,
@@ -12,6 +10,7 @@ import {
   type QrCameraBaseProps,
   type ScanFormat,
 } from './QrCamera.base';
+import { AIM, aimSize } from './QrCamera.metrics';
 
 export type { CameraFault, QrCameraBaseProps, QrCameraPalette, ScanFormat } from './QrCamera.base';
 

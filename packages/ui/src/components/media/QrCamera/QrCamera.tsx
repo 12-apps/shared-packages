@@ -1,14 +1,16 @@
 import Box from '@mui/material/Box/index.js';
+import { useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
+import { rem } from '../../../tokens/relative';
 import {
-  AIM,
   needsOneDimensional,
   QR_ONLY,
   resolvePalette,
   type CameraFault,
   type QrCameraBaseProps,
 } from './QrCamera.base';
+import { AIM } from './QrCamera.metrics';
 import { useQrCamera } from './use-qr-camera';
 
 export type { CameraFault, QrCameraBaseProps, QrCameraPalette, ScanFormat } from './QrCamera.base';
@@ -64,11 +66,11 @@ function useOnce(active: boolean, once: boolean, onRead: (text: string) => void)
   return [spent, handle];
 }
 
-/** The aim frame's size, in CSS: the pane is its own size container. */
-function aimWidth(oneDimensional: boolean, aimRatio: number | undefined): string {
-  if (oneDimensional) return `min(${AIM.barShare * 100}cqw, ${AIM.barMax}px)`;
+/** The aim frame's width, in CSS: the pane is its own size container. */
+function aimWidth(theme: Theme, oneDimensional: boolean, aimRatio: number | undefined): string {
+  if (oneDimensional) return `min(${AIM.barShare * 100}cqw, ${rem(theme, AIM.barMax)})`;
   if (aimRatio !== undefined) return `calc(min(100cqw, 100cqh) * ${aimRatio})`;
-  return `min(${AIM.qrShare * 100}cqw, ${AIM.qrMax}px)`;
+  return `min(${AIM.qrShare * 100}cqw, ${rem(theme, AIM.qrMax)})`;
 }
 
 /**
@@ -102,6 +104,7 @@ export function QrCamera({
   const camera = useQrCamera(active && !spent, handleRead, formats);
   useReportCamera(camera.fault, camera.live, onFault, onLive);
 
+  const theme = useTheme();
   const colours = resolvePalette(palette);
   const oneDimensional = needsOneDimensional(formats);
   const testId = (part: string): string | undefined => (dataTestId ? `${dataTestId}-${part}` : undefined);
@@ -151,9 +154,9 @@ export function QrCamera({
             sx={{
               position: 'relative',
               flexShrink: 0,
-              width: aimWidth(oneDimensional, aimRatio),
+              width: aimWidth(theme, oneDimensional, aimRatio),
               aspectRatio: oneDimensional ? '5 / 2' : '1 / 1',
-              border: `${AIM.border}px solid`,
+              border: `${rem(theme, AIM.border)} solid`,
               borderColor: camera.live ? colours.aim : colours.aimIdle,
               borderRadius: aimRatio !== undefined && !oneDimensional ? 5 : 3,
               boxShadow: `0 0 0 100vmax ${colours.veil}`,
