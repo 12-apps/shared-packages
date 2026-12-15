@@ -57,6 +57,10 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
 export type BoxBorderColor = 'divider' | 'text' | UiPaletteKey;
 /** How thick `bordered` draws, in px: the hairline, or a frame that reads from across a room. */
 export type BoxBorderWidth = 1 | 2 | 3 | 4;
+/** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
+export type BoxTransformOrigin =
+  | 'center' | 'top' | 'bottom' | 'left' | 'right'
+  | 'top left' | 'top right' | 'bottom left' | 'bottom right';
 /** How `bordered` draws its line: unbroken, or dashed (a faint frame round a placeholder or a paper-only card). */
 export type BoxBorderStyle = 'solid' | 'dashed';
 
@@ -201,6 +205,16 @@ export interface BoxBaseProps extends BoxSpacingProps {
   focusRing?: BoxRing;
   /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
   cursor?: 'pointer' | 'default';
+  /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default). */
+  opacity?: number;
+  /**
+   * Draws the box this many times its size (`0.5` is half) without moving
+   * anything around it: the layout keeps the unscaled box. About
+   * `transformOrigin`, the centre by default.
+   */
+  scale?: number;
+  /** The point `scale` grows from: `'top left'` keeps the top-left corner where it is. */
+  transformOrigin?: BoxTransformOrigin;
   width?: BoxDimension;
   height?: BoxDimension;
   /** The ceiling a growing box stops at across. */
@@ -249,7 +263,7 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'focusRing', 'cursor', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
+  'outline', 'focusRing', 'cursor', 'opacity', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

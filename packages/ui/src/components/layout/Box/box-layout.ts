@@ -11,6 +11,7 @@ import {
   type BoxOffset,
   type BoxRing,
   type BoxTint,
+  type BoxTransformOrigin,
 } from './Box.base';
 import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
@@ -70,6 +71,10 @@ export interface BoxLayout {
   outlineOffset?: number;
   /** `default` is native's `auto` (`nativeBoxLayout`). */
   cursor?: 'pointer' | 'default';
+  opacity?: number;
+  /** A box's `scale`: the web writes it as `transform: scale(n)`, native as `transform: [{ scale }]`. */
+  scale?: number;
+  transformOrigin?: BoxTransformOrigin;
   position?: BoxBaseProps['position'];
   top?: BoxOffset;
   right?: BoxOffset;
@@ -253,7 +258,16 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
   if (props.aspectRatio !== undefined) layout.aspectRatio = props.aspectRatio;
-  return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme) };
+  return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme), ...lookLayout(props) };
+}
+
+/** How see-through the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
+function lookLayout({ opacity, scale, transformOrigin }: BoxBaseProps): BoxLayout {
+  return {
+    ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
+    ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
+    ...(transformOrigin === undefined ? {} : { transformOrigin }),
+  };
 }
 
 /** What the box clips: both axes, or one. */
@@ -293,8 +307,9 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor'> {
+export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale'> {
   cursor?: 'pointer' | 'auto';
+  transform?: [{ scale: number }];
 }
 
 /**
@@ -303,8 +318,9 @@ export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX
  * axis clips both; its pointer has no `default`, which is its `auto`.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
-  const { gridArea: _gridArea, overflowX, overflowY, cursor, ...rest } = layout;
+  const { gridArea: _gridArea, overflowX, overflowY, cursor, scale, ...rest } = layout;
   const native: NativeBoxLayout = rest;
+  if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
   if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
   return native;

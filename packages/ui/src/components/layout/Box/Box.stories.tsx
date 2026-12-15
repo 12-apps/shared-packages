@@ -281,6 +281,29 @@ export const DashedBorder: Story = {
   ),
 };
 
+/** `opacity`, and `scale` about its `transformOrigin`: the layout keeps each box's own size. */
+export const OpacityAndScale: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="start">
+      {[1, 0.6, 0.3].map((opacity) => (
+        <Box key={opacity} opacity={opacity} bg="paper" bordered radius="sm" p={2} dataTestId={`opacity-${opacity}`}>
+          <Text>opacity {opacity}</Text>
+        </Box>
+      ))}
+      <Box bordered borderStyle="dashed" width={160} height={96}>
+        <Box scale={0.5} transformOrigin="top left" bg="paper" bordered borderColor="primary" width={160} height={96} p={1} dataTestId="scale-top-left">
+          <Text>0.5, top left</Text>
+        </Box>
+      </Box>
+      <Box bordered borderStyle="dashed" width={160} height={96}>
+        <Box scale={0.5} bg="paper" bordered borderColor="primary" width={160} height={96} p={1} dataTestId="scale-center">
+          <Text>0.5, centre</Text>
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
 /** Clipping one axis (`overflowX`, `overflowY`) and the pointer (`cursor`). */
 export const OverflowAndCursor: Story = {
   render: () => (

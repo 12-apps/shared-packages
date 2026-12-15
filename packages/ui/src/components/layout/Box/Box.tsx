@@ -45,10 +45,12 @@ function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | n
 
 export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, string | number> {
   return Object.fromEntries(
-    Object.entries(layout).map(([key, value]) => [
-      key,
-      typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : value,
-    ]),
+    Object.entries(layout).map(([key, value]) =>
+      // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
+      key === 'scale'
+        ? ['transform', `scale(${value})`]
+        : [key, typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : value],
+    ),
   );
 }
 

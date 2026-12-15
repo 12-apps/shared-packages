@@ -8,6 +8,7 @@ export type {
   BoxBorderColor,
   BoxBorderStyle,
   BoxBorderWidth,
+  BoxTransformOrigin,
   BoxBorderSide,
   BoxBaseProps,
   BoxDimension,

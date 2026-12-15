@@ -11,3 +11,4 @@
 - `overflowX` and `overflowY` both clip the whole box: React Native has one `overflow`.
 - `focusRing` is not drawn: a native control takes no `:focus-visible`. `outline` is drawn with React Native's `outline*` styles (the New Architecture; react-native-web writes CSS `outline`).
 - `cursor="default"` is React Native's `auto`; the pointer only shows where the platform has one (react-native-web, iPadOS with a pointer).
+- `opacity` is React Native's own. `scale` is `transform: [{ scale }]` and `transformOrigin` React Native's own (0.74 and later), as the web's `transform: scale()` and `transform-origin`: neither moves the layout.

@@ -172,6 +172,14 @@ describe('Box (web): grid, container, ring, border width, overflow axes, cursor'
     expect(resolveBoxLayout({ borderStyle: 'dashed' }, ui)).toEqual({});
   });
 
+  it('draws opacity, and scale as a transform about its origin', () => {
+    render(<Box opacity={0.4} scale={0.5} transformOrigin="top left" dataTestId="shrunk" />);
+    expect(screen.getByTestId('shrunk')).toHaveStyle({ opacity: '0.4', transform: 'scale(0.5)', transformOrigin: 'top left' });
+    expect(resolveBoxLayout({ opacity: 0.4, scale: 0.5, transformOrigin: 'top left' }, ui)).toEqual({ opacity: 0.4, scale: 0.5, transformOrigin: 'top left' });
+    expect(resolveBoxLayout({ opacity: 3, scale: 0 }, ui)).toEqual({ opacity: 1 });
+    expect(resolveBoxLayout({ opacity: -1, scale: Number.NaN }, ui)).toEqual({ opacity: 0 });
+  });
+
   it('clips one axis at a time and sets the pointer', () => {
     render(<Box overflowX="hidden" cursor="pointer" dataTestId="axis" />);
     expect(screen.getByTestId('axis')).toHaveStyle({ overflowX: 'hidden', cursor: 'pointer' });

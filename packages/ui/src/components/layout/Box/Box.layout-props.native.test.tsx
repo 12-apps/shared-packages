@@ -219,6 +219,15 @@ describe('Box (native): grid and container', () => {
     expect(nativeBoxLayout(resolveBoxLayout({ bordered: true, borderStyle: 'dashed' }, theme))).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });
   });
 
+  it('draws opacity, and scale as React Native\'s transform about its origin', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ opacity: 0.4, scale: 0.5, transformOrigin: 'top left' }, theme))).toEqual({
+      opacity: 0.4, transform: [{ scale: 0.5 }], transformOrigin: 'top left',
+    });
+    render(<Box opacity={0.4} scale={0.5} transformOrigin="center" dataTestId="shrunk" />);
+    const { style } = screen.getByTestId('shrunk');
+    expect([style.opacity, style.transform, style.transformOrigin]).toEqual(['0.4', 'scale(0.5)', 'center']);
+  });
+
   it('draws the ring, the pointer and a thick edge as styles', () => {
     render(<Box outline={{ width: 2, color: 'text' }} cursor="pointer" bordered="left" borderWidth={4} overflowY="hidden" dataTestId="card" />);
     // react-native-web writes them inline; jsdom's computed style drops the overflow shorthand, so the element's own style is read.
