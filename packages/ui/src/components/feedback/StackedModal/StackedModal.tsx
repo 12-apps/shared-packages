@@ -44,13 +44,13 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose,
   });
 
-  // Every hook runs before the background return below: a panel that turns
-  // background (a third panel opened) and back must call the same hooks in
-  // the same order, or React throws (#300).
   useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
 
-  // Don't render if in background (performance optimization)
-  if (modalRole === 'background' && !keepMounted) return null;
+  // A background panel (two or more panels above it) stays mounted, its paper
+  // hidden by the role styles. Unmounting it made it come back on Back as a NEW
+  // MUI modal, which MUI's manager then took for the top one: it hid the panel
+  // drawn above it from assistive tech, pulled the focus out of it, and Escape
+  // closed nothing. Kept mounted, MUI's modal order follows the stack (FUT-6992).
 
   const { content, modalActions, headerActions, hasMobileActions } = resolveModalContent(
     children,
