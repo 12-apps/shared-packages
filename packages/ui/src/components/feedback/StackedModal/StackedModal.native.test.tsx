@@ -53,6 +53,41 @@ function TwoDeep({ onRootClose, onChildClose }: { onRootClose?: () => void; onCh
   );
 }
 
+/** Root, child and grandchild, each opened from the panel under it. */
+function ThreeDeep(): React.JSX.Element {
+  const [child, setChild] = React.useState(false);
+  const [grand, setGrand] = React.useState(false);
+  return (
+    <ModalStackProvider>
+      <StackedModal open onClose={() => undefined} navigationTitle="Aparelhos" backLabel="Voltar" closeLabel="Fechar" dataTestId="root">
+        <button type="button" onClick={() => setChild(true)}>abrir filho</button>
+      </StackedModal>
+      <StackedModal open={child} onClose={() => setChild(false)} navigationTitle="Balança" backLabel="Voltar" closeLabel="Fechar" dataTestId="child">
+        <button type="button" onClick={() => setGrand(true)}>abrir neto</button>
+      </StackedModal>
+      <StackedModal open={grand} onClose={() => setGrand(false)} navigationTitle="Calibrar" backLabel="Voltar" closeLabel="Fechar" dataTestId="grand">
+        neto
+      </StackedModal>
+      <Depth />
+    </ModalStackProvider>
+  );
+}
+
+/** `a` is drawn under `b`: a native `Modal` mounted earlier sits under one mounted later. */
+function drawnUnder(a: HTMLElement, b: HTMLElement): boolean {
+  return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+/**
+ * The dialog a screen reader is in: react-native-web gives the dialog role to
+ * the ACTIVE `Modal` only, the one opened last, so this is the panel drawn on top.
+ */
+function topDialog(): HTMLElement {
+  const dialogs = screen.getAllByRole('dialog');
+  expect(dialogs).toHaveLength(1);
+  return dialogs[0];
+}
+
 describe('StackedModal (native): opening and closing', () => {
   it('opens a named dialog with its title, body and close button', () => {
     setWindowWidth(1280);
@@ -222,5 +257,39 @@ describe('stackedPanelWidthPx', () => {
     expect(stackedPanelWidthPx(1000, { role: 'primary', panelWidth: exact })).toBe(720);
     expect(stackedPanelWidthPx(850, { role: 'primary', panelWidth: exact })).toBe(850);
     expect(shareFraction('calc(100% - 2rem)')).toBe(1);
+  });
+});
+
+describe('StackedModal (native): three deep', () => {
+  function back(testIdOfPanel: string): void {
+    fireEvent.click(screen.getByTestId(`${testIdOfPanel}-back-button`));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+  }
+
+  it('keeps the root under the child after Back from the third panel, and Back again leaves the root', () => {
+    vi.useFakeTimers();
+    setWindowWidth(1280);
+    render(<ThreeDeep />);
+    fireEvent.click(screen.getByText('abrir filho'));
+    fireEvent.click(screen.getByText('abrir neto'));
+    expect(screen.getByTestId('depth').textContent).toBe('3');
+    // The root is in the background: still mounted, so its Modal keeps its place under the child.
+    expect(drawnUnder(screen.getByTestId('root'), screen.getByTestId('child'))).toBe(true);
+    expect(topDialog()).toBe(screen.getByRole('dialog', { name: 'Calibrar' }));
+
+    back('grand');
+    expect(screen.getByTestId('depth').textContent).toBe('2');
+    // The child is on top again: the root came back UNDER it, not over it.
+    expect(drawnUnder(screen.getByTestId('root'), screen.getByTestId('child'))).toBe(true);
+    expect(topDialog()).toBe(screen.getByRole('dialog', { name: 'Balança' }));
+    expect(screen.getByTestId('child-back-button')).toBeTruthy();
+
+    back('child');
+    vi.useRealTimers();
+    expect(screen.getByTestId('depth').textContent).toBe('1');
+    expect(topDialog()).toBe(screen.getByRole('dialog', { name: 'Aparelhos' }));
+    expect(screen.getByTestId('root-close-button')).toBeTruthy();
   });
 });

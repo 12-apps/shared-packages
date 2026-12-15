@@ -57,7 +57,9 @@ export { StackedModalActions } from './StackedModal.content';
  * (`./modal-stack.core`, `./StackedModal.stack`): the same push and pop, the
  * same roles, Back at depth two and deeper, Escape and the backdrop for the top
  * panel only. A `Modal` opened later is drawn above an earlier one, so the
- * stack's z-index ladder has nothing to do here.
+ * stack's z-index ladder has nothing to do here: every panel's `Modal` stays
+ * mounted while it is in the stack (a background one hidden), so the order
+ * the `Modal`s were opened in stays the stack's order.
  */
 
 /** A pinned bar under the body: internal, for `UsableModal`'s footer. Not public. */
@@ -276,13 +278,15 @@ function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Pan
 }
 
 function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
-  const { open, glass, hideHeader, disableBackdrop, keepMounted, rtl, dataTestId } = props;
+  const { open, glass, hideHeader, disableBackdrop, rtl, dataTestId } = props;
   const theme = useUiTheme();
   const panel = usePanel(props);
   useUnnamedDialogWarning(Boolean(hideHeader) && !props['aria-labelledby']);
 
-  if (panel.modalRole === 'background' && !keepMounted) return null;
-
+  // A background panel (two or more above it) stays MOUNTED, hidden: a `Modal`
+  // is drawn in the order it was opened, so one unmounted and mounted again
+  // on the way back would be drawn over the panels above it.
+  const hidden = panel.modalRole === 'background';
   const layout = panelLayout(theme, props, panel);
 
   return (
@@ -294,8 +298,12 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       // the body, as the web's paper is.
       aria-labelledby={layout.titleId}
       aria-describedby={layout.descId}
+      aria-hidden={hidden || undefined}
     >
-      <View style={[layout.look.overlay, rtl ? styles.fromLeft : null]}>
+      <View
+        pointerEvents={hidden ? 'none' : 'auto'}
+        style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}
+      >
         <Pressable
           aria-hidden
           tabIndex={-1}
@@ -342,6 +350,7 @@ export function StackedModalContent({ children, style, ...rest }: StackedModalCo
 const styles = StyleSheet.create({
   paper: { flexDirection: 'column' },
   fromLeft: { alignItems: 'flex-start' },
+  hidden: { display: 'none' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
