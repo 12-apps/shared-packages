@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 import qrcode from 'qrcode-generator';
@@ -41,15 +42,20 @@ function writeFakeCamera(): string {
   }
   const chroma = Buffer.alloc((FRAME.width / 2) * (FRAME.height / 2) * 2, 128);
   const header = Buffer.from(`YUV4MPEG2 W${FRAME.width} H${FRAME.height} F30:1 Ip A1:1 C420jpeg\nFRAME\n`);
-  const dir = resolve('test-results');
+  // Outside `test-results/`: Playwright empties that folder after the spec
+  // loads and before the browser starts, and Chromium would find no camera.
+  const dir = join(tmpdir(), 'harness-fake-camera');
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'fake-camera-qr.y4m');
   writeFileSync(file, Buffer.concat([header, luma, chroma]));
   return file;
 }
 
+// The full Chromium in its new headless mode: the old headless shell has no
+// `getUserMedia` at all (NotSupportedError), so no camera, fake or real.
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 test.use({
+  channel: 'chromium',
   launchOptions: {
     ...(executablePath ? { executablePath } : {}),
     args: ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${writeFakeCamera()}`],
