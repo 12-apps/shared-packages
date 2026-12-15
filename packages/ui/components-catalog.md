@@ -762,7 +762,7 @@ Components for structuring and organizing page layouts.
 ### RowButton
 **Purpose**: A row of a list that is one button — the whole row the target and one tab stop
 **Use Cases**: A list row that opens its detail (a device, an order) with its words, chip and chevron inside
-**Features**: Every `Box` layout prop (padding, gap, the line above it, position), required `aria-label`, the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed; `pressed` makes it a toggle (`aria-pressed`, both renderers) and `plain` keeps a card's own look (no wash, no row ring or corner), with `Box`'s `outline` and `focusRing` for its rings
+**Features**: Every `Box` layout prop (padding, gap, the line above it, position), required `aria-label`, the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed; `pressed` makes it a toggle (`aria-pressed`; native adds `aria-selected`, which a device reads) and `plain` keeps a card's own look (no wash, no row ring or corner), with `Box`'s `outline` and `focusRing` for its rings
 **Native**: yes
 **Location**: `src/components/layout/RowButton`
 **Docs**: `src/components/layout/RowButton/RowButton.md`

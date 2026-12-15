@@ -23,7 +23,7 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 | `onClick` | `() => void` | the press |
 | `aria-label` | `string` | required: the button's name, since its content is a row of words |
 | `disabled` | `boolean` | |
-| `pressed` | `boolean` | makes the row a toggle: `aria-pressed` on both renderers; unset, a plain button. Draw "on" yourself (`outline`, `bg`) |
+| `pressed` | `boolean` | makes the row a toggle: `aria-pressed` on the web; native adds `aria-selected`, the state React Native reads; unset, a plain button. Draw "on" yourself (`outline`, `bg`) |
 | `plain` | `boolean` | keeps the caller's look in every state: no hover wash (no pressed wash on native) and no row ring or corner under the keyboard focus, so a card keeps its radius and ground |
 | `focusRing` | `{ width, color?, offset? }` | `Box`'s keyboard ring, in place of the row's own (web) |
 | every `Box` layout prop | | `p`, `gap`, `direction`, `align`, `bordered`, `position`… (not `scroll`) |

@@ -44,5 +44,18 @@ describe('RowButton (native)', () => {
     expect(rowPressWash(theme, true, false, true)).toBeNull();
     expect(rowPressWash(theme, true, true, false)).toBeNull();
   });
-});
 
+  // Round 1 B2: React Native reads no aria-pressed, so a device hears the state from aria-selected.
+  it('says a pressed row is selected, the state React Native reads on a device', () => {
+    render(
+      <>
+        <RowButton aria-label="On" onClick={() => {}} pressed testID="on" />
+        <RowButton aria-label="Off" onClick={() => {}} pressed={false} testID="off" />
+        <RowButton aria-label="Plain row" onClick={() => {}} testID="row" />
+      </>,
+    );
+    expect(screen.getByTestId('on')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('off')).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByTestId('row')).not.toHaveAttribute('aria-selected');
+  });
+});

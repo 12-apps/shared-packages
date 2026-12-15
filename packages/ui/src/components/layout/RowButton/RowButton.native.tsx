@@ -24,7 +24,10 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, pressed
     <Pressable
       role="button"
       aria-label={label}
+      // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
+      // announces the toggle's state from `aria-selected` (accessibilityState.selected).
       aria-pressed={pressed}
+      aria-selected={pressed}
       aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={onClick}
