@@ -1,0 +1,339 @@
+import * as React from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text as RNText,
+  View,
+  useWindowDimensions,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
+
+import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { Icon } from '../../../icons/Icon.native';
+import { renderTextChildren } from '../../../platform/text-children';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { muiTypeStyle } from '../../../tokens/mui-type';
+import type { UiTheme } from '../../../tokens/theme';
+import { dialogBackdrop, dialogLook } from '../Dialog/Dialog.look.native';
+import {
+  modalAriaIds,
+  resolveModalContent,
+  testId,
+  useUnnamedDialogWarning,
+  withDefaults,
+} from './StackedModal.content';
+import {
+  STACKED_MODAL_BAR_PADDING_UNITS,
+  STACKED_MODAL_CONTENT_PADDING_UNITS,
+  STACKED_MODAL_HEADER_MIN_HEIGHT,
+  STACKED_MODAL_ICON,
+  STACKED_MODAL_PHONE_BELOW_PX,
+  STACKED_MODAL_SPINNER_PX,
+  stackedPanelWidthPx,
+} from './StackedModal.metrics';
+import { useCloseHandlers, useModalRole, usePanelPlace, useSkeleton } from './StackedModal.stack';
+import type { StackedModalProps } from './StackedModal.types';
+
+export {
+  ModalStackProvider,
+  ModalStackProvider as StackedModalProvider,
+  useModalStack,
+  useModalStack as useStackedModal,
+} from './modal-stack.native';
+export { StackedModalActions } from './StackedModal.content';
+
+/**
+ * THE NATIVE `StackedModal`: THE SAME STACK, ON THE PORTABLE DIALOG'S LOOK.
+ *
+ * Each panel is a React Native `Modal` drawn with `feedback/Dialog`'s native
+ * look: the `drawer` panel at the right edge from `sm` (600px of window), the
+ * `fullscreen` paper below it. The stack is the web's own
+ * (`./modal-stack.core`, `./StackedModal.stack`): the same push and pop, the
+ * same roles, Back at depth two and deeper, Escape and the backdrop for the top
+ * panel only. A `Modal` opened later is drawn above an earlier one, so the
+ * stack's z-index ladder has nothing to do here.
+ */
+
+/** A pinned bar under the body: internal, for `UsableModal`'s footer. Not public. */
+export interface StackedModalNativeProps extends StackedModalProps {
+  /** Drawn under the scrolling body at every width, as `-footer`. */
+  footer?: React.ReactNode;
+}
+
+function barStyle(theme: UiTheme): ViewStyle {
+  return {
+    flexShrink: 0,
+    padding: theme.spacing(STACKED_MODAL_BAR_PADDING_UNITS),
+    borderTopWidth: 1,
+    borderStyle: 'solid',
+    borderTopColor: theme.palette.divider,
+    backgroundColor: theme.palette.background.paper,
+  };
+}
+
+function GlyphButton({
+  glyph,
+  label,
+  onPress,
+  testID,
+  mirrored,
+}: {
+  glyph: 'ChevronLeft' | 'Close';
+  label: string;
+  onPress: () => void;
+  testID?: string;
+  mirrored?: boolean;
+}): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      testID={testID}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.glyph,
+        mirrored ? styles.mirrored : null,
+        pressed ? { backgroundColor: theme.palette.action.hover } : null,
+      ]}
+    >
+      <Icon name={glyph} size={STACKED_MODAL_ICON.size} color={theme.palette.text.primary} />
+    </Pressable>
+  );
+}
+
+interface HeaderProps {
+  titleId: string;
+  navigationTitle?: React.ReactNode;
+  canGoBack: boolean;
+  onBack: () => void;
+  onClose: () => void;
+  backLabel: string;
+  closeLabel?: string;
+  hideClose?: boolean;
+  headerActions?: React.ReactNode;
+  rtl?: boolean;
+  dataTestId?: string;
+}
+
+/** The leading control: back at depth ≥2, otherwise close — nothing with `hideClose`. */
+function Leading(props: HeaderProps): React.JSX.Element | null {
+  const { canGoBack, onBack, onClose, backLabel, closeLabel = EN_US_UI_LABELS.common.close, hideClose, rtl, dataTestId } = props;
+  if (canGoBack) {
+    return (
+      <GlyphButton glyph="ChevronLeft" label={backLabel} onPress={onBack} mirrored={rtl} testID={testId(dataTestId, 'back-button')} />
+    );
+  }
+  if (hideClose) return null;
+  return <GlyphButton glyph="Close" label={closeLabel} onPress={onClose} testID={testId(dataTestId, 'close-button')} />;
+}
+
+function Header(props: HeaderProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const { titleId, navigationTitle, headerActions, rtl, dataTestId } = props;
+  return (
+    <View
+      testID={testId(dataTestId, 'header')}
+      style={[
+        styles.header,
+        rtl ? styles.rowReverse : null,
+        { paddingHorizontal: theme.spacing(STACKED_MODAL_BAR_PADDING_UNITS), borderBottomColor: theme.palette.divider },
+      ]}
+    >
+      <View style={[styles.headerLeft, rtl ? styles.rowReverse : null, { gap: theme.spacing(1) }]}>
+        <Leading {...props} />
+        {navigationTitle ? (
+          <RNText
+            nativeID={titleId}
+            id={titleId}
+            role="heading"
+            aria-level={2}
+            numberOfLines={1}
+            testID={testId(dataTestId, 'title')}
+            style={[muiTypeStyle(theme, 'h6'), styles.title, { color: theme.palette.text.primary }]}
+          >
+            {navigationTitle}
+          </RNText>
+        ) : null}
+      </View>
+      <View testID={testId(dataTestId, 'header-actions')} style={[styles.headerRight, { gap: theme.spacing(1) }]}>
+        {renderTextChildren(headerActions, muiTypeStyle(theme, 'body2'))}
+      </View>
+    </View>
+  );
+}
+
+function LoadingOverlay({ loadingText, dataTestId }: { loadingText?: string; dataTestId?: string }): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View
+      testID={testId(dataTestId, 'loading-overlay')}
+      style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: theme.palette.background.paper }]}
+    >
+      <ActivityIndicator
+        testID={testId(dataTestId, 'loading-spinner')}
+        size={STACKED_MODAL_SPINNER_PX}
+        color={theme.palette.primary.main}
+      />
+      {loadingText ? (
+        <RNText
+          testID={testId(dataTestId, 'loading-text')}
+          style={[muiTypeStyle(theme, 'body2'), { color: theme.palette.text.primary, marginTop: theme.spacing(2) }]}
+        >
+          {loadingText}
+        </RNText>
+      ) : null}
+    </View>
+  );
+}
+
+/** The skeleton under the loading veil: the web's title bar, two lines and a block. */
+function ContentSkeleton(): React.JSX.Element {
+  const theme = useUiTheme();
+  const tint = { backgroundColor: theme.palette.action.hover, borderRadius: theme.spacing(0.5) };
+  return (
+    <View style={{ padding: theme.spacing(3), gap: theme.spacing(1) }}>
+      <View style={[tint, { width: '60%', height: 32 }]} />
+      <View style={[tint, { height: 16 }]} />
+      <View style={[tint, { height: 16 }]} />
+      <View style={[tint, { height: 200, marginTop: theme.spacing(1) }]} />
+    </View>
+  );
+}
+
+type ResolvedProps = StackedModalNativeProps & { modalId: string };
+
+function usePanel(props: ResolvedProps) {
+  const { open, modalId, loading, closeOnEsc, closeOnClickOutside, onClose } = props;
+  const { modalRole } = useModalRole(Boolean(open), modalId);
+  const showSkeleton = useSkeleton(Boolean(loading));
+  const { canGoBack, isRoot } = usePanelPlace(modalId);
+  const { width } = useWindowDimensions();
+  const handlers = useCloseHandlers({ isPrimary: modalRole === 'primary', closeOnClickOutside, closeOnEsc, canGoBack, onClose });
+  return { modalRole, showSkeleton, canGoBack, isRoot, width, ...handlers };
+}
+
+function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
+  const {
+    open, onClose, glass, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, children, actions, modalId,
+    loadingText, fullScreen, maxWidth, size, panelWidth, disableBackdrop, keepMounted, rtl, dataTestId, footer,
+    'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy,
+  } = props;
+  const theme = useUiTheme();
+  const panel = usePanel(props);
+  useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
+
+  if (panel.modalRole === 'background' && !keepMounted) return null;
+
+  const isMobile = panel.width < STACKED_MODAL_PHONE_BELOW_PX;
+  const full = Boolean(fullScreen ?? isMobile);
+  const look = dialogLook(theme, {
+    variant: full ? 'fullscreen' : 'drawer', size: 'md', borderRadius: 'md', glass: Boolean(glass), glow: false, pulse: false,
+  });
+  const widthPx = stackedPanelWidthPx(panel.width, { role: panel.modalRole, size, maxWidth, panelWidth, fullScreen: full });
+  const { content, modalActions, headerActions, hasMobileActions } = resolveModalContent(children, actions, isMobile);
+  const { titleId, descId } = modalAriaIds(modalId, ariaLabelledBy, ariaDescribedBy);
+  const bottomBar = hasMobileActions ? modalActions : footer;
+
+  return (
+    <Modal
+      visible={Boolean(open)}
+      transparent
+      onRequestClose={() => panel.handleClose({}, 'escapeKeyDown')}
+    >
+      <View style={[look.overlay, rtl ? styles.fromLeft : null]}>
+        <Pressable
+          aria-hidden
+          tabIndex={-1}
+          testID={testId(dataTestId, 'backdrop')}
+          onPress={() => panel.handleClose({}, 'backdropClick')}
+          style={[StyleSheet.absoluteFill, disableBackdrop ? null : dialogBackdrop(Boolean(glass))]}
+        />
+        <View
+          testID={dataTestId}
+          style={[look.paper, { width: widthPx, maxWidth: '100%' }, styles.paper]}
+        >
+          {panel.showSkeleton ? <LoadingOverlay loadingText={loadingText} dataTestId={dataTestId} /> : null}
+          {hideHeader && panel.isRoot ? null : (
+            <Header
+              titleId={titleId}
+              navigationTitle={navigationTitle}
+              canGoBack={panel.canGoBack}
+              onBack={panel.handleBack}
+              onClose={onClose}
+              backLabel={backLabel}
+              closeLabel={closeLabel}
+              hideClose={hideClose}
+              headerActions={headerActions}
+              rtl={rtl}
+              dataTestId={dataTestId}
+            />
+          )}
+          <ScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
+            {panel.showSkeleton ? <ContentSkeleton /> : renderTextChildren(content, muiTypeStyle(theme, 'body1'))}
+          </ScrollView>
+          {bottomBar ? (
+            <View testID={testId(dataTestId, 'footer')} style={barStyle(theme)}>
+              {renderTextChildren(bottomBar, muiTypeStyle(theme, 'body1'))}
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/** Internal: the panel with a pinned footer, for `UsableModal`. */
+export function StackedModalWithFooter(props: StackedModalNativeProps): React.JSX.Element | null {
+  // A modal with no caller-supplied id still needs a STABLE one — it keys this
+  // panel's entry in the stack.
+  const fallbackId = React.useId();
+  const resolved = withDefaults(props) as StackedModalNativeProps;
+  return <StackedModalPanel {...resolved} modalId={resolved.modalId ?? fallbackId} />;
+}
+
+export function StackedModal(props: StackedModalProps): React.JSX.Element | null {
+  return <StackedModalWithFooter {...props} />;
+}
+
+export interface StackedModalContentProps extends Omit<ViewProps, 'style'> {
+  children?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** The padded content wrapper callers put inside a StackedModal: 24px in, as the web's. */
+export function StackedModalContent({ children, style, ...rest }: StackedModalContentProps): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View style={[{ padding: theme.spacing(STACKED_MODAL_CONTENT_PADDING_UNITS) }, style]} {...rest}>
+      {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  paper: { flexDirection: 'column' },
+  fromLeft: { alignItems: 'flex-start' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: STACKED_MODAL_HEADER_MIN_HEIGHT,
+    flexShrink: 0,
+    borderBottomWidth: 1,
+    borderStyle: 'solid',
+  },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 },
+  headerRight: { flexDirection: 'row', alignItems: 'center' },
+  rowReverse: { flexDirection: 'row-reverse' },
+  title: { flexShrink: 1 },
+  glyph: { padding: STACKED_MODAL_ICON.padding, borderRadius: 9999, alignItems: 'center', justifyContent: 'center' },
+  mirrored: { transform: [{ rotate: '180deg' }] },
+  body: { flexGrow: 1, flexShrink: 1 },
+  loading: { zIndex: 1, alignItems: 'center', justifyContent: 'center' },
+});
