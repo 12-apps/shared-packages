@@ -96,3 +96,15 @@ role instead (`getByRole('dialog', { name: title })`, the ✕ by `closeLabel`):
 | title | `<id>-title` | `<id>-header-title` |
 | ✕ | `<id>-close-button` | `<id>-header-close-button` |
 | back | `<id>-back-button` | — |
+
+## React Native
+
+`@12-apps/ui/feedback/UsableModal` has a native build from the same import
+path and the same props. Below 600px of window it is the edge-to-edge bottom
+sheet with a grip that `feedback/Dialog`'s `side-panel` draws below 900px, with
+the title, its ✕, the scrolling body and the pinned footer; from 600px it is the
+native `StackedModal`, joined to the host's stack when there is one. The
+surface is read when the modal opens and held until it closes, with the web's
+own hook (`UsableModal.surface.ts`), and `<id>-footer` marks the footer on both
+surfaces. Both surfaces are bundled: there is no lazy chunk on native. The gaps
+are listed in `NATIVE-NOTES.md`.
