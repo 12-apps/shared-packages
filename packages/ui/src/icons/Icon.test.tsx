@@ -20,7 +20,8 @@ import { ICON_PATHS } from './paths.generated';
 function shapes(svg: Element): Array<string | null> {
   return Array.from(svg.querySelectorAll('path, circle'), (element) => {
     if (element.tagName.toLowerCase() === 'path') return element.getAttribute('d');
-    const [cx, cy, r] = ['cx', 'cy', 'r'].map((key) => Number(element.getAttribute(key)));
+    const at = (key: string): number => Number(element.getAttribute(key));
+    const [cx, cy, r] = [at('cx'), at('cy'), at('r')];
     return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
   });
 }
