@@ -45,5 +45,9 @@
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
   "data-display/FactList": "src/components/data-display/FactList/index.native.ts",
   "layout/RowButton": "src/components/layout/RowButton/index.native.ts",
-  "layout/WidthQuery": "src/components/layout/WidthQuery/index.native.ts"
+  "layout/WidthQuery": "src/components/layout/WidthQuery/index.native.ts",
+  "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
+  "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
+  "layout/Dashboard": "src/components/layout/Dashboard/index.native.ts",
+  "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts"
 }

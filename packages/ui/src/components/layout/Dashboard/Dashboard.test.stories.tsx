@@ -52,6 +52,9 @@ const Composed = ({ onExport = fn() }: { onExport?: (id: string) => void }) => (
 );
 
 export const FilterToggleInteraction: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Filter toggle shows/hides filters',
   render: () => <Composed />,
   play: async ({ canvasElement, step }) => {
@@ -71,6 +74,9 @@ export const FilterToggleInteraction: Story = {
 };
 
 export const InfoPopover: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Info popover opens',
   render: () => <Composed />,
   play: async ({ canvasElement, step }) => {
@@ -83,6 +89,9 @@ export const InfoPopover: Story = {
 };
 
 export const SettingsDialog: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Settings gear opens dialog',
   render: () => <Composed />,
   play: async ({ canvasElement, step }) => {
@@ -127,6 +136,9 @@ const StayInStory = ({ children }: { children: ReactNode }) => {
 };
 
 export const SettingsLink: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Settings gear links to a settings route (no dialog)',
   render: () => (
     <StayInStory>
@@ -164,6 +176,9 @@ export const SettingsLink: Story = {
 };
 
 export const ExportMenu: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Export menu invokes handler',
   render: () => {
     const onExport = fn();
@@ -180,6 +195,9 @@ export const ExportMenu: Story = {
 };
 
 export const MoreFiltersExpands: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 More filters expands advanced panel',
   render: () => <Composed />,
   play: async ({ canvasElement, step }) => {
@@ -192,6 +210,9 @@ export const MoreFiltersExpands: Story = {
 };
 
 export const OrderIndependentRendering: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Renders in slot order regardless of authoring order',
   render: () => (
     <Dashboard>
@@ -221,6 +242,9 @@ const WrappedHeader = markDashboardSlot(
 );
 
 export const MarkedWrapperKeepsHeaderAboveBody: Story = {
+  // Renders a web-only part of Dashboard (Filters, KPIs, Info, Settings or
+  // Export), which the native build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 A slot-marked header wrapper still renders above the body',
   render: () => (
     <Dashboard>

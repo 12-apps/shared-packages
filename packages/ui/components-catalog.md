@@ -388,14 +388,16 @@ Components for providing feedback to users about system state and actions.
 ### StackedModal
 **Purpose**: Display multiple modals in a stack
 **Use Cases**: Multi-step wizards, nested dialogs, complex workflows
-**Features**: Stack management, navigation between modals, backdrop control
+**Features**: Stack management, navigation between modals, backdrop control; native: each panel a `Modal` in the native Dialog's drawer look from 600px of window and full screen below, same stack, Back, close and test ids
+**Native**: yes
 **Location**: `src/components/feedback/StackedModal`
 **Docs**: `src/components/feedback/StackedModal/StackedModal.md`
 
 ### UsableModal
 **Purpose**: One modal that is a `StackedModal` on a computer and a bottom `Sheet` on a phone
 **Use Cases**: A form, wizard or task opened over a screen on every device — instead of switching between `StackedModal` and a sheet by hand
-**Features**: Bottom `Sheet` below the theme's `sm`, `StackedModal` from `sm` up (`layout` fixes one); each surface its own lazily imported chunk, so a phone never loads `StackedModal` and a computer never loads `Sheet`, and a closed modal loads nothing; one API (title, scrolling body, pinned `footer` on both surfaces, close/back labels); joins a host's `ModalStackProvider` or brings a stack of one; `<id>-footer` on both surfaces
+**Features**: Bottom `Sheet` below the theme's `sm`, `StackedModal` from `sm` up (`layout` fixes one); each surface its own lazily imported chunk, so a phone never loads `StackedModal` and a computer never loads `Sheet`, and a closed modal loads nothing; one API (title, scrolling body, pinned `footer` on both surfaces, close/back labels); joins a host's `ModalStackProvider` or brings a stack of one; `<id>-footer` on both surfaces; native: the side-panel bottom sheet below 600px of window, the native `StackedModal` from 600px, both bundled
+**Native**: yes
 **Location**: `src/components/feedback/UsableModal`
 **Docs**: `src/components/feedback/UsableModal/UsableModal.md`
 
@@ -730,7 +732,8 @@ Components for structuring and organizing page layouts.
 ### Dashboard
 **Purpose**: Composable page shell (breadcrumb, header, filters, body)
 **Use Cases**: Admin list/detail pages, data-table pages, any page with a title + filters
-**Features**: Opt-in dot-notation parts, context-shared state, order-independent slots, info popover, filter toggle, settings dialog, export menu, `Dashboard.Actions` (HeaderActions wired to the shell's own testIdPrefix), advanced more-filters
+**Features**: Opt-in dot-notation parts, context-shared state, order-independent slots, info popover, filter toggle, settings dialog, export menu, `Dashboard.Actions` (HeaderActions wired to the shell's own testIdPrefix), advanced more-filters; native: the root, `Header`, `Body`, `Spacer` and `Action` under the same test ids and slot order (the other parts are web-only)
+**Native**: yes
 **Location**: `src/components/layout/Dashboard`
 **Docs**: `src/components/layout/Dashboard/Dashboard.md`
 
@@ -1032,6 +1035,14 @@ General-purpose utility components.
 **Location**: `src/components/utility/Portal`
 **Docs**: `src/components/utility/Portal/Portal.md`
 
+### TopLayer
+**Purpose**: A full-screen layer above every stacked panel, held sheet and their menus, on the web and on a device
+**Use Cases**: A camera viewfinder or any surface that must cover the screen whatever opened it, instead of `Portal` to `document.body` plus a window key listener
+**Features**: `open`, `onClose`, `label` (a named modal dialog), `initialFocusRef`, `closeOnEscape`; web: portalled to `document.body` at `stackedOverlayZIndex` plus one stack step, Escape consumed at the window's capture phase; native: a `Modal` closed by Escape or Back; `useEscapeKey(onEscape, { active, ignoreInsideDialog })` for a pane that sits in a screen
+**Native**: yes
+**Location**: `src/components/utility/TopLayer`
+**Docs**: `src/components/utility/TopLayer/TopLayer.md`
+
 ### Transition
 **Purpose**: Animated transitions for component state
 **Use Cases**: Show/hide animations, route transitions, state changes
@@ -1162,9 +1173,9 @@ Documentation files include:
 - **Layout**: 15 components
 - **Navigation**: 8 components
 - **Typography**: 5 components
-- **Utility**: 7 components
+- **Utility**: 8 components
 
-**Total**: 93 components available for reuse
+**Total**: 94 components available for reuse
 
 ---
 

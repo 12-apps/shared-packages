@@ -108,8 +108,9 @@ describe("the build emits one module per component", () => {
     // the portable `layout/AppFrame`, `layout/List` and `layout/useCompact`
     // (FUT-7008); 168 → 173 adds `data-display/StatusMark`,
     // `utility/VisuallyHidden`, `data-display/FactList`, `layout/RowButton`
-    // and `layout/WidthQuery` (FUT-7017).
-    expect(Object.keys(entries).length - internal.length).toBe(173);
+    // and `layout/WidthQuery` (FUT-7017); 173 → 174 adds `utility/TopLayer`,
+    // the overlay above the modal stack (FUT-6992).
+    expect(Object.keys(entries).length - internal.length).toBe(174);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

@@ -1,0 +1,66 @@
+import * as React from 'react';
+import { BackHandler, Modal, StyleSheet, View } from 'react-native';
+
+import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+
+export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
+
+/** The native `TopLayer`: the shared contract, nothing more. */
+export type TopLayerProps = TopLayerBaseProps;
+
+/**
+ * The native way out: Android's Back, consumed so the navigator under it does
+ * not also go back. There is no Escape key on a device; react-native-web routes
+ * the browser's Escape through `Modal`'s `onRequestClose` instead.
+ * `ignoreInsideDialog` has nothing to ask here: a native dialog is its own
+ * `Modal` and takes Back first.
+ */
+export function useEscapeKey(onEscape: () => void, { active }: EscapeKeyOptions): void {
+  const handler = React.useRef(onEscape);
+  handler.current = onEscape;
+  React.useEffect(() => {
+    if (!active) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handler.current();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [active]);
+}
+
+const noop = (): void => undefined;
+
+/**
+ * A full-screen layer above everything: a React Native `Modal` opened after
+ * the panels under it, which the platform draws above them. Escape (react-native-web)
+ * and Android's Back close it through `onRequestClose`; the focus lands on
+ * `initialFocusRef` when it opens. No paper, no veil, no chrome: the caller's
+ * children fill it, as a column.
+ */
+export function TopLayer({
+  open,
+  onClose,
+  label,
+  children,
+  initialFocusRef,
+  closeOnEscape = true,
+  dataTestId,
+}: TopLayerProps): React.JSX.Element {
+  React.useEffect(() => {
+    if (open) initialFocusRef?.current?.focus();
+  }, [open, initialFocusRef]);
+
+  return (
+    // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
+    // so it carries the name.
+    <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop} aria-label={label}>
+      <View testID={dataTestId} style={styles.layer}>
+        {children}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  layer: { flex: 1, flexDirection: 'column' },
+});
