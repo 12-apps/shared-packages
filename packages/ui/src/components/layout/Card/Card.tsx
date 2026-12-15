@@ -33,7 +33,9 @@ import type {
  * The accent card's look (`Card.accent.ts`), written over the variant's, as
  * `sx`: the divider hairline, the accent edge through the type scale, the
  * corner as a multiple of the host's base radius, the padding in spacing
- * units, the ground, and no Paper shadow or night overlay.
+ * units, the ground, and no Paper shadow or night overlay. It drops the
+ * variant's hover whole, so no hover repaints or resizes the edge, lifts the
+ * card or brings a shadow or ground back (FUT-7008 R2 B3).
  */
 export function accentCardSx(theme: Theme, accent: CardAccent, surface: CardSurface = 'paper'): SxProps<Theme> {
   return {
@@ -48,6 +50,7 @@ export function accentCardSx(theme: Theme, accent: CardAccent, surface: CardSurf
     backgroundImage: 'none',
     boxShadow: 'none',
     overflow: 'visible',
+    '&:hover': {},
   };
 }
 

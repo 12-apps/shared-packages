@@ -51,4 +51,13 @@ describe('Card sx (web)', () => {
     );
     expect(getComputedStyle(screen.getByTestId('fn')).marginTop).toBe('3px');
   });
+  it.each(['outlined', 'glass'] as const)("holds an accent card's edge on hover, with no caller sx (%s)", (variant) => {
+    render(
+      <Card variant={variant} accent="warning" dataTestId={`accent-${variant}`}>
+        Falta ativar o caixa
+      </Card>,
+    );
+    // No variant hover is left to repaint or resize the edge, lift the card or bring a shadow or ground back.
+    expect(hoverRules(screen.getByTestId(`accent-${variant}`)).join(';')).not.toMatch(/border|transform|box-shadow|background/);
+  });
 });
