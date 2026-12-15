@@ -36,3 +36,9 @@ The terminal tile glyphs (`Pause`, `PlayArrow`, `Print`, `QrCode`, `Group`, `Cak
 `Receipt`, `NotificationsActive`, `RoomService`, `ReceiptLong`, `LocalDining`,
 `DeliveryDining`) let a native screen draw the same tile icons as a web admin, from the
 same generated paths.
+
+The device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`,
+`SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
+are the outlined Material icons a host's install pages draw for the Caixa, the printer
+program, the scale, the kitchen screen, the TV, the courier app and the card terminal;
+each draws the same paths as the `@mui/icons-material` icon it replaces.

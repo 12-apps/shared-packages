@@ -1,3 +1,10 @@
+import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
+import DeliveryDiningOutlined from '@mui/icons-material/DeliveryDiningOutlined';
+import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined';
+import PrintOutlined from '@mui/icons-material/PrintOutlined';
+import ScaleOutlined from '@mui/icons-material/ScaleOutlined';
+import SoupKitchenOutlined from '@mui/icons-material/SoupKitchenOutlined';
+import TvOutlined from '@mui/icons-material/TvOutlined';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +17,28 @@ describe('Icon (web)', () => {
     render(<Icon name={name} label={name} />);
     const paths = screen.getByTestId(`icon-${name}`).querySelectorAll('path');
     expect(Array.from(paths, (element) => element.getAttribute('d'))).toEqual(ICON_PATHS[name]);
+  });
+
+  // The device app glyphs: a screen that drew the MUI icon draws this one and looks the same.
+  it.each([
+    ['CreditCardOutlined', CreditCardOutlined],
+    ['DeliveryDiningOutlined', DeliveryDiningOutlined],
+    ['PointOfSaleOutlined', PointOfSaleOutlined],
+    ['PrintOutlined', PrintOutlined],
+    ['ScaleOutlined', ScaleOutlined],
+    ['SoupKitchenOutlined', SoupKitchenOutlined],
+    ['TvOutlined', TvOutlined],
+  ] as const)('draws %s with the paths of the @mui/icons-material icon it replaces', (name, MuiIcon) => {
+    render(
+      <>
+        <Icon name={name} testID="ours" />
+        <MuiIcon data-testid="mui" />
+      </>,
+    );
+    const d = (id: string): Array<string | null> =>
+      Array.from(screen.getByTestId(id).querySelectorAll('path'), (element) => element.getAttribute('d'));
+    expect(d('ours')).toEqual(ICON_PATHS[name]);
+    expect(d('ours')).toEqual(d('mui'));
   });
 
   it('draws the generated path through SvgIcon at the md size', () => {
