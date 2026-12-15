@@ -33,6 +33,25 @@ export const DIALOG_MAX_WIDTH: Record<DialogSize, number> = {
   xl: 1200,
 };
 
+/**
+ * `side-panel`: the width from which it is the right-hand panel rather than the
+ * bottom sheet. MUI's `md`; the web reads it from the theme
+ * (`theme.breakpoints.up('md')`), native from the window (ADR 0369).
+ */
+export const DIALOG_SIDE_PANEL_FROM_PX = 900;
+
+/**
+ * `side-panel` below {@link DIALOG_SIDE_PANEL_FROM_PX}: an edge-to-edge sheet
+ * whose top corners take the dialog's `borderRadius`, that grows to
+ * `topGapUnits` short of the top, and wears a grip — kitchen-display's
+ * `SheetGrip`, `spacing(5)` × `spacing(0.5)` in the divider colour, one unit
+ * from the top and half a unit above the header. Spacing units throughout.
+ */
+export const DIALOG_SHEET = {
+  topGapUnits: 6,
+  grip: { widthUnits: 5, heightUnits: 0.5, topUnits: 1, bottomUnits: 0.5, radiusUnits: 0.5 },
+} as const;
+
 /** The paper is 90% of the viewport up to its max width, `theme.spacing(2)` clear of the edge. */
 export const DIALOG_WIDTH_PERCENT = 90;
 export const DIALOG_MARGIN_UNITS = 2;

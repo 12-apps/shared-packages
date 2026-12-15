@@ -1,7 +1,7 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 
-import type { DialogBorderRadius, DialogSize, DialogVariant } from './Dialog.base';
+import type { DialogBorderRadius, DialogShape, DialogSize } from './Dialog.base';
 import {
   DIALOG_BACKDROP,
   DIALOG_BORDER_WIDTH,
@@ -12,6 +12,7 @@ import {
   DIALOG_MAX_WIDTH,
   DIALOG_PULSE,
   DIALOG_RADIUS_UNITS,
+  DIALOG_SHEET,
   DIALOG_WIDTH_PERCENT,
 } from './Dialog.metrics';
 import { scrim, shadowInk } from '../../../tokens/ink';
@@ -44,7 +45,8 @@ const pulseAnimation = (theme: Theme) => keyframes`
 
 /** Style toggles that shape the dialog paper (extracted so each fn stays small). */
 interface VariantStyleOptions {
-  variant: DialogVariant;
+  /** The shape drawn: a `side-panel` arrives here already resolved by width. */
+  variant: DialogShape;
   size: DialogSize;
   borderRadius: DialogBorderRadius;
   glass: boolean;
@@ -136,6 +138,41 @@ function defaultVariantStyles(theme: Theme, opts: VariantStyleOptions) {
  */
 const NO_FOCUS_OUTLINE = { outline: 0 } as const;
 
+/**
+ * `side-panel` below 900px: the bottom Drawer's paper, edge to edge. Only its
+ * top corners round; it grows to `DIALOG_SHEET.topGapUnits` short of the top
+ * and scrolls past that; its bottom clears the home indicator
+ * (`env(safe-area-inset-bottom)`, 0 where there is none).
+ */
+function sheetStylesOf(theme: Theme, opts: VariantStyleOptions, decorations: object) {
+  const radius = borderRadiusOf(theme, opts.borderRadius);
+  return {
+    borderRadius: `${radius} ${radius} 0 0`,
+    margin: 0,
+    width: '100%',
+    maxWidth: '100%',
+    maxHeight: `calc(100% - ${theme.spacing(DIALOG_SHEET.topGapUnits)})`,
+    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+    ...decorations,
+    ...NO_FOCUS_OUTLINE,
+  };
+}
+
+/** The sheet's grip: a short bar in the divider colour, centred above the header. */
+export function sheetGripSx(theme: Theme) {
+  const { grip } = DIALOG_SHEET;
+  return {
+    width: theme.spacing(grip.widthUnits),
+    height: theme.spacing(grip.heightUnits),
+    borderRadius: theme.spacing(grip.radiusUnits),
+    bgcolor: 'divider',
+    mx: 'auto',
+    mt: theme.spacing(grip.topUnits),
+    mb: theme.spacing(grip.bottomUnits),
+    flex: 'none',
+  };
+}
+
 export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProps<Theme> {
   const decorations = {
     ...glowStylesOf(theme, opts.glow),
@@ -182,6 +219,8 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
         ...NO_FOCUS_OUTLINE,
       };
     }
+    case 'sheet':
+      return sheetStylesOf(theme, opts, decorations);
     default:
       return {
         ...baseStylesOf(theme, opts),
