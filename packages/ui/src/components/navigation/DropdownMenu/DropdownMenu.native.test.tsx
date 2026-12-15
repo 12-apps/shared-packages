@@ -129,6 +129,44 @@ describe('DropdownMenu (native) press and parent handlers', () => {
   });
 });
 
+describe('DropdownMenu (native) trigger kinds', () => {
+  // Triggers that read only one of the two handlers: `onPress` is what a device's pressables call.
+  const PressOnly = ({ onPress }: { onPress?: () => void }): React.JSX.Element => (
+    <button type="button" aria-label="More" onClick={onPress}>
+      ⋮
+    </button>
+  );
+  const ClickOnly = ({ onClick }: { onClick?: () => void }): React.JSX.Element => (
+    <button type="button" aria-label="More" onClick={onClick}>
+      ⋮
+    </button>
+  );
+
+  it('opens from a trigger that reads only onPress, once', async () => {
+    const onOpen = vi.fn();
+    render(<DropdownMenu items={items()} onOpen={onOpen} trigger={<PressOnly />} />);
+    await open();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens from a trigger that reads only onClick, once', async () => {
+    const onOpen = vi.fn();
+    render(<DropdownMenu items={items()} onOpen={onOpen} trigger={<ClickOnly />} />);
+    await open();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens again on a later press after closing', async () => {
+    const onOpen = vi.fn();
+    render(<DropdownMenu items={items()} onOpen={onOpen} trigger={<PressOnly />} />);
+    await open();
+    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await open();
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('CardKebab (native)', () => {
   it('is a trigger named by menuLabel that opens its items', async () => {
     const rename = vi.fn();

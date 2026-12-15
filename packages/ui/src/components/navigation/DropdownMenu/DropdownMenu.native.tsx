@@ -252,14 +252,31 @@ function levelOf(items: DropdownMenuItem[], trail: DropdownMenuItem[]): Dropdown
   return [{ id: BACK_ID, label: `\u2039 ${parent.label}` }, ...(parent.children ?? [])];
 }
 
+/**
+ * The trigger answers one press with `onClick`, `onPress` or both (the house
+ * `Button` calls both, in one turn): whichever handlers it reads are given the
+ * same `toggle`, which runs once per turn, so no press opens and closes at once.
+ */
+function oncePerPress(toggle: () => void): () => void {
+  let pressing = false;
+  return () => {
+    if (pressing) return;
+    pressing = true;
+    queueMicrotask(() => {
+      pressing = false;
+    });
+    toggle();
+  };
+}
+
 function wrapTrigger(trigger: React.ReactNode, toggle: () => void, ref: React.RefObject<View | null>): React.ReactNode {
   if (trigger === undefined || trigger === null) return null;
-  if (React.isValidElement<{ onClick?: () => void; ref?: React.Ref<View> }>(trigger)) {
-    // `onClick` only: the house `Button` calls `onClick` AND `onPress` for one press, which would toggle twice.
-    return React.cloneElement(trigger, { onClick: toggle, ref });
+  const press = oncePerPress(toggle);
+  if (React.isValidElement<{ onClick?: () => void; onPress?: () => void; ref?: React.Ref<View> }>(trigger)) {
+    return React.cloneElement(trigger, { onClick: press, onPress: press, ref });
   }
   return (
-    <Pressable ref={ref} role="button" onPress={toggle}>
+    <Pressable ref={ref} role="button" onPress={press}>
       {trigger}
     </Pressable>
   );

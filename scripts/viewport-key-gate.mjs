@@ -179,7 +179,7 @@ export function readStoryGlobs(mainText, file = MAIN_PATH) {
 
 /** The literal directory a resolved glob starts with, before its first wildcard. */
 function literalRootOf(resolvedGlob) {
-  const wildcard = resolvedGlob.search(/[*?@{]/);
+  const wildcard = resolvedGlob.search(/[*?@{!]/);
   const prefix = wildcard === -1 ? resolvedGlob : resolvedGlob.slice(0, wildcard);
   const lastSlash = prefix.lastIndexOf("/");
   return lastSlash === -1 ? "" : prefix.slice(0, lastSlash);
@@ -189,7 +189,20 @@ function literalRootOf(resolvedGlob) {
 // otherwise be swallowed by, `@(a|b)` (extglob alternation) as its own unit so
 // the pipes and parens inside it are never re-escaped by the catch-all, then
 // '?' and the single characters a `RegExp` source needs escaped.
-const GLOB_TOKEN = /(\*\*\/|\*\*|\*|\?|@\([^)]*\)|[.+^${}()|[\]\\])/g;
+const GLOB_TOKEN = /(\*\*\/|\*\*|\*|\?|!\([^)]*\)|@\([^)]*\)|[.+^${}()|[\]\\])/g;
+
+/**
+ * A glob (or the tail of one) translated to its regex source. `!(a|b)` needs the
+ * glob that FOLLOWS it: it matches any run of characters of one segment that
+ * does not read as `a` or `b` followed by that same tail.
+ */
+function globSource(glob) {
+  return glob.replace(GLOB_TOKEN, (token, _group, offset) => {
+    if (!token.startsWith("!(")) return translateGlobToken(token);
+    const rest = globSource(glob.slice(offset + token.length));
+    return `(?:(?!(?:${globSource(token.slice(2, -1))})${rest}$)[^/]*?)`;
+  });
+}
 
 /** One glob token (as `GLOB_TOKEN` matched it) translated to its regex source. */
 function translateGlobToken(token) {
@@ -210,7 +223,7 @@ function translateGlobToken(token) {
 function compileGlob(rawGlob) {
   const resolved = posixPath.normalize(posixPath.join(posixPath.dirname(MAIN_PATH), rawGlob));
   const root = literalRootOf(resolved);
-  const pattern = resolved.replace(GLOB_TOKEN, translateGlobToken);
+  const pattern = globSource(resolved);
   return { root, regex: new RegExp(`^${pattern}$`) };
 }
 
