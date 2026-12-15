@@ -1,1 +1,2 @@
 - The width arrives with the first `onLayout`, after the first frame: until then `children` get `null` and draw their narrow layout, where the web measures before it paints.
+- `useMeasure` on native reads the view's `onLayout`, so the view must carry it: spread `measureProps` (`{ ref, onLayout }`), where the web's is `{ ref }` alone. A `ref` put on its own measures nothing on native. The size arrives after the first frame (`null` until then), where the web reads it before the first paint.
