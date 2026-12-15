@@ -40,6 +40,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `'top'` `'bottom'` | a 1px border in the divider colour, all round or on one edge (the line between two rows) |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
+| `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
 On the **web** every other prop of MUI's `Box` is accepted too, `sx` included —

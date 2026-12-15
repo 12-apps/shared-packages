@@ -10,14 +10,17 @@ import type {
 } from './Card.base';
 
 export type {
+  CardAccent,
   CardActionsAlignment,
   CardActionsBaseProps,
   CardBaseProps,
   CardBorderRadius,
   CardContentBaseProps,
+  CardElement,
   CardEntranceAnimation,
   CardHeaderBaseProps,
   CardMediaBaseProps,
+  CardSurface,
   CardVariant,
 } from './Card.base';
 

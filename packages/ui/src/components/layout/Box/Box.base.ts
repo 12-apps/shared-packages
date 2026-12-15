@@ -112,6 +112,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bordered?: boolean | 'top' | 'bottom';
   width?: BoxDimension;
   height?: BoxDimension;
+  /**
+   * A function kept on screen but out of reach: dimmed to the theme's disabled
+   * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
+   * nothing inside pressable or focusable, and announced as disabled. The web's
+   * `inert` attribute plus `aria-disabled`; native `pointerEvents: 'none'` plus
+   * `accessibilityState.disabled`.
+   */
+  inert?: boolean;
   testID?: string;
   dataTestId?: string;
 }
@@ -121,5 +129,11 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'tint', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'testID', 'dataTestId',
+  'bg', 'tint', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'inert', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
+
+/**
+ * An `inert` box's opacity where the theme names none: MUI's default
+ * `palette.action.disabledOpacity`. The web reads the host theme's own value.
+ */
+export const BOX_INERT_OPACITY = 0.38;

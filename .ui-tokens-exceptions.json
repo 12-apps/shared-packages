@@ -158,5 +158,9 @@
   "packages/ui/src/components/data-display/QRCode/QRCode.matrix.ts — layout-constant ×1": {
     "kind": "exempt",
     "why": "QR_DEFAULT_SIZE is the default of the public design-px size prop; the web renderer converts it through rem(theme, size) where it is drawn"
+  },
+  "packages/ui/src/components/layout/useCompact/useCompact.base.ts — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the matchMedia query `(max-width: <px - 0.02>px)` compares the VIEWPORT width with a caller's breakpoint in CSS px, as MUI's breakpoints.down writes it and as native's useWindowDimensions().width reads it; a rem in a media query is the browser's initial font size, not the theme's, so routing it through rem(theme, …) would move the breakpoint with the type scale (FUT-7008)"
   }
 }
