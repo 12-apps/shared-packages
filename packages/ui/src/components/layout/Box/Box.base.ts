@@ -17,7 +17,13 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
 export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
-export type BoxBackground = 'default' | 'paper' | 'transparent' | UiPaletteKey;
+/**
+ * `raised` and `sunken` are the host's named surfaces (`theme.uiSurfaces`): a
+ * card's step lifted off the page, or a well sunk into it. The native theme has
+ * no surfaces, so there `raised` paints `background.paper` and `sunken`
+ * `background.default`, which is what the web paints when the host names none.
+ */
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, or the body ink (`text`), for {@link BoxTint}. */
@@ -93,7 +99,7 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * web's `overflowY: auto`; a `ScrollView` inside the box on native.
    */
   scroll?: boolean;
-  /** A surface, `transparent`, or a palette slot's main colour. */
+  /** A surface (`raised`/`sunken` included), `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
   tint?: BoxTint;
