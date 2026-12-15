@@ -17,6 +17,10 @@ export interface ThemeScopeProps {
    * key the host adds to it (`uiSurfaces`, `uiSoftSignal`…) reach the
    * subtree. A `UiTheme`, or its options, is turned into a MUI theme the way
    * `UiProvider` turns it.
+   *
+   * A MUI theme built with `cssVariables` is not a scope's theme: its styles
+   * read CSS variables only a `CssVarsProvider` writes, and a scope mounts
+   * none, so the subtree would paint with the variables around it.
    */
   theme: ThemeScopeTheme;
   children: React.ReactNode;
