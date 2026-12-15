@@ -91,13 +91,14 @@ describe('Card accentSide="all" (web)', () => {
 describe('Card dashed (web)', () => {
   it('draws a plain card\'s border 1px dashed in text.secondary', () => {
     render(<Card dashed dataTestId="paper">x</Card>);
-    const edge = ['1px', 'dashed', rgb(theme.palette.text.secondary)];
+    // 1px at the 16px root: drawn through the type scale, as the start edge is.
+    const edge = ['0.0625rem', 'dashed', rgb(theme.palette.text.secondary)];
     expect(sides(screen.getByTestId('paper'))).toEqual({ top: edge, right: edge, bottom: edge, left: edge });
   });
 
   it('dashes an outlined card\'s border too', () => {
     render(<Card variant="outlined" dashed dataTestId="o">x</Card>);
-    expect(sides(screen.getByTestId('o')).bottom).toEqual(['1px', 'dashed', rgb(theme.palette.text.secondary)]);
+    expect(sides(screen.getByTestId('o')).bottom).toEqual(['0.0625rem', 'dashed', rgb(theme.palette.text.secondary)]);
   });
 
   it('dashes an accent card\'s hairline and keeps its start edge solid', () => {

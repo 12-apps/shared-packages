@@ -90,7 +90,7 @@ export function accentCardSx(
  */
 export function dashedCardSx(theme: Theme): SxProps<Theme> {
   return {
-    borderWidth: `${CARD_ACCENT.borderWidth}px`,
+    borderWidth: rem(theme, CARD_ACCENT.borderWidth),
     borderStyle: 'dashed',
     borderColor: theme.palette.text.secondary,
   };
