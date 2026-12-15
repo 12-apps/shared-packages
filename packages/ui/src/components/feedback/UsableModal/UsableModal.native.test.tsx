@@ -49,6 +49,7 @@ describe('UsableModal (native) at 390: the bottom sheet', () => {
     expect(screen.getByText('passo 1')).toBeTruthy();
     expect(screen.getByTestId('install-footer').textContent).toBe('Continuar');
     // No stacked panel's back arrow or header bar on the sheet.
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('install-header')).toBeNull();
   });
 
@@ -68,6 +69,7 @@ describe('UsableModal (native) at 390: the bottom sheet', () => {
         x
       </UsableModal>,
     );
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('install-footer')).toBeNull();
   });
 });
@@ -77,6 +79,7 @@ describe('UsableModal (native) at 1280: the stacked panel', () => {
     setWindowWidth(1280);
     const onClose = vi.fn();
     render(<Install onClose={onClose} />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('install-grip')).toBeNull();
     expect(screen.getByTestId('install-title').textContent).toBe('Instalar aparelho');
     expect(screen.getByTestId('install-content').textContent).toBe('passo 1');
@@ -113,9 +116,11 @@ describe('UsableModal (native): the surface is held while open', () => {
     act(() => {
       vi.advanceTimersByTime(SURFACE_EXIT_MS + 10);
     });
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- the exit timer was advanced inside act above, so the removal is already done.
     expect(screen.queryByTestId('install')).toBeNull();
 
     rerender(<Install open />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('install-grip')).toBeNull();
     expect(screen.getByTestId('install-title')).toBeTruthy();
   });

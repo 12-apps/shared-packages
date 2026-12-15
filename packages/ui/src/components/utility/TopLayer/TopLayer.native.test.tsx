@@ -30,6 +30,7 @@ describe('TopLayer (native)', () => {
 
   it('focuses the way out when it opens', () => {
     render(<Layer />);
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the layer focuses its initial control in a mount effect, which render flushes inside act.
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar câmera' }));
   });
 
@@ -43,6 +44,7 @@ describe('TopLayer (native)', () => {
 
   it('draws nothing while closed', () => {
     render(<Layer open={false} />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('layer')).toBeNull();
   });
 });

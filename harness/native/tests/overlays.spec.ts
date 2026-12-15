@@ -85,6 +85,7 @@ test.describe('the overlays of the native build', () => {
 
     const layer = page.getByRole('dialog', { name: 'Câmera' });
     await expect(layer).toBeVisible();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(page.getByTestId('top-layer-close')).toBeFocused();
     // The point where the panel sits is the layer's now.
     const onTop = await page.evaluate(() => document.elementFromPoint(1000, 450)?.closest('[data-testid="top-layer"]') !== null);

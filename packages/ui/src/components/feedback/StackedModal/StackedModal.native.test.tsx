@@ -78,6 +78,7 @@ describe('StackedModal (native): opening and closing', () => {
         <StackedModal open={false} onClose={() => undefined} backLabel="Voltar" dataTestId="panel">corpo</StackedModal>
       </ModalStackProvider>,
     );
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('panel')).toBeNull();
   });
 
@@ -110,6 +111,7 @@ describe('StackedModal (native): opening and closing', () => {
         <StackedModal open hideClose onClose={() => undefined} backLabel="Voltar" dataTestId="panel">corpo</StackedModal>
       </ModalStackProvider>,
     );
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('panel-close-button')).toBeNull();
   });
 });
@@ -122,6 +124,7 @@ describe('StackedModal (native): the stack', () => {
     fireEvent.click(screen.getByText('abrir'));
     expect(screen.getByTestId('depth').textContent).toBe('2');
     expect(screen.getByTestId('child-back-button').getAttribute('aria-label')).toBe('Voltar');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('child-close-button')).toBeNull();
   });
 
@@ -138,6 +141,7 @@ describe('StackedModal (native): the stack', () => {
     vi.useRealTimers();
     expect(onChildClose).toHaveBeenCalledTimes(1);
     expect(onRootClose).not.toHaveBeenCalled();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- removed synchronously by the event/act above, so no wait is needed.
     expect(screen.queryByTestId('child')).toBeNull();
     expect(screen.getByTestId('root')).toBeTruthy();
     expect(screen.getByTestId('depth').textContent).toBe('1');
@@ -189,6 +193,7 @@ describe('StackedModal (native): the panel by window width', () => {
     );
     const { unmount } = render(panel);
     expect(screen.getByTestId('panel-header-actions').textContent).toBe('Salvar');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('panel-footer')).toBeNull();
     unmount();
 
