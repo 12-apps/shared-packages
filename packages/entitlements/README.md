@@ -306,6 +306,27 @@ condition naming the same file: it is plain React. It is the SAME context as
 `EntitlementsProvider`, mounted from either entry. Enforced by
 `src/react/__tests__/entitlements-entry.test.tsx`.
 
+### Opening the comparison on every device: `@12-apps/entitlements/react/plan-compare`
+
+`openPlanCompare` used to be reachable only from `/react`, beside the dialog it
+opens. The opener draws nothing: it raises a prompt on the upsell channel, and
+the prompt host the app mounted opens the comparison. A screen that runs on web
+and native imports it alone:
+
+```ts
+import { openPlanCompare } from '@12-apps/entitlements/react/plan-compare';
+
+openPlanCompare({ feature: 'reports.export', keys: ['reports.export'] });
+```
+
+It re-exports `openPlanCompare`, `raiseUpsell`, `subscribeToUpsell` and their
+types, and nothing else. Its `exports` entry carries a `react-native` condition
+naming the same file, because it is plain TypeScript over the channel. On the
+web the host's `UpsellHost` hears it, as before. A native host subscribes its
+own prompt with `subscribeToUpsell`; until one does, the call is a no-op. It
+is the SAME channel and the same function as `/react`'s. Enforced by
+`src/react/__tests__/plan-compare-entry.test.ts`.
+
 > **Boundary:** `/react` may import types and pure helpers only — never a port,
 > adapter or the engine. Enforced by `src/react/__tests__/boundary.test.ts`.
 
