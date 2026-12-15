@@ -165,6 +165,10 @@
       "default": "./dist/data-display/Badge.js"
     },
     "./data-display/Banner": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Banner/index.native.d.ts",
+        "default": "./dist/native/data-display/Banner.js"
+      },
       "types": "./dist/types/components/data-display/Banner/index.d.ts",
       "default": "./dist/data-display/Banner.js"
     },
@@ -256,6 +260,14 @@
       "types": "./dist/types/components/data-display/InteractiveTooltip/index.d.ts",
       "default": "./dist/data-display/InteractiveTooltip.js"
     },
+    "./data-display/Image": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Image/index.native.d.ts",
+        "default": "./dist/native/data-display/Image.js"
+      },
+      "types": "./dist/types/components/data-display/Image/index.d.ts",
+      "default": "./dist/data-display/Image.js"
+    },
     "./data-display/LazyImage": {
       "types": "./dist/types/components/data-display/LazyImage/index.d.ts",
       "default": "./dist/data-display/LazyImage.js"
@@ -285,6 +297,10 @@
       "default": "./dist/data-display/Sheet.js"
     },
     "./data-display/Stepper": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Stepper/index.native.d.ts",
+        "default": "./dist/native/data-display/Stepper.js"
+      },
       "types": "./dist/types/components/data-display/Stepper/index.d.ts",
       "default": "./dist/data-display/Stepper.js"
     },
@@ -688,14 +704,6 @@
       "types": "./dist/types/components/navigation/DropdownMenu/index.d.ts",
       "default": "./dist/navigation/DropdownMenu.js"
     },
-    "./navigation/Link": {
-      "react-native": {
-        "types": "./dist/types-native/components/navigation/Link/index.native.d.ts",
-        "default": "./dist/native/navigation/Link.js"
-      },
-      "types": "./dist/types/components/navigation/Link/index.d.ts",
-      "default": "./dist/navigation/Link.js"
-    },
     "./navigation/NavigationMenu": {
       "types": "./dist/types/components/navigation/NavigationMenu/index.d.ts",
       "default": "./dist/navigation/NavigationMenu.js"
@@ -807,6 +815,22 @@
       },
       "types": "./dist/types/components/layout/Screen/index.d.ts",
       "default": "./dist/layout/Screen.js"
+    },
+    "./navigation/Link": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Link/index.native.d.ts",
+        "default": "./dist/native/navigation/Link.js"
+      },
+      "types": "./dist/types/components/navigation/Link/index.d.ts",
+      "default": "./dist/navigation/Link.js"
+    },
+    "./data-display/QRCode": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/QRCode/index.native.d.ts",
+        "default": "./dist/native/data-display/QRCode.js"
+      },
+      "types": "./dist/types/components/data-display/QRCode/index.d.ts",
+      "default": "./dist/data-display/QRCode.js"
     }
   },
   "typesVersions": {
@@ -896,6 +920,7 @@
     "fuse.js": "^7.1.0",
     "libphonenumber-js": "^1.12.31",
     "monaco-editor": "^0.53.0",
+    "qrcode-generator": "^2.0.4",
     "recharts": "^3.5.1"
   },
   "devDependencies": {
@@ -923,6 +948,7 @@
     "globals": "^16.5.0",
     "http-server": "^14.1.1",
     "jsdom": "^26.1.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.545.0",
     "playwright": "^1.56.1",
     "react": "19.2.0",
@@ -930,6 +956,7 @@
     "react-native": "0.83.1",
     "react-native-svg": "15.15.5",
     "react-native-web": "0.20.0",
+    "react-router-dom": "^7.1.1",
     "start-server-and-test": "^2.1.2",
     "storybook": "^9.1.10",
     "tsup": "^8.0.0",

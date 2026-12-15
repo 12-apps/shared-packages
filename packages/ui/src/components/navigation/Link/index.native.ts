@@ -1,5 +1,13 @@
 export { Link } from './Link.native';
-export { LinkPortProvider, useLinkPort } from './Link.port';
 export { isOpenable } from './Link.safe';
-export { useOpenLink } from './Link.open.native';
-export type { LinkBaseProps, LinkNavigateOptions, LinkPort, LinkProps, LinkUnderline, OpenLinkOptions } from './Link.types.native';
+export { NavigationProvider, useHref, useLocation, useNavigate, useParams } from './navigation-context';
+export type {
+  LinkAppearance,
+  LinkBaseProps,
+  LinkProps,
+  NavigateFunction,
+  NavigateOptions,
+  NavigationBinding,
+  NavigationLocation,
+  NavigationProviderProps,
+} from './Link.types.native';

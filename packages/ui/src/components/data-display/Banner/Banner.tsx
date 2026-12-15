@@ -13,6 +13,7 @@ import React from 'react';
 
 import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bannerPointerStates, fadeInSlide, getVariantColor } from './Banner.styles';
 import { FOCUS } from '../Alert/Alert.metrics';
+import { BANNER_ACTION_FONT_SIZE, BANNER_CONTROL_MIN, bannerAnnouncement, bannerTestId } from './Banner.metrics';
 import type { BannerProps, BannerVariant } from './Banner.types';
 import { inkOver } from '../../../tokens/ink-over';
 import { rem } from '../../../tokens/relative';
@@ -70,14 +71,23 @@ const StyledBanner = styled(Box, {
       alignItems: 'stretch',
       gap: theme.spacing(1),
       
-      '.banner-content': {
-        order: 1,
+      // The sentence, then the actions, then the X (FUT-6973): the icon rides
+      // with the sentence in `.banner-main`, and the trailing row keeps its
+      // DOM order — actions first, the X at the row's far end. No `order`
+      // anywhere: an `order` on one part and not its siblings is what put the
+      // X before the sentence on a phone.
+      '.banner-trailing': {
+        justifyContent: 'space-between',
       },
 
+      // The actions may shrink (the base rule holds them at `flexShrink: 0`
+      // for the one-row layout), so they wrap inside a phone's width instead
+      // of pushing the X off screen.
       '.banner-actions': {
-        order: 2,
         justifyContent: 'flex-start',
-        marginTop: theme.spacing(1),
+        flexWrap: 'wrap',
+        flex: '1 1 auto',
+        minWidth: 0,
         marginLeft: 0,
       },
     },
@@ -108,15 +118,7 @@ const getVariantIcon = (variant: BannerVariant) => {
 
 type BannerAction = NonNullable<BannerProps['actions']>[number];
 
-// Warnings and criticals interrupt the screen reader; the rest are announced
-// politely when it next pauses.
-const resolveAriaAnnouncement = (variant: BannerVariant) => ({
-  role: variant === 'warning' || variant === 'critical' ? 'alert' : 'status',
-  live: (variant === 'critical' ? 'assertive' : 'polite') as 'assertive' | 'polite',
-});
-
-const testIdFor = (base: string | undefined, suffix: string) =>
-  base ? `${base}-${suffix}` : `banner-${suffix}`;
+const testIdFor = bannerTestId;
 
 // Resolves the banner's palette once, rather than per property as the inline
 // version did — getVariantColor was being called nine times to build one button.
@@ -129,10 +131,14 @@ const buildActionSx = (
 
   return {
     minWidth: 'auto',
+    // The 40px tap minimum (FUT-6973): MUI's small button is 30.75px tall.
+    minHeight: rem(theme, BANNER_CONTROL_MIN),
     px: 1.5,
     py: 0.5,
-    fontSize: rem(theme, 13),
+    fontSize: rem(theme, BANNER_ACTION_FONT_SIZE),
     fontWeight: 500,
+    // Drawn as the caller wrote it (FUT-6973): MUI uppercases a button label.
+    textTransform: 'none',
     borderRadius: 1,
 
     ...(actionVariant === 'primary' && {
@@ -189,7 +195,7 @@ const BannerBody: React.FC<{
   dataTestId?: string;
   children?: React.ReactNode;
 }> = ({ displayIcon, title, description, dataTestId, children }) => (
-  <>
+  <Box className="banner-main">
     {displayIcon && (
       <Box className="banner-icon" aria-hidden="true" data-testid={testIdFor(dataTestId, 'icon')}>
         {displayIcon}
@@ -219,7 +225,7 @@ const BannerBody: React.FC<{
       )}
       {children && <Box className={BANNER_CHILDREN_CLASS}>{children}</Box>}
     </Box>
-  </>
+  </Box>
 );
 
 const BannerTrailing: React.FC<{
@@ -230,7 +236,7 @@ const BannerTrailing: React.FC<{
   dismissLabel: string;
   dataTestId?: string;
 }> = ({ actions, variant, dismissible, onDismissClick, dismissLabel, dataTestId }) => (
-  <Box display="flex" alignItems="center" gap={1}>
+  <Box className="banner-trailing" display="flex" alignItems="center" gap={1}>
     {actions && actions.length > 0 && (
       <Box className="banner-actions">
         {actions.map((action, index) => (
@@ -251,7 +257,12 @@ const BannerTrailing: React.FC<{
         onClick={onDismissClick}
         aria-label={dismissLabel}
         data-testid={testIdFor(dataTestId, 'close')}
-        sx={{ transition: 'all 0.2s ease' }}
+        sx={(theme) => ({
+          transition: 'all 0.2s ease',
+          // The 40px tap minimum (FUT-6973): MUI's small icon button is 30px.
+          width: rem(theme, BANNER_CONTROL_MIN),
+          height: rem(theme, BANNER_CONTROL_MIN),
+        })}
       >
         <Close fontSize="small" />
       </IconButton>
@@ -274,11 +285,14 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
       fullWidth = false,
       className,
       children,
-      'data-testid': dataTestId = 'banner',
+      'data-testid': rawTestId,
+      dataTestId: camelTestId,
+      testID,
       ...props
     },
     ref,
   ) => {
+    const dataTestId = rawTestId ?? camelTestId ?? testID ?? 'banner';
     const [visible, setVisible] = React.useState(true);
 
     const handleDismiss = React.useCallback(() => {
@@ -288,7 +302,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
 
     const displayIcon = icon || getVariantIcon(variant);
 
-    const { role: ariaRole, live: ariaLive } = resolveAriaAnnouncement(variant);
+    const { role: ariaRole, live: ariaLive } = bannerAnnouncement(variant);
 
     if (!visible) {
       return null;

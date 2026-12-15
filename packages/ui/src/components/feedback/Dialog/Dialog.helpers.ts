@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import type { DialogBaseProps } from './Dialog.base';
+import type { DialogBaseProps, DialogShape, DialogVariant } from './Dialog.base';
 
 /**
  * The defaults, and the slot detection, BOTH renderers run.
@@ -72,4 +72,15 @@ export function hasSpacingSlot(children: React.ReactNode, slots: readonly unknow
     if (child.type !== React.Fragment) return false;
     return hasSpacingSlot((child.props as { children?: React.ReactNode }).children, slots);
   });
+}
+
+/**
+ * The shape a dialog is drawn as. `side-panel` is the `drawer` panel when the
+ * screen is wide (from 900px, ADR 0369) and the edge-to-edge `sheet` when it is
+ * not; every other variant is itself, whatever the width. Each renderer
+ * answers `wide` its own way — a media query on the web, the window on native.
+ */
+export function dialogShapeOf(variant: DialogVariant, wide: boolean): DialogShape {
+  if (variant !== 'side-panel') return variant;
+  return wide ? 'drawer' : 'sheet';
 }

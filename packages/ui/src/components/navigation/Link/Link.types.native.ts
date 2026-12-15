@@ -1,13 +1,19 @@
-import type { StyleProp, TextProps as RNTextProps, TextStyle } from 'react-native';
+import type { GestureResponderEvent } from 'react-native';
 
 import type { LinkBaseProps } from './Link.base';
 
-export type { LinkBaseProps, LinkNavigateOptions, LinkPort, LinkUnderline, OpenLinkOptions } from './Link.base';
+export type {
+  LinkAppearance,
+  LinkBaseProps,
+  NavigateFunction,
+  NavigateOptions,
+  NavigationBinding,
+  NavigationLocation,
+} from './Link.base';
+export type { NavigationProviderProps } from './navigation-context';
 
-/** The native `Link`: the shared contract, plus a react-native `Text`'s own props. */
-export type LinkProps = LinkBaseProps &
-  Omit<RNTextProps, keyof LinkBaseProps | 'style' | 'onPress'> & {
-    style?: StyleProp<TextStyle>;
-    /** Runs before the link opens. */
-    onPress?: RNTextProps['onPress'];
-  };
+/** The native `Link`: a pressable text (or the house button) that moves through the host's navigator. */
+export interface LinkProps extends LinkBaseProps {
+  /** Runs before the move. */
+  onClick?: (event: GestureResponderEvent) => void;
+}

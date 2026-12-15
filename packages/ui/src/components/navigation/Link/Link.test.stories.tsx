@@ -35,6 +35,16 @@ export const ExternalGoesToTheOpener: Story = {
   },
 };
 
+/** An address that leaves the app, given as an in-app link, is inert: nothing moves. */
+export const InAppSchemeIsInert: Story = {
+  args: { to: 'https://example.com', children: 'Leaves the app', dataTestId: 'link' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('link'));
+    await expect(canvas.getByTestId('router-last')).toHaveTextContent('nowhere yet');
+  },
+};
+
 /** On the web the anchor carries the host's href, so a modified click and "copy link" keep working. */
 export const AnchorCarriesTheHostHref: Story = {
   tags: ['native-skip'],

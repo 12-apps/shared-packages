@@ -1,54 +1,73 @@
-# Link
+# Link and the router port
 
-## Purpose
-
-A link that moves through the host's router without this package importing
-one. The host gives its router once, through `LinkPortProvider`; every `Link`
-below it, and every `useOpenLink` call, goes through it. The same import
-renders an anchor on the web and a pressable `Text` on React Native.
-
-## Props
-
-| Prop       | Type                            | Default   | Description                                                      |
-| ---------- | ------------------------------- | --------- | ---------------------------------------------------------------- |
-| to         | string                          | -         | The in-app path, or the outside address when `external`          |
-| external   | boolean                         | false     | Opens away from the app: a new tab, the host opener, or the OS   |
-| replace    | boolean                         | false     | Swaps the current history entry instead of pushing one           |
-| underline  | 'hover' \| 'always' \| 'none'   | 'hover'   | How the text is underlined (`hover` draws none on native)        |
-| dataTestId | string                          | -         | Root test id                                                     |
-
-## The host port
+A screen moves between screens and reads where it is through this entry, never
+through its host's router, so the same screen runs on the web and on a device.
 
 ```tsx
-const port: LinkPort = {
-  navigate: (to, { replace }) => router.navigate(to, { replace }),
-  href: (to) => router.createHref(to), // optional: basename, hash router
-  openExternal: (url) => shell.openExternal(url), // optional: Electron, native
-};
+import { Link, useLocation, useNavigate, useParams } from '@12-apps/ui/navigation/Link';
 
-<LinkPortProvider port={port}>{app}</LinkPortProvider>
+const { pathname } = useLocation();
+const { tenantSlug = '' } = useParams();
+const navigate = useNavigate();
+
+<Link to={`/loja/${tenantSlug}/impressoras`}>Impressoras</Link>
+<Link to="/loja/a/produtos" appearance="button" variant="solid">Ir para Produtos</Link>
+navigate('/loja/a', { replace: true });
 ```
 
-Without a provider a link is a plain address on the web (a page load). On
-native an outside address goes to the OS, and an in-app path does nothing:
-the OS has no route for it.
+## The host binds it once
 
-## A control that is not a link
+`NavigationProvider` takes four hooks. react-router's own have these shapes,
+so a web host passes them unchanged, inside its router:
 
 ```tsx
-const open = useOpenLink();
-<Button onClick={() => open(settingsUrl, { external: true })}>Open settings</Button>
+import { useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { NavigationProvider } from '@12-apps/ui/navigation/Link';
+
+const ROUTER = { useNavigate, useLocation, useParams, useHref }; // a module constant
+
+<BrowserRouter>
+  <NavigationProvider binding={ROUTER}>…</NavigationProvider>
+</BrowserRouter>
 ```
 
-## Which addresses open
+A native host binds its navigator the same way. `useHref` is optional; without
+it a link's `href` is its `to`. A hook read with no provider above throws and
+names the provider.
 
-Only a relative path or an `http:`, `https:`, `mailto:` or `tel:` address
-(`isOpenable`). Any other scheme, `javascript:` first, renders an inert link
-and makes `useOpenLink` do nothing, on both renderers. An external link's
-`rel` always keeps `noopener noreferrer`, whatever the caller adds.
+## Link
 
-## Web behaviour
+| prop | |
+|---|---|
+| `to` | the target, as the host's router spells it; a path unless `external` |
+| `external` | `to` is an address outside the app; see below |
+| `replace`, `state` | passed to `navigate` |
+| `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`) |
+| `disabled` | muted, no `href`, goes nowhere |
+| `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
+| `aria-label`, `dataTestId` | default test id `link` |
 
-The anchor carries the real address (`port.href(to)`), so a middle click, a
-modified click and "copy link" are left to the browser; only a plain click is
-taken over.
+On the web it is a real anchor with the bound `href`: a plain click is the
+router's move, and a modified or middle click (new tab, new window) stays the
+browser's. On native a press calls the bound `navigate`.
+
+## Outside addresses
+
+`external` opens `to` outside the app instead of through the router: on the
+web an anchor with `target="_blank"` and `rel="noopener noreferrer"`, on a
+device the OS. A host that must open it elsewhere (a desktop shell sending it
+to the machine's browser) adds `openExternal` to its binding. It is a plain
+method, not a hook, and it is called on the binding, so a class's `this` holds:
+
+```tsx
+const ROUTER = { useNavigate, useLocation, useParams, useHref, openExternal: (url: string) => shell.open(url) };
+
+<Link to="https://example.com/settings" external appearance="button">Open the settings</Link>
+```
+
+A link opens only what `isOpenable` allows, and renders inert (no `href`,
+nothing moves) otherwise. In the app, only a path is allowed: a scheme
+(`https:`, `javascript:`) or `//host`, `/\host` or `\\host` leaves the app.
+`external` allows `http:`, `https:`, `mailto:` and `tel:` and refuses every
+other scheme. `isOpenable` is exported for a host that checks an address
+before it renders one.

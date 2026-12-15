@@ -56,7 +56,8 @@ Components for displaying data, visualizations, and information to users.
 ### Banner
 **Purpose**: Display prominent messages across the top or bottom of the page
 **Use Cases**: Important announcements, system-wide alerts, promotional messages
-**Features**: Dismissible, sticky positioning, action buttons
+**Features**: Dismissible, sticky positioning, action buttons; below 600px the sentence, then the actions, then the X; every control at least 40px; labels drawn as written
+**Native**: yes
 **Location**: `src/components/data-display/Banner`
 **Docs**: `src/components/data-display/Banner/Banner.md`
 
@@ -127,6 +128,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/EmptyState`
 **Docs**: `src/components/data-display/EmptyState/EmptyState.md`
 
+### QRCode
+**Purpose**: A QR code a phone scans, drawn the same on the web and on a device
+**Use Cases**: Pay links, PIX, pairing a device, a station's ticket; any screen that shows a code instead of importing a QR library
+**Features**: `value` (UTF-8), `size` px, error-correction `level`, `quietZone`, `title` as the accessible name; always black on white; one crisp SVG path; `qrMatrix` exported
+**Native**: yes
+**Location**: `src/components/data-display/QRCode`
+**Docs**: `src/components/data-display/QRCode/QRCode.md`
+
 ### SectionOnboarding
 **Purpose**: Render a configurable page section three ways by lifecycle so first-time users get a friendly hero + CTA instead of a wall of empty fields
 **Use Cases**: Settings/integration sections (payments, AI, location), any "set up once then manage" surface
@@ -175,6 +184,14 @@ Components for displaying data, visualizations, and information to users.
 **Features**: Click-to-pin, dual content modes (hover/pinned), outside click detection, multiple variants (default, dark, light, glass), size options, glow/pulse effects, callbacks
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
+
+### Image
+**Purpose**: A picture drawn the same on the web and on a device; the portable replacement for `<img>`
+**Use Cases**: Product photos, logos, avatars-as-pictures in any screen that also runs on native
+**Features**: `src`, `alt` (`""` is decorative), `width`/`height`/`aspectRatio`, `fit` (cover, contain, fill, none), `radius` steps; web `<img loading="lazy">`, native `Image` with `resizeMode`
+**Native**: yes
+**Location**: `src/components/data-display/Image`
+**Docs**: `src/components/data-display/Image/Image.md`
 
 ### LazyImage
 **Purpose**: High-performance image loading with lazy loading and progressive enhancement
@@ -243,6 +260,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display progress through multi-step processes
 **Use Cases**: Wizards, checkout flows, onboarding processes
 **Features**: Linear/non-linear, customizable steps, icons, validation
+**Native**: yes
 **Location**: `src/components/data-display/Stepper`
 **Docs**: `src/components/data-display/Stepper/Stepper.md`
 
@@ -318,7 +336,7 @@ Components for providing feedback to users about system state and actions.
 ### Dialog
 **Purpose**: Display modal dialogs
 **Use Cases**: Confirmations, forms, detailed information, alerts
-**Features**: Backdrop, animations, customizable size, accessibility, inset bottom-sheet variant (web/native)
+**Features**: Backdrop, animations, customizable size, accessibility, inset bottom-sheet variant (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below)
 **Location**: `src/components/feedback/Dialog`
 **Docs**: `src/components/feedback/Dialog/Dialog.md`
 
@@ -820,9 +838,10 @@ Components for site and app navigation.
 **Docs**: `src/components/navigation/DropdownMenu/DropdownMenu.md`
 
 ### Link
-**Purpose**: A link that moves through the host's router without the package importing one
-**Use Cases**: In-app links, outside addresses, a button that leads somewhere (`useOpenLink`)
-**Features**: `LinkPortProvider` takes the host's `navigate`/`href`/`openExternal`; a real anchor on the web (modified clicks left to the browser), a pressable `Text` on React Native
+**Purpose**: Move between screens, and read where the screen is, without importing the host's router
+**Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
 

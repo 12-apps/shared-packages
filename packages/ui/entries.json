@@ -50,6 +50,7 @@
   "data-display/StepCardList": "src/components/data-display/StepCardList/index.ts",
   "data-display/HoverCard": "src/components/data-display/HoverCard/index.ts",
   "data-display/InteractiveTooltip": "src/components/data-display/InteractiveTooltip/index.ts",
+  "data-display/Image": "src/components/data-display/Image/index.ts",
   "data-display/LazyImage": "src/components/data-display/LazyImage/index.ts",
   "data-display/Lightbox": "src/components/data-display/Lightbox/index.ts",
   "data-display/MapPreview": "src/components/data-display/MapPreview/index.ts",
@@ -137,7 +138,6 @@
   "navigation/CommandPalette": "src/components/navigation/CommandPalette/index.ts",
   "navigation/ContextMenu": "src/components/navigation/ContextMenu/index.ts",
   "navigation/DropdownMenu": "src/components/navigation/DropdownMenu/index.ts",
-  "navigation/Link": "src/components/navigation/Link/index.ts",
   "navigation/NavigationMenu": "src/components/navigation/NavigationMenu/index.ts",
   "navigation/Pagination": "src/components/navigation/Pagination/index.ts",
   "navigation/SectionNav": "src/components/navigation/SectionNav/index.ts",
@@ -161,5 +161,7 @@
   "pt-BR": "src/pt-BR.ts",
   "en-US": "src/en-US.ts",
   "locales": "src/locales.ts",
-  "layout/Screen": "src/components/layout/Screen/index.ts"
+  "layout/Screen": "src/components/layout/Screen/index.ts",
+  "navigation/Link": "src/components/navigation/Link/index.ts",
+  "data-display/QRCode": "src/components/data-display/QRCode/index.ts"
 }

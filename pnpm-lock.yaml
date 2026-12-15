@@ -2557,6 +2557,9 @@ importers:
       monaco-editor:
         specifier: ^0.53.0
         version: 0.53.0
+      qrcode-generator:
+        specifier: ^2.0.4
+        version: 2.0.4
       recharts:
         specifier: ^3.5.1
         version: 3.9.2(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react-is@19.2.7)(react@19.2.0)(redux@5.0.1)
@@ -2633,6 +2636,9 @@ importers:
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0
+      jsqr:
+        specifier: ^1.4.0
+        version: 1.4.0
       lucide-react:
         specifier: ^0.545.0
         version: 0.545.0(react@19.2.0)
@@ -2657,6 +2663,9 @@ importers:
       react-native-web:
         specifier: 0.20.0
         version: 0.20.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      react-router-dom:
+        specifier: ^7.1.1
+        version: 7.18.2(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       start-server-and-test:
         specifier: ^2.1.2
         version: 2.1.5

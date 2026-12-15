@@ -150,5 +150,13 @@
   "packages/ui/src/components/data-display/ScheduleGrid/useScrollToDay.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "scrollTo({ left: target, behavior: 'instant' }) — `left` is a SCROLL OFFSET measured at runtime (the header's scrollLeft plus a column's getBoundingClientRect distance from the pinned names), not a drawn length; it is already in the page's px, so routing it through the theme's rem scale would misplace the column (FUT-3831)"
+  },
+  "packages/ui/src/components/data-display/QRCode/QRCode.matrix.ts — raw-color ×2": {
+    "kind": "exempt",
+    "why": "a QR code is black modules on a white ground for every theme, night mode included: a scanner needs that contrast, so the two colours are part of the code, not the palette"
+  },
+  "packages/ui/src/components/data-display/QRCode/QRCode.matrix.ts — layout-constant ×1": {
+    "kind": "exempt",
+    "why": "QR_DEFAULT_SIZE is the default of the public design-px size prop; the web renderer converts it through rem(theme, size) where it is drawn"
   }
 }

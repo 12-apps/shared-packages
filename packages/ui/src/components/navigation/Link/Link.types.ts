@@ -1,8 +1,18 @@
-import type { LinkProps as MuiLinkProps } from '@mui/material/Link/index.js';
+import type * as React from 'react';
 
 import type { LinkBaseProps } from './Link.base';
 
-export type { LinkBaseProps, LinkNavigateOptions, LinkPort, LinkUnderline, OpenLinkOptions } from './Link.base';
+export type {
+  LinkAppearance,
+  LinkBaseProps,
+  NavigateFunction,
+  NavigateOptions,
+  NavigationBinding,
+  NavigationLocation,
+} from './Link.base';
+export type { NavigationProviderProps } from './navigation-context';
 
-/** The web `Link`: the shared contract, plus an anchor's own props through MUI's `Link`. */
-export type LinkProps = LinkBaseProps & Omit<MuiLinkProps, keyof LinkBaseProps | 'href'>;
+/** The web `Link`: an anchor. `onClick` runs before the move; cancelling it (`preventDefault`) keeps the screen where it is. */
+export interface LinkProps extends LinkBaseProps {
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
+}

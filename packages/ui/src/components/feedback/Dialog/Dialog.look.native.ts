@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import type { DialogBorderRadius, DialogSize, DialogVariant } from './Dialog.base';
+import type { DialogBorderRadius, DialogShape, DialogSize } from './Dialog.base';
 import {
   DIALOG_BACKDROP,
   DIALOG_BORDER_WIDTH,
@@ -10,6 +10,7 @@ import {
   DIALOG_MAX_WIDTH,
   DIALOG_PAPER_SHADOW,
   DIALOG_RADIUS_UNITS,
+  DIALOG_SHEET,
 } from './Dialog.metrics';
 import { alpha } from '../../../tokens/color';
 import { BLACK, halo } from '../../../tokens/shadow';
@@ -48,7 +49,8 @@ function glassSurface(theme: UiTheme): ViewStyle {
 }
 
 export interface DialogLookArgs {
-  variant: DialogVariant;
+  /** The shape drawn: a `side-panel` arrives here already resolved by width. */
+  variant: DialogShape;
   size: DialogSize;
   borderRadius: DialogBorderRadius;
   glass: boolean;
@@ -108,15 +110,28 @@ function variantPaper(theme: UiTheme, a: DialogLookArgs, radius: number): ViewSt
         height: '100%',
         maxHeight: undefined,
       };
+    case 'sheet':
+      // Edge to edge, rounded at the top only; the overlay keeps the gap above.
+      return {
+        borderTopLeftRadius: radius,
+        borderTopRightRadius: radius,
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        width: '100%',
+        maxWidth: undefined,
+        maxHeight: '100%',
+      };
     default:
       return a.glass ? { ...glassSurface(theme), borderRadius: radius } : {};
   }
 }
 
 /** `fullscreen` and `drawer` fill the screen, so neither is inset or centred. */
-function overlayFor(theme: UiTheme, variant: DialogVariant): ViewStyle {
+function overlayFor(theme: UiTheme, variant: DialogShape): ViewStyle {
   if (variant === 'fullscreen') return { flex: 1 };
   if (variant === 'drawer') return { flex: 1, alignItems: 'flex-end' };
+  // `side-panel` below 900px: at the bottom, edge to edge, a gap above it.
+  if (variant === 'sheet') return { flex: 1, justifyContent: 'flex-end', paddingTop: theme.spacing(DIALOG_SHEET.topGapUnits) };
   if (variant === 'bottom-sheet') return { ...centredOverlay(theme), justifyContent: 'flex-end' };
   return centredOverlay(theme);
 }
@@ -132,9 +147,10 @@ function overlayFor(theme: UiTheme, variant: DialogVariant): ViewStyle {
  * is left, and a body taller than that scrolls inside `DialogContent` with the
  * actions still on screen.
  */
-export function dialogKeyboardLift(theme: UiTheme, variant: DialogVariant, overlap: number): ViewStyle | null {
+export function dialogKeyboardLift(theme: UiTheme, variant: DialogShape, overlap: number): ViewStyle | null {
   if (overlap <= 0) return null;
-  const margin = variant === 'fullscreen' || variant === 'drawer' ? 0 : theme.spacing(DIALOG_MARGIN_UNITS);
+  const flush = variant === 'fullscreen' || variant === 'drawer' || variant === 'sheet';
+  const margin = flush ? 0 : theme.spacing(DIALOG_MARGIN_UNITS);
   return { paddingBottom: margin + overlap };
 }
 
@@ -173,5 +189,20 @@ export function dialogLook(theme: UiTheme, a: DialogLookArgs): DialogLook {
         : null),
       ...variantPaper(theme, a, radius),
     },
+  };
+}
+
+/** The `side-panel` sheet's grip: kitchen-display's `SheetGrip`, in the same units. */
+export function dialogSheetGrip(theme: UiTheme): ViewStyle {
+  const { grip } = DIALOG_SHEET;
+  return {
+    alignSelf: 'center',
+    width: theme.spacing(grip.widthUnits),
+    height: theme.spacing(grip.heightUnits),
+    borderRadius: theme.spacing(grip.radiusUnits),
+    backgroundColor: theme.palette.divider,
+    marginTop: theme.spacing(grip.topUnits),
+    marginBottom: theme.spacing(grip.bottomUnits),
+    flexShrink: 0,
   };
 }

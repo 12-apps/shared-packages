@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
-import { dialogBackdrop, dialogKeyboardLift, dialogLook } from './Dialog.look.native';
-import { DIALOG_BODY_PADDING_UNITS, DIALOG_PULSE } from './Dialog.metrics';
+import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
+import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from './Dialog.look.native';
+import { DIALOG_BODY_PADDING_UNITS, DIALOG_PULSE, DIALOG_SIDE_PANEL_FROM_PX } from './Dialog.metrics';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -80,27 +80,16 @@ function hasHeaderChild(children: React.ReactNode): boolean {
 
 export function Dialog(rawProps: DialogProps): React.JSX.Element {
   const {
-    children,
-    open,
-    variant,
-    size,
-    title,
-    description,
-    showCloseButton,
-    closeLabel,
-    backdrop: _backdrop,
-    persistent,
-    glass,
-    gradient: _gradient,
-    glow,
-    pulse,
-    borderRadius,
-    onClose,
-    ...others
+    children, open, variant, size, title, description, showCloseButton, closeLabel, backdrop: _backdrop,
+    persistent, glass, gradient: _gradient, glow, pulse, borderRadius, onClose, ...others
   } = withDialogDefaults(rawProps);
 
   const theme = useUiTheme();
-  const look = dialogLook(theme, { variant, size, borderRadius, glass, glow, pulse });
+  // `side-panel` reads the window here, inside the package, as the web reads
+  // its media query: the panel from 900px, the edge-to-edge sheet below it.
+  const { width } = useWindowDimensions();
+  const shape = dialogShapeOf(variant, width >= DIALOG_SIDE_PANEL_FROM_PX);
+  const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse });
   const testID = resolveTestId(others, 'dialog');
   const { style, ...modalProps } = withoutTestIdProps(others);
 
@@ -117,7 +106,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   return (
     <Modal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
       <View
-        style={[look.overlay, dialogKeyboardLift(theme, variant, keyboard.overlap)]}
+        style={[look.overlay, dialogKeyboardLift(theme, shape, keyboard.overlap)]}
         onLayout={keyboard.onLayout}
       >
         <Pressable
@@ -127,7 +116,13 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
           onPress={dismiss}
           style={[StyleSheet.absoluteFill, dialogBackdrop(glass)]}
         />
-        <View testID={testID} style={[look.paper, style]}>
+        <View
+          testID={testID}
+          style={[look.paper, style]}
+        >
+          {shape === 'sheet' ? (
+            <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
+          ) : null}
           {pulse ? (
             <PulseRing
               color={theme.palette.primary.main}

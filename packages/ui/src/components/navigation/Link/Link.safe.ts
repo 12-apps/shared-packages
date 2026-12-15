@@ -1,25 +1,26 @@
-/** The schemes a link may open; a destination with no scheme is a path in the app. */
-const OPENABLE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+/** The schemes an external link may open. */
+const EXTERNAL_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 /**
- * Whether `to` may be opened: a relative path, or an `http:`, `https:`,
- * `mailto:` or `tel:` address. A path that starts with two slashes or
- * backslashes leaves the site, so it is refused unless the link is `external`. Anything else (`javascript:`, `data:`,
- * `file:`, an app's own scheme) is refused by both renderers, so a link built
- * from data can never run script. Browsers ignore control characters and
- * spaces inside a scheme (`java\tscript:`), so they are dropped before it is
- * read.
+ * Whether a link may open `to`.
+ *
+ * - In the app (the default), only a path: no scheme at all, since every
+ *   scheme leaves the app (`https://other.example`, `http:other.example`,
+ *   `javascript:`), and no `//host`, `/\host` or `\\host`, which read as
+ *   paths but a browser sends to another site.
+ * - `external`, an `http:`, `https:`, `mailto:` or `tel:` address, or one with
+ *   no scheme (`//cdn.example/file`). `javascript:`, `data:`, `file:` and an
+ *   app's own scheme are refused, so a link built from data never runs script.
+ *
+ * Browsers ignore control characters and spaces inside an address
+ * (`java\tscript:`), so they are dropped before it is read.
  */
 export function isOpenable(to: string, { external = false }: { external?: boolean } = {}): boolean {
   const compact = [...to].filter((char) => char.charCodeAt(0) > 0x20 && char.charCodeAt(0) !== 0x7f).join('');
-  // `//host`, `/\host` and `\\host` read as paths but a browser sends them to another host:
-  // never an in-app destination (an open redirect); an external link names its host with a scheme.
-  if (!external && /^[/\\]{2}/.test(compact)) return false;
   const scheme = /^([a-z][a-z0-9+.-]*:)/i.exec(compact);
-  return scheme === null || OPENABLE_SCHEMES.has(scheme[1]!.toLowerCase());
+  if (external) return scheme === null || EXTERNAL_SCHEMES.has(scheme[1]!.toLowerCase());
+  return scheme === null && !/^[/\\]{2}/.test(compact);
 }
 
-/** `noopener noreferrer`, plus whatever the caller's `rel` adds; never fewer. */
-export function externalRel(rel: string | undefined): string {
-  return [...new Set(['noopener', 'noreferrer', ...(rel ?? '').split(/\s+/).filter(Boolean)])].join(' ');
-}
+/** What an external anchor carries: a new tab that cannot reach back into this page. */
+export const EXTERNAL_ANCHOR = { target: '_blank', rel: 'noopener noreferrer' } as const;

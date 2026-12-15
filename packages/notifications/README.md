@@ -482,7 +482,7 @@ four looks.
 
 | piece | what it does |
 |---|---|
-| `toast(message, options?)` (`@12-apps/notifications/toast`) | raise into the process-wide queue; `toast.success/info/warning/error/loading`, `toast.update(id, patch)`, `toast.dismiss(id?)`, `toast.promise(p, { loading, success, error })`. Framework-free |
+| `toast(message, options?)` (`@12-apps/notifications/toast`) | raise into the process-wide queue; `toast.success/info/warning/error/loading`, `toast.update(id, patch)`, `toast.dismiss(id?)`, `toast.promise(p, { loading, success, error })`. Framework-free. It imports nothing and declares a `react-native` export condition, so a screen that runs on every device raises its toasts here; each host draws the queue with its own host component |
 | `options.id` | the same id REPLACES the toast in place and restarts its clock — a "last move" receipt, a retry |
 | `options.actions` | buttons (`{ label, onClick, disabled?, keepOpen? }`); a tap runs it and the toast leaves unless `keepOpen` |
 | `options.duration` | ms, or `null` to stay until closed. Defaults: 5s, 8s for `error`, `null` for `loading` |

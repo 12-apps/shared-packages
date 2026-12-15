@@ -22,6 +22,6 @@ export const External: Story = {
   args: { to: 'https://example.com', external: true, children: 'example.com', dataTestId: 'link' },
 };
 
-export const AlwaysUnderlined: Story = {
-  args: { to: '/help', underline: 'always', children: 'Help', dataTestId: 'link' },
+export const AsAButton: Story = {
+  args: { to: '/settings', appearance: 'button', children: 'Open settings', dataTestId: 'link' },
 };
