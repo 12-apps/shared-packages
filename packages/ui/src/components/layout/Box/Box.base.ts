@@ -89,6 +89,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bordered?: boolean | 'top';
   width?: BoxDimension;
   height?: BoxDimension;
+  /**
+   * Called with the box's laid-out width (its border box, padding included) once
+   * it is known and each time it changes; never twice in a row with the same
+   * number. For a screen that answers its own width (a header that shortens its
+   * words when narrow) on both renderers: the web observes the box, native reads
+   * its layout. The first frame is drawn before the first call.
+   */
+  onWidthChange?: (width: number) => void;
   testID?: string;
   dataTestId?: string;
 }
@@ -98,5 +106,5 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'testID', 'dataTestId',
+  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'onWidthChange', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
