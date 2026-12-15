@@ -41,6 +41,10 @@ describe('Box (native)', () => {
     });
   });
 
+  it('takes a corner in px between the scale\'s steps', () => {
+    expect(resolveBoxLayout({ radius: 12 }, theme)).toEqual({ borderRadius: 12 });
+  });
+
   it('paints surfaces, palette slots, radii and a divider border', () => {
     expect(resolveBoxLayout({ bg: 'paper', radius: 'lg', bordered: true }, theme)).toEqual({
       backgroundColor: theme.palette.background.paper,
@@ -57,6 +61,10 @@ describe('Box (native)', () => {
     });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
+    // The native theme has no named surfaces: raised paints paper, sunken the page.
+    const twoTone = createUiTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    expect(resolveBoxLayout({ bg: 'raised' }, twoTone).backgroundColor).toBe('#ffffff');
+    expect(resolveBoxLayout({ bg: 'sunken' }, twoTone).backgroundColor).toBe('#eeeeee');
   });
 
   it('draws the bottom edge alone for bordered="bottom"', () => {

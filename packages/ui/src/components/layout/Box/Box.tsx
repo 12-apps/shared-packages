@@ -8,6 +8,7 @@ import type { BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
+import { surfaces } from '../../../tokens/surfaces';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -47,6 +48,11 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
   );
 }
 
+/** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
+function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
+  return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
@@ -78,6 +84,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     const testId = resolveTestId(layout);
     const merged: SxProps<Theme> = [
       resolved,
+      ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.inert ? [inertLook(muiTheme)] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),

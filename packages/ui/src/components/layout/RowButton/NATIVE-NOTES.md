@@ -1,0 +1,2 @@
+- A touch screen has no hover: the wash the web draws under a pointer is drawn while the row is pressed.
+- There is no keyboard focus ring: a native control takes no `:focus-visible`; a screen reader draws its own focus around the row.

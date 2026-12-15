@@ -88,6 +88,40 @@ describe('Box (web)', () => {
     });
   });
 
+  it('paints raised and sunken from the host theme\'s named surfaces', () => {
+    const host = createTheme({ uiSurfaces: { raised: '#fafbf9', sunken: '#d7ddd5' } });
+    render(
+      <ThemeProvider theme={host}>
+        <Box bg="raised" dataTestId="raised" />
+        <Box bg="sunken" dataTestId="sunken" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#fafbf9' });
+    expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#d7ddd5' });
+  });
+
+  it('lets a tint win over a named surface, as over any bg', () => {
+    const host = createTheme({ uiSurfaces: { raised: '#fafbf9' } });
+    render(
+      <ThemeProvider theme={host}>
+        <Box bg="raised" tint={{ color: 'primary', alpha: 0.12 }} dataTestId="washed" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('washed')).not.toHaveStyle({ backgroundColor: '#fafbf9' });
+  });
+
+  it('paints raised as paper and sunken as the page when the host names no surfaces', () => {
+    const plain = createTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    render(
+      <ThemeProvider theme={plain}>
+        <Box bg="raised" dataTestId="raised" />
+        <Box bg="sunken" dataTestId="sunken" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#ffffff' });
+    expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#eeeeee' });
+  });
+
   it('reads the host theme: spacing unit and radius', () => {
     render(
       <ThemeProvider theme={createTheme({ spacing: 4, shape: { borderRadius: 12 } })}>
@@ -95,6 +129,15 @@ describe('Box (web)', () => {
       </ThemeProvider>,
     );
     expect(screen.getByTestId('host')).toHaveStyle({ paddingTop: '8px', borderRadius: '12px' });
+  });
+
+  it('draws a px corner between the scale\'s steps as px, whatever the host radius', () => {
+    render(
+      <ThemeProvider theme={createTheme({ shape: { borderRadius: 4 } })}>
+        <Box radius={12} dataTestId="px" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('px')).toHaveStyle({ borderRadius: '12px' });
   });
 
   it('writes the flex-item longhands and the floor, basis and floor in rem like width', () => {

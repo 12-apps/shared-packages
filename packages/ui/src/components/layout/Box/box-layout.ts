@@ -85,9 +85,14 @@ const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   evenly: 'space-evenly',
 };
 
+/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
+const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
+
+const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
+
 function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
   if (bg === 'transparent') return 'transparent';
-  if (bg === 'default' || bg === 'paper') return theme.palette.background[bg];
+  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
   return theme.palette[bg].main;
 }
 
@@ -209,7 +214,9 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
-  if (props.radius !== undefined) layout.borderRadius = theme.radius[props.radius];
+  if (props.radius !== undefined) {
+    layout.borderRadius = typeof props.radius === 'number' ? props.radius : theme.radius[props.radius];
+  }
   Object.assign(layout, borderLayout(props, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
