@@ -806,3 +806,27 @@ export const NoWrapCode: Story = {
     await expect(lineBoxes(code)).toHaveLength(1);
   },
 };
+
+/**
+ * FUT-6802: `variant="overline"`, a section's title over its fields. Drawn in
+ * capitals and tracked out at the caption's size, on the web and on native,
+ * while the words stay as the host wrote them.
+ */
+export const OverlineSectionTitle: Story = {
+  name: '🔠 Overline section title',
+  render: () => (
+    <LayoutBox direction="column" gap={1} width={240}>
+      <Text variant="overline" dataTestId="overline">
+        Ajustes
+      </Text>
+      <Text>Mostra os pedidos por 30 segundos</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const overline = within(canvasElement).getByTestId('overline');
+    const style = window.getComputedStyle(overline);
+    await expect(style.textTransform).toBe('uppercase');
+    await expect(parseFloat(style.letterSpacing)).toBeCloseTo(0.04 * parseFloat(style.fontSize), 1);
+    await expect(overline.textContent).toBe('Ajustes');
+  },
+};
