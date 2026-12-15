@@ -13,6 +13,7 @@ import {
   titleStyle,
 } from './EmptyState.native';
 import { MUI_CONTAINED_SHADOW } from './EmptyState.metrics';
+import { fillUnderInk } from '../../form/Button/Button.hover';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -25,6 +26,8 @@ import { createUiTheme } from '../../../tokens/theme';
 const theme = createUiTheme();
 
 const action = (label: string) => ({ label, onClick: vi.fn() });
+
+const held = (main: string): string => fillUnderInk(main, '#fff', { white: '#fff', black: '#000' });
 
 describe('EmptyState (native)', () => {
   it('is a region labelled by its level-3 heading, under the default test id', () => {
@@ -95,7 +98,8 @@ describe('EmptyState (native)', () => {
     expect(contained.style.paddingTop).toBe('6px');
     expect(contained.style.paddingLeft).toBe('16px');
     expect(contained.style.borderTopLeftRadius).toBe('4px');
-    expect(contained).toHaveStyle({ backgroundColor: theme.palette.primary.main });
+    // FUT-4894: the contained action is a solid Button, whose rest fill is held under its white label.
+    expect(contained).toHaveStyle({ backgroundColor: held(theme.palette.primary.main) });
     expect(actionStyle(theme, 'contained')).toMatchObject({ boxShadow: MUI_CONTAINED_SHADOW, overflow: 'visible' });
     expect(contained.getAttribute('style')).toContain('box-shadow');
     const outlined = screen.getByTestId('empty-state-secondary-action');
@@ -187,7 +191,8 @@ describe('EmptyState (native)', () => {
       </UiProvider>,
     );
     expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(0, 137, 123)');
-    expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(0, 137, 123)' });
+    // FUT-4894: the solid action's rest pair is held at AA (dark ink, the fill one 4% step lighter).
+    expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(10, 141, 128)' });
   });
 
   it('passes View props and a style through to the region', () => {

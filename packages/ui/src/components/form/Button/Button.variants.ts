@@ -2,7 +2,16 @@ import { alpha, darken, getOverlayAlpha, lighten } from '@mui/material/styles/in
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { blend } from '../../../tokens/color';
-import { fillUnderInk, gradientHoverBrightness, edgeOnSurfaces, holdContrast, inkOverWash, LABEL_MIN_CONTRAST } from './Button.hover';
+import {
+  edgeOnSurfaces,
+  fillUnderInk,
+  gradientHoverBrightness,
+  holdContrast,
+  inkOverWash,
+  LABEL_MIN_CONTRAST,
+  solidAtRest,
+  stopsUnderInk,
+} from './Button.hover';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -29,10 +38,6 @@ const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
 const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [string, string] =>
   GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark];
 
-const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
-  const [from, to] = gradientStops(theme, color, palette);
-  return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
-};
 
 /**
  * The label colour for `gradient`, which used to be `#fff` outright (FUT-1924).
@@ -51,6 +56,19 @@ const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string
  */
 const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
   inkOver(gradientStops(theme, color, palette), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
+
+/**
+ * The stops a gradient paints, each held at AA under its label (FUT-4894):
+ * the better ink of two stops could still miss 4.5:1 on one of them (white on
+ * the default primary-to-secondary pair read 4.47 and 4.23:1).
+ */
+const heldStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
+  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme));
+
+const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
+  const [from, to] = heldStops(theme, color, palette);
+  return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
+};
 
 /**
  * The label colour for the two variants that paint no background of their own.
@@ -113,9 +131,9 @@ const VARIANT_STYLES: Record<
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
   solid: (theme, palette) => {
-    const ink = palette.contrastText || absoluteInk(theme).white;
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absoluteInk(theme).white, inkPair(theme), absoluteInk(theme));
     return {
-      backgroundColor: palette.main,
+      backgroundColor: fill,
       color: ink,
       '&:hover': {
         backgroundColor: fillUnderInk(palette.dark, ink, absoluteInk(theme)),
@@ -170,14 +188,16 @@ const VARIANT_STYLES: Record<
       color: quietInk(theme, palette),
     },
   }),
+  // The label is read through a thin paper on the ground, so it is held as a
+  // coloured outline's is (FUT-4894: `main` read 3.11:1 on light paper).
   glass: (theme, palette) => ({
     backgroundColor: alpha(theme.palette.background.paper, 0.1),
     backdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    color: palette.main,
+    color: outlineInk(theme, palette),
     '&:hover': {
       backgroundColor: alpha(theme.palette.background.paper, 0.2),
-      color: inkOverWash(palette.main, paper(theme), paper(theme), 0.2, absoluteInk(theme)),
+      color: inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme)),
       transform: `translateY(${rem(theme, -2)})`,
     },
   }),
@@ -185,7 +205,7 @@ const VARIANT_STYLES: Record<
     background: gradientFor(theme, color, palette),
     color: gradientInk(theme, color, palette),
     '&:hover': {
-      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), gradientStops(theme, color, palette))})`,
+      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette))})`,
       transform: `translateY(${rem(theme, -2)})`,
       boxShadow: theme.shadows[12],
     },

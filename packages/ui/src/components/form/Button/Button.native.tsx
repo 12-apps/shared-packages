@@ -33,7 +33,7 @@ import {
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST } from './Button.hover';
+import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest, stopsUnderInk } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -64,6 +64,13 @@ interface Paint {
 /** What a pressed fill is stepped toward when the label would lose AA: the two absolutes. */
 const ABSOLUTES = { white: '#fff', black: '#000' };
 
+/** The two inks a solid label is chosen between: MUI's pair, as `inkOver` defaults to. */
+const INKS = { light: '#fff', dark: 'rgba(0, 0, 0, 0.87)' };
+
+/** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
+const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
+  holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
+
 /** A coloured outline: its colour for the border, its label held at AA, washed when pressed. */
 function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
   const paper = theme.palette.background.paper;
@@ -74,7 +81,7 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
       borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES),
     },
     // Held at AA on the page and the paper, as on the web (`outlineInk`, FUT-6887).
-    label: { color: holdContrast(palette.main, [theme.palette.background.default, paper], LABEL_MIN_CONTRAST, ABSOLUTES) },
+    label: { color: groundInk(palette, theme) },
   };
 }
 
@@ -127,22 +134,27 @@ export function paintFor(
           borderColor: alpha(theme.palette.divider, GLASS_BORDER_ALPHA),
         },
         pressed: { backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_PRESSED) },
-        label: { color: palette.main },
+        // Held at AA as an outline's label is (FUT-4894).
+        label: { color: groundInk(palette, theme) },
       };
     case 'gradient': {
-      const [from, to] = gradientStops(theme, color, palette);
+      // Both stops held under the white label (FUT-4894), as the web holds them.
+      const [from = palette.main, to = palette.dark] = stopsUnderInk(gradientStops(theme, color, palette), '#fff', ABSOLUTES);
       return {
         container: { backgroundColor: from },
         pressed: { backgroundColor: fillUnderInk(to, '#fff', ABSOLUTES) },
         label: { color: '#fff' },
       };
     }
-    default:
+    default: {
+      // The rest pair held at AA too, not only the pressed one (FUT-4894).
+      const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', INKS, ABSOLUTES);
       return {
-        container: { backgroundColor: palette.main },
-        pressed: { backgroundColor: fillUnderInk(palette.dark, palette.contrastText || '#fff', ABSOLUTES) },
-        label: { color: palette.contrastText || '#fff' },
+        container: { backgroundColor: fill },
+        pressed: { backgroundColor: fillUnderInk(palette.dark, ink, ABSOLUTES) },
+        label: { color: ink },
       };
+    }
   }
 }
 
