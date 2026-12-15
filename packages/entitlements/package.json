@@ -8,6 +8,10 @@
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts",
     "./react": "./src/react/index.ts",
+    "./react/entitlements": {
+      "react-native": "./src/react/entitlements.ts",
+      "default": "./src/react/entitlements.ts"
+    },
     "./hono": "./src/hono/index.ts",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
