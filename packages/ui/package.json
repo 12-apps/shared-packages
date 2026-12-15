@@ -377,6 +377,10 @@
       "default": "./dist/feedback/SequenceResolver.js"
     },
     "./feedback/StackedModal": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/StackedModal/index.native.d.ts",
+        "default": "./dist/native/feedback/StackedModal.js"
+      },
       "types": "./dist/types/components/feedback/StackedModal/index.d.ts",
       "default": "./dist/feedback/StackedModal.js"
     },
@@ -393,6 +397,10 @@
       "default": "./dist/feedback/UploadProgress.js"
     },
     "./feedback/UsableModal": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/UsableModal/index.native.d.ts",
+        "default": "./dist/native/feedback/UsableModal.js"
+      },
       "types": "./dist/types/components/feedback/UsableModal/index.d.ts",
       "default": "./dist/feedback/UsableModal.js"
     },
@@ -617,6 +625,10 @@
       "default": "./dist/layout/ContentToolbar.js"
     },
     "./layout/Dashboard": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Dashboard/index.native.d.ts",
+        "default": "./dist/native/layout/Dashboard.js"
+      },
       "types": "./dist/types/components/layout/Dashboard/index.d.ts",
       "default": "./dist/layout/Dashboard.js"
     },
@@ -831,6 +843,14 @@
       },
       "types": "./dist/types/components/data-display/QRCode/index.d.ts",
       "default": "./dist/data-display/QRCode.js"
+    },
+    "./utility/TopLayer": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/TopLayer/index.native.d.ts",
+        "default": "./dist/native/utility/TopLayer.js"
+      },
+      "types": "./dist/types/components/utility/TopLayer/index.d.ts",
+      "default": "./dist/utility/TopLayer.js"
     }
   },
   "typesVersions": {
