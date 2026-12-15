@@ -2,7 +2,7 @@ import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
 
 import type { ToggleGroupBaseProps } from './ToggleGroup.base';
 
-export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
+export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleLabelWeight, ToggleOption } from './ToggleGroup.base';
 
 /**
  * The native `ToggleGroup`: the shared contract. `onChange` keeps the web's

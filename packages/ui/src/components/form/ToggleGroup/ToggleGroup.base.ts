@@ -41,6 +41,9 @@ export type ToggleGroupLook = 'grouped' | 'segmented' | 'fit';
  */
 export type ToggleGroupTone = 'surface' | 'field';
 
+/** A grouped part's label weight: `Text`'s words for 500, 600 and 700. */
+export type ToggleLabelWeight = 'medium' | 'semibold' | 'bold';
+
 export interface ToggleGroupBaseProps {
   /** `single` and `exclusive` choose one option; `multiple` toggles each. */
   variant?: 'single' | 'multiple' | 'exclusive';
@@ -63,10 +66,23 @@ export interface ToggleGroupBaseProps {
   fullWidth?: boolean;
   /** A `segmented` or `fit` part's least width, in design px. */
   partMinWidth?: number;
-  /** A `segmented` or `fit` part's least height, in design px (a touch target: 48). */
+  /**
+   * A part's least height, in design px (a touch target: 48). On the grouped
+   * look it replaces the size's field height.
+   */
   partMinHeight?: number;
-  /** A `segmented` or `fit` part's side padding, in spacing units. */
+  /** A part's side padding, in spacing units. On the grouped look it replaces the size's own. */
   partPaddingX?: number;
+  /**
+   * The grouped look's own height, in design px: the parts centre in it with
+   * no margin above or below them (the gap between them stays). Ignored by
+   * `segmented` and `fit`, whose frame is their parts' height.
+   */
+  groupHeight?: number;
+  /** The grouped look's label type size, in design px; unset, the size's own. */
+  labelSize?: number;
+  /** The grouped look's label weight; unset, medium (500). */
+  labelWeight?: ToggleLabelWeight;
   /** Every option takes no input and reads disabled; the chosen one keeps its place. */
   disabled?: boolean;
   /**

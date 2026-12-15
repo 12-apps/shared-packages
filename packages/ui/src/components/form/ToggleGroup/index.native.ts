@@ -4,5 +4,6 @@ export type {
   ToggleGroupLook,
   ToggleGroupProps,
   ToggleGroupTone,
+  ToggleLabelWeight,
   ToggleOption,
 } from './ToggleGroup.types.native';
