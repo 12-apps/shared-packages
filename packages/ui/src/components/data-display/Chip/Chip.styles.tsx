@@ -64,8 +64,8 @@ interface ChipStyleArgs {
   disabled?: boolean;
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
-  /** Set the label in bold (`bold`). */
-  bold?: boolean;
+  /** The label's weight (`weight`). */
+  weight?: 'bold';
 }
 
 /** The lift's shadow, per mode — the same numbers the native chip reads. */
@@ -146,13 +146,13 @@ const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
   [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) },
 });
 
-/** The label's weight under `bold`; the native label reads the same 700. */
+/** The label's weight under `weight="bold"`; the native label reads the same 700. */
 const boldLabelSx = { '& .MuiChip-label': { fontWeight: 700 } } as const;
 
 export const chipStyles = (args: ChipStyleArgs): SxProps<Theme> => {
   const extras = [
     ...(args.tapFloor && args.clickable ? [tapFloorSx] : []),
-    ...(args.bold ? [boldLabelSx] : []),
+    ...(args.weight === 'bold' ? [boldLabelSx] : []),
   ];
   return extras.length === 0 ? chipLook(args) : ([chipLook(args), ...extras] as SxProps<Theme>);
 };

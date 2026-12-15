@@ -78,7 +78,7 @@ Components for displaying data, visualizations, and information to users.
 ### Chip
 **Purpose**: Display compact elements representing attributes, tags, or selections
 **Use Cases**: Tags, filters, selected items, categories
-**Features**: Deletable, clickable, icons, multiple variants, `bold` label (web AND React Native)
+**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label (web AND React Native)
 **Location**: `src/components/data-display/Chip`
 **Docs**: `src/components/data-display/Chip/Chip.md`
 

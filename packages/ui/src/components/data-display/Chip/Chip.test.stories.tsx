@@ -322,11 +322,11 @@ export const SoftDarkContrast: Story = {
   },
 };
 
-/** `bold` sets the label in 700 on both renderers and changes nothing about how the chip acts. */
+/** `weight="bold"` sets the label in 700 on both renderers and changes nothing about how the chip acts. */
 export const BoldLabel: Story = {
   args: {
     label: 'Escolha a loja',
-    bold: true,
+    weight: 'bold',
     onClick: fn(),
     dataTestId: 'bold',
   },

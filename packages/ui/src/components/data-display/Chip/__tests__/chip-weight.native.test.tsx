@@ -1,5 +1,5 @@
 /**
- * `bold` on the native Chip sets the label `Text` in 700, the weight the web
+ * `weight="bold"` on the native Chip sets the label `Text` in 700, the weight the web
  * label reads; an unset flag leaves the label's own weight.
  */
 import { render, screen } from '@testing-library/react';
@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 
 import { Chip } from '../Chip.native';
 
-describe('Chip bold (native)', () => {
+describe('Chip weight (native)', () => {
   it('sets the label in 700 when asked', () => {
-    render(<Chip label="Escolha a loja" bold testID="step" />);
+    render(<Chip label="Escolha a loja" weight="bold" testID="step" />);
     expect(screen.getByTestId('step-label').style.fontWeight).toBe('700');
   });
 

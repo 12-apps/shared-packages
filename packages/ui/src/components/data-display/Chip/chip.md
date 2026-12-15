@@ -19,7 +19,7 @@ interface ChipProps {
   selectable?: boolean;
   deletable?: boolean;
   disabled?: boolean;
-  bold?: boolean; // label in 700, web and React Native
+  weight?: 'bold'; // label in 700, web and React Native (Button's and Link's name)
 
   onClick?: () => void; // select/toggle
   onDelete?: () => void; // shown when deletable
@@ -32,7 +32,7 @@ interface ChipProps {
 
 - Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode.
 - Selectable (toggle) and/or deletable (× button).
-- `bold` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many.
+- `weight="bold"` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many.
 - Keyboard: Space/Enter activates; Delete/Backspace triggers remove when focused.
 
 **A11y**

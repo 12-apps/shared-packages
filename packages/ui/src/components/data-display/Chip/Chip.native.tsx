@@ -111,11 +111,11 @@ interface ChipBodyProps extends SlotArgs {
   disabled?: boolean;
   onDelete?: () => void;
   deleteLabel?: string;
-  bold?: boolean;
+  weight?: ChipProps['weight'];
   idFor: (suffix: string) => string;
 }
 
-/** The label's weight under `bold`; the web label reads the same 700. */
+/** The label's weight under `weight="bold"`; the web label reads the same 700. */
 const BOLD_LABEL = { fontWeight: '700' } as const;
 
 /** Everything inside the pill: the leading slot, the label, the delete button. */
@@ -131,7 +131,7 @@ function ChipBody({
   disabled,
   onDelete,
   deleteLabel,
-  bold,
+  weight,
   idFor,
 }: ChipBodyProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -148,7 +148,7 @@ function ChipBody({
       <RNText
         testID={idFor('label')}
         numberOfLines={1}
-        style={[chipLabelStyle(theme, metrics, variant), paint.label, bold ? BOLD_LABEL : null]}
+        style={[chipLabelStyle(theme, metrics, variant), paint.label, weight === 'bold' ? BOLD_LABEL : null]}
       >
         {label}
       </RNText>
@@ -222,7 +222,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     onDelete,
     deleteLabel,
     tapFloor,
-    bold,
+    weight,
     dataTestId,
     testID,
     style,
@@ -277,7 +277,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
         disabled={disabled}
         onDelete={onDelete}
         deleteLabel={deleteLabel}
-        bold={bold}
+        weight={weight}
         idFor={makeTestId(chipId)}
       />
     </Pressable>

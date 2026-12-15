@@ -87,7 +87,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   onDelete,
   deleteLabel,
   tapFloor,
-  bold,
+  weight,
   className,
   dataTestId,
   // React Native's spelling of the same id; it names the component on both
@@ -118,7 +118,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, bold })}
+      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight })}
       {...props}
     />
   );

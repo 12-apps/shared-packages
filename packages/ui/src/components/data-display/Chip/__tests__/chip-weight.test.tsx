@@ -1,6 +1,6 @@
 /**
- * `bold` sets the chip's label in 700 on the web; an unset flag leaves MUI's
- * own weight. The native half is `chip-bold.native.test.tsx`.
+ * `weight="bold"` sets the chip's label in 700 on the web; unset, the label
+ * keeps the chip's own weight. The native half is `chip-weight.native.test.tsx`.
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
@@ -19,11 +19,11 @@ const labelOf = (testId: string): HTMLElement => {
   return label;
 };
 
-describe("Chip bold", () => {
+describe("Chip weight", () => {
   it("sets the label in 700 when asked", () => {
     render(
       <ThemeProvider theme={theme}>
-        <Chip label="Escolha a loja" bold dataTestId="step" />
+        <Chip label="Escolha a loja" weight="bold" dataTestId="step" />
       </ThemeProvider>,
     );
     expect(getComputedStyle(labelOf("step")).fontWeight).toBe("700");
@@ -32,7 +32,7 @@ describe("Chip bold", () => {
   it("keeps it bold beside tapFloor, on an acting chip", () => {
     render(
       <ThemeProvider theme={theme}>
-        <Chip label="Comparar" bold tapFloor onClick={() => undefined} dataTestId="act" />
+        <Chip label="Comparar" weight="bold" tapFloor onClick={() => undefined} dataTestId="act" />
       </ThemeProvider>,
     );
     expect(getComputedStyle(labelOf("act")).fontWeight).toBe("700");
@@ -45,6 +45,6 @@ describe("Chip bold", () => {
       </ThemeProvider>,
     );
     expect(getComputedStyle(labelOf("plain")).fontWeight).not.toBe("700");
-    expect(screen.getByTestId("plain")).not.toHaveAttribute("bold");
+    expect(screen.getByTestId("plain")).not.toHaveAttribute("weight");
   });
 });

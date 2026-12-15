@@ -103,10 +103,11 @@ export interface ChipBaseProps {
   tapFloor?: boolean;
 
   /**
-   * Set the label in bold (700): a chip that names where a sequence stands
-   * (a step list, a status) rather than one tag among many.
+   * The label's weight: `bold` sets it in 700 (the prop and value `Button` and
+   * `Link` take). For a chip that names where a sequence stands (a step list,
+   * a status) rather than one tag among many; unset, the chip's own weight.
    */
-  bold?: boolean;
+  weight?: 'bold';
 
   /** Delete action handler */
   onDelete?: () => void;
