@@ -1,0 +1,96 @@
+import type * as React from 'react';
+
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { ButtonVariant } from '../../form/Button/Button.base';
+
+/**
+ * THE ROUTER PORT, AND THE LINK BOTH RENDERERS DRAW.
+ *
+ * A screen never imports its host's router: it reads the address and moves
+ * through these hooks and `Link`, and the host binds them once, at its root,
+ * with `NavigationProvider`. On the web that is react-router (whose own
+ * `useNavigate`, `useLocation`, `useParams` and `useHref` already have these
+ * shapes, so the binding is the four functions themselves); on a device it is
+ * whichever navigator the app mounts.
+ *
+ * This file imports no MUI and no react-native: it is in both declaration
+ * outputs.
+ */
+
+/** Where a screen is: the path, and the query and hash as the address bar spells them (`?a=1`, `#x`). */
+export interface NavigationLocation {
+  readonly pathname: string;
+  readonly search: string;
+  readonly hash: string;
+}
+
+export interface NavigateOptions {
+  /** Replace the current entry instead of pushing one (Back skips it). */
+  readonly replace?: boolean;
+  /** Host state carried with the move (react-router's `state`). */
+  readonly state?: unknown;
+}
+
+/**
+ * Moves to `to`, a path relative to the host's base (`/loja/x/config`), or by
+ * a history delta (`-1`). Two call signatures, as react-router's own
+ * `NavigateFunction` has, so a host's `useNavigate` is assignable to it under
+ * `strictFunctionTypes`.
+ */
+export interface NavigateFunction {
+  (to: string, options?: NavigateOptions): void;
+  (delta: number): void;
+}
+
+/**
+ * What the host binds. Each member is a HOOK, called exactly once per render
+ * of whatever reads it, so a host passes its router's own hooks unchanged:
+ *
+ *   import { useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
+ *   const ROUTER = { useNavigate, useLocation, useParams, useHref };
+ *   <NavigationProvider binding={ROUTER}>…</NavigationProvider>
+ *
+ * The binding must be a stable object (a module constant): swapping it
+ * between renders would change which hooks run.
+ */
+export interface NavigationBinding {
+  useNavigate(): NavigateFunction;
+  useLocation(): NavigationLocation;
+  /** The current route's named segments (`:tenantSlug`); a param the route lacks is `undefined`. */
+  useParams(): Readonly<Record<string, string | undefined>>;
+  /**
+   * The address `to` resolves to, base path included: the anchor's `href` on
+   * the web, so a middle click or "open in a new tab" lands where a plain
+   * click navigates. Optional: without it the `href` is `to` as given.
+   */
+  useHref?(to: string): string;
+}
+
+/** The look of a `Link`: inline text, or the house button. */
+export type LinkAppearance = 'text' | 'button';
+
+/** The contract both renderers honour. */
+export interface LinkBaseProps {
+  /** The target, as the host's router spells it. */
+  to: string;
+  /** Replace the current history entry instead of pushing one. */
+  replace?: boolean;
+  /** Host state carried with the move. */
+  state?: unknown;
+  /** `text` (default) is an inline link; `button` draws the house `Button`. */
+  appearance?: LinkAppearance;
+  /** `appearance="button"` only: the button's variant, colour, size and icon. */
+  variant?: ButtonVariant;
+  color?: ColorValue;
+  size?: SizeValue;
+  icon?: React.ReactNode;
+  iconPosition?: 'left' | 'right';
+  /** A disabled link is drawn muted and goes nowhere. */
+  disabled?: boolean;
+  /** Accessible name when the children are not text (an icon). */
+  'aria-label'?: string;
+  children?: React.ReactNode;
+  testID?: string;
+  dataTestId?: string;
+  'data-testid'?: string;
+}

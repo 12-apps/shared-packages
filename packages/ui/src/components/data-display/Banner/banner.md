@@ -140,3 +140,18 @@ expect(customIcon).toBeInTheDocument();
 8. **Responsive Layout** - Test mobile/tablet viewports and layout changes
 9. **Accessibility** - Verify ARIA roles, live regions, and keyboard navigation
 10. **Animations** - Check fade-in animation and pulse effects on icon
+
+## Layout and controls (FUT-6973)
+
+At 600px and up the banner is one row: icon, sentence, actions, X. Below 600px
+it stacks: the icon and the sentence stay one row, then the actions follow with
+the X at the end of their row. The order is the DOM's own; no part carries a
+flex `order`. Every control is at least 40px tall (the X is 40×40), and an
+action label is drawn as the caller wrote it, never uppercased.
+
+## React Native
+
+`@12-apps/ui/data-display/Banner` has a native build from the same import
+path. It takes the same props, minus `className`. `dataTestId` and `testID`
+work as well as `data-testid`. The gaps are listed in `NATIVE-NOTES.md`.
+

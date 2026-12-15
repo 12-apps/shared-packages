@@ -222,6 +222,8 @@ export const FocusManagement: Story = {
 
 // Responsive Design Tests
 export const ResponsiveDesign: Story = {
+  // Queries the web's `.banner-actions` class; the native banner names its parts by test id (Banner.native.test.tsx covers the stacked order).
+  tags: ['native-skip'],
   args: {
     variant: 'warning',
     title: 'Responsive Design Test',
@@ -267,6 +269,8 @@ export const ResponsiveDesign: Story = {
 
 // Theme Variations Tests
 export const ThemeVariations: Story = {
+  // Queries the web's `.banner-icon` class; the native banner names its icon by test id.
+  tags: ['native-skip'],
   args: {
     variant: 'success',
     title: 'Theme Variations Test',
@@ -491,6 +495,8 @@ export const EdgeCases: Story = {
 
 // Integration Tests
 export const Integration: Story = {
+  // Asserts CSS `position: sticky`, which only the DOM renderer has; a native screen places the banner itself.
+  tags: ['native-skip'],
   render: () => (
     <div>
       <Banner

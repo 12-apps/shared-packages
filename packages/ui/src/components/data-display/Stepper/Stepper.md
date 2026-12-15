@@ -545,3 +545,12 @@ Same for all child elements:
 - `stepper-step-icon-0`, `stepper-step-icon-1`, ...
 - `stepper-step-label-0`, `stepper-step-label-1`, ...
 - `stepper-connector-0`, `stepper-connector-1`, ... (no connector for last step)
+
+## React Native
+
+`@12-apps/ui/data-display/Stepper` has a native build from the same import
+path. It takes the same props, minus `className`, and has the same press rule
+(`clickable`, `variant`, a disabled step) and the same test ids. `dataTestId`
+and `testID` work as well as `data-testid`. The numbers are shared in
+`Stepper.metrics.ts`, and the gaps are listed in `NATIVE-NOTES.md`.
+

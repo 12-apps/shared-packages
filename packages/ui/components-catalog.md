@@ -56,7 +56,8 @@ Components for displaying data, visualizations, and information to users.
 ### Banner
 **Purpose**: Display prominent messages across the top or bottom of the page
 **Use Cases**: Important announcements, system-wide alerts, promotional messages
-**Features**: Dismissible, sticky positioning, action buttons
+**Features**: Dismissible, sticky positioning, action buttons; below 600px the sentence, then the actions, then the X; every control at least 40px; labels drawn as written
+**Native**: yes
 **Location**: `src/components/data-display/Banner`
 **Docs**: `src/components/data-display/Banner/Banner.md`
 
@@ -127,6 +128,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/EmptyState`
 **Docs**: `src/components/data-display/EmptyState/EmptyState.md`
 
+### QRCode
+**Purpose**: A QR code a phone scans, drawn the same on the web and on a device
+**Use Cases**: Pay links, PIX, pairing a device, a station's ticket; any screen that shows a code instead of importing a QR library
+**Features**: `value` (UTF-8), `size` px, error-correction `level`, `quietZone`, `title` as the accessible name; always black on white; one crisp SVG path; `qrMatrix` exported
+**Native**: yes
+**Location**: `src/components/data-display/QRCode`
+**Docs**: `src/components/data-display/QRCode/QRCode.md`
+
 ### SectionOnboarding
 **Purpose**: Render a configurable page section three ways by lifecycle so first-time users get a friendly hero + CTA instead of a wall of empty fields
 **Use Cases**: Settings/integration sections (payments, AI, location), any "set up once then manage" surface
@@ -175,6 +184,14 @@ Components for displaying data, visualizations, and information to users.
 **Features**: Click-to-pin, dual content modes (hover/pinned), outside click detection, multiple variants (default, dark, light, glass), size options, glow/pulse effects, callbacks
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
+
+### Image
+**Purpose**: A picture drawn the same on the web and on a device; the portable replacement for `<img>`
+**Use Cases**: Product photos, logos, avatars-as-pictures in any screen that also runs on native
+**Features**: `src`, `alt` (`""` is decorative), `width`/`height`/`aspectRatio`, `fit` (cover, contain, fill, none), `radius` steps; web `<img loading="lazy">`, native `Image` with `resizeMode`
+**Native**: yes
+**Location**: `src/components/data-display/Image`
+**Docs**: `src/components/data-display/Image/Image.md`
 
 ### LazyImage
 **Purpose**: High-performance image loading with lazy loading and progressive enhancement
@@ -243,6 +260,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display progress through multi-step processes
 **Use Cases**: Wizards, checkout flows, onboarding processes
 **Features**: Linear/non-linear, customizable steps, icons, validation
+**Native**: yes
 **Location**: `src/components/data-display/Stepper`
 **Docs**: `src/components/data-display/Stepper/Stepper.md`
 
@@ -811,6 +829,14 @@ Components for site and app navigation.
 **Features**: Icons, submenus, keyboard navigation, separators
 **Location**: `src/components/navigation/DropdownMenu`
 **Docs**: `src/components/navigation/DropdownMenu/DropdownMenu.md`
+
+### Link
+**Purpose**: Move between screens, and read where the screen is, without importing the host's router
+**Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action — in any screen that must also run on a device
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Native**: yes
+**Location**: `src/components/navigation/Link`
+**Docs**: `src/components/navigation/Link/Link.md`
 
 ### NavigationMenu
 **Purpose**: Main site navigation with infinite-level nesting support
