@@ -60,10 +60,10 @@ describe('Text (web)', () => {
     });
   });
 
-  it('keeps a nowrap text on one line and leaves the attribute off the DOM', () => {
-    render(<Text nowrap dataTestId="one">faltam 18 min</Text>);
+  it('keeps a noWrap text on one line and leaves the attribute off the DOM', () => {
+    render(<Text noWrap dataTestId="one">faltam 18 min</Text>);
     expect(screen.getByTestId('one')).toHaveStyle({ whiteSpace: 'nowrap' });
-    expect(screen.getByTestId('one')).not.toHaveAttribute('nowrap');
+    expect(screen.getByTestId('one')).not.toHaveAttribute('noWrap');
     expect(screen.getByTestId('one')).not.toHaveAttribute('ink');
   });
 

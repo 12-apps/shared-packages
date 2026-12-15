@@ -132,7 +132,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       fade,
       align,
       ink,
-      nowrap,
+      noWrap,
       children,
       style,
       ...others
@@ -152,8 +152,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
         style={[resolved, style]}
         testID={resolveTestId(others)}
         role={variant === 'heading' ? 'heading' : undefined}
-        // `nowrap`: one line, as the web's `white-space: nowrap` keeps it.
-        {...(nowrap ? { numberOfLines: 1 } : {})}
+        // `noWrap`: one line, as the web's `white-space: nowrap` keeps it.
+        {...(noWrap ? { numberOfLines: 1 } : {})}
         {...rest}
       >
         {children}

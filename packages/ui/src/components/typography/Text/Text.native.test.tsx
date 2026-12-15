@@ -70,8 +70,8 @@ describe('Text (native)', () => {
     expect(textStyle(theme, base({ color: 'warning', ink: 'main' })).color).toBe(theme.palette.warning.main);
   });
 
-  it('keeps a nowrap text on one line', () => {
-    render(<Text nowrap testID="one">faltam 18 min</Text>);
+  it('keeps a noWrap text on one line', () => {
+    render(<Text noWrap testID="one">faltam 18 min</Text>);
     // react-native-web draws numberOfLines={1} as one clamped line.
     const one = screen.getByTestId('one');
     expect(getComputedStyle(one).whiteSpace).toBe('nowrap');

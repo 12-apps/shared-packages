@@ -50,7 +50,7 @@ export interface TextBaseProps {
    * Keep the text on one line: `white-space: nowrap` on the web, one line
    * (`numberOfLines={1}`) on native. For a pill or a count beside a title.
    */
-  nowrap?: boolean;
+  noWrap?: boolean;
   /**
    * Where each line sits across the text's box: `textAlign` on the web, the
    * style's `textAlign` on native. Unset inherits on the web and is the
