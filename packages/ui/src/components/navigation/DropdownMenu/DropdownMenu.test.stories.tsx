@@ -113,6 +113,8 @@ export const BasicInteraction: Story = {
 
 // 2. Keyboard Navigation Test
 export const KeyboardNavigation: Story = {
+  // Roving arrow-key focus is a keyboard-and-DOM behaviour; a device's screen reader has its own gestures (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   args: {
     items: testItems,
     trigger: <Button variant="outline">Keyboard Menu</Button>,

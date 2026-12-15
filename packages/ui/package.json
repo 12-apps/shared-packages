@@ -753,6 +753,10 @@
       "default": "./dist/navigation/ContextMenu.js"
     },
     "./navigation/DropdownMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/DropdownMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/DropdownMenu.js"
+      },
       "types": "./dist/types/components/navigation/DropdownMenu/index.d.ts",
       "default": "./dist/navigation/DropdownMenu.js"
     },

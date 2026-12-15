@@ -5,7 +5,7 @@
  * See `./CardKit.types` for where the line falls: the envelope and the repeated
  * shapes are here; the entity card that knows a domain is the consumer's.
  */
-export { CardKebab } from './CardKebab';
+export { CardKebab } from '../../navigation/DropdownMenu';
 export { CardActionsProvider, useCardActions } from './card-actions-context';
 export { rowActionsToMenuItems } from './row-actions-to-menu';
 export { BodyHeading, DetailColumns, Fact, Ledger, TagList } from './list-card-parts';
