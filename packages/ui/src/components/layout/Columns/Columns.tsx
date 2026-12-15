@@ -13,14 +13,17 @@ const containerName = (id: string): string => `columns-${id.replace(/[^a-zA-Z0-9
 /**
  * The web `Columns`: an `inline-size` container around a grid that is one
  * column until the CONTAINER reaches `from`, then the given fractions. The
- * threshold goes through `rem`, as every design length here does.
+ * threshold goes through `rem`, as every design length here does. The box is
+ * `width: 100%`: an `inline-size` container has no width of its own content,
+ * so in a shrink-to-fit parent (`align-items: center`, a row) it would collapse
+ * to 0. The native box stretches (`alignSelf: 'stretch'`) the same way.
  */
 export const Columns = React.forwardRef<HTMLDivElement, ColumnsProps>(
   ({ columns, from, gap = 0, align = 'stretch', children, ...testIdProps }, ref) => {
     const theme = useTheme();
     const name = containerName(React.useId());
     return (
-      <MuiBox ref={ref} data-testid={resolveTestId(testIdProps)} sx={{ containerType: 'inline-size', containerName: name }}>
+      <MuiBox ref={ref} data-testid={resolveTestId(testIdProps)} sx={{ width: '100%', containerType: 'inline-size', containerName: name }}>
         <MuiBox
           sx={{
             display: 'grid',

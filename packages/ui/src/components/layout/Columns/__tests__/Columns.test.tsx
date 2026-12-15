@@ -68,4 +68,16 @@ describe('Columns (web)', () => {
     const added = [...containerNames()].filter((name) => !before.has(name));
     expect(added).toHaveLength(2);
   });
+
+  it('takes the width it is offered, so a shrink-to-fit parent cannot collapse it to 0', () => {
+    render(
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <Columns columns={[1, 1]} from={500} dataTestId="centred">
+          <div>a</div>
+          <div>b</div>
+        </Columns>
+      </div>,
+    );
+    expect(screen.getByTestId('centred')).toHaveStyle({ width: '100%', containerType: 'inline-size' });
+  });
 });

@@ -654,7 +654,7 @@ Components for structuring and organizing page layouts.
 ### Columns
 **Purpose**: Columns by the box's OWN width, one column below a threshold (web AND React Native)
 **Use Cases**: A two-pane card layout that stacks in a narrow pane or on a phone — the portable replacement for an `sx` `containerType` + `@container (min-width: …)` grid
-**Features**: `columns` fractions (`[3, 2]` = `minmax(0, 3fr) minmax(0, 2fr)`), `from` threshold in px, `gap`, `align`; a named container query on the web, `onLayout` on native; extra children flow into new rows
+**Features**: `columns` fractions (`[3, 2]` = `minmax(0, 3fr) minmax(0, 2fr)`), `from` threshold in px, `gap`, `align`; a named container query on the web, `onLayout` on native; extra children flow into new rows, one column each; always the full width its parent offers (safe in a centred or row parent); children stay mounted across the threshold
 **Location**: `src/components/layout/Columns`
 **Docs**: `src/components/layout/Columns/Columns.md`
 **Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.
