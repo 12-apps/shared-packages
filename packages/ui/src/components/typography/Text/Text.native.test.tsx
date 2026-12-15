@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Text, textStyle } from './Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -12,6 +13,25 @@ import { createUiTheme } from '../../../tokens/theme';
  * NUMBERS — the same ones `Text.tsx` derives its rem from — not a snapshot.
  */
 const theme = createUiTheme();
+
+/**
+ * The muted ink on a tint must sit BETWEEN the muted and the body ink (its
+ * alpha, as MUI's inks are translucent) and hold 4.5:1 once flattened over a
+ * washed card: paper under the body ink at 8% (FUT-6981; `blend` dropped the
+ * alpha and drew solid body ink).
+ */
+function expectQuietInkOnWash(ink: string, text: { primary: string; secondary: string }, paper: string): void {
+  const alphaOf = (color: string): number => decomposeColor(color).values[3] ?? 1;
+  const [low, high] = [alphaOf(text.secondary), alphaOf(text.primary)].sort((a, b) => a - b) as [number, number];
+  if (low < high) {
+    expect(alphaOf(ink)).toBeGreaterThan(low);
+    expect(alphaOf(ink)).toBeLessThan(high);
+  }
+  expect(ink).not.toBe(text.primary);
+  expect(ink).not.toBe(text.secondary);
+  const wash = blend(paper, text.primary, 0.08);
+  expect(getContrastRatio(blend(wash, ink, alphaOf(ink)), wash)).toBeGreaterThanOrEqual(4.5);
+}
 
 describe('Text (native)', () => {
   it('draws a caption faded, and at full ink with fade={false}', () => {
@@ -55,6 +75,28 @@ describe('Text (native)', () => {
     expect(textStyle(theme, base({ color: 'secondary' })).color).toBe(theme.palette.text.secondary);
     expect(textStyle(theme, base({ color: 'danger' })).color).toBe(theme.palette.danger.main);
     expect(textStyle(theme, base({ color: 'info' })).color).toBe(theme.palette.info.main);
+  });
+
+  it('draws the step that reads on a tint with ink="onTint"', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(textStyle(theme, base({ color: 'warning', ink: 'onTint' })).color).toBe(theme.palette.warning.dark);
+    expect(textStyle(dark, base({ color: 'danger', ink: 'onTint' })).color).toBe(dark.palette.danger.light);
+    for (const mode of [theme, dark]) {
+      expectQuietInkOnWash(
+        String(textStyle(mode, base({ color: 'secondary', ink: 'onTint' })).color),
+        mode.palette.text,
+        mode.palette.background.paper,
+      );
+    }
+    expect(textStyle(theme, base({ color: 'neutral', ink: 'onTint' })).color).toBe(theme.palette.text.primary);
+    expect(textStyle(theme, base({ color: 'warning', ink: 'main' })).color).toBe(theme.palette.warning.main);
+  });
+
+  it('keeps a noWrap text on one line', () => {
+    render(<Text noWrap testID="one">faltam 18 min</Text>);
+    // react-native-web draws numberOfLines={1} as one clamped line.
+    const one = screen.getByTestId('one');
+    expect(getComputedStyle(one).whiteSpace).toBe('nowrap');
   });
 
   it('heading is 600 by default and keeps an explicit weight', () => {

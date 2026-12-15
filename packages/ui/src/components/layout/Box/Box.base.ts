@@ -17,8 +17,28 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
 export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
-export type BoxBackground = 'default' | 'paper' | 'transparent' | UiPaletteKey;
+/**
+ * `raised` and `sunken` are the host's named surfaces (`theme.uiSurfaces`): a
+ * card's step lifted off the page, or a well sunk into it. The native theme has
+ * no surfaces, so there `raised` paints `background.paper` and `sunken`
+ * `background.default`, which is what the web paints when the host names none.
+ */
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
+
+/** A palette role, or the body ink (`text`), for {@link BoxTint}. */
+export type BoxTintColor = UiPaletteKey | 'text';
+
+/**
+ * A see-through wash of a colour: the colour's `main` (the body ink for
+ * `text`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
+ * or a warning band, which a solid `bg` would turn into a block. Draw its
+ * text with `Text`'s `ink="onTint"` in the same colour.
+ */
+export interface BoxTint {
+  color: BoxTintColor;
+  alpha: number;
+}
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 
@@ -79,16 +99,31 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * web's `overflowY: auto`; a `ScrollView` inside the box on native.
    */
   scroll?: boolean;
-  /** A surface, `transparent`, or a palette slot's main colour. */
+  /** A surface (`raised`/`sunken` included), `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
-  radius?: BoxRadius;
+  /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
+  tint?: BoxTint;
   /**
-   * A 1px border in the theme's divider colour: all round (`true`), or the top
-   * edge only (`'top'`), the line between one row of a list and the next.
+   * A step of the theme's radius scale, or a corner in px (`12`) for one that
+   * falls between the steps. A px corner is the host's own px, like the scale's.
    */
-  bordered?: boolean | 'top';
+  radius?: BoxRadius | number;
+  /**
+   * A 1px border in the theme's divider colour: all round (`true`), or one
+   * edge only — `'top'` or `'bottom'` — the line between one row of a list and
+   * the next.
+   */
+  bordered?: boolean | 'top' | 'bottom';
   width?: BoxDimension;
   height?: BoxDimension;
+  /**
+   * A function kept on screen but out of reach: dimmed to the theme's disabled
+   * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
+   * nothing inside pressable or focusable, and announced as disabled. The web's
+   * `inert` attribute plus `aria-disabled`; native `pointerEvents: 'none'` plus
+   * `accessibilityState.disabled`.
+   */
+  inert?: boolean;
   testID?: string;
   dataTestId?: string;
 }
@@ -98,5 +133,11 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'testID', 'dataTestId',
+  'bg', 'tint', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'inert', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
+
+/**
+ * An `inert` box's opacity where the theme names none: MUI's default
+ * `palette.action.disabledOpacity`. The web reads the host theme's own value.
+ */
+export const BOX_INERT_OPACITY = 0.38;

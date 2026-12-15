@@ -1,0 +1,76 @@
+import * as React from 'react';
+import { Text, View, type ViewStyle } from 'react-native';
+
+import {
+  STATUS_MARK_GLYPH_WEIGHT,
+  STATUS_MARK_SOFT_OPACITY,
+  isSignalTone,
+  statusMarkGlyphSize,
+  statusMarkSize,
+} from './StatusMark.metrics';
+import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types.native';
+import { resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { blend } from '../../../tokens/color';
+import type { UiTheme } from '../../../tokens/theme';
+
+/** The palette slot of a signal: the native theme names `error` `danger`. */
+function slot(theme: UiTheme, tone: StatusMarkTone): string | undefined {
+  if (!isSignalTone(tone)) return undefined;
+  return theme.palette[tone === 'error' ? 'danger' : tone].main;
+}
+
+/** The ink. `inherit` has no surrounding colour to read on native, so it takes the secondary text. */
+function ink(theme: UiTheme, tone: StatusMarkTone): string {
+  return slot(theme, tone) ?? theme.palette.text.secondary;
+}
+
+/** The ground of a mark with a glyph: the signal's main blended over the paper, as the web's `softSignal`. */
+function ground(theme: UiTheme, tone: StatusMarkTone): string {
+  const main = slot(theme, tone);
+  if (main !== undefined) return blend(theme.palette.background.paper, main, STATUS_MARK_SOFT_OPACITY);
+  return tone === 'neutral' ? theme.palette.action.hover : 'transparent';
+}
+
+/**
+ * The native `StatusMark`: a round `View`, the glyph in a `Text` centred in
+ * it. With `label` an image with that name; without, hidden from assistive technology.
+ */
+export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size, style, ...testIdProps }) => {
+  const theme = useUiTheme();
+  const hasGlyph = glyph !== undefined && glyph !== '';
+  const diameter = statusMarkSize(size, glyph);
+  const glyphSize = statusMarkGlyphSize(diameter);
+  const circle: ViewStyle = {
+    width: diameter,
+    height: diameter,
+    borderRadius: diameter / 2,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: hasGlyph ? ground(theme, tone) : ink(theme, tone),
+  };
+  return (
+    <View
+      role={label === undefined ? undefined : 'img'}
+      aria-label={label}
+      aria-hidden={label === undefined ? true : undefined}
+      testID={resolveTestId(testIdProps)}
+      style={[circle, style]}
+    >
+      {hasGlyph ? (
+        <Text
+          aria-hidden
+          style={{
+            fontSize: glyphSize,
+            lineHeight: glyphSize,
+            fontWeight: String(STATUS_MARK_GLYPH_WEIGHT) as '700',
+            color: ink(theme, tone),
+          }}
+        >
+          {glyph}
+        </Text>
+      ) : null}
+    </View>
+  );
+};

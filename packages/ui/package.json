@@ -220,6 +220,14 @@
       "types": "./dist/types/components/data-display/EmptyState/index.d.ts",
       "default": "./dist/data-display/EmptyState.js"
     },
+    "./data-display/FactList": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/FactList/index.native.d.ts",
+        "default": "./dist/native/data-display/FactList.js"
+      },
+      "types": "./dist/types/components/data-display/FactList/index.d.ts",
+      "default": "./dist/data-display/FactList.js"
+    },
     "./data-display/FleetMap": {
       "react-native": {
         "types": "./dist/types-native/components/data-display/FleetMap/index.native.d.ts",
@@ -247,6 +255,14 @@
     "./data-display/StatCard": {
       "types": "./dist/types/components/data-display/StatCard/index.d.ts",
       "default": "./dist/data-display/StatCard.js"
+    },
+    "./data-display/StatusMark": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StatusMark/index.native.d.ts",
+        "default": "./dist/native/data-display/StatusMark.js"
+      },
+      "types": "./dist/types/components/data-display/StatusMark/index.d.ts",
+      "default": "./dist/data-display/StatusMark.js"
     },
     "./data-display/StepCardList": {
       "types": "./dist/types/components/data-display/StepCardList/index.d.ts",
@@ -648,6 +664,14 @@
       "types": "./dist/types/components/layout/Resizable/index.d.ts",
       "default": "./dist/layout/Resizable.js"
     },
+    "./layout/RowButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/RowButton/index.native.d.ts",
+        "default": "./dist/native/layout/RowButton.js"
+      },
+      "types": "./dist/types/components/layout/RowButton/index.d.ts",
+      "default": "./dist/layout/RowButton.js"
+    },
     "./layout/ScrollArea": {
       "types": "./dist/types/components/layout/ScrollArea/index.d.ts",
       "default": "./dist/layout/ScrollArea.js"
@@ -695,6 +719,14 @@
     "./layout/TableFilter": {
       "types": "./dist/types/components/layout/TableFilter/index.d.ts",
       "default": "./dist/layout/TableFilter.js"
+    },
+    "./layout/WidthQuery": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/WidthQuery/index.native.d.ts",
+        "default": "./dist/native/layout/WidthQuery.js"
+      },
+      "types": "./dist/types/components/layout/WidthQuery/index.d.ts",
+      "default": "./dist/layout/WidthQuery.js"
     },
     "./navigation/AppHeader": {
       "types": "./dist/types/components/navigation/AppHeader/index.d.ts",
@@ -796,6 +828,14 @@
       "types": "./dist/types/components/utility/VirtualList/index.d.ts",
       "default": "./dist/utility/VirtualList.js"
     },
+    "./utility/VisuallyHidden": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/VisuallyHidden/index.native.d.ts",
+        "default": "./dist/native/utility/VisuallyHidden.js"
+      },
+      "types": "./dist/types/components/utility/VisuallyHidden/index.d.ts",
+      "default": "./dist/utility/VisuallyHidden.js"
+    },
     "./utility/WorkflowStep": {
       "types": "./dist/types/components/utility/WorkflowStep/index.d.ts",
       "default": "./dist/utility/WorkflowStep.js"
@@ -843,6 +883,30 @@
       },
       "types": "./dist/types/components/data-display/QRCode/index.d.ts",
       "default": "./dist/data-display/QRCode.js"
+    },
+    "./layout/AppFrame": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/AppFrame/index.native.d.ts",
+        "default": "./dist/native/layout/AppFrame.js"
+      },
+      "types": "./dist/types/components/layout/AppFrame/index.d.ts",
+      "default": "./dist/layout/AppFrame.js"
+    },
+    "./layout/List": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/List/index.native.d.ts",
+        "default": "./dist/native/layout/List.js"
+      },
+      "types": "./dist/types/components/layout/List/index.d.ts",
+      "default": "./dist/layout/List.js"
+    },
+    "./layout/useCompact": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/useCompact/index.native.d.ts",
+        "default": "./dist/native/layout/useCompact.js"
+      },
+      "types": "./dist/types/components/layout/useCompact/index.d.ts",
+      "default": "./dist/layout/useCompact.js"
     },
     "./utility/TopLayer": {
       "react-native": {

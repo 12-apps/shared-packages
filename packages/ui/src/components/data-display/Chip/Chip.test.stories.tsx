@@ -321,3 +321,19 @@ export const SoftDarkContrast: Story = {
     }
   },
 };
+
+/** `weight="bold"` sets the label in 700 on both renderers and changes nothing about how the chip acts. */
+export const BoldLabel: Story = {
+  args: {
+    label: 'Escolha a loja',
+    weight: 'bold',
+    onClick: fn(),
+    dataTestId: 'bold',
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(window.getComputedStyle(canvas.getByTestId('bold-label')).fontWeight).toBe('700');
+    await userEvent.click(canvas.getByRole('button'));
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
+};

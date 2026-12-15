@@ -247,3 +247,17 @@ export const buttonUnderlineStyles: CSSObject = {
   textDecoration: 'underline',
   '&:hover, &:focus-visible, &:active': { textDecoration: 'underline' },
 };
+
+/**
+ * `weight` and `minTapHeight` over the size's own styles: the theme's bold for
+ * the label, and a height floor that is the larger of the size's field height
+ * and the floor asked for (CSS `max()`), so it never lowers a taller size.
+ */
+export const buttonEmphasis =
+  (size: string, weight: 'medium' | 'bold' | undefined, minTapHeight: number | undefined) =>
+  (theme: Theme): CSSObject => ({
+    ...(weight === 'bold' ? { fontWeight: theme.typography.fontWeightBold } : {}),
+    ...(minTapHeight === undefined
+      ? {}
+      : { minHeight: `max(${fieldHeight(theme, asFieldSize(size))}, ${rem(theme, minTapHeight)})` }),
+  });

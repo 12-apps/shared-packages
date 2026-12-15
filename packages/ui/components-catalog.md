@@ -78,7 +78,7 @@ Components for displaying data, visualizations, and information to users.
 ### Chip
 **Purpose**: Display compact elements representing attributes, tags, or selections
 **Use Cases**: Tags, filters, selected items, categories
-**Features**: Deletable, clickable, icons, multiple variants
+**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label (web AND React Native)
 **Location**: `src/components/data-display/Chip`
 **Docs**: `src/components/data-display/Chip/Chip.md`
 
@@ -207,6 +207,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/Lightbox`
 **Docs**: `src/components/data-display/Lightbox/Lightbox.md`
 
+### FactList
+**Purpose**: Read-only label–value pairs that stack under each other when the list is narrow
+**Use Cases**: A device's or an order's facts in a detail card (state, model, last activity)
+**Features**: Labels one column as wide as the widest, values a second, each pair centred on its row; below `stackBelow` px of its own width (container query) every value sits under its label; a string value is body text, any node is drawn as it is; a `<dl>` on the web
+**Native**: yes
+**Location**: `src/components/data-display/FactList`
+**Docs**: `src/components/data-display/FactList/FactList.md`
+
 ### FleetMap
 **Purpose**: Show where a set of tracked units is right now — a map beside the roster that reads it
 **Use Cases**: Delivery fleets, field-service boards, any "where is everybody" panel over named people
@@ -255,6 +263,14 @@ Components for displaying data, visualizations, and information to users.
 **Features**: Pre-formatted label/value, optional delta with independent arrow direction and semantic tone (so rising cost reads negative), optional icon + hint, loading skeletons, `role="group"` with a localizable screen-reader sentence
 **Location**: `src/components/data-display/StatCard`
 **Docs**: `src/components/data-display/StatCard/StatCard.md`
+
+### StatusMark
+**Purpose**: The round mark beside an item that says its state at a glance — done, missing, optional — or a dot in a state chip
+**Use Cases**: Checklists of prerequisites, setup steps, a state chip's leading dot
+**Features**: `tone` (`success`/`warning`/`error`/`info` on the soft-signal ground, `neutral`, `inherit` for a chip's ink), one-character `glyph` or a solid dot, `label` makes it an image of that name (else decoration), `size` in px
+**Native**: yes
+**Location**: `src/components/data-display/StatusMark`
+**Docs**: `src/components/data-display/StatusMark/StatusMark.md`
 
 ### Stepper
 **Purpose**: Display progress through multi-step processes
@@ -430,7 +446,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label) and `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -639,10 +655,34 @@ Components for user input and form interactions.
 
 Components for structuring and organizing page layouts.
 
+### AppFrame
+**Purpose**: An app shell's frame with no `sx`: the fixed viewport, the rail-and-page row, the page's column and its one scroll region (web AND React Native)
+**Use Cases**: An admin or staff app shell: a top bar, a rail or drawer, the page, and a docked bottom bar
+**Features**: `AppFrame` (100dvh, clipped, `direction`), `AppFrame.Row` (`contents` keeps the same element across a breakpoint, so the page never remounts), `AppFrame.Column` (`--app-bottom-inset` from `bottomInset`, the bottom bar's layer, the narrowest phones' smaller bar, raised action and header, all from data: `bottomBar`, `barSlots`, `raisedActionSuffix`, `headerTestId`), `AppFrame.Main` (the `<main>` landmark, its own stacking context at 0, the `{ xs: 2, md: 3 }` gutter, a ref)
+**Native**: yes
+**Location**: `src/components/layout/AppFrame`
+**Docs**: `src/components/layout/AppFrame/AppFrame.md`
+
+### List
+**Purpose**: A plain list: rows in a column with a gap, no bullets, indent or margin (web AND React Native)
+**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`
+**Features**: `gap` in spacing units, `List.Item`; a `Card as="li"` is a row of its own
+**Native**: yes
+**Location**: `src/components/layout/List`
+**Docs**: `src/components/layout/List/List.md`
+
+### useCompact
+**Purpose**: A portable breakpoint read: is the window narrower than a width? (web AND React Native)
+**Use Cases**: Changing what a screen draws below a width (only the current step's label under 600px), with no media query in the screen
+**Features**: `useCompact(px)`; web `matchMedia('(max-width: <px - 0.02>px)')` with a change listener (MUI's `breakpoints.down` form), `false` with no `matchMedia`; native `useWindowDimensions().width < px`
+**Native**: yes
+**Location**: `src/components/layout/useCompact`
+**Docs**: `src/components/layout/useCompact/useCompact.md`
+
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`, `scroll`, `bg`, `radius`, `bordered`; `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`, `scroll`, `bg` (the host's `raised`/`sunken` surfaces included), `radius`, `bordered`, `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled); `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -663,7 +703,7 @@ Components for structuring and organizing page layouts.
 ### Card
 **Purpose**: Container for grouped content
 **Use Cases**: Content blocks, product cards, information panels
-**Features**: Header, footer, actions, elevation, variants
+**Features**: Header, footer, actions, elevation, variants; `accent` (warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
 **Location**: `src/components/layout/Card`
 **Docs**: `src/components/layout/Card/Card.md`
 
@@ -710,6 +750,14 @@ Components for structuring and organizing page layouts.
 **Features**: With `onSubmit` a `form` (Enter submits); below `narrowBelow` px of its own width (container query) the hint goes and the footer stacks full width, submit on top; ported to React Native
 **Location**: `src/components/layout/Panel`
 **Docs**: `src/components/layout/Panel/Panel.md`
+
+### RowButton
+**Purpose**: A row of a list that is one button — the whole row the target and one tab stop
+**Use Cases**: A list row that opens its detail (a device, an order) with its words, chip and chevron inside
+**Features**: Every `Box` layout prop (padding, gap, the line above it, position), required `aria-label`, the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed
+**Native**: yes
+**Location**: `src/components/layout/RowButton`
+**Docs**: `src/components/layout/RowButton/RowButton.md`
 
 ### TableFilter
 **Purpose**: Compound filter-panel that slides in beside table content
@@ -774,6 +822,14 @@ Components for structuring and organizing page layouts.
 **Features**: Grouped searchable rail, host-resolved situation markers (ok/off/new ring/attention with a visible word/locked), `switcher` or list→detail `drilldown` on narrow widths, always-mounted section chip strip that scrolls itself to the open section, configurable rail breakpoint, empty-search state carrying its own exit
 **Location**: `src/components/layout/SettingsLayout`
 **Docs**: `src/components/layout/SettingsLayout/SettingsLayout.md`
+
+### WidthQuery
+**Purpose**: A box that tells its children its own width, for a layout a container query would decide
+**Use Cases**: A list that decides once whether its rows' chips sit beside the words or under them; a mark that moves into a corner on a narrow card
+**Features**: `children(width)` render prop; the web reads the first width before paint and follows a `ResizeObserver`; native reads `onLayout` (`null` until the first layout)
+**Native**: yes
+**Location**: `src/components/layout/WidthQuery`
+**Docs**: `src/components/layout/WidthQuery/WidthQuery.md`
 
 ### Sidebar
 **Purpose**: Application sidebar navigation
@@ -843,7 +899,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
@@ -1000,6 +1056,14 @@ General-purpose utility components.
 **Features**: Window virtualization, dynamic heights, scroll restoration
 **Location**: `src/components/utility/VirtualList`
 **Docs**: `src/components/utility/VirtualList/VirtualList.md`
+
+### VisuallyHidden
+**Purpose**: Text a screen reader hears and the screen does not draw
+**Use Cases**: The unit of a bare number ("3" shown, "3 devices" read), the name of an icon-only state, a description for `aria-describedby`
+**Features**: The clip pattern on the web (never `display: none`), a one-point transparent `Text` out of the flow on native
+**Native**: yes
+**Location**: `src/components/utility/VisuallyHidden`
+**Docs**: `src/components/utility/VisuallyHidden/VisuallyHidden.md`
 
 ### WorkflowStep
 **Purpose**: Display workflow and process steps

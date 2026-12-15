@@ -81,6 +81,10 @@ import { Card, CardContent } from '@/components/layout/Card';
 | onClick      | MouseEventHandler                                                 | -          | Click event handler                               |
 | onFocus      | FocusEventHandler                                                 | -          | Focus event handler                               |
 | onBlur       | FocusEventHandler                                                 | -          | Blur event handler                                |
+| accent       | 'warning' \| 'info' \| 'success' \| 'error'                        | -          | Draws the accent card over the variant: see [Accent](#accent) |
+| surface      | 'paper' \| 'transparent'                                           | 'paper'    | An accent card's ground                           |
+| as           | 'div' \| 'section' \| 'article' \| 'aside' \| 'li'                  | 'div'      | The element on the web; native draws a `View`     |
+| aria-labelledby | string                                                         | -          | The id of the element that names the card         |
 | dataTestId   | string                                                            | -          | Custom test ID for testing purposes               |
 
 ### CardHeader Props
@@ -143,6 +147,23 @@ Card with gradient background and contrast text.
 ### Neumorphic
 
 Soft UI design with inset/outset shadow effects.
+
+## Accent
+
+A quiet card with one coloured edge, for a notice in the page's flow (a step
+still to do, a prerequisite) rather than over it. It replaces the variant's
+look: a 1px divider border, a 4px left edge in the accent's main colour,
+corners at 1.5 times the theme's base radius (12px on an 8px base), 14px by
+16px of padding, and no shadow, on both renderers.
+
+```tsx
+<Card accent="warning" as="section" aria-labelledby={titleId}>…</Card>
+
+// Drawn on another card, as a row of a list:
+<List gap={1.5}>
+  <Card accent="warning" surface="transparent" as="li">…</Card>
+</List>
+```
 
 ## Accessibility
 

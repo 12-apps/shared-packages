@@ -1,4 +1,5 @@
-import { BOX_BASE_KEYS, type BoxAlign, type BoxBaseProps, type BoxDimension, type BoxJustify } from './Box.base';
+import { BOX_BASE_KEYS, type BoxAlign, type BoxBaseProps, type BoxDimension, type BoxJustify, type BoxTint } from './Box.base';
+import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -34,6 +35,7 @@ export interface BoxLayout {
   borderRadius?: number;
   borderWidth?: number;
   borderTopWidth?: number;
+  borderBottomWidth?: number;
   borderStyle?: 'solid';
   borderColor?: string;
   width?: BoxDimension;
@@ -61,10 +63,20 @@ const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   evenly: 'space-evenly',
 };
 
+/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
+const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
+
+const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
+
 function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
   if (bg === 'transparent') return 'transparent';
-  if (bg === 'default' || bg === 'paper') return theme.palette.background[bg];
+  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
   return theme.palette[bg].main;
+}
+
+/** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
+function tintOf(theme: UiTheme, tint: BoxTint): string {
+  return alpha(tint.color === 'text' ? theme.palette.text.primary : theme.palette[tint.color].main, tint.alpha);
 }
 
 type SpacingKey = keyof Pick<
@@ -129,23 +141,29 @@ function flexItemLayout(props: BoxBaseProps): BoxLayout {
   return { flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
+/**
+ * `borderStyle` spelled out: CSS defaults it to `none`, under which a
+ * border-width computes to 0 and nothing paints. React Native's default is
+ * `solid`, which is how a box can pass natively and vanish on the web.
+ * One edge zeroes the other three first: a solid style with no width draws
+ * CSS's `medium` (3px) on every side.
+ */
+function borderOf(bordered: true | 'top' | 'bottom', theme: UiTheme): BoxLayout {
+  const edge: BoxLayout =
+    bordered === 'top' ? { borderWidth: 0, borderTopWidth: 1 } : bordered === 'bottom' ? { borderWidth: 0, borderBottomWidth: 1 } : { borderWidth: 1 };
+  return { ...edge, borderStyle: 'solid', borderColor: theme.palette.divider };
+}
+
 const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth'] as const;
 
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
-  if (props.radius !== undefined) layout.borderRadius = theme.radius[props.radius];
-  if (props.bordered) {
-    // `borderStyle` spelled out: CSS defaults it to `none`, under which a
-    // border-width computes to 0 and nothing paints. React Native's default is
-    // `solid`, which is how a box can pass natively and vanish on the web.
-    // A top edge zeroes the other three first: a solid style with no width
-    // draws CSS's `medium` (3px) on every side.
-    layout.borderWidth = props.bordered === 'top' ? 0 : 1;
-    if (props.bordered === 'top') layout.borderTopWidth = 1;
-    layout.borderStyle = 'solid';
-    layout.borderColor = theme.palette.divider;
+  if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
+  if (props.radius !== undefined) {
+    layout.borderRadius = typeof props.radius === 'number' ? props.radius : theme.radius[props.radius];
   }
+  if (props.bordered) Object.assign(layout, borderOf(props.bordered, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
     const size = props[key];

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box, layoutToSx } from './Box';
+import { alpha } from '../../../tokens/color';
 
 /**
  * THE WEB HALF OF THE ALIGNMENT GUARANTEE.
@@ -59,6 +60,22 @@ describe('Box (web)', () => {
     });
   });
 
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    render(<Box bordered="bottom" dataTestId="row" />);
+    expect(screen.getByTestId('row')).toHaveStyle({
+      borderTopWidth: '0px',
+      borderRightWidth: '0px',
+      borderBottomWidth: '1px',
+      borderLeftWidth: '0px',
+      borderStyle: 'solid',
+    });
+  });
+
+  it('paints a tint as the role at its alpha, see-through', () => {
+    render(<Box tint={{ color: 'warning', alpha: 0.18 }} dataTestId="pill" />);
+    expect(screen.getByTestId('pill')).toHaveStyle({ backgroundColor: alpha(createTheme().palette.warning.main, 0.18) });
+  });
+
   it('paints a surface, a radius and a divider border from the MUI theme', () => {
     render(<Box bg="primary" radius="lg" bordered dataTestId="surface" />);
     const theme = createTheme();
@@ -71,6 +88,40 @@ describe('Box (web)', () => {
     });
   });
 
+  it('paints raised and sunken from the host theme\'s named surfaces', () => {
+    const host = createTheme({ uiSurfaces: { raised: '#fafbf9', sunken: '#d7ddd5' } });
+    render(
+      <ThemeProvider theme={host}>
+        <Box bg="raised" dataTestId="raised" />
+        <Box bg="sunken" dataTestId="sunken" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#fafbf9' });
+    expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#d7ddd5' });
+  });
+
+  it('lets a tint win over a named surface, as over any bg', () => {
+    const host = createTheme({ uiSurfaces: { raised: '#fafbf9' } });
+    render(
+      <ThemeProvider theme={host}>
+        <Box bg="raised" tint={{ color: 'primary', alpha: 0.12 }} dataTestId="washed" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('washed')).not.toHaveStyle({ backgroundColor: '#fafbf9' });
+  });
+
+  it('paints raised as paper and sunken as the page when the host names no surfaces', () => {
+    const plain = createTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    render(
+      <ThemeProvider theme={plain}>
+        <Box bg="raised" dataTestId="raised" />
+        <Box bg="sunken" dataTestId="sunken" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#ffffff' });
+    expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#eeeeee' });
+  });
+
   it('reads the host theme: spacing unit and radius', () => {
     render(
       <ThemeProvider theme={createTheme({ spacing: 4, shape: { borderRadius: 12 } })}>
@@ -78,6 +129,15 @@ describe('Box (web)', () => {
       </ThemeProvider>,
     );
     expect(screen.getByTestId('host')).toHaveStyle({ paddingTop: '8px', borderRadius: '12px' });
+  });
+
+  it('draws a px corner between the scale\'s steps as px, whatever the host radius', () => {
+    render(
+      <ThemeProvider theme={createTheme({ shape: { borderRadius: 4 } })}>
+        <Box radius={12} dataTestId="px" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('px')).toHaveStyle({ borderRadius: '12px' });
   });
 
   it('writes the flex-item longhands and the floor, basis and floor in rem like width', () => {
@@ -132,5 +192,37 @@ describe('Box (web)', () => {
       expect(el).not.toHaveAttribute('testID');
       expect(el).not.toHaveAttribute('dataTestId');
     }
+  });
+
+  describe('inert', () => {
+    it('dims to the disabled opacity, stops selection and marks the box inert and disabled', () => {
+      render(
+        <Box inert dataTestId="gated">
+          <button type="button">Ativar</button>
+        </Box>,
+      );
+      const gated = screen.getByTestId('gated');
+      expect(gated).toHaveStyle({ opacity: '0.38', userSelect: 'none' });
+      expect(gated).toHaveAttribute('inert');
+      expect(gated).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('reads the host theme\'s disabled opacity', () => {
+      const theme = createTheme({ palette: { action: { disabledOpacity: 0.5 } } });
+      render(
+        <ThemeProvider theme={theme}>
+          <Box inert dataTestId="host" />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('host')).toHaveStyle({ opacity: '0.5' });
+    });
+
+    it('adds nothing when it is off', () => {
+      render(<Box inert={false} dataTestId="open" />);
+      const open = screen.getByTestId('open');
+      expect(open).not.toHaveAttribute('inert');
+      expect(open).not.toHaveAttribute('aria-disabled');
+      expect(open).not.toHaveStyle({ opacity: '0.38' });
+    });
   });
 });

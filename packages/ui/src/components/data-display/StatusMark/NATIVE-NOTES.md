@@ -1,0 +1,2 @@
+- `inherit` takes the secondary text colour: a `View` has no surrounding text colour to read, where the web paints `currentColor` (a chip's label ink).
+- The soft ground is the signal's `main` blended over the paper at the tokens' soft opacity; a host's stated `uiSoftSignal` has no native theme key yet, so it is not read.

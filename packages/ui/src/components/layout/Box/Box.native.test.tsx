@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box.native';
 import { resolveBoxLayout, splitScrollLayout } from './box-layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -40,6 +41,10 @@ describe('Box (native)', () => {
     });
   });
 
+  it('takes a corner in px between the scale\'s steps', () => {
+    expect(resolveBoxLayout({ radius: 12 }, theme)).toEqual({ borderRadius: 12 });
+  });
+
   it('paints surfaces, palette slots, radii and a divider border', () => {
     expect(resolveBoxLayout({ bg: 'paper', radius: 'lg', bordered: true }, theme)).toEqual({
       backgroundColor: theme.palette.background.paper,
@@ -56,6 +61,31 @@ describe('Box (native)', () => {
     });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
+    // The native theme has no named surfaces: raised paints paper, sunken the page.
+    const twoTone = createUiTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    expect(resolveBoxLayout({ bg: 'raised' }, twoTone).backgroundColor).toBe('#ffffff');
+    expect(resolveBoxLayout({ bg: 'sunken' }, twoTone).backgroundColor).toBe('#eeeeee');
+  });
+
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    expect(resolveBoxLayout({ bordered: 'bottom' }, theme)).toEqual({
+      borderWidth: 0,
+      borderBottomWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
+  });
+
+  it('washes a role, or the body ink, at its alpha, over any bg', () => {
+    expect(resolveBoxLayout({ tint: { color: 'danger', alpha: 0.15 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.danger.main, 0.15),
+    );
+    expect(resolveBoxLayout({ tint: { color: 'text', alpha: 0.08 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.text.primary, 0.08),
+    );
+    expect(resolveBoxLayout({ bg: 'paper', tint: { color: 'warning', alpha: 0.18 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.warning.main, 0.18),
+    );
   });
 
   it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {
@@ -162,5 +192,18 @@ describe('Box (native)', () => {
       </UiProvider>,
     );
     expect(screen.getByTestId('u')).toHaveStyle({ paddingTop: '8px' });
+  });
+
+  it('draws inert as the web does: dimmed, untouchable, announced as disabled', () => {
+    render(<Box inert dataTestId="gated" p={1} />);
+    const gated = screen.getByTestId('gated');
+    expect(gated).toHaveStyle({ opacity: '0.38', pointerEvents: 'none', paddingTop: '8px' });
+    expect(gated).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps an inert scrolling box untouchable on the outer view', () => {
+    render(<Box inert scroll dataTestId="gs" />);
+    expect(screen.getByTestId('gs')).toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.getByTestId('gs-viewport')).toBeInTheDocument();
   });
 });
