@@ -78,7 +78,7 @@ Components for displaying data, visualizations, and information to users.
 ### Chip
 **Purpose**: Display compact elements representing attributes, tags, or selections
 **Use Cases**: Tags, filters, selected items, categories
-**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label, `dashed` outlined border (the colour's `main`, `neutral` in `text.secondary`, 3:1) (web AND React Native)
+**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"`/`"extrabold"` label, `labelSize` in px, `inline` (a pill set in a running line of text: 10px gap, raised 4px, an outlined one ringed 2px in the label's ink, a status inside a sentence), `dashed` outlined border (the colour's `main`, `neutral` in `text.secondary`, 3:1) (web AND React Native)
 **Location**: `src/components/data-display/Chip`
 **Docs**: `src/components/data-display/Chip/Chip.md`
 
@@ -632,7 +632,7 @@ Components for user input and form interactions.
 ### ToggleGroup
 **Purpose**: Group of toggle buttons
 **Use Cases**: View switchers, format options, filters
-**Features**: Single/multiple selection, orientation
+**Features**: Single/multiple selection, orientation; on the grouped look a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
@@ -682,7 +682,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns: a container query on the web, the measured width on native), `outline` and `focusRing` rings, `borderWidth` 1-4 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `scale` with a `transformOrigin`; `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, and `selected`/`hover`, the theme's action grounds), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -762,7 +762,7 @@ Components for structuring and organizing page layouts.
 ### RowButton
 **Purpose**: A row of a list that is one button — the whole row the target and one tab stop
 **Use Cases**: A list row that opens its detail (a device, an order) with its words, chip and chevron inside
-**Features**: Every `Box` layout prop (padding, gap, the line above it, position), required `aria-label`, the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed
+**Features**: Every `Box` layout prop (padding, gap, the line above it, position), required `aria-label`, the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed; `pressed` makes it a toggle (`aria-pressed`, both renderers) and `plain` keeps a card's own look (no wash, no row ring or corner), with `Box`'s `outline` and `focusRing` for its rings
 **Native**: yes
 **Location**: `src/components/layout/RowButton`
 **Docs**: `src/components/layout/RowButton/RowButton.md`
@@ -999,7 +999,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 

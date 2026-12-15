@@ -1,2 +1,3 @@
 - A touch screen has no hover: the wash the web draws under a pointer is drawn while the row is pressed.
 - There is no keyboard focus ring: a native control takes no `:focus-visible`; a screen reader draws its own focus around the row.
+- `pressed` is `aria-pressed` on the `Pressable`, which React Native reads as the toggle's checked state. `focusRing` is not drawn (no `:focus-visible`), as on a `Box`; `plain` drops the pressed wash.

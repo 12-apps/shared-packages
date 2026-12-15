@@ -23,9 +23,22 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 | `onClick` | `() => void` | the press |
 | `aria-label` | `string` | required: the button's name, since its content is a row of words |
 | `disabled` | `boolean` | |
+| `pressed` | `boolean` | makes the row a toggle: `aria-pressed` on both renderers; unset, a plain button. Draw "on" yourself (`outline`, `bg`) |
+| `plain` | `boolean` | keeps the caller's look in every state: no hover wash (no pressed wash on native) and no row ring or corner under the keyboard focus, so a card keeps its radius and ground |
+| `focusRing` | `{ width, color?, offset? }` | `Box`'s keyboard ring, in place of the row's own (web) |
 | every `Box` layout prop | | `p`, `gap`, `direction`, `align`, `bordered`, `position`… (not `scroll`) |
 
 The web is a `<button type="button">` with the button's own border, padding,
 ground and font reset, a hover wash (`action.hover`) where there is a pointer
 and a 2px primary ring for the keyboard. Put nothing interactive inside: a
 button cannot hold another control. Native: see [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
+A card that toggles keeps its own look with `plain`, and draws its states
+with `Box`'s rings:
+
+```tsx
+<RowButton aria-label={item.name} pressed={on} onClick={toggle} plain
+  bg="paper" radius={14} p={2} outline={on ? { width: 2 } : undefined} focusRing={{ width: 3 }}>
+  <Text weight="bold">{item.name}</Text>
+</RowButton>
+```

@@ -7,9 +7,10 @@ import type { BoxBaseProps } from '../Box/Box.base';
  */
 /**
  * A row lays its words out in flex: the grid, the container and its overrides
- * are a `Box`'s, and the row draws its own focus ring.
+ * are a `Box`'s. Its keyboard ring is its own unless it names one
+ * (`focusRing`, Box's).
  */
-type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing'>;
+type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */
@@ -17,4 +18,17 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** The button's accessible name ("Open Kitchen printer"): the row's words are what it shows, not what it says. */
   'aria-label': string;
   disabled?: boolean;
+  /**
+   * Makes the row a toggle: `true` on, `false` off (`aria-pressed` on both
+   * renderers); unset, a plain button. The look of "on" is the caller's (an
+   * `outline` ring, a `bg`): the row says only what it is.
+   */
+  pressed?: boolean;
+  /**
+   * Keeps the caller's look in every state: no hover wash (no pressed wash on
+   * native), and no row ring or corner of its own under the keyboard focus, so
+   * a card keeps its radius and ground. Give it a `focusRing` (Box's) to show
+   * the keyboard where it is; a `plain` row without one shows the browser's.
+   */
+  plain?: boolean;
 }
