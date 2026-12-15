@@ -124,12 +124,43 @@ test.describe('with the camera granted', () => {
 });
 
 test.describe('without the camera permission', () => {
-  test('reports the refusal as denied and drops the frame', async ({ page }) => {
+  for (const mode of ['light', 'dark'] as const) {
+    for (const width of [320, 390, 1280, 1920] as const) {
+      test(`reports denied at ${width}, ${mode}, and again on a retry`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(mode === 'dark' ? '/#/ui-qr-camera?mode=dark' : '/#/ui-qr-camera');
+        await expect(page.getByTestId('qr-fault')).toHaveText('fault: denied');
+        await expect(page.getByTestId('qr-faults')).toHaveText('faults reported: 1');
+        await expect(page.getByTestId('qr-state')).toHaveText('live: no');
+        await expect(page.getByTestId('qr-fault-notice')).toBeVisible();
+        await expect(page.getByTestId('qr-live-reticle')).toHaveCount(0);
+        await page.screenshot({ path: `${SHOTS}/web-qr-camera-denied-${width}-${mode}.png`, fullPage: true });
+
+        // Stop: the fault is put away with the camera, and the frame is back.
+        await page.getByTestId('qr-toggle').click();
+        await expect(page.getByTestId('qr-fault')).toHaveText('fault: none');
+        await expect(page.getByTestId('qr-live-reticle')).toBeVisible();
+        await page.screenshot({ path: `${SHOTS}/web-qr-camera-stopped-${width}-${mode}.png`, fullPage: true });
+
+        // Start: refused again, and reported again.
+        await page.getByTestId('qr-toggle').click();
+        await expect(page.getByTestId('qr-faults')).toHaveText('faults reported: 2');
+        await expect(page.getByTestId('qr-fault')).toHaveText('fault: denied');
+        await expect(page.getByTestId('qr-fault-notice')).toBeVisible();
+      });
+    }
+  }
+});
+
+test.describe('with no camera at all', () => {
+  test.use({ permissions: ['camera'], launchOptions: { ...(executablePath ? { executablePath } : {}), args: [] } });
+
+  test('reports missing and draws the host notice', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/#/ui-qr-camera');
-    await expect(page.getByTestId('qr-fault')).toHaveText('fault: denied');
-    await expect(page.getByTestId('qr-state')).toHaveText('live: no');
+    await expect(page.getByTestId('qr-fault')).toHaveText('fault: missing');
+    await expect(page.getByTestId('qr-fault-notice')).toBeVisible();
     await expect(page.getByTestId('qr-live-reticle')).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/web-qr-camera-denied-390-light.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/web-qr-camera-missing-390-light.png`, fullPage: true });
   });
 });

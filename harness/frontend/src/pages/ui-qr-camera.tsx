@@ -10,8 +10,11 @@ import { useMemo, useState } from 'react';
  * FUT-6993's QrCamera through the PUBLISHED web build. `ui-qr-camera.spec.ts`
  * drives it with Chromium's fake camera playing a frame that holds a QR, so
  * the read is real (getUserMedia, the frame grab, the decoder chosen in the
- * browser); without a camera permission the same pane reports `denied`. The
- * second pane is a 1D ask, inactive: its 5:2 frame over the ground.
+ * browser); without a camera permission the same pane reports `denied`, and
+ * with no camera at all `missing`. A fault is drawn as the host draws it, a
+ * notice in the pane's `children`, and cleared by the host: on Stop, and when
+ * frames come back. Stop then Start is the retry. The second pane is a 1D ask,
+ * inactive: its 5:2 frame over the ground.
  *
  * `?mode=dark` wraps the page in the dark palette, so a run gate shoots both.
  */
@@ -19,7 +22,20 @@ function Camera() {
   const [active, setActive] = useState(true);
   const [live, setLive] = useState(false);
   const [fault, setFault] = useState<CameraFault | null>(null);
+  const [faults, setFaults] = useState(0);
   const [read, setRead] = useState<string | null>(null);
+  const onFault = (next: CameraFault) => {
+    setFault(next);
+    setFaults((count) => count + 1);
+  };
+  const onLive = (next: boolean) => {
+    setLive(next);
+    if (next) setFault(null);
+  };
+  const toggle = () => {
+    if (active) setFault(null);
+    setActive((on) => !on);
+  };
   return (
     <Box gap={2} p={2} bg="default" dataTestId="ui-qr-camera-page">
       <Text variant="heading" size="lg">QR camera</Text>
@@ -27,8 +43,8 @@ function Camera() {
         <QrCamera
           active={active}
           onRead={setRead}
-          onFault={setFault}
-          onLive={setLive}
+          onFault={onFault}
+          onLive={onLive}
           found={read !== null}
           dataTestId="qr-live"
         >
@@ -36,15 +52,23 @@ function Camera() {
             <Text size="sm" style={{ color: '#fff' }}>
               Point the camera at a code.
             </Text>
-            <Button size="sm" variant="solid" onClick={() => setActive((on) => !on)} dataTestId="qr-toggle">
+            <Button size="sm" variant="solid" onClick={toggle} dataTestId="qr-toggle">
               {active ? 'Stop' : 'Start'}
             </Button>
           </Box>
+          {fault ? (
+            <Box position="absolute" left={0} right={0} bottom={0} p={2} dataTestId="qr-fault-notice">
+              <Text size="sm" style={{ color: '#fff' }}>
+                {`No picture: ${fault}. Stop, then Start to try again.`}
+              </Text>
+            </Box>
+          ) : null}
         </QrCamera>
       </Box>
       <Box direction="row" gap={2} wrap>
         <Text dataTestId="qr-state">{`live: ${live ? 'yes' : 'no'}`}</Text>
         <Text dataTestId="qr-fault">{`fault: ${fault ?? 'none'}`}</Text>
+        <Text dataTestId="qr-faults">{`faults reported: ${faults}`}</Text>
         <Text dataTestId="qr-read">{`read: ${read ?? 'none'}`}</Text>
       </Box>
       <Box height={220} maxWidth={640} dataTestId="qr-bar-host">

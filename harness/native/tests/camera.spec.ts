@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
  * FUT-6993's QrCamera, read off the react-native-web render of the PUBLISHED
  * native build: `expo-camera` under the aim frame and the veil. The container
  * has no camera and grants no permission, so the active pane must report the
- * refusal as `denied` and keep its overlay; the inactive panes show the look.
+ * refusal as `denied` and keep its overlay, then report it again on a retry;
+ * the inactive panes show the look.
  * `HARNESS_SHOTS` names a folder for the screenshots a run gate keeps.
  */
 const SHOTS = process.env.HARNESS_SHOTS ?? 'test-results';
@@ -48,8 +49,20 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId('qr-camera-live-reticle')).toHaveCount(0);
       await expect(page.getByTestId('qr-camera-overlay')).toBeVisible();
       await expect(page.getByTestId('qr-camera-reads')).toHaveText('reads: 0');
+      await expect(page.getByTestId('qr-camera-faults')).toHaveText('faults reported: 1');
+      await expect(page.getByTestId('qr-camera-fault-notice')).toBeVisible();
 
       await page.screenshot({ path: `${SHOTS}/native-qr-camera-${width}-${mode}.png`, fullPage: true });
+
+      // Stop puts the fault away with the camera and draws the frame again;
+      // Start asks again, meets the refusal again and reports it again.
+      await page.getByTestId('qr-camera-toggle').click();
+      await expect(page.getByTestId('qr-camera-fault')).toHaveText('fault: none');
+      await expect(page.getByTestId('qr-camera-live-reticle')).toHaveCount(1);
+      await page.screenshot({ path: `${SHOTS}/native-qr-camera-stopped-${width}-${mode}.png`, fullPage: true });
+      await page.getByTestId('qr-camera-toggle').click();
+      await expect(page.getByTestId('qr-camera-faults')).toHaveText('faults reported: 2');
+      await expect(page.getByTestId('qr-camera-fault')).toHaveText('fault: denied');
     });
   }
 }
