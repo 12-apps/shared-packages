@@ -44,3 +44,36 @@ describe('Text (native): display sizes', () => {
     expect(textStyle(theme, { ...base, size: 'xl' })).toMatchObject({ fontSize: 20, lineHeight: 26 });
   });
 });
+
+describe('Text (native): lines and the inverse ink (FUT-7083)', () => {
+  it('clamps to n lines with a tail ellipsis, and truncate wins', () => {
+    render(
+      <>
+        <Text lines={2} dataTestId="item">Pizza grande meia calabresa meia quatro queijos com borda recheada</Text>
+        <Text truncate lines={3} dataTestId="both">a</Text>
+        <Text lines={0} dataTestId="zero">b</Text>
+      </>,
+    );
+    // react-native-web draws numberOfLines above 1 as a line clamp.
+    expect(getComputedStyle(screen.getByTestId('item')).webkitLineClamp ?? screen.getByTestId('item').style.getPropertyValue('-webkit-line-clamp')).toBe('2');
+    expect(getComputedStyle(screen.getByTestId('both')).whiteSpace).toBe('nowrap');
+    expect(screen.getByTestId('zero').style.getPropertyValue('-webkit-line-clamp')).toBe('');
+  });
+
+  it('draws the inverse ink in the page surface', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(textStyle(theme, { ...base, size: 'md', color: 'danger', ink: 'inverse' }).color).toBe(theme.palette.background.paper);
+    expect(textStyle(dark, { ...base, size: 'md', ink: 'inverse' }).color).toBe(dark.palette.background.paper);
+  });
+});
+
+describe('Text (native): a fixed step and the page ground (FUT-7083)', () => {
+  it('draws warning.dark in both modes, and inverseDefault in background.default', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(textStyle(theme, { ...base, size: 'md', color: 'warning', ink: 'dark' }).color).toBe(theme.palette.warning.dark);
+    expect(textStyle(dark, { ...base, size: 'md', color: 'warning', ink: 'dark' }).color).toBe(dark.palette.warning.dark);
+    expect(textStyle(dark, { ...base, size: 'md', color: 'info', ink: 'light' }).color).toBe(dark.palette.info.light);
+    expect(textStyle(dark, { ...base, size: 'md', ink: 'inverseDefault' }).color).toBe(dark.palette.background.default);
+  });
+});
+

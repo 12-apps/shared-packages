@@ -45,7 +45,7 @@ const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' |
 // which the native Text reads too.
 const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, role });
+  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
@@ -150,6 +150,7 @@ interface LineArgs {
   customTabularNums?: boolean;
   customTracking?: number;
   customTruncate?: boolean;
+  customLines?: number;
 }
 
 /**
@@ -158,12 +159,33 @@ interface LineArgs {
  */
 const TRUNCATE: CSSObject = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 };
 
-/** `tabularNums`, `tracking` and `truncate`: unset declares nothing, so the variant's own value stands. */
-const lineStyles = ({ customTabularNums, customTracking, customTruncate }: LineArgs): CSSObject => ({
-  ...(customTabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
-  ...(customTracking === undefined ? {} : { letterSpacing: `${customTracking}em` }),
-  ...(customTruncate ? TRUNCATE : {}),
+/** A whole number of lines from 1; anything else clamps nothing. */
+const clampLinesOf = (lines: number | undefined): number | undefined =>
+  lines !== undefined && Number.isInteger(lines) && lines >= 1 ? lines : undefined;
+
+/**
+ * `lines`: at most `n` lines, the last cut with an ellipsis. The clamp needs
+ * the legacy flexbox block every engine still honours it on; `truncate` (one
+ * line) wins over it.
+ */
+const clampOf = (lines: number): CSSObject => ({
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: String(lines),
+  overflow: 'hidden',
+  minWidth: 0,
 });
+
+/** `tabularNums`, `tracking`, `truncate` and `lines`: unset declares nothing, so the variant's own value stands. */
+const lineStyles = ({ customTabularNums, customTracking, customTruncate, customLines }: LineArgs): CSSObject => {
+  const lines = customTruncate ? undefined : clampLinesOf(customLines);
+  return {
+    ...(customTabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
+    ...(customTracking === undefined ? {} : { letterSpacing: `${customTracking}em` }),
+    ...(customTruncate ? TRUNCATE : {}),
+    ...(lines === undefined ? {} : clampOf(lines)),
+  };
+};
 
 const StyledText = styled(Typography, {
   shouldForwardProp: (prop) =>
@@ -184,6 +206,7 @@ const StyledText = styled(Typography, {
       'customTracking',
       'customLineHeight',
       'customTruncate',
+      'customLines',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -202,6 +225,7 @@ const StyledText = styled(Typography, {
   customTabularNums?: boolean;
   customTracking?: number;
   customTruncate?: boolean;
+  customLines?: number;
 }>((args) => {
   const { theme, customAlign } = args;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
@@ -231,6 +255,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       tracking,
       lineHeight,
       truncate,
+      lines,
       children,
       ...others
     },
@@ -260,6 +285,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customTracking={tracking}
         customLineHeight={lineHeight}
         customTruncate={truncate}
+        customLines={lines}
         {...(as && { as })}
         {...props}
       >

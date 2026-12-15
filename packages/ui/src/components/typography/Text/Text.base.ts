@@ -22,12 +22,21 @@ export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | '
 export type TextSize = SizeValue | number;
 
 /**
- * Which step of `color` the text draws (see `Text.ink.ts`): `main`, the
- * colour itself, or `onTint`, the step that reads on a `Box` tinted with that
- * colour (a role's dark step by day and light step by night; the muted ink
- * raised toward the body ink).
+ * Which step of `color` the text draws (see `Text.ink.ts`):
+ *
+ * - `main`: the colour itself.
+ * - `onTint`: the step that reads on a `Box` tinted with that colour (a role's
+ *   dark step by day and light step by night; the muted ink raised toward the
+ *   body ink).
+ * - `light` / `dark`: that step of a role in BOTH modes (`warning.dark` by day
+ *   and by night), as `Box`'s `borderStep` draws a border; the text inks
+ *   (`neutral`, `secondary`) have no steps and draw as `main`.
+ * - `inverse` / `inverseDefault`: the page's own colours whatever `color` says,
+ *   for text on an ink ground (a `Box` with `bg="inverse"`): `inverse` the
+ *   surface (`background.paper`), `inverseDefault` the page ground
+ *   (`background.default`), for a host whose two differ.
  */
-export type TextInk = 'main' | 'onTint';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for
@@ -90,6 +99,13 @@ export interface TextBaseProps {
    * that gives way to the controls beside it.
    */
   truncate?: boolean;
+  /**
+   * Show at most this many lines and end the last with an ellipsis: a line
+   * clamp on the web (`-webkit-line-clamp`, on a block of its own),
+   * `numberOfLines` with a tail ellipsis on native. A whole number from 1;
+   * any other value clamps nothing. `truncate` wins (one line).
+   */
+  lines?: number;
   /**
    * Where each line sits across the text's box: `textAlign` on the web, the
    * style's `textAlign` on native. Unset inherits on the web and is the

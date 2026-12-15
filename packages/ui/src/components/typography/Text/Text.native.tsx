@@ -30,7 +30,7 @@ import type { UiTheme } from '../../../tokens/theme';
 /** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */
 const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[color];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, role });
+  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
 };
 
 /** React Native wants the weight as a string. */
@@ -146,10 +146,17 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
 
 /**
  * `noWrap`: one line, as the web's `white-space: nowrap` keeps it;
- * `truncate`: one line ending in an ellipsis, the web's `text-overflow`.
+ * `truncate`: one line ending in an ellipsis, the web's `text-overflow`;
+ * `lines`: at most that many lines ending in an ellipsis, the web's line
+ * clamp. `truncate` wins; a `lines` that is not a whole number from 1 clamps nothing.
  */
-function oneLine(noWrap: boolean | undefined, truncate: boolean | undefined): { numberOfLines?: 1; ellipsizeMode?: 'tail' } {
+function lineLimit(
+  noWrap: boolean | undefined,
+  truncate: boolean | undefined,
+  lines: number | undefined,
+): { numberOfLines?: number; ellipsizeMode?: 'tail' } {
   if (truncate) return { numberOfLines: 1, ellipsizeMode: 'tail' };
+  if (lines !== undefined && Number.isInteger(lines) && lines >= 1) return { numberOfLines: lines, ellipsizeMode: 'tail' };
   return noWrap ? { numberOfLines: 1 } : {};
 }
 
@@ -173,6 +180,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       tracking,
       lineHeight,
       truncate,
+      lines,
       children,
       style,
       ...others
@@ -192,7 +200,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
         style={[resolved, style]}
         testID={resolveTestId(others)}
         role={variant === 'heading' ? 'heading' : undefined}
-        {...oneLine(noWrap, truncate)}
+        {...lineLimit(noWrap, truncate, lines)}
         {...rest}
       >
         {children}

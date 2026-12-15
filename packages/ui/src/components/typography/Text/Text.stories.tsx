@@ -488,3 +488,43 @@ export const Truncate: Story = {
     </LayoutBox>
   ),
 };
+
+/** `lines`: at most that many lines, the last cut with an ellipsis. */
+export const Lines: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={2}>
+      {[1, 2, 3].map((lines) => (
+        <LayoutBox key={lines} width={200} bordered p={1}>
+          <Text lines={lines} dataTestId={`lines-${lines}`}>
+            Pizza grande meia calabresa meia quatro queijos, com borda recheada de catupiry e sem cebola
+          </Text>
+        </LayoutBox>
+      ))}
+    </LayoutBox>
+  ),
+};
+
+/** `ink="inverse"`: text in the page's surface colour, on a `Box` with `bg="inverse"`. */
+export const InverseInk: Story = {
+  render: () => (
+    <LayoutBox bg="inverse" radius="md" p={2} gap={0.5}>
+      <Text size={20} weight="black" ink="inverse" dataTestId="inverse-title">Agora</Text>
+      <Text ink="inverse" color="danger">Qualquer cor vira a da superfície</Text>
+    </LayoutBox>
+  ),
+};
+
+/** `ink="light"` / `"dark"`: a role's fixed step, the same in both modes (next to `main` and `onTint`, which follows the mode). */
+export const InkSteps: Story = {
+  render: () => (
+    <LayoutBox gap={0.5}>
+      {(['main', 'onTint', 'light', 'dark'] as const).map((ink) => (
+        <LayoutBox key={ink} direction="row" gap={2}>
+          <Text color="warning" ink={ink} weight="bold" dataTestId={`warning-${ink}`}>warning · {ink}</Text>
+          <Text color="info" ink={ink} weight="bold">info · {ink}</Text>
+          <Text color="danger" ink={ink} weight="bold">danger · {ink}</Text>
+        </LayoutBox>
+      ))}
+    </LayoutBox>
+  ),
+};

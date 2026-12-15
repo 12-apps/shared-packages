@@ -215,7 +215,7 @@ const BODY_LOOK_SX = {
  */
 const descriptionInk = (picked: boolean) => (theme: Theme): string =>
   picked
-    ? inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text })
+    ? inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default })
     : theme.palette.text.secondary;
 
 /** The presentational radio mark of `indicator`: the card itself is the radio. */
