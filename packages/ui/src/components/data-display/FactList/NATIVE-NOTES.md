@@ -1,0 +1,2 @@
+- There is no `<dl>`: the list is a `View` with `role="list"` and each pair `role="listitem"`, so a screen reader hears a list of label and value, not a description list.
+- Yoga has no grid and no container query: the list measures its own width and its labels with `onLayout`, so it draws stacked until the first layout arrives, and the label column takes the widest label once each is measured.

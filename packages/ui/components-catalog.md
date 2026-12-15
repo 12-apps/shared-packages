@@ -207,6 +207,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/Lightbox`
 **Docs**: `src/components/data-display/Lightbox/Lightbox.md`
 
+### FactList
+**Purpose**: Read-only label–value pairs that stack under each other when the list is narrow
+**Use Cases**: A device's or an order's facts in a detail card (state, model, last activity)
+**Features**: Labels one column as wide as the widest, values a second, each pair centred on its row; below `stackBelow` px of its own width (container query) every value sits under its label; a string value is body text, any node is drawn as it is; a `<dl>` on the web
+**Native**: yes
+**Location**: `src/components/data-display/FactList`
+**Docs**: `src/components/data-display/FactList/FactList.md`
+
 ### FleetMap
 **Purpose**: Show where a set of tracked units is right now — a map beside the roster that reads it
 **Use Cases**: Delivery fleets, field-service boards, any "where is everybody" panel over named people
@@ -255,6 +263,14 @@ Components for displaying data, visualizations, and information to users.
 **Features**: Pre-formatted label/value, optional delta with independent arrow direction and semantic tone (so rising cost reads negative), optional icon + hint, loading skeletons, `role="group"` with a localizable screen-reader sentence
 **Location**: `src/components/data-display/StatCard`
 **Docs**: `src/components/data-display/StatCard/StatCard.md`
+
+### StatusMark
+**Purpose**: The round mark beside an item that says its state at a glance — done, missing, optional — or a dot in a state chip
+**Use Cases**: Checklists of prerequisites, setup steps, a state chip's leading dot
+**Features**: `tone` (`success`/`warning`/`error`/`info` on the soft-signal ground, `neutral`, `inherit` for a chip's ink), one-character `glyph` or a solid dot, `label` makes it an image of that name (else decoration), `size` in px
+**Native**: yes
+**Location**: `src/components/data-display/StatusMark`
+**Docs**: `src/components/data-display/StatusMark/StatusMark.md`
 
 ### Stepper
 **Purpose**: Display progress through multi-step processes
@@ -732,6 +748,14 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/Panel`
 **Docs**: `src/components/layout/Panel/Panel.md`
 
+### RowButton
+**Purpose**: A row of a list that is one button — the whole row the target and one tab stop
+**Use Cases**: A list row that opens its detail (a device, an order) with its words, chip and chevron inside
+**Features**: Every `Box` layout prop (padding, gap, the line above it, position), required `aria-label`, the button's chrome reset, a hover wash where there is a pointer and a 2px primary focus ring; native draws the wash while pressed
+**Native**: yes
+**Location**: `src/components/layout/RowButton`
+**Docs**: `src/components/layout/RowButton/RowButton.md`
+
 ### TableFilter
 **Purpose**: Compound filter-panel that slides in beside table content
 **Use Cases**: List/table pages needing a keyword + faceted filter panel (paired with ContentToolbar's FilterTrigger)
@@ -795,6 +819,14 @@ Components for structuring and organizing page layouts.
 **Features**: Grouped searchable rail, host-resolved situation markers (ok/off/new ring/attention with a visible word/locked), `switcher` or list→detail `drilldown` on narrow widths, always-mounted section chip strip that scrolls itself to the open section, configurable rail breakpoint, empty-search state carrying its own exit
 **Location**: `src/components/layout/SettingsLayout`
 **Docs**: `src/components/layout/SettingsLayout/SettingsLayout.md`
+
+### WidthQuery
+**Purpose**: A box that tells its children its own width, for a layout a container query would decide
+**Use Cases**: A list that decides once whether its rows' chips sit beside the words or under them; a mark that moves into a corner on a narrow card
+**Features**: `children(width)` render prop; the web reads the first width before paint and follows a `ResizeObserver`; native reads `onLayout` (`null` until the first layout)
+**Native**: yes
+**Location**: `src/components/layout/WidthQuery`
+**Docs**: `src/components/layout/WidthQuery/WidthQuery.md`
 
 ### Sidebar
 **Purpose**: Application sidebar navigation
@@ -1013,6 +1045,14 @@ General-purpose utility components.
 **Features**: Window virtualization, dynamic heights, scroll restoration
 **Location**: `src/components/utility/VirtualList`
 **Docs**: `src/components/utility/VirtualList/VirtualList.md`
+
+### VisuallyHidden
+**Purpose**: Text a screen reader hears and the screen does not draw
+**Use Cases**: The unit of a bare number ("3" shown, "3 devices" read), the name of an icon-only state, a description for `aria-describedby`
+**Features**: The clip pattern on the web (never `display: none`), a one-point transparent `Text` out of the flow on native
+**Native**: yes
+**Location**: `src/components/utility/VisuallyHidden`
+**Docs**: `src/components/utility/VisuallyHidden/VisuallyHidden.md`
 
 ### WorkflowStep
 **Purpose**: Display workflow and process steps

@@ -103,7 +103,11 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bg?: BoxBackground;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
   tint?: BoxTint;
-  radius?: BoxRadius;
+  /**
+   * A step of the theme's radius scale, or a corner in px (`12`) for one that
+   * falls between the steps. A px corner is the host's own px, like the scale's.
+   */
+  radius?: BoxRadius | number;
   /**
    * A 1px border in the theme's divider colour: all round (`true`), or one
    * edge only — `'top'` or `'bottom'` — the line between one row of a list and

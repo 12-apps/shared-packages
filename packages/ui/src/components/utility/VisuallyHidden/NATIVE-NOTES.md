@@ -1,0 +1,2 @@
+- There is no `id` to point `aria-describedby` at on a device: `nativeID` is React Native's, and a native control names itself through its own `accessibilityLabel`. The text is still read where it stands.
+- It is a `Text`: place it in a `Box` or `View`. Inside another `Text` it is a nested run, which takes no position of its own and would be drawn.

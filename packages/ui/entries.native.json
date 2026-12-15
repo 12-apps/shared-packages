@@ -40,5 +40,10 @@
   "layout/Panel": "src/components/layout/Panel/index.native.ts",
   "layout/AppFrame": "src/components/layout/AppFrame/index.native.ts",
   "layout/List": "src/components/layout/List/index.native.ts",
-  "layout/useCompact": "src/components/layout/useCompact/index.native.ts"
+  "layout/useCompact": "src/components/layout/useCompact/index.native.ts",
+  "data-display/StatusMark": "src/components/data-display/StatusMark/index.native.ts",
+  "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
+  "data-display/FactList": "src/components/data-display/FactList/index.native.ts",
+  "layout/RowButton": "src/components/layout/RowButton/index.native.ts",
+  "layout/WidthQuery": "src/components/layout/WidthQuery/index.native.ts"
 }
