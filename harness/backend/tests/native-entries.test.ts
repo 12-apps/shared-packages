@@ -99,10 +99,12 @@ function resolveRelative(from: string, spec: string): string | null {
 
 /** The code without comments and string contents, so a word in a doc or a message is not a read. */
 function codeOf(text: string): string {
+  // Quoted strings first, so a `/*` inside one cannot swallow code; template
+  // literals stay, so a `${document.title}` inside one is still read.
   return text
+    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""')
     .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:\\])\/\/.*$/gm, "$1")
-    .replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+    .replace(/\/\/.*$/gm, "");
 }
 
 /** The value specifiers a file imports: `import type` / `export type` are erased and never load. */
@@ -116,6 +118,8 @@ function valueSpecifiers(text: string): string[] {
   for (const match of text.matchAll(/^\s*import\s*["']([^"']+)["']/gm))
     specs.push(match[1] ?? "");
   for (const match of text.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g))
+    specs.push(match[1] ?? "");
+  for (const match of text.matchAll(/\brequire\s*\(\s*["']([^"']+)["']\s*\)/g))
     specs.push(match[1] ?? "");
   return specs;
 }
