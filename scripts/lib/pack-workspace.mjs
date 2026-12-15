@@ -31,7 +31,9 @@ const MANIFEST = "package.json";
 
 /** npm output is only interesting when the command fails. */
 function run(cmd, args, cwd) {
-  return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  // `npm pack --json` lists every packed file: @12-apps/ui's list grew past
+  // Node's 1 MiB default buffer and failed with ENOBUFS (FUT-7008).
+  return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
 }
 
 function subdirectories(dir) {

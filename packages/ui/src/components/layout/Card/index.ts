@@ -1,5 +1,6 @@
 export { Card, CardActions, CardContent, CardHeader, CardMedia } from './Card';
 export type {
+  CardAccent,
   CardActionsAlignment,
   CardActionsBaseProps,
   CardActionsProps,
@@ -7,11 +8,13 @@ export type {
   CardBorderRadius,
   CardContentBaseProps,
   CardContentProps,
+  CardElement,
   CardEntranceAnimation,
   CardHeaderBaseProps,
   CardHeaderProps,
   CardMediaBaseProps,
   CardMediaProps,
   CardProps,
+  CardSurface,
   CardVariant,
 } from './Card.types';

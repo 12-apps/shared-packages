@@ -1,7 +1,7 @@
 import type * as React from 'react';
 
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import type { ButtonVariant } from '../../form/Button/Button.base';
+import type { ButtonVariant, ButtonWeight } from '../../form/Button/Button.base';
 
 /**
  * THE ROUTER PORT, AND THE LINK BOTH RENDERERS DRAW.
@@ -100,6 +100,10 @@ export interface LinkBaseProps {
   size?: SizeValue;
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
+  /** `appearance="button"` only: the label's weight (`bold` is the theme's bold), as `Button`'s. */
+  weight?: ButtonWeight;
+  /** `appearance="button"` only: a floor under the button's height in design px, as `Button`'s. */
+  minTapHeight?: number;
   /** A disabled link is drawn muted and goes nowhere. */
   disabled?: boolean;
   /** Accessible name when the children are not text (an icon). */
