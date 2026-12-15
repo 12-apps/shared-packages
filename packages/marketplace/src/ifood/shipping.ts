@@ -18,6 +18,7 @@ export {
   IFOOD_SHIPPING_ERROR_CODES,
   IFOOD_SHIPPING_TOKEN_REFRESH_AHEAD_MS,
   ifoodShippingRetryDelayMs,
+  type IfoodShippingAlreadyCancelled,
   type IfoodShippingErrorCode,
   type IfoodShippingFailure,
   type IfoodShippingInvalid,

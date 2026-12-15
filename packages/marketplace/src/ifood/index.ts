@@ -167,6 +167,7 @@ export {
   ifoodShippingQuoteForOrder,
   ifoodShippingRetryDelayMs,
   ifoodShippingTracking,
+  type IfoodShippingAlreadyCancelled,
   type IfoodShippingErrorCode,
   type IfoodShippingFailure,
   type IfoodShippingInvalid,

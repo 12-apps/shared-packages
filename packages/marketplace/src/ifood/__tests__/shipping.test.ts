@@ -555,6 +555,60 @@ describe("cancel an order on demand", () => {
     expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "not-cancellable" });
   });
 
+  describe("an order iFood already cancelled (FUT-6988)", () => {
+    // Measured on QA (2026-12-14, PAL-51 row 36): the reasons read of a cancelled order.
+    const ALREADY_CANCELLED = JSON.stringify({ code: "400 BAD_REQUEST", message: `Order ${ORDER} is already cancelled` });
+
+    it("answers iFood's measured 400 as already cancelled, with the reasons read the only call", async () => {
+      const { ctx, calls } = context(() => ({ status: 400, body: ALREADY_CANCELLED }));
+
+      expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "already-cancelled" });
+      expect(calls().map((r) => `${r.method} ${r.url}`)).toEqual([`GET ${API}/orders/${ORDER}/cancellationReasons`]);
+    });
+
+    it("matches the message whatever its case or spelling of cancelled", async () => {
+      const { ctx } = context(() => ({ status: 400, body: JSON.stringify({ code: "400 BAD_REQUEST", message: "ORDER ALREADY CANCELED" }) }));
+
+      expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "already-cancelled" });
+    });
+
+    it("keeps a 400 with another message a refusal (a bad body, FUT-6943's case)", async () => {
+      const body = JSON.stringify({ code: "400 BAD_REQUEST", message: "Unmarshal type error: expected=string, got=number, field=cancellationCode" });
+      const { ctx } = context(() => ({ status: 400, body }));
+
+      expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "unavailable", status: 400, code: "UNKNOWN", transient: false });
+    });
+
+    it("reads a reworded message as any unnamed 400 again, so the host's refusal cap applies", async () => {
+      const { ctx } = context(() => ({ status: 400, body: JSON.stringify({ code: "400 BAD_REQUEST", message: `Order ${ORDER} has been cancelled` }) }));
+
+      expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "unavailable", status: 400, code: "UNKNOWN", transient: false });
+    });
+
+    it("keeps a named code its own answer", async () => {
+      const { ctx } = context(() => ({ status: 400, body: errorBody("OrderNotFound") }));
+
+      expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "unavailable", status: 400, code: "OrderNotFound", transient: false });
+    });
+
+    it("reads the message only on a 400: any other status is read as before", async () => {
+      const { ctx } = context(() => ({ status: 404, body: ALREADY_CANCELLED }));
+
+      expect(await ifoodShippingCancellationReasons(ctx, ORDER)).toEqual({ kind: "refused", status: 404, message: "iFood Shipping answered 404 UNKNOWN" });
+    });
+
+    it("names it on the reasons read only: the cancel answered so stays a refusal", async () => {
+      const { ctx } = context(() => ({ status: 400, body: ALREADY_CANCELLED }));
+
+      expect(await ifoodShippingCancel(ctx, ORDER, { code: "817", reason: "Cliente desistiu" }, KEY)).toEqual({
+        kind: "unavailable",
+        status: 400,
+        code: "UNKNOWN",
+        transient: false,
+      });
+    });
+  });
+
   it("posts the code as the string iFood lists and the reason text with the caller's key", async () => {
     const { ctx, calls } = context(() => ({ status: 202, body: "" }));
 

@@ -8,8 +8,10 @@ import {
   parsedBody,
   reais,
   shippingCall,
+  shippingCancellableRead,
   shippingPost,
   idempotencyKeyValid,
+  type IfoodShippingAlreadyCancelled,
   type IfoodShippingFailure,
   type IfoodShippingInvalid,
   type IfoodShippingRequested,
@@ -228,15 +230,18 @@ export type IfoodShippingReasonsResult =
   | { kind: "reasons"; reasons: OrderCancellationReason[] }
   /** 204: the order can no longer be cancelled (the courier left with it, or it is over). */
   | { kind: "not-cancellable" }
+  /** iFood already cancelled the order (its 400 says so): nothing is left to withdraw. */
+  | IfoodShippingAlreadyCancelled
   | IfoodShippingFailure;
 
 /**
  * `GET /shipping/v1.0/orders/{orderId}/cancellationReasons`: `[{cancelCodeId, description}]`, never hard-coded.
  * For any order iFood's Shipping made off the platform: one the create answered, or one the host found
  * with `ifoodShippingOrderDetails` (a duplicate a lost create made, matched on its call key).
+ * An order iFood already cancelled answers `already-cancelled` (FUT-6988): a cancel owed for it is done.
  */
 export async function ifoodShippingCancellationReasons(ctx: AdapterCallContext, orderId: string): Promise<IfoodShippingReasonsResult> {
-  const answer = await shippingCall(ctx, { method: "GET", url: orderUrl(orderId, "cancellationReasons") });
+  const answer = await shippingCancellableRead(ctx, orderUrl(orderId, "cancellationReasons"));
   if (answer.kind !== "answer") return answer;
   if (answer.status === 204) return { kind: "not-cancellable" };
   const list = parsedBody(answer.body);
