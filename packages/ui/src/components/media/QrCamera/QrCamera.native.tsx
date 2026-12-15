@@ -8,6 +8,7 @@ import {
   resolvePalette,
   type CameraFault,
   type QrCameraBaseProps,
+  type QrCameraPalette,
   type ScanFormat,
 } from './QrCamera.base';
 import { AIM, aimSize } from './QrCamera.metrics';
@@ -31,7 +32,10 @@ const BARCODE_TYPE: Record<ScanFormat, BarcodeType> = {
  * the person refused the prompt just now or earlier and the platform no longer
  * asks (`canAskAgain` false). A request that throws is `failed`.
  */
-function usePermission(active: boolean): { granted: boolean; fault: CameraFault | null } {
+function usePermission(active: boolean): {
+  granted: boolean;
+  fault: CameraFault | null;
+} {
   const [permission, requestPermission] = useCameraPermissions();
   const asked = React.useRef(false);
   const [fault, setFault] = React.useState<CameraFault | null>(null);
@@ -104,31 +108,29 @@ interface Size {
   height: number;
 }
 
+interface CameraRun {
+  fault: CameraFault | null;
+  running: boolean;
+  live: boolean;
+  handleScan: (scan: { data: string }) => void;
+  onReady: () => void;
+  onMountError: () => void;
+}
+
 /**
- * The native `QrCamera`: `expo-camera`'s `CameraView`, mounted only while the
- * camera should run. Unmounting it is what releases the camera, so every exit
- * — `active` going false, unmount, a refused permission, a mount error, a read
- * with `once` — unmounts it, and the camera light goes out.
+ * Whether the camera runs, and the callbacks `CameraView` reports to: the
+ * permission, a mount error, `once` and readiness, reported up as a fault and
+ * as `live`.
  */
-export function QrCamera({
-  active,
-  formats = QR_ONLY,
-  onRead,
-  onFault,
-  onLive,
-  once = false,
-  aimRatio,
-  found = false,
-  palette,
-  children,
-  aimChildren,
-  dataTestId,
-}: QrCameraProps): React.JSX.Element {
+function useCameraRun(
+  active: boolean,
+  once: boolean,
+  { onRead, onFault, onLive }: Pick<QrCameraProps, 'onRead' | 'onFault' | 'onLive'>,
+): CameraRun {
   const permission = usePermission(active);
   const [mountFault, setMountFault] = React.useState<CameraFault | null>(null);
   const [ready, setReady] = React.useState(false);
   const [spent, spend] = useSpent(active);
-  const [pane, setPane] = React.useState<Size>({ width: 0, height: 0 });
 
   React.useEffect(() => {
     if (active) return;
@@ -152,11 +154,85 @@ export function QrCamera({
     },
     [once, spend],
   );
+  const onReady = React.useCallback(() => setReady(true), []);
+  const onMountError = React.useCallback(() => setMountFault('failed'), []);
+  return { fault, running, live, handleScan, onReady, onMountError };
+}
 
-  const colours = resolvePalette(palette);
-  const oneDimensional = needsOneDimensional(formats);
+interface AimFrameProps {
+  pane: Size;
+  oneDimensional: boolean;
+  aimRatio: number | undefined;
+  live: boolean;
+  found: boolean;
+  colours: QrCameraPalette;
+  testID: string | undefined;
+  children: React.ReactNode;
+}
+
+/**
+ * The veil and the aim frame, centred in the measured pane. The frame is
+ * hidden from assistive tech unless something hangs from it.
+ */
+function AimFrame({
+  pane,
+  oneDimensional,
+  aimRatio,
+  live,
+  found,
+  colours,
+  testID,
+  children,
+}: AimFrameProps): React.JSX.Element {
   const aim = aimSize(pane, { oneDimensional, aimRatio });
-  const barcodeTypes = formats.map((format) => BARCODE_TYPE[format]);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Veil pane={pane} aim={aim} colour={colours.veil} />
+      <View
+        testID={testID}
+        aria-hidden={children ? undefined : true}
+        style={[
+          styles.aim,
+          {
+            left: (pane.width - aim.width) / 2,
+            top: (pane.height - aim.height) / 2,
+            width: aim.width,
+            height: aim.height,
+            borderColor: live ? colours.aim : colours.aimIdle,
+            borderRadius: aimRatio !== undefined && !oneDimensional ? AIM.ratioRadius : AIM.radius,
+            backgroundColor: found ? colours.wash : 'transparent',
+          },
+        ]}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The native `QrCamera`: `expo-camera`'s `CameraView`, mounted only while the
+ * camera should run. Unmounting it is what releases the camera, so every exit
+ * — `active` going false, unmount, a refused permission, a mount error, a read
+ * with `once` — unmounts it, and the camera light goes out.
+ */
+export function QrCamera({
+  active,
+  formats = QR_ONLY,
+  onRead,
+  onFault,
+  onLive,
+  once = false,
+  aimRatio,
+  found = false,
+  palette,
+  children,
+  aimChildren,
+  dataTestId,
+}: QrCameraProps): React.JSX.Element {
+  const run = useCameraRun(active, once, { onRead, onFault, onLive });
+  const [pane, setPane] = React.useState<Size>({ width: 0, height: 0 });
+  const colours = resolvePalette(palette);
   const testId = (part: string): string | undefined => (dataTestId ? `${dataTestId}-${part}` : undefined);
   const onLayout = (event: LayoutChangeEvent): void => {
     const { width, height } = event.nativeEvent.layout;
@@ -165,39 +241,31 @@ export function QrCamera({
 
   return (
     <View testID={dataTestId} onLayout={onLayout} style={[styles.pane, { backgroundColor: colours.ground }]}>
-      {running ? (
+      {run.running ? (
         <CameraView
           testID={testId('video')}
           style={StyleSheet.absoluteFill}
           facing="back"
-          barcodeScannerSettings={{ barcodeTypes }}
-          onBarcodeScanned={handleScan}
-          onCameraReady={() => setReady(true)}
-          onMountError={() => setMountFault('failed')}
+          barcodeScannerSettings={{
+            barcodeTypes: formats.map((format) => BARCODE_TYPE[format]),
+          }}
+          onBarcodeScanned={run.handleScan}
+          onCameraReady={run.onReady}
+          onMountError={run.onMountError}
         />
       ) : null}
-      {fault === null && pane.width > 0 ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Veil pane={pane} aim={aim} colour={colours.veil} />
-          <View
-            testID={testId('reticle')}
-            aria-hidden={aimChildren ? undefined : true}
-            style={[
-              styles.aim,
-              {
-                left: (pane.width - aim.width) / 2,
-                top: (pane.height - aim.height) / 2,
-                width: aim.width,
-                height: aim.height,
-                borderColor: live ? colours.aim : colours.aimIdle,
-                borderRadius: aimRatio !== undefined && !oneDimensional ? AIM.ratioRadius : AIM.radius,
-                backgroundColor: found ? colours.wash : 'transparent',
-              },
-            ]}
-          >
-            {aimChildren}
-          </View>
-        </View>
+      {run.fault === null && pane.width > 0 ? (
+        <AimFrame
+          pane={pane}
+          oneDimensional={needsOneDimensional(formats)}
+          aimRatio={aimRatio}
+          live={run.live}
+          found={found}
+          colours={colours}
+          testID={testId('reticle')}
+        >
+          {aimChildren}
+        </AimFrame>
       ) : null}
       {children}
     </View>
