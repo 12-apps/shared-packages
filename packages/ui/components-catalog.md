@@ -1024,6 +1024,13 @@ General-purpose utility components.
 **Location**: `src/provider/use-breakpoint.ts` (import path `@12-apps/ui/provider`); the table in `src/tokens/breakpoints.ts` (`@12-apps/ui/tokens`)
 **Native**: yes.
 
+### ThemeScope
+**Purpose**: Draw one subtree with another theme, on both renderers (web AND React Native)
+**Use Cases**: A part of a screen that keeps its own theme inside the page's — a TV's dark panel or a device mirror drawn in that device's theme — without a raw `mui/styles` `ThemeProvider` in the screen
+**Features**: `<ThemeScope theme={…}>`; web: the host's built MUI `Theme` mounted as it is (component overrides and host keys such as `uiSurfaces` kept), or a `UiTheme`/its options built the way `UiProvider` builds them; the scoped theme REPLACES the outer one (no outer key, soft signal or component override leaks in); mounts with or without a theme above it; the innermost scope wins; `useUiTheme` under it reads the scoped theme; web: the subtree's inherited ink and font are the scope's (`text.primary`, `typography.fontFamily`, on a `display: contents` wrapper, so it does not belong inside a `<p>` or a table row); not supported on web: a theme built with `cssVariables` (it paints with the page's CSS variables; a development warning says so), and `useColorScheme` under a scope reads and sets the page's colour scheme; native: a nested `UiProvider` (one context), `UiTheme` or options only
+**Location**: `src/provider/ThemeScope.tsx` (import path `@12-apps/ui/provider`)
+**Native**: yes. Gaps in `src/provider/NATIVE-NOTES.md`.
+
 ### AnimatedIcon
 **Purpose**: Icons with animations
 **Use Cases**: Interactive icons, loading indicators, state transitions
