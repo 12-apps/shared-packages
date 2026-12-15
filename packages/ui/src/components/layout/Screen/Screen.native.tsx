@@ -4,7 +4,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-nat
 
 import { SCREEN_EDGES } from './Screen.base';
 import type { ScreenProps } from './Screen.types.native';
-import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -41,10 +41,10 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
   const theme = useUiTheme();
   const { layout, rest } = splitBoxProps(props);
   const testID = resolveTestId(layout);
-  const contentStyle = [styles.content, resolveBoxLayout({ ...layout, direction: 'column' }, theme), contentContainerStyle];
+  const contentStyle = [styles.content, nativeBoxLayout(resolveBoxLayout({ ...layout, direction: 'column' }, theme)), contentContainerStyle];
   return (
     <ScreenBoundary>
-      <View ref={ref} testID={testID} {...rest} style={[styles.fill, resolveBoxLayout({ bg }, theme), style]}>
+      <View ref={ref} testID={testID} {...rest} style={[styles.fill, nativeBoxLayout(resolveBoxLayout({ bg }, theme)), style]}>
         <SafeAreaView edges={safeAreaEdges} style={styles.fill}>
           <KeyboardAvoidingView style={styles.fill} enabled={keyboardAvoiding}
             behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>

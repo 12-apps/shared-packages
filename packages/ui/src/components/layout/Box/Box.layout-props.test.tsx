@@ -1,0 +1,153 @@
+import { createTheme } from '@mui/material/styles/index.js';
+import { render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it } from 'vitest';
+
+import { Box } from './Box';
+import { applyBelow, belowApplies, belowList, withContainer, NO_CONTAINER } from './box-below';
+import { columnTracks, nativeGridCells, resolveBoxGrid, trackFloor, trackShare, tracksCss } from './box-grid';
+import { resolveBoxLayout } from './box-layout';
+import { createUiTheme } from '../../../tokens/theme';
+
+/**
+ * The web half of the grid, container, ring, border width, overflow axis and
+ * cursor props (FUT-7042): what the shared resolvers hand back, and what
+ * emotion paints from them. The native half is `Box.layout-props.native.test.tsx`.
+ */
+
+const ui = createUiTheme();
+const lengthOf = (px: number): string => `${px / 16}rem`;
+
+/** Every CSS rule emotion wrote, as one string: jsdom computes no container queries, so the rule is read as written. */
+const allCss = (): string => Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
+
+describe('box-grid (shared)', () => {
+  it('reads a count as that many equal columns that never widen for content', () => {
+    expect(columnTracks(2)).toEqual([{ min: 0, max: '1fr' }, { min: 0, max: '1fr' }]);
+    expect(tracksCss(columnTracks(2), lengthOf)).toBe('minmax(0, 1fr) minmax(0, 1fr)');
+    expect(columnTracks(0)).toHaveLength(1);
+    expect(columnTracks(Number.NaN)).toHaveLength(1);
+    expect(columnTracks([])).toHaveLength(1);
+  });
+
+  it('writes design px through the length the renderer gives, and keeps the CSS words', () => {
+    expect(tracksCss([{ min: 'min-content', max: 104 }, 'auto', '2fr', 120], lengthOf)).toBe('minmax(min-content, 6.5rem) auto 2fr 7.5rem');
+  });
+
+  it('is no grid without columns or rows', () => {
+    expect(resolveBoxGrid({})).toBeNull();
+    expect(resolveBoxGrid({ autoRows: 104 })).toBeNull();
+    expect(resolveBoxGrid({ rows: ['auto'] })).toEqual({ columns: [{ min: 0, max: '1fr' }], rows: ['auto'] });
+  });
+
+  it('gives native each column its fr share and each row its px floor', () => {
+    expect(trackShare('2fr')).toBe(2);
+    expect(trackShare({ min: 0, max: '3fr' })).toBe(3);
+    expect(trackShare(120)).toBe(1);
+    expect(trackShare('0fr')).toBe(1);
+    expect(trackFloor({ min: 118, max: 'auto' })).toBe(118);
+    expect(trackFloor({ min: 'min-content', max: 104 })).toBeUndefined();
+    expect(trackFloor(undefined)).toBeUndefined();
+  });
+
+  it('lays native cells out as Columns does, only once the width is measured', () => {
+    const grid = { columns: columnTracks(2), autoRows: { min: 84, max: 'auto' as const } };
+    expect(nativeGridCells(grid, null, 8)).toBeNull();
+    const cells = nativeGridCells(grid, 408, 8);
+    expect(cells).toHaveLength(2);
+    expect(cells?.[0]).toMatchObject({ flexGrow: 1, flexShrink: 0, minWidth: 0, minHeight: 84 });
+  });
+});
+
+describe('box-below (shared)', () => {
+  const entry = { width: 900, container: 'board', wrap: true };
+
+  it('holds only under its width, once its container is measured', () => {
+    expect(belowApplies(entry, NO_CONTAINER)).toBe(false);
+    expect(belowApplies(entry, withContainer(NO_CONTAINER, 'board', 899))).toBe(true);
+    expect(belowApplies(entry, withContainer(NO_CONTAINER, 'board', 900))).toBe(false);
+    expect(belowApplies(entry, withContainer(NO_CONTAINER, 'other', 300))).toBe(false);
+    expect(belowApplies({ width: 700 }, withContainer(NO_CONTAINER, 'other', 300))).toBe(true);
+  });
+
+  it('writes every entry that holds over the props, the later one last, and says when one hides the box', () => {
+    const widths = withContainer(NO_CONTAINER, 'board', 650);
+    const below = [{ width: 900, wrap: true }, { width: 700, columns: 1 }, { width: 1600, hidden: true, container: 'tv' }];
+    expect(belowList(below)).toHaveLength(3);
+    expect(belowList(undefined)).toEqual([]);
+    expect(applyBelow({ columns: 2, below }, widths)).toEqual({ props: { columns: 1, wrap: true, below }, hidden: false });
+    expect(applyBelow({ below: { width: 1600, hidden: true } }, widths).hidden).toBe(true);
+  });
+});
+
+describe('Box (web): grid, container, ring, border width, overflow axes, cursor', () => {
+  it('becomes a grid, not a flex column, with the gaps in px and the tracks in rem', () => {
+    render(<Box columns={2} autoRows={{ min: 'min-content', max: 104 }} rowGap={2} columnGap={2.75} dataTestId="grid" />);
+    const grid = screen.getByTestId('grid');
+    expect(grid).toHaveStyle({ display: 'grid', rowGap: '16px', columnGap: '22px', alignContent: 'start' });
+    expect(grid.style.flexDirection).toBe('');
+    expect(allCss()).toMatch(/grid-template-columns:minmax\(0, 1fr\) minmax\(0, 1fr\);grid-auto-rows:minmax\(min-content, 6\.5rem\)/u);
+  });
+
+  it('writes the row template as given', () => {
+    render(<Box columns={['1fr', 120]} rows={[{ min: 'min-content', max: '1fr' }, 'auto']} dataTestId="rows" />);
+    expect(allCss()).toContain('grid-template-columns:1fr 7.5rem;grid-template-rows:minmax(min-content, 1fr) auto');
+  });
+
+  it('names an inline-size container and queries it under each entry\'s width, in rem', () => {
+    render(
+      <Box container="board" dataTestId="screen">
+        <Box direction="row" below={[{ width: 900, container: 'board', wrap: true }, { width: 1600, hidden: true }]} dataTestId="header" />
+      </Box>,
+    );
+    expect(screen.getByTestId('screen')).toHaveStyle({ containerType: 'inline-size', containerName: 'board' });
+    const css = allCss();
+    expect(css).toMatch(/@container board \(width < 56\.25rem\)\{\.[\w-]+\{[^}]*;flex-wrap:wrap;\}\}/u);
+    expect(css).toMatch(/@container \(width < 100rem\)\{\.[\w-]+\{display:none;\}\}/u);
+  });
+
+  it('switches a grid to one column under its line', () => {
+    render(<Box columns={2} below={{ width: 700, columns: 1 }} dataTestId="narrow" />);
+    expect(allCss()).toMatch(/@container \(width < 43\.75rem\)\{\.[\w-]+\{grid-template-columns:minmax\(0, 1fr\);\}\}/u);
+  });
+
+  it('draws a ring outside the box in px, in primary unless it names a colour', () => {
+    render(<Box outline={{ width: 2 }} dataTestId="ring" />);
+    expect(screen.getByTestId('ring')).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid', outlineOffset: '0px' });
+    expect(resolveBoxLayout({ outline: { width: 3, color: 'text', offset: 2 } }, ui)).toEqual({
+      outlineWidth: 3,
+      outlineStyle: 'solid',
+      outlineColor: ui.palette.text.primary,
+      outlineOffset: 2,
+    });
+  });
+
+  it('draws the focus ring under :focus-visible only', () => {
+    render(<Box component="button" focusRing={{ width: 3 }} dataTestId="focus" />);
+    const button = screen.getByTestId('focus');
+    expect(button.style.outlineWidth).toBe('');
+    expect(allCss()).toMatch(/:focus-visible\{outline-width:3px;outline-style:solid;outline-color:[^;]+;outline-offset:0px;\}/u);
+  });
+
+  it('draws a border 1 to 4 px thick, on one edge or all, in the body ink', () => {
+    render(<Box bordered="left" borderWidth={4} borderColor="primary" dataTestId="left" />);
+    expect(screen.getByTestId('left')).toHaveStyle({ borderLeftWidth: '4px', borderTopWidth: '0px', borderStyle: 'solid' });
+    expect(resolveBoxLayout({ bordered: true, borderWidth: 3, borderColor: 'text' }, ui)).toEqual({
+      borderWidth: 3,
+      borderStyle: 'solid',
+      borderColor: ui.palette.text.primary,
+    });
+  });
+
+  it('clips one axis at a time and sets the pointer', () => {
+    render(<Box overflowX="hidden" cursor="pointer" dataTestId="axis" />);
+    expect(screen.getByTestId('axis')).toHaveStyle({ overflowX: 'hidden', cursor: 'pointer' });
+    expect(screen.getByTestId('axis').style.overflowY).toBe('');
+  });
+
+  it('writes none of it when no new prop is set', () => {
+    expect(resolveBoxLayout({ p: 1, gap: 1 }, ui)).toEqual(resolveBoxLayout({ p: 1, gap: 1 }, createUiTheme()));
+    expect(resolveBoxLayout({ bordered: true }, ui)).toEqual({ borderWidth: 1, borderStyle: 'solid', borderColor: ui.palette.divider });
+    expect(createTheme().typography.pxToRem(900)).toBe('56.25rem');
+  });
+});

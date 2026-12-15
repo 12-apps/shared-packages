@@ -272,3 +272,57 @@ export const FocusTarget: Story = {
     await waitFor(() => expect(target).toHaveFocus());
   },
 };
+
+/** The grid's columns and the container's lines, measured where they are drawn: the same on both renderers. */
+export const GridUnderContainer: Story = {
+  name: '🧱 Grid Under A Container',
+  render: () => (
+    <Box gap={2}>
+      {[960, 600].map((width) => (
+        <Box key={width} container="pane" width={width} dataTestId={`pane-${width}`}>
+          <Box direction="row" gap={1} below={{ width: 800, container: 'pane', hidden: true }} dataTestId={`gone-${width}`}>
+            <Text>only wide</Text>
+          </Box>
+          <Box columns={2} gap={1} below={{ width: 700, container: 'pane', columns: 1 }} dataTestId={`grid-${width}`}>
+            <Box bordered p={1} dataTestId={`a-${width}`}><Text>a</Text></Box>
+            <Box bordered p={1} dataTestId={`b-${width}`}><Text>b</Text></Box>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rect = (id: string) => canvas.getByTestId(id).getBoundingClientRect();
+    await waitFor(async () => {
+      // Wide: two columns side by side, the line above shown.
+      await expect(Math.round(rect('a-960').top)).toBe(Math.round(rect('b-960').top));
+      await expect(rect('a-960').width).toBeLessThan(480);
+      await expect(rect('gone-960').height).toBeGreaterThan(0);
+      // Narrow: one column, the second cell under the first, the line above gone.
+      await expect(rect('b-600').top).toBeGreaterThan(rect('a-600').top);
+      await expect(Math.round(rect('a-600').width)).toBe(600);
+      await expect(window.getComputedStyle(canvas.getByTestId('gone-600')).display).toBe('none');
+    });
+  },
+};
+
+/** The ring, the thick edge and the pointer, read from the painted style on both renderers. */
+export const RingEdgeAndPointer: Story = {
+  name: '⭕ Ring, Edge And Pointer',
+  render: () => (
+    <Box p={2} outline={{ width: 2, offset: 1 }} bordered="left" borderWidth={4} borderColor="primary" cursor="pointer" overflowX="hidden" dataTestId="ring">
+      <Text>ring</Text>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const style = window.getComputedStyle(within(canvasElement).getByTestId('ring'));
+    await expect(style.outlineWidth).toBe('2px');
+    await expect(style.outlineStyle).toBe('solid');
+    await expect(style.outlineOffset).toBe('1px');
+    await expect(style.borderLeftWidth).toBe('4px');
+    await expect(style.borderTopWidth).toBe('0px');
+    await expect(style.cursor).toBe('pointer');
+    await expect(style.overflowX).toBe('hidden');
+  },
+};

@@ -1,0 +1,127 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { Box } from './Box.native';
+import { nativeBoxLayout, resolveBoxLayout } from './box-layout';
+import { createUiTheme } from '../../../tokens/theme';
+
+/**
+ * The native half of the grid, container, ring, border width, overflow axis
+ * and cursor props (FUT-7042). A grid and a container measure themselves
+ * (`onLayout`, which react-native-web reads from one ResizeObserver and the
+ * element's offset box); jsdom lays nothing out, so both are supplied, as the
+ * `Columns` test does.
+ */
+
+const theme = createUiTheme();
+const layout: { notify?: ResizeObserverCallback } = {};
+
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+/** react-native-web measures on the next task (`UIManager.measure`): what the layout changes is awaited with `waitFor`. */
+function layOut(element: HTMLElement, width: number): void {
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 400 });
+  act(() => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  });
+}
+
+const cellOf = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
+
+describe('Box (native): the resolver', () => {
+  it('folds an overflow axis into overflow, maps the default pointer, and drops the grid area', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ overflowX: 'hidden', cursor: 'default', area: 'main' }, theme))).toEqual({
+      overflow: 'hidden',
+      cursor: 'auto',
+    });
+    expect(nativeBoxLayout(resolveBoxLayout({ overflowY: 'hidden', cursor: 'pointer' }, theme))).toEqual({ overflow: 'hidden', cursor: 'pointer' });
+  });
+
+  it('draws the ring and the border width with the same numbers as the web', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ outline: { width: 2 }, bordered: 'left', borderWidth: 4, borderColor: 'primary' }, theme))).toEqual({
+      outlineWidth: 2,
+      outlineStyle: 'solid',
+      outlineColor: theme.palette.primary.main,
+      outlineOffset: 0,
+      borderWidth: 0,
+      borderLeftWidth: 4,
+      borderStyle: 'solid',
+      borderColor: theme.palette.primary.main,
+    });
+  });
+
+  it('gives a grid its gaps without making it a flex column', () => {
+    expect(resolveBoxLayout({ columns: 2, rowGap: 2, columnGap: 2.75 }, theme)).toEqual({ rowGap: 16, columnGap: 22 });
+  });
+});
+
+describe('Box (native): grid and container', () => {
+  beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('stacks the cells until measured, then lays them out as a wrapping row of columns', async () => {
+    render(
+      <Box columns={2} rowGap={1} columnGap={1} autoRows={{ min: 84, max: 'auto' }} dataTestId="grid">
+        <div data-testid="a">a</div>
+        <div data-testid="b">b</div>
+        <div data-testid="c">c</div>
+      </Box>,
+    );
+    const grid = screen.getByTestId('grid');
+    expect(grid).toHaveStyle({ flexDirection: 'column', minHeight: '' });
+    expect(cellOf('a')).toHaveStyle({ minHeight: '84px' });
+    layOut(grid, 408);
+    await waitFor(() => expect(grid).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap', columnGap: '8px', rowGap: '8px' }));
+    expect(cellOf('a')).toHaveStyle({ flexGrow: '1', minHeight: '84px' });
+    expect(cellOf('c').parentElement).toBe(grid);
+  });
+
+  it('applies a below entry once its named container is measured under the line', async () => {
+    render(
+      <Box container="board" dataTestId="screen">
+        <Box direction="row" below={{ width: 900, container: 'board', wrap: true }} dataTestId="header" />
+        <Box below={{ width: 1600, container: 'board', hidden: true }} dataTestId="sub" />
+        <Box columns={2} below={{ width: 700, columns: 1 }} dataTestId="list">
+          <div data-testid="item">item</div>
+        </Box>
+      </Box>,
+    );
+    const screenBox = screen.getByTestId('screen');
+    expect(screen.getByTestId('header')).not.toHaveStyle({ flexWrap: 'wrap' });
+    expect(screen.getByTestId('sub')).not.toHaveStyle({ display: 'none' });
+
+    layOut(screenBox, 1280);
+    await waitFor(() => expect(screen.getByTestId('sub')).toHaveStyle({ display: 'none' }));
+    expect(screen.getByTestId('header')).not.toHaveStyle({ flexWrap: 'wrap' });
+
+    layOut(screenBox, 650);
+    await waitFor(() => expect(screen.getByTestId('header')).toHaveStyle({ flexWrap: 'wrap' }));
+    layOut(screen.getByTestId('list'), 600);
+    // One column: the cell takes the whole row.
+    await waitFor(() => expect(cellOf('item').style.maxWidth).toMatch(/^100\.\d+%$/u));
+  });
+
+  it('keeps the caller\'s own onLayout beside the measure', async () => {
+    const onLayout = vi.fn();
+    render(<Box container="pane" onLayout={onLayout} dataTestId="pane" />);
+    layOut(screen.getByTestId('pane'), 500);
+    await waitFor(() => expect(onLayout).toHaveBeenCalledTimes(1));
+  });
+
+  it('draws the ring, the pointer and a thick edge as styles', () => {
+    render(<Box outline={{ width: 2, color: 'text' }} cursor="pointer" bordered="left" borderWidth={4} overflowY="hidden" dataTestId="card" />);
+    // react-native-web writes them inline; jsdom's computed style drops the overflow shorthand, so the element's own style is read.
+    const { style } = screen.getByTestId('card');
+    expect([style.outlineWidth, style.outlineStyle, style.outlineColor, style.outlineOffset]).toEqual(['2px', 'solid', 'rgba(0, 0, 0, 0.87)', '0px']);
+    expect([style.cursor, style.borderLeftWidth, style.borderTopWidth, style.overflowX, style.overflowY]).toEqual(['pointer', '4px', '0px', 'hidden', 'hidden']);
+  });
+});

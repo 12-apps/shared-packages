@@ -2,11 +2,13 @@ import {
   BOX_BASE_KEYS,
   type BoxAlign,
   type BoxBaseProps,
+  type BoxBorderColor,
   type BoxBorderSide,
   type BoxDimension,
   type BoxJustify,
   type BoxLayer,
   type BoxOffset,
+  type BoxRing,
   type BoxTint,
 } from './Box.base';
 import { alpha } from '../../../tokens/color';
@@ -58,6 +60,15 @@ export interface BoxLayout {
   maxWidth?: BoxDimension;
   aspectRatio?: number;
   overflow?: 'hidden';
+  /** Web only: native folds either into `overflow` (`nativeBoxLayout`). */
+  overflowX?: 'hidden';
+  overflowY?: 'hidden';
+  outlineWidth?: number;
+  outlineStyle?: 'solid';
+  outlineColor?: string;
+  outlineOffset?: number;
+  /** `default` is native's `auto` (`nativeBoxLayout`). */
+  cursor?: 'pointer' | 'default';
   position?: BoxBaseProps['position'];
   top?: BoxOffset;
   right?: BoxOffset;
@@ -131,7 +142,26 @@ function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   return layout;
 }
 
-/** A flex container whenever any flex prop is set; a plain box otherwise. */
+const GAP_KEYS = ['gap', 'rowGap', 'columnGap'] as const;
+
+/** The gaps, in spacing units: a flex container's and a grid's alike. */
+function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
+  const layout: BoxLayout = {};
+  for (const key of GAP_KEYS) {
+    const units = props[key];
+    if (units !== undefined) layout[key] = theme.spacing(units);
+  }
+  return layout;
+}
+
+/** A box with `columns` or `rows`: a grid, which `box-grid.ts` lays out per renderer. */
+export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== undefined || props.rows !== undefined;
+
+/**
+ * A flex container whenever any flex prop is set; a plain box otherwise. A
+ * grid takes the gaps and the alignment but is not made a flex column: each
+ * renderer writes its own grid (`box-grid.ts`).
+ */
 function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
   const isFlex =
@@ -139,11 +169,11 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     props.wrap === true;
   if (!isFlex) return layout;
 
-  layout.display = 'flex';
-  layout.flexDirection = props.direction ?? 'column';
-  if (props.gap !== undefined) layout.gap = theme.spacing(props.gap);
-  if (props.rowGap !== undefined) layout.rowGap = theme.spacing(props.rowGap);
-  if (props.columnGap !== undefined) layout.columnGap = theme.spacing(props.columnGap);
+  if (!isBoxGrid(props)) {
+    layout.display = 'flex';
+    layout.flexDirection = props.direction ?? 'column';
+  }
+  Object.assign(layout, gapLayout(props, theme));
   if (props.align !== undefined) layout.alignItems = ALIGN[props.align];
   if (props.justify !== undefined) layout.justifyContent = JUSTIFY[props.justify];
   if (props.wrap) layout.flexWrap = 'wrap';
@@ -172,6 +202,12 @@ const BORDER_SIDE_WIDTH = {
   left: 'borderLeftWidth',
 } as const satisfies Record<BoxBorderSide, keyof BoxLayout>;
 
+/** A border or ring colour: the divider, the body ink, or a palette slot's main colour. */
+function borderColorOf(theme: UiTheme, color: BoxBorderColor): string {
+  if (color === 'divider') return theme.palette.divider;
+  return color === 'text' ? theme.palette.text.primary : theme.palette[color].main;
+}
+
 function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   if (!props.bordered) return {};
   // `borderStyle` spelled out: CSS defaults it to `none`, under which a
@@ -179,14 +215,24 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   // `solid`, which is how a box can pass natively and vanish on the web.
   // One edge zeroes the other three first: a solid style with no width
   // draws CSS's `medium` (3px) on every side.
-  const color = props.borderColor ?? 'divider';
+  const width = props.borderWidth ?? 1;
   const layout: BoxLayout = {
-    borderWidth: props.bordered === true ? 1 : 0,
+    borderWidth: props.bordered === true ? width : 0,
     borderStyle: 'solid',
-    borderColor: color === 'divider' ? theme.palette.divider : theme.palette[color].main,
+    borderColor: borderColorOf(theme, props.borderColor ?? 'divider'),
   };
-  if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = 1;
+  if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = width;
   return layout;
+}
+
+/** A ring outside the box ({@link BoxRing}): `primary` unless it names a colour, touching the border unless offset. */
+export function ringLayout(ring: BoxRing, theme: UiTheme): BoxLayout {
+  return {
+    outlineWidth: ring.width,
+    outlineStyle: 'solid',
+    outlineColor: borderColorOf(theme, ring.color ?? 'primary'),
+    outlineOffset: ring.offset ?? 0,
+  };
 }
 
 function layerOf(theme: UiTheme, layer: BoxLayer): number {
@@ -205,9 +251,22 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     if (offset !== undefined) layout[side] = offset;
   }
   if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
-  if (props.overflow !== undefined) layout.overflow = props.overflow;
   if (props.aspectRatio !== undefined) layout.aspectRatio = props.aspectRatio;
-  return layout;
+  return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme) };
+}
+
+/** What the box clips: both axes, or one. */
+function clipLayout({ overflow, overflowX, overflowY }: BoxBaseProps): BoxLayout {
+  return {
+    ...(overflow === undefined ? {} : { overflow }),
+    ...(overflowX === undefined ? {} : { overflowX }),
+    ...(overflowY === undefined ? {} : { overflowY }),
+  };
+}
+
+/** How the box answers a pointer and shows it is chosen: the cursor, and the ring outside it. */
+function pointerLayout({ cursor, outline }: BoxBaseProps, theme: UiTheme): BoxLayout {
+  return { ...(cursor === undefined ? {} : { cursor }), ...(outline === undefined ? {} : ringLayout(outline, theme)) };
 }
 
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
@@ -232,6 +291,24 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
+/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
+export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor'> {
+  cursor?: 'pointer' | 'auto';
+}
+
+/**
+ * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
+ * which Yoga has none of; React Native has one `overflow`, so clipping either
+ * axis clips both; its pointer has no `default`, which is its `auto`.
+ */
+export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
+  const { gridArea: _gridArea, overflowX, overflowY, cursor, ...rest } = layout;
+  const native: NativeBoxLayout = rest;
+  if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
+  if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
+  return native;
+}
+
 /** The keys a scrolling native box lays out INSIDE its `ScrollView`: what arranges the children. */
 const CONTENT_KEYS = new Set<keyof BoxLayout>([
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
@@ -246,13 +323,13 @@ const CONTENT_KEYS = new Set<keyof BoxLayout>([
  * alignment) — React Native refuses `alignItems`/`justifyContent` on a
  * `ScrollView`'s own style.
  */
-export function splitScrollLayout(layout: BoxLayout): { box: BoxLayout; content: BoxLayout } {
+export function splitScrollLayout<L extends NativeBoxLayout | BoxLayout>(layout: L): { box: L; content: L } {
   const box: Record<string, unknown> = {};
   const content: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(layout)) {
     (CONTENT_KEYS.has(key as keyof BoxLayout) ? content : box)[key] = value;
   }
-  return { box: box as BoxLayout, content: content as BoxLayout };
+  return { box: box as L, content: content as L };
 }
 
 /** The neutral props on one side, everything else — the renderer's own — on the other. */

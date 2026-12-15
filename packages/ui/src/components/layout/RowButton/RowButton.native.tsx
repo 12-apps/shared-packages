@@ -4,7 +4,7 @@ import { Pressable, type ViewStyle } from 'react-native';
 import type { RowButtonProps } from './RowButton.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
 /**
  * The native `RowButton`: a `Pressable` laid out with `Box`'s resolver, the
@@ -13,7 +13,7 @@ import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
   const { layout } = splitBoxProps(props);
-  const { gridArea: _gridArea, ...resolved } = resolveBoxLayout(layout, theme);
+  const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
   const pressedWash: ViewStyle = { backgroundColor: theme.palette.action.hover };
   return (
     <Pressable

@@ -53,8 +53,49 @@ export type BoxPosition = 'relative' | 'absolute';
 export type BoxLayer = keyof UiTheme['zIndex'] | 'stackedOverlay' | number;
 /** Which edge `bordered` draws, or `true` for all four. */
 export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
-/** The border's colour: the theme's divider, or a palette slot's main colour. */
-export type BoxBorderColor = 'divider' | UiPaletteKey;
+/** The border's colour: the theme's divider, the body ink (`text`), or a palette slot's main colour. */
+export type BoxBorderColor = 'divider' | 'text' | UiPaletteKey;
+/** How thick `bordered` draws, in px: the hairline, or a frame that reads from across a room. */
+export type BoxBorderWidth = 1 | 2 | 3 | 4;
+
+/**
+ * One grid track: design px (`104`), the content's size (`auto`,
+ * `min-content`, `max-content`), a share of the free room (`'1fr'`).
+ */
+export type BoxTrackSize = number | 'auto' | 'min-content' | 'max-content' | `${number}fr`;
+/** A track, or a range a track stays between (`{ min: 'min-content', max: 104 }`: CSS's `minmax`). */
+export type BoxTrack = BoxTrackSize | { min: BoxTrackSize; max: BoxTrackSize };
+/** A number of equal columns (`2`: each `minmax(0, 1fr)`, so long content never widens one), or each column's track. */
+export type BoxColumns = number | readonly BoxTrack[];
+
+/**
+ * A ring drawn OUTSIDE the box's border, taking no room: a selected card, a
+ * keyboard focus. `width` and `offset` in px; the colour as `borderColor`
+ * reads it, `primary` by default.
+ */
+export interface BoxRing {
+  width: number;
+  color?: BoxBorderColor;
+  /** How far outside the border the ring starts; `0` touches it. */
+  offset?: number;
+}
+
+/**
+ * What a box changes while its CONTAINER is narrower than `width` (design
+ * px): the space it is given, never the viewport's. `container` names the
+ * ancestor box (its `container` prop) to measure; unset, the nearest one.
+ */
+export interface BoxBelow {
+  width: number;
+  container?: string;
+  /** Let a flex row's children wrap onto more lines. */
+  wrap?: boolean;
+  /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
+  hidden?: boolean;
+  direction?: BoxDirection;
+  /** A grid's columns there (`1`: one column on a phone). */
+  columns?: BoxColumns;
+}
 
 export interface BoxSpacingProps {
   p?: number;
@@ -129,6 +170,33 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bordered?: boolean | BoxBorderSide;
   /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
   borderColor?: BoxBorderColor;
+  /** How thick `bordered` draws, 1 to 4 px; 1 by default. Nothing without `bordered`. */
+  borderWidth?: BoxBorderWidth;
+  /**
+   * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
+   * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
+   * cells, and its rows pack at the top. Native has no grid: the box measures
+   * its width and lays its children out in a wrapping row of cells, as
+   * `Columns` does.
+   */
+  columns?: BoxColumns;
+  /** The grid's rows, one track each, in order (web; see NATIVE-NOTES). */
+  rows?: readonly BoxTrack[];
+  /** The track every row the template does not name takes (`{ min: 118, max: 'auto' }`). */
+  autoRows?: BoxTrack;
+  /**
+   * Names the box a container its descendants' `below` measure: the web's
+   * `container-type: inline-size`; native measures the box's own width.
+   */
+  container?: string;
+  /** What the box changes under a container width (see {@link BoxBelow}); a list for several. */
+  below?: BoxBelow | readonly BoxBelow[];
+  /** A ring outside the box (see {@link BoxRing}): a selected card. */
+  outline?: BoxRing;
+  /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
+  focusRing?: BoxRing;
+  /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
+  cursor?: 'pointer' | 'default';
   width?: BoxDimension;
   height?: BoxDimension;
   /** The ceiling a growing box stops at across. */
@@ -137,6 +205,10 @@ export interface BoxBaseProps extends BoxSpacingProps {
   aspectRatio?: number;
   /** `hidden` clips the children to the box (and its `radius`). */
   overflow?: 'hidden';
+  /** Clip across only (a row that must not scroll sideways); native has one `overflow` and clips both. */
+  overflowX?: 'hidden';
+  /** Clip down only; native has one `overflow` and clips both. */
+  overflowY?: 'hidden';
   /** `relative` makes the box the frame its `absolute` children are placed in. */
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
@@ -172,7 +244,8 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
+  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderWidth', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'outline', 'focusRing', 'cursor', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

@@ -1,11 +1,15 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { BOX_INERT_OPACITY } from './Box.base';
-import { resolveBoxLayout, splitBoxProps, splitScrollLayout } from './box-layout';
+import { applyBelow } from './box-below';
+import { ContainerScope, useContainerWidths } from './box-container.native';
+import { nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell } from './box-grid';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useMeasure } from '../WidthQuery/useMeasure.native';
 
 // The scroller fills the box, and its content is at least the box's height, as
 // the web's single scrolling element lays its children out against its own. Its
@@ -41,35 +45,98 @@ const INERT_A11Y = {
  */
 const FOCUS_TARGET = { tabIndex: -1 } as const;
 
+/** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
+const HIDDEN = { display: 'none' } as const;
+
+/** A child's own key (`Children.toArray` gives every element one), else its place. */
+const cellKey = (child: React.ReactNode, index: number): React.Key =>
+  React.isValidElement(child) && child.key !== null ? child.key : index;
+
+/**
+ * A grid box on native: a wrapping row of cells once measured (`Columns`'
+ * arithmetic), a column of them before, spaced by the grid's gaps.
+ */
+function gridStyle(layout: NativeBoxLayout, cells: BoxGridCell[] | null): ViewStyle {
+  const rowGap = layout.rowGap ?? layout.gap;
+  if (cells === null) return { flexDirection: 'column', ...(rowGap === undefined ? {} : { rowGap }) };
+  return { flexDirection: 'row', flexWrap: 'wrap', ...(rowGap === undefined ? {} : { rowGap }), columnGap: layout.columnGap ?? layout.gap ?? 0 };
+}
+
+/** Every child in a cell of its own, keyed by the child's key, so a re-measure never remounts one. */
+function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null): React.ReactNode {
+  // Before the measure the cells stack, still keeping the rows' floor.
+  const floor = trackFloor(grid.autoRows);
+  const stacked = floor === undefined ? undefined : { minHeight: floor };
+  return React.Children.toArray(children).map((child, index) => (
+    <View key={cellKey(child, index)} style={cells === null ? stacked : cells[index % grid.columns.length]}>
+      {child}
+    </View>
+  ));
+}
+
+/** Both handlers: the caller's own `onLayout`, and the measure a grid or a container needs. */
+function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, measure: (event: LayoutChangeEvent) => void) {
+  return (event: LayoutChangeEvent) => {
+    own?.(event);
+    measure(event);
+  };
+}
+
 /**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
  */
-export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props }, ref) => {
+/** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
+function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
-  const { layout, rest } = splitBoxProps(props);
-  // `area` names a CSS grid cell; Yoga has no grid, so the name is not a style here.
-  const { gridArea: _gridArea, ...resolved } = resolveBoxLayout(layout, theme);
+  const measured = useMeasure<View>();
+  // `below`: the entries whose container is under their width, written over the box's own props.
+  const { props: own, hidden } = applyBelow(props, useContainerWidths());
+  const { layout, rest } = splitBoxProps(own);
+  const grid = resolveBoxGrid(layout);
+  const base = nativeBoxLayout(resolveBoxLayout(layout, theme));
+  const cells = grid === null ? null : nativeGridCells(grid, measured.width, base.columnGap ?? base.gap ?? 0);
+  const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
+  const measures = grid !== null || layout.container !== undefined;
+  const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, measured.onLayout) } : onLayoutProp(onLayout);
+  return { layout, rest, grid, cells, resolved, hidden, width: measured.width, layoutHandler };
+}
+
+const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
+
+/** The accessibility, focus and look an `inert` or `focusable` box carries, and a box `below` hides. */
+function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean) {
+  return {
+    a11y: { ...(layout.inert ? INERT_A11Y : {}), ...(layout.focusable ? FOCUS_TARGET : {}) },
+    extraStyle: [layout.inert ? styles.inert : null, hidden ? HIDDEN : null],
+  };
+}
+
+export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout, ...props }, ref) => {
+  const { layout, rest, grid, cells, resolved, hidden, width, layoutHandler } = useNativeBox(props, onLayout);
   const testID = resolveTestId(layout);
-  const inert = layout.inert ? INERT_A11Y : {};
-  const inertStyle = layout.inert ? styles.inert : null;
-  const focusTarget = layout.focusable ? FOCUS_TARGET : {};
+  const { a11y, extraStyle } = boxStates(layout, hidden);
+  const inner = (
+    <ContainerScope name={layout.container} width={width}>
+      {grid === null ? children : gridChildren(children, grid, cells)}
+    </ContainerScope>
+  );
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, inertStyle, style]} testID={testID} {...inert} {...focusTarget} {...rest}>
-        {children}
+      <View ref={ref} style={[resolved, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
+        {inner}
       </View>
     );
   }
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, inertStyle, style]} testID={testID} {...inert} {...focusTarget} {...rest}>
+    <View ref={ref} style={[box, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined}>
-        {children}
+        {inner}
       </ScrollView>
     </View>
   );
