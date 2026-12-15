@@ -12,6 +12,10 @@
       "react-native": "./src/react/entitlements.ts",
       "default": "./src/react/entitlements.ts"
     },
+    "./react/plan-compare": {
+      "react-native": "./src/react/plan-compare.ts",
+      "default": "./src/react/plan-compare.ts"
+    },
     "./hono": "./src/hono/index.ts",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",

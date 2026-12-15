@@ -78,11 +78,15 @@ function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   };
 }
 
-function outlinedPaint(theme: UiTheme, color: ChipColor): ChipPaint {
-  const border: ViewStyle = { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'solid' };
+/**
+ * `dashed`: the border dashed, in the colour's `main` at full strength (a
+ * `neutral` chip's `text.secondary`), 3:1 on the page as the web draws it.
+ */
+function outlinedPaint(theme: UiTheme, color: ChipColor, dashed: boolean): ChipPaint {
+  const border: ViewStyle = { backgroundColor: 'transparent', borderWidth: 1, borderStyle: dashed ? 'dashed' : 'solid' };
   if (!isAccented(color)) {
     return {
-      container: { ...border, borderColor: neutralBorder(theme) },
+      container: { ...border, borderColor: dashed ? theme.palette.text.secondary : neutralBorder(theme) },
       pressed: { backgroundColor: theme.palette.action.hover },
       label: { color: theme.palette.text.primary },
       deleteColor: alpha(theme.palette.text.primary, DELETE_ICON_ALPHA),
@@ -90,7 +94,7 @@ function outlinedPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   }
   const accent = theme.palette[color];
   return {
-    container: { ...border, borderColor: alpha(accent.main, OUTLINED_BORDER_ALPHA) },
+    container: { ...border, borderColor: dashed ? accent.main : alpha(accent.main, OUTLINED_BORDER_ALPHA) },
     pressed: { backgroundColor: alpha(accent.main, OUTLINED_HOVER_ALPHA) },
     label: { color: accent.main },
     deleteColor: alpha(accent.main, OUTLINED_BORDER_ALPHA),
@@ -100,16 +104,18 @@ function outlinedPaint(theme: UiTheme, color: ChipColor): ChipPaint {
 /**
  * What MUI's chip paints, as React Native styles. `selected` tints an OUTLINED
  * chip with `action.selected` — a filled one is already solid, which is what
- * `Chip.styles.tsx` decided for the web.
+ * `Chip.styles.tsx` decided for the web. `dashed` dashes an outlined chip's
+ * border and is ignored on the other variants.
  */
 export function chipPaint(
   theme: UiTheme,
   variant: ChipVariant,
   color: ChipColor,
   selected: boolean,
+  dashed = false,
 ): ChipPaint {
   const paint =
-    variant === 'outlined' ? outlinedPaint(theme, color) : variant === 'soft' ? softPaint(theme, color) : filledPaint(theme, color);
+    variant === 'outlined' ? outlinedPaint(theme, color, dashed) : variant === 'soft' ? softPaint(theme, color) : filledPaint(theme, color);
   if (variant !== 'outlined' || !selected) return paint;
   return {
     ...paint,

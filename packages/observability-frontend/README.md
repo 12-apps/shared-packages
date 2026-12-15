@@ -34,6 +34,7 @@ Sentry project each app reports to, and how the upload token reaches
 | import | what it is | pulls in |
 |---|---|---|
 | `@12-apps/observability-frontend` | init, the pre-init buffer, context tags, `beforeSend`, `reportRouteCrash` / `reportWarning` / `reportError` | `@sentry/react` |
+| `@12-apps/observability-frontend/report` | `reportError` alone, plus `bindErrorReporter` and the `ErrorReporter` / `ReportDetail` types, with a `react-native` condition: on the web it IS the root's `reportError` (the Sentry path); the native build calls the reporter the host bound and does nothing until one is bound (see [Reporting from every device](#reporting-from-every-device)) | nothing on native; the root entry on the web |
 | `@12-apps/observability-frontend/react` | `createRouteErrorBoundary`, `createObservabilityPage` | + React, `react-router-dom` |
 | `@12-apps/observability-frontend/self-check` | the self-check page itself | + `@12-apps/ui` |
 | `@12-apps/observability-frontend/vite` | the two build plugins: source-map upload, and emitting the worker reporter | `@sentry/vite-plugin` (build only) |
@@ -50,7 +51,7 @@ What LOADS the code decides what the code must be:
 
 | entry | loaded by | so it ships as |
 |---|---|---|
-| `.` / `/react` / `/self-check` | the consumer's bundler | TypeScript source |
+| `.` / `/report` / `/react` / `/self-check` | the consumer's bundler (Metro for `/report`'s native build) | TypeScript source |
 | `/vite` | **Node** (Vite bundles a config but leaves bare specifiers external) | compiled ESM |
 | `/service-worker` | **`importScripts()`** | a classic script (IIFE) |
 
@@ -227,6 +228,32 @@ It sends at `error` level, with the detail scrubbed and attached as data, and is
 held like a warning until the SDK is up. An expected outcome the code decided
 itself (a validation refusal, a missing permission) is not reported. For a
 problem that did not throw, use `reportWarning`.
+
+### Reporting from every device
+
+A module that also runs on React Native (a screen's data helper) cannot import
+the root entry: it installs `window` handlers and loads `@sentry/react`.
+Import `reportError` from `@12-apps/observability-frontend/report` instead:
+
+```ts
+import { reportError } from "@12-apps/observability-frontend/report";
+```
+
+On the web that is the root's very `reportError`, so nothing changes. Under
+the `react-native` condition it calls the reporter the host bound, and does
+nothing until one is bound. A native host binds its own once, at boot:
+
+```ts
+import { bindErrorReporter } from "@12-apps/observability-frontend/report";
+
+bindErrorReporter((error, detail) => nativeSentry.captureException(error, { extra: detail }));
+```
+
+The port is shared by both builds. A web host that binds a reporter takes over
+the root's `reportError` too, and `bindErrorReporter(null)` restores the Sentry
+path. A bound reporter gets the detail exactly as the caller gave it. The PII
+scrub is the web path's job, so a host reporter that sends anything off the
+device scrubs it first.
 
 ## The self-check page
 

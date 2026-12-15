@@ -223,6 +223,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     deleteLabel,
     tapFloor,
     weight,
+    dashed,
     dataTestId,
     testID,
     style,
@@ -231,7 +232,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
   const metrics = chipMetrics(chipMuiSize(size));
-  const paint = chipPaint(theme, variant, color, Boolean(selected));
+  const paint = chipPaint(theme, variant, color, Boolean(selected), Boolean(dashed));
   const acts = onClick ?? onPress;
   const clickable = isClickable(disabled, acts, selectable);
   const role = chipRole(selectable, acts);

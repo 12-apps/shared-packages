@@ -1,6 +1,7 @@
 export { Card, CardActions, CardContent, CardHeader, CardMedia } from './Card';
 export type {
   CardAccent,
+  CardAccentSide,
   CardActionsAlignment,
   CardActionsBaseProps,
   CardActionsProps,
