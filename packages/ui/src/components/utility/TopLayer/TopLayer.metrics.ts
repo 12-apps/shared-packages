@@ -1,4 +1,4 @@
-import { MODAL_STACK_Z_INDEX_STEP } from '../../../tokens/layers';
+import { MODAL_STACK_Z_INDEX_STEP } from '../../../tokens/layers.core';
 
 /**
  * How far above `stackedOverlayZIndex` the web layer sits: one more stack

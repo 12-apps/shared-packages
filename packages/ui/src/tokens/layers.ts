@@ -1,5 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { MODAL_STACK_Z_INDEX_STEP } from './layers.core';
+
 /**
  * WHERE A PORTALLED OVERLAY SITS RELATIVE TO A STACK OF SHEETS.
  *
@@ -35,11 +37,7 @@ import type { Theme } from '@mui/material/styles/index.js';
  * one question, in one package.
  */
 
-/** The z-index `StackedModal` gives the FIRST panel in a stack. */
-export const MODAL_STACK_BASE_Z_INDEX = 1300;
-
-/** How much higher each panel stacked on top of another one sits. */
-export const MODAL_STACK_Z_INDEX_STEP = 10;
+export { MODAL_STACK_BASE_Z_INDEX, MODAL_STACK_Z_INDEX_STEP } from './layers.core';
 
 /**
  * How many stacked panels a portalled overlay is guaranteed to clear.
