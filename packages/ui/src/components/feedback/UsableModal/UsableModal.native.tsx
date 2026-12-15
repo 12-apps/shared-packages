@@ -11,7 +11,8 @@ import { DialogContent, DialogHeader, DialogTitledContext } from '../Dialog/Dial
 import { ModalStackProvider, useInModalStack } from '../StackedModal/modal-stack.native';
 import { StackedModalWithFooter } from '../StackedModal/StackedModal.native';
 import { hasFooter } from './has-footer';
-import { surfaceFor, USABLE_MODAL_SHEET_BELOW_PX, useOpenedSurface } from './UsableModal.surface';
+import { STACKED_MODAL_PHONE_BELOW_PX } from '../StackedModal/StackedModal.metrics';
+import { surfaceFor, useOpenedSurface } from './UsableModal.surface';
 import type { UsableModalProps, UsableModalSurfaceProps } from './UsableModal.types';
 
 export { SURFACE_EXIT_MS } from './UsableModal.surface';
@@ -112,7 +113,7 @@ function UsableModalStacked(props: UsableModalSurfaceProps): React.JSX.Element {
  */
 export function UsableModal({ layout = 'auto', ...props }: UsableModalProps): React.JSX.Element | null {
   const { width } = useWindowDimensions();
-  const surface = useOpenedSurface(props.open, surfaceFor(layout, width < USABLE_MODAL_SHEET_BELOW_PX));
+  const surface = useOpenedSurface(props.open, surfaceFor(layout, width < STACKED_MODAL_PHONE_BELOW_PX));
   if (surface === null) return null;
   return surface === 'sheet' ? <UsableModalSheet {...props} /> : <UsableModalStacked {...props} />;
 }

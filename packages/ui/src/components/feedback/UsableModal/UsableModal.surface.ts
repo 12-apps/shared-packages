@@ -5,9 +5,6 @@ import type { UsableModalLayout } from './UsableModal.types';
 /** The two surfaces a `UsableModal` draws: a stacked panel, or a bottom sheet. */
 export type UsableModalSurface = 'modal' | 'sheet';
 
-/** Below this width (the theme's `sm`) `layout="auto"` is the sheet (ADR 0482: 600 px). */
-export const USABLE_MODAL_SHEET_BELOW_PX = 600;
-
 /**
  * How long a closed surface stays mounted: longer than its own way out — the
  * drawer's slide-down (225 ms) and the stacked modal's leaving its stack
