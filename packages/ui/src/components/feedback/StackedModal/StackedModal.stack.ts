@@ -108,16 +108,14 @@ export const useModalRole = (
 /**
  * Where a panel sits: whether it can go back (deeper than one panel) and
  * whether it is the bottom of the stack. Read from ITS position, not from the
- * depth alone: once a child opens, the depth says "can go back" for every
- * panel, so the receding root would draw a Back arrow with nowhere to go back
- * to; the root keeps its ✕ instead. Not yet pushed (its first render) and
- * something already below it: NOT the root — so a child never renders a frame
- * without its back arrow.
+ * depth: once a child opens, the depth says "can go back" for every panel, the
+ * receding root included. Not yet pushed (its first render) and something
+ * already below it: NOT the root — so a child never renders a frame without its
+ * back arrow.
  */
 export const usePanelPlace = (modalId: string): { canGoBack: boolean; isRoot: boolean } => {
   const { currentDepth, stack } = useModalStack();
-  const isRoot = (stack[0]?.id ?? modalId) === modalId;
-  return { canGoBack: currentDepth > 1 && !isRoot, isRoot };
+  return { canGoBack: currentDepth > 1, isRoot: (stack[0]?.id ?? modalId) === modalId };
 };
 
 interface CloseHandlerOptions {
