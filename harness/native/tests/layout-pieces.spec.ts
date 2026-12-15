@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * FUT-6991's layout pieces, read off the react-native-web render of the
+ * PUBLISHED native build at a phone (390) and a computer (1280) width, in
+ * light and dark. `HARNESS_SHOTS` names a folder for the screenshots a run
+ * gate keeps; unset, they go to `test-results/`.
+ */
+const SHOTS = process.env.HARNESS_SHOTS ?? 'test-results';
+
+const rect = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  });
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const width of [390, 1280] as const) {
+    test(`layout pieces at ${width}, ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(mode === 'dark' ? '/?mode=dark' : '/');
+      const section = page.getByTestId('section-layout-pieces');
+      await expect(section).toBeVisible();
+
+      // The breakpoint hooks read the window.
+      await expect(page.getByTestId('pieces-down-sm')).toHaveText(width < 600 ? 'down sm: yes' : 'down sm: no');
+      await expect(page.getByTestId('pieces-up-md')).toHaveText(width >= 900 ? 'up md: yes' : 'up md: no');
+
+      // Columns: stacked on the phone, side by side 3:2 once its own box is 760 wide.
+      const columns = await rect(page, 'pieces-columns');
+      if (columns.width >= 760) {
+        await expect.poll(async () => (await rect(page, 'pieces-col-b')).top).toBe((await rect(page, 'pieces-col-a')).top);
+        const a = await rect(page, 'pieces-col-a');
+        const b = await rect(page, 'pieces-col-b');
+        expect(a.width / b.width).toBeCloseTo(1.5, 1);
+      } else {
+        const a = await rect(page, 'pieces-col-a');
+        const b = await rect(page, 'pieces-col-b');
+        expect(b.top).toBeGreaterThanOrEqual(a.bottom);
+        expect(a.width).toBeCloseTo(columns.width, 0);
+      }
+
+      // Box placement: the bar spans the clipped pane's top; the reticle keeps its ratio.
+      const pane = await rect(page, 'pieces-pane');
+      const bar = await rect(page, 'pieces-bar');
+      expect(bar.top).toBeCloseTo(pane.top, 0);
+      expect(bar.width).toBeCloseTo(pane.width, 0);
+      expect(pane.width).toBeLessThanOrEqual(320);
+      const reticle = await rect(page, 'pieces-reticle');
+      expect(reticle.height).toBeCloseTo(reticle.width, 0);
+      await expect(page.getByTestId('pieces-pane')).toHaveCSS('overflow-y', 'hidden');
+      await expect(page.getByTestId('pieces-edge')).toHaveCSS('border-bottom-width', '1px');
+      await expect(page.getByTestId('pieces-edge')).toHaveCSS('border-top-width', '0px');
+
+      // Text: one line, even digits.
+      const code = page.getByTestId('pieces-code');
+      await expect(code).toHaveCSS('font-variant', /tabular-nums/);
+      const lines = await code.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+      expect(lines).toBe(1);
+
+      // Every device glyph drew a path.
+      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined']) {
+        expect(await page.getByTestId(`pieces-glyph-${name}`).locator('path').count()).toBeGreaterThan(0);
+      }
+
+      await section.screenshot({ path: `${SHOTS}/native-layout-pieces-${width}-${mode}.png` });
+    });
+  }
+}
