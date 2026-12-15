@@ -45,7 +45,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `columns` | `number` or a list of tracks | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track. `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
-| `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box) |
+| `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
 | `below` | `{ width, container?, wrap?, hidden?, direction?, columns? }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |

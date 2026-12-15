@@ -92,6 +92,24 @@ describe('Box (native): grid and container', () => {
     expect(cellOf('c').parentElement).toBe(grid);
   });
 
+  it('gives each child of a Fragment a cell of its own, as CSS grid does', () => {
+    render(
+      <Box columns={2} dataTestId="grid">
+        <>
+          <div key="x" data-testid="x">x</div>
+          <div key="y" data-testid="y">y</div>
+        </>
+        <>
+          <div key="x" data-testid="x2">x</div>
+        </>
+        {null}
+      </Box>,
+    );
+    const grid = screen.getByTestId('grid');
+    expect(grid.children).toHaveLength(3);
+    expect(['x', 'y', 'x2'].map((id) => cellOf(id).parentElement)).toEqual([grid, grid, grid]);
+  });
+
   it('applies a below entry once its named container is measured under the line', async () => {
     render(
       <Box container="board" dataTestId="screen">

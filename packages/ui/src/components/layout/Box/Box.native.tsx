@@ -48,10 +48,6 @@ const FOCUS_TARGET = { tabIndex: -1 } as const;
 /** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
 const HIDDEN = { display: 'none' } as const;
 
-/** A child's own key (`Children.toArray` gives every element one), else its place. */
-const cellKey = (child: React.ReactNode, index: number): React.Key =>
-  React.isValidElement(child) && child.key !== null ? child.key : index;
-
 /**
  * A grid box on native: a wrapping row of cells once measured (`Columns`'
  * arithmetic), a column of them before, spaced by the grid's gaps.
@@ -62,13 +58,33 @@ function gridStyle(layout: NativeBoxLayout, cells: BoxGridCell[] | null): ViewSt
   return { flexDirection: 'row', flexWrap: 'wrap', ...(rowGap === undefined ? {} : { rowGap }), columnGap: layout.columnGap ?? layout.gap ?? 0 };
 }
 
+/** One grid item and its cell's key: the child's own key (`Children.toArray` gives every element one), scoped by its Fragment. */
+interface GridItem {
+  key: string;
+  child: React.ReactNode;
+}
+
+/**
+ * The grid's items as CSS grid sees them: a Fragment is no box, so its
+ * children are items of their own (`<>{cards}</>` lays out one card per cell
+ * on the web), where `Children.toArray` would keep the Fragment as one child.
+ */
+function gridItems(children: React.ReactNode, scope = ''): GridItem[] {
+  return React.Children.toArray(children).flatMap((child, index) => {
+    const key = `${scope}${React.isValidElement(child) && child.key !== null ? child.key : index}`;
+    return React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? gridItems(child.props.children, `${key}/`)
+      : [{ key, child }];
+  });
+}
+
 /** Every child in a cell of its own, keyed by the child's key, so a re-measure never remounts one. */
 function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null): React.ReactNode {
   // Before the measure the cells stack, still keeping the rows' floor.
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
-  return React.Children.toArray(children).map((child, index) => (
-    <View key={cellKey(child, index)} style={cells === null ? stacked : cells[index % grid.columns.length]}>
+  return gridItems(children).map(({ key, child }, index) => (
+    <View key={key} style={cells === null ? stacked : cells[index % grid.columns.length]}>
       {child}
     </View>
   ));

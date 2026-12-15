@@ -61,3 +61,13 @@ export function applyBelow<P extends BoxBaseProps>(props: P, widths: ContainerWi
   }
   return { props: next, hidden };
 }
+
+/**
+ * A container's name as a CSS identifier (web): `box-` and the name, each
+ * character outside `[A-Za-z0-9-]` (`_` included) written as `_<hex>_`. Any
+ * string the prop takes then names one container, the same in the box and in
+ * every query (`order list`, `2col` and `none` included, none of them valid
+ * bare), and two different names never write the same identifier.
+ */
+export const containerIdent = (name: string): string =>
+  `box-${name.replace(/[^A-Za-z0-9-]/gu, (char) => `_${(char.codePointAt(0) ?? 0).toString(16)}_`)}`;

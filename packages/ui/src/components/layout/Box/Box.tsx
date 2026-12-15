@@ -3,7 +3,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { belowList, belowOverrides } from './box-below';
+import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
@@ -72,7 +72,7 @@ function gridSx(props: BoxBaseProps, theme: Theme): SxProps<Theme>[] {
 
 /** `container`: a size container its descendants' `below` queries; inline size only, so the box keeps its own height. */
 const containerSx = (name: string | undefined): SxProps<Theme>[] =>
-  name === undefined ? [] : [{ containerType: 'inline-size', containerName: name }];
+  name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
 
 /** What one `below` entry writes, as CSS. */
 function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string> {
@@ -92,7 +92,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
  */
 function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
   return belowList(below).map((entry) => {
-    const name = entry.container === undefined ? '' : `${entry.container} `;
+    const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
     return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
   });
 }

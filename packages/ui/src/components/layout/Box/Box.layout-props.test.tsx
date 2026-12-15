@@ -4,7 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
-import { applyBelow, belowApplies, belowList, withContainer, NO_CONTAINER } from './box-below';
+import { applyBelow, belowApplies, belowList, containerIdent, withContainer, NO_CONTAINER } from './box-below';
 import { columnTracks, nativeGridCells, resolveBoxGrid, trackFloor, trackShare, tracksCss } from './box-grid';
 import { resolveBoxLayout } from './box-layout';
 import { createUiTheme } from '../../../tokens/theme';
@@ -80,6 +80,27 @@ describe('box-below (shared)', () => {
   });
 });
 
+describe('containerIdent (web)', () => {
+  it('writes any name as one valid identifier, and two names never as the same one', () => {
+    expect(containerIdent('board')).toBe('box-board');
+    expect(containerIdent('none')).toBe('box-none');
+    expect(containerIdent('2col')).toBe('box-2col');
+    expect(containerIdent('order list')).toBe('box-order_20_list');
+    expect(containerIdent('a_b')).not.toBe(containerIdent('a b'));
+    for (const name of ['order list', 'a/b', 'café', '2col']) expect(containerIdent(name)).toMatch(/^box-[A-Za-z0-9_-]+$/u);
+  });
+
+  it('names the box and queries it with the same identifier', () => {
+    render(
+      <Box container="order list" dataTestId="outer">
+        <Box below={{ width: 700, container: 'order list', hidden: true }} dataTestId="inner" />
+      </Box>,
+    );
+    expect(screen.getByTestId('outer')).toHaveStyle({ containerName: 'box-order_20_list' });
+    expect(allCss()).toMatch(/@container box-order_20_list \(width < 43\.75rem\)\{\.[\w-]+\{display:none;\}\}/u);
+  });
+});
+
 describe('Box (web): grid, container, ring, border width, overflow axes, cursor', () => {
   it('becomes a grid, not a flex column, with the gaps in px and the tracks in rem', () => {
     render(<Box columns={2} autoRows={{ min: 'min-content', max: 104 }} rowGap={2} columnGap={2.75} dataTestId="grid" />);
@@ -100,9 +121,9 @@ describe('Box (web): grid, container, ring, border width, overflow axes, cursor'
         <Box direction="row" below={[{ width: 900, container: 'board', wrap: true }, { width: 1600, hidden: true }]} dataTestId="header" />
       </Box>,
     );
-    expect(screen.getByTestId('screen')).toHaveStyle({ containerType: 'inline-size', containerName: 'board' });
+    expect(screen.getByTestId('screen')).toHaveStyle({ containerType: 'inline-size', containerName: 'box-board' });
     const css = allCss();
-    expect(css).toMatch(/@container board \(width < 56\.25rem\)\{\.[\w-]+\{[^}]*;flex-wrap:wrap;\}\}/u);
+    expect(css).toMatch(/@container box-board \(width < 56\.25rem\)\{\.[\w-]+\{[^}]*;flex-wrap:wrap;\}\}/u);
     expect(css).toMatch(/@container \(width < 100rem\)\{\.[\w-]+\{display:none;\}\}/u);
   });
 
