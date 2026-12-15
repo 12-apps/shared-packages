@@ -186,6 +186,8 @@ export interface UiThemeOptions {
   fieldRadius?: number;
   /** The standard field height, in multiples of the default font size. Defaults to 2.5. */
   fieldHeight?: number;
+  /** A host's own breakpoints, over MUI's defaults (`./breakpoints`). */
+  breakpoints?: Partial<Record<UiBreakpoint, number>>;
 }
 
 const ROOT_FONT_PX = 16;
@@ -381,7 +383,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
       heading: HEADING_STEPS,
     },
     zIndex: { appBar: 1100, drawer: 1200, modal: 1300, snackbar: 1400, tooltip: 1500 },
-    breakpoints: { ...BREAKPOINTS },
+    breakpoints: { ...BREAKPOINTS, ...options.breakpoints },
   };
 }
 
