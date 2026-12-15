@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from '../ToggleGroup';
 import type { ToggleGroupProps } from '../ToggleGroup.types';
-import { fieldDisabledOf, fieldLineOf } from '../ToggleGroup.tones';
-import { getContrastRatio } from '../../../../tokens/color';
+import { fieldDisabledOf, fieldLineOf, mixOpaque } from '../ToggleGroup.tones';
+import { decomposeColor, getContrastRatio } from '../../../../tokens/color';
 
 const theme = createTheme();
 const options = [
@@ -83,5 +83,17 @@ describe('ToggleGroup look (segmented, fit)', () => {
       expect(getContrastRatio(pair.ink, pair.ground)).toBeGreaterThanOrEqual(4.5);
       expect(getContrastRatio(pair.chosenInk, pair.chosenGround)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('draws the field line translucent on MUI\'s translucent palette, unchanged on an opaque one (FUT-6981)', () => {
+    for (const palette of [theme.palette, createTheme({ palette: { mode: 'dark' } }).palette]) {
+      const line = fieldLineOf(palette);
+      const alphaOf = (color: string): number => decomposeColor(color).values[3] ?? 1;
+      expect(line).not.toMatch(/^rgb\((0, 0, 0|255, 255, 255)\)$/);
+      expect(alphaOf(line)).toBeGreaterThan(alphaOf(palette.divider));
+      expect(alphaOf(line)).toBeLessThan(alphaOf(palette.text.disabled));
+    }
+    const opaque = { mode: 'light' as const, divider: '#C4CCC2', text: { primary: '#111827', disabled: '#9CA3AF' }, background: { paper: '#fff' } };
+    expect(fieldLineOf(opaque)).toBe(mixOpaque(opaque.divider, opaque.text.disabled, 0.37));
   });
 });

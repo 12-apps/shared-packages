@@ -1,4 +1,4 @@
-import { decomposeColor, recomposeColor } from '../../../tokens/color';
+import { decomposeColor, mix, recomposeColor } from '../../../tokens/color';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 
 /**
@@ -20,8 +20,12 @@ export function mixOpaque(a: string, b: string, t: number): string {
   return recomposeColor({ type: 'rgb', values: [at(0), at(1), at(2)] });
 }
 
-/** The field hairline (#C4CCC2 by day on the house palette): a third of the way from the divider to the disabled ink. */
-export const fieldLineOf = (palette: TonePalette): string => mixOpaque(palette.divider, palette.text.disabled, 0.37);
+/**
+ * The field hairline (#C4CCC2 by day on the house palette): a third of the way from the divider to the disabled ink.
+ * Alpha included (`mix`): both are translucent on MUI's default palette, and `mixOpaque`, which reads only rgb, drew
+ * the line solid black by day and white by night there (FUT-6981). An opaque palette gets the same line as before.
+ */
+export const fieldLineOf = (palette: TonePalette): string => mix(palette.divider, palette.text.disabled, 0.37);
 
 /** A field's own ground: white by day, the paper surface by night. */
 export const fieldGroundOf = (palette: TonePalette): string =>

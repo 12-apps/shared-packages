@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Text, textStyle } from './Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { QUIET_INK_SHARE } from './Text.ink';
-import { blend } from '../../../tokens/color';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -14,6 +13,25 @@ import { createUiTheme } from '../../../tokens/theme';
  * NUMBERS — the same ones `Text.tsx` derives its rem from — not a snapshot.
  */
 const theme = createUiTheme();
+
+/**
+ * The muted ink on a tint must sit BETWEEN the muted and the body ink (its
+ * alpha, as MUI's inks are translucent) and hold 4.5:1 once flattened over a
+ * washed card: paper under the body ink at 8% (FUT-6981; `blend` dropped the
+ * alpha and drew solid body ink).
+ */
+function expectQuietInkOnWash(ink: string, text: { primary: string; secondary: string }, paper: string): void {
+  const alphaOf = (color: string): number => decomposeColor(color).values[3] ?? 1;
+  const [low, high] = [alphaOf(text.secondary), alphaOf(text.primary)].sort((a, b) => a - b) as [number, number];
+  if (low < high) {
+    expect(alphaOf(ink)).toBeGreaterThan(low);
+    expect(alphaOf(ink)).toBeLessThan(high);
+  }
+  expect(ink).not.toBe(text.primary);
+  expect(ink).not.toBe(text.secondary);
+  const wash = blend(paper, text.primary, 0.08);
+  expect(getContrastRatio(blend(wash, ink, alphaOf(ink)), wash)).toBeGreaterThanOrEqual(4.5);
+}
 
 describe('Text (native)', () => {
   it('draws a caption faded, and at full ink with fade={false}', () => {
@@ -63,9 +81,13 @@ describe('Text (native)', () => {
     const dark = createUiTheme({ mode: 'dark' });
     expect(textStyle(theme, base({ color: 'warning', ink: 'onTint' })).color).toBe(theme.palette.warning.dark);
     expect(textStyle(dark, base({ color: 'danger', ink: 'onTint' })).color).toBe(dark.palette.danger.light);
-    expect(textStyle(theme, base({ color: 'secondary', ink: 'onTint' })).color).toBe(
-      blend(theme.palette.text.secondary, theme.palette.text.primary, QUIET_INK_SHARE),
-    );
+    for (const mode of [theme, dark]) {
+      expectQuietInkOnWash(
+        String(textStyle(mode, base({ color: 'secondary', ink: 'onTint' })).color),
+        mode.palette.text,
+        mode.palette.background.paper,
+      );
+    }
     expect(textStyle(theme, base({ color: 'neutral', ink: 'onTint' })).color).toBe(theme.palette.text.primary);
     expect(textStyle(theme, base({ color: 'warning', ink: 'main' })).color).toBe(theme.palette.warning.main);
   });

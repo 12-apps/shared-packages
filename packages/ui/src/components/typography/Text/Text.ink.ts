@@ -1,5 +1,5 @@
 import type { TextInk } from './Text.base';
-import { blend } from '../../../tokens/color';
+import { mix } from '../../../tokens/color';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
@@ -9,8 +9,9 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * and the muted ink for `secondary`. `onTint` is the same colour drawn on a
  * box tinted with it (`Box`'s `tint`): a role's `main` on its own wash falls
  * under 4.5:1, so it takes the role's dark step by day and its light step by
- * night; the muted ink takes {@link QUIET_INK_SHARE} of the body ink, which
- * holds 4.5:1 on a washed card in both modes (FUT-5662, FUT-6981).
+ * night; the muted ink moves {@link QUIET_INK_SHARE} of the way to the body
+ * ink, alpha included (`mix`, CSS's `color-mix`: MUI's inks are translucent),
+ * which holds 4.5:1 on a washed card in both modes (FUT-5662, FUT-6981).
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
@@ -36,7 +37,7 @@ export interface InkSource {
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
   if (color === 'neutral') return source.text.primary;
   if (color === 'secondary') {
-    return ink === 'onTint' ? blend(source.text.secondary, source.text.primary, QUIET_INK_SHARE) : source.text.secondary;
+    return ink === 'onTint' ? mix(source.text.secondary, source.text.primary, QUIET_INK_SHARE) : source.text.secondary;
   }
   const role = source.role;
   if (role === undefined) return source.text.primary;
