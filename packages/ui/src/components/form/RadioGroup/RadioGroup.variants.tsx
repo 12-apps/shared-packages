@@ -7,11 +7,13 @@ import Radio from '@mui/material/Radio/index.js';
 import MuiRadioGroup from '@mui/material/RadioGroup/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { styled } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { hasLongLabel } from './RadioGroup.metrics';
 import {
   buttonRadioSx,
+  columnsSx,
   formLabelSx,
   segmentButtonSx,
   segmentContainerSx,
@@ -69,7 +71,14 @@ export interface VariantProps {
   indicator?: boolean;
   /** `rows`: the width from which a pickable row shows its description. */
   descriptionsFrom?: number;
+  /** `default` and `cards`: the options in this many equal columns. */
+  columns?: number;
 }
+
+/** `columns` as the group's own `sx`: a grid in place of the direction (see `columnsSx`). */
+export const groupLayoutSx = (columns: number | undefined, options: readonly RadioOption[], flex: CSSObject) =>
+  (theme: Theme): CSSObject =>
+    columns === undefined ? flex : columnsSx(theme, columns, hasLongLabel(options));
 
 /** `${dataTestId}-${suffix}`, or nothing when the caller supplied no id. */
 export const testId = (base: string | undefined, suffix: string) =>
@@ -112,13 +121,19 @@ export const DefaultRadios: React.FC<VariantProps> = ({
   groupRef,
   onChange,
   rest,
+  columns,
 }) => (
   <MuiRadioGroup
     ref={groupRef}
     value={value}
     onChange={onChange}
     {...rest}
-    sx={{ flexDirection: direction, gap: 1 }}
+    sx={[
+      { gap: 1 },
+      groupLayoutSx(columns, options, { flexDirection: direction }),
+      // In a track the label keeps MUI's leading inset but not its trailing 16px, and may shrink.
+      columns === undefined ? {} : { '& > .MuiFormControlLabel-root': { mr: 0, minWidth: 0 } },
+    ]}
     data-testid={testId(dataTestId, 'group')}
   >
     {options.map((option, index) => (

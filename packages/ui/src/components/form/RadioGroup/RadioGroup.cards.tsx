@@ -6,7 +6,7 @@ import React, { useRef } from 'react';
 import { isCompactCard, radioCardSx } from './RadioGroup.styles';
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption } from './RadioGroup.types';
-import { CardBody, testId, type VariantProps } from './RadioGroup.variants';
+import { CardBody, groupLayoutSx, testId, type VariantProps } from './RadioGroup.variants';
 
 /**
  * `variant="cards"` as a real radio group (FUT-4477): the container is a
@@ -46,7 +46,7 @@ function target(options: readonly RadioOption[], from: number, key: string): num
 
 export const CardRadios: React.FC<VariantProps> = ({
   options, value, color, size, direction, showDescriptions, glass, gradient, glow, dataTestId, onSelect,
-  label, rest, indicator,
+  label, rest, indicator, columns,
 }) => {
   const group = useRef<HTMLDivElement>(null);
   const compact = isCompactCard(size);
@@ -77,7 +77,14 @@ export const CardRadios: React.FC<VariantProps> = ({
       role="radiogroup"
       aria-label={named}
       onKeyDown={onKeyDown}
-      sx={{ display: 'flex', flexDirection: direction, gap: compact ? 1 : 2, '& > *': direction === 'row' ? { flex: '1 1 0', minWidth: 0 } : {} }}
+      sx={[
+        { gap: compact ? 1 : 2 },
+        groupLayoutSx(columns, options, {
+          display: 'flex',
+          flexDirection: direction,
+          '& > *': direction === 'row' ? { flex: '1 1 0', minWidth: 0 } : {},
+        }),
+      ]}
       data-testid={testId(dataTestId, 'container')}
     >
       {options.map((option, index) => {

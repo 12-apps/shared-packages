@@ -33,6 +33,7 @@ A versatile radio button group component with multiple visual variants, animatio
 | `glass` | `boolean` | `false` | Glass morphism effect |
 | `gradient` | `boolean` | `false` | Gradient effect |
 | `direction` | `'row' \| 'column'` | `'column'` | Layout direction |
+| `columns` | `number` | — | `default` and `cards`: the options in this many equal columns, row by row (`direction` is then not read). A group with a label over 24 characters takes one column while the group is narrower than 480px, and keeps its columns from there up; short labels keep them at every width. Pick the count from the form's own width (`layout/WidthQuery`). On the web a group with a long label is an `inline-size` container, so give it a definite width (a block or a stretched flex child), not a shrink-to-fit parent |
 | `showDescriptions` | `boolean` | `true` | Show option descriptions |
 | `indicator` | `boolean` | `false` | `cards` only: a visible radio before each card's label (the card itself is the radio) |
 | `dataTestId` | `string` | - | Test ID for component testing |

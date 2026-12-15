@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import type { RadioOption } from './RadioGroup.base';
+import { columnsAt, hasLongLabel } from './RadioGroup.metrics';
 import type { RadioGroupProps } from './RadioGroup.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -170,12 +171,25 @@ function withDefaults(props: RadioGroupProps) {
   };
 }
 
-/** Whether the group is laid out narrower than `from` px, and the `onLayout` that measures it (none without `from`). */
-function useNarrowerThan(from: number | undefined) {
+/**
+ * The group's laid-out width, measured only when something reads it: `descriptionsFrom`, or `columns` with a
+ * long label (see `columnsAt`). `null` until the first layout.
+ */
+function useGroupWidth(measured: boolean) {
   const [width, setWidth] = React.useState<number | null>(null);
-  const narrow = from !== undefined && width !== null && width < from;
-  const onLayout = from === undefined ? undefined : (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
-  return { narrow, onLayout };
+  const onLayout = measured ? (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width) : undefined;
+  return { width, onLayout };
+}
+
+/** The options in rows of `count` equal cells; the last row is padded with empty cells so every column is as wide. */
+function inRows<T>(items: readonly T[], count: number): (T | null)[][] {
+  const rows: (T | null)[][] = [];
+  for (let start = 0; start < items.length; start += count) {
+    const row: (T | null)[] = items.slice(start, start + count);
+    while (row.length < count) row.push(null);
+    rows.push(row);
+  }
+  return rows;
 }
 
 /**
@@ -191,12 +205,32 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   const fill = theme.palette[props.color] ?? theme.palette.primary;
   const rows = props.variant === 'rows';
   const look = lookFor(theme, fill, rows);
-  const { narrow, onLayout } = useNarrowerThan(props.descriptionsFrom);
+  const from = props.descriptionsFrom;
+  const { width, onLayout } = useGroupWidth(from !== undefined || (props.columns !== undefined && hasLongLabel(options)));
+  const narrow = from !== undefined && width !== null && width < from;
+  const columns = props.columns === undefined ? null : columnsAt(props.columns, options, width);
+  const gap = theme.spacing(rows ? 1.25 : 1);
 
   const pick = (option: RadioOption, event: GestureResponderEvent) => {
     if (option.disabled || !onChange) return;
     onChange({ target: { value: option.value }, nativeEvent: event.nativeEvent }, option.value);
   };
+
+  const renderOption = (option: RadioOption, index: number) => (
+    <Option
+      key={option.value}
+      option={option}
+      index={index}
+      chosen={option.value === value}
+      noted={showDescriptions && !(narrow && option.disabled !== true)}
+      look={look}
+      fill={fill}
+      theme={theme}
+      ring={GLYPH[props.size]}
+      dataTestId={dataTestId}
+      onPick={pick}
+    />
+  );
 
   return (
     <View
@@ -210,23 +244,19 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
         role="radiogroup"
         aria-label={props['aria-label'] ?? label}
         testID={testId(dataTestId, 'group')}
-        style={{ flexDirection: props.direction, gap: theme.spacing(rows ? 1.25 : 1) }}
+        style={{ flexDirection: columns === null ? props.direction : 'column', gap }}
       >
-        {options.map((option, index) => (
-          <Option
-            key={option.value}
-            option={option}
-            index={index}
-            chosen={option.value === value}
-            noted={showDescriptions && !(narrow && option.disabled !== true)}
-            look={look}
-            fill={fill}
-            theme={theme}
-            ring={GLYPH[props.size]}
-            dataTestId={dataTestId}
-            onPick={pick}
-          />
-        ))}
+        {columns === null
+          ? options.map((option, index) => renderOption(option, index))
+          : inRows(options.map((option, index) => ({ option, index })), columns).map((row, at) => (
+              <View key={at} style={{ flexDirection: 'row', gap }}>
+                {row.map((cell, place) => (
+                  <View key={cell?.option.value ?? `empty-${place}`} style={{ flex: 1, flexBasis: 0, minWidth: 0 }}>
+                    {cell === null ? null : renderOption(cell.option, cell.index)}
+                  </View>
+                ))}
+              </View>
+            ))}
       </View>
       <Line error={error} theme={theme} testID={testId(dataTestId, 'helper-text')} below>{helperText}</Line>
     </View>

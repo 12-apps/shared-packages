@@ -583,7 +583,7 @@ Components for user input and form interactions.
 ### RadioGroup
 **Purpose**: Single selection from multiple options
 **Use Cases**: Exclusive choices, settings, surveys
-**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; the picked card's description takes the muted ink's on-tint step (AA on the tint); ported to React Native (default and rows looks)
+**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; `columns` lays the `default` and `cards` options in equal tracks (one track for a label over 24 characters on a group under 480px); the picked card's description takes the muted ink's on-tint step (AA on the tint); ported to React Native (default and rows looks, `columns`)
 **Location**: `src/components/form/RadioGroup`
 **Docs**: `src/components/form/RadioGroup/RadioGroup.md`
 
