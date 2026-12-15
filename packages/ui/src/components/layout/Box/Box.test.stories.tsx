@@ -226,3 +226,28 @@ export const NamedSurfaces: Story = {
     await expect(paintOf('sunken')).toBe(paintOf('page'));
   },
 };
+
+/**
+ * FUT-6802: `focusable`, the place a refused save's message takes the focus.
+ * Focused from code on mount; it is no Tab stop (`tabindex="-1"`), on the web
+ * and under react-native-web alike.
+ */
+function FocusTargetDemo(): React.JSX.Element {
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => box.current?.focus(), []);
+  return (
+    <Box ref={box} focusable p={1} bordered radius="md" dataTestId="focus-target">
+      <Text>Não foi possível salvar a tela.</Text>
+    </Box>
+  );
+}
+
+export const FocusTarget: Story = {
+  name: '🎯 Focus Target',
+  render: () => <FocusTargetDemo />,
+  play: async ({ canvasElement }) => {
+    const target = within(canvasElement).getByTestId('focus-target');
+    await expect(target.getAttribute('tabindex')).toBe('-1');
+    await expect(document.activeElement).toBe(target);
+  },
+};

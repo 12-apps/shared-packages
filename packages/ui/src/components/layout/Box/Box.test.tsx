@@ -14,6 +14,14 @@ import { alpha } from '../../../tokens/color';
  * radius multiples, so the web `Box` must write them as px strings first —
  * these tests read what emotion actually painted.
  */
+/** The declarations emotion wrote for the element's own classes under `:focus` (jsdom does not cascade `outline`). */
+function focusRules(element: HTMLElement): string {
+  const css = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
+  return Array.from(element.classList)
+    .flatMap((name) => css.match(new RegExp(`\\.${name}:focus\\{[^}]*\\}`, 'gu')) ?? [])
+    .join('');
+}
+
 describe('Box (web)', () => {
   it('writes the resolved numbers as lengths, not as sx units', () => {
     expect(layoutToSx({ paddingTop: 16, gap: 8, borderRadius: 8, width: 1, flex: 1, display: 'flex' }, createTheme())).toEqual({
@@ -223,6 +231,30 @@ describe('Box (web)', () => {
       expect(open).not.toHaveAttribute('inert');
       expect(open).not.toHaveAttribute('aria-disabled');
       expect(open).not.toHaveStyle({ opacity: '0.38' });
+    });
+  });
+  describe('focusable', () => {
+    it('takes the focus from code, is no Tab stop, and draws no ring there', async () => {
+      const Target = (): React.JSX.Element => {
+        const box = React.useRef<HTMLDivElement>(null);
+        React.useEffect(() => box.current?.focus(), []);
+        return (
+          <Box ref={box} focusable dataTestId="target">
+            <span>Não foi possível salvar.</span>
+          </Box>
+        );
+      };
+      render(<Target />);
+      const target = screen.getByTestId('target');
+      expect(target).toHaveAttribute('tabindex', '-1');
+      expect(document.activeElement).toBe(target);
+      expect(focusRules(target)).toContain('outline:none');
+    });
+
+    it('adds nothing when it is off', () => {
+      render(<Box dataTestId="plain" />);
+      expect(screen.getByTestId('plain')).not.toHaveAttribute('tabindex');
+      expect(screen.getByTestId('plain')).not.toHaveAttribute('focusable');
     });
   });
 });

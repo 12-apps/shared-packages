@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
+import { Text, View } from 'react-native';
 
 import { Box } from './Box.native';
 import { resolveBoxLayout, splitScrollLayout } from './box-layout';
@@ -205,5 +206,25 @@ describe('Box (native)', () => {
     render(<Box inert scroll dataTestId="gs" />);
     expect(screen.getByTestId('gs')).toHaveStyle({ pointerEvents: 'none' });
     expect(screen.getByTestId('gs-viewport')).toBeInTheDocument();
+  });
+  it('focusable: takes the focus from code, is no Tab stop, and is one screen-reader stop', () => {
+    const Target = (): React.JSX.Element => {
+      const box = React.useRef<View>(null);
+      React.useEffect(() => (box.current as unknown as HTMLElement | null)?.focus(), []);
+      return (
+        <Box ref={box} focusable dataTestId="target">
+          <Text>Não foi possível salvar.</Text>
+        </Box>
+      );
+    };
+    render(<Target />);
+    const target = screen.getByTestId('target');
+    expect(target).toHaveAttribute('tabindex', '-1');
+    expect(document.activeElement).toBe(target);
+  });
+
+  it('focusable adds nothing when it is off', () => {
+    render(<Box dataTestId="plain" />);
+    expect(screen.getByTestId('plain')).not.toHaveAttribute('tabindex');
   });
 });

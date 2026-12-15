@@ -33,6 +33,14 @@ const INERT_A11Y = {
 } as const;
 
 /**
+ * What a `focusable` box carries: `tabIndex={-1}`, focusable from code and
+ * never a Tab stop (react-native-web writes it to the DOM; React Native reads
+ * it on Android), and `accessible`, so a screen reader reads what the box
+ * holds as one stop. A `View` draws no focus ring, so there is none to drop.
+ */
+const FOCUS_TARGET = { tabIndex: -1, accessible: true } as const;
+
+/**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
@@ -45,10 +53,11 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props
   const testID = resolveTestId(layout);
   const inert = layout.inert ? INERT_A11Y : {};
   const inertStyle = layout.inert ? styles.inert : null;
+  const focusTarget = layout.focusable ? FOCUS_TARGET : {};
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, inertStyle, style]} testID={testID} {...inert} {...rest}>
+      <View ref={ref} style={[resolved, inertStyle, style]} testID={testID} {...inert} {...focusTarget} {...rest}>
         {children}
       </View>
     );
@@ -56,7 +65,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, inertStyle, style]} testID={testID} {...inert} {...rest}>
+    <View ref={ref} style={[box, inertStyle, style]} testID={testID} {...inert} {...focusTarget} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined}>
         {children}

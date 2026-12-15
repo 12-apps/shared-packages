@@ -154,6 +154,15 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * `accessibilityState.disabled`.
    */
   inert?: boolean;
+  /**
+   * A box the screen moves the focus to from code (`ref.current.focus()`) —
+   * the message of a refused save, so a screen reader reads it where the
+   * person pressed. It is never a Tab stop and draws no focus ring: the box is
+   * a place to land, not a control. The web's `tabIndex={-1}` with no outline;
+   * native `tabIndex={-1}` and `accessible`, so a screen reader reads what the
+   * box holds as one stop.
+   */
+  focusable?: boolean;
   testID?: string;
   dataTestId?: string;
 }
@@ -164,7 +173,7 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'bg', 'tint', 'radius', 'bordered', 'borderColor', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'testID', 'dataTestId',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /**
