@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from './Box';
+import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 
 const meta: Meta<typeof Box> = {
@@ -224,5 +225,50 @@ export const NamedSurfaces: Story = {
     await expect(paintOf('raised')).not.toBe('rgba(0, 0, 0, 0)');
     await expect(paintOf('raised')).toBe(paintOf('paper'));
     await expect(paintOf('sunken')).toBe(paintOf('page'));
+  },
+};
+
+/**
+ * FUT-6802: `focusable`, the place a refused save's message takes the focus.
+ * The message appears after a press, as a refused save's does, and code moves
+ * the focus onto it: it holds the focus, and it is no Tab stop
+ * (`tabindex="-1"`), on the web and under react-native-web alike.
+ *
+ * The focus moves in an effect, after React commits, so the play WAITS for it
+ * (`waitFor`). The first version focused on mount and asserted at once: the
+ * test runner starts `play` as soon as the story has rendered, before React 18
+ * has run the passive effect, so it read `<body>` (FUT-6802, #1299 CI).
+ */
+function FocusTargetDemo(): React.JSX.Element {
+  const [refused, setRefused] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    // Moving the focus onto the message is the screen's own job here, not the test positioning itself.
+    // eslint-disable-next-line test-flakiness/no-focus-check -- component behaviour, not a test action
+    if (refused) box.current?.focus();
+  }, [refused]);
+  return (
+    <Box direction="column" gap={1}>
+      <Button size="sm" onClick={() => setRefused(true)}>
+        Salvar
+      </Button>
+      {refused ? (
+        <Box ref={box} focusable p={1} bordered radius="md" dataTestId="focus-target">
+          <Text>Não foi possível salvar a tela.</Text>
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+export const FocusTarget: Story = {
+  name: '🎯 Focus Target',
+  render: () => <FocusTargetDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Salvar' }));
+    const target = await canvas.findByTestId('focus-target');
+    await expect(target).toHaveAttribute('tabindex', '-1');
+    await waitFor(() => expect(target).toHaveFocus());
   },
 };

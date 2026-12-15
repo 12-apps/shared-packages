@@ -11,6 +11,7 @@ import type {
 
 export type {
   CardAccent,
+  CardAccentSide,
   CardActionsAlignment,
   CardActionsBaseProps,
   CardBaseProps,

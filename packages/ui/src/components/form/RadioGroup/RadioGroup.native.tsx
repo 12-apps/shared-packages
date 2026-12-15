@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import type { RadioOption } from './RadioGroup.base';
+import { columnsAt, hasLongLabel } from './RadioGroup.metrics';
 import type { RadioGroupProps } from './RadioGroup.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -170,12 +171,66 @@ function withDefaults(props: RadioGroupProps) {
   };
 }
 
-/** Whether the group is laid out narrower than `from` px, and the `onLayout` that measures it (none without `from`). */
-function useNarrowerThan(from: number | undefined) {
+/**
+ * The group's laid-out width, measured only when something reads it: `descriptionsFrom`, or `columns` with a
+ * long label (see `columnsAt`). `null` until the first layout.
+ */
+function useGroupWidth(measured: boolean) {
   const [width, setWidth] = React.useState<number | null>(null);
-  const narrow = from !== undefined && width !== null && width < from;
-  const onLayout = from === undefined ? undefined : (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
-  return { narrow, onLayout };
+  const onLayout = measured ? (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width) : undefined;
+  return { width, onLayout };
+}
+
+/** The options in rows of `count` equal cells; the last row is padded with empty cells so every column is as wide. */
+function inRows<T>(items: readonly T[], count: number): (T | null)[][] {
+  return Array.from({ length: Math.ceil(items.length / count) }, (_, row) =>
+    Array.from({ length: count }, (_, place) => items[row * count + place] ?? null),
+  );
+}
+
+/**
+ * The layout the group's width decides: whether it is narrower than `descriptionsFrom`, and how many
+ * columns `columns` draws (`null` without `columns`), with the `onLayout` that measures it when either reads it.
+ */
+function useWidthLayout(props: { descriptionsFrom?: number; columns?: number; options: readonly RadioOption[] }) {
+  const { descriptionsFrom: from, columns: asked, options } = props;
+  const { width, onLayout } = useGroupWidth(from !== undefined || (asked !== undefined && hasLongLabel(options)));
+  return {
+    narrow: from !== undefined && width !== null && width < from,
+    columns: asked === undefined ? null : columnsAt(asked, options, width),
+    onLayout,
+  };
+}
+
+interface OptionsLaidOutProps {
+  options: readonly RadioOption[];
+  /** `null` lays the options along `direction`; a number, in rows of that many equal cells. */
+  columns: number | null;
+  direction: 'row' | 'column';
+  gap: number;
+  label?: string;
+  testID?: string;
+  renderOption: (option: RadioOption, index: number) => React.ReactNode;
+}
+
+/** The `radiogroup` itself: the options along the direction, or in rows of `columns` equal cells. */
+function OptionsLaidOut({ options, columns, direction, gap, label, testID, renderOption }: OptionsLaidOutProps) {
+  const cells = options.map((option, index) => ({ option, index }));
+  return (
+    <View role="radiogroup" aria-label={label} testID={testID} style={{ flexDirection: columns === null ? direction : 'column', gap }}>
+      {columns === null
+        ? cells.map(({ option, index }) => renderOption(option, index))
+        : inRows(cells, columns).map((row, at) => (
+            <View key={at} style={{ flexDirection: 'row', gap }}>
+              {row.map((cell, place) => (
+                <View key={cell?.option.value ?? `empty-${place}`} style={{ flex: 1, flexBasis: 0, minWidth: 0 }}>
+                  {cell === null ? null : renderOption(cell.option, cell.index)}
+                </View>
+              ))}
+            </View>
+          ))}
+    </View>
+  );
 }
 
 /**
@@ -191,12 +246,29 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   const fill = theme.palette[props.color] ?? theme.palette.primary;
   const rows = props.variant === 'rows';
   const look = lookFor(theme, fill, rows);
-  const { narrow, onLayout } = useNarrowerThan(props.descriptionsFrom);
+  const { narrow, columns, onLayout } = useWidthLayout(props);
+  const gap = theme.spacing(rows ? 1.25 : 1);
 
   const pick = (option: RadioOption, event: GestureResponderEvent) => {
     if (option.disabled || !onChange) return;
     onChange({ target: { value: option.value }, nativeEvent: event.nativeEvent }, option.value);
   };
+
+  const renderOption = (option: RadioOption, index: number) => (
+    <Option
+      key={option.value}
+      option={option}
+      index={index}
+      chosen={option.value === value}
+      noted={showDescriptions && !(narrow && option.disabled !== true)}
+      look={look}
+      fill={fill}
+      theme={theme}
+      ring={GLYPH[props.size]}
+      dataTestId={dataTestId}
+      onPick={pick}
+    />
+  );
 
   return (
     <View
@@ -206,28 +278,15 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
       onLayout={onLayout}
     >
       <Line error={error} theme={theme} testID={testId(dataTestId, 'label')} below={false}>{label}</Line>
-      <View
-        role="radiogroup"
-        aria-label={props['aria-label'] ?? label}
+      <OptionsLaidOut
+        options={options}
+        columns={columns}
+        direction={props.direction}
+        gap={gap}
+        label={props['aria-label'] ?? label}
         testID={testId(dataTestId, 'group')}
-        style={{ flexDirection: props.direction, gap: theme.spacing(rows ? 1.25 : 1) }}
-      >
-        {options.map((option, index) => (
-          <Option
-            key={option.value}
-            option={option}
-            index={index}
-            chosen={option.value === value}
-            noted={showDescriptions && !(narrow && option.disabled !== true)}
-            look={look}
-            fill={fill}
-            theme={theme}
-            ring={GLYPH[props.size]}
-            dataTestId={dataTestId}
-            onPick={pick}
-          />
-        ))}
-      </View>
+        renderOption={renderOption}
+      />
       <Line error={error} theme={theme} testID={testId(dataTestId, 'helper-text')} below>{helperText}</Line>
     </View>
   );

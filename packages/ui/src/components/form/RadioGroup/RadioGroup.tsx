@@ -6,6 +6,8 @@ import { withDefaults } from '../../../utils/withDefaults';
 
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
 import { CardRadios } from './RadioGroup.cards';
+import { hasLongLabel } from './RadioGroup.metrics';
+import { COLUMNS_CONTAINER } from './RadioGroup.styles';
 import { RowRadios } from './RadioGroup.rows';
 import {
   ButtonRadios,
@@ -43,7 +45,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
   const {
     variant, color, size, options, label, error, helperText, glassLabel,
     glow, glass, gradient, direction, showDescriptions, value, onChange, dataTestId, indicator,
-    descriptionsFrom, focusChosen,
+    descriptionsFrom, focusChosen, columns,
     ...rest
   } = withDefaults(props, DEFAULTS) as ResolvedProps;
   const root = useRef<HTMLDivElement>(null);
@@ -68,7 +70,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
   const Variant = VARIANTS[variant] ?? DefaultRadios;
 
   return (
-    <Box ref={root} data-testid={dataTestId}>
+    <Box ref={root} data-testid={dataTestId} sx={columns !== undefined && hasLongLabel(options) ? COLUMNS_CONTAINER : undefined}>
       {label && (
         <GroupLabel glass={glassLabel} error={error} dataTestId={dataTestId}>
           {label}
@@ -93,6 +95,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>((props, re
         label={label}
         indicator={indicator}
         descriptionsFrom={descriptionsFrom}
+        columns={columns}
       />
 
       {helperText && (

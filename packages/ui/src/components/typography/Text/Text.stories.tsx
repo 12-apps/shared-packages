@@ -27,7 +27,7 @@ const meta: Meta<typeof Text> = {
   argTypes: {
     variant: {
       control: { type: 'select' },
-      options: ['body', 'heading', 'caption', 'code'],
+      options: ['body', 'heading', 'caption', 'overline', 'code'],
       description: 'Text variant',
     },
     color: {
@@ -86,9 +86,7 @@ export const AllVariants: Story = {
         Subtitle 2 - Less prominent supporting text
       </Text>
       <Text variant="caption">Caption - Small descriptive text</Text>
-      <Text variant="caption" style={{ textTransform: 'uppercase' }}>
-        Overline - Small uppercase text
-      </Text>
+      <Text variant="overline">Overline - A section title over its fields</Text>
     </Stack>
   ),
 };
@@ -256,7 +254,7 @@ export const RealWorldExamples: Story = {
   render: () => (
     <Stack spacing={4}>
       <Paper sx={{ p: 3 }}>
-        <Text as="p" variant="caption" color="primary" style={{ textTransform: 'uppercase' }}>
+        <Text as="p" variant="overline" color="primary">
           New Feature
         </Text>
         <Text as="p" variant="heading" weight="bold" style={{ marginBottom: '0.35em' }}>

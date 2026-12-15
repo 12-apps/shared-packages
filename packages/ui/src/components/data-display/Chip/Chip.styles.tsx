@@ -66,6 +66,8 @@ interface ChipStyleArgs {
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
   weight?: 'bold';
+  /** Dash an outlined chip's border (`dashed`). */
+  dashed?: boolean;
 }
 
 /** The lift's shadow, per mode — the same numbers the native chip reads. */
@@ -146,6 +148,19 @@ const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
   [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) },
 });
 
+/**
+ * An outlined chip's dashed border: the colour's `main` at full strength (MUI's
+ * outline is `main` at 0.7, under 3:1 for most colours on a light page), a
+ * `neutral` chip's `text.secondary`. The native chip paints the same.
+ */
+const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
+  const key = paletteKey(color);
+  return {
+    borderStyle: 'dashed',
+    borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.secondary),
+  };
+};
+
 /** The label's weight under `weight="bold"`; the native label reads the same 700. */
 const boldLabelSx = { '& .MuiChip-label': { fontWeight: 700 } } as const;
 
@@ -153,6 +168,7 @@ export const chipStyles = (args: ChipStyleArgs): SxProps<Theme> => {
   const extras = [
     ...(args.tapFloor && args.clickable ? [tapFloorSx] : []),
     ...(args.weight === 'bold' ? [boldLabelSx] : []),
+    ...(args.dashed && args.variant === 'outlined' ? [dashedOutlineSx(args.color ?? 'primary')] : []),
   ];
   return extras.length === 0 ? chipLook(args) : ([chipLook(args), ...extras] as SxProps<Theme>);
 };

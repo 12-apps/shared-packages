@@ -78,7 +78,7 @@ Components for displaying data, visualizations, and information to users.
 ### Chip
 **Purpose**: Display compact elements representing attributes, tags, or selections
 **Use Cases**: Tags, filters, selected items, categories
-**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label (web AND React Native)
+**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label, `dashed` outlined border (the colour's `main`, `neutral` in `text.secondary`, 3:1) (web AND React Native)
 **Location**: `src/components/data-display/Chip`
 **Docs**: `src/components/data-display/Chip/Chip.md`
 
@@ -583,7 +583,7 @@ Components for user input and form interactions.
 ### RadioGroup
 **Purpose**: Single selection from multiple options
 **Use Cases**: Exclusive choices, settings, surveys
-**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; ported to React Native (default and rows looks)
+**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; `columns` lays the `default` and `cards` options in equal tracks (one track for a label over 24 characters on a group under 480px); the picked card's description takes the muted ink's on-tint step (AA on the tint); ported to React Native (default and rows looks, `columns`)
 **Location**: `src/components/form/RadioGroup`
 **Docs**: `src/components/form/RadioGroup/RadioGroup.md`
 
@@ -682,7 +682,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled); `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -711,7 +711,7 @@ Components for structuring and organizing page layouts.
 ### Card
 **Purpose**: Container for grouped content
 **Use Cases**: Content blocks, product cards, information panels
-**Features**: Header, footer, actions, elevation, variants; `accent` (warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
+**Features**: Header, footer, actions, elevation, variants; `accent` (primary, warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `accentSide` (`start` default, `all`: a 2px ring in the tone), `dashed` (the 1px border dashed in `text.secondary`; with `accentSide="all"` the ring dashed), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
 **Location**: `src/components/layout/Card`
 **Docs**: `src/components/layout/Card/Card.md`
 
@@ -838,6 +838,14 @@ Components for structuring and organizing page layouts.
 **Native**: yes
 **Location**: `src/components/layout/WidthQuery`
 **Docs**: `src/components/layout/WidthQuery/WidthQuery.md`
+
+### useMeasure
+**Purpose**: An element's own width and height, current on every resize, as a hook
+**Use Cases**: A fixed-size picture scaled to the box it is given; a region that tightens its content until it fits its room; any size a render prop (`WidthQuery`) cannot hand to the code that needs it
+**Features**: `useMeasure()` returns `{ measureProps, ref, width, height }` (`null` before the first measure); spread `measureProps` on the element (`{ ref }` on the web, `{ ref, onLayout }` on native); the web reads the size before paint and follows a `ResizeObserver` (disconnected on unmount or when the element goes), native reads `onLayout`; a resize that changes nothing renders nothing; the measure `WidthQuery` and `Columns` are built on
+**Native**: yes
+**Location**: `src/components/layout/WidthQuery/useMeasure.ts`
+**Docs**: `src/components/layout/WidthQuery/WidthQuery.md#usemeasure`
 
 ### Sidebar
 **Purpose**: Application sidebar navigation
@@ -991,7 +999,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants, weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants, `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 
@@ -1015,6 +1023,13 @@ General-purpose utility components.
 **Features**: `UiTheme.breakpoints` (MUI's `xs 0`, `sm 600`, `md 900`, `lg 1200`, `xl 1536`, overridable through `createUiTheme({ breakpoints })` or the host's MUI theme); MUI's `down` (strictly narrower) and `up` semantics; web `matchMedia`, native `useWindowDimensions`
 **Location**: `src/provider/use-breakpoint.ts` (import path `@12-apps/ui/provider`); the table in `src/tokens/breakpoints.ts` (`@12-apps/ui/tokens`)
 **Native**: yes.
+
+### ThemeScope
+**Purpose**: Draw one subtree with another theme, on both renderers (web AND React Native)
+**Use Cases**: A part of a screen that keeps its own theme inside the page's — a TV's dark panel or a device mirror drawn in that device's theme — without a raw `mui/styles` `ThemeProvider` in the screen
+**Features**: `<ThemeScope theme={…}>`; web: the host's built MUI `Theme` mounted as it is (component overrides and host keys such as `uiSurfaces` kept), or a `UiTheme`/its options built the way `UiProvider` builds them; the scoped theme REPLACES the outer one (no outer key, soft signal or component override leaks in); mounts with or without a theme above it; the innermost scope wins; `useUiTheme` under it reads the scoped theme; web: the subtree's inherited ink and font are the scope's (`text.primary`, `typography.fontFamily`, on a `display: contents` wrapper, so it does not belong inside a `<p>` or a table row); not supported on web: a theme built with `cssVariables` (it paints with the page's CSS variables; a development warning says so), and `useColorScheme` under a scope reads and sets the page's colour scheme; native: a nested `UiProvider` (one context), `UiTheme` or options only
+**Location**: `src/provider/ThemeScope.tsx` (import path `@12-apps/ui/provider`)
+**Native**: yes. Gaps in `src/provider/NATIVE-NOTES.md`.
 
 ### AnimatedIcon
 **Purpose**: Icons with animations

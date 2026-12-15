@@ -119,6 +119,23 @@ describe('Text (native)', () => {
     expect(textStyle(theme, base({ variant: 'caption', size: 'lg' })).fontSize).toBe(18);
   });
 
+  it('overline is the caption size in capitals, tracked out, semibold and unfaded', () => {
+    const overline = textStyle(theme, base({ variant: 'overline' }));
+    expect(overline.fontSize).toBe(12);
+    expect(overline.textTransform).toBe('uppercase');
+    expect(overline.letterSpacing).toBeCloseTo(0.48);
+    expect(overline.fontWeight).toBe('600');
+    expect(overline.opacity).toBeUndefined();
+    expect(textStyle(theme, base({ variant: 'overline', weight: 'bold' })).fontWeight).toBe('700');
+  });
+
+  it('renders an overline with its words as written', () => {
+    render(<Text variant="overline" testID="overline">Uso</Text>);
+    const overline = screen.getByTestId('overline');
+    expect(overline.textContent).toBe('Uso');
+    expect(overline).toHaveStyle({ textTransform: 'uppercase' });
+  });
+
   it('code sits on a primary wash inside a hairline', () => {
     const code = textStyle(theme, base({ variant: 'code' }));
     expect(code.fontSize).toBe(14);

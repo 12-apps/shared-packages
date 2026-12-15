@@ -267,3 +267,21 @@ export const GlassEffect: Story = {
     </div>
   ),
 };
+
+/**
+ * `dashed` on an outlined chip: the border dashed in the colour's `main`, a
+ * `neutral` chip's in `text.secondary`. Ignored on `filled` and `soft` (last two).
+ */
+export const Dashed: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+      <Chip label="Neutral" variant="outlined" color="neutral" dashed dataTestId="dashed-neutral" />
+      {(['primary', 'secondary', 'warning', 'info', 'success', 'danger'] as const).map((color) => (
+        <Chip key={color} label={color} variant="outlined" color={color} dashed dataTestId={`dashed-${color}`} />
+      ))}
+      <Chip label="Selected" variant="outlined" color="neutral" dashed selectable selected dataTestId="dashed-selected" />
+      <Chip label="Filled (ignored)" dashed dataTestId="dashed-filled" />
+      <Chip label="Soft (ignored)" variant="soft" color="warning" dashed dataTestId="dashed-soft" />
+    </div>
+  ),
+};

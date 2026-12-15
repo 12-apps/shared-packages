@@ -12,9 +12,9 @@ import {
 } from 'react-native';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
-import type { CardAccent, CardSurface } from './Card.accent';
+import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
-import { cardLook } from './Card.look.native';
+import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
@@ -30,25 +30,105 @@ import type { UiTheme } from '../../../tokens/theme';
 // keep this one about the envelope, and are re-exported so that import works.
 export { CardActions, CardContent, CardHeader, CardMedia } from './CardParts.native';
 
+/** How an accent card draws its colour, and whether its border is dashed. */
+export interface CardAccentOptions {
+  side?: CardAccentSide;
+  dashed?: boolean;
+}
+
+/** The palette slot an accent paints with: `error` is `danger` here, MUI's `error` on the web. */
+const accentColour = (theme: UiTheme, accent: CardAccent): string =>
+  theme.palette[accent === 'error' ? 'danger' : accent].main;
+
 /**
  * The accent card's look (`Card.accent.ts`) over the variant's, as the web
  * writes it: the divider border, the accent edge, the corner, the padding, the
  * ground, and no shadow. `error` is the palette's `danger` slot here, MUI's
  * `error` on the web: the same colour under the two names.
+ *
+ * `side: 'all'` draws one ring in the accent's colour at
+ * `CARD_ACCENT.ringWidth`; `dashed` dashes the border in `text.secondary` (the
+ * ring in the accent's colour). With neither, the object is the one FUT-7008
+ * wrote, key for key.
+ *
+ * A dashed START-side card keeps its border uniform (1px all round, one
+ * colour): iOS and Android draw a dashed border only when every side has the
+ * same width and colour, and fall back to solid otherwise. Its solid start
+ * edge is a strip of its own ({@link accentEdgeStripLook}), and the start
+ * padding grows by the edge's extra width, so the content sits where it does
+ * on the web.
  */
-export function accentCardLook(theme: UiTheme, accent: CardAccent, surface: CardSurface = 'paper'): ViewStyle {
+export function accentCardLook(
+  theme: UiTheme,
+  accent: CardAccent,
+  surface: CardSurface = 'paper',
+  options: CardAccentOptions = {},
+): ViewStyle {
+  const { side = 'start', dashed = false } = options;
+  const colour = accentColour(theme, accent);
+  const border = accentBorder(theme, colour, side, dashed);
+  const stripped = side === 'start' && dashed;
+  return {
+    ...border,
+    borderRadius: theme.radius.md * CARD_ACCENT.radiusFactor,
+    paddingVertical: theme.spacing(CARD_ACCENT.paddingY),
+    paddingHorizontal: theme.spacing(CARD_ACCENT.paddingX),
+    ...(stripped
+      ? { paddingLeft: theme.spacing(CARD_ACCENT.paddingX) + CARD_ACCENT.edgeWidth - CARD_ACCENT.borderWidth }
+      : null),
+    backgroundColor: surface === 'transparent' ? 'transparent' : theme.palette.background.paper,
+    boxShadow: [],
+    overflow: 'visible',
+  };
+}
+
+/** The border an accent card draws on its own view (see {@link accentCardLook}). */
+function accentBorder(theme: UiTheme, colour: string, side: CardAccentSide, dashed: boolean): ViewStyle {
+  if (side === 'all') {
+    return { borderWidth: CARD_ACCENT.ringWidth, borderStyle: dashed ? 'dashed' : 'solid', borderColor: colour };
+  }
+  if (dashed) {
+    // Uniform, so a device dashes it; the edge is the strip.
+    return { borderWidth: CARD_ACCENT.borderWidth, borderStyle: 'dashed', borderColor: theme.palette.text.secondary };
+  }
   return {
     borderWidth: CARD_ACCENT.borderWidth,
     borderStyle: 'solid',
     borderColor: theme.palette.divider,
     borderLeftWidth: CARD_ACCENT.edgeWidth,
-    borderLeftColor: theme.palette[accent === 'error' ? 'danger' : accent].main,
-    borderRadius: theme.radius.md * CARD_ACCENT.radiusFactor,
-    paddingVertical: theme.spacing(CARD_ACCENT.paddingY),
-    paddingHorizontal: theme.spacing(CARD_ACCENT.paddingX),
-    backgroundColor: surface === 'transparent' ? 'transparent' : theme.palette.background.paper,
-    boxShadow: [],
-    overflow: 'visible',
+    borderLeftColor: colour,
+  };
+}
+
+/**
+ * The solid start edge of a DASHED start-side accent card: a strip laid over
+ * the card's own 1px border on the start side, `CARD_ACCENT.edgeWidth` wide,
+ * in the accent's colour, rounded with the card's start corners. `null` when
+ * the card draws its edge as a border (not dashed) or has none (`side="all"`).
+ */
+export function accentEdgeStripLook(theme: UiTheme, accent: CardAccent, options: CardAccentOptions = {}): ViewStyle | null {
+  const { side = 'start', dashed = false } = options;
+  if (side !== 'start' || !dashed) return null;
+  const radius = theme.radius.md * CARD_ACCENT.radiusFactor;
+  return {
+    position: 'absolute',
+    top: -CARD_ACCENT.borderWidth,
+    bottom: -CARD_ACCENT.borderWidth,
+    left: -CARD_ACCENT.borderWidth,
+    width: CARD_ACCENT.edgeWidth,
+    backgroundColor: accentColour(theme, accent),
+    borderTopLeftRadius: radius,
+    borderBottomLeftRadius: radius,
+    pointerEvents: 'none',
+  };
+}
+
+/** A plain card's dashed border, as the web draws it: 1px, dashed, `text.secondary`. */
+export function dashedCardLook(theme: UiTheme): ViewStyle {
+  return {
+    borderWidth: CARD_ACCENT.borderWidth,
+    borderStyle: 'dashed',
+    borderColor: theme.palette.text.secondary,
   };
 }
 
@@ -61,6 +141,60 @@ function Spinner({ color, testID }: { color: string; testID: string }): React.JS
         color={color}
       />
     </View>
+  );
+}
+
+interface CardAccentArgs {
+  accent?: CardAccent;
+  accentSide?: CardAccentSide;
+  dashed?: boolean;
+  surface?: CardSurface;
+}
+
+/** What the accent (or a plain dashed border) lays over the variant, and the dashed start edge's strip. */
+function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: CardAccentArgs): {
+  over: ViewStyle | null;
+  strip: ViewStyle | null;
+} {
+  if (!accent) return { over: dashed ? dashedCardLook(theme) : null, strip: null };
+  const options = { side: accentSide, dashed };
+  return { over: accentCardLook(theme, accent, surface, options), strip: accentEdgeStripLook(theme, accent, options) };
+}
+
+interface CardBodyProps {
+  theme: UiTheme;
+  look: CardLook;
+  strip: ViewStyle | null;
+  pulse: boolean;
+  loading: boolean;
+  idFor: (suffix: string) => string;
+  children: React.ReactNode;
+}
+
+/**
+ * What a card holds: the dashed start edge's strip, the pulse ring, the
+ * spinner and the children. The ink goes to the SLOTS through context and to
+ * bare text children directly: on the web one `color` on the card covers both,
+ * because CSS inherits and React Native does not.
+ */
+function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+  return (
+    <CardInkContext.Provider value={look.ink}>
+      {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
+      {pulse ? (
+        <PulseRing
+          color={theme.palette.primary.main}
+          radius={look.radius}
+          spread={CARD_PULSE.spread}
+          durationMs={CARD_PULSE.durationMs}
+          fadeAt={CARD_PULSE.fadeAt}
+          opacity={CARD_PULSE.alpha}
+          testID={idFor('pulse')}
+        />
+      ) : null}
+      {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
+      {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
+    </CardInkContext.Provider>
   );
 }
 
@@ -87,10 +221,10 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     animationDelay: _animationDelay,
     skeleton: _skeleton,
     hoverScale: _hoverScale,
-    accent, surface, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
+    accent, accentSide, dashed, surface, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
     ...viewProps
   } = rest;
-  const accentLook = accent ? accentCardLook(theme, accent, surface) : null;
+  const { over: accentLook, strip } = accentLooks(theme, { accent, accentSide, dashed, surface });
 
   // A loading card is inert: no handler fires and pointer events are off, so a
   // half-rendered card cannot be pressed through. Same rule as the web.
@@ -100,25 +234,10 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     onPress?.(event);
   };
 
-  // The ink goes to the SLOTS through context and to bare text children
-  // directly: on the web one `color` on the card covers both, because CSS
-  // inherits and React Native does not.
   const body = (
-    <CardInkContext.Provider value={look.ink}>
-      {pulse ? (
-        <PulseRing
-          color={theme.palette.primary.main}
-          radius={look.radius}
-          spread={CARD_PULSE.spread}
-          durationMs={CARD_PULSE.durationMs}
-          fadeAt={CARD_PULSE.fadeAt}
-          opacity={CARD_PULSE.alpha}
-          testID={idFor('pulse')}
-        />
-      ) : null}
-      {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-      {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
-    </CardInkContext.Provider>
+    <CardBody theme={theme} look={look} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+      {children}
+    </CardBody>
   );
 
   const shared = { testID, onFocus: idle ? onFocus : undefined, onBlur: idle ? onBlur : undefined };
