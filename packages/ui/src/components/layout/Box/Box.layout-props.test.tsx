@@ -263,4 +263,15 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
       marginBottom: 'auto',
     });
   });
+
+  // Round 1 UI B1: an auto margin takes free room only in a flex parent, so the column that holds it is a flex column.
+  it('pushes a box to the bottom of a flex column with mt auto', () => {
+    render(
+      <Box direction="column" height={200} dataTestId="column">
+        <Box mt="auto" dataTestId="foot" />
+      </Box>,
+    );
+    expect(screen.getByTestId('column')).toHaveStyle({ display: 'flex', flexDirection: 'column' });
+    expect(screen.getByTestId('foot')).toHaveStyle({ marginTop: 'auto' });
+  });
 });

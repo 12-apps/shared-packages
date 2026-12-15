@@ -380,7 +380,7 @@ export const AlignSelfAndAutoMargins: Story = {
           </Box>
         ))}
       </Box>
-      <Box width={200} bordered borderStyle="dashed" p={1}>
+      <Box direction="column" width={200} bordered borderStyle="dashed" p={1}>
         <Text>Topo</Text>
         <Box mt="auto" bg="paper" bordered p={1} dataTestId="mt-auto">
           <Text>mt auto</Text>
