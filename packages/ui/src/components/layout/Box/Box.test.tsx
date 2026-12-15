@@ -71,6 +71,30 @@ describe('Box (web)', () => {
     });
   });
 
+  it('paints raised and sunken from the host theme\'s named surfaces', () => {
+    const host = createTheme({ uiSurfaces: { raised: '#fafbf9', sunken: '#d7ddd5' } });
+    render(
+      <ThemeProvider theme={host}>
+        <Box bg="raised" dataTestId="raised" />
+        <Box bg="sunken" dataTestId="sunken" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#fafbf9' });
+    expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#d7ddd5' });
+  });
+
+  it('paints raised as paper and sunken as the page when the host names no surfaces', () => {
+    const plain = createTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    render(
+      <ThemeProvider theme={plain}>
+        <Box bg="raised" dataTestId="raised" />
+        <Box bg="sunken" dataTestId="sunken" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#ffffff' });
+    expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#eeeeee' });
+  });
+
   it('reads the host theme: spacing unit and radius', () => {
     render(
       <ThemeProvider theme={createTheme({ spacing: 4, shape: { borderRadius: 12 } })}>

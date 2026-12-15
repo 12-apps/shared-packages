@@ -102,6 +102,12 @@ export interface ChipBaseProps {
    */
   tapFloor?: boolean;
 
+  /**
+   * Set the label in bold (700): a chip that names where a sequence stands
+   * (a step list, a status) rather than one tag among many.
+   */
+  bold?: boolean;
+
   /** Delete action handler */
   onDelete?: () => void;
 

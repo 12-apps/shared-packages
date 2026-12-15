@@ -3,3 +3,4 @@
 - A web `scroll` box is `overflowX: auto`, so content wider than the box scrolls sideways; the native `ScrollView` is vertical only and clips it.
 - `area` is the web's `grid-area` and is not drawn: React Native lays children out in flex only, so a parent that places its children by named grid areas on the web stacks them in source order on native.
 - `onWidthChange` reads the `View`'s `onLayout`, which also fires when the box only moves (a new `x` or `y`); an unchanged width is not reported again, so a caller sees the calls the web makes.
+- `bg="raised"` and `bg="sunken"` paint the host's named surfaces (`theme.uiSurfaces`) on the web; the native theme carries no named surfaces, so they paint `background.paper` and `background.default`, which is what the web paints for a host that names none. A host whose raised step differs from its paper (a card lifted off a paper page) draws the two alike on native.

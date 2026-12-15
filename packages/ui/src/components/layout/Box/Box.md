@@ -35,7 +35,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
-| `bg` | `default` `paper` `transparent` or a palette slot | a surface, or the slot's `main` |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` or a palette slot | a surface, or the slot's `main`; `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |
 | `bordered` | `boolean` | a 1px border in the divider colour |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |

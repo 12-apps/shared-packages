@@ -61,9 +61,14 @@ const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   evenly: 'space-evenly',
 };
 
+/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
+const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
+
+const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
+
 function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
   if (bg === 'transparent') return 'transparent';
-  if (bg === 'default' || bg === 'paper') return theme.palette.background[bg];
+  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
   return theme.palette[bg].main;
 }
 

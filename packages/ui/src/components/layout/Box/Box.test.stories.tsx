@@ -184,3 +184,28 @@ export const ReportsItsWidth: Story = {
     await expect(args.onWidthChange).toHaveBeenCalledTimes(1);
   },
 };
+
+/**
+ * `raised` and `sunken` are the host's named surfaces. Neither preview theme
+ * names any, so here they paint what they fall back to on both renderers:
+ * `raised` the paper, `sunken` the page. The web's reading of a host that does
+ * name them is in `Box.test.tsx`.
+ */
+export const NamedSurfaces: Story = {
+  name: '🎨 Named Surfaces',
+  render: () => (
+    <Box direction="row" gap={1}>
+      <Box bg="paper" p={1} dataTestId="paper"><Text>paper</Text></Box>
+      <Box bg="raised" p={1} dataTestId="raised"><Text>raised</Text></Box>
+      <Box bg="default" p={1} dataTestId="page"><Text>page</Text></Box>
+      <Box bg="sunken" p={1} dataTestId="sunken"><Text>sunken</Text></Box>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const paintOf = (id: string): string => window.getComputedStyle(canvas.getByTestId(id)).backgroundColor;
+    await expect(paintOf('raised')).not.toBe('rgba(0, 0, 0, 0)');
+    await expect(paintOf('raised')).toBe(paintOf('paper'));
+    await expect(paintOf('sunken')).toBe(paintOf('page'));
+  },
+};

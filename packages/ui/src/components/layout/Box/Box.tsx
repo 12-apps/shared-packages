@@ -9,6 +9,7 @@ import { useSharedRef, useWidthChange } from './Box.width';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
+import { surfaces } from '../../../tokens/surfaces';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -43,6 +44,11 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
   );
 }
 
+/** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries. */
+function surfaceSx(bg: BoxProps['bg'], muiTheme: Theme): SxProps<Theme>[] {
+  return bg === 'raised' || bg === 'sunken' ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
@@ -62,6 +68,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     useWidthChange(own, layout.onWidthChange);
     const merged: SxProps<Theme> = [
       resolved,
+      ...surfaceSx(layout.bg, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;

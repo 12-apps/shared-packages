@@ -56,6 +56,10 @@ describe('Box (native)', () => {
     });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
+    // The native theme has no named surfaces: raised paints paper, sunken the page.
+    const twoTone = createUiTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    expect(resolveBoxLayout({ bg: 'raised' }, twoTone).backgroundColor).toBe('#ffffff');
+    expect(resolveBoxLayout({ bg: 'sunken' }, twoTone).backgroundColor).toBe('#eeeeee');
   });
 
   it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {
