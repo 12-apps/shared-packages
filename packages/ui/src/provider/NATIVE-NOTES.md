@@ -1,0 +1,1 @@
+- `ThemeScope` takes a `UiTheme` or its options only: native has no MUI, so the host's built MUI `Theme`, which the web mounts as it is with its component overrides and its own keys (`uiSurfaces`, `uiSoftSignal`), is not a native prop. A screen built for both renderers passes the `UiTheme` (`uiThemeFromMui` reads one off a MUI theme on the web).
