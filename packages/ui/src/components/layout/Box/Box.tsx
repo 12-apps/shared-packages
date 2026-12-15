@@ -24,7 +24,7 @@ import { rem } from '../../../tokens/relative';
 const PX_KEYS = new Set<keyof BoxLayout>([
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
   'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
-  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth', 'borderTopWidth',
+  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth', 'borderTopWidth', 'borderBottomWidth',
 ]);
 const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height', 'minHeight', 'minWidth', 'flexBasis']);
 

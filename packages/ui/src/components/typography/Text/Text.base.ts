@@ -7,6 +7,14 @@ export type TextVariant = 'body' | 'heading' | 'caption' | 'code';
 export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
 
 /**
+ * Which step of `color` the text draws (see `Text.ink.ts`): `main`, the
+ * colour itself, or `onTint`, the step that reads on a `Box` tinted with that
+ * colour (a role's dark step by day and light step by night; the muted ink
+ * raised toward the body ink).
+ */
+export type TextInk = 'main' | 'onTint';
+
+/**
  * Where a line of text sits across its box. The same words `Box` uses for
  * `align` and `justify`: `start` and `end` rather than `left` and `right`, so
  * the value says the reading direction's side, not a physical one.
@@ -36,6 +44,13 @@ export interface TextBaseProps {
    * Other variants never fade.
    */
   fade?: boolean;
+  /** The step of `color` to draw (see {@link TextInk}). Defaults to `main`. */
+  ink?: TextInk;
+  /**
+   * Keep the text on one line: `white-space: nowrap` on the web, one line
+   * (`numberOfLines={1}`) on native. For a pill or a count beside a title.
+   */
+  noWrap?: boolean;
   /**
    * Where each line sits across the text's box: `textAlign` on the web, the
    * style's `textAlign` on native. Unset inherits on the web and is the

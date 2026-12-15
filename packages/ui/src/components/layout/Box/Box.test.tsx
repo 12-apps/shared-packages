@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box, layoutToSx } from './Box';
+import { alpha } from '../../../tokens/color';
 
 /**
  * THE WEB HALF OF THE ALIGNMENT GUARANTEE.
@@ -57,6 +58,22 @@ describe('Box (web)', () => {
       borderStyle: 'solid',
       borderColor: createTheme().palette.divider,
     });
+  });
+
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    render(<Box bordered="bottom" dataTestId="row" />);
+    expect(screen.getByTestId('row')).toHaveStyle({
+      borderTopWidth: '0px',
+      borderRightWidth: '0px',
+      borderBottomWidth: '1px',
+      borderLeftWidth: '0px',
+      borderStyle: 'solid',
+    });
+  });
+
+  it('paints a tint as the role at its alpha, see-through', () => {
+    render(<Box tint={{ color: 'warning', alpha: 0.18 }} dataTestId="pill" />);
+    expect(screen.getByTestId('pill')).toHaveStyle({ backgroundColor: alpha(createTheme().palette.warning.main, 0.18) });
   });
 
   it('paints a surface, a radius and a divider border from the MUI theme', () => {
