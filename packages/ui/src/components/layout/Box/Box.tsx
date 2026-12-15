@@ -5,7 +5,6 @@ import * as React from 'react';
 
 import { resolveBoxLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import type { BoxProps } from './Box.types';
-import { useSharedRef, useWidthChange } from './Box.width';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
@@ -63,9 +62,6 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     const { layout, rest } = splitBoxProps(props);
     const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
-    const own = React.useRef<HTMLDivElement | null>(null);
-    const setRef = useSharedRef(own, ref);
-    useWidthChange(own, layout.onWidthChange);
     const merged: SxProps<Theme> = [
       resolved,
       ...surfaceSx(layout, muiTheme),
@@ -74,7 +70,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={setRef} sx={merged} data-testid={testId} {...rest}>
+      <MuiBox ref={ref} sx={merged} data-testid={testId} {...rest}>
         {children}
       </MuiBox>
     );

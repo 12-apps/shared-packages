@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { resolveBoxLayout, splitBoxProps, splitScrollLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
-import { useLayoutWidth } from './Box.width.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -22,17 +21,16 @@ const styles = StyleSheet.create({
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
  */
-export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout, ...props }, ref) => {
+export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props }, ref) => {
   const theme = useUiTheme();
   const { layout, rest } = splitBoxProps(props);
-  const handleLayout = useLayoutWidth(layout.onWidthChange, onLayout);
   // `area` names a CSS grid cell; Yoga has no grid, so the name is not a style here.
   const { gridArea: _gridArea, ...resolved } = resolveBoxLayout(layout, theme);
   const testID = resolveTestId(layout);
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, style]} testID={testID} onLayout={handleLayout} {...rest}>
+      <View ref={ref} style={[resolved, style]} testID={testID} {...rest}>
         {children}
       </View>
     );
@@ -40,7 +38,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, style]} testID={testID} onLayout={handleLayout} {...rest}>
+    <View ref={ref} style={[box, style]} testID={testID} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined}>
         {children}

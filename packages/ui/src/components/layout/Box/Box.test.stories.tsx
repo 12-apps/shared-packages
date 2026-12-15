@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { expect, fn, waitFor, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import { Box } from './Box';
 import { Text } from '../../typography/Text/Text';
@@ -163,25 +163,6 @@ export const BlockByDefault: Story = {
   play: async ({ canvasElement }) => {
     const style = window.getComputedStyle(within(canvasElement).getByTestId('block'));
     await expect(style.display).toBe('block');
-  },
-};
-
-/**
- * `onWidthChange` reports the box's laid-out width on both renderers, once.
- * The spy is explicit: an implicit action would throw when the box calls it.
- */
-export const ReportsItsWidth: Story = {
-  name: '📐 Reports Its Width',
-  args: { onWidthChange: fn() },
-  render: (args) => (
-    <Box width={320} bg="paper" onWidthChange={args.onWidthChange} dataTestId="measured">
-      <Text>measured</Text>
-    </Box>
-  ),
-  play: async ({ args, canvasElement }) => {
-    await expect(within(canvasElement).getByTestId('measured')).toBeInTheDocument();
-    await waitFor(() => expect(args.onWidthChange).toHaveBeenCalledWith(320));
-    await expect(args.onWidthChange).toHaveBeenCalledTimes(1);
   },
 };
 
