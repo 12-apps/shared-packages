@@ -916,6 +916,14 @@
       "types": "./dist/types/components/layout/useCompact/index.d.ts",
       "default": "./dist/layout/useCompact.js"
     },
+    "./utility/Storage": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Storage/index.native.d.ts",
+        "default": "./dist/native/utility/Storage.js"
+      },
+      "types": "./dist/types/components/utility/Storage/index.d.ts",
+      "default": "./dist/utility/Storage.js"
+    },
     "./utility/TopLayer": {
       "react-native": {
         "types": "./dist/types-native/components/utility/TopLayer/index.native.d.ts",

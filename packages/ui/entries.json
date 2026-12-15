@@ -173,5 +173,6 @@
   "layout/AppFrame": "src/components/layout/AppFrame/index.ts",
   "layout/List": "src/components/layout/List/index.ts",
   "layout/useCompact": "src/components/layout/useCompact/index.ts",
+  "utility/Storage": "src/components/utility/Storage/index.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.ts"
 }

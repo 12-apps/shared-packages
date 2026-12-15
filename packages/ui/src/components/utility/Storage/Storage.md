@@ -1,0 +1,51 @@
+# Storage
+
+The small values a screen keeps across reloads (the last answer it read, a
+choice the person made), on the web and on React Native, without a screen
+touching `localStorage` itself.
+
+```tsx
+import { useStorage } from '@12-apps/ui/utility/Storage';
+
+function useLastAnswer(key: string, answer: Answer | undefined): Answer | null {
+  const storage = useStorage();
+  // Synchronous: read at mount, before the first paint.
+  const [saved] = useState(() => parse(storage.getItem(key)));
+  useEffect(() => {
+    if (answer !== undefined) storage.setItem(key, JSON.stringify(answer));
+  }, [storage, key, answer]);
+  return saved;
+}
+```
+
+## API
+
+| export | |
+|---|---|
+| `useStorage(): UiStorage` | The bound store, else the platform default (below). |
+| `StorageProvider` | `binding: UiStorage`: the host's own store for every screen below. Mount it once. |
+| `UiStorage` | `getItem(key): string \| null`, `setItem(key, value): void`, `removeItem(key): void`. |
+
+Every call is synchronous and **never throws**: a store that refuses (a browser
+in private mode, a full quota, no store at all, or a host binding that throws)
+reads `null` and writes nothing, so a screen needs no try/catch.
+
+## Web
+
+With no provider: the browser's `localStorage`, read on every call (a page that
+gains or loses it later is met as it is then). A bound provider wins.
+
+## React Native
+
+With no provider: a map that lives as long as the process. React Native has no
+synchronous store of its own, so a value outlives a restart only when the host
+binds one, for example an MMKV instance:
+
+```tsx
+const storage = new MMKV();
+const binding = { getItem: (k) => storage.getString(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) };
+
+<StorageProvider binding={binding}>{app}</StorageProvider>
+```
+
+The binding must be a stable object (module scope or `useMemo`).

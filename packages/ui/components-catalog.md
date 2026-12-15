@@ -1051,6 +1051,14 @@ General-purpose utility components.
 **Location**: `src/components/utility/Portal`
 **Docs**: `src/components/utility/Portal/Portal.md`
 
+### Storage
+**Purpose**: The small values a screen keeps across reloads, read synchronously at mount (web AND React Native)
+**Use Cases**: The last answer a screen read, kept so a reload with no network still draws it; a choice the person made; instead of a screen reading `localStorage`
+**Features**: `useStorage()` → `{ getItem, setItem, removeItem }`, synchronous, never throws (a refusing store reads `null` and writes nothing); `StorageProvider binding={…}` for the host's own store; web default `localStorage`, native default a process-lifetime map
+**Native**: yes
+**Location**: `src/components/utility/Storage`
+**Docs**: `src/components/utility/Storage/Storage.md`
+
 ### TopLayer
 **Purpose**: A full-screen layer above every stacked panel, held sheet and their menus, on the web and on a device
 **Use Cases**: A camera viewfinder or any surface that must cover the screen whatever opened it, instead of `Portal` to `document.body` plus a window key listener
