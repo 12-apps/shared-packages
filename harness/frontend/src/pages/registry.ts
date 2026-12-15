@@ -24,6 +24,7 @@ import { RbacAdminPage } from './rbac-admin';
 import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
+import { UiLayoutPiecesPage } from './ui-layout-pieces';
 import { WiringReportPage } from './wiring-report';
 
 /**
@@ -145,6 +146,15 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/ui',
     group: 'storefront',
     Component: PwaInstallPromptPage,
+  },
+  // @12-apps/ui's portable layout pieces (FUT-6991), from the web build; the
+  // native harness renders the same ones from the native build.
+  {
+    slug: 'ui-layout-pieces',
+    title: 'Layout pieces',
+    pkg: '@12-apps/ui',
+    group: 'storefront',
+    Component: UiLayoutPiecesPage,
   },
   // @12-apps/pwa's REQUEST-TIME half (12-23): the per-host manifest endpoint and
   // the packaged worker, asked for from a real browser. The install prompt above

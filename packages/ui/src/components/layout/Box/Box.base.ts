@@ -41,6 +41,20 @@ export interface BoxTint {
 }
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
+/** An offset from the containing box's edge: px or a percentage of it. */
+export type BoxOffset = number | `${number}%`;
+export type BoxPosition = 'relative' | 'absolute';
+/**
+ * A layer from the theme's `zIndex` scale, or a small number that orders
+ * siblings inside one positioned box (a badge over its card, a bar over a
+ * camera pane). `stackedOverlay` is the height a surface that must clear a
+ * stack of sheets takes (`tokens/layers`, `zIndex.modal` + 100).
+ */
+export type BoxLayer = keyof UiTheme['zIndex'] | 'stackedOverlay' | number;
+/** Which edge `bordered` draws, or `true` for all four. */
+export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
+/** The border's colour: the theme's divider, or a palette slot's main colour. */
+export type BoxBorderColor = 'divider' | UiPaletteKey;
 
 export interface BoxSpacingProps {
   p?: number;
@@ -109,13 +123,29 @@ export interface BoxBaseProps extends BoxSpacingProps {
    */
   radius?: BoxRadius | number;
   /**
-   * A 1px border in the theme's divider colour: all round (`true`), or one
-   * edge only — `'top'` or `'bottom'` — the line between one row of a list and
-   * the next.
+   * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
+   * `'bottom'`, `'left'`) — the line between one row of a list and the next.
    */
-  bordered?: boolean | 'top' | 'bottom';
+  bordered?: boolean | BoxBorderSide;
+  /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
+  borderColor?: BoxBorderColor;
   width?: BoxDimension;
   height?: BoxDimension;
+  /** The ceiling a growing box stops at across. */
+  maxWidth?: BoxDimension;
+  /** Width over height (`16 / 9`, `1`): the box's other side follows the one that is set. */
+  aspectRatio?: number;
+  /** `hidden` clips the children to the box (and its `radius`). */
+  overflow?: 'hidden';
+  /** `relative` makes the box the frame its `absolute` children are placed in. */
+  position?: BoxPosition;
+  /** The four offsets at once; a side set on its own wins over it. */
+  inset?: BoxOffset;
+  top?: BoxOffset;
+  right?: BoxOffset;
+  bottom?: BoxOffset;
+  left?: BoxOffset;
+  zIndex?: BoxLayer;
   /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled
    * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
@@ -133,7 +163,8 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'tint', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'inert', 'testID', 'dataTestId',
+  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /**

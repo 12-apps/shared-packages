@@ -129,6 +129,17 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
   }
 };
 
+interface LineArgs {
+  customTabularNums?: boolean;
+  customTracking?: number;
+}
+
+/** `tabularNums` and `tracking`: unset declares nothing, so the variant's own value stands. */
+const lineStyles = ({ customTabularNums, customTracking }: LineArgs): CSSObject => ({
+  ...(customTabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
+  ...(customTracking === undefined ? {} : { letterSpacing: `${customTracking}em` }),
+});
+
 const StyledText = styled(Typography, {
   shouldForwardProp: (prop) =>
     ![
@@ -143,6 +154,8 @@ const StyledText = styled(Typography, {
       'strikethrough',
       'fade',
       'customAlign',
+      'customTabularNums',
+      'customTracking',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -156,13 +169,15 @@ const StyledText = styled(Typography, {
   strikethrough?: boolean;
   fade?: boolean;
   customAlign?: TextAlign;
+  customTabularNums?: boolean;
+  customTracking?: number;
 }>((args) => {
   const { theme, customAlign } = args;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
   // Alignment is a property of a line box, which the default `<span>` does not
   // own, so an aligned Text is a block of its own — as the native Text is.
   const aligned = customAlign ? { display: 'block', textAlign: customAlign } : {};
-  return { ...textVariantStyles(theme, args, baseTextStyles(theme, args)), ...aligned };
+  return { ...textVariantStyles(theme, args, baseTextStyles(theme, args)), ...aligned, ...lineStyles(args) };
 });
 
 export const Text = React.forwardRef<HTMLElement, TextProps>(
@@ -180,6 +195,8 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       align,
       ink,
       noWrap,
+      tabularNums,
+      tracking,
       children,
       ...others
     },
@@ -204,6 +221,8 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         strikethrough={strikethrough}
         fade={fade}
         customAlign={align}
+        customTabularNums={tabularNums}
+        customTracking={tracking}
         {...(as && { as })}
         {...props}
       >

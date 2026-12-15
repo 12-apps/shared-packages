@@ -2,9 +2,11 @@ import * as React from 'react';
 
 import type {
   NavigateFunction,
+  NavigateOptions,
   NavigationBinding,
   NavigationLocation,
 } from './Link.base';
+import { formatSearch, searchPairs, toSearchParams, type SearchParamsInit } from './search-params';
 
 /**
  * The binding a host mounted, shared by the web and the native build: it is
@@ -67,4 +69,31 @@ export function useExternalOpener(): ((url: string) => void) | undefined {
 
 function identityHref(to: string): string {
   return to;
+}
+
+/** Sets the query: from an init, or from a function of the current params. */
+export type SetSearchParams = (
+  next: SearchParamsInit | ((current: URLSearchParams) => SearchParamsInit),
+  options?: NavigateOptions,
+) => void;
+
+/**
+ * The query string's params, and a setter that moves to the same path with a
+ * new query (`replace` and `state` go to the bound `navigate`). Built from the
+ * bound `useLocation` and `useNavigate`, so a host binds nothing more. As with
+ * react-router, setting the query drops the hash.
+ */
+export function useSearchParams(): [URLSearchParams, SetSearchParams] {
+  const binding = useBinding('useSearchParams');
+  const { pathname, search } = binding.useLocation();
+  const navigate = binding.useNavigate();
+  const params = React.useMemo(() => toSearchParams(search), [search]);
+  const setParams = React.useCallback<SetSearchParams>(
+    (next, options) => {
+      const init = typeof next === 'function' ? next(toSearchParams(search)) : next;
+      navigate(`${pathname}${formatSearch(searchPairs(init))}`, options);
+    },
+    [navigate, pathname, search],
+  );
+  return [params, setParams];
 }

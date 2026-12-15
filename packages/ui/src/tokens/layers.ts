@@ -1,6 +1,6 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
-import { MODAL_STACK_Z_INDEX_STEP } from './layers.core';
+import { STACKED_OVERLAY_HEADROOM } from './layers.core';
 
 /**
  * WHERE A PORTALLED OVERLAY SITS RELATIVE TO A STACK OF SHEETS.
@@ -37,21 +37,12 @@ import { MODAL_STACK_Z_INDEX_STEP } from './layers.core';
  * one question, in one package.
  */
 
-export { MODAL_STACK_BASE_Z_INDEX, MODAL_STACK_Z_INDEX_STEP } from './layers.core';
-
-/**
- * How many stacked panels a portalled overlay is guaranteed to clear.
- *
- * Ten rather than a number derived from the deepest stack anyone has built,
- * because there is nothing to derive it from: a theme is resolved once, at paint
- * time, and knows nothing about how many sheets happen to be open. So the
- * headroom is a constant, and this is the depth it buys.
- */
-export const STACKED_OVERLAY_CLEARED_LEVELS = 10;
-
-/** The constant added to `zIndex.modal` to clear that many panels — 100. */
-export const STACKED_OVERLAY_HEADROOM =
-  MODAL_STACK_Z_INDEX_STEP * STACKED_OVERLAY_CLEARED_LEVELS;
+export {
+  MODAL_STACK_BASE_Z_INDEX,
+  MODAL_STACK_Z_INDEX_STEP,
+  STACKED_OVERLAY_CLEARED_LEVELS,
+  STACKED_OVERLAY_HEADROOM,
+} from './layers.core';
 
 /**
  * The z-index for a surface that portals out of a sheet and must stay on top of

@@ -454,3 +454,17 @@ export const Responsive: Story = {
   globals: { viewport: { value: 'xxs', isRotated: false } },
   render: () => <ResponsiveComponent />,
 };
+
+/** An install code (FUT-6991): one line, even digits, spread letters, on both renderers. */
+export const CodeDigits: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text variant="heading" size="xl" weight="bold" noWrap tabularNums tracking={0.08}>
+        483 920
+      </Text>
+      <Text variant="caption" tabularNums tracking={0.06} noWrap>
+        Código válido por 09:59
+      </Text>
+    </LayoutBox>
+  ),
+};
