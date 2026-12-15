@@ -18,15 +18,23 @@ export const columnsTemplate = (columns: readonly number[]): string =>
   columnShares(columns).map((fraction) => `minmax(0, ${fraction}fr)`).join(' ');
 
 /**
+ * A measured width can be up to half a px over the box's real one: a layout
+ * reports it rounded (react-native-web reads `offsetWidth`). The cells leave
+ * this much of the line free, so they never sum past the box and wrap a column
+ * early.
+ */
+const ROUNDING_SLACK = 1;
+
+/**
  * Each column's width in px once the box is wide: the box's width less the
- * gaps between the columns, split by the shares. Floored to the 1/64 px a
- * browser lays out in, so the cells and their gaps never sum past the box and
- * wrap a column early. Native's flat wrapping row reads it (one share per
- * column, an extra child wrapping to a new line one column wide).
+ * gaps between the columns (and `ROUNDING_SLACK`), split by the shares, and
+ * floored to the 1/64 px a browser lays out in. Native's flat wrapping row
+ * reads it (one share per column, an extra child wrapping to a new line one
+ * column wide).
  */
 export function columnWidths(width: number, shares: readonly number[], gap: number): number[] {
   const total = shares.reduce((sum, fraction) => sum + fraction, 0);
-  const free = Math.max(0, width - gap * (shares.length - 1));
+  const free = Math.max(0, width - ROUNDING_SLACK - gap * (shares.length - 1));
   return shares.map((fraction) => Math.floor(((free * fraction) / total) * 64) / 64);
 }
 

@@ -85,10 +85,10 @@ describe('Columns (native)', () => {
     layOut(box, 1280);
     await waitFor(() => expect(box).toHaveStyle({ flexDirection: 'row' }));
     expect(box).toHaveStyle({ flexWrap: 'wrap', alignItems: 'flex-start' });
-    // (1280 - 16) split 3:2 = 758.4 and 505.6, floored to 1/64 px.
-    expect(cellOf('a')).toHaveStyle({ width: '758.390625px', minWidth: '0px' });
-    expect(cellOf('b')).toHaveStyle({ width: '505.59375px' });
-    expect(cellOf('c')).toHaveStyle({ width: '758.390625px' });
+    // (1280 - 1 - 16) split 3:2 = 757.8 and 505.2, floored to 1/64 px.
+    expect(cellOf('a')).toHaveStyle({ width: '757.796875px', minWidth: '0px' });
+    expect(cellOf('b')).toHaveStyle({ width: '505.1875px' });
+    expect(cellOf('c')).toHaveStyle({ width: '757.796875px' });
     for (const id of ['a', 'b', 'c']) expect(cellOf(id).parentElement).toBe(box);
   });
 

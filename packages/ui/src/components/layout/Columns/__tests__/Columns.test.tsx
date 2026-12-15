@@ -20,9 +20,12 @@ describe('Columns metrics', () => {
     expect(columnShares([])).toEqual([1]);
   });
 
-  it('splits the width less the gaps by the shares, never summing past the box', () => {
-    expect(columnWidths(1280, [3, 2], 16)).toEqual([758.390625, 505.59375]);
-    expect(columnWidths(1000, [1, 1, 1], 10)).toEqual([326.65625, 326.65625, 326.65625]);
+  it('splits the width less the gaps (and a px of rounding slack) by the shares, never summing past the box', () => {
+    expect(columnWidths(1280, [3, 2], 16)).toEqual([757.796875, 505.1875]);
+    expect(columnWidths(1001, [1, 1, 1], 10)).toEqual([326.65625, 326.65625, 326.65625]);
+    // A box reported as 1189 that is really 1188.75 still holds both columns and the gap.
+    const reported = columnWidths(1189, [1, 1], 8);
+    expect(reported.reduce((sum, width) => sum + width, 0) + 8).toBeLessThanOrEqual(1188.75);
     const widths = columnWidths(777, [2, 1, 1], 8);
     expect(widths.reduce((sum, width) => sum + width, 0) + 16).toBeLessThanOrEqual(777);
     expect(columnWidths(1, [1, 1], 16)).toEqual([0, 0]);
