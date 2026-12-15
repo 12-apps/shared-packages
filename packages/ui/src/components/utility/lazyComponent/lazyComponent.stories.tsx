@@ -90,6 +90,29 @@ function FailureDemo() {
   );
 }
 
+/**
+ * A chunk a deploy removed: the browser's own message for a hashed file that is gone.
+ * On the web the frame reloads ONCE (its address gains `_fresh`), the chunk is still
+ * missing, and the second failure inside the guard window reaches the boundary.
+ * On native nothing reloads: the failure reaches the boundary at once.
+ */
+const StalePanel = lazyComponent(
+  () =>
+    new Promise<{ default: typeof LoadedPanel }>((_, reject) => {
+      setTimeout(() => reject(new Error('Failed to fetch dynamically imported module: /assets/panel-Ab12Cd.js')), LOAD_MS);
+    }),
+);
+
+function StaleDemo() {
+  return (
+    <Boundary>
+      <React.Suspense fallback={<Fallback />}>
+        <StalePanel round={1} />
+      </React.Suspense>
+    </Boundary>
+  );
+}
+
 const meta: Meta<typeof Demo> = {
   title: 'Utility/lazyComponent',
   component: Demo,
@@ -105,3 +128,9 @@ export const LoadsOnFirstDraw: Story = {};
 
 /** A loader that fails with an ordinary error: the nearest error boundary draws it, no reload. */
 export const FailureReachesTheBoundary: Story = { render: () => <FailureDemo /> };
+
+/**
+ * A stale chunk: one reload onto the current build on the web, then the boundary.
+ * Out of the test runner (`!test`): the reload replaces the frame mid-run.
+ */
+export const StaleChunkReloadsOnce: Story = { render: () => <StaleDemo />, tags: ['!test'] };
