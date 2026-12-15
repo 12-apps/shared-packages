@@ -39,7 +39,7 @@ function useRouterClick(to: LinkProps['to'], { replace, state, disabled, externa
   };
 }
 
-type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'children' | 'aria-label'>;
+type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconPosition' | 'weight' | 'children' | 'aria-label'>;
 
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
 function LinkButton({
@@ -54,9 +54,11 @@ function LinkButton({
   size = 'md',
   icon,
   iconPosition,
+  weight,
+  tapFloor,
   children,
   'aria-label': ariaLabel,
-}: ButtonLook & { href?: string; target?: string; rel?: string; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
+}: ButtonLook & { href?: string; target?: string; rel?: string; tapFloor: LinkProps['minTapHeight']; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
   return (
     <Button
       component="a"
@@ -68,6 +70,8 @@ function LinkButton({
       size={size}
       icon={icon}
       iconPosition={iconPosition}
+      weight={weight}
+      minTapHeight={tapFloor}
       disabled={disabled}
       aria-label={ariaLabel}
       onClick={onClick as React.MouseEventHandler<HTMLElement>}
@@ -103,15 +107,15 @@ export function Link({
   'aria-label': ariaLabel,
   ...rest
 }: LinkProps): React.JSX.Element {
-  const { variant, color, size, icon, iconPosition, ...ids } = rest;
+  const { variant, color, size, icon, iconPosition, weight, minTapHeight: tapFloor, ...ids } = rest;
   const { inert, href: target } = useLinkAddress(to, { external, disabled });
   const testId = resolveTestId(ids, LINK_TEST_ID);
   const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
   const newTab = external ? EXTERNAL_ANCHOR : {};
 
   if (appearance === 'button') {
-    const look = { variant, color, size, icon, iconPosition, children, 'aria-label': ariaLabel };
-    return <LinkButton {...look} {...newTab} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
+    const look = { variant, color, size, icon, iconPosition, weight, children, 'aria-label': ariaLabel };
+    return <LinkButton {...look} {...newTab} tapFloor={tapFloor} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
   }
 
   return (

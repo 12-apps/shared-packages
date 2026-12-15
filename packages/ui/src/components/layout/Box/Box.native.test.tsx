@@ -189,4 +189,17 @@ describe('Box (native)', () => {
     );
     expect(screen.getByTestId('u')).toHaveStyle({ paddingTop: '8px' });
   });
+
+  it('draws inert as the web does: dimmed, untouchable, announced as disabled', () => {
+    render(<Box inert dataTestId="gated" p={1} />);
+    const gated = screen.getByTestId('gated');
+    expect(gated).toHaveStyle({ opacity: '0.38', pointerEvents: 'none', paddingTop: '8px' });
+    expect(gated).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps an inert scrolling box untouchable on the outer view', () => {
+    render(<Box inert scroll dataTestId="gs" />);
+    expect(screen.getByTestId('gs')).toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.getByTestId('gs-viewport')).toBeInTheDocument();
+  });
 });
