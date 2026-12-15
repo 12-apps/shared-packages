@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { View } from 'react-native';
 
 import { COLUMNS_BOX_FILL, COLUMNS_FLEX_ALIGN, columnCells, columnShares, isColumnsWide } from './Columns.metrics';
 import type { ColumnsProps } from './Columns.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useMeasure } from '../WidthQuery/useMeasure.native';
 
 /** A child's own key (`Children.toArray` gives every element one), else its place. */
 const cellKey = (child: React.ReactNode, index: number): React.Key =>
@@ -12,7 +13,7 @@ const cellKey = (child: React.ReactNode, index: number): React.Key =>
 
 /**
  * The native `Columns`: Yoga has no grid and no container query, so the box
- * measures itself (`onLayout`) and decides wide or narrow from that width, as
+ * measures itself (`onLayout`, through `useMeasure`) and decides wide or narrow from that width, as
  * the web does. Every child sits in a cell that is a DIRECT child of the box,
  * keyed by the child's own key, in both layouts: crossing `from`, the first
  * measure, or a sibling coming or going only restyles the cells and never
@@ -25,8 +26,7 @@ const cellKey = (child: React.ReactNode, index: number): React.Key =>
 export const Columns = React.forwardRef<View, ColumnsProps>(
   ({ columns, from, gap = 0, align = 'stretch', children, ...testIdProps }, ref) => {
     const theme = useUiTheme();
-    const [width, setWidth] = React.useState<number | null>(null);
-    const onLayout = React.useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+    const { width, onLayout } = useMeasure<View>();
     const space = theme.spacing(gap);
     const shares = columnShares(columns);
     const cells = width !== null && isColumnsWide(width, from) ? columnCells(width, shares, space) : null;

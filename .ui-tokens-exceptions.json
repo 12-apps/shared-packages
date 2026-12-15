@@ -162,5 +162,13 @@
   "packages/ui/src/components/layout/useCompact/useCompact.base.ts — raw-length ×1": {
     "kind": "exempt",
     "why": "the matchMedia query `(max-width: <px - 0.02>px)` compares the VIEWPORT width with a caller's breakpoint in CSS px, as MUI's breakpoints.down writes it and as native's useWindowDimensions().width reads it; a rem in a media query is the browser's initial font size, not the theme's, so routing it through rem(theme, …) would move the breakpoint with the type scale (FUT-7008)"
+  },
+  "packages/ui/src/components/layout/WidthQuery/useMeasure.base.ts — raw-number-length ×2": {
+    "kind": "exempt",
+    "why": "a MEASURED size, not a drawn one: useMeasure's width and height are what the browser (ResizeObserver, getBoundingClientRect) or onLayout reported for the element, carried into state and returned to the caller; they hold no design length that could go through the theme (nextSize keeps the reported pair)"
+  },
+  "packages/ui/src/components/layout/WidthQuery/useMeasure.ts — raw-number-length ×4": {
+    "kind": "exempt",
+    "why": "a MEASURED size, not a drawn one: useMeasure's width and height are what the browser (ResizeObserver, getBoundingClientRect) or onLayout reported for the element, carried into state and returned to the caller; they hold no design length that could go through the theme (an entry's border box read into { width, height }, and the hook's return)"
   }
 }
