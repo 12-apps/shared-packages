@@ -286,6 +286,26 @@ The surface factory (`createWebEntitlements`, ADOPTING.md §10) also ships
 `src/react/plan-compare.stories.tsx` (Entitlements/PlanCompareDialog in the
 ui Storybook).
 
+### On every device: `@12-apps/entitlements/react/entitlements`
+
+`/react` also ships the plan pages and the compare dialog, which draw with MUI
+and reach the DOM, so a React Native bundle cannot take it. A screen that runs
+on web and native imports the check alone:
+
+```tsx
+import { useEntitlement, Entitled, Locked } from '@12-apps/entitlements/react/entitlements';
+
+const { enabled, limit } = useEntitlement('reports.export');
+```
+
+It re-exports `EntitlementsProvider`, `useEntitlement`, `useEntitlementSnapshot`,
+`useIsEntitled`, `useQuota`, `useUpsell`, `Entitled`, `Locked` and the decision
+types, and nothing else. Its `exports` entry carries a `react-native`
+condition naming the same file: it is plain React. It is the SAME context as
+`/react` (both re-export one module), so the host keeps its one
+`EntitlementsProvider`, mounted from either entry. Enforced by
+`src/react/__tests__/entitlements-entry.test.tsx`.
+
 > **Boundary:** `/react` may import types and pure helpers only — never a port,
 > adapter or the engine. Enforced by `src/react/__tests__/boundary.test.ts`.
 

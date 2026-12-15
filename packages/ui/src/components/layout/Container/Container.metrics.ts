@@ -1,3 +1,5 @@
+import { BREAKPOINTS } from '../../../tokens/breakpoints';
+
 import type { ContainerMaxWidth, ContainerPadding, ContainerVariant } from './Container.base';
 
 /**
@@ -18,10 +20,10 @@ export type ContainerMaxWidthKey = Exclude<ContainerMaxWidth, false>;
  */
 export const CONTAINER_MAX_WIDTHS: Record<ContainerMaxWidthKey, number> = {
   xs: 444,
-  sm: 600,
-  md: 900,
-  lg: 1200,
-  xl: 1536,
+  sm: BREAKPOINTS.sm,
+  md: BREAKPOINTS.md,
+  lg: BREAKPOINTS.lg,
+  xl: BREAKPOINTS.xl,
 };
 
 export const CONTAINER_DEFAULT_MAX_WIDTH: ContainerMaxWidthKey = 'lg';
@@ -46,7 +48,7 @@ export const CONTAINER_PADDED_VERTICAL_UNITS = 8;
 export const CONTAINER_COMPACT_PADDING_UNITS = 2;
 
 /** MUI's `sm` breakpoint: `theme.breakpoints.down('sm')` is `max-width: 599.95px`. */
-export const CONTAINER_COMPACT_BELOW = 600;
+export const CONTAINER_COMPACT_BELOW = BREAKPOINTS.sm;
 
 const isMaxWidthKey = (value: string): value is ContainerMaxWidthKey => value in CONTAINER_MAX_WIDTHS;
 

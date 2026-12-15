@@ -55,6 +55,9 @@ interface TextStyleArgs {
   fade?: boolean;
   ink?: TextInk;
   align?: TextAlign;
+  tabularNums?: boolean;
+  /** In em of the drawn size; replaces the variant's tracking. */
+  tracking?: number;
 }
 
 const monospace = (theme: UiTheme): string | undefined =>
@@ -66,8 +69,12 @@ const monospace = (theme: UiTheme): string | undefined =>
  * or `em` unit — the web keeps them relative and the browser does this step.
  */
 export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
-  const variant = variantStyle(theme, a);
-  return a.align ? { ...variant, textAlign: NATIVE_TEXT_ALIGN[a.align] } : variant;
+  const style = variantStyle(theme, a);
+  if (a.align) style.textAlign = NATIVE_TEXT_ALIGN[a.align];
+  if (a.tabularNums) style.fontVariant = ['tabular-nums'];
+  // em has no unit here: multiplied out against the size the variant drew.
+  if (a.tracking !== undefined) style.letterSpacing = a.tracking * (style.fontSize ?? TEXT_SIZES[a.size].fontSize);
+  return style;
 }
 
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
@@ -135,6 +142,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       noWrap,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
+      tabularNums,
+      tracking,
       children,
       style,
       ...others
@@ -144,8 +153,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink],
+      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking }),
+      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking],
     );
 
     return (

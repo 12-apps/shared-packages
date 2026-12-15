@@ -38,8 +38,15 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `bg` | `default` `paper` `raised` `sunken` `transparent` or a palette slot | a surface, or the slot's `main`; `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full` or a `number` | the theme's radius scale (2, 4, 8, 16 px by default), or a corner in px between its steps |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
-| `bordered` | `boolean` `'top'` `'bottom'` | a 1px border in the divider colour, all round or on one edge (the line between two rows) |
+| `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
+| `borderColor` | `divider` or a palette slot | the border's colour, the divider by default; nothing without `bordered` |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
+| `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
+| `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
+| `overflow` | `hidden` | clip the children to the box and its `radius` |
+| `position` | `relative` `absolute` | `relative` makes the box the frame its `absolute` children are placed in |
+| `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
+| `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
@@ -53,6 +60,16 @@ extras are a `View`'s own (`style`, `onLayout`, `accessibilityLabel`…).
 <Box flex={1} direction="column" minHeight={0} scroll>
   <Box grow={1} shrink={0} basis="auto">…</Box>
   <Box grow={0} shrink={1} basis={250} minHeight={152}>…</Box>
+</Box>
+```
+
+```tsx
+// A bar over a camera pane, and the frame it sits in (FUT-6991).
+<Box position="relative" overflow="hidden" flex={1} minHeight={0}>
+  <Box position="absolute" top={0} left={0} right={0} zIndex={2}>…</Box>
+  <Box position="absolute" inset={0} align="center" justify="center">
+    <Box width={240} aspectRatio={1} bordered borderColor="primary" radius="lg" />
+  </Box>
 </Box>
 ```
 

@@ -4,7 +4,7 @@ A screen moves between screens and reads where it is through this entry, never
 through its host's router, so the same screen runs on the web and on a device.
 
 ```tsx
-import { Link, useLocation, useNavigate, useParams } from '@12-apps/ui/navigation/Link';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from '@12-apps/ui/navigation/Link';
 
 const { pathname } = useLocation();
 const { tenantSlug = '' } = useParams();
@@ -72,3 +72,26 @@ nothing moves) otherwise. In the app, only a path is allowed: a scheme
 `external` allows `http:`, `https:`, `mailto:` and `tel:` and refuses every
 other scheme. `isOpenable` is exported for a host that checks an address
 before it renders one.
+
+## useSearchParams
+
+The query string, read and written through the same binding: it is built from
+the bound `useLocation` and `useNavigate`, so a host binds nothing more.
+
+```tsx
+const [params, setParams] = useSearchParams();
+const kind = params.get('tipo');                       // a URLSearchParams
+
+setParams({ tipo: 'tv' }, { replace: true });          // a record (an array value repeats the key)
+setParams((current) => {                               // or from the current params
+  current.delete('pagina');
+  return current;
+});
+setParams('');                                         // clears the query
+```
+
+A set moves to the same path with the new query; `replace` and `state` go to
+`navigate`. As with react-router, the hash is dropped. The params object stays
+the same while the query does not change, so it can sit in a dependency list.
+Both builds parse the query with the same code (`search-params.ts`), not the
+platform's string parser: React Native's splits a value on every `=`.

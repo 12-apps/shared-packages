@@ -682,7 +682,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`, `scroll`, `bg` (the host's `raised`/`sunken` surfaces included), `radius`, `bordered`, `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled); `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled); `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -692,6 +692,14 @@ Components for structuring and organizing page layouts.
 **Features**: `direction` (`column` default), `gap`, `divider`, every `Box` prop
 **Location**: `src/components/layout/Stack`
 **Native**: yes. `@12-apps/ui/mui/Stack` remains web-only.
+
+### Columns
+**Purpose**: Columns by the box's OWN width, one column below a threshold (web AND React Native)
+**Use Cases**: A two-pane card layout that stacks in a narrow pane or on a phone — the portable replacement for an `sx` `containerType` + `@container (min-width: …)` grid (it measures instead, so it never collapses in a shrink-to-fit parent)
+**Features**: `columns` fractions (`[3, 2]` = `minmax(0, 3fr) minmax(0, 2fr)`), `from` threshold in px, `gap`, `align`; the box measures itself on both (a layout effect and ResizeObserver on the web, `onLayout` on native); extra children flow into new rows, one column each; the full width of a column parent, what the siblings leave in a row, its content's width under a box with no definite width (never 0); children stay mounted across the threshold and when a sibling comes or goes
+**Location**: `src/components/layout/Columns`
+**Docs**: `src/components/layout/Columns/Columns.md`
+**Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.
 
 ### Accordion
 **Purpose**: Collapsible content sections
@@ -899,7 +907,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`, `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
@@ -983,7 +991,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants, weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants, weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 
@@ -998,6 +1006,14 @@ General-purpose utility components.
 **Use Cases**: Any glyph a ported component or a cross-platform screen draws
 **Features**: `name` from `src/icons/glyphs.json`, `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
 **Location**: `src/icons` (import path `@12-apps/ui/icons`)
+**Glyphs for devices**: `TvOutlined`, `ScaleOutlined`, `PrintOutlined`, `CreditScoreOutlined`, `LocalAtmOutlined`, `DeliveryDiningOutlined`, `LocalDiningOutlined`, `LockOutlined`
+**Native**: yes.
+
+### useBreakpointDown / useBreakpointUp
+**Purpose**: Ask whether the window is narrower than (or at least) one of the theme's breakpoints, on both renderers (web AND React Native)
+**Use Cases**: A screen that changes its layout by window width without `mui/useMediaQuery` (web-only) — e.g. `useBreakpointDown('sm')` for a phone layout. A component that lays out by the space it is GIVEN uses `layout/Columns` instead
+**Features**: `UiTheme.breakpoints` (MUI's `xs 0`, `sm 600`, `md 900`, `lg 1200`, `xl 1536`, overridable through `createUiTheme({ breakpoints })` or the host's MUI theme); MUI's `down` (strictly narrower) and `up` semantics; web `matchMedia`, native `useWindowDimensions`
+**Location**: `src/provider/use-breakpoint.ts` (import path `@12-apps/ui/provider`); the table in `src/tokens/breakpoints.ts` (`@12-apps/ui/tokens`)
 **Native**: yes.
 
 ### AnimatedIcon
@@ -1170,7 +1186,7 @@ Documentation files include:
 - **Data Display**: 27 components
 - **Feedback**: 6 components
 - **Form**: 25 components
-- **Layout**: 15 components
+- **Layout**: 16 components
 - **Navigation**: 8 components
 - **Typography**: 5 components
 - **Utility**: 8 components

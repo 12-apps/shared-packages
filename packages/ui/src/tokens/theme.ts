@@ -7,6 +7,7 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
+import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
 import { cssLengthToPx, cssTrackingToEm } from './css-units';
 import {
   densityFieldHeight,
@@ -141,6 +142,8 @@ export interface UiTheme {
   density: ResolvedDensity;
   typography: UiTypography;
   zIndex: { appBar: number; drawer: number; modal: number; snackbar: number; tooltip: number };
+  /** MUI's `breakpoints.values`, in px (see `./breakpoints`). */
+  breakpoints: Record<UiBreakpoint, number>;
 }
 
 /** A seed for one palette slot: a hex `main`, or any subset of the four shades. */
@@ -183,6 +186,8 @@ export interface UiThemeOptions {
   fieldRadius?: number;
   /** The standard field height, in multiples of the default font size. Defaults to 2.5. */
   fieldHeight?: number;
+  /** A host's own breakpoints, over MUI's defaults (`./breakpoints`). */
+  breakpoints?: Partial<Record<UiBreakpoint, number>>;
 }
 
 const ROOT_FONT_PX = 16;
@@ -378,6 +383,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
       heading: HEADING_STEPS,
     },
     zIndex: { appBar: 1100, drawer: 1200, modal: 1300, snackbar: 1400, tooltip: 1500 },
+    breakpoints: { ...BREAKPOINTS, ...options.breakpoints },
   };
 }
 

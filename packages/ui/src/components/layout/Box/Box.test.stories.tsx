@@ -166,6 +166,42 @@ export const BlockByDefault: Story = {
   },
 };
 
+/** FUT-6991: an absolute bar over a clipped pane, read off the painted boxes. */
+export const PlacementOverPane: Story = {
+  name: '📌 Placement Over Pane',
+  render: () => (
+    <Box position="relative" overflow="hidden" width={240} height={160} bg="neutral" dataTestId="pane">
+      <Box position="absolute" top={0} left={0} right={0} height={40} zIndex={2} bg="paper" dataTestId="bar" />
+      <Box position="absolute" inset={0} bottom={40} dataTestId="fill" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pane = canvas.getByTestId('pane').getBoundingClientRect();
+    const bar = canvas.getByTestId('bar').getBoundingClientRect();
+    const fill = canvas.getByTestId('fill').getBoundingClientRect();
+    await expect(bar.top).toBe(pane.top);
+    await expect(bar.width).toBe(pane.width);
+    await expect(fill.height).toBe(pane.height - 40);
+    await expect(window.getComputedStyle(canvas.getByTestId('pane')).overflowY).toBe('hidden');
+  },
+};
+
+/** FUT-6991: `maxWidth` caps and `aspectRatio` derives the other side. */
+export const CappedRatio: Story = {
+  name: '📐 Capped Ratio',
+  render: () => (
+    <Box width={400} dataTestId="outer">
+      <Box maxWidth={200} aspectRatio={2} bg="primary" dataTestId="capped" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const capped = within(canvasElement).getByTestId('capped').getBoundingClientRect();
+    await expect(capped.width).toBe(200);
+    await expect(capped.height).toBe(100);
+  },
+};
+
 /**
  * `raised` and `sunken` are the host's named surfaces. Neither preview theme
  * names any, so here they paint what they fall back to on both renderers:
