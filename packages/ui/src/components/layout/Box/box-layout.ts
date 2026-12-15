@@ -7,7 +7,9 @@ import {
   type BoxJustify,
   type BoxLayer,
   type BoxOffset,
+  type BoxTint,
 } from './Box.base';
+import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -87,6 +89,11 @@ function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string
   if (bg === 'transparent') return 'transparent';
   if (bg === 'default' || bg === 'paper') return theme.palette.background[bg];
   return theme.palette[bg].main;
+}
+
+/** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
+function tintOf(theme: UiTheme, tint: BoxTint): string {
+  return alpha(tint.color === 'text' ? theme.palette.text.primary : theme.palette[tint.color].main, tint.alpha);
 }
 
 type SpacingKey = keyof Pick<
@@ -201,6 +208,7 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
+  if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
   if (props.radius !== undefined) layout.borderRadius = theme.radius[props.radius];
   Object.assign(layout, borderLayout(props, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.

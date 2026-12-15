@@ -11,6 +11,9 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  */
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'text' | 'glass' | 'gradient';
 
+/** The label's weight. */
+export type ButtonWeight = 'medium' | 'bold';
+
 /**
  * The contract both renderers honour. Handlers are NOT here: their names are
  * the same on both sides (`onClick`, `onFocus`, `onBlur`) but their event types
@@ -88,6 +91,20 @@ export interface ButtonBaseProps {
    * hover included; native: `textDecorationLine: 'underline'` on the label.
    */
   underline?: boolean;
+
+  /**
+   * The label's weight: `medium` (the default, 500) or `bold`, the theme's
+   * bold (MUI's `typography.fontWeightBold`, 700). For the one action a block
+   * exists for, drawn heavier than the actions around it.
+   */
+  weight?: ButtonWeight;
+
+  /**
+   * A floor under the button's height, in design px: `40` keeps a 40px touch
+   * target where a compact density or a host theme would draw the size
+   * shorter. It never lowers the size's own height.
+   */
+  minTapHeight?: number;
 
   children?: React.ReactNode;
 

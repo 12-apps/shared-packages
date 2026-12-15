@@ -164,5 +164,8 @@
   "locales": "src/locales.ts",
   "layout/Screen": "src/components/layout/Screen/index.ts",
   "navigation/Link": "src/components/navigation/Link/index.ts",
-  "data-display/QRCode": "src/components/data-display/QRCode/index.ts"
+  "data-display/QRCode": "src/components/data-display/QRCode/index.ts",
+  "layout/AppFrame": "src/components/layout/AppFrame/index.ts",
+  "layout/List": "src/components/layout/List/index.ts",
+  "layout/useCompact": "src/components/layout/useCompact/index.ts"
 }

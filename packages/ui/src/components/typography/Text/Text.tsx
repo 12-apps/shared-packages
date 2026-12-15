@@ -19,34 +19,30 @@ import {
   TEXT_SIZES,
   TEXT_WEIGHTS,
 } from './Text.metrics';
-import type { TextAlign, TextProps } from './Text.types';
+import { inkOf } from './Text.ink';
+import type { TextAlign, TextInk, TextProps } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
 
-const getColorFromTheme = (theme: Theme, color: ColorValue): string => {
-  if (color === 'neutral') {
-    return theme.palette.text.primary;
-  }
+/** The MUI palette entry behind a role colour; `danger` is MUI's `error`. */
+const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' | 'success' | 'warning' | 'info' | 'error'> = {
+  primary: 'primary',
+  success: 'success',
+  warning: 'warning',
+  info: 'info',
+  danger: 'error',
+};
 
-  if (color === 'secondary') {
-    return theme.palette.text.secondary;
-  }
-
-  // Exhaustive over ColorValue on purpose. It was a partial `Record<string, …>`
-  // with a silent `|| text.primary` fallback, so `info` — accepted by the type
-  // — rendered as ordinary body text. Typing the key means a colour added to
-  // the vocabulary cannot reach here without a home.
-  const colorMap: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, string> = {
-    primary: theme.palette.primary.main,
-    success: theme.palette.success.main,
-    warning: theme.palette.warning.main,
-    info: theme.palette.info.main,
-    danger: theme.palette.error.main,
-  };
-
-  return colorMap[color];
+// Exhaustive over ColorValue on purpose. It was a partial `Record<string, …>`
+// with a silent `|| text.primary` fallback, so `info` — accepted by the type
+// — rendered as ordinary body text. Typing the key means a colour added to
+// the vocabulary cannot reach here without a home. The step is `Text.ink.ts`'s,
+// which the native Text reads too.
+const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
+  const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
+  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, role });
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
@@ -65,6 +61,8 @@ interface TextStyleArgs {
   theme: Theme;
   customVariant?: string;
   customColor?: ColorValue;
+  customInk?: TextInk;
+  noWrap?: boolean;
   customSize?: string;
   customWeight?: string;
   italic?: boolean;
@@ -79,7 +77,8 @@ const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
   [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || 'none';
 
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
-  color: getColorFromTheme(theme, a.customColor ?? 'neutral'),
+  color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
+  ...(a.noWrap ? { whiteSpace: 'nowrap' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
   lineHeight: SIZE_MAP[a.customSize ?? 'md']?.lineHeight,
   fontWeight: WEIGHT_MAP[a.customWeight ?? 'normal'],
@@ -131,14 +130,12 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
 };
 
 interface LineArgs {
-  customNoWrap?: boolean;
   customTabularNums?: boolean;
   customTracking?: number;
 }
 
-/** `noWrap`, `tabularNums` and `tracking`: unset declares nothing, so the variant's own value stands. */
-const lineStyles = ({ customNoWrap, customTabularNums, customTracking }: LineArgs): CSSObject => ({
-  ...(customNoWrap ? { whiteSpace: 'nowrap' } : {}),
+/** `tabularNums` and `tracking`: unset declares nothing, so the variant's own value stands. */
+const lineStyles = ({ customTabularNums, customTracking }: LineArgs): CSSObject => ({
   ...(customTabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
   ...(customTracking === undefined ? {} : { letterSpacing: `${customTracking}em` }),
 });
@@ -148,6 +145,8 @@ const StyledText = styled(Typography, {
     ![
       'customVariant',
       'customColor',
+      'customInk',
+      'noWrap',
       'customSize',
       'customWeight',
       'italic',
@@ -155,13 +154,14 @@ const StyledText = styled(Typography, {
       'strikethrough',
       'fade',
       'customAlign',
-      'customNoWrap',
       'customTabularNums',
       'customTracking',
     ].includes(prop as string),
 })<{
   customVariant?: string;
   customColor?: ColorValue;
+  customInk?: TextInk;
+  noWrap?: boolean;
   customSize?: string;
   customWeight?: string;
   italic?: boolean;
@@ -169,7 +169,6 @@ const StyledText = styled(Typography, {
   strikethrough?: boolean;
   fade?: boolean;
   customAlign?: TextAlign;
-  customNoWrap?: boolean;
   customTabularNums?: boolean;
   customTracking?: number;
 }>((args) => {
@@ -194,6 +193,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       strikethrough = false,
       fade,
       align,
+      ink,
       noWrap,
       tabularNums,
       tracking,
@@ -212,6 +212,8 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         data-testid={testId}
         customVariant={variant}
         customColor={color}
+        customInk={ink}
+        noWrap={noWrap}
         customSize={size}
         customWeight={weight}
         italic={italic}
@@ -219,7 +221,6 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         strikethrough={strikethrough}
         fade={fade}
         customAlign={align}
-        customNoWrap={noWrap}
         customTabularNums={tabularNums}
         customTracking={tracking}
         {...(as && { as })}

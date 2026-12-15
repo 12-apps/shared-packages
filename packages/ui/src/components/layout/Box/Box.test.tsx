@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box, layoutToSx } from './Box';
+import { alpha } from '../../../tokens/color';
 
 /**
  * THE WEB HALF OF THE ALIGNMENT GUARANTEE.
@@ -57,6 +58,22 @@ describe('Box (web)', () => {
       borderStyle: 'solid',
       borderColor: createTheme().palette.divider,
     });
+  });
+
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    render(<Box bordered="bottom" dataTestId="row" />);
+    expect(screen.getByTestId('row')).toHaveStyle({
+      borderTopWidth: '0px',
+      borderRightWidth: '0px',
+      borderBottomWidth: '1px',
+      borderLeftWidth: '0px',
+      borderStyle: 'solid',
+    });
+  });
+
+  it('paints a tint as the role at its alpha, see-through', () => {
+    render(<Box tint={{ color: 'warning', alpha: 0.18 }} dataTestId="pill" />);
+    expect(screen.getByTestId('pill')).toHaveStyle({ backgroundColor: alpha(createTheme().palette.warning.main, 0.18) });
   });
 
   it('paints a surface, a radius and a divider border from the MUI theme', () => {
@@ -132,5 +149,37 @@ describe('Box (web)', () => {
       expect(el).not.toHaveAttribute('testID');
       expect(el).not.toHaveAttribute('dataTestId');
     }
+  });
+
+  describe('inert', () => {
+    it('dims to the disabled opacity, stops selection and marks the box inert and disabled', () => {
+      render(
+        <Box inert dataTestId="gated">
+          <button type="button">Ativar</button>
+        </Box>,
+      );
+      const gated = screen.getByTestId('gated');
+      expect(gated).toHaveStyle({ opacity: '0.38', userSelect: 'none' });
+      expect(gated).toHaveAttribute('inert');
+      expect(gated).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('reads the host theme\'s disabled opacity', () => {
+      const theme = createTheme({ palette: { action: { disabledOpacity: 0.5 } } });
+      render(
+        <ThemeProvider theme={theme}>
+          <Box inert dataTestId="host" />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('host')).toHaveStyle({ opacity: '0.5' });
+    });
+
+    it('adds nothing when it is off', () => {
+      render(<Box inert={false} dataTestId="open" />);
+      const open = screen.getByTestId('open');
+      expect(open).not.toHaveAttribute('inert');
+      expect(open).not.toHaveAttribute('aria-disabled');
+      expect(open).not.toHaveStyle({ opacity: '0.38' });
+    });
   });
 });

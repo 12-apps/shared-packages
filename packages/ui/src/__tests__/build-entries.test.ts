@@ -104,9 +104,10 @@ describe("the build emits one module per component", () => {
     // `data-display/ShareBar` (FUT-145); 160 → 161 adds
     // `feedback/InlineConfirm` (FUT-5615); 161 → 164 adds the portable
     // `navigation/Link`, `data-display/QRCode` and `data-display/Image`
-    // (FUT-6984); 164 → 165 adds `layout/Panel` (FUT-6792); 165 → 166 adds
-    // `layout/Columns` (FUT-6991).
-    expect(Object.keys(entries).length - internal.length).toBe(166);
+    // (FUT-6984); 164 → 165 adds `layout/Panel` (FUT-6792); 165 → 168 adds
+    // the portable `layout/AppFrame`, `layout/List` and `layout/useCompact`
+    // (FUT-7008); 168 → 169 adds `layout/Columns` (FUT-6991).
+    expect(Object.keys(entries).length - internal.length).toBe(169);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

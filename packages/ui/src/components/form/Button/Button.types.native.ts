@@ -9,7 +9,7 @@ import type {
 
 import type { ButtonBaseProps } from './Button.base';
 
-export type { ButtonBaseProps, ButtonVariant } from './Button.base';
+export type { ButtonBaseProps, ButtonVariant, ButtonWeight } from './Button.base';
 
 /**
  * The native `Button`. `onClick` keeps its web name — the 179 call sites in

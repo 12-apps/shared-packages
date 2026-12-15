@@ -178,6 +178,33 @@ export function blend(background: string, overlay: string, opacity: number): str
   return recomposeColor({ type: 'rgb', values: [channel(0), channel(1), channel(2)] });
 }
 
+/**
+ * `a` moved `t` (0 to 1) of the way to `b`, ALPHA INCLUDED: CSS's
+ * `color-mix(in srgb, a, b t)`, which interpolates the premultiplied channels
+ * and the alpha. {@link blend} reads neither input's alpha, so two translucent
+ * inks (MUI's `text.secondary` `rgba(0,0,0,0.6)` and `text.primary`
+ * `rgba(0,0,0,0.87)`) blended to solid black (FUT-6981). Two opaque inputs
+ * give an opaque `rgb()`, rounded per channel; otherwise an `rgba()` whose alpha
+ * keeps two decimals, as react-native-web's colour parser does, so both
+ * renderers paint the same string.
+ */
+export function mix(a: string, b: string, t: number): string {
+  const rgbaOf = (color: string): number[] => {
+    const { values } = decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color);
+    return [values[0] ?? 0, values[1] ?? 0, values[2] ?? 0, values[3] ?? 1];
+  };
+  const from = rgbaOf(a);
+  const to = rgbaOf(b);
+  const amount = clamp(t);
+  const lerp = (x: number, y: number): number => x + (y - x) * amount;
+  const alphaOut = lerp(from[3]!, to[3]!);
+  const channel = (index: number): number =>
+    alphaOut === 0 ? 0 : Math.round(lerp(from[index]! * from[3]!, to[index]! * to[3]!) / alphaOut);
+  const rgb = [channel(0), channel(1), channel(2)];
+  if (alphaOut >= 1) return recomposeColor({ type: 'rgb', values: rgb });
+  return recomposeColor({ type: 'rgba', values: [...rgb, Math.round(alphaOut * 100) / 100] });
+}
+
 /** Darken a light colour or lighten a dark one, by `coefficient`. */
 export function emphasize(color: string, coefficient = 0.15): string {
   return getLuminance(color) > 0.5 ? darken(color, coefficient) : lighten(color, coefficient);

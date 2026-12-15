@@ -38,5 +38,8 @@
   "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",
   "feedback/ConfirmAction": "src/components/feedback/ConfirmAction/index.native.ts",
   "form/RadioGroup": "src/components/form/RadioGroup/index.native.ts",
-  "layout/Panel": "src/components/layout/Panel/index.native.ts"
+  "layout/Panel": "src/components/layout/Panel/index.native.ts",
+  "layout/AppFrame": "src/components/layout/AppFrame/index.native.ts",
+  "layout/List": "src/components/layout/List/index.native.ts",
+  "layout/useCompact": "src/components/layout/useCompact/index.native.ts"
 }

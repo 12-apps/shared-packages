@@ -839,6 +839,30 @@
       },
       "types": "./dist/types/components/data-display/QRCode/index.d.ts",
       "default": "./dist/data-display/QRCode.js"
+    },
+    "./layout/AppFrame": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/AppFrame/index.native.d.ts",
+        "default": "./dist/native/layout/AppFrame.js"
+      },
+      "types": "./dist/types/components/layout/AppFrame/index.d.ts",
+      "default": "./dist/layout/AppFrame.js"
+    },
+    "./layout/List": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/List/index.native.d.ts",
+        "default": "./dist/native/layout/List.js"
+      },
+      "types": "./dist/types/components/layout/List/index.d.ts",
+      "default": "./dist/layout/List.js"
+    },
+    "./layout/useCompact": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/useCompact/index.native.d.ts",
+        "default": "./dist/native/layout/useCompact.js"
+      },
+      "types": "./dist/types/components/layout/useCompact/index.d.ts",
+      "default": "./dist/layout/useCompact.js"
     }
   },
   "typesVersions": {

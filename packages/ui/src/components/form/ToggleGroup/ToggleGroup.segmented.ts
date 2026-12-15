@@ -131,10 +131,14 @@ function seamSx(
 
 const sxList = (sx: ToggleGroupProps['sx']): unknown[] => (Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]);
 
-const busyProps = (busy: boolean, onChange: ToggleGroupProps['onChange']) => ({
-  onChange: busy ? undefined : onChange,
-  'aria-busy': busy || undefined,
-});
+/**
+ * Busy: no `onChange`, and the group says `aria-busy`. Not busy: no
+ * `aria-busy` key at all, so an `aria-busy` the caller set on the group itself
+ * survives — `{ 'aria-busy': undefined }`, spread after the caller's props,
+ * erased it (FUT-6981: two settings screens lost their busy state).
+ */
+const busyProps = (busy: boolean, onChange: ToggleGroupProps['onChange']): Pick<ToggleGroupProps, 'onChange' | 'aria-busy'> =>
+  busy ? { onChange: undefined, 'aria-busy': true } : { onChange };
 
 type LookKeys = 'look' | 'tone' | 'fullWidth' | 'partMinWidth' | 'partMinHeight' | 'partPaddingX' | 'busy' | 'sx';
 

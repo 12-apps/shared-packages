@@ -37,6 +37,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
 | `bg` | `default` `paper` `transparent` or a palette slot | a surface, or the slot's `main` |
 | `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |
+| `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` or a palette slot | the border's colour, the divider by default; nothing without `bordered` |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
@@ -46,6 +47,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `position` | `relative` `absolute` | `relative` makes the box the frame its `absolute` children are placed in |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
+| `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
 On the **web** every other prop of MUI's `Box` is accepted too, `sx` included —

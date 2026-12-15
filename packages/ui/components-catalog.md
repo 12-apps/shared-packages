@@ -428,7 +428,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label) and `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -637,10 +637,34 @@ Components for user input and form interactions.
 
 Components for structuring and organizing page layouts.
 
+### AppFrame
+**Purpose**: An app shell's frame with no `sx`: the fixed viewport, the rail-and-page row, the page's column and its one scroll region (web AND React Native)
+**Use Cases**: An admin or staff app shell: a top bar, a rail or drawer, the page, and a docked bottom bar
+**Features**: `AppFrame` (100dvh, clipped, `direction`), `AppFrame.Row` (`contents` keeps the same element across a breakpoint, so the page never remounts), `AppFrame.Column` (`--app-bottom-inset` from `bottomInset`, the bottom bar's layer, the narrowest phones' smaller bar, raised action and header, all from data: `bottomBar`, `barSlots`, `raisedActionSuffix`, `headerTestId`), `AppFrame.Main` (the `<main>` landmark, its own stacking context at 0, the `{ xs: 2, md: 3 }` gutter, a ref)
+**Native**: yes
+**Location**: `src/components/layout/AppFrame`
+**Docs**: `src/components/layout/AppFrame/AppFrame.md`
+
+### List
+**Purpose**: A plain list: rows in a column with a gap, no bullets, indent or margin (web AND React Native)
+**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`
+**Features**: `gap` in spacing units, `List.Item`; a `Card as="li"` is a row of its own
+**Native**: yes
+**Location**: `src/components/layout/List`
+**Docs**: `src/components/layout/List/List.md`
+
+### useCompact
+**Purpose**: A portable breakpoint read: is the window narrower than a width? (web AND React Native)
+**Use Cases**: Changing what a screen draws below a width (only the current step's label under 600px), with no media query in the screen
+**Features**: `useCompact(px)`; web `matchMedia('(max-width: <px - 0.02>px)')` with a change listener (MUI's `breakpoints.down` form), `false` with no `matchMedia`; native `useWindowDimensions().width < px`
+**Native**: yes
+**Location**: `src/components/layout/useCompact`
+**Docs**: `src/components/layout/useCompact/useCompact.md`
+
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg`, `radius`, `bordered` (all round or one edge) with a `borderColor` role; `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg`, `radius`, `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled); `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -669,7 +693,7 @@ Components for structuring and organizing page layouts.
 ### Card
 **Purpose**: Container for grouped content
 **Use Cases**: Content blocks, product cards, information panels
-**Features**: Header, footer, actions, elevation, variants
+**Features**: Header, footer, actions, elevation, variants; `accent` (warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
 **Location**: `src/components/layout/Card`
 **Docs**: `src/components/layout/Card/Card.md`
 
@@ -848,7 +872,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`, `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`, `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`

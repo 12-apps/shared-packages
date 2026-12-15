@@ -12,6 +12,7 @@ const navigate = useNavigate();
 
 <Link to={`/loja/${tenantSlug}/impressoras`}>Impressoras</Link>
 <Link to="/loja/a/produtos" appearance="button" variant="solid">Ir para Produtos</Link>
+<Link to="/loja/a/config/caixa" appearance="button" weight="bold" minTapHeight={40}>Ativar o caixa</Link>
 navigate('/loja/a', { replace: true });
 ```
 
@@ -42,7 +43,7 @@ names the provider.
 | `to` | the target, as the host's router spells it; a path unless `external` |
 | `external` | `to` is an address outside the app; see below |
 | `replace`, `state` | passed to `navigate` |
-| `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`) |
+| `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`) |
 | `disabled` | muted, no `href`, goes nowhere |
 | `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
 | `aria-label`, `dataTestId` | default test id `link` |

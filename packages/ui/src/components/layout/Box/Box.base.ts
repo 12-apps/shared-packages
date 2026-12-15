@@ -19,6 +19,20 @@ export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 export type BoxBackground = 'default' | 'paper' | 'transparent' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
+
+/** A palette role, or the body ink (`text`), for {@link BoxTint}. */
+export type BoxTintColor = UiPaletteKey | 'text';
+
+/**
+ * A see-through wash of a colour: the colour's `main` (the body ink for
+ * `text`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
+ * or a warning band, which a solid `bg` would turn into a block. Draw its
+ * text with `Text`'s `ink="onTint"` in the same colour.
+ */
+export interface BoxTint {
+  color: BoxTintColor;
+  alpha: number;
+}
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 /** An offset from the containing box's edge: px or a percentage of it. */
@@ -95,6 +109,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
   scroll?: boolean;
   /** A surface, `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
+  /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
+  tint?: BoxTint;
   radius?: BoxRadius;
   /**
    * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
@@ -120,6 +136,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bottom?: BoxOffset;
   left?: BoxOffset;
   zIndex?: BoxLayer;
+  /**
+   * A function kept on screen but out of reach: dimmed to the theme's disabled
+   * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
+   * nothing inside pressable or focusable, and announced as disabled. The web's
+   * `inert` attribute plus `aria-disabled`; native `pointerEvents: 'none'` plus
+   * `accessibilityState.disabled`.
+   */
+  inert?: boolean;
   testID?: string;
   dataTestId?: string;
 }
@@ -129,6 +153,12 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'radius', 'bordered', 'borderColor', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'testID', 'dataTestId',
+  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
+
+/**
+ * An `inert` box's opacity where the theme names none: MUI's default
+ * `palette.action.disabledOpacity`. The web reads the host theme's own value.
+ */
+export const BOX_INERT_OPACITY = 0.38;
