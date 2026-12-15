@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
+import { faultFor, holdStream, stopStream } from './camera-stream';
 import { createQrDecoder, needsOneDimensional, QR_ONLY, type QrDecoder, type ScanFormat } from './decode';
 import type { CameraFault } from './QrCamera.base';
 
@@ -68,15 +69,6 @@ const ONE_D_FRAME_PIXELS = 640_000;
  */
 const MAX_ONE_D_WIDTH = 1920;
 
-/** A `getUserMedia` rejection, read as something worth telling the reader. */
-function faultFor(error: unknown): CameraFault {
-  const name = error instanceof DOMException ? error.name : '';
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'missing';
-  if (name === 'NotReadableError' || name === 'AbortError') return 'busy';
-  return 'failed';
-}
-
 /**
  * `facingMode` rather than a device id: the code is in front of them, not on
  * them.
@@ -98,10 +90,6 @@ async function openCamera(oneDimensional: boolean): Promise<MediaStream> {
   return navigator.mediaDevices.getUserMedia({ video, audio: false });
 }
 
-function stopStream(stream: MediaStream | null): void {
-  stream?.getTracks().forEach((track) => track.stop());
-}
-
 /** Which rows of the video to read, and what size to read them at. */
 interface FramePlan {
   /** The first source row, and how many — a band, or the whole frame. */
@@ -115,7 +103,12 @@ interface FramePlan {
 /** A QR ask: the whole frame, scaled hard. Unchanged since FUT-852. */
 function qrPlan(width: number, height: number): FramePlan {
   const scale = Math.min(1, MAX_FRAME_EDGE / Math.max(width, height));
-  return { sy: 0, sh: height, dw: Math.round(width * scale), dh: Math.round(height * scale) };
+  return {
+    sy: 0,
+    sh: height,
+    dw: Math.round(width * scale),
+    dh: Math.round(height * scale),
+  };
 }
 
 /**
@@ -131,7 +124,12 @@ function barcodePlan(width: number, height: number): FramePlan {
   const dw = Math.round(width * scale);
   const rows = Math.max(1, Math.round(ONE_D_FRAME_PIXELS / dw / scale));
   const sh = Math.min(height, rows);
-  return { sy: Math.round((height - sh) / 2), sh, dw, dh: Math.max(1, Math.round(sh * scale)) };
+  return {
+    sy: Math.round((height - sh) / 2),
+    sh,
+    dw,
+    dh: Math.max(1, Math.round(sh * scale)),
+  };
 }
 
 /**
@@ -288,18 +286,10 @@ function runScanSession(deps: {
   };
 
   void (async () => {
-    // Held the moment it opens, not when both halves are ready: a decoder that
-    // fails to load (a chunk that will not download) rejects the pair, and the
-    // stream that opened beside it must still be stopped (FUT-6993).
     const opening = openCamera(oneDimensional);
-    let ended = false;
-    void opening.then(
-      (opened) => {
-        stream = opened;
-        if (ended) stopStream(opened);
-      },
-      () => undefined,
-    );
+    const end = holdStream(opening, (opened) => {
+      stream = opened;
+    });
     try {
       const [opened, decode] = await Promise.all([opening, createQrDecoder(wanted.current)]);
       stream = opened;
@@ -315,7 +305,7 @@ function runScanSession(deps: {
       setLive(true);
       loop(decode);
     } catch (error) {
-      ended = true;
+      end();
       stopStream(stream);
       if (!stopped) setFault(faultFor(error));
     }

@@ -9,6 +9,7 @@ import {
   resolvePalette,
   type CameraFault,
   type QrCameraBaseProps,
+  type QrCameraPalette,
 } from './QrCamera.base';
 import { AIM } from './QrCamera.metrics';
 import { useQrCamera } from './use-qr-camera';
@@ -73,6 +74,65 @@ function aimWidth(theme: Theme, oneDimensional: boolean, aimRatio: number | unde
   return `min(${AIM.qrShare * 100}cqw, ${rem(theme, AIM.qrMax)})`;
 }
 
+interface AimFrameProps {
+  oneDimensional: boolean;
+  aimRatio: number | undefined;
+  live: boolean;
+  found: boolean;
+  colours: QrCameraPalette;
+  dataTestId: string | undefined;
+  children: React.ReactNode;
+}
+
+/**
+ * The aim frame, centred over the preview. Hidden from assistive tech unless
+ * something hangs from it, which must then be heard. The veil is the frame's
+ * own shadow, clipped by the pane.
+ */
+function AimFrame({
+  oneDimensional,
+  aimRatio,
+  live,
+  found,
+  colours,
+  dataTestId,
+  children,
+}: AimFrameProps): React.JSX.Element {
+  const theme = useTheme();
+  return (
+    <Box
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+      }}
+    >
+      <Box
+        {...(children ? {} : { 'aria-hidden': true })}
+        {...(found ? { 'data-solid': '' } : {})}
+        data-testid={dataTestId}
+        sx={{
+          position: 'relative',
+          flexShrink: 0,
+          width: aimWidth(theme, oneDimensional, aimRatio),
+          aspectRatio: oneDimensional ? '5 / 2' : '1 / 1',
+          border: `${rem(theme, AIM.border)} solid`,
+          borderColor: live ? colours.aim : colours.aimIdle,
+          borderRadius: aimRatio !== undefined && !oneDimensional ? 5 : 3,
+          boxShadow: `0 0 0 100vmax ${colours.veil}`,
+          bgcolor: found ? colours.wash : undefined,
+          pointerEvents: 'auto',
+        }}
+      >
+        {children}
+      </Box>
+    </Box>
+  );
+}
+
 /**
  * A camera preview that reads codes (FUT-6993): it fills the box it is given,
  * draws the aim frame and the veil around it, and hands up each decoded text.
@@ -104,7 +164,6 @@ export function QrCamera({
   const camera = useQrCamera(active && !spent, handleRead, formats);
   useReportCamera(camera.fault, camera.live, onFault, onLive);
 
-  const theme = useTheme();
   const colours = resolvePalette(palette);
   const oneDimensional = needsOneDimensional(formats);
   const testId = (part: string): string | undefined => (dataTestId ? `${dataTestId}-${part}` : undefined);
@@ -131,42 +190,24 @@ export function QrCamera({
         playsInline
         autoPlay
         data-testid={testId('video')}
-        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        sx={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+        }}
       />
       {camera.fault ? null : (
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
+        <AimFrame
+          oneDimensional={oneDimensional}
+          aimRatio={aimRatio}
+          live={camera.live}
+          found={found}
+          colours={colours}
+          dataTestId={testId('reticle')}
         >
-          {/* Hidden from assistive tech unless something hangs from it, which
-              must then be heard. The veil is the frame's own shadow, clipped
-              by the pane. */}
-          <Box
-            {...(aimChildren ? {} : { 'aria-hidden': true })}
-            {...(found ? { 'data-solid': '' } : {})}
-            data-testid={testId('reticle')}
-            sx={{
-              position: 'relative',
-              flexShrink: 0,
-              width: aimWidth(theme, oneDimensional, aimRatio),
-              aspectRatio: oneDimensional ? '5 / 2' : '1 / 1',
-              border: `${rem(theme, AIM.border)} solid`,
-              borderColor: camera.live ? colours.aim : colours.aimIdle,
-              borderRadius: aimRatio !== undefined && !oneDimensional ? 5 : 3,
-              boxShadow: `0 0 0 100vmax ${colours.veil}`,
-              bgcolor: found ? colours.wash : undefined,
-              pointerEvents: 'auto',
-            }}
-          >
-            {aimChildren}
-          </Box>
-        </Box>
+          {aimChildren}
+        </AimFrame>
       )}
       {children}
     </Box>
