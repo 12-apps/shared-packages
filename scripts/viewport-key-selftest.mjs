@@ -196,5 +196,32 @@ export default config;
   );
 }
 
+// 9b. `!(X)` (the stories glob that keeps `*.native.stories.*` out of the web
+// Storybook) is an extglob the gate must understand: before it did, the glob
+// compiled to a regex that matched nothing and the gate scanned 0 files while
+// printing "clean". The string is the real one from `packages/ui/.storybook/main.ts`.
+{
+  const REAL = `
+const config = {
+  stories: [
+    '../src/**/!(*.native).stories.@(js|jsx|mjs|ts|tsx)',
+  ],
+};
+export default config;
+`;
+  const [matcher] = storyFileMatchers(REAL);
+  assert(matcher?.root === "packages/ui/src", `expected the packages/ui/src root, got ${matcher?.root}`);
+  for (const file of [
+    "packages/ui/src/components/form/Button/Button.stories.tsx",
+    "packages/ui/src/components/navigation/DropdownMenu/DropdownMenu.test.stories.tsx",
+    "packages/ui/src/Intro.stories.ts",
+  ]) {
+    assert(matcher.regex.test(file), `a web story must match the real glob: ${file}`);
+  }
+  const native = "packages/ui/src/components/navigation/DropdownMenu/DropdownMenu.native.stories.tsx";
+  assert(!matcher.regex.test(native), `a *.native.stories.* file must not match: ${native}`);
+  assert(!matcher.regex.test("packages/ui/src/components/form/Button/Button.test.tsx"), "a non-story file must not match");
+}
+
 console.log(`${LABEL} ok — a dead defaultViewport and an unresolved globals.viewport.value both fire; a ` +
   `migrated selection and a legitimate per-file options override both stay clean.`);

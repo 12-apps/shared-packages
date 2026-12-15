@@ -3,7 +3,8 @@
 import type { JSX } from 'react';
 
 import { Button } from '../../form/Button';
-import { DropdownMenu, type DropdownMenuItem } from '../../navigation/DropdownMenu';
+import { DropdownMenu } from './DropdownMenu';
+import type { DropdownMenuItem } from './DropdownMenu.types';
 
 /**
  * The "⋮" trigger every row and card menu opens from.
