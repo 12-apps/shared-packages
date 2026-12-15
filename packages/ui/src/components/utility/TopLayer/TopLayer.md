@@ -45,6 +45,11 @@ modal: a `StackedModal` panel's focus trap under it stands down, the focus
 stays in the layer while it is open, and it goes back to what opened the layer
 when it closes.
 
+As an MUI `Modal` it also locks the page's scroll while it is open. When a
+panel and its layer mount in the same render, the focus can land on the layer
+itself instead of `initialFocusRef`: it still stays inside the layer. A layer
+opened from a control inside the panel focuses `initialFocusRef`.
+
 ## `useEscapeKey`
 
 `useEscapeKey(onEscape, { active, ignoreInsideDialog })` is the same Escape for
