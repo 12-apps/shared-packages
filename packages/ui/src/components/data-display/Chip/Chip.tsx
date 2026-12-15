@@ -88,6 +88,8 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   deleteLabel,
   tapFloor,
   weight,
+  labelSize,
+  inline,
   dashed,
   className,
   dataTestId,
@@ -119,7 +121,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, dashed })}
+      sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, inline, dashed })}
       {...props}
     />
   );

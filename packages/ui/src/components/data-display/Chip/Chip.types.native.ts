@@ -7,7 +7,7 @@ import type {
 
 import type { ChipBaseProps } from './Chip.base';
 
-export type { ChipBaseProps, ChipColor, ChipSize, ChipVariant } from './Chip.base';
+export type { ChipBaseProps, ChipColor, ChipSize, ChipVariant, ChipWeight } from './Chip.base';
 
 /**
  * The native `Chip`. `onClick` keeps its web name — a shared screen should not
