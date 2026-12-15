@@ -29,6 +29,14 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./react/lazy-route": {
+      "react-native": {
+        "types": "./dist/react/lazy-route.native.d.ts",
+        "default": "./dist/react/lazy-route.native.js"
+      },
+      "types": "./dist/react/lazy-route.d.ts",
+      "default": "./dist/react/lazy-route.js"
+    },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
       "default": "./dist/vite/index.js"
