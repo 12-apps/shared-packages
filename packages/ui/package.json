@@ -680,6 +680,14 @@
       "types": "./dist/types/components/layout/Stack/index.d.ts",
       "default": "./dist/layout/Stack.js"
     },
+    "./layout/Columns": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Columns/index.native.d.ts",
+        "default": "./dist/native/layout/Columns.js"
+      },
+      "types": "./dist/types/components/layout/Columns/index.d.ts",
+      "default": "./dist/layout/Columns.js"
+    },
     "./layout/TableFilter": {
       "types": "./dist/types/components/layout/TableFilter/index.d.ts",
       "default": "./dist/layout/TableFilter.js"

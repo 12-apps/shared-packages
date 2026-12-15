@@ -13,6 +13,7 @@ export { headingMetrics } from './typography';
 // The renderer-neutral theme and the colour arithmetic behind it, so a web
 // host can build a `UiTheme` from the same module path a native one does.
 export * from './theme';
+export * from './breakpoints';
 export * from './color';
 // The relative-size vocabulary every component writes its sizes in (FUT-2585).
 export { rem, rems, remPx, resetRootFontCache, sxRem } from './relative';

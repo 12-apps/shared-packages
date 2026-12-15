@@ -1,4 +1,14 @@
-import { BOX_BASE_KEYS, type BoxAlign, type BoxBaseProps, type BoxDimension, type BoxJustify } from './Box.base';
+import {
+  BOX_BASE_KEYS,
+  type BoxAlign,
+  type BoxBaseProps,
+  type BoxBorderSide,
+  type BoxDimension,
+  type BoxJustify,
+  type BoxLayer,
+  type BoxOffset,
+} from './Box.base';
+import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -34,12 +44,24 @@ export interface BoxLayout {
   borderRadius?: number;
   borderWidth?: number;
   borderTopWidth?: number;
+  borderRightWidth?: number;
+  borderBottomWidth?: number;
+  borderLeftWidth?: number;
   borderStyle?: 'solid';
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
   minHeight?: BoxDimension;
   minWidth?: BoxDimension;
+  maxWidth?: BoxDimension;
+  aspectRatio?: number;
+  overflow?: 'hidden';
+  position?: BoxBaseProps['position'];
+  top?: BoxOffset;
+  right?: BoxOffset;
+  bottom?: BoxOffset;
+  left?: BoxOffset;
+  zIndex?: number;
   /** Web only: `Box.native.tsx` drops it, since Yoga has no grid. */
   gridArea?: string;
 }
@@ -129,30 +151,65 @@ function flexItemLayout(props: BoxBaseProps): BoxLayout {
   return { flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
-const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth'] as const;
+const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth', 'maxWidth'] as const;
+
+const BORDER_SIDE_WIDTH = {
+  top: 'borderTopWidth',
+  right: 'borderRightWidth',
+  bottom: 'borderBottomWidth',
+  left: 'borderLeftWidth',
+} as const satisfies Record<BoxBorderSide, keyof BoxLayout>;
+
+function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
+  if (!props.bordered) return {};
+  // `borderStyle` spelled out: CSS defaults it to `none`, under which a
+  // border-width computes to 0 and nothing paints. React Native's default is
+  // `solid`, which is how a box can pass natively and vanish on the web.
+  // One edge zeroes the other three first: a solid style with no width
+  // draws CSS's `medium` (3px) on every side.
+  const color = props.borderColor ?? 'divider';
+  const layout: BoxLayout = {
+    borderWidth: props.bordered === true ? 1 : 0,
+    borderStyle: 'solid',
+    borderColor: color === 'divider' ? theme.palette.divider : theme.palette[color].main,
+  };
+  if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = 1;
+  return layout;
+}
+
+function layerOf(theme: UiTheme, layer: BoxLayer): number {
+  if (typeof layer === 'number') return layer;
+  return layer === 'stackedOverlay' ? theme.zIndex.modal + STACKED_OVERLAY_HEADROOM : theme.zIndex[layer];
+}
+
+const OFFSET_KEYS = ['top', 'right', 'bottom', 'left'] as const;
+
+/** Where the box sits and what it clips: position, offsets (a side over `inset`), layer, overflow. */
+function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
+  const layout: BoxLayout = {};
+  if (props.position !== undefined) layout.position = props.position;
+  for (const side of OFFSET_KEYS) {
+    const offset = props[side] ?? props.inset;
+    if (offset !== undefined) layout[side] = offset;
+  }
+  if (props.zIndex !== undefined) layout.zIndex = layerOf(theme, props.zIndex);
+  if (props.overflow !== undefined) layout.overflow = props.overflow;
+  if (props.aspectRatio !== undefined) layout.aspectRatio = props.aspectRatio;
+  return layout;
+}
 
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
   if (props.radius !== undefined) layout.borderRadius = theme.radius[props.radius];
-  if (props.bordered) {
-    // `borderStyle` spelled out: CSS defaults it to `none`, under which a
-    // border-width computes to 0 and nothing paints. React Native's default is
-    // `solid`, which is how a box can pass natively and vanish on the web.
-    // A top edge zeroes the other three first: a solid style with no width
-    // draws CSS's `medium` (3px) on every side.
-    layout.borderWidth = props.bordered === 'top' ? 0 : 1;
-    if (props.bordered === 'top') layout.borderTopWidth = 1;
-    layout.borderStyle = 'solid';
-    layout.borderColor = theme.palette.divider;
-  }
+  Object.assign(layout, borderLayout(props, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
     const size = props[key];
     if (size !== undefined) layout[key] = size;
   }
   if (props.area !== undefined) layout.gridArea = props.area;
-  return layout;
+  return { ...layout, ...placementLayout(props, theme) };
 }
 
 /** The style for a box's neutral props. Unset props produce no key at all. */

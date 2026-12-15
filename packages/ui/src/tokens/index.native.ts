@@ -6,6 +6,7 @@
  */
 export * from './vocabulary';
 export * from './theme';
+export * from './breakpoints';
 export * from './color';
 export { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 export {

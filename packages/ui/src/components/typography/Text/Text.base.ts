@@ -44,6 +44,19 @@ export interface TextBaseProps {
    * `<span>` does not have), which the native Text already is.
    */
   align?: TextAlign;
+  /**
+   * Keep the text on one line. The web sets `white-space: nowrap`, so a line
+   * longer than its box runs past it; native has no such style and draws the
+   * line with `numberOfLines={1}`, clipped to the box.
+   */
+  noWrap?: boolean;
+  /** Draw every digit the same width, so a code or a count does not jitter as it changes. */
+  tabularNums?: boolean;
+  /**
+   * Letter spacing in em of the text's own size (`0.08` spreads a code's
+   * digits). Replaces the variant's own tracking (a heading's, a caption's).
+   */
+  tracking?: number;
   children: React.ReactNode;
   testID?: string;
   dataTestId?: string;
