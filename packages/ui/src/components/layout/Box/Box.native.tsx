@@ -87,31 +87,58 @@ const hiddenItem = (child: React.ReactNode, widths: ContainerWidths): boolean =>
   React.isValidElement<BoxProps>(child) && child.type === Box && child.props.below !== undefined
     && applyBelow(child.props, widths).hidden;
 
+/** A size a grid item sets for itself, which CSS grid's stretch leaves alone (an aspect ratio too). */
+const SIZE_KEYS = ['height', 'flex', 'flexGrow', 'aspectRatio'] as const;
+
+const sizedStyle = (style: unknown): boolean => {
+  const flat = StyleSheet.flatten(style as ViewStyle) as Record<string, unknown> | undefined;
+  return flat !== undefined && SIZE_KEYS.some((key) => flat[key] !== undefined);
+};
+
+/** A child `Box` that sizes its own height, by its props or its style. */
+const sizedBox = (child: React.ReactElement<BoxProps>): boolean =>
+  child.type === Box && [child.props.height, child.props.grow, child.props.flex, child.props.aspectRatio].some((value) => value !== undefined);
+
+/** The fill under a style of the item's own, unless that style sizes the item. */
+const withFill = (style: unknown): unknown => (sizedStyle(style) ? style : [FILL_CELL, style]);
+
 /**
- * The item itself fills its cell, as a CSS grid item stretches over its area:
- * the row stretches the cell, `autoRows`' floor holds it up, and a grow carries
- * both to the child. Its own style still wins. A DOM element or a string is
- * left as it is.
+ * An item of auto height fills its cell, as a CSS grid item stretches over its
+ * area: the row stretches the cell, `autoRows`' floor holds it up, and a grow
+ * carries both to the child. As on the web, an item that sets its own height
+ * (or grow, or aspect ratio) keeps it, and a grid that aligns its items
+ * (`align` other than `stretch`) stretches none. A function style (a
+ * `Pressable`'s) is called with its state, never wrapped. A DOM element or a
+ * string is left as it is.
  */
-const filling = (child: React.ReactNode): React.ReactNode =>
-  React.isValidElement<{ style?: unknown }>(child) && typeof child.type !== 'string'
-    ? React.cloneElement(child, { style: [FILL_CELL, child.props.style] })
-    : child;
+function filling(child: React.ReactNode, stretch: boolean): React.ReactNode {
+  if (!stretch || !React.isValidElement<BoxProps & { style?: unknown }>(child) || typeof child.type === 'string' || sizedBox(child)) return child;
+  const own: unknown = child.props.style;
+  if (typeof own === 'function') {
+    const styleOf = own as (state: unknown) => unknown;
+    return React.cloneElement(child, { style: (state: unknown) => withFill(styleOf(state)) } as Partial<BoxProps>);
+  }
+  return sizedStyle(own) ? child : React.cloneElement(child, { style: [FILL_CELL, own] } as Partial<BoxProps>);
+}
 
 const FILL_CELL = { flexGrow: 1 } as const;
 
-/** Every child in a cell of its own, keyed by the child's key, so a re-measure never remounts one. */
-function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null, widths: ContainerWidths): React.ReactNode {
+/**
+ * Every child in a cell of its own, keyed by the child's key, so a re-measure
+ * never remounts one. A child `below` hides keeps its cell `View`, drawn
+ * `display: none` (no gap, no share of the columns), so crossing the line
+ * never remounts it either.
+ */
+function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null, widths: ContainerWidths, stretch: boolean): React.ReactNode {
   // Before the measure the cells stack, still keeping the rows' floor.
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
   let column = 0;
   return gridItems(children).map(({ key, child }) => {
-    // Rendered bare, it draws `display: none` itself and keeps its state.
-    if (hiddenItem(child, widths)) return <React.Fragment key={key}>{child}</React.Fragment>;
-    const cell = cells === null ? stacked : cells[column % grid.columns.length];
-    column += 1;
-    return <View key={key} style={cell}>{filling(child)}</View>;
+    const hidden = hiddenItem(child, widths);
+    const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
+    if (!hidden) column += 1;
+    return <View key={key} style={cell}>{filling(child, stretch)}</View>;
   });
 }
 
@@ -164,7 +191,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
   const { a11y, extraStyle } = boxStates(layout, hidden);
   const inner = (
     <ContainerScope name={layout.container} width={width}>
-      {grid === null ? children : gridChildren(children, grid, cells, inside)}
+      {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align === undefined || layout.align === 'stretch')}
     </ContainerScope>
   );
 

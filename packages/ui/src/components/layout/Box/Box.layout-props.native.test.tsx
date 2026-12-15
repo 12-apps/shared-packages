@@ -1,5 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import { Pressable } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
@@ -36,6 +37,13 @@ function layOut(element: HTMLElement, width: number): void {
 }
 
 const cellOf = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
+
+/** A child with state of its own: it reports each mount, and a button counts up. */
+function Counter({ onMount }: { onMount: () => void }) {
+  const [count, setCount] = React.useState(0);
+  React.useEffect(onMount, [onMount]);
+  return <button type="button" data-testid="count" onClick={() => setCount((value) => value + 1)}>{count}</button>;
+}
 
 describe('Box (native): the resolver', () => {
   it('folds an overflow axis into overflow, maps the default pointer, and drops the grid area', () => {
@@ -200,9 +208,72 @@ describe('Box (native): grid and container', () => {
     layOut(grid, 800);
     await waitFor(() => expect(screen.getByTestId('gone')).toHaveStyle({ display: 'none' }));
     await waitFor(() => expect(grid).toHaveStyle({ flexDirection: 'row' }));
-    expect(screen.getByTestId('gone').parentElement).toBe(grid);
+    // Its cell stays (round 2 B1: no remount), drawn `display: none`, with no basis of its own.
+    expect(cellOf('gone')).toHaveStyle({ display: 'none' });
+    expect(cellOf('gone').style.flexBasis).toBe('');
     expect(cellOf('second')).toHaveStyle({ flexGrow: '2' });
     expect(grid.children).toHaveLength(3);
+  });
+
+  // Round 2 B1: crossing the line keeps the same element in the same place, so the item's state survives.
+  it('keeps a grid item that below hides and shows mounted, with its state', async () => {
+    const onMount = vi.fn();
+    render(
+      <Box container="tv" dataTestId="tv">
+        <Box columns={2} dataTestId="grid">
+          <Box dataTestId="first" />
+          <Box below={{ width: 1600, container: 'tv', hidden: true }} dataTestId="toggled"><Counter onMount={onMount} /></Box>
+        </Box>
+      </Box>,
+    );
+    const tv = screen.getByTestId('tv');
+    layOut(tv, 1700);
+    fireEvent.click(screen.getByTestId('count'));
+    expect(screen.getByTestId('count').textContent).toBe('1');
+    layOut(tv, 1280);
+    await waitFor(() => expect(screen.getByTestId('toggled')).toHaveStyle({ display: 'none' }));
+    layOut(tv, 1700);
+    await waitFor(() => expect(screen.getByTestId('toggled')).not.toHaveStyle({ display: 'none' }));
+    expect(screen.getByTestId('count').textContent).toBe('1');
+    expect(onMount).toHaveBeenCalledTimes(1);
+  });
+
+  // Round 2 B2: as a CSS grid item, only an item of auto height stretches, and none under a start alignment.
+  it('stretches only a grid item of auto height, and none when the grid aligns its items', async () => {
+    render(
+      <>
+        <Box columns={3} autoRows={{ min: 84, max: 'auto' }} dataTestId="grid">
+          <Box height={40} dataTestId="fixed" />
+          <Box grow={0} dataTestId="still" />
+          <Box dataTestId="auto" />
+        </Box>
+        <Box columns={2} autoRows={{ min: 84, max: 'auto' }} align="start" dataTestId="top">
+          <Box dataTestId="aligned" />
+        </Box>
+      </>,
+    );
+    layOut(screen.getByTestId('grid'), 600);
+    layOut(screen.getByTestId('top'), 600);
+    await waitFor(() => expect(screen.getByTestId('grid')).toHaveStyle({ flexDirection: 'row' }));
+    await waitFor(() => expect(screen.getByTestId('top')).toHaveStyle({ flexDirection: 'row' }));
+    expect(screen.getByTestId('auto').style.flexGrow).toBe('1');
+    expect(screen.getByTestId('fixed').style.flexGrow).not.toBe('1');
+    expect(screen.getByTestId('fixed')).toHaveStyle({ height: '40px' });
+    expect(screen.getByTestId('still').style.flexGrow).toBe('0');
+    expect(screen.getByTestId('aligned').style.flexGrow).not.toBe('1');
+  });
+
+  // Round 2 B3: a function style is called with the press state, never wrapped in an array.
+  it('keeps a Pressable grid item\'s function style', async () => {
+    render(
+      <Box columns={2} dataTestId="grid">
+        <Pressable testID="press" style={({ pressed }) => ({ backgroundColor: pressed ? 'blue' : 'red', paddingTop: 8 })} />
+      </Box>,
+    );
+    layOut(screen.getByTestId('grid'), 400);
+    await waitFor(() => expect(screen.getByTestId('grid')).toHaveStyle({ flexDirection: 'row' }));
+    expect(screen.getByTestId('press')).toHaveStyle({ backgroundColor: 'rgb(255, 0, 0)', paddingTop: '8px' });
+    expect(screen.getByTestId('press').style.flexGrow).toBe('1');
   });
 
   it('keeps the caller\'s own onLayout beside the measure', async () => {
