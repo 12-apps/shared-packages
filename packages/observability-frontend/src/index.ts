@@ -59,6 +59,7 @@ import { sendError } from "./caught";
 import { isUrgent, type Pending } from "./pending";
 import { whenNetworkQuiet } from "./quiet";
 import { scrub } from "./scrub";
+import { reportedByHost } from "./report-port";
 import type { Sdk } from "./sdk";
 
 export type { ObservabilityApp } from "./config";
@@ -375,6 +376,7 @@ function sendWarning(client: Sdk, message: string, detail?: Record<string, unkno
  * warning until the SDK is up; a no-op until a DSN is configured.
  */
 export function reportError(error: unknown, detail?: Record<string, unknown>): void {
+  if (reportedByHost(error, detail)) return;
   const live = liveSdk();
   if (live) sendError(live, error, detail);
   else if (phase === "waiting") hold({ kind: "caught", error, context: detail });

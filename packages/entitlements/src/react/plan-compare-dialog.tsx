@@ -27,7 +27,7 @@
  * sits in the dialog's actions slot, pinned under the scrolling rows, so the
  * one action is on screen at 320 px without a scroll.
  */
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -37,8 +37,8 @@ import { useTheme } from '@12-apps/ui/mui/styles';
 import { useMediaQuery } from '@12-apps/ui/mui/useMediaQuery';
 import { Text } from '@12-apps/ui/typography/Text';
 
-import type { CompareOfferMode, ComparisonRowRequest, ComparisonTier } from '../plan-wire';
-import { keysOfRows, matrixForRequest } from './comparison-rows';
+import type { ComparisonRowRequest, ComparisonTier } from '../plan-wire';
+import { matrixForRequest } from './comparison-rows';
 import { createPlanApi, useRead } from './plan-api';
 import { CompareFooter } from './plan-compare-footer';
 import { CompareFootnote, CompareIntro } from './plan-compare-intro';
@@ -48,67 +48,13 @@ import {
   CompareMatrixView,
   useMeasuredWidth,
 } from './plan-compare-layout';
-import { raiseUpsell } from './upsell-channel';
 import type { ResolvedWebConfig } from './web-config';
 
-/** What every request carries, whichever way it names its rows. */
-interface PlanCompareBaseRequest {
-  /**
-   * The tier to offer. Omitted or null: the cheapest upgrade tier that
-   * includes EVERY compared row. A tier that is not an upgrade (the tenant's
-   * own, or a cheaper one) offers nothing.
-   */
-  plan?: string | null;
-  /** The feature that prompted the ask, filed beside the request. */
-  feature?: string;
-  /** The dialog's title, in the screen's words. Default: the copy pack's. */
-  title?: string | undefined;
-  /** A sentence under the title, above the table, in the screen's words. */
-  subtitle?: string | undefined;
-  /** A note under the table, in the screen's words. */
-  footnote?: string | undefined;
-  /**
-   * A picture beside the subtitle, above the table. The screen draws it (the
-   * package names no brand artwork); it is decoration unless the node says
-   * otherwise, so give it its own accessible name if it carries meaning.
-   */
-  illustration?: ReactNode;
-  /**
-   * What the footer offers. `'cheapest'` (default): one ask, for the tier
-   * `plan` names or else the cheapest upgrade covering every row. `'each'`:
-   * one "Conhecer o <plano>" per upgrade tier on sale, each linking the
-   * plans page at that tier; `plan` is then ignored. Without a `plansPath`
-   * there is nothing to link, so `'each'` falls back to `'cheapest'`.
-   */
-  offer?: CompareOfferMode | undefined;
-}
-
-/**
- * What a screen hands the comparison: the rows by `keys`, worded by the
- * host's plan catalogue, OR its own `rows`, worded in its own copy. One of
- * the two is required.
- */
-export type PlanCompareRequest = PlanCompareBaseRequest &
-  (
-    | {
-        /**
-         * The rows to compare, by {@link ComparisonLine.key}. Keys no line
-         * carries are ignored; when none matches, the dialog says so rather
-         * than opening blank.
-         */
-        keys: readonly string[];
-        rows?: undefined;
-      }
-    | {
-        /**
-         * The screen's OWN rows: each names the line that decides its marks
-         * (`key`) and the `label` it shows. A key may repeat, one entitlement
-         * gating several rows. Shown in the screen's order.
-         */
-        rows: readonly ComparisonRowRequest[];
-        keys?: undefined;
-      }
-  );
+// The request and its opener live in a module with no MUI, so the portable
+// `./react/plan-compare` entry can export them (FUT-6996); re-exported here so
+// `./react` keeps exporting the very same opener and type.
+import type { PlanCompareBaseRequest } from './plan-compare-request';
+export { openPlanCompare, type PlanCompareRequest } from './plan-compare-request';
 
 /**
  * The controlled component's props. Looser than {@link PlanCompareRequest} on
@@ -301,22 +247,3 @@ export function PlanCompareDialog({
   );
 }
 
-/**
- * Open the comparison from anywhere — an event handler, a 402 interceptor —
- * through the upsell channel. The prompt host mounted in the layout renders
- * it. No-op until a host subscribes.
- */
-export function openPlanCompare(request: PlanCompareRequest & { feature: string }): void {
-  raiseUpsell({
-    feature: request.feature,
-    requiredPlan: request.plan ?? null,
-    reason: 'not-entitled',
-    compareKeys: request.rows === undefined ? (request.keys ?? []) : keysOfRows(request.rows),
-    ...(request.title === undefined ? {} : { compareTitle: request.title }),
-    ...(request.rows === undefined ? {} : { compareRows: request.rows }),
-    ...(request.offer === undefined ? {} : { compareOffer: request.offer }),
-    ...(request.subtitle === undefined ? {} : { compareSubtitle: request.subtitle }),
-    ...(request.footnote === undefined ? {} : { compareFootnote: request.footnote }),
-    ...(request.illustration === undefined ? {} : { compareIllustration: request.illustration }),
-  });
-}
