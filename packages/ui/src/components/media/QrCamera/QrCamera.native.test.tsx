@@ -150,6 +150,19 @@ describe('QrCamera (native): a read', () => {
     await waitFor(() => expect(device.unmounts).toBe(1));
   });
 
+  it('reads only the first of two scans that land before the camera unmounts, with `once`', async () => {
+    const onRead = vi.fn();
+    render(<QrCamera active once onRead={onRead} />);
+    await waitFor(() => expect(device.mounts).toBe(1));
+    act(() => {
+      view().onBarcodeScanned?.({ data: 'FIRST', type: 'qr' });
+      view().onBarcodeScanned?.({ data: 'SECOND', type: 'qr' });
+    });
+    expect(onRead).toHaveBeenCalledTimes(1);
+    expect(onRead).toHaveBeenCalledWith('FIRST');
+    await waitFor(() => expect(device.unmounts).toBe(1));
+  });
+
   it('reports live once the camera is ready', async () => {
     const onLive = vi.fn();
     render(<QrCamera active onRead={() => undefined} onLive={onLive} dataTestId="cam" />);

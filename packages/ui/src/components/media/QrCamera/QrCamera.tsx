@@ -27,15 +27,24 @@ export type QrCameraProps = QrCameraBaseProps;
  */
 function useOnce(active: boolean, once: boolean, onRead: (text: string) => void): [boolean, (text: string) => void] {
   const [spent, setSpent] = React.useState(false);
+  // Set in the same call as the read, not on the next render, so a second
+  // read that lands before the lens is off is dropped: `once` means one.
+  const taken = React.useRef(false);
   React.useEffect(() => {
-    if (!active) setSpent(false);
+    if (active) return;
+    taken.current = false;
+    setSpent(false);
   }, [active]);
   const read = React.useRef(onRead);
   read.current = onRead;
   const handle = React.useCallback(
     (text: string) => {
+      if (once) {
+        if (taken.current) return;
+        taken.current = true;
+        setSpent(true);
+      }
       read.current(text);
-      if (once) setSpent(true);
     },
     [once],
   );
