@@ -112,7 +112,8 @@ export interface ChipBaseProps {
   /**
    * Draws an OUTLINED chip's border dashed, in the colour's `main` (a `neutral`
    * chip in `text.secondary`) so it reads at 3:1 on the page: a tag for
-   * something not live (a paper-only station, a draft). Ignored on `filled`
+   * something not live (a paper-only station, a draft), whose label says so
+   * too: a dashed border reaches no assistive technology. Ignored on `filled`
    * and `soft`, which have no border to dash.
    */
   dashed?: boolean;

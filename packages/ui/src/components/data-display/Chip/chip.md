@@ -34,7 +34,7 @@ interface ChipProps {
 - Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode.
 - Selectable (toggle) and/or deletable (× button).
 - `weight="bold"` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many.
-- `dashed` dashes an OUTLINED chip's border, in the colour's `main` at full strength (MUI's outline is `main` at 0.7, under 3:1 on a light page) and a `neutral` chip's in `text.secondary`: a tag for something not live. Ignored on `filled` and `soft`. Every colour reads at 3:1 on the page, light and dark.
+- `dashed` dashes an OUTLINED chip's border, in the colour's `main` at full strength (MUI's outline is `main` at 0.7, under 3:1 on a light page) and a `neutral` chip's in `text.secondary`: a tag for something not live. The label says that state too (the dash is never the only cue: it reaches no screen reader). Ignored on `filled` and `soft`. Every colour reads at 3:1 on the page, light and dark.
 - Keyboard: Space/Enter activates; Delete/Backspace triggers remove when focused.
 
 **A11y**

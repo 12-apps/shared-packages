@@ -186,8 +186,12 @@ Every tone's `main` reads at 3:1 on `background.paper` and
 something not live (a station on paper, a draft). The dash is `text.secondary`,
 not the divider: the divider hairline is 1.3:1 on the paper, `text.secondary`
 5.7:1 light and 9.4:1 dark. It goes over any variant; with an accent it dashes
-the hairline and keeps the start edge solid (on the web; see NATIVE-NOTES.md),
-and with `accentSide="all"` it dashes the ring in the tone.
+the hairline and keeps the start edge solid, and with `accentSide="all"` it
+dashes the ring in the tone. The variant's hover keeps the border dashed.
+
+The dashed border is never the only cue: say the state in the card's text or
+its accessible name too (a word in the host's own copy), so a screen
+reader hears it.
 
 ```tsx
 <Card dashed>…</Card>

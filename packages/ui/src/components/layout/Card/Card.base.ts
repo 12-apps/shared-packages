@@ -65,9 +65,10 @@ export interface CardBaseProps {
   /**
    * Draws the card's 1px border DASHED, in `text.secondary` (3:1 on the paper,
    * where the divider hairline is not): a card that stands for something not
-   * live (a paper-only station, a draft). With `accent`, the hairline is dashed
-   * and the start edge stays solid; with `accentSide="all"` the ring is dashed
-   * in the accent's colour.
+   * live (a paper-only station, a draft); say that state in the card's text
+   * too, as a dashed border reaches no assistive technology. With `accent`,
+   * the hairline is dashed and the start edge stays solid; with
+   * `accentSide="all"` the ring is dashed in the accent's colour.
    */
   dashed?: boolean;
   /** An accent card's ground: `paper` (default) or `transparent`, for one drawn on another card. */
