@@ -6,4 +6,5 @@ export * from './Overflow';
 export * from './Portal';
 export * from './Transition';
 export * from './VirtualList';
+export * from './VisuallyHidden/VisuallyHidden';
 export * from './WorkflowStep';

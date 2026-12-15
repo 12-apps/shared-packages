@@ -82,7 +82,7 @@ does not already supply one. See [Screen](./src/components/layout/Screen/Screen.
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **39 of 165** public subpaths carry a `react-native` condition.
+Ported: **41 of 167** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -125,4 +125,6 @@ Ported: **39 of 165** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/feedback/ConfirmAction` | 11 | 2 | `createConfirmButton` and `withConfirmation` are not exported here yet: wrap the trigger in `ConfirmAction`'s render prop, or drive `useConfirmAction` with `ConfirmActionDialog`.; `initialFocus` is accepted and does nothing: a touch screen has no keyboard focus to place; Cancel comes first in the row, as on the web.; The destructive tone paints the confirm button in the danger colour; the web's tinted paper behind the dialog is not drawn.; No tone icon sits beside the title, and the buttons stay side by side in a narrow frame, where the web stacks the icon over the title and the buttons over each other below 400px: the native `Dialog` lays out its own header and actions. |
 | `@12-apps/ui/form/RadioGroup` | 23 | 7 | `cards`, `buttons` and `segments` draw the default look (a radio beside each label): their surfaces are not ported yet.; `glass`, `glow`, `gradient` and `glassLabel` are not accepted here: React Native core has no backdrop blur and no gradient fill.; `focusChosen` does nothing: React Native has no keyboard focus to move on a touch screen.; The radio is drawn as a ring and a dot, without MUI's ripple.; Arrow keys do not move between options: React Native has no roving keyboard focus; a screen reader moves between the radios itself.; The glyph is a drawn ring and dot sized to MUI's, not MUI's SVG icon, so a test that measures the `<svg>` has nothing to measure. |
 | `@12-apps/ui/layout/Panel` | 6 | 0 | The narrow frame is read from the panel's laid-out width (`onLayout`), so the first frame draws wide until the layout arrives.; The frame is `background.paper`: the web's host-stated `raised` surface (`theme.uiSurfaces`) has no native theme key yet.; There is no `form`: the submit runs `onSubmit` on press, and a field's return key does not submit. |
+| `@12-apps/ui/data-display/StatusMark` | 6 | 0 | `inherit` takes the secondary text colour: a `View` has no surrounding text colour to read, where the web paints `currentColor` (a chip's label ink).; The soft ground is the signal's `main` blended over the paper at the tokens' soft opacity; a host's stated `uiSoftSignal` has no native theme key yet, so it is not read. |
+| `@12-apps/ui/utility/VisuallyHidden` | 2 | 0 | There is no `id` to point `aria-describedby` at on a device: `nativeID` is React Native's, and a native control names itself through its own `accessibilityLabel`. The text is still read where it stands.; It is a `Text`: place it in a `Box` or `View`. Inside another `Text` it is a nested run, which takes no position of its own and would be drawn. |
 <!-- native-parity:end -->

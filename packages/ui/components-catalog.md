@@ -256,6 +256,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/StatCard`
 **Docs**: `src/components/data-display/StatCard/StatCard.md`
 
+### StatusMark
+**Purpose**: The round mark beside an item that says its state at a glance — done, missing, optional — or a dot in a state chip
+**Use Cases**: Checklists of prerequisites, setup steps, a state chip's leading dot
+**Features**: `tone` (`success`/`warning`/`error`/`info` on the soft-signal ground, `neutral`, `inherit` for a chip's ink), one-character `glyph` or a solid dot, `label` makes it an image of that name (else decoration), `size` in px
+**Native**: yes
+**Location**: `src/components/data-display/StatusMark`
+**Docs**: `src/components/data-display/StatusMark/StatusMark.md`
+
 ### Stepper
 **Purpose**: Display progress through multi-step processes
 **Use Cases**: Wizards, checkout flows, onboarding processes
@@ -989,6 +997,14 @@ General-purpose utility components.
 **Features**: Window virtualization, dynamic heights, scroll restoration
 **Location**: `src/components/utility/VirtualList`
 **Docs**: `src/components/utility/VirtualList/VirtualList.md`
+
+### VisuallyHidden
+**Purpose**: Text a screen reader hears and the screen does not draw
+**Use Cases**: The unit of a bare number ("3" shown, "3 devices" read), the name of an icon-only state, a description for `aria-describedby`
+**Features**: The clip pattern on the web (never `display: none`), a one-point transparent `Text` out of the flow on native
+**Native**: yes
+**Location**: `src/components/utility/VisuallyHidden`
+**Docs**: `src/components/utility/VisuallyHidden/VisuallyHidden.md`
 
 ### WorkflowStep
 **Purpose**: Display workflow and process steps

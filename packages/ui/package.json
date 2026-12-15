@@ -248,6 +248,14 @@
       "types": "./dist/types/components/data-display/StatCard/index.d.ts",
       "default": "./dist/data-display/StatCard.js"
     },
+    "./data-display/StatusMark": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StatusMark/index.native.d.ts",
+        "default": "./dist/native/data-display/StatusMark.js"
+      },
+      "types": "./dist/types/components/data-display/StatusMark/index.d.ts",
+      "default": "./dist/data-display/StatusMark.js"
+    },
     "./data-display/StepCardList": {
       "types": "./dist/types/components/data-display/StepCardList/index.d.ts",
       "default": "./dist/data-display/StepCardList.js"
@@ -783,6 +791,14 @@
     "./utility/VirtualList": {
       "types": "./dist/types/components/utility/VirtualList/index.d.ts",
       "default": "./dist/utility/VirtualList.js"
+    },
+    "./utility/VisuallyHidden": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/VisuallyHidden/index.native.d.ts",
+        "default": "./dist/native/utility/VisuallyHidden.js"
+      },
+      "types": "./dist/types/components/utility/VisuallyHidden/index.d.ts",
+      "default": "./dist/utility/VisuallyHidden.js"
     },
     "./utility/WorkflowStep": {
       "types": "./dist/types/components/utility/WorkflowStep/index.d.ts",
