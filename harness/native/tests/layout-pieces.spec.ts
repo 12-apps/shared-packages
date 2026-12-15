@@ -52,6 +52,27 @@ for (const mode of ['light', 'dark'] as const) {
         expect((await rect(page, 'pieces-centred-a')).width).toBeCloseTo(centred.width, 0);
       }
 
+      // In a row it takes what the label beside it leaves, up to the row's end.
+      const rowHost = await rect(page, 'pieces-row-host');
+      const row = await rect(page, 'pieces-row');
+      expect(row.left).toBeGreaterThanOrEqual((await rect(page, 'pieces-row-label')).right);
+      expect(row.right).toBeCloseTo(rowHost.right, 0);
+      if (row.width >= 500) {
+        await expect.poll(async () => (await rect(page, 'pieces-row-b')).top).toBe((await rect(page, 'pieces-row-a')).top);
+      }
+
+      // Under a centred box with only a maxWidth it is its content's width, never 0;
+      // with width 100% under the same maxWidth it is the pane's width, side by side from 300.
+      const cmax = await rect(page, 'pieces-cmax');
+      expect(cmax.width).toBeGreaterThan(80);
+      expect(cmax.width).toBeCloseTo((await rect(page, 'pieces-cmax-pane')).width, 0);
+      expect((await rect(page, 'pieces-cmax-a')).width).toBeGreaterThan(80);
+      const cfull = await rect(page, 'pieces-cfull');
+      expect(cfull.width).toBeCloseTo(Math.min(400, host.width), 0);
+      if (cfull.width >= 300) {
+        await expect.poll(async () => (await rect(page, 'pieces-cfull-b')).top).toBe((await rect(page, 'pieces-cfull-a')).top);
+      }
+
       // Box placement: the bar spans the clipped pane's top; the reticle keeps its ratio.
       const pane = await rect(page, 'pieces-pane');
       const bar = await rect(page, 'pieces-bar');

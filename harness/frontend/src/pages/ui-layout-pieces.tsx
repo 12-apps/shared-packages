@@ -66,6 +66,27 @@ function Pieces() {
           <Card title="Centred C" testId="pieces-centred-c" />
         </Columns>
       </Box>
+      <Stack direction="row" gap={1} dataTestId="pieces-row-host">
+        <Text dataTestId="pieces-row-label">Beside</Text>
+        <Columns columns={[1, 1]} from={500} gap={1} dataTestId="pieces-row">
+          <Card title="Row A" testId="pieces-row-a" />
+          <Card title="Row B" testId="pieces-row-b" />
+        </Columns>
+      </Stack>
+      <Box align="center" dataTestId="pieces-cmax-host">
+        <Box maxWidth={400} dataTestId="pieces-cmax-pane">
+          <Columns columns={[1, 1]} from={300} gap={1} dataTestId="pieces-cmax">
+            <Card title="Max A" testId="pieces-cmax-a" />
+            <Card title="Max B" testId="pieces-cmax-b" />
+          </Columns>
+        </Box>
+        <Box width="100%" maxWidth={400} dataTestId="pieces-cfull-pane">
+          <Columns columns={[1, 1]} from={300} gap={1} dataTestId="pieces-cfull">
+            <Card title="Full A" testId="pieces-cfull-a" />
+            <Card title="Full B" testId="pieces-cfull-b" />
+          </Columns>
+        </Box>
+      </Box>
       <Box position="relative" overflow="hidden" height={160} maxWidth={320} radius="lg" bg="neutral" dataTestId="pieces-pane">
         <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" dataTestId="pieces-bar">
           <Text size="sm">Bar over the camera</Text>

@@ -62,6 +62,27 @@ export function LayoutPiecesSection(): React.JSX.Element {
           <Card title="Centred C" testID="pieces-centred-c" />
         </Columns>
       </Box>
+      <Stack direction="row" gap={1} testID="pieces-row-host">
+        <Text testID="pieces-row-label">Beside</Text>
+        <Columns columns={[1, 1]} from={500} gap={1} testID="pieces-row">
+          <Card title="Row A" testID="pieces-row-a" />
+          <Card title="Row B" testID="pieces-row-b" />
+        </Columns>
+      </Stack>
+      <Box align="center" testID="pieces-cmax-host">
+        <Box maxWidth={400} testID="pieces-cmax-pane">
+          <Columns columns={[1, 1]} from={300} gap={1} testID="pieces-cmax">
+            <Card title="Max A" testID="pieces-cmax-a" />
+            <Card title="Max B" testID="pieces-cmax-b" />
+          </Columns>
+        </Box>
+        <Box width="100%" maxWidth={400} testID="pieces-cfull-pane">
+          <Columns columns={[1, 1]} from={300} gap={1} testID="pieces-cfull">
+            <Card title="Full A" testID="pieces-cfull-a" />
+            <Card title="Full B" testID="pieces-cfull-b" />
+          </Columns>
+        </Box>
+      </Box>
       <Box position="relative" overflow="hidden" height={160} maxWidth={320} radius="lg" bg="neutral" testID="pieces-pane">
         <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" testID="pieces-bar">
           <Text size="sm">Bar over the camera</Text>
