@@ -58,12 +58,23 @@ function usePermission(active: boolean): {
 }
 
 /** `once`: spent after the first read, until `active` goes false. */
-function useSpent(active: boolean): [boolean, () => void] {
+function useSpent(active: boolean): [boolean, () => boolean] {
   const [spent, setSpent] = React.useState(false);
+  // Set in the same call as the read, not on the next render: a scanner fires
+  // several scans of one code before the unmount lands, and `once` means one.
+  const taken = React.useRef(false);
   React.useEffect(() => {
-    if (!active) setSpent(false);
+    if (active) return;
+    taken.current = false;
+    setSpent(false);
   }, [active]);
-  return [spent, React.useCallback(() => setSpent(true), [])];
+  const take = React.useCallback(() => {
+    if (taken.current) return false;
+    taken.current = true;
+    setSpent(true);
+    return true;
+  }, []);
+  return [spent, take];
 }
 
 /**
@@ -130,8 +141,8 @@ function useCameraRun(
   read.current = onRead;
   const handleScan = React.useCallback(
     ({ data }: { data: string }) => {
+      if (once && !spend()) return;
       read.current(data);
-      if (once) spend();
     },
     [once, spend],
   );
