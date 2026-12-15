@@ -82,10 +82,10 @@ function drawnUnder(a: HTMLElement, b: HTMLElement): boolean {
  * The dialog a screen reader is in: react-native-web gives the dialog role to
  * the ACTIVE `Modal` only, the one opened last, so this is the panel drawn on top.
  */
-function topDialog(): HTMLElement {
-  const dialogs = screen.getAllByRole('dialog');
-  expect(dialogs).toHaveLength(1);
-  return dialogs[0];
+function topDialog(): HTMLElement | undefined {
+  const [dialog, ...others] = screen.getAllByRole('dialog');
+  expect(others).toHaveLength(0);
+  return dialog;
 }
 
 describe('StackedModal (native): opening and closing', () => {

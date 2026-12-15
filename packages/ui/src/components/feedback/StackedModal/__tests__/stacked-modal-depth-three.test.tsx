@@ -23,7 +23,7 @@ function ThreeDeep(): React.JSX.Element {
       <StackedModal backLabel="Voltar" open={child} onClose={() => setChild(false)} navigationTitle="Balança" modalId="child">
         <button type="button" onClick={() => setGrand(true)}>abrir neto</button>
       </StackedModal>
-      <StackedModal backLabel="Voltar" open={grand} onClose={() => setGrand(false)} navigationTitle="Calibrar" modalId="grand">
+      <StackedModal backLabel="Voltar" open={grand} onClose={() => setGrand(false)} navigationTitle="Calibrar" modalId="grand" dataTestId="grand">
         <p>neto</p>
       </StackedModal>
     </StackedModalProvider>
@@ -38,8 +38,7 @@ describe("StackedModal three deep (web)", () => {
     expect(await screen.findByText("neto")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Calibrar" })).toBeInTheDocument();
 
-    const backButtons = screen.getAllByRole("button", { name: "Voltar" });
-    fireEvent.click(backButtons[backButtons.length - 1]);
+    fireEvent.click(screen.getByTestId("grand-back-button"));
     await waitFor(() => {
       expect(screen.queryByText("neto")).not.toBeInTheDocument();
     });
