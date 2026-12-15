@@ -99,27 +99,61 @@ const sizedStyle = (style: unknown): boolean => {
 const sizedBox = (child: React.ReactElement<BoxProps>): boolean =>
   child.type === Box && [child.props.height, child.props.grow, child.props.flex, child.props.aspectRatio].some((value) => value !== undefined);
 
-/** The fill under a style of the item's own, unless that style sizes the item. */
-const withFill = (style: unknown): unknown => (sizedStyle(style) ? style : [FILL_CELL, style]);
+/** A grid item's own `alignSelf`, when it is a `Box`. */
+const ownAlign = (child: React.ReactNode): BoxProps['alignSelf'] =>
+  React.isValidElement<BoxProps>(child) && child.type === Box ? child.props.alignSelf : undefined;
+
+const AUTO_BLOCK_MARGINS = ['m', 'my', 'mt', 'mb'] as const;
+
+/** A grid item `Box` with an auto top or bottom margin, which CSS grid reads as "do not stretch me". */
+const autoBlockMargin = (child: React.ReactNode): boolean =>
+  React.isValidElement<BoxProps>(child) && child.type === Box && AUTO_BLOCK_MARGINS.some((key) => child.props[key] === 'auto');
+
+/**
+ * How an item sits in its row, as CSS grid's `align-self` over the grid's
+ * `align-items`: the item's own `alignSelf` wins over the grid's `align`, and
+ * an auto top or bottom margin turns the stretch off (the margin then takes
+ * the free room). The cell is a column, so the row's axis is the cell's
+ * `justifyContent`, never the item's own `alignSelf` (that would be the
+ * cell's horizontal axis).
+ */
+function itemPlacement(child: React.ReactNode, align: BoxProps['align']): { stretch: boolean; place: ViewStyle | undefined } {
+  const self = ownAlign(child) ?? align ?? 'stretch';
+  // An item's own start is written, so it wins over a grid's center or end.
+  const place = ownAlign(child) === 'start' ? SELF_START : PLACE_IN_CELL[self];
+  return { stretch: self === 'stretch' && !autoBlockMargin(child), place };
+}
 
 /**
  * An item of auto height fills its cell, as a CSS grid item stretches over its
  * area: the row stretches the cell, `autoRows`' floor holds it up, and a grow
  * carries both to the child. As on the web, an item that sets its own height
- * (or grow, or aspect ratio) keeps it, and a grid that aligns its items
- * (`align` other than `stretch`) stretches none. A function style (a
- * `Pressable`'s) is called with its state, never wrapped. A DOM element or a
- * string is left as it is.
+ * (or grow, or aspect ratio) keeps it, and an item that does not stretch (the
+ * grid's `align` or its own `alignSelf` other than `stretch`, or an auto top or
+ * bottom margin) is not filled. An item with its own `alignSelf` spans the
+ * cell's width, as CSS grid's default `justify-self` does: its `alignSelf` is
+ * placed by the cell (`itemPlacement`). A function style (a `Pressable`'s) is
+ * called with its state, never wrapped. A DOM element or a string is left as
+ * it is.
  */
 function filling(child: React.ReactNode, stretch: boolean): React.ReactNode {
-  if (!stretch || !React.isValidElement<BoxProps & { style?: unknown }>(child) || typeof child.type === 'string' || sizedBox(child)) return child;
+  if (!React.isValidElement<BoxProps & { style?: unknown }>(child) || typeof child.type === 'string') return child;
+  const fill = stretch && !sizedBox(child);
+  const across = ownAlign(child) === undefined ? null : ACROSS_CELL;
+  if (!fill && across === null) return child;
+  const dress = (style: unknown): unknown => [fill && !sizedStyle(style) ? FILL_CELL : null, style, across];
   const own: unknown = child.props.style;
   if (typeof own === 'function') {
     const styleOf = own as (state: unknown) => unknown;
-    return React.cloneElement(child, { style: (state: unknown) => withFill(styleOf(state)) } as Partial<BoxProps>);
+    return React.cloneElement(child, { style: (state: unknown) => dress(styleOf(state)) } as Partial<BoxProps>);
   }
-  return sizedStyle(own) ? child : React.cloneElement(child, { style: [FILL_CELL, own] } as Partial<BoxProps>);
+  return React.cloneElement(child, { style: dress(own) } as Partial<BoxProps>);
 }
+
+const SELF_START: ViewStyle = { justifyContent: 'flex-start' };
+
+/** A grid item's own `alignSelf` turned back to the cell's full width (CSS grid's `justify-self: stretch`). */
+const ACROSS_CELL = { alignSelf: 'stretch' } as const;
 
 const FILL_CELL = { flexGrow: 1 } as const;
 
@@ -141,8 +175,6 @@ const PLACE_IN_CELL: Partial<Record<NonNullable<BoxProps['align']>, ViewStyle>> 
  * never remounts it either.
  */
 function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null, widths: ContainerWidths, align: BoxProps['align']): React.ReactNode {
-  const stretch = align === undefined || align === 'stretch';
-  const place = align === undefined ? undefined : PLACE_IN_CELL[align];
   // Before the measure the cells stack, still keeping the rows' floor.
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
@@ -151,6 +183,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
     const hidden = hiddenItem(child, widths);
     const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
     if (!hidden) column += 1;
+    const { stretch, place } = itemPlacement(child, align);
     return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{filling(child, stretch)}</View>;
   });
 }

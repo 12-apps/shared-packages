@@ -376,4 +376,41 @@ describe('Box (native): inverse ground, wide and side borders, alignSelf, auto m
     const { style } = screen.getByTestId('footer');
     expect([style.alignSelf, style.marginTop]).toEqual(['flex-start', 'auto']);
   });
+
+  // Round 1 B1: in a grid, an item's alignSelf and an auto block margin place it in its row, as CSS grid does.
+  it('places a grid item by its own alignSelf or auto margin in its row, at the cell\'s full width', async () => {
+    render(
+      <Box columns={2} autoRows={{ min: 120, max: 'auto' }} align="center" dataTestId="grid">
+        <Box alignSelf="center" dataTestId="mid" />
+        <Box alignSelf="end" dataTestId="low" />
+        <Box alignSelf="start" dataTestId="top" />
+        <Box mt="auto" dataTestId="foot" />
+      </Box>,
+    );
+    layOut(screen.getByTestId('grid'), 600);
+    await waitFor(() => expect(screen.getByTestId('grid')).toHaveStyle({ flexDirection: 'row' }));
+    expect(cellOf('mid')).toHaveStyle({ justifyContent: 'center', minHeight: '120px' });
+    expect(cellOf('low')).toHaveStyle({ justifyContent: 'flex-end' });
+    // The item's own start wins over the grid's center.
+    expect(cellOf('top')).toHaveStyle({ justifyContent: 'flex-start' });
+    for (const id of ['mid', 'low', 'top']) {
+      // Not filled, and the full width of the cell (its alignSelf is the cell's, not the item's horizontal axis).
+      expect(screen.getByTestId(id).style.flexGrow).toBe('');
+      expect(screen.getByTestId(id).style.alignSelf).toBe('stretch');
+    }
+  });
+
+  it('lets an auto top margin push a grid item down in a stretching grid, unfilled', async () => {
+    render(
+      <Box columns={2} autoRows={{ min: 120, max: 'auto' }} dataTestId="grid">
+        <Box mt="auto" dataTestId="foot" />
+        <Box dataTestId="card" />
+      </Box>,
+    );
+    layOut(screen.getByTestId('grid'), 600);
+    await waitFor(() => expect(screen.getByTestId('grid')).toHaveStyle({ flexDirection: 'row' }));
+    expect(screen.getByTestId('foot').style.marginTop).toBe('auto');
+    expect(screen.getByTestId('foot').style.flexGrow).toBe('');
+    expect(screen.getByTestId('card').style.flexGrow).toBe('1');
+  });
 });
