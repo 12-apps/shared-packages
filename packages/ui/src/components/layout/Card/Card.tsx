@@ -75,8 +75,9 @@ export function accentCardSx(
     };
   }
   return {
-    border: dashed ? '1px dashed' : '1px solid',
-    borderColor: dashed ? theme.palette.text.secondary : theme.palette.divider,
+    ...(dashed
+      ? { border: `${rem(theme, CARD_ACCENT.borderWidth)} dashed`, borderColor: theme.palette.text.secondary }
+      : { border: '1px solid', borderColor: theme.palette.divider }),
     borderLeftWidth: rem(theme, CARD_ACCENT.edgeWidth),
     borderLeftColor: colour,
     ...(dashed ? { borderLeftStyle: 'solid' } : null),
@@ -87,12 +88,22 @@ export function accentCardSx(
 /**
  * A plain card's dashed border: the card's 1px border, dashed, in
  * `text.secondary`, over whatever the variant drew (a border or none).
+ *
+ * The variant's hover is kept (an interactive card still lifts), with the
+ * border held dashed over it: the outlined hover would fade it to the divider
+ * (1.3:1) and the glass hover's `border` shorthand would make it solid. An
+ * interactive outlined card's primary hover border stays (4.5:1).
  */
-export function dashedCardSx(theme: Theme): SxProps<Theme> {
-  return {
+export function dashedCardSx(theme: Theme, variantHover: Record<string, unknown> = {}): SxProps<Theme> {
+  const edge = {
     borderWidth: rem(theme, CARD_ACCENT.borderWidth),
     borderStyle: 'dashed',
     borderColor: theme.palette.text.secondary,
+  };
+  const primaryHover = variantHover.borderColor === theme.palette.primary.main;
+  return {
+    ...edge,
+    '&:hover': { ...variantHover, ...edge, ...(primaryHover ? { borderColor: theme.palette.primary.main } : null) },
   };
 }
 
@@ -104,9 +115,9 @@ interface CardAccentArgs extends CardAccentOptions {
 }
 
 /** The look the accent (or a plain dashed border) writes over the variant's. */
-function overLook(theme: Theme, { accent, surface, side, dashed }: CardAccentArgs): CardLook | null {
+function overLook(theme: Theme, look: CardLook, { accent, surface, side, dashed }: CardAccentArgs): CardLook | null {
   if (accent) return accentCardSx(theme, accent, surface, { side, dashed }) as CardLook;
-  return dashed ? (dashedCardSx(theme) as CardLook) : null;
+  return dashed ? (dashedCardSx(theme, (look['&:hover'] ?? {}) as CardLook) as CardLook) : null;
 }
 
 /**
@@ -116,7 +127,7 @@ function overLook(theme: Theme, { accent, surface, side, dashed }: CardAccentArg
  * function or array `sx` has no keys to spread, so it is written after.
  */
 function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: CardProps['sx']): SxProps<Theme> {
-  const over = overLook(theme, accentArgs);
+  const over = overLook(theme, look, accentArgs);
   const base = over ? { ...look, ...over } : look;
   if (sx === undefined || sx === null) return base as SxProps<Theme>;
   if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;

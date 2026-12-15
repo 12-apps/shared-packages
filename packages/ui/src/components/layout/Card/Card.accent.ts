@@ -5,7 +5,8 @@
  *
  * A 1px divider border all round, a 4px left edge in the accent's main colour
  * (`side="start"`, the default), or, with `side="all"`, one 2px ring all
- * round in that colour and no separate edge; corners at 1.5 times the theme's base radius, and 14px by 16px of padding.
+ * round in that colour and no separate edge; corners at 1.5 times the theme's
+ * base radius, and 14px by 16px of padding.
  * It draws no shadow, on either renderer. Plain numbers in spacing units and
  * radius multiples, so each renderer reads them through its own theme.
  *

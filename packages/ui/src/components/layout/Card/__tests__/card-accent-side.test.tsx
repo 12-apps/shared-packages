@@ -37,6 +37,16 @@ function rgb(colour: string): string {
   return out;
 }
 
+/** The `:hover` rule emotion emitted for the card's own class, whitespace removed. */
+function hoverRuleOf(el: HTMLElement): string {
+  const classes = Array.from(el.classList).filter((name) => name.startsWith('css-'));
+  const rules = Array.from(document.querySelectorAll('style'))
+    .flatMap((tag) => Array.from(tag.sheet?.cssRules ?? []))
+    .map((rule) => rule.cssText.replace(/\s+/g, ''))
+    .filter((text) => classes.some((name) => text.startsWith(`.${name}:hover`)));
+  return rules.join('');
+}
+
 describe('Card accent tones (web)', () => {
   it('draws the primary tone as the start edge, like every other tone', () => {
     render(<Card accent="primary" dataTestId="p">x</Card>);
@@ -104,7 +114,7 @@ describe('Card dashed (web)', () => {
   it('dashes an accent card\'s hairline and keeps its start edge solid', () => {
     render(<Card accent="info" dashed dataTestId="ai">x</Card>);
     const { top, left } = sides(screen.getByTestId('ai'));
-    expect(top).toEqual(['1px', 'dashed', rgb(theme.palette.text.secondary)]);
+    expect(top).toEqual(['0.0625rem', 'dashed', rgb(theme.palette.text.secondary)]);
     expect(left).toEqual(['0.25rem', 'solid', rgb(theme.palette.info.main)]);
   });
 
@@ -112,6 +122,22 @@ describe('Card dashed (web)', () => {
     render(<Card accent="success" accentSide="all" dashed dataTestId="ring">x</Card>);
     const ring = ['0.125rem', 'dashed', rgb(theme.palette.success.main)];
     expect(sides(screen.getByTestId('ring'))).toEqual({ top: ring, right: ring, bottom: ring, left: ring });
+  });
+
+  it.each(['outlined', 'glass', 'elevated'] as const)('keeps a %s card dashed in text.secondary on hover', (variant) => {
+    render(<Card variant={variant} dashed dataTestId={`h-${variant}`}>x</Card>);
+    const hover = hoverRuleOf(screen.getByTestId(`h-${variant}`));
+    expect(hover).toContain('border-style:dashed');
+    expect(hover).toContain(`border-color:${theme.palette.text.secondary.replace(/\s+/g, '')}`);
+    // The dashed longhands come after the glass hover's `border` shorthand, so they win.
+    expect(hover.lastIndexOf('border-style:dashed')).toBeGreaterThan(hover.lastIndexOf('border:'));
+  });
+
+  it('keeps an interactive outlined dashed card\'s primary hover border, dashed', () => {
+    render(<Card variant="outlined" interactive dashed dataTestId="hi">x</Card>);
+    const hover = hoverRuleOf(screen.getByTestId('hi'));
+    expect(hover).toContain('border-style:dashed');
+    expect(hover).toContain(`border-color:${theme.palette.primary.main.replace(/\s+/g, '')}`);
   });
 
   it('leaves a caller\'s sx last', () => {
