@@ -4,8 +4,11 @@
  * React Native ships its own `URLSearchParams`, but its string parser splits a
  * pair on every `=` (so `a=b=c` loses `=c`) and reads a bare key as
  * `undefined`. The query is therefore parsed and formatted here, and the
- * global is only built from pairs (`new URLSearchParams([[k, v]])`), which
- * both implementations agree on.
+ * global is only built from pairs (`new URLSearchParams([[k, v]])`). React
+ * Native agrees with the web on pairs, and has `forEach`, `get` and `set`,
+ * only from 0.80: 0.79's class takes a record only and throws "not
+ * implemented" from its readers, so `useSearchParams` needs React Native 0.80+
+ * (NATIVE-NOTES.md).
  */
 
 /** What a search can be set from: a query string, params, a record (an array value repeats the key) or pairs. */
