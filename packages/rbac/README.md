@@ -17,6 +17,7 @@ all host-supplied data.
 | `@12-apps/rbac` | core + composition (`composePermissions`) + governance + this package's own `RBAC_PERMISSIONS` |
 | `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `usePermission`, `<Can>`, and the packaged admin screens |
 | `@12-apps/rbac/react/permissions` | the permission check alone (`RbacProvider`, `useCan`, `usePermission`, `useRbacPermissions`, `<Can>`), plain React with a `react-native` condition: the entry a screen that runs on every device imports |
+| `@12-apps/rbac/react/labels` | the label composer alone (`createRbacLabels`, `RbacLabels`, `RbacLabelVocabulary`), plain TypeScript with a `react-native` condition: the entry a screen that runs on every device imports to name a role or a permission outside the packaged screens |
 | `@12-apps/rbac/next` | `createRbacGuards` (framework-neutral server guards) |
 
 The exports map points at `./src` directly — no build step is required at
