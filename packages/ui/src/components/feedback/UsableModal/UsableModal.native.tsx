@@ -48,7 +48,8 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
   const look = dialogLook(theme, { variant: 'sheet', size: 'md', borderRadius: 'lg', glass: false, glow: false, pulse: false });
   const keyboard = useKeyboardOverlap();
   return (
-    <Modal visible={open} transparent onRequestClose={onClose}>
+    // The Modal is the dialog: named by the sheet's title, as the web sheet is.
+    <Modal visible={open} transparent onRequestClose={onClose} aria-label={title}>
       <View style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]} onLayout={keyboard.onLayout}>
         <Pressable
           aria-hidden

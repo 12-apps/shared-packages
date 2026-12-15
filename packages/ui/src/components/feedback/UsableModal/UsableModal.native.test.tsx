@@ -135,3 +135,11 @@ describe('UsableModal (native): the surface is held while open', () => {
     expect(screen.getAllByTestId('install-grip')).toHaveLength(1);
   });
 });
+
+describe('UsableModal (native): the dialog is named by its title', () => {
+  it.each([390, 1280])('at %ipx, sheet or panel, the dialog carries the title as its name', (width) => {
+    setWindowWidth(width);
+    render(<Install />);
+    expect(screen.getByRole('dialog', { name: 'Instalar aparelho' })).toBeTruthy();
+  });
+});
