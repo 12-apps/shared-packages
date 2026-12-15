@@ -23,7 +23,7 @@ export function useOpenLink(): (to: string, options?: OpenLinkOptions) => void {
   const port = useLinkPort();
   return useCallback(
     (to: string, { external = false, replace = false }: OpenLinkOptions = {}) => {
-      if (!isOpenable(to)) return;
+      if (!isOpenable(to, { external })) return;
       if (external) {
         if (port?.openExternal) port.openExternal(to);
         else browserOpen.tab(to);

@@ -45,4 +45,17 @@ describe('Panel (native)', () => {
     expect(container.querySelector(`[id="${labelledBy}"]`)).toHaveTextContent('Pick one');
     expect(screen.getByTestId('p-submit')).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it('draws a fragment of text as one Text, the way React Native needs it', () => {
+    const till = 3;
+    render(
+      <Panel title={<>Pick till {till}</>} dataTestId="p">
+        <>
+          the {'body'}
+        </>
+      </Panel>,
+    );
+    expect(screen.getByText('Pick till 3').className).toMatch(/css-text-/);
+    expect(screen.getByText('the body').className).toMatch(/css-text-/);
+  });
 });

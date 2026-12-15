@@ -147,6 +147,40 @@ describe('Link (web)', () => {
   });
 });
 
+describe('a host port whose methods read this', () => {
+  class HostRouter {
+    readonly opened: string[] = [];
+    readonly went: string[] = [];
+    navigate(to: string) {
+      this.went.push(to);
+    }
+    openExternal(url: string) {
+      this.opened.push(url);
+    }
+  }
+
+  it('is called on the port by both the Link and useOpenLink', () => {
+    const host = new HostRouter();
+    function Opener() {
+      const open = useOpenLink();
+      return <button type="button" onClick={() => open('https://example.com/b', { external: true })}>out</button>;
+    }
+    withPort(
+      host,
+      <>
+        <Link to="https://example.com/a" external dataTestId="out">a</Link>
+        <Link to="/orders" dataTestId="in">in</Link>
+        <Opener />
+      </>,
+    );
+    fireEvent.click(screen.getByTestId('out'));
+    fireEvent.click(screen.getByTestId('in'));
+    fireEvent.click(screen.getByText('out'));
+    expect(host.opened).toEqual(['https://example.com/a', 'https://example.com/b']);
+    expect(host.went).toEqual(['/orders']);
+  });
+});
+
 describe('useOpenLink with no host router', () => {
   it('loads the page for a path and opens a tab for an outside address', () => {
     const load = vi.spyOn(browserOpen, 'load').mockImplementation(() => undefined);
@@ -167,6 +201,31 @@ describe('useOpenLink with no host router', () => {
     expect(tab).toHaveBeenCalledWith('https://example.com');
     load.mockRestore();
     tab.mockRestore();
+  });
+});
+
+describe('a path that leaves the site', () => {
+  it('is refused in-app (no href, nothing opens) and allowed only as an external address', () => {
+    const navigate = vi.fn();
+    const { verdicts } = withPort(
+      { navigate },
+      <>
+        <Link to="//evil.example" dataTestId="a">a</Link>
+        <Link to={'/\\evil.example'} dataTestId="b">b</Link>
+        <Link to={'\\\\evil.example'} dataTestId="c">c</Link>
+      </>,
+    );
+    for (const id of ['a', 'b', 'c']) {
+      expect(screen.getByTestId(id)).not.toHaveAttribute('href');
+      fireEvent.click(screen.getByTestId(id));
+    }
+    expect(verdicts).toEqual([true, true, true]);
+    expect(navigate).not.toHaveBeenCalled();
+    for (const to of ['//evil.example', '/\\evil.example', '\\\\evil.example', ' //evil.example', '/\t/evil.example']) {
+      expect(isOpenable(to)).toBe(false);
+    }
+    expect(isOpenable('//cdn.example/file', { external: true })).toBe(true);
+    expect(isOpenable('/orders/1')).toBe(true);
   });
 });
 

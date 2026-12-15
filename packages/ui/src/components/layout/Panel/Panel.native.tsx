@@ -10,12 +10,29 @@ import { Button } from '../../form/Button/Button.native';
 import { Text } from '../../typography/Text/Text.native';
 
 /**
- * A slot as React Native can render it: a bare string or number becomes a
- * `Text`, since React Native refuses text outside one; anything else passes
- * through.
+ * A slot as React Native can render it: React Native refuses text outside a
+ * `Text`, so each run of bare strings and numbers, a fragment's included, is
+ * drawn as one `Text`; every other node passes through.
  */
 function inText(node: React.ReactNode): React.ReactNode {
-  return React.Children.map(node, (child) => (typeof child === 'string' || typeof child === 'number' ? <Text>{child}</Text> : child));
+  const out: React.ReactNode[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    if (run.length > 0) out.push(<Text>{run.join('')}</Text>);
+    run = [];
+  };
+  const walk = (children: React.ReactNode) =>
+    React.Children.forEach(children, (child) => {
+      if (typeof child === 'string' || typeof child === 'number') run.push(String(child));
+      else if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) walk(child.props.children);
+      else {
+        flush();
+        out.push(child);
+      }
+    });
+  walk(node);
+  flush();
+  return out.map((child, index) => (React.isValidElement(child) ? React.cloneElement(child, { key: child.key ?? index }) : child));
 }
 
 interface FooterProps {

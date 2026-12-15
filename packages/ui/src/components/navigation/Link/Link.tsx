@@ -34,10 +34,11 @@ function follow(event: React.MouseEvent<HTMLAnchorElement>, { to, external, repl
     return;
   }
   if (event.defaultPrevented || modified(event)) return;
-  const take = external ? port?.openExternal : port ? () => port.navigate(to, { replace }) : undefined;
+  // Called ON the port, never detached from it: a host's method may read `this`.
+  const take = !port ? undefined : external ? (port.openExternal ? () => port.openExternal!(to) : undefined) : () => port.navigate(to, { replace });
   if (take === undefined) return;
   event.preventDefault();
-  take(to);
+  take();
 }
 
 /**
@@ -54,7 +55,7 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function Link
   ref,
 ) {
   const port = useLinkPort();
-  const openable = isOpenable(to);
+  const openable = isOpenable(to, { external });
 
   const handle = (event: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
