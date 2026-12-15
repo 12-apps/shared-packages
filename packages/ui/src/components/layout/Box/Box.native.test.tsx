@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box.native';
 import { resolveBoxLayout, splitScrollLayout } from './box-layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -56,6 +57,27 @@ describe('Box (native)', () => {
     });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
+  });
+
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    expect(resolveBoxLayout({ bordered: 'bottom' }, theme)).toEqual({
+      borderWidth: 0,
+      borderBottomWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
+  });
+
+  it('washes a role, or the body ink, at its alpha, over any bg', () => {
+    expect(resolveBoxLayout({ tint: { color: 'danger', alpha: 0.15 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.danger.main, 0.15),
+    );
+    expect(resolveBoxLayout({ tint: { color: 'text', alpha: 0.08 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.text.primary, 0.08),
+    );
+    expect(resolveBoxLayout({ bg: 'paper', tint: { color: 'warning', alpha: 0.18 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.warning.main, 0.18),
+    );
   });
 
   it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {

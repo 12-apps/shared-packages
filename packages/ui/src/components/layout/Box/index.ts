@@ -9,6 +9,8 @@ export type {
   BoxProps,
   BoxRadius,
   BoxSpacingProps,
+  BoxTint,
+  BoxTintColor,
 } from './Box.types';
 export { resolveBoxLayout } from './box-layout';
 export type { BoxLayout } from './box-layout';

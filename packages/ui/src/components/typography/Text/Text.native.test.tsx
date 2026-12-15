@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { Text, textStyle } from './Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { QUIET_INK_SHARE } from './Text.ink';
+import { blend } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -55,6 +57,24 @@ describe('Text (native)', () => {
     expect(textStyle(theme, base({ color: 'secondary' })).color).toBe(theme.palette.text.secondary);
     expect(textStyle(theme, base({ color: 'danger' })).color).toBe(theme.palette.danger.main);
     expect(textStyle(theme, base({ color: 'info' })).color).toBe(theme.palette.info.main);
+  });
+
+  it('draws the step that reads on a tint with ink="onTint"', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(textStyle(theme, base({ color: 'warning', ink: 'onTint' })).color).toBe(theme.palette.warning.dark);
+    expect(textStyle(dark, base({ color: 'danger', ink: 'onTint' })).color).toBe(dark.palette.danger.light);
+    expect(textStyle(theme, base({ color: 'secondary', ink: 'onTint' })).color).toBe(
+      blend(theme.palette.text.secondary, theme.palette.text.primary, QUIET_INK_SHARE),
+    );
+    expect(textStyle(theme, base({ color: 'neutral', ink: 'onTint' })).color).toBe(theme.palette.text.primary);
+    expect(textStyle(theme, base({ color: 'warning', ink: 'main' })).color).toBe(theme.palette.warning.main);
+  });
+
+  it('keeps a nowrap text on one line', () => {
+    render(<Text nowrap testID="one">faltam 18 min</Text>);
+    // react-native-web draws numberOfLines={1} as one clamped line.
+    const one = screen.getByTestId('one');
+    expect(getComputedStyle(one).whiteSpace).toBe('nowrap');
   });
 
   it('heading is 600 by default and keeps an explicit weight', () => {

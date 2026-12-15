@@ -1,8 +1,11 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Text } from './Text';
+import { QUIET_INK_SHARE } from './Text.ink';
+import { blend } from '../../../tokens/color';
 
 /** The shared contract's test-id spellings reach the DOM as `data-testid` and nothing else. */
 describe('Text (web)', () => {
@@ -32,6 +35,36 @@ describe('Text (web)', () => {
     expect(screen.getByTestId('xs')).toHaveStyle({ fontSize: '0.75rem' });
     expect(screen.getByTestId('xl')).toHaveStyle({ fontSize: '1.25rem' });
     expect(screen.getByTestId('h')).toHaveStyle({ fontWeight: '600' });
+  });
+
+  it('draws a role\'s dark step by day and light step by night on a tint', () => {
+    const day = createTheme();
+    const night = createTheme({ palette: { mode: 'dark' } });
+    render(
+      <>
+        <Text color="warning" ink="onTint" dataTestId="day">x</Text>
+        <Text color="warning" dataTestId="main">x</Text>
+      </>,
+    );
+    expect(screen.getByTestId('day')).toHaveStyle({ color: day.palette.warning.dark });
+    expect(screen.getByTestId('main')).toHaveStyle({ color: day.palette.warning.main });
+    render(
+      <ThemeProvider theme={night}>
+        <Text color="danger" ink="onTint" dataTestId="night">x</Text>
+        <Text color="secondary" ink="onTint" dataTestId="quiet">x</Text>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('night')).toHaveStyle({ color: night.palette.error.light });
+    expect(screen.getByTestId('quiet')).toHaveStyle({
+      color: blend(night.palette.text.secondary, night.palette.text.primary, QUIET_INK_SHARE),
+    });
+  });
+
+  it('keeps a nowrap text on one line and leaves the attribute off the DOM', () => {
+    render(<Text nowrap dataTestId="one">faltam 18 min</Text>);
+    expect(screen.getByTestId('one')).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(screen.getByTestId('one')).not.toHaveAttribute('nowrap');
+    expect(screen.getByTestId('one')).not.toHaveAttribute('ink');
   });
 
   it('renders the element `as` asks for', () => {

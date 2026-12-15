@@ -19,6 +19,20 @@ export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 export type BoxBackground = 'default' | 'paper' | 'transparent' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
+
+/** A palette role, or the body ink (`text`), for {@link BoxTint}. */
+export type BoxTintColor = UiPaletteKey | 'text';
+
+/**
+ * A see-through wash of a colour: the colour's `main` (the body ink for
+ * `text`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
+ * or a warning band, which a solid `bg` would turn into a block. Draw its
+ * text with `Text`'s `ink="onTint"` in the same colour.
+ */
+export interface BoxTint {
+  color: BoxTintColor;
+  alpha: number;
+}
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 
@@ -81,12 +95,15 @@ export interface BoxBaseProps extends BoxSpacingProps {
   scroll?: boolean;
   /** A surface, `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
+  /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
+  tint?: BoxTint;
   radius?: BoxRadius;
   /**
-   * A 1px border in the theme's divider colour: all round (`true`), or the top
-   * edge only (`'top'`), the line between one row of a list and the next.
+   * A 1px border in the theme's divider colour: all round (`true`), or one
+   * edge only — `'top'` or `'bottom'` — the line between one row of a list and
+   * the next.
    */
-  bordered?: boolean | 'top';
+  bordered?: boolean | 'top' | 'bottom';
   width?: BoxDimension;
   height?: BoxDimension;
   testID?: string;
@@ -98,5 +115,5 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'testID', 'dataTestId',
+  'bg', 'tint', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

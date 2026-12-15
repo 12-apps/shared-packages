@@ -11,6 +11,8 @@ export type {
   BoxJustify,
   BoxRadius,
   BoxSpacingProps,
+  BoxTint,
+  BoxTintColor,
 } from './Box.base';
 export { BOX_BASE_KEYS } from './Box.base';
 

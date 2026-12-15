@@ -55,6 +55,20 @@ describe('ToggleGroup look (segmented, fit)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('keeps an aria-busy the caller set on the group when busy is unset (FUT-6981)', () => {
+    const onChange = vi.fn();
+    const { rerender } = draw({ 'aria-busy': true, onChange });
+    expect(screen.getByTestId('sells-by')).toHaveAttribute('aria-busy', 'true');
+    rerender(
+      <ThemeProvider theme={theme}>
+        <ToggleGroup variant="exclusive" options={options} value="kg" dataTestId="sells-by" onChange={onChange} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('sells-by')).not.toHaveAttribute('aria-busy');
+    fireEvent.click(screen.getByTestId('sells-by-item-unit'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('greys a disabled field-tone group, its ink at 4.5:1 or better, with no brand fill (sp#1277 B1)', () => {
     draw({ look: 'segmented', tone: 'field', disabled: true });
     const greyed = fieldDisabledOf(theme.palette);
