@@ -39,7 +39,21 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `radius` | `sm` `md` `lg` `xl` `full` or a `number` | the theme's radius scale (2, 4, 8, 16 px by default), or a corner in px between its steps |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
-| `borderColor` | `divider` or a palette slot | the border's colour, the divider by default; nothing without `bordered` |
+| `borderColor` | `divider` `text` or a palette slot | the border's colour, the divider by default (`text` is the body ink); nothing without `bordered` |
+| `borderWidth` | `1` `2` `3` `4` | how thick `bordered` draws, in px; 1 by default |
+| `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
+| `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
+| `scale` | number | draws the box this many times its size without moving anything around it |
+| `transformOrigin` | `'center'` `'top left'` … | the point `scale` grows from; the centre by default |
+| `columns` | `number` or a list of tracks | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track. `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
+| `rows` | a list of tracks | the grid's rows in order (web) |
+| `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
+| `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
+| `below` | `{ width, container?, wrap?, hidden?, direction?, columns? }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns |
+| `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
+| `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
+| `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
+| `cursor` | `pointer` `default` | the pointer over the box: `pointer` on what a click acts on |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
 | `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
@@ -74,6 +88,27 @@ extras are a `View`'s own (`style`, `onLayout`, `accessibilityLabel`…).
 </Box>
 ```
 
+```tsx
+// A board that answers to the space it is given (FUT-7042): two columns of
+// cards, one under 700; the header wraps under 900; the subtitle leaves under 1600.
+<Box container="board" direction="column" height="100%">
+  <Box direction="row" align="center" gap={1.5} below={{ width: 900, container: 'board', wrap: true }}>
+    <Text size={60} weight="black">…</Text>
+    <Box shrink={1} minWidth={0} below={{ width: 1600, container: 'board', hidden: true }}>
+      <Text truncate size={26} color="secondary">…</Text>
+    </Box>
+  </Box>
+  <Box columns={2} autoRows={{ min: 'min-content', max: 104 }} gap={1.25} below={{ width: 700, container: 'board', columns: 1 }}>
+    <Box direction="row" radius={14} bordered outline={selected ? { width: 2 } : undefined} focusRing={{ width: 3 }} cursor="pointer">…</Box>
+  </Box>
+</Box>
+```
+
+A track is design px (`104`, written through `rem` on the web), `auto`,
+`min-content`, `max-content`, a share (`'1fr'`), or a range between two of them
+(`{ min, max }`, CSS's `minmax`). A `below` width is design px too, through
+`rem`: `width: 900` is "narrower than 900", exactly (`width < 56.25rem`).
+
 ## What differs between renderers
 
 A `View` is always a flex column; MUI's `Box` is a `div`, a block, until a
@@ -88,3 +123,10 @@ item props, `width`/`height`/`minHeight`, `bg`, `radius`, the border — and the
 scrolling content takes what arranges the children: padding, `direction`,
 `gap`, `align`, `justify`, `wrap`. The known gap is in
 [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
+Yoga has no grid and no container query. A grid box measures its own width
+(`onLayout`) and lays its children out in cells of a wrapping row with
+`Columns`' arithmetic (`box-grid.ts`); a `container` box measures itself and
+hands its width down, and a `below` entry holds once that width is under its
+line (`box-below.ts`). Both arrive after the first frame, as `Columns` and
+`WidthQuery` do. `rows`, a track's maximum, and `focusRing` are web only.

@@ -9,7 +9,17 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  * by default and never faded, since a title is read before what it names.
  */
 export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'code';
-export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
+/** `extrabold` (800) and `black` (900) are for a number read from across a room: a TV's count, a kitchen screen's title. */
+export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'extrabold' | 'black';
+
+/**
+ * A step of the type scale, or a size in design px (`88`) for a screen read
+ * from afar (a TV, a kitchen screen) where the scale's 20px top is too small.
+ * A px size is drawn through `rem` on the web and as dp on native, like the
+ * scale's own steps; its line height is {@link TEXT_NUMERIC_LINE_HEIGHT}
+ * unless `lineHeight` says otherwise.
+ */
+export type TextSize = SizeValue | number;
 
 /**
  * Which step of `color` the text draws (see `Text.ink.ts`): `main`, the
@@ -37,8 +47,14 @@ export const TEXT_ALIGN_VALUES = ['start', 'center', 'end'] as const satisfies r
 export interface TextBaseProps {
   variant?: TextVariant;
   color?: ColorValue;
-  size?: SizeValue;
+  size?: TextSize;
   weight?: TextWeight;
+  /**
+   * The line height as a ratio of the size (`1.05` for a big count, `1.25`
+   * for a line under it). Replaces the size step's own ratio; native
+   * multiplies it out, since React Native's `lineHeight` is absolute.
+   */
+  lineHeight?: number;
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
@@ -66,6 +82,14 @@ export interface TextBaseProps {
    * is accepted and changes nothing.
    */
   wrapAnywhere?: boolean;
+  /**
+   * Keep the text on one line and end it with an ellipsis where its box
+   * ends: `white-space: nowrap` with `text-overflow: ellipsis` on a block of
+   * its own on the web (a flex child also needs `minWidth={0}` on its box to
+   * shrink), `numberOfLines={1}` with a tail ellipsis on native. A subtitle
+   * that gives way to the controls beside it.
+   */
+  truncate?: boolean;
   /**
    * Where each line sits across the text's box: `textAlign` on the web, the
    * style's `textAlign` on native. Unset inherits on the web and is the

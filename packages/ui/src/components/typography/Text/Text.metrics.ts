@@ -1,5 +1,5 @@
-import type { TextAlign } from './Text.base';
-import { FONT_WEIGHTS, TYPE_SIZES } from '../../../tokens/theme';
+import type { TextAlign, TextSize, TextWeight } from './Text.base';
+import { FONT_WEIGHTS, TYPE_SIZES, type UiTypeStep } from '../../../tokens/theme';
 
 /**
  * THE NUMBERS BOTH `Text` RENDERERS DRAW WITH.
@@ -11,7 +11,24 @@ import { FONT_WEIGHTS, TYPE_SIZES } from '../../../tokens/theme';
  * Native's `lineHeight` and `letterSpacing` are absolute.
  */
 export const TEXT_SIZES = TYPE_SIZES;
-export const TEXT_WEIGHTS = FONT_WEIGHTS;
+/**
+ * The theme's weights plus the two display weights only `Text` draws:
+ * `extrabold` (800) and `black` (900), for a count or a title read from
+ * across a room. They stay off the theme's shared table, so a component that
+ * reads it (`Heading`) keeps its own set.
+ */
+export const TEXT_WEIGHTS = { ...FONT_WEIGHTS, extrabold: 800, black: 900 } as const satisfies Record<TextWeight, number>;
+
+/**
+ * The line height of a size given in px, where no step of the scale names
+ * one: the scale's tightest ratio (`xs`'s), since a px size is a display size
+ * — a count or a title on a screen read from afar.
+ */
+export const TEXT_NUMERIC_LINE_HEIGHT = 1.2;
+
+/** The size and line height a `size` draws at: its scale step, or a px size at the display ratio. */
+export const textStepOf = (size: TextSize): UiTypeStep =>
+  typeof size === 'number' ? { fontSize: size, lineHeight: TEXT_NUMERIC_LINE_HEIGHT } : TEXT_SIZES[size];
 
 /** The `heading` variant: heavier by default, tighter tracking. */
 export const HEADING_DEFAULT_WEIGHT = 600;

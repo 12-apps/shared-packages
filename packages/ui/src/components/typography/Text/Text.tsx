@@ -19,11 +19,11 @@ import {
   OVERLINE_DEFAULT_WEIGHT,
   OVERLINE_FONT_SIZE,
   OVERLINE_LETTER_SPACING_EM,
-  TEXT_SIZES,
   TEXT_WEIGHTS,
+  textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps } from './Text.types';
+import type { TextAlign, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
@@ -49,12 +49,15 @@ const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
-// same table, so the two renderers cannot disagree on a size.
-// The table keeps the design px; the size is converted where it is read.
-const SIZE_MAP: Readonly<Record<string, UiTypeStep | undefined>> = TEXT_SIZES;
+// same table, so the two renderers cannot disagree on a size. A px size is
+// its own step. The table keeps the design px; the size is converted where it
+// is read.
+// A size off the scale from an untyped caller draws nothing of its own, as it always has.
+const stepFor = (customSize: TextSize | undefined): UiTypeStep | undefined =>
+  (textStepOf(customSize ?? 'md') as UiTypeStep | undefined);
 
-const fontSizeFor = (theme: Theme, customSize: string | undefined): string | undefined => {
-  const drawnAt = SIZE_MAP[customSize ?? 'md']?.fontSize;
+const fontSizeFor = (theme: Theme, customSize: TextSize | undefined): string | undefined => {
+  const drawnAt = stepFor(customSize)?.fontSize;
   return drawnAt === undefined ? undefined : rem(theme, drawnAt);
 };
 
@@ -67,8 +70,9 @@ interface TextStyleArgs {
   customInk?: TextInk;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
-  customSize?: string;
+  customSize?: TextSize;
   customWeight?: string;
+  customLineHeight?: number;
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
@@ -85,7 +89,7 @@ const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
   ...(a.noWrap ? { whiteSpace: 'nowrap' } : {}),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
-  lineHeight: SIZE_MAP[a.customSize ?? 'md']?.lineHeight,
+  lineHeight: a.customLineHeight ?? stepFor(a.customSize)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.customWeight ?? 'normal'],
   fontStyle: a.italic ? 'italic' : 'normal',
   textDecoration: decorationFor(a.underline, a.strikethrough),
@@ -96,7 +100,7 @@ const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
 // size — an explicit size wins.
 const sizeOverride = (
   theme: Theme,
-  customSize: string | undefined,
+  customSize: TextSize | undefined,
   atDefault: number,
 ): string | undefined =>
   (customSize ?? 'md') === 'md' ? rem(theme, atDefault) : fontSizeFor(theme, customSize);
@@ -145,12 +149,20 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
 interface LineArgs {
   customTabularNums?: boolean;
   customTracking?: number;
+  customTruncate?: boolean;
 }
 
-/** `tabularNums` and `tracking`: unset declares nothing, so the variant's own value stands. */
-const lineStyles = ({ customTabularNums, customTracking }: LineArgs): CSSObject => ({
+/**
+ * `truncate`: one line, cut with an ellipsis at the box's edge. An ellipsis
+ * needs a box of its own to overflow, which the default `<span>` is not.
+ */
+const TRUNCATE: CSSObject = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 };
+
+/** `tabularNums`, `tracking` and `truncate`: unset declares nothing, so the variant's own value stands. */
+const lineStyles = ({ customTabularNums, customTracking, customTruncate }: LineArgs): CSSObject => ({
   ...(customTabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
   ...(customTracking === undefined ? {} : { letterSpacing: `${customTracking}em` }),
+  ...(customTruncate ? TRUNCATE : {}),
 });
 
 const StyledText = styled(Typography, {
@@ -170,6 +182,8 @@ const StyledText = styled(Typography, {
       'customAlign',
       'customTabularNums',
       'customTracking',
+      'customLineHeight',
+      'customTruncate',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -177,8 +191,9 @@ const StyledText = styled(Typography, {
   customInk?: TextInk;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
-  customSize?: string;
+  customSize?: TextSize;
   customWeight?: string;
+  customLineHeight?: number;
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
@@ -186,6 +201,7 @@ const StyledText = styled(Typography, {
   customAlign?: TextAlign;
   customTabularNums?: boolean;
   customTracking?: number;
+  customTruncate?: boolean;
 }>((args) => {
   const { theme, customAlign } = args;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
@@ -213,6 +229,8 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       wrapAnywhere,
       tabularNums,
       tracking,
+      lineHeight,
+      truncate,
       children,
       ...others
     },
@@ -240,6 +258,8 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customAlign={align}
         customTabularNums={tabularNums}
         customTracking={tracking}
+        customLineHeight={lineHeight}
+        customTruncate={truncate}
         {...(as && { as })}
         {...props}
       >

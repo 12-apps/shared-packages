@@ -159,3 +159,161 @@ export const SingleEdge: Story = {
     </Box>
   ),
 };
+
+/** A grid of two equal columns, rows at least 84px, packed at the top: long content never widens a column. */
+export const Grid: Story = {
+  render: () => (
+    <Box columns={2} autoRows={{ min: 84, max: 'auto' }} rowGap={1} columnGap={2} width={560} dataTestId="grid">
+      {['Primeiro item', 'Segundo item com um nome bem mais comprido que os outros', 'Terceiro', 'Quarto', 'Quinto'].map((label) => (
+        <Box key={label} p={1.5} bg="paper" bordered radius="md" align="center" direction="row">
+          <Text>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** Tracks of their own: a fixed px column beside a share, and a row template. */
+export const GridTracks: Story = {
+  render: () => (
+    <Box columns={[120, '1fr', '2fr']} rows={[48, { min: 'min-content', max: 96 }]} gap={1} width={560} dataTestId="tracks">
+      {['120px', '1fr', '2fr', 'a', 'b', 'c'].map((label) => (
+        <Box key={label} p={1} tint={{ color: 'primary', alpha: 0.12 }} radius="sm">
+          <Text size="sm">{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** One board, offered three widths: the header wraps under 900, the subtitle leaves under 800, one column under 700. */
+function Board({ width, selected }: { width: number; selected?: number }) {
+  return (
+    <Box container="board" width={width} bg="default" bordered radius="md" overflow="hidden" dataTestId={`board-${width}`}>
+      <Box direction="row" align="center" gap={1.5} p={2} below={{ width: 900, container: 'board', wrap: true }} dataTestId={`header-${width}`}>
+        <Text size={28} weight="black" lineHeight={1.2} noWrap>Resumo</Text>
+        <Box shrink={1} minWidth={0} below={{ width: 800, container: 'board', hidden: true }} dataTestId={`sub-${width}`}>
+          <Text truncate color="secondary">Quanto falta de cada item, somado de todos os pedidos abertos</Text>
+        </Box>
+        <Box grow={1} />
+        <Box bordered borderWidth={3} borderColor="text" radius={12} px={1.5}>
+          <Text size={20} weight="black">1/2</Text>
+        </Box>
+      </Box>
+      <Box columns={2} autoRows={{ min: 'min-content', max: 104 }} gap={1.25} px={2} pb={2} below={{ width: 700, container: 'board', columns: 1 }}>
+        {[0, 1, 2, 3].map((index) => (
+          <Box key={index} direction="row" align="center" gap={2} p={1.5} bg="paper" bordered radius={14} cursor="pointer"
+            outline={index === selected ? { width: 2 } : undefined} dataTestId={`card-${width}-${index}`}>
+            <Text size={42} weight="black" lineHeight={1.05} tabularNums>{12 - index * 3}</Text>
+            <Box gap={0.5} minWidth={0}>
+              <Text size={18} weight="extrabold" lineHeight={1.15}>Item {index + 1}</Text>
+              <Box bordered="left" borderWidth={4} borderColor="primary" tint={{ color: 'text', alpha: 0.08 }} px={1} radius={8}>
+                <Text size={12.5} weight="bold">Pedido em espera</Text>
+              </Box>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+/** `container` and `below`: the space each board is GIVEN decides its layout, never the window. */
+export const ContainerBelow: Story = {
+  render: () => (
+    <Box gap={3}>
+      <Board width={960} selected={1} />
+      <Board width={760} />
+      <Board width={600} />
+    </Box>
+  ),
+};
+
+/** A ring outside the box that takes no room (`outline`), and one drawn only under the keyboard focus (`focusRing`). */
+export const Rings: Story = {
+  render: () => (
+    <Box direction="row" gap={3} p={1}>
+      <Box p={2} bg="paper" bordered radius="md" outline={{ width: 2 }} dataTestId="selected">
+        <Text>Selecionado</Text>
+      </Box>
+      <Box p={2} bg="paper" bordered radius="md" outline={{ width: 2, color: 'text', offset: 3 }} dataTestId="offset">
+        <Text>Com afastamento</Text>
+      </Box>
+      <Box tabIndex={0} p={2} bg="paper" bordered radius="md" cursor="pointer" focusRing={{ width: 3 }} dataTestId="focus">
+        <Text>Foco pelo teclado</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `borderWidth` from the hairline to 4px, all round or on one edge. */
+export const BorderWidths: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      {([1, 2, 3, 4] as const).map((width) => (
+        <Box key={width} gap={1}>
+          <Box bordered borderWidth={width} borderColor="text" radius="sm" p={1} dataTestId={`all-${width}`}>
+            <Text>{width}px</Text>
+          </Box>
+          <Box bordered="left" borderWidth={width} borderColor="primary" p={1} dataTestId={`left-${width}`}>
+            <Text>{width}px</Text>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `borderStyle="dashed"`: the faint dashed frame of a card that is only a placeholder on paper. */
+export const DashedBorder: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Box bordered borderColor="divider" borderStyle="dashed" radius={6} p={2} dataTestId="dashed-divider">
+        <Text>Dashed divider</Text>
+      </Box>
+      <Box bordered borderWidth={2} borderColor="text" borderStyle="dashed" radius="sm" p={2} dataTestId="dashed-text">
+        <Text>Dashed, 2px, text</Text>
+      </Box>
+      <Box bordered="bottom" borderStyle="dashed" p={2} dataTestId="dashed-bottom">
+        <Text>Dashed bottom edge</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `opacity`, and `scale` about its `transformOrigin`: the layout keeps each box's own size. */
+export const OpacityAndScale: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="start">
+      {[1, 0.6, 0.3].map((opacity) => (
+        <Box key={opacity} opacity={opacity} bg="paper" bordered radius="sm" p={2} dataTestId={`opacity-${opacity}`}>
+          <Text>opacity {opacity}</Text>
+        </Box>
+      ))}
+      <Box bordered borderStyle="dashed" width={160} height={96}>
+        <Box scale={0.5} transformOrigin="top left" bg="paper" bordered borderColor="primary" width={160} height={96} p={1} dataTestId="scale-top-left">
+          <Text>0.5, top left</Text>
+        </Box>
+      </Box>
+      <Box bordered borderStyle="dashed" width={160} height={96}>
+        <Box scale={0.5} bg="paper" bordered borderColor="primary" width={160} height={96} p={1} dataTestId="scale-center">
+          <Text>0.5, centre</Text>
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
+/** Clipping one axis (`overflowX`, `overflowY`) and the pointer (`cursor`). */
+export const OverflowAndCursor: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Box width={160} height={60} overflowX="hidden" bordered p={1} cursor="default" dataTestId="clip-x">
+        <Text noWrap>Uma linha mais larga que a caixa</Text>
+      </Box>
+      <Box width={160} height={60} overflowY="hidden" bordered p={1} cursor="pointer" dataTestId="clip-y">
+        <Text>Um texto que quebra em várias linhas e passa da altura da caixa</Text>
+      </Box>
+    </Box>
+  ),
+};

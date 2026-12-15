@@ -3,7 +3,10 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { resolveBoxLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { belowList, belowOverrides, containerIdent } from './box-below';
+import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import type { BoxBaseProps, BoxBelow } from './Box.base';
 import type { BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
@@ -29,6 +32,7 @@ const PX_KEYS = new Set<keyof BoxLayout>([
   'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
   'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth',
   'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+  'outlineWidth', 'outlineOffset',
 ]);
 const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
   'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'flexBasis', 'top', 'right', 'bottom', 'left',
@@ -41,11 +45,63 @@ function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | n
 
 export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, string | number> {
   return Object.fromEntries(
-    Object.entries(layout).map(([key, value]) => [
-      key,
-      typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : value,
-    ]),
+    Object.entries(layout).map(([key, value]) =>
+      // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
+      key === 'scale'
+        ? ['transform', `scale(${value})`]
+        : [key, typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : value],
+    ),
   );
+}
+
+/**
+ * The grid, as CSS: `columns`, `rows` and `autoRows` as track lists (design px
+ * through `rem`), its rows packed at the top as native's wrapping row packs
+ * them — CSS would otherwise stretch `auto` rows over a tall grid's height.
+ */
+function gridSx(props: BoxBaseProps, theme: Theme): SxProps<Theme>[] {
+  const grid = resolveBoxGrid(props);
+  if (grid === null) return [];
+  const lengthOf: LengthOf = (px) => rem(theme, px);
+  return [{
+    display: 'grid',
+    gridTemplateColumns: tracksCss(grid.columns, lengthOf),
+    ...(grid.rows === undefined ? {} : { gridTemplateRows: tracksCss(grid.rows, lengthOf) }),
+    ...(grid.autoRows === undefined ? {} : { gridAutoRows: tracksCss([grid.autoRows], lengthOf) }),
+    alignContent: 'start',
+  }];
+}
+
+/** `container`: a size container its descendants' `below` queries; inline size only, so the box keeps its own height. */
+const containerSx = (name: string | undefined): SxProps<Theme>[] =>
+  name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
+
+/** What one `below` entry writes, as CSS. */
+function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string> {
+  const props = belowOverrides(entry);
+  return {
+    ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
+    ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
+    ...(props.columns === undefined ? {} : { gridTemplateColumns: tracksCss(columnTracks(props.columns), (px) => rem(theme, px)) }),
+    ...(entry.hidden ? { display: 'none' } : {}),
+  };
+}
+
+/**
+ * `below`: one container query per entry, `width <` the entry's width, so
+ * "under 900" is exactly that (no `899.98`). The width goes through `rem`
+ * like every design px, so the line moves with the type scale.
+ */
+function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
+  return belowList(below).map((entry) => {
+    const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
+    return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
+  });
+}
+
+/** `focusRing`: the ring while the keyboard holds the focus, and only then. */
+function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
+  return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
 }
 
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
@@ -92,10 +148,14 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     const testId = resolveTestId(layout);
     const merged: SxProps<Theme> = [
       resolved,
+      ...gridSx(layout, muiTheme),
+      ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.inert ? [inertLook(muiTheme)] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
+      ...focusRingSx(layout, muiTheme, theme),
+      ...belowSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 

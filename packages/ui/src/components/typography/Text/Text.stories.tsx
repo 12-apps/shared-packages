@@ -466,3 +466,25 @@ export const CodeDigits: Story = {
     </LayoutBox>
   ),
 };
+
+/** A size in px past the scale's 20px top, for a screen read from afar, with its line height and the heavy weights. */
+export const DisplaySizes: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text size={88} weight="black" lineHeight={1.05} tabularNums dataTestId="display-88">88</Text>
+      <Text size={60} weight="black">60 black</Text>
+      <Text size={42} weight="extrabold" lineHeight={1.05}>42 extrabold</Text>
+      <Text size={26} weight="bold" lineHeight={1.25}>26 bold, line height 1.25</Text>
+      <Text size={13.5} weight="semibold" color="secondary">13.5 semibold secondary</Text>
+    </LayoutBox>
+  ),
+};
+
+/** One line, cut with an ellipsis where its box ends. */
+export const Truncate: Story = {
+  render: () => (
+    <LayoutBox width={240} bordered p={1}>
+      <Text truncate dataTestId="truncate">Uma frase longa demais para caber inteira nesta caixa estreita</Text>
+    </LayoutBox>
+  ),
+};
