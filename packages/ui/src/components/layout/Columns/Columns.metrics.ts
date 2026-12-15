@@ -21,9 +21,22 @@ export const columnsTemplate = (columns: readonly number[]): string =>
  * A measured width can be up to half a px over the box's real one: a layout
  * reports it rounded (react-native-web reads `offsetWidth`). The cells leave
  * this much of the line free, so they never sum past the box and wrap a column
- * early.
+ * early. A new measure within it, on the same side of `from`, is the same
+ * width (`settledWidth`).
  */
-const ROUNDING_SLACK = 1;
+export const ROUNDING_SLACK = 1;
+
+/**
+ * The width to lay out at after a new measure. Under an ancestor with no
+ * definite width the cells make the box's width, so the slack they leave would
+ * shrink the box by a px on every measure; a change within `ROUNDING_SLACK`
+ * that stays on the same side of `from` keeps the width already laid out, and
+ * the box settles. Crossing `from` always moves.
+ */
+export function settledWidth(previous: number | null, next: number, from: number): number {
+  if (previous === null || isColumnsWide(previous, from) !== isColumnsWide(next, from)) return next;
+  return Math.abs(next - previous) <= ROUNDING_SLACK ? previous : next;
+}
 
 /**
  * Each column's width in px once the box is wide: the box's width less the

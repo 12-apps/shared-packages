@@ -56,7 +56,10 @@ crossing `from` and a sibling coming or going only restyle the layout.
   child's own key. Below `from` (and before the first measure) the box is a
   column. From `from` up it is a wrapping row, and each cell is its column's
   width in px: the measured width less the gaps, split by the shares. An extra
-  child wraps to a new line one column wide, as the grid flows it. See
+  child wraps to a new line one column wide, as the grid flows it. The cells
+  leave one px of the line free for a rounded measure, and a new measure
+  within a px of the last (on the same side of `from`) is ignored, so a box
+  its cells size settles instead of shrinking a px at a time. See
   [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 Tests: `__tests__/Columns.test.tsx` (web: measured width, threshold, resize, a sibling coming or going),

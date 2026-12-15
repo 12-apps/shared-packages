@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 
-import { COLUMNS_BOX_FILL, COLUMNS_FLEX_ALIGN, columnShares, columnWidths, isColumnsWide } from './Columns.metrics';
+import { COLUMNS_BOX_FILL, COLUMNS_FLEX_ALIGN, columnShares, columnWidths, isColumnsWide, settledWidth } from './Columns.metrics';
 import type { ColumnsProps } from './Columns.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -19,13 +19,21 @@ const cellKey = (child: React.ReactNode, index: number): React.Key =>
  * until the first measure, the box is a column, the web's narrow default.
  * From `from` up it is a wrapping row, and each cell is its column's width in
  * px (the measured width less the gaps, split by the shares): an extra child
- * wraps to a new line one column wide, as a grid flows it.
+ * wraps to a new line one column wide, as a grid flows it. A new measure
+ * within a px of the last one, on the same side of `from`, is ignored
+ * (`settledWidth`), so a box its cells size settles instead of shrinking.
  */
 export const Columns = React.forwardRef<View, ColumnsProps>(
   ({ columns, from, gap = 0, align = 'stretch', children, ...testIdProps }, ref) => {
     const theme = useUiTheme();
     const [width, setWidth] = React.useState<number | null>(null);
-    const onLayout = React.useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+    const onLayout = React.useCallback(
+      (event: LayoutChangeEvent) => {
+        const next = event.nativeEvent.layout.width;
+        setWidth((previous) => settledWidth(previous, next, from));
+      },
+      [from],
+    );
     const space = theme.spacing(gap);
     const shares = columnShares(columns);
     const widths = width !== null && isColumnsWide(width, from) ? columnWidths(width, shares, space) : null;

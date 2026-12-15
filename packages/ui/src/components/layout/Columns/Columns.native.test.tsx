@@ -92,6 +92,17 @@ describe('Columns (native)', () => {
     for (const id of ['a', 'b', 'c']) expect(cellOf(id).parentElement).toBe(box);
   });
 
+  it('keeps its cell widths for a measure a px off, and follows a real resize', async () => {
+    render(twoColumns());
+    const box = screen.getByTestId('cols');
+    layOut(box, 1280);
+    await waitFor(() => expect(cellOf('a')).toHaveStyle({ width: '757.796875px' }));
+    layOut(box, 1279);
+    await waitFor(() => expect(cellOf('a')).toHaveStyle({ width: '757.796875px' }));
+    layOut(box, 1200);
+    await waitFor(() => expect(cellOf('a')).toHaveStyle({ width: '709.796875px' }));
+  });
+
   it('goes back to one column when the box narrows again', async () => {
     render(twoColumns());
     const box = screen.getByTestId('cols');

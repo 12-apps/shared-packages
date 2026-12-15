@@ -3,7 +3,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Columns } from '../Columns';
-import { columnShares, columnWidths, columnsTemplate, isColumnsWide } from '../Columns.metrics';
+import { columnShares, columnWidths, columnsTemplate, isColumnsWide, settledWidth } from '../Columns.metrics';
 
 describe('Columns metrics', () => {
   it('turns at the threshold itself: below is one column, from it up the columns', () => {
@@ -29,6 +29,16 @@ describe('Columns metrics', () => {
     const widths = columnWidths(777, [2, 1, 1], 8);
     expect(widths.reduce((sum, width) => sum + width, 0) + 16).toBeLessThanOrEqual(777);
     expect(columnWidths(1, [1, 1], 16)).toEqual([0, 0]);
+  });
+
+  it('keeps the laid-out width for a measure within a px on the same side of `from`, so a box its cells size settles', () => {
+    expect(settledWidth(null, 335, 300)).toBe(335);
+    expect(settledWidth(335, 334, 300)).toBe(335);
+    expect(settledWidth(335, 336, 300)).toBe(335);
+    expect(settledWidth(335, 333, 300)).toBe(333);
+    // Crossing `from` always moves, by however little.
+    expect(settledWidth(760, 759, 760)).toBe(759);
+    expect(settledWidth(759, 760, 760)).toBe(760);
   });
 });
 
