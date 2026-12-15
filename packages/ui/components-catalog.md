@@ -583,7 +583,7 @@ Components for user input and form interactions.
 ### RadioGroup
 **Purpose**: Single selection from multiple options
 **Use Cases**: Exclusive choices, settings, surveys
-**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; ported to React Native (default and rows looks)
+**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; `columns` lays the `default` and `cards` options in equal tracks (one track for a label over 24 characters on a group under 480px); the picked card's description takes the muted ink's on-tint step (AA on the tint); ported to React Native (default and rows looks, `columns`)
 **Location**: `src/components/form/RadioGroup`
 **Docs**: `src/components/form/RadioGroup/RadioGroup.md`
 
@@ -682,7 +682,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled); `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role, `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -991,7 +991,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants, weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants, `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 

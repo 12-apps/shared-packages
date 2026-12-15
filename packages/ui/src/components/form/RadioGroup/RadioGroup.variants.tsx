@@ -7,10 +7,13 @@ import Radio from '@mui/material/Radio/index.js';
 import MuiRadioGroup from '@mui/material/RadioGroup/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { styled } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { hasLongLabel } from './RadioGroup.metrics';
 import {
   buttonRadioSx,
+  columnsSx,
   formLabelSx,
   segmentButtonSx,
   segmentContainerSx,
@@ -18,6 +21,7 @@ import {
 import type { SurfaceFlags } from './RadioGroup.styles';
 import type { RadioOption, RadioGroupProps } from './RadioGroup.types';
 import { muiSize } from '../../../tokens/vocabulary';
+import { inkOf } from '../../typography/Text/Text.ink';
 import type { RadioProps } from '@mui/material/Radio/index.js';
 
 const StyledFormLabel = styled(FormLabel, {
@@ -67,7 +71,14 @@ export interface VariantProps {
   indicator?: boolean;
   /** `rows`: the width from which a pickable row shows its description. */
   descriptionsFrom?: number;
+  /** `default` and `cards`: the options in this many equal columns. */
+  columns?: number;
 }
+
+/** `columns` as the group's own `sx`: a grid in place of the direction (see `columnsSx`). */
+export const groupLayoutSx = (columns: number | undefined, options: readonly RadioOption[], flex: CSSObject) =>
+  (theme: Theme): CSSObject =>
+    columns === undefined ? flex : columnsSx(theme, columns, hasLongLabel(options));
 
 /** `${dataTestId}-${suffix}`, or nothing when the caller supplied no id. */
 export const testId = (base: string | undefined, suffix: string) =>
@@ -110,13 +121,19 @@ export const DefaultRadios: React.FC<VariantProps> = ({
   groupRef,
   onChange,
   rest,
+  columns,
 }) => (
   <MuiRadioGroup
     ref={groupRef}
     value={value}
     onChange={onChange}
     {...rest}
-    sx={{ flexDirection: direction, gap: 1 }}
+    sx={[
+      { gap: 1 },
+      groupLayoutSx(columns, options, { flexDirection: direction }),
+      // In a track the label keeps MUI's leading inset but not its trailing 16px, and may shrink.
+      columns === undefined ? {} : { '& > .MuiFormControlLabel-root': { mr: 0, minWidth: 0 } },
+    ]}
     data-testid={testId(dataTestId, 'group')}
   >
     {options.map((option, index) => (
@@ -190,6 +207,17 @@ const BODY_LOOK_SX = {
   roomy: { content: { p: 2, '&:last-child': { pb: 2 } }, gap: 2, label: 'subtitle1', description: 'body2', descriptionSx: { mt: 0.5 } },
 } as const;
 
+/**
+ * A description's ink. On the picked card's tint the muted ink falls under
+ * 4.5:1 (4.28:1 measured, FUT-6802), so there it takes `Text`'s `onTint` step
+ * of the muted ink (`Text.ink.ts`): still quieter than the label, and clear of
+ * AA on the tint in both modes.
+ */
+const descriptionInk = (picked: boolean) => (theme: Theme): string =>
+  picked
+    ? inkOf('secondary', 'onTint', { mode: theme.palette.mode, text: theme.palette.text })
+    : theme.palette.text.secondary;
+
 /** The presentational radio mark of `indicator`: the card itself is the radio. */
 const CardIndicator: React.FC<{ checked: boolean; color: string }> = ({ checked, color }) => (
   <Radio
@@ -237,7 +265,7 @@ export const CardBody: React.FC<CardBodyProps> = ({
             {option.label}
           </Typography>
           {described && (
-            <Typography variant={look.description} component="p" color="text.secondary" sx={look.descriptionSx} data-description="">
+            <Typography variant={look.description} component="p" sx={{ ...look.descriptionSx, color: descriptionInk(isSelected) }} data-description="">
               {option.description}
             </Typography>
           )}

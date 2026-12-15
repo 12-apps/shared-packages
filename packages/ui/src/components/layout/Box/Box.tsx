@@ -71,6 +71,14 @@ export function inertAttributes(inert: boolean | undefined): Record<string, unkn
   return inert ? { ...INERT_ATTRIBUTE, 'aria-disabled': true } : {};
 }
 
+/** `focusable`: a place the focus is moved to, never a control, so no ring is drawn there. */
+const FOCUS_TARGET = { '&:focus': { outline: 'none' } } as const;
+
+/** The attribute a `focusable` box carries: focusable from code, never a Tab stop. */
+function focusTargetAttributes(focusable: boolean | undefined): Record<string, unknown> {
+  return focusable ? { tabIndex: -1 } : {};
+}
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -87,11 +95,12 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
       ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.inert ? [inertLook(muiTheme)] : []),
+      ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...rest}>
+      <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
         {children}
       </MuiBox>
     );

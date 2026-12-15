@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
+import { Text, View } from 'react-native';
 
 import { Box } from './Box.native';
 import { resolveBoxLayout, splitScrollLayout } from './box-layout';
@@ -205,5 +206,24 @@ describe('Box (native)', () => {
     render(<Box inert scroll dataTestId="gs" />);
     expect(screen.getByTestId('gs')).toHaveStyle({ pointerEvents: 'none' });
     expect(screen.getByTestId('gs-viewport')).toBeInTheDocument();
+  });
+  it('focusable: is focusable from code through its ref, and no Tab stop', () => {
+    const ref = React.createRef<View>();
+    render(
+      <Box ref={ref} focusable dataTestId="target">
+        <Text>Não foi possível salvar.</Text>
+      </Box>,
+    );
+    const target = screen.getByTestId('target');
+    expect(target).toHaveAttribute('tabindex', '-1');
+    // react-native-web's View is the DOM node, so `ref.current.focus()` is the element's own; a
+    // tabindex of -1 is what lets it take that focus. The real focus is proven in a browser by the
+    // `Layout/Box/Tests` "Focus Target" story, in both Storybooks.
+    expect(ref.current).toBe(target);
+  });
+
+  it('focusable adds nothing when it is off', () => {
+    render(<Box dataTestId="plain" />);
+    expect(screen.getByTestId('plain')).not.toHaveAttribute('tabindex');
   });
 });

@@ -3,7 +3,12 @@ import type React from 'react';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
 /** The contract both renderers honour; see `Button.base.ts` for why it is its own file. */
-export type TextVariant = 'body' | 'heading' | 'caption' | 'code';
+/**
+ * `overline` is a section's title over a group of fields: the caption's size,
+ * set in capitals and tracked out ({@link OVERLINE_LETTER_SPACING_EM}), semibold
+ * by default and never faded, since a title is read before what it names.
+ */
+export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'code';
 export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
 
 /**

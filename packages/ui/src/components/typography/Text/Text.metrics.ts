@@ -22,6 +22,15 @@ export const CAPTION_FONT_SIZE = 12;
 export const CAPTION_OPACITY = 0.8;
 export const CAPTION_LETTER_SPACING_EM = 0.02;
 
+/**
+ * The `overline` variant: a section title at the caption's size, in capitals,
+ * tracked out so the capitals do not crowd, semibold unless a weight is given.
+ * It keeps its full ink: a title faded like a caption falls under AA on a card.
+ */
+export const OVERLINE_FONT_SIZE = CAPTION_FONT_SIZE;
+export const OVERLINE_LETTER_SPACING_EM = 0.04;
+export const OVERLINE_DEFAULT_WEIGHT = 600;
+
 /** The `code` variant: a step down, on a faint primary wash inside a hairline. */
 export const CODE_FONT_SIZE = 14;
 export const CODE_BACKGROUND_ALPHA = 0.08;

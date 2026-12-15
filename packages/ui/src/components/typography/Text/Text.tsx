@@ -16,6 +16,9 @@ import {
   CODE_RADIUS_FACTOR,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
+  OVERLINE_DEFAULT_WEIGHT,
+  OVERLINE_FONT_SIZE,
+  OVERLINE_LETTER_SPACING_EM,
   TEXT_SIZES,
   TEXT_WEIGHTS,
 } from './Text.metrics';
@@ -115,6 +118,14 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
         fontSize: sizeOverride(theme, a.customSize, CAPTION_FONT_SIZE),
         opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: `${CAPTION_LETTER_SPACING_EM}em`,
+      };
+    case 'overline':
+      return {
+        ...base,
+        fontSize: sizeOverride(theme, a.customSize, OVERLINE_FONT_SIZE),
+        fontWeight: weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        textTransform: 'uppercase',
+        letterSpacing: `${OVERLINE_LETTER_SPACING_EM}em`,
       };
     case 'code':
       return {

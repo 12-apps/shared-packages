@@ -39,6 +39,16 @@ export interface RadioGroupBaseProps {
   error?: boolean;
   helperText?: string;
   direction?: 'row' | 'column';
+  /**
+   * `default` and `cards`: lay the options in this many equal columns, row by
+   * row (2 or 3 for a list of praças); `direction` is then not read. A group
+   * with a label over 24 characters takes one column while the group is
+   * narrower than 480px, so the long label never stacks a word per line, and
+   * keeps its columns from there up (`RadioGroup.metrics.ts`). The count is the
+   * caller's: a form that has more columns on a computer reads its own width
+   * (`layout/WidthQuery`) and passes 2 or 3.
+   */
+  columns?: number;
   showDescriptions?: boolean;
   /**
    * `rows`: the group's width (px) from which a pickable row shows its

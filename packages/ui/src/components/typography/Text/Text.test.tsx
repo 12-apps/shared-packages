@@ -126,6 +126,22 @@ describe('Text (web)', () => {
     expect(screen.getByTestId('center')).not.toHaveAttribute('align');
   });
 
+  it('sets an overline in capitals, tracked out, semibold and unfaded, at the caption size', () => {
+    render(
+      <>
+        <Text variant="overline" as="h3" dataTestId="overline">Uso</Text>
+        <Text variant="overline" weight="bold" dataTestId="bold">Uso</Text>
+      </>,
+    );
+    const overline = screen.getByTestId('overline');
+    expect(overline.tagName).toBe('H3');
+    expect(overline).toHaveStyle({ textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: '600', fontSize: '0.75rem' });
+    expect(overline).not.toHaveStyle({ opacity: '0.8' });
+    // The words stay as written: the capitals are drawn, so a screen reader reads the word, not its letters.
+    expect(overline.textContent).toBe('Uso');
+    expect(screen.getByTestId('bold')).toHaveStyle({ fontWeight: '700' });
+  });
+
   it('fades a caption unless told not to, and never sees fade as an attribute', () => {
     render(
       <>

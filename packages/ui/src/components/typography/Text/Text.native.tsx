@@ -13,6 +13,9 @@ import {
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   NATIVE_TEXT_ALIGN,
+  OVERLINE_DEFAULT_WEIGHT,
+  OVERLINE_FONT_SIZE,
+  OVERLINE_LETTER_SPACING_EM,
   TEXT_SIZES,
   TEXT_WEIGHTS,
 } from './Text.metrics';
@@ -104,6 +107,17 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         lineHeight: fontSize * step.lineHeight,
         opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: CAPTION_LETTER_SPACING_EM * fontSize,
+      };
+    }
+    case 'overline': {
+      const fontSize = sizeOverride(a.size, OVERLINE_FONT_SIZE);
+      return {
+        ...base,
+        fontSize,
+        lineHeight: fontSize * step.lineHeight,
+        fontWeight: weightOf(a.weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        textTransform: 'uppercase',
+        letterSpacing: OVERLINE_LETTER_SPACING_EM * fontSize,
       };
     }
     case 'code': {

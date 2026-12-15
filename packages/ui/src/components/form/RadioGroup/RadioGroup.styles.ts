@@ -2,6 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, rippleAnimation, scaleAnimation, slideAnimation } from './RadioGroup.animations';
+import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -344,3 +345,23 @@ export const segmentButtonSx = (theme: Theme, flags: SurfaceFlags): CSSObject =>
     paddingBottom: 0,
   };
 };
+
+/**
+ * `columns`: the options in `columns` equal tracks, row by row. With a long
+ * label the tracks fall to one while the group (the root's `inline-size`
+ * container) is narrower than {@link RADIO_ONE_COLUMN_BELOW}px.
+ */
+export const columnsSx = (theme: Theme, columns: number, long: boolean): CSSObject => ({
+  display: 'grid',
+  gridTemplateColumns: `repeat(${Math.max(1, Math.floor(columns))}, minmax(0, 1fr))`,
+  ...(long && columns > 1
+    ? { [`@container radio-group (width < ${rem(theme, RADIO_ONE_COLUMN_BELOW)})`]: { gridTemplateColumns: 'minmax(0, 1fr)' } }
+    : {}),
+});
+
+/**
+ * The root a `columns` group with a long label measures itself on: a named
+ * `inline-size` container. Only then, since an `inline-size` container takes no
+ * width from its content and a shrink-to-fit parent would collapse it.
+ */
+export const COLUMNS_CONTAINER = { containerType: 'inline-size', containerName: 'radio-group' } as const;

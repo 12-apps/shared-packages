@@ -48,6 +48,26 @@ describe('RadioGroup (native)', () => {
     render(<RadioGroup variant="rows" descriptionsFrom={432} value="r1" options={OPTIONS} dataTestId="registers" />);
     expect(screen.getAllByText('sem estação')).toHaveLength(2);
   });
+
+  it('lays the options in rows of `columns` equal cells, the last row padded', () => {
+    const PRACAS = ['Grelha', 'Fritura', 'Saladas', 'Bebidas'].map((name) => ({ value: name, label: name }));
+    render(<RadioGroup columns={3} value="Grelha" options={PRACAS} dataTestId="tv" />);
+    const rows = Array.from(screen.getByTestId('tv-group').children) as HTMLElement[];
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.children.length)).toEqual([3, 3]);
+    expect(getComputedStyle(rows[0] as HTMLElement).flexDirection).toBe('row');
+    expect(screen.getByTestId('tv-option-3')).toHaveAttribute('role', 'radio');
+  });
+
+  it('draws a group with a long label in one column until it is measured wide enough', () => {
+    const OPTIONS_LONG = [
+      { value: 'grelha', label: 'Grelha' },
+      { value: 'expo', label: 'Expedição “Expedição Delivery”' },
+    ];
+    render(<RadioGroup columns={2} value="grelha" options={OPTIONS_LONG} dataTestId="tv" />);
+    const rows = Array.from(screen.getByTestId('tv-group').children);
+    expect(rows.map((row) => row.children.length)).toEqual([1, 1]);
+  });
 });
 
 /** react-native-web writes colours as `rgb(...)`/`rgba(...)`; jsdom reads them back the same way. */

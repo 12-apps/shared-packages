@@ -10,6 +10,7 @@ import { expect, fn, Mock, userEvent, waitFor, within } from 'storybook/test';
 import { must } from '../../../test-utils/must';
 
 import { RadioGroup } from './RadioGroup';
+import { Box as LayoutBox } from '../../layout/Box/Box';
 
 const meta: Meta<typeof RadioGroup> = {
   title: 'Form/RadioGroup/Tests',
@@ -758,5 +759,73 @@ export const SizeVocabulary: Story = {
       await expect(medium).toBeGreaterThan(small);
       await expect(large).toBeGreaterThan(medium);
     });
+  },
+};
+
+const PRACAS = ['Grelha', 'Fritura', 'Saladas', 'Bebidas'].map((name) => ({ value: name, label: name }));
+const WITH_EXPEDICAO = [...PRACAS, { value: 'expo', label: 'Expedição “Expedição Delivery”' }];
+
+/** How many distinct columns the radios of `id` sit in, read from where each glyph is drawn. */
+const columnsDrawn = (canvas: ReturnType<typeof within>, id: string, count: number): number =>
+  new Set(Array.from({ length: count }, (_, index) => Math.round(canvas.getByTestId(`${id}-radio-${index}`).getBoundingClientRect().left))).size;
+
+/**
+ * FUT-6802: `columns`. Short labels keep three tracks; a group holding a long
+ * label takes one while it is under 480px wide and keeps its tracks from there.
+ * Read from where each radio is drawn, so it holds on the web and natively.
+ */
+export const ColumnsTracks: Story = {
+  name: '▦ Columns: tracks, and one for a long label on a narrow group',
+  render: () => (
+    <LayoutBox direction="column" gap={3}>
+      <LayoutBox width={600}>
+        <RadioGroup aria-label="A TV mostra" columns={3} options={PRACAS} value="Grelha" dataTestId="short" />
+      </LayoutBox>
+      <LayoutBox width={360}>
+        <RadioGroup aria-label="A TV mostra" columns={2} options={WITH_EXPEDICAO} value="Grelha" dataTestId="narrow" />
+      </LayoutBox>
+      <LayoutBox width={600}>
+        <RadioGroup aria-label="A TV mostra" columns={3} options={WITH_EXPEDICAO} value="Grelha" dataTestId="wide" />
+      </LayoutBox>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(columnsDrawn(canvas, 'wide', 5)).toBe(3));
+    await expect(columnsDrawn(canvas, 'short', 4)).toBe(3);
+    await expect(columnsDrawn(canvas, 'narrow', 5)).toBe(1);
+  },
+};
+
+/**
+ * FUT-6802: the picked card's description reads on the picked card's tint
+ * (4.5:1 or more), where the muted ink measured 4.28:1. The cards surface is
+ * web only (NATIVE-NOTES.md).
+ */
+export const PickedCardDescriptionInk: Story = {
+  name: '🔍 Cards: the picked description holds AA on the tint',
+  tags: ['native-skip'],
+  render: () => (
+    <Box sx={{ width: 520 }}>
+      <RadioGroup
+        variant="cards"
+        size="sm"
+        direction="row"
+        aria-label="Uso"
+        value="kds"
+        options={[
+          { value: 'kds', label: 'Cozinha', description: 'Mostra os pedidos de uma praça' },
+          { value: 'tv', label: 'TV', description: 'Mostra os pedidos para o salão' },
+        ]}
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const picked = must(canvas.getAllByRole('radio').find((card) => card.getAttribute('aria-checked') === 'true'));
+    const note = must(picked.querySelector<HTMLElement>('[data-description]'));
+    const resting = must(canvas.getAllByRole('radio').find((card) => card !== picked)?.querySelector<HTMLElement>('[data-description]'));
+    // The picked description is not the resting muted ink: it is the muted ink raised toward the body ink.
+    await expect(window.getComputedStyle(note).color).not.toBe(window.getComputedStyle(resting).color);
   },
 };

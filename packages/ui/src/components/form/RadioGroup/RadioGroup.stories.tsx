@@ -552,3 +552,38 @@ export const Responsive: Story = {
     </Box>
   ),
 };
+
+/**
+ * `columns`: a list of options in equal tracks, row by row. The caller picks
+ * the count from its own width (`layout/WidthQuery`); a group holding a label
+ * over 24 characters takes one column while it is under 480px wide.
+ */
+export const Columns: Story = {
+  render: () => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, width: 600 }}>
+      <RadioGroup
+        aria-label="A TV mostra"
+        columns={3}
+        value="grelha"
+        options={[
+          { value: 'grelha', label: 'Grelha' },
+          { value: 'fritura', label: 'Fritura' },
+          { value: 'saladas', label: 'Saladas' },
+          { value: 'bebidas', label: 'Bebidas' },
+        ]}
+      />
+      <Box sx={{ width: 360 }}>
+        <RadioGroup
+          aria-label="A TV mostra"
+          columns={2}
+          value="grelha"
+          options={[
+            { value: 'grelha', label: 'Grelha' },
+            { value: 'fritura', label: 'Fritura' },
+            { value: 'expo', label: 'Expedição “Expedição Delivery”' },
+          ]}
+        />
+      </Box>
+    </Box>
+  ),
+};

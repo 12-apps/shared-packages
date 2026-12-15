@@ -39,7 +39,7 @@ import { Text } from '@procurement/ui';
 
 | Prop            | Type                                                                          | Default     | Description                             |
 | --------------- | ----------------------------------------------------------------------------- | ----------- | --------------------------------------- |
-| `variant`       | `'body' \| 'heading' \| 'caption' \| 'code'`                                  | `'body'`    | Text variant affecting typography style |
+| `variant`       | `'body' \| 'heading' \| 'caption' \| 'overline' \| 'code'`                    | `'body'`    | Text variant affecting typography style |
 | `color`         | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Text color from theme palette. `secondary` uses muted text color for less emphasis |
 | `size`          | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'`                                        | `'md'`      | Text size variant                       |
 | `weight`        | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold'`                     | `'normal'`  | Font weight                             |
@@ -81,6 +81,18 @@ Text styled for headings with appropriate font weight and sizing.
 ### Caption
 
 Smaller text for captions, labels, and secondary information.
+
+### Overline
+
+A section's title over a group of fields: the caption's size, drawn in capitals
+and tracked out (0.04em), semibold unless `weight` says otherwise, and never
+faded. Write the words in their normal case: the capitals are drawn
+(`text-transform` on the web, `textTransform` on native), so a screen reader
+reads the word. Give it the heading element the page needs with `as`.
+
+```tsx
+<Text variant="overline" as="h3">Ajustes</Text>
+```
 
 ### Code
 
