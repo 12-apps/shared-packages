@@ -1,8 +1,29 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Text } from './Text';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+
+/**
+ * The muted ink on a tint must sit BETWEEN the muted and the body ink (its
+ * alpha, as MUI's inks are translucent) and hold 4.5:1 once flattened over a
+ * washed card: paper under the body ink at 8% (FUT-6981; `blend` dropped the
+ * alpha and drew solid body ink).
+ */
+function expectQuietInkOnWash(ink: string, text: { primary: string; secondary: string }, paper: string): void {
+  const alphaOf = (color: string): number => decomposeColor(color).values[3] ?? 1;
+  const [low, high] = [alphaOf(text.secondary), alphaOf(text.primary)].sort((a, b) => a - b) as [number, number];
+  if (low < high) {
+    expect(alphaOf(ink)).toBeGreaterThan(low);
+    expect(alphaOf(ink)).toBeLessThan(high);
+  }
+  expect(ink).not.toBe(text.primary);
+  expect(ink).not.toBe(text.secondary);
+  const wash = blend(paper, text.primary, 0.08);
+  expect(getContrastRatio(blend(wash, ink, alphaOf(ink)), wash)).toBeGreaterThanOrEqual(4.5);
+}
 
 /** The shared contract's test-id spellings reach the DOM as `data-testid` and nothing else. */
 describe('Text (web)', () => {
@@ -32,6 +53,45 @@ describe('Text (web)', () => {
     expect(screen.getByTestId('xs')).toHaveStyle({ fontSize: '0.75rem' });
     expect(screen.getByTestId('xl')).toHaveStyle({ fontSize: '1.25rem' });
     expect(screen.getByTestId('h')).toHaveStyle({ fontWeight: '600' });
+  });
+
+  it('draws a role\'s dark step by day and light step by night on a tint', () => {
+    const day = createTheme();
+    const night = createTheme({ palette: { mode: 'dark' } });
+    render(
+      <>
+        <Text color="warning" ink="onTint" dataTestId="day">x</Text>
+        <Text color="warning" dataTestId="main">x</Text>
+      </>,
+    );
+    expect(screen.getByTestId('day')).toHaveStyle({ color: day.palette.warning.dark });
+    expect(screen.getByTestId('main')).toHaveStyle({ color: day.palette.warning.main });
+    render(
+      <ThemeProvider theme={night}>
+        <Text color="danger" ink="onTint" dataTestId="night">x</Text>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('night')).toHaveStyle({ color: night.palette.error.light });
+  });
+
+  it('draws the muted ink on a tint between the muted and body inks, at 4.5:1, day and night', () => {
+    for (const theme of [createTheme(), createTheme({ palette: { mode: 'dark' } })]) {
+      const id = `quiet-${theme.palette.mode}`;
+      render(
+        <ThemeProvider theme={theme}>
+          <Text color="secondary" ink="onTint" dataTestId={id}>x</Text>
+        </ThemeProvider>,
+      );
+      const drawn = getComputedStyle(screen.getByTestId(id)).color;
+      expectQuietInkOnWash(drawn, theme.palette.text, theme.palette.background.paper);
+    }
+  });
+
+  it('keeps a noWrap text on one line and leaves the attribute off the DOM', () => {
+    render(<Text noWrap dataTestId="one">faltam 18 min</Text>);
+    expect(screen.getByTestId('one')).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(screen.getByTestId('one')).not.toHaveAttribute('noWrap');
+    expect(screen.getByTestId('one')).not.toHaveAttribute('ink');
   });
 
   it('renders the element `as` asks for', () => {

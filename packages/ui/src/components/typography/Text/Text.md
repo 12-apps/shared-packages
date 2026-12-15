@@ -48,6 +48,8 @@ import { Text } from '@procurement/ui';
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
 | `strikethrough` | `boolean`                                                                     | `false`     | Apply strikethrough decoration          |
 | `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
+| `ink`           | `'main' \| 'onTint'`                                                          | `'main'`    | The step of `color` drawn. `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink (4.5:1 on a washed card) |
+| `noWrap`        | `boolean`                                                                     | `false`     | Keep the text on one line. Web: `white-space: nowrap`; native: `numberOfLines={1}` |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors
