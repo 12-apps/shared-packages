@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
+ * TopLayer and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
+ * a dialog is found by its accessible name.
+ */
+
+async function openOverlays(page: Page, width = 420): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/?view=overlays');
+  await expect(page.getByTestId('gallery-overlays')).toBeVisible();
+}
+
+test.describe('the overlays of the native build', () => {
+  test('Dashboard draws its header heading, its action and its body under the prefix', async ({ page }) => {
+    await openOverlays(page);
+    await expect(page.getByTestId('dashboard')).toBeVisible();
+    await expect(page.getByTestId('dashboard-header').getByRole('heading', { name: 'Aparelhos', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('dashboard-action')).toBeVisible();
+    await expect(page.getByTestId('dashboard-body')).toHaveText('Três aparelhos ligados à loja.');
+  });
+
+  test('StackedModal opens a child panel with a Back arrow, and Back and ✕ close them in order', async ({ page }) => {
+    await openOverlays(page, 1280);
+    await page.getByTestId('stacked-open').click();
+    const root = page.getByRole('dialog', { name: 'Aparelhos' });
+    await expect(root).toBeVisible();
+    // The root panel has no way back, only ✕.
+    await expect(page.getByTestId('stacked-root-back-button')).toHaveCount(0);
+    // At 1280 the panel takes the web's share of the window (60% from 1200).
+    expect((await page.getByTestId('stacked-root').boundingBox())?.width).toBe(768);
+
+    await page.getByTestId('stacked-open-child').click();
+    await expect(page.getByRole('dialog', { name: 'Balança do balcão' })).toBeVisible();
+    await page.getByTestId('stacked-child-back-button').click();
+    await expect(page.getByRole('dialog', { name: 'Balança do balcão' })).toHaveCount(0);
+    await expect(root).toBeVisible();
+
+    await page.getByTestId('stacked-root-close-button').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('StackedModal closes from its backdrop and from Escape', async ({ page }) => {
+    await openOverlays(page, 1280);
+    await page.getByTestId('stacked-open').click();
+    await expect(page.getByRole('dialog', { name: 'Aparelhos' })).toBeVisible();
+    await page.mouse.click(40, 450);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByTestId('stacked-open').click();
+    await expect(page.getByRole('dialog', { name: 'Aparelhos' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('UsableModal is a sheet with a grip on a phone and saves from its footer', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('usable-open').click();
+    await expect(page.getByRole('heading', { name: 'Novo aparelho' })).toBeVisible();
+    await expect(page.getByTestId('usable-grip')).toBeVisible();
+    const sheet = await page.getByTestId('usable').boundingBox();
+    expect(sheet?.width).toBe(390);
+    expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(900);
+    await page.getByTestId('usable-save').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('UsableModal is a stacked panel from 600px, with the footer pinned', async ({ page }) => {
+    await openOverlays(page, 1280);
+    await page.getByTestId('usable-open').click();
+    await expect(page.getByRole('dialog', { name: 'Novo aparelho' })).toBeVisible();
+    await expect(page.getByTestId('usable-grip')).toHaveCount(0);
+    await expect(page.getByTestId('usable-footer')).toBeVisible();
+    await page.getByTestId('usable-close-button').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('TopLayer covers the open panel, takes the focus, and Escape closes the layer alone', async ({ page }) => {
+    await openOverlays(page, 1280);
+    await page.getByTestId('top-layer-open-panel').click();
+    await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
+    await page.getByTestId('top-layer-open').click();
+
+    const layer = page.getByRole('dialog', { name: 'Câmera' });
+    await expect(layer).toBeVisible();
+    await expect(page.getByTestId('top-layer-close')).toBeFocused();
+    // The point where the panel sits is the layer's now.
+    const onTop = await page.evaluate(() => document.elementFromPoint(1000, 450)?.closest('[data-testid="top-layer"]') !== null);
+    expect(onTop).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(layer).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
+  });
+});

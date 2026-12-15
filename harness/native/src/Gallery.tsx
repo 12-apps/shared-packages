@@ -8,6 +8,7 @@ import * as React from 'react';
 import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { Section } from './Section';
+import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { AlertSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
@@ -174,6 +175,19 @@ export function Gallery(): React.JSX.Element {
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
+      <OverlaySections />
     </Stack>
+  );
+}
+
+/** The overlays and the dashboard frame; also the whole page at `?view=overlays`. */
+export function OverlaySections(): React.JSX.Element {
+  return (
+    <>
+      <DashboardSection />
+      <StackedModalSection />
+      <UsableModalSection />
+      <TopLayerSection />
+    </>
   );
 }

@@ -1,0 +1,143 @@
+import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
+import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
+import { Button } from '@12-apps/ui/form/Button';
+import { Dashboard } from '@12-apps/ui/layout/Dashboard';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
+import { TopLayer } from '@12-apps/ui/utility/TopLayer';
+import * as React from 'react';
+
+import { Section } from './Section';
+
+/** The dashboard frame: the root, a header with a title and an action, and the body. */
+export function DashboardSection(): React.JSX.Element {
+  return (
+    <Section title="Dashboard" testID="section-dashboard">
+      <Dashboard testIdPrefix="dashboard">
+        <Dashboard.Header title="Aparelhos">
+          <Dashboard.Spacer />
+          <Dashboard.Action>
+            <Button size="sm" testID="dashboard-action">
+              Adicionar
+            </Button>
+          </Dashboard.Action>
+        </Dashboard.Header>
+        <Dashboard.Body>
+          <Text>Três aparelhos ligados à loja.</Text>
+        </Dashboard.Body>
+      </Dashboard>
+    </Section>
+  );
+}
+
+/** A root panel that opens a child panel: the stack's Back arrow lives on the child. */
+export function StackedModalSection(): React.JSX.Element {
+  const [root, setRoot] = React.useState(false);
+  const [child, setChild] = React.useState(false);
+  return (
+    <Section title="StackedModal" testID="section-stacked-modal">
+      <ModalStackProvider>
+        <Button onClick={() => setRoot(true)} testID="stacked-open">
+          Abrir painel
+        </Button>
+        <StackedModal
+          open={root}
+          onClose={() => setRoot(false)}
+          navigationTitle="Aparelhos"
+          backLabel="Voltar"
+          closeLabel="Fechar"
+          modalId="harness-root"
+          dataTestId="stacked-root"
+        >
+          <StackedModalContent>
+            <Stack gap={2}>
+              <Text>Escolha um aparelho para ver os detalhes.</Text>
+              <Button onClick={() => setChild(true)} testID="stacked-open-child">
+                Balança do balcão
+              </Button>
+            </Stack>
+          </StackedModalContent>
+        </StackedModal>
+        <StackedModal
+          open={child}
+          onClose={() => setChild(false)}
+          navigationTitle="Balança do balcão"
+          backLabel="Voltar"
+          closeLabel="Fechar"
+          modalId="harness-child"
+          dataTestId="stacked-child"
+        >
+          <StackedModalContent>
+            <Text>Conectada há 3 horas.</Text>
+          </StackedModalContent>
+        </StackedModal>
+      </ModalStackProvider>
+    </Section>
+  );
+}
+
+/** A sheet below 600px of window, a stacked panel from 600px. */
+export function UsableModalSection(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Section title="UsableModal" testID="section-usable-modal">
+      <Button onClick={() => setOpen(true)} testID="usable-open">
+        Abrir modal
+      </Button>
+      <UsableModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Novo aparelho"
+        backLabel="Voltar"
+        closeLabel="Fechar"
+        dataTestId="usable"
+        footer={
+          <Button onClick={() => setOpen(false)} testID="usable-save">
+            Salvar
+          </Button>
+        }
+      >
+        <Text>Dê um nome ao aparelho e escolha onde ele fica.</Text>
+      </UsableModal>
+    </Section>
+  );
+}
+
+/** The layer above everything, opened from inside a stacked panel. */
+export function TopLayerSection(): React.JSX.Element {
+  const [panel, setPanel] = React.useState(false);
+  const [layer, setLayer] = React.useState(false);
+  const close = React.useRef<React.ComponentRef<typeof Button>>(null);
+  return (
+    <Section title="TopLayer" testID="section-top-layer">
+      <ModalStackProvider>
+        <Button onClick={() => setPanel(true)} testID="top-layer-open-panel">
+          Abrir painel com câmera
+        </Button>
+        <StackedModal
+          open={panel}
+          onClose={() => setPanel(false)}
+          navigationTitle="Leitor"
+          backLabel="Voltar"
+          closeLabel="Fechar"
+          modalId="harness-reader"
+          dataTestId="top-layer-panel"
+        >
+          <StackedModalContent>
+            <Button onClick={() => setLayer(true)} testID="top-layer-open">
+              Ler código
+            </Button>
+          </StackedModalContent>
+        </StackedModal>
+      </ModalStackProvider>
+      <TopLayer open={layer} onClose={() => setLayer(false)} label="Câmera" initialFocusRef={close} dataTestId="top-layer">
+        <Stack gap={2} p={3} style={{ flex: 1, backgroundColor: '#000' }}>
+          <Button ref={close} variant="outline" onClick={() => setLayer(false)} testID="top-layer-close">
+            Fechar câmera
+          </Button>
+          <Text style={{ color: '#fff' }}>Aponte para o código.</Text>
+        </Stack>
+      </TopLayer>
+    </Section>
+  );
+}
