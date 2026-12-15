@@ -109,6 +109,14 @@ export interface ChipBaseProps {
    */
   weight?: 'bold';
 
+  /**
+   * Draws an OUTLINED chip's border dashed, in the colour's `main` (a `neutral`
+   * chip in `text.secondary`) so it reads at 3:1 on the page: a tag for
+   * something not live (a paper-only station, a draft). Ignored on `filled`
+   * and `soft`, which have no border to dash.
+   */
+  dashed?: boolean;
+
   /** Delete action handler */
   onDelete?: () => void;
 
