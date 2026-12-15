@@ -839,6 +839,14 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/WidthQuery`
 **Docs**: `src/components/layout/WidthQuery/WidthQuery.md`
 
+### useMeasure
+**Purpose**: An element's own width and height, current on every resize, as a hook
+**Use Cases**: A fixed-size picture scaled to the box it is given; a region that tightens its content until it fits its room; any size a render prop (`WidthQuery`) cannot hand to the code that needs it
+**Features**: `useMeasure()` returns `{ measureProps, ref, width, height }` (`null` before the first measure); spread `measureProps` on the element (`{ ref }` on the web, `{ ref, onLayout }` on native); the web reads the size before paint and follows a `ResizeObserver` (disconnected on unmount or when the element goes), native reads `onLayout`; a resize that changes nothing renders nothing; the measure `WidthQuery` and `Columns` are built on
+**Native**: yes
+**Location**: `src/components/layout/WidthQuery/useMeasure.ts`
+**Docs**: `src/components/layout/WidthQuery/WidthQuery.md#usemeasure`
+
 ### Sidebar
 **Purpose**: Application sidebar navigation
 **Use Cases**: App navigation, menu structure, collapsible navigation
