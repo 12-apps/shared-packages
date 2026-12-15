@@ -40,8 +40,12 @@ function usePermission(active: boolean): {
   const [permission, requestPermission] = useCameraPermissions();
   const asked = React.useRef(false);
   const [fault, setFault] = React.useState<CameraFault | null>(null);
+  // The activation an answer belongs to: one that lands after `active` went
+  // false is dropped, or it would greet the next activation with a stale fault.
+  const activation = React.useRef(0);
   React.useEffect(() => {
     if (active) return;
+    activation.current += 1;
     asked.current = false;
     setFault(null);
   }, [active]);
@@ -49,7 +53,17 @@ function usePermission(active: boolean): {
     if (!active || !permission || permission.granted) return;
     if (permission.canAskAgain && !asked.current) {
       asked.current = true;
-      requestPermission().catch(() => setFault('failed'));
+      const asking = activation.current;
+      // The answer itself says whether it was refused: a second refusal can
+      // leave the permission state as it was, and nothing would re-run.
+      requestPermission().then(
+        (answer) => {
+          if (asking === activation.current && !answer.granted) setFault('denied');
+        },
+        () => {
+          if (asking === activation.current) setFault('failed');
+        },
+      );
       return;
     }
     setFault('denied');

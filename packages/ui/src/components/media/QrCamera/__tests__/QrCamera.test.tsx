@@ -127,6 +127,42 @@ describe('the camera state handed up', () => {
   });
 });
 
+describe('a retry after a fault', () => {
+  const refuse = (): void => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn(async () => {
+          throw new DOMException('no', 'NotAllowedError');
+        }),
+      },
+    });
+  };
+
+  it('clears the fault when `active` goes false, so the frame is back and a refused retry reports again', async () => {
+    refuse();
+    const onFault = vi.fn();
+    const view = render(<QrCamera active onRead={() => undefined} onFault={onFault} dataTestId="cam" />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledTimes(1));
+    view.rerender(<QrCamera active={false} onRead={() => undefined} onFault={onFault} dataTestId="cam" />);
+    await waitFor(() => expect(screen.getByTestId('cam-reticle')).toBeTruthy());
+    view.rerender(<QrCamera active onRead={() => undefined} onFault={onFault} dataTestId="cam" />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledTimes(2));
+    expect(onFault).toHaveBeenLastCalledWith('denied');
+  });
+
+  it('reports `unsupported` again on a retry from an insecure origin', async () => {
+    vi.stubGlobal('isSecureContext', false);
+    const onFault = vi.fn();
+    const view = render(<QrCamera active onRead={() => undefined} onFault={onFault} />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledTimes(1));
+    view.rerender(<QrCamera active={false} onRead={() => undefined} onFault={onFault} />);
+    view.rerender(<QrCamera active onRead={() => undefined} onFault={onFault} />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledTimes(2));
+    expect(onFault).toHaveBeenLastCalledWith('unsupported');
+  });
+});
+
 describe('the lens goes off on every exit', () => {
   it('when `active` goes false', async () => {
     const onLive = vi.fn();

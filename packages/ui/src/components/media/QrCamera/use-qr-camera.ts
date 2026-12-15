@@ -350,7 +350,13 @@ export function useQrCamera(
   const [live, setLive] = useState(false);
 
   useEffect(() => {
-    if (!active) return undefined;
+    // A fault belongs to the activation that met it (FUT-6993). Cleared when
+    // the camera is put away, so a retry starts with the frame drawn and a
+    // fault it meets again is a change the caller hears about.
+    if (!active) {
+      setFault(null);
+      return undefined;
+    }
     // `isSecureContext` is the same gate `getUserMedia` applies, asked before
     // the prompt rather than after: on plain http the call rejects with a
     // permission error, which would tell the person they blocked a camera they

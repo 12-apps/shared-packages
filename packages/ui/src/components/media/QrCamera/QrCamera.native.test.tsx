@@ -34,6 +34,8 @@ const device = vi.hoisted(() => ({
   mounts: 0,
   unmounts: 0,
   view: null as ViewProps | null,
+  /** While set, a permission request waits on it: an answer still pending. */
+  hold: null as Promise<void> | null,
 }));
 
 vi.mock('expo-camera', async () => {
@@ -43,6 +45,7 @@ vi.mock('expo-camera', async () => {
       const [permission, setPermission] = react.useState<Permission | null>(device.permission);
       const request = react.useCallback(async () => {
         device.requests += 1;
+        if (device.hold) await device.hold;
         setPermission(device.answer);
         return device.answer;
       }, []);
@@ -68,6 +71,7 @@ beforeEach(() => {
   device.mounts = 0;
   device.unmounts = 0;
   device.view = null;
+  device.hold = null;
 });
 
 afterEach(() => {
@@ -81,6 +85,16 @@ afterEach(() => {
  */
 function givenPermission(permission: Permission, answer: Permission = device.answer): void {
   Object.assign(device, { permission, answer });
+}
+
+/** Holds the next permission answer back until the returned function is called. */
+function holdAnswer(): () => void {
+  const gate = { open: (): void => undefined };
+  const hold = new Promise<void>((resolve) => {
+    Object.assign(gate, { open: resolve });
+  });
+  Object.assign(device, { hold });
+  return () => gate.open();
 }
 
 /** The camera view as last rendered; throws when none is mounted. */
@@ -115,6 +129,32 @@ describe('QrCamera (native): the permission', () => {
     await waitFor(() => expect(onFault).toHaveBeenCalledWith('denied'));
     expect(device.requests).toBe(0);
     expect(device.mounts).toBe(0);
+  });
+
+  it('clears `denied` when `active` goes false, then asks again and reports a second refusal', async () => {
+    givenPermission({ granted: false, canAskAgain: true }, { granted: false, canAskAgain: true });
+    const onFault = vi.fn();
+    const shown = render(<QrCamera active onRead={() => undefined} onFault={onFault} />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledTimes(1));
+    shown.rerender(<QrCamera active={false} onRead={() => undefined} onFault={onFault} />);
+    shown.rerender(<QrCamera active onRead={() => undefined} onFault={onFault} />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledTimes(2));
+    expect(onFault).toHaveBeenLastCalledWith('denied');
+    expect(device.mounts).toBe(0);
+  });
+
+  it('drops a refusal that lands after `active` went false', async () => {
+    givenPermission({ granted: false, canAskAgain: true }, { granted: false, canAskAgain: true });
+    const release = holdAnswer();
+    const onFault = vi.fn();
+    const shown = render(<QrCamera active onRead={() => undefined} onFault={onFault} />);
+    await waitFor(() => expect(device.requests).toBe(1));
+    shown.rerender(<QrCamera active={false} onRead={() => undefined} onFault={onFault} />);
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    expect(onFault).not.toHaveBeenCalled();
   });
 
   it('does not touch the camera or the permission while inactive', () => {
