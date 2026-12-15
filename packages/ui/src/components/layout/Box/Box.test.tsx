@@ -4,6 +4,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box, layoutToSx } from './Box';
+import { alpha } from '../../../tokens/color';
 
 /**
  * THE WEB HALF OF THE ALIGNMENT GUARANTEE.
@@ -59,6 +60,22 @@ describe('Box (web)', () => {
     });
   });
 
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    render(<Box bordered="bottom" dataTestId="row" />);
+    expect(screen.getByTestId('row')).toHaveStyle({
+      borderTopWidth: '0px',
+      borderRightWidth: '0px',
+      borderBottomWidth: '1px',
+      borderLeftWidth: '0px',
+      borderStyle: 'solid',
+    });
+  });
+
+  it('paints a tint as the role at its alpha, see-through', () => {
+    render(<Box tint={{ color: 'warning', alpha: 0.18 }} dataTestId="pill" />);
+    expect(screen.getByTestId('pill')).toHaveStyle({ backgroundColor: alpha(createTheme().palette.warning.main, 0.18) });
+  });
+
   it('paints a surface, a radius and a divider border from the MUI theme', () => {
     render(<Box bg="primary" radius="lg" bordered dataTestId="surface" />);
     const theme = createTheme();
@@ -81,6 +98,16 @@ describe('Box (web)', () => {
     );
     expect(screen.getByTestId('raised')).toHaveStyle({ backgroundColor: '#fafbf9' });
     expect(screen.getByTestId('sunken')).toHaveStyle({ backgroundColor: '#d7ddd5' });
+  });
+
+  it('lets a tint win over a named surface, as over any bg', () => {
+    const host = createTheme({ uiSurfaces: { raised: '#fafbf9' } });
+    render(
+      <ThemeProvider theme={host}>
+        <Box bg="raised" tint={{ color: 'primary', alpha: 0.12 }} dataTestId="washed" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('washed')).not.toHaveStyle({ backgroundColor: '#fafbf9' });
   });
 
   it('paints raised as paper and sunken as the page when the host names no surfaces', () => {

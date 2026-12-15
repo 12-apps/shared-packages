@@ -16,18 +16,18 @@ import {
   TEXT_SIZES,
   TEXT_WEIGHTS,
 } from './Text.metrics';
-import type { TextAlign, TextProps, TextVariant, TextWeight } from './Text.types.native';
+import { inkOf } from './Text.ink';
+import type { TextAlign, TextInk, TextProps, TextVariant, TextWeight } from './Text.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 
-/** Same mapping as the web `getColorFromTheme`: neutral is body ink, secondary the muted ink. */
-const inkFor = (theme: UiTheme, color: ColorValue): string => {
-  if (color === 'neutral') return theme.palette.text.primary;
-  if (color === 'secondary') return theme.palette.text.secondary;
-  return theme.palette[color].main;
+/** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */
+const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): string => {
+  const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[color];
+  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, role });
 };
 
 /** React Native wants the weight as a string. */
@@ -53,6 +53,7 @@ interface TextStyleArgs {
   strikethrough: boolean;
   /** Unset fades a caption, as the web does. */
   fade?: boolean;
+  ink?: TextInk;
   align?: TextAlign;
 }
 
@@ -72,7 +73,7 @@ export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const step = TEXT_SIZES[a.size];
   const base: TextStyle = {
-    color: inkFor(theme, a.color),
+    color: inkFor(theme, a.color, a.ink),
     fontFamily: theme.typography.fontFamily,
     fontSize: step.fontSize,
     lineHeight: step.fontSize * step.lineHeight,
@@ -130,6 +131,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       strikethrough = false,
       fade,
       align,
+      ink,
+      noWrap,
       children,
       style,
       ...others
@@ -139,8 +142,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align],
+      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink }),
+      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink],
     );
 
     return (
@@ -149,6 +152,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
         style={[resolved, style]}
         testID={resolveTestId(others)}
         role={variant === 'heading' ? 'heading' : undefined}
+        // `noWrap`: one line, as the web's `white-space: nowrap` keeps it.
+        {...(noWrap ? { numberOfLines: 1 } : {})}
         {...rest}
       >
         {children}

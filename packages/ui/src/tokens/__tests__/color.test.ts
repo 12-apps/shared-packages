@@ -12,6 +12,7 @@ import {
   hexToRgb,
   hslToRgb,
   lighten,
+  mix,
   recomposeColor,
 } from '../color';
 
@@ -113,5 +114,32 @@ describe('blend', () => {
 
   it('converts hsl() before mixing, rather than mixing hue as red', () => {
     expect(blend('hsl(0, 0%, 100%)', 'hsl(0, 0%, 0%)', 0.5)).toBe(blend('#ffffff', '#000000', 0.5));
+  });
+});
+
+/**
+ * `mix` has no MUI twin; it is CSS's `color-mix(in srgb, …)`, whose rule is
+ * premultiplied channels and an interpolated alpha. Asserted on that rule.
+ */
+describe('mix', () => {
+  it('equals the rgb mix for two opaque colours', () => {
+    expect(mix('#ffffff', '#000000', 0.5)).toBe('rgb(128, 128, 128)');
+    expect(mix('#C4CCC2', '#6b7280', 0)).toBe('rgb(196, 204, 194)');
+  });
+
+  it('keeps the alpha, where blend draws two translucent inks solid (FUT-6981)', () => {
+    expect(mix('rgba(0, 0, 0, 0.6)', 'rgba(0, 0, 0, 0.87)', 0.3)).toBe('rgba(0, 0, 0, 0.68)');
+    expect(mix('rgba(255, 255, 255, 0.7)', '#fff', 0.3)).toBe('rgba(255, 255, 255, 0.79)');
+    expect(blend('rgba(0, 0, 0, 0.6)', 'rgba(0, 0, 0, 0.87)', 0.3)).toBe('rgb(0, 0, 0)');
+  });
+
+  it('weights each channel by its alpha, so a clear end lends no hue', () => {
+    expect(mix('rgba(255, 0, 0, 0)', 'rgba(0, 0, 255, 1)', 0.5)).toBe('rgba(0, 0, 255, 0.5)');
+    expect(mix('rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)', 0.5)).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('clamps t and reads hsl() as rgb', () => {
+    expect(mix('#000000', '#ffffff', 2)).toBe('rgb(255, 255, 255)');
+    expect(mix('hsl(0, 0%, 100%)', 'hsl(0, 0%, 0%)', 0.5)).toBe(mix('#ffffff', '#000000', 0.5));
   });
 });

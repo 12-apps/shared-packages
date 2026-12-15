@@ -37,7 +37,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
 | `bg` | `default` `paper` `raised` `sunken` `transparent` or a palette slot | a surface, or the slot's `main`; `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |
-| `bordered` | `boolean` | a 1px border in the divider colour |
+| `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
+| `bordered` | `boolean` `'top'` `'bottom'` | a 1px border in the divider colour, all round or on one edge (the line between two rows) |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 

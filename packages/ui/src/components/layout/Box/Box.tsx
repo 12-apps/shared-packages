@@ -26,7 +26,7 @@ import { surfaces } from '../../../tokens/surfaces';
 const PX_KEYS = new Set<keyof BoxLayout>([
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
   'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
-  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth', 'borderTopWidth',
+  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth', 'borderTopWidth', 'borderBottomWidth',
 ]);
 const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height', 'minHeight', 'minWidth', 'flexBasis']);
 
@@ -44,9 +44,9 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
   );
 }
 
-/** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries. */
-function surfaceSx(bg: BoxProps['bg'], muiTheme: Theme): SxProps<Theme>[] {
-  return bg === 'raised' || bg === 'sunken' ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
+/** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
+function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
+  return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
 }
 
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
@@ -68,7 +68,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     useWidthChange(own, layout.onWidthChange);
     const merged: SxProps<Theme> = [
       resolved,
-      ...surfaceSx(layout.bg, muiTheme),
+      ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
