@@ -10,6 +10,7 @@
     "web": {
       "bundler": "metro",
       "output": "single"
-    }
+    },
+    "plugins": [["expo-camera", { "cameraPermission": "Allow the harness to use the camera to read codes." }]]
   }
 }
