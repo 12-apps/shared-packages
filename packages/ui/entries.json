@@ -122,6 +122,7 @@
   "layout/ContentToolbar": "src/components/layout/ContentToolbar/index.ts",
   "layout/Dashboard": "src/components/layout/Dashboard/index.ts",
   "layout/Drawer": "src/components/layout/Drawer/index.ts",
+  "layout/Panel": "src/components/layout/Panel/index.ts",
   "layout/Resizable": "src/components/layout/Resizable/index.ts",
   "layout/ScrollArea": "src/components/layout/ScrollArea/index.ts",
   "layout/Separator": "src/components/layout/Separator/index.ts",

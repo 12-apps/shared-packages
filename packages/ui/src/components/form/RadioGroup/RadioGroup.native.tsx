@@ -1,0 +1,236 @@
+import * as React from 'react';
+import {
+  Pressable,
+  Text as RNText,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+
+import type { RadioOption } from './RadioGroup.base';
+import type { RadioGroupProps } from './RadioGroup.types.native';
+import { resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { alpha } from '../../../tokens/color';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+
+/**
+ * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
+ * so 20px for `md`, 5/6 of the small (20px) and large (35px) icons otherwise.
+ * The dot is half the ring, the touch target 42px.
+ */
+const GLYPH: Record<SizeValue, number> = { xs: 15, sm: 17, md: 20, lg: 29, xl: 29 };
+const TARGET = 42;
+/** MUI's `action.selectedOpacity`, the chosen row's tint. */
+const SELECTED_OPACITY = 0.08;
+
+const testId = (base: string | undefined, suffix: string): string | undefined => (base ? `${base}-${suffix}` : undefined);
+
+interface GlyphProps {
+  chosen: boolean;
+  off: boolean;
+  fill: UiPaletteColor;
+  theme: UiTheme;
+  ring: number;
+  testID?: string;
+}
+
+function Glyph({ chosen, off, fill, theme, ring, testID }: GlyphProps) {
+  const ink = off ? theme.palette.text.disabled : chosen ? fill.main : theme.palette.text.secondary;
+  return (
+    <View testID={testID} style={{ width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 2, borderColor: ink, alignItems: 'center', justifyContent: 'center' }}>
+        {chosen ? <View style={{ width: ring / 2, height: ring / 2, borderRadius: ring / 4, backgroundColor: ink }} /> : null}
+      </View>
+    </View>
+  );
+}
+
+interface RowLook {
+  row: (chosen: boolean, off: boolean) => ViewStyle;
+  label: (off: boolean) => TextStyle;
+  note: (off: boolean) => TextStyle;
+  /** Whether the label and the description share one line, the description at its right edge. */
+  inline: boolean;
+}
+
+function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
+  const body = theme.typography.sizes.md;
+  const caption = theme.typography.sizes.xs;
+  const family = theme.typography.fontFamily;
+  if (!rows) {
+    return {
+      row: () => ({ flexDirection: 'row', alignItems: 'center' }),
+      label: (off) => ({ fontSize: body.fontSize, fontFamily: family, color: off ? theme.palette.text.disabled : theme.palette.text.primary }),
+      note: () => ({ fontSize: caption.fontSize, fontFamily: family, color: theme.palette.text.secondary }),
+      inline: false,
+    };
+  }
+  return {
+    row: (chosen, off) => ({
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing(1.5),
+      paddingVertical: theme.spacing(1),
+      borderWidth: 1,
+      borderRadius: theme.spacing(2),
+      borderColor: chosen && !off ? fill.main : theme.palette.divider,
+      backgroundColor: off ? theme.palette.action.hover : chosen ? alpha(fill.main, SELECTED_OPACITY) : 'transparent',
+    }),
+    label: (off) => ({
+      fontSize: body.fontSize,
+      fontWeight: '700',
+      fontFamily: family,
+      color: off ? theme.palette.text.secondary : theme.palette.text.primary,
+    }),
+    note: (off) => ({
+      fontSize: caption.fontSize,
+      fontFamily: family,
+      color: theme.palette.text.secondary,
+      ...(off
+        ? { fontWeight: '700', backgroundColor: theme.palette.action.selected, borderRadius: theme.spacing(1), paddingHorizontal: theme.spacing(1), overflow: 'hidden' }
+        : {}),
+    }),
+    inline: true,
+  };
+}
+
+interface OptionProps {
+  option: RadioOption;
+  index: number;
+  chosen: boolean;
+  /** Whether this option's description is drawn. */
+  noted: boolean;
+  look: RowLook;
+  fill: UiPaletteColor;
+  theme: UiTheme;
+  ring: number;
+  dataTestId?: string;
+  onPick: (option: RadioOption, event: GestureResponderEvent) => void;
+}
+
+/** One option: a `radio` that says whether it is checked, named by its label and description. */
+function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTestId, onPick }: OptionProps) {
+  const off = option.disabled === true;
+  const note = noted && option.description !== undefined ? option.description : null;
+  return (
+    <Pressable
+      testID={option.dataTestId ?? testId(dataTestId, `option-${index}`)}
+      role="radio"
+      aria-checked={chosen}
+      aria-label={note === null ? option.label : `${option.label} ${note}`}
+      aria-disabled={off}
+      disabled={off}
+      onPress={(event) => onPick(option, event)}
+      style={look.row(chosen, off)}
+    >
+      <Glyph chosen={chosen} off={off} fill={fill} theme={theme} ring={ring} testID={testId(dataTestId, `radio-${index}`)} />
+      {option.icon}
+      <View style={look.inline ? { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing(1) } : { flexShrink: 1 }}>
+        <RNText testID={testId(dataTestId, `label-${index}`)} style={look.label(off)}>
+          {option.label}
+        </RNText>
+        {note === null ? null : <RNText style={look.note(off)}>{note}</RNText>}
+      </View>
+    </Pressable>
+  );
+}
+
+/** The group's label or helper line, in the error colour when the group is in error; nothing without words. */
+function Line({ children, error, theme, testID, below }: { children: React.ReactNode; error: boolean; theme: UiTheme; testID?: string; below: boolean }) {
+  if (!children) return null;
+  const color = error ? theme.palette.danger.main : theme.palette.text.secondary;
+  const place = below ? { marginTop: theme.spacing(1), fontSize: theme.typography.sizes.xs.fontSize } : { marginBottom: theme.spacing(1) };
+  return (
+    <RNText testID={testID} style={{ fontFamily: theme.typography.fontFamily, color, ...place }}>
+      {children}
+    </RNText>
+  );
+}
+
+/**
+ * The native `RadioGroup`: the same options, values and test ids as the web's
+ * default and `rows` variants, as a `radiogroup` of `radio`s that say whether
+ * they are checked. `cards`, `buttons` and `segments` draw the default look
+ * here (NATIVE-NOTES.md).
+ */
+/** The props with the web's defaults filled in. */
+function withDefaults(props: RadioGroupProps) {
+  return {
+    ...props,
+    variant: props.variant ?? 'default',
+    color: (props.color ?? 'primary') as ColorValue,
+    size: props.size ?? 'md',
+    error: props.error ?? false,
+    direction: props.direction ?? 'column',
+    showDescriptions: props.showDescriptions ?? true,
+  };
+}
+
+/** Whether the group is laid out narrower than `from` px, and the `onLayout` that measures it (none without `from`). */
+function useNarrowerThan(from: number | undefined) {
+  const [width, setWidth] = React.useState<number | null>(null);
+  const narrow = from !== undefined && width !== null && width < from;
+  const onLayout = from === undefined ? undefined : (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+  return { narrow, onLayout };
+}
+
+/**
+ * The native `RadioGroup`: the same options, values and test ids as the web's
+ * default and `rows` variants, as a `radiogroup` of `radio`s that say whether
+ * they are checked. `cards`, `buttons` and `segments` draw the default look
+ * here (NATIVE-NOTES.md).
+ */
+export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function RadioGroup(given, ref) {
+  const props = withDefaults(given);
+  const { options, value, onChange, label, error, helperText, showDescriptions, dataTestId } = props;
+  const theme = useUiTheme();
+  const fill = theme.palette[props.color] ?? theme.palette.primary;
+  const rows = props.variant === 'rows';
+  const look = lookFor(theme, fill, rows);
+  const { narrow, onLayout } = useNarrowerThan(props.descriptionsFrom);
+
+  const pick = (option: RadioOption, event: GestureResponderEvent) => {
+    if (option.disabled || !onChange) return;
+    onChange({ target: { value: option.value }, nativeEvent: event.nativeEvent }, option.value);
+  };
+
+  return (
+    <View
+      ref={ref}
+      testID={resolveTestId({ testID: props.testID, 'data-testid': props['data-testid'] }, dataTestId ?? 'radio-group')}
+      style={props.style}
+      onLayout={onLayout}
+    >
+      <Line error={error} theme={theme} testID={testId(dataTestId, 'label')} below={false}>{label}</Line>
+      <View
+        role="radiogroup"
+        aria-label={props['aria-label'] ?? label}
+        testID={testId(dataTestId, 'group')}
+        style={{ flexDirection: props.direction, gap: theme.spacing(rows ? 1.25 : 1) }}
+      >
+        {options.map((option, index) => (
+          <Option
+            key={option.value}
+            option={option}
+            index={index}
+            chosen={option.value === value}
+            noted={showDescriptions && !(narrow && option.disabled !== true)}
+            look={look}
+            fill={fill}
+            theme={theme}
+            ring={GLYPH[props.size]}
+            dataTestId={dataTestId}
+            onPick={pick}
+          />
+        ))}
+      </View>
+      <Line error={error} theme={theme} testID={testId(dataTestId, 'helper-text')} below>{helperText}</Line>
+    </View>
+  );
+});
+
+RadioGroup.displayName = 'RadioGroup';

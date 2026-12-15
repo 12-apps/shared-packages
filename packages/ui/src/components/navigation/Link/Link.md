@@ -39,7 +39,8 @@ names the provider.
 
 | prop | |
 |---|---|
-| `to` | the target, as the host's router spells it |
+| `to` | the target, as the host's router spells it; a path unless `external` |
+| `external` | `to` is an address outside the app; see below |
 | `replace`, `state` | passed to `navigate` |
 | `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`) |
 | `disabled` | muted, no `href`, goes nowhere |
@@ -49,3 +50,24 @@ names the provider.
 On the web it is a real anchor with the bound `href`: a plain click is the
 router's move, and a modified or middle click (new tab, new window) stays the
 browser's. On native a press calls the bound `navigate`.
+
+## Outside addresses
+
+`external` opens `to` outside the app instead of through the router: on the
+web an anchor with `target="_blank"` and `rel="noopener noreferrer"`, on a
+device the OS. A host that must open it elsewhere (a desktop shell sending it
+to the machine's browser) adds `openExternal` to its binding. It is a plain
+method, not a hook, and it is called on the binding, so a class's `this` holds:
+
+```tsx
+const ROUTER = { useNavigate, useLocation, useParams, useHref, openExternal: (url: string) => shell.open(url) };
+
+<Link to="https://example.com/settings" external appearance="button">Open the settings</Link>
+```
+
+A link opens only what `isOpenable` allows, and renders inert (no `href`,
+nothing moves) otherwise. In the app, only a path is allowed: a scheme
+(`https:`, `javascript:`) or `//host`, `/\host` or `\\host` leaves the app.
+`external` allows `http:`, `https:`, `mailto:` and `tel:` and refuses every
+other scheme. `isOpenable` is exported for a host that checks an address
+before it renders one.

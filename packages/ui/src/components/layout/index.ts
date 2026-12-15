@@ -5,6 +5,7 @@ export * from './Container';
 export * from './ContentToolbar';
 export * from './Dashboard';
 export * from './Drawer';
+export * from './Panel';
 export * from './Resizable';
 export * from './ScrollArea';
 export * from './Separator';

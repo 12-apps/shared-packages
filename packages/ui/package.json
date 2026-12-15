@@ -341,6 +341,10 @@
       "default": "./dist/data-display/LoadingState.js"
     },
     "./feedback/ConfirmAction": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/ConfirmAction/index.native.d.ts",
+        "default": "./dist/native/feedback/ConfirmAction.js"
+      },
       "types": "./dist/types/components/feedback/ConfirmAction/index.d.ts",
       "default": "./dist/feedback/ConfirmAction.js"
     },
@@ -517,6 +521,10 @@
       "default": "./dist/form/PickerSheet.js"
     },
     "./form/RadioGroup": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/RadioGroup/index.native.d.ts",
+        "default": "./dist/native/form/RadioGroup.js"
+      },
       "types": "./dist/types/components/form/RadioGroup/index.d.ts",
       "default": "./dist/form/RadioGroup.js"
     },
@@ -615,6 +623,14 @@
     "./layout/Drawer": {
       "types": "./dist/types/components/layout/Drawer/index.d.ts",
       "default": "./dist/layout/Drawer.js"
+    },
+    "./layout/Panel": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Panel/index.native.d.ts",
+        "default": "./dist/native/layout/Panel.js"
+      },
+      "types": "./dist/types/components/layout/Panel/index.d.ts",
+      "default": "./dist/layout/Panel.js"
     },
     "./layout/Resizable": {
       "types": "./dist/types/components/layout/Resizable/index.d.ts",

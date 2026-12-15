@@ -34,5 +34,8 @@
   "data-display/Banner": "src/components/data-display/Banner/index.native.ts",
   "data-display/Stepper": "src/components/data-display/Stepper/index.native.ts",
   "form/NumberField": "src/components/form/NumberField/index.native.ts",
-  "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts"
+  "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",
+  "feedback/ConfirmAction": "src/components/feedback/ConfirmAction/index.native.ts",
+  "form/RadioGroup": "src/components/form/RadioGroup/index.native.ts",
+  "layout/Panel": "src/components/layout/Panel/index.native.ts"
 }

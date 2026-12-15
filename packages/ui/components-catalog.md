@@ -322,7 +322,7 @@ Components for providing feedback to users about system state and actions.
 ### ConfirmAction
 **Purpose**: The one confirmation popup for destructive actions — nothing runs until the operator confirms
 **Use Cases**: Delete, cancel, end-of-shift and other acts with no or a costly undo; a guarded button (`withConfirmation`, `createConfirmButton`), a render-prop trigger, or the headless `useConfirmAction` + `ConfirmActionDialog`
-**Features**: One write per confirmation, the failure shown in the open popup, focus on Cancel when destructive, the entity named, optional type-to-confirm; drawn by `AlertDialog`, so a narrow popup (a phone) puts its icon above the title and stacks its buttons across the row, the verb on top and Cancel at the bottom
+**Features**: One write per confirmation, the failure shown in the open popup, focus on Cancel when destructive, the entity named, optional type-to-confirm; drawn by `AlertDialog`, so a narrow popup (a phone) puts its icon above the title and stacks its buttons across the row, the verb on top and Cancel at the bottom; ported to React Native (`ConfirmAction`, `useConfirmAction`, `ConfirmActionDialog` over the native `Dialog`)
 **Location**: `src/components/feedback/ConfirmAction`
 **Docs**: `src/components/feedback/ConfirmAction/ConfirmAction.md`
 
@@ -565,7 +565,7 @@ Components for user input and form interactions.
 ### RadioGroup
 **Purpose**: Single selection from multiple options
 **Use Cases**: Exclusive choices, settings, surveys
-**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark
+**Features**: Orientation control, validation, disabled options; `variant="cards"` is a real radio group (role `radiogroup`/`radio`, `aria-checked`, one Tab stop, arrows/Home/End choose, Space/Enter, focus ring) with an optional `indicator` radio mark; `variant="rows"` draws one bordered row per option (label left, description right, the chosen row in the colour's edge and tint, a disabled row's description as a tag), `descriptionsFrom` hides enabled rows' descriptions below a group width, `focusChosen` focuses the chosen radio on mount; ported to React Native (default and rows looks)
 **Location**: `src/components/form/RadioGroup`
 **Docs**: `src/components/form/RadioGroup/RadioGroup.md`
 
@@ -701,6 +701,13 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/Drawer`
 **Docs**: `src/components/layout/Drawer/Drawer.md`
 
+### Panel
+**Purpose**: A framed card that never outgrows its container: header, a body that scrolls inside, a fixed band, a footer of 48px actions
+**Use Cases**: One-question steps (first-run, setup), short forms that must fit any window
+**Features**: With `onSubmit` a `form` (Enter submits); below `narrowBelow` px of its own width (container query) the hint goes and the footer stacks full width, submit on top; ported to React Native
+**Location**: `src/components/layout/Panel`
+**Docs**: `src/components/layout/Panel/Panel.md`
+
 ### TableFilter
 **Purpose**: Compound filter-panel that slides in beside table content
 **Use Cases**: List/table pages needing a keyword + faceted filter panel (paired with ContentToolbar's FilterTrigger)
@@ -832,8 +839,8 @@ Components for site and app navigation.
 
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
-**Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation`, `useParams`, `useHref`; the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`

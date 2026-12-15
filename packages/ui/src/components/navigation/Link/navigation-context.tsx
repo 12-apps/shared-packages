@@ -56,6 +56,15 @@ export function useHref(to: string): string {
   return useHostHref(to);
 }
 
+/**
+ * The host's `openExternal`, called on the binding (it may read `this`), or
+ * `undefined` when the host binds none. Internal to `Link`: not exported.
+ */
+export function useExternalOpener(): ((url: string) => void) | undefined {
+  const binding = useBinding('Link external');
+  return binding.openExternal === undefined ? undefined : (url) => binding.openExternal!(url);
+}
+
 function identityHref(to: string): string {
   return to;
 }

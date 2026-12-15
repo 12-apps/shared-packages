@@ -1,0 +1,4 @@
+- `createConfirmButton` and `withConfirmation` are not exported here yet: wrap the trigger in `ConfirmAction`'s render prop, or drive `useConfirmAction` with `ConfirmActionDialog`.
+- `initialFocus` is accepted and does nothing: a touch screen has no keyboard focus to place; Cancel comes first in the row, as on the web.
+- The destructive tone paints the confirm button in the danger colour; the web's tinted paper behind the dialog is not drawn.
+- No tone icon sits beside the title, and the buttons stay side by side in a narrow frame, where the web stacks the icon over the title and the buttons over each other below 400px: the native `Dialog` lays out its own header and actions.

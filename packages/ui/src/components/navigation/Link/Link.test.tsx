@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Link } from './Link';
 import { isRouterClick } from './Link.helpers';
+import { isOpenable } from './Link.safe';
 import type { NavigationBinding } from './Link.types';
 import { NavigationProvider, useHref, useLocation, useNavigate, useParams } from './navigation-context';
 
@@ -133,5 +134,135 @@ describe('isRouterClick', () => {
     expect(isRouterClick({ shiftKey: true })).toBe(false);
     expect(isRouterClick({ altKey: true })).toBe(false);
     expect(isRouterClick({ defaultPrevented: true })).toBe(false);
+  });
+});
+
+/** Every address an in-app link must refuse: each one leaves the app. */
+const LEAVES_THE_APP = [
+  'https://evil.example',
+  'http:evil.example',
+  'https:\\\\evil.example',
+  'http:/evil.example',
+  'javascript:alert(1)',
+  'java\tscript:alert(1)',
+  '//evil.example',
+  '/\\evil.example',
+  '\\\\evil.example',
+  ' //evil.example',
+  '/\t/evil.example',
+];
+
+describe('Link external', () => {
+  it('is a new-tab anchor to the address itself, left to the browser when the host binds no opener', () => {
+    const { navigate, wrapper } = fakeRouter();
+    render(
+      <Link to="https://example.com/a" external dataTestId="out">
+        out
+      </Link>,
+      { wrapper },
+    );
+    const link = screen.getByTestId('out');
+    expect(link).toHaveAttribute('href', 'https://example.com/a');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(fireEvent.click(link)).toBe(true); // not cancelled: the browser opens it
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("goes to the binding's openExternal, called on the binding so a host class keeps its this", () => {
+    const navigate = vi.fn();
+    class HostRouter implements NavigationBinding {
+      readonly opened: string[] = [];
+      useNavigate = () => navigate;
+      useLocation = () => ({ pathname: '/', search: '', hash: '' });
+      useParams = () => ({});
+      openExternal(url: string) {
+        this.opened.push(url);
+      }
+    }
+    const host = new HostRouter();
+    render(
+      <NavigationProvider binding={host}>
+        <Link to="https://example.com/a" external dataTestId="out">
+          out
+        </Link>
+        <Link to="mailto:a@example.com" external appearance="button" dataTestId="mail">
+          mail
+        </Link>
+      </NavigationProvider>,
+    );
+    expect(fireEvent.click(screen.getByTestId('out'))).toBe(false);
+    fireEvent.click(screen.getByTestId('mail'));
+    expect(host.opened).toEqual(['https://example.com/a', 'mailto:a@example.com']);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('passes external through to isOpenable: the same address is inert in the app and opens as external', () => {
+    const openExternal = vi.fn();
+    const { navigate, wrapper } = fakeRouter({ openExternal });
+    render(
+      <>
+        <Link to="https://example.com/a" dataTestId="in">in</Link>
+        <Link to="//cdn.example/file" external dataTestId="out">out</Link>
+      </>,
+      { wrapper },
+    );
+    expect(screen.getByTestId('in')).not.toHaveAttribute('href');
+    expect(screen.getByTestId('out')).toHaveAttribute('href', '//cdn.example/file');
+    fireEvent.click(screen.getByTestId('in'));
+    fireEvent.click(screen.getByTestId('out'));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(openExternal).toHaveBeenCalledExactlyOnceWith('//cdn.example/file');
+  });
+});
+
+describe('Link refuses what it may not open', () => {
+  it.each(LEAVES_THE_APP)('in the app, %j is inert: no href, nothing moves', (to) => {
+    const openExternal = vi.fn();
+    const { navigate, wrapper } = fakeRouter({ openExternal });
+    render(
+      <Link to={to} dataTestId="bad">
+        bad
+      </Link>,
+      { wrapper },
+    );
+    const link = screen.getByTestId('bad');
+    expect(link).not.toHaveAttribute('href');
+    expect(fireEvent.click(link)).toBe(false); // cancelled: the browser does not follow it either
+    expect(navigate).not.toHaveBeenCalled();
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it('as external, a script or data address is inert too', () => {
+    const openExternal = vi.fn();
+    const { wrapper } = fakeRouter({ openExternal });
+    render(
+      <>
+        <Link to="javascript:alert(1)" external dataTestId="js">js</Link>
+        <Link to="data:text/html,x" external appearance="button" dataTestId="data">data</Link>
+      </>,
+      { wrapper },
+    );
+    for (const id of ['js', 'data']) {
+      expect(screen.getByTestId(id)).not.toHaveAttribute('href');
+      fireEvent.click(screen.getByTestId(id));
+    }
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+});
+
+describe('isOpenable', () => {
+  it('allows only a path in the app', () => {
+    for (const to of LEAVES_THE_APP) expect(isOpenable(to)).toBe(false);
+    for (const to of ['/orders/1', 'orders', '?tab=2', '#top', '/a:b']) expect(isOpenable(to)).toBe(true);
+  });
+
+  it('allows the web, mail and phone schemes, and no scheme, as external', () => {
+    for (const to of ['https://example.com', 'HTTP://example.com', 'mailto:a@example.com', 'tel:+5511', '//cdn.example/f']) {
+      expect(isOpenable(to, { external: true })).toBe(true);
+    }
+    for (const to of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'vbscript:x']) {
+      expect(isOpenable(to, { external: true })).toBe(false);
+    }
   });
 });

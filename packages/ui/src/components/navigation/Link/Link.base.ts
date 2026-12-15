@@ -64,6 +64,14 @@ export interface NavigationBinding {
    * click navigates. Optional: without it the `href` is `to` as given.
    */
   useHref?(to: string): string;
+  /**
+   * Opens an address outside the app (`<Link external>`), in the machine's
+   * browser. NOT a hook: a plain method, called on the binding itself, so a
+   * host class whose method reads `this` keeps working. Optional: without it
+   * the web lets the browser open the anchor in a new tab, and a device hands
+   * the address to the OS.
+   */
+  openExternal?(url: string): void;
 }
 
 /** The look of a `Link`: inline text, or the house button. */
@@ -73,6 +81,13 @@ export type LinkAppearance = 'text' | 'button';
 export interface LinkBaseProps {
   /** The target, as the host's router spells it. */
   to: string;
+  /**
+   * An address outside the app (`https://…`, `mailto:…`): it opens through the
+   * binding's `openExternal`, or else the browser's new tab or the OS, never
+   * through the router. Without it `to` must be a path in the app; anything
+   * else (a scheme, `//host`) renders the link inert, with no `href`.
+   */
+  external?: boolean;
   /** Replace the current history entry instead of pushing one. */
   replace?: boolean;
   /** Host state carried with the move. */

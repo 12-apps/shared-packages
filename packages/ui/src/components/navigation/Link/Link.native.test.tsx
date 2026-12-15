@@ -1,5 +1,6 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import * as React from 'react';
+import { Linking } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Link, linkTextStyle } from './Link.native';
@@ -13,9 +14,10 @@ import { createUiTheme } from '../../../tokens/theme';
  */
 const theme = createUiTheme();
 
-function fakeRouter() {
+function fakeRouter(overrides: Partial<NavigationBinding> = {}) {
   const navigate = vi.fn();
   const binding: NavigationBinding = {
+    ...overrides,
     useNavigate: () => navigate,
     useLocation: () => ({ pathname: '/a', search: '', hash: '' }),
     useParams: () => ({ id: '7' }),
@@ -80,5 +82,76 @@ describe('Link (native)', () => {
     const { wrapper } = fakeRouter();
     expect(renderHook(() => useLocation(), { wrapper }).result.current.pathname).toBe('/a');
     expect(renderHook(() => useParams(), { wrapper }).result.current).toEqual({ id: '7' });
+  });
+});
+
+describe('Link (native) external', () => {
+  it("presses through the binding's openExternal, called on the binding so a host class keeps its this", () => {
+    const navigate = vi.fn();
+    class HostRouter implements NavigationBinding {
+      readonly opened: string[] = [];
+      useNavigate = () => navigate;
+      useLocation = () => ({ pathname: '/', search: '', hash: '' });
+      useParams = () => ({});
+      openExternal(url: string) {
+        this.opened.push(url);
+      }
+    }
+    const host = new HostRouter();
+    render(
+      <NavigationProvider binding={host}>
+        <Link to="https://example.com/a" external dataTestId="out">
+          out
+        </Link>
+        <Link to="https://example.com/b" external appearance="button" dataTestId="btn">
+          btn
+        </Link>
+      </NavigationProvider>,
+    );
+    expect(screen.getByTestId('out')).toHaveAttribute('href', 'https://example.com/a');
+    fireEvent.click(screen.getByTestId('out'));
+    fireEvent.click(screen.getByTestId('btn'));
+    expect(host.opened).toEqual(['https://example.com/a', 'https://example.com/b']);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('with no opener bound, hands the address to the OS and swallows its refusal', () => {
+    const { navigate, wrapper } = fakeRouter();
+    // The OS answer as a promise whose handlers are watched: a refusal must be caught here.
+    const answer = { then: vi.fn(), catch: vi.fn() };
+    const openURL = vi.spyOn(Linking, 'openURL').mockReturnValue(answer as unknown as Promise<true>);
+    render(
+      <Link to="https://example.com" external dataTestId="out">
+        out
+      </Link>,
+      { wrapper },
+    );
+    fireEvent.click(screen.getByTestId('out'));
+    expect(openURL).toHaveBeenCalledWith('https://example.com');
+    expect(answer.catch).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+    openURL.mockRestore();
+  });
+
+  it('passes external through to isOpenable, and refuses what it may not open', () => {
+    const openExternal = vi.fn();
+    const { navigate, wrapper } = fakeRouter({ openExternal });
+    render(
+      <>
+        <Link to="https://example.com/a" dataTestId="in-scheme">a</Link>
+        <Link to="//evil.example" dataTestId="in-host">b</Link>
+        <Link to="javascript:alert(1)" external dataTestId="out-js">c</Link>
+        <Link to="//cdn.example/file" external dataTestId="out-ok">d</Link>
+      </>,
+      { wrapper },
+    );
+    for (const id of ['in-scheme', 'in-host', 'out-js']) {
+      expect(screen.getByTestId(id)).not.toHaveAttribute('href');
+      fireEvent.click(screen.getByTestId(id));
+    }
+    expect(navigate).not.toHaveBeenCalled();
+    expect(openExternal).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('out-ok'));
+    expect(openExternal).toHaveBeenCalledExactlyOnceWith('//cdn.example/file');
   });
 });

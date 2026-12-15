@@ -1,0 +1,6 @@
+- `cards`, `buttons` and `segments` draw the default look (a radio beside each label): their surfaces are not ported yet.
+- `glass`, `glow`, `gradient` and `glassLabel` are not accepted here: React Native core has no backdrop blur and no gradient fill.
+- `focusChosen` does nothing: React Native has no keyboard focus to move on a touch screen.
+- The radio is drawn as a ring and a dot, without MUI's ripple.
+- Arrow keys do not move between options: React Native has no roving keyboard focus; a screen reader moves between the radios itself.
+- The glyph is a drawn ring and dot sized to MUI's, not MUI's SVG icon, so a test that measures the `<svg>` has nothing to measure.

@@ -1,9 +1,11 @@
 import MuiLink from '@mui/material/Link/index.js';
 import * as React from 'react';
 
+import { useLinkAddress } from './Link.address';
 import { isRouterClick, LINK_TEST_ID } from './Link.helpers';
+import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
-import { useHref, useNavigate } from './navigation-context';
+import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
 import { Button } from '../../form/Button/Button';
 
@@ -11,21 +13,29 @@ interface RouterClickOptions {
   replace?: boolean;
   state?: unknown;
   disabled: boolean;
+  external: boolean;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }
 
-/** The anchor's click: a plain left click goes through the host's router; a modified one or `_blank` stays the browser's. */
-function useRouterClick(to: LinkProps['to'], { replace, state, disabled, onClick }: RouterClickOptions) {
+/**
+ * The anchor's click: a plain left click goes through the host's router (or,
+ * `external`, the host's opener when it binds one); a modified one, `_blank`,
+ * or an external link with no opener stays the browser's.
+ */
+function useRouterClick(to: LinkProps['to'], { replace, state, disabled, external, onClick }: RouterClickOptions) {
   const navigate = useNavigate();
+  const openExternal = useExternalOpener();
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (disabled) {
       event.preventDefault();
       return;
     }
     onClick?.(event);
-    if (!isRouterClick(event) || event.currentTarget.target === '_blank') return;
+    if (!isRouterClick(event)) return;
+    const move = external ? openExternal && (() => openExternal(to)) : event.currentTarget.target === '_blank' ? undefined : () => navigate(to, { replace, state });
+    if (move === undefined) return;
     event.preventDefault();
-    navigate(to, { replace, state });
+    move();
   };
 }
 
@@ -34,6 +44,8 @@ type ButtonLook = Pick<LinkProps, 'variant' | 'color' | 'size' | 'icon' | 'iconP
 /** `appearance="button"`: the house `Button`, still an anchor with a real `href`. */
 function LinkButton({
   href,
+  target,
+  rel,
   disabled,
   onClick,
   testId,
@@ -44,11 +56,13 @@ function LinkButton({
   iconPosition,
   children,
   'aria-label': ariaLabel,
-}: ButtonLook & { href?: string; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
+}: ButtonLook & { href?: string; target?: string; rel?: string; disabled: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement>; testId?: string }): React.JSX.Element {
   return (
     <Button
       component="a"
       href={href}
+      target={target}
+      rel={rel}
       variant={variant}
       color={color}
       size={size}
@@ -71,9 +85,15 @@ function LinkButton({
  * copy link and the status bar all work — and a plain click is handed to the
  * router instead of reloading the page. `appearance="button"` paints the
  * house `Button` (still an anchor), for an action that moves to a screen.
+ *
+ * `external` opens an address outside the app instead: a new-tab anchor whose
+ * plain click goes to the host's `openExternal` when it binds one. A `to` the
+ * link may not open (`isOpenable`: a scheme or `//host` in the app,
+ * `javascript:` anywhere) renders an inert link with no `href`.
  */
 export function Link({
   to,
+  external = false,
   replace,
   state,
   appearance = 'text',
@@ -84,19 +104,20 @@ export function Link({
   ...rest
 }: LinkProps): React.JSX.Element {
   const { variant, color, size, icon, iconPosition, ...ids } = rest;
-  const href = useHref(to);
+  const { inert, href: target } = useLinkAddress(to, { external, disabled });
   const testId = resolveTestId(ids, LINK_TEST_ID);
-  const handleClick = useRouterClick(to, { replace, state, disabled, onClick });
-  const target = disabled ? undefined : href;
+  const handleClick = useRouterClick(to, { replace, state, disabled: inert, external, onClick });
+  const newTab = external ? EXTERNAL_ANCHOR : {};
 
   if (appearance === 'button') {
     const look = { variant, color, size, icon, iconPosition, children, 'aria-label': ariaLabel };
-    return <LinkButton {...look} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
+    return <LinkButton {...look} {...newTab} href={target} disabled={disabled} onClick={handleClick} testId={testId} />;
   }
 
   return (
     <MuiLink
       href={target}
+      {...newTab}
       underline="hover"
       color={disabled ? 'text.disabled' : 'primary'}
       aria-disabled={disabled || undefined}

@@ -7,12 +7,16 @@ import React, { type ReactNode } from 'react';
 import { AlertDialog } from '../../data-display/AlertDialog';
 import { OutlinedTextFieldSlim } from '../../form/Input/outlined/text-field-slim-outlined';
 
+import { typedMatches } from './ConfirmAction.match';
+
 import type {
   ConfirmInitialFocus,
   ConfirmOptions,
   ConfirmTone,
   UseConfirmActionResult,
 } from './ConfirmAction.types';
+
+export { typedMatches } from './ConfirmAction.match';
 
 const DEFAULT_TEST_ID = 'confirm-action';
 
@@ -48,15 +52,6 @@ function resolveInitialFocus(
 ): ConfirmInitialFocus {
   if (initialFocus) return initialFocus;
   return tone === 'destructive' ? 'cancel' : 'confirm';
-}
-
-/**
- * Whether what was typed is the word asked for — trimmed, and in any case.
- * The gate is a pause, not a spelling test: a phone's automatic capital C
- * ("Confirmar") or a held Caps Lock must not lock the act (FUT-3905).
- */
-export function typedMatches(typed: string, expected: string): boolean {
-  return typed.trim().toLocaleLowerCase('pt-BR') === expected.trim().toLocaleLowerCase('pt-BR');
 }
 
 /**

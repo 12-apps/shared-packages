@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
+import { Linking, Platform, Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
 
 import { LINK_TEST_ID } from './Link.helpers';
+import { useLinkAddress } from './Link.address';
 import type { LinkProps } from './Link.types.native';
-import { useHref, useNavigate } from './navigation-context';
+import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -24,13 +25,38 @@ function anchorProps(href: string | undefined): object {
   return Platform.OS === 'web' && href !== undefined ? { href } : {};
 }
 
+interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> {
+  inert: boolean;
+  external: boolean;
+}
+
+/**
+ * The press: through the bound navigator, or, `external`, the host's opener
+ * when it binds one, else the OS (a refusal is swallowed, never unhandled).
+ */
+function usePress(to: string, { inert, external, replace, state, onClick }: PressOptions) {
+  const navigate = useNavigate();
+  const openExternal = useExternalOpener();
+  return (event: GestureResponderEvent) => {
+    if (inert) return;
+    onClick?.(event);
+    // react-native-web hands an anchor's click to the browser unless it is cancelled.
+    (event as unknown as { preventDefault?: () => void }).preventDefault?.();
+    if (!external) navigate(to, { replace, state });
+    else if (openExternal) openExternal(to);
+    else Linking.openURL(to).catch(() => undefined);
+  };
+}
+
 /**
  * The native `Link`. A press moves through the navigator the host bound with
  * `NavigationProvider`; under react-native-web the text is also an anchor with
- * the bound `href`, so a browser can still open it elsewhere.
+ * the bound `href`, so a browser can still open it elsewhere. `external` and
+ * a refused `to` behave as on the web (`isOpenable`).
  */
 export function Link({
   to,
+  external = false,
   replace,
   state,
   appearance = 'text',
@@ -46,17 +72,9 @@ export function Link({
   ...ids
 }: LinkProps): React.JSX.Element {
   const theme = useUiTheme();
-  const navigate = useNavigate();
-  const href = useHref(to);
+  const { inert, href } = useLinkAddress(to, { external, disabled });
   const testID = resolveTestId(ids, LINK_TEST_ID);
-
-  const press = (event: GestureResponderEvent) => {
-    if (disabled) return;
-    onClick?.(event);
-    // react-native-web hands an anchor's click to the browser unless it is cancelled.
-    (event as unknown as { preventDefault?: () => void }).preventDefault?.();
-    navigate(to, { replace, state });
-  };
+  const press = usePress(to, { inert, external, replace, state, onClick });
 
   if (appearance === 'button') {
     return (
@@ -85,7 +103,7 @@ export function Link({
       onPress={press}
       testID={testID}
       style={linkTextStyle(theme, disabled)}
-      {...anchorProps(disabled ? undefined : href)}
+      {...anchorProps(href)}
     >
       {children}
     </RNText>
