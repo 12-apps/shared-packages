@@ -245,6 +245,10 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       visible={Boolean(open)}
       transparent
       onRequestClose={() => panel.handleClose({}, 'escapeKeyDown')}
+      // The Modal is the dialog: it is named by the title and described by
+      // the body, as the web's paper is.
+      aria-labelledby={titleId}
+      aria-describedby={descId}
     >
       <View style={[look.overlay, rtl ? styles.fromLeft : null]}>
         <Pressable

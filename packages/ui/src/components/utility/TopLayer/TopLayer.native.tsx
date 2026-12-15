@@ -51,8 +51,10 @@ export function TopLayer({
   }, [open, initialFocusRef]);
 
   return (
-    <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop}>
-      <View aria-label={label} testID={dataTestId} style={styles.layer}>
+    // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
+    // so it carries the name.
+    <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop} aria-label={label}>
+      <View testID={dataTestId} style={styles.layer}>
         {children}
       </View>
     </Modal>

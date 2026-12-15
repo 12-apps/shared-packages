@@ -65,6 +65,8 @@ describe('StackedModal (native): opening and closing', () => {
     );
     // React Native's `Modal` is the dialog (react-native-web draws it as `role="dialog"`).
     expect(screen.getByRole('dialog').contains(screen.getByTestId('panel'))).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Aparelhos' })).toBeTruthy();
+    expect(screen.getByRole('dialog').getAttribute('aria-describedby')).toBe(screen.getByTestId('panel-content').id);
     expect(screen.getByRole('heading', { name: 'Aparelhos' })).toBe(screen.getByTestId('panel-title'));
     expect(screen.getByTestId('panel-content').textContent).toBe('corpo');
     expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy();

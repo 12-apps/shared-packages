@@ -25,7 +25,7 @@ describe('TopLayer (native)', () => {
   it('opens as a modal holding the caller children, named by its label', () => {
     render(<Layer />);
     expect(screen.getByRole('dialog').contains(screen.getByTestId('layer'))).toBe(true);
-    expect(screen.getByTestId('layer').getAttribute('aria-label')).toBe('Câmera');
+    expect(screen.getByRole('dialog', { name: 'Câmera' })).toBeTruthy();
   });
 
   it('focuses the way out when it opens', () => {
