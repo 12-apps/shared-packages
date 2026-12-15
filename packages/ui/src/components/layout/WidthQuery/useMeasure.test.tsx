@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMeasure } from './useMeasure';
 
-type Notify = (entries?: Array<{ contentRect: { width: number; height: number } }>) => void;
+interface Entry {
+  contentRect: { width: number; height: number };
+  borderBoxSize?: Array<{ inlineSize: number; blockSize: number }>;
+}
+
+type Notify = (entries?: Entry[]) => void;
 
 /** One stub `ResizeObserver` per test: the callback, and what it was asked to watch. */
 const observers: Array<{ notify: Notify; observed: Element[]; disconnect: ReturnType<typeof vi.fn> }> = [];
@@ -56,6 +61,16 @@ describe('useMeasure (web)', () => {
     expect(observers[0]?.observed).toEqual([screen.getByTestId('box')]);
     act(() => observers[0]?.notify([{ contentRect: { width: 390, height: 200 } }]));
     expect(screen.getByTestId('size')).toHaveTextContent('390x200');
+  });
+
+  it('reads the border box, padding and border included, where the browser reports one', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(240, 90));
+    render(<Probe />);
+    expect(screen.getByTestId('size')).toHaveTextContent('240x90');
+    act(() =>
+      observers[0]?.notify([{ contentRect: { width: 174, height: 24 }, borderBoxSize: [{ inlineSize: 208, blockSize: 58 }] }]),
+    );
+    expect(screen.getByTestId('size')).toHaveTextContent('208x58');
   });
 
   it('reads the element again when the observer reports no entry', () => {
