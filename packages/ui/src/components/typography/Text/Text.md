@@ -48,6 +48,9 @@ import { Text } from '@procurement/ui';
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
 | `strikethrough` | `boolean`                                                                     | `false`     | Apply strikethrough decoration          |
 | `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
+| `noWrap`        | `boolean`                                                                     | `false`     | Keep the text on one line. Web: `white-space: nowrap` (a longer line runs past the box); native: `numberOfLines={1}`, clipped to the box |
+| `tabularNums`   | `boolean`                                                                     | `false`     | Every digit the same width, so a code or a count does not jitter as it changes. Web: `font-variant-numeric`; native: `fontVariant` |
+| `tracking`      | `number`                                                                      | -           | Letter spacing in em of the drawn size (`0.08`); replaces the variant's own tracking. Native multiplies it out against the size |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors
