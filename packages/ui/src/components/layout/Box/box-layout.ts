@@ -4,6 +4,7 @@ import {
   type BoxBaseProps,
   type BoxBorderColor,
   type BoxBorderSide,
+  type BoxBorderStep,
   type BoxBorderStyle,
   type BoxDimension,
   type BoxJustify,
@@ -42,10 +43,12 @@ export interface BoxLayout {
   paddingRight?: number;
   paddingBottom?: number;
   paddingLeft?: number;
-  marginTop?: number;
-  marginRight?: number;
-  marginBottom?: number;
-  marginLeft?: number;
+  /** Spacing units resolved to px, or `auto` (the free room on that side). */
+  marginTop?: number | 'auto';
+  marginRight?: number | 'auto';
+  marginBottom?: number | 'auto';
+  marginLeft?: number | 'auto';
+  alignSelf?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
   backgroundColor?: string;
   borderRadius?: number;
   borderWidth?: number;
@@ -72,6 +75,8 @@ export interface BoxLayout {
   /** `default` is native's `auto` (`nativeBoxLayout`). */
   cursor?: 'pointer' | 'default';
   opacity?: number;
+  /** `grayscale`, as CSS writes it; web only (`nativeBoxLayout` drops it). */
+  filter?: 'grayscale(1)';
   /** A box's `scale`: the web writes it as `transform: scale(n)`, native as `transform: [{ scale }]`. */
   scale?: number;
   transformOrigin?: BoxTransformOrigin;
@@ -109,6 +114,10 @@ const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE
 
 function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
   if (bg === 'transparent') return 'transparent';
+  // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
+  if (bg === 'inverse') return theme.palette.text.primary;
+  // The theme's own action grounds, not a tint that approximates them.
+  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
   return theme.palette[bg].main;
 }
@@ -140,12 +149,14 @@ const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProp
 ];
 
 function spacingLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
-  const layout: BoxLayout = {};
+  const layout: Partial<Record<SpacingKey, number | 'auto'>> = {};
   for (const [key, sources] of SIDES) {
     const units = sources.map((source) => props[source]).find((value) => value !== undefined);
     if (typeof units === 'number') layout[key] = theme.spacing(units);
+    // `auto` is a margin's only: padding props are numbers by type.
+    else if (units === 'auto') layout[key] = 'auto';
   }
-  return layout;
+  return layout as BoxLayout;
 }
 
 const GAP_KEYS = ['gap', 'rowGap', 'columnGap'] as const;
@@ -193,10 +204,11 @@ function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
  * `flex` as a `0` basis even under an explicit `flexBasis: 'auto'`.
  */
 function flexItemLayout(props: BoxBaseProps): BoxLayout {
+  const self: BoxLayout = props.alignSelf === undefined ? {} : { alignSelf: ALIGN[props.alignSelf] };
   if (props.grow === undefined && props.shrink === undefined && props.basis === undefined) {
-    return props.flex === undefined ? {} : { flex: props.flex };
+    return props.flex === undefined ? self : { ...self, flex: props.flex };
   }
-  return { flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
+  return { ...self, flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
 const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth', 'maxWidth'] as const;
@@ -208,10 +220,11 @@ const BORDER_SIDE_WIDTH = {
   left: 'borderLeftWidth',
 } as const satisfies Record<BoxBorderSide, keyof BoxLayout>;
 
-/** A border or ring colour: the divider, the body ink, or a palette slot's main colour. */
-function borderColorOf(theme: UiTheme, color: BoxBorderColor): string {
+/** A border or ring colour: the divider, the body ink, none (`transparent`), or a palette slot's step (`main` unless named). */
+function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main'): string {
   if (color === 'divider') return theme.palette.divider;
-  return color === 'text' ? theme.palette.text.primary : theme.palette[color].main;
+  if (color === 'transparent') return 'transparent';
+  return color === 'text' ? theme.palette.text.primary : theme.palette[color][step];
 }
 
 function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
@@ -225,7 +238,7 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {
     borderWidth: props.bordered === true ? width : 0,
     borderStyle: props.borderStyle ?? 'solid',
-    borderColor: borderColorOf(theme, props.borderColor ?? 'divider'),
+    borderColor: borderColorOf(theme, props.borderColor ?? 'divider', props.borderStep),
   };
   if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = width;
   return layout;
@@ -262,9 +275,10 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 }
 
 /** How see-through the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
-function lookLayout({ opacity, scale, transformOrigin }: BoxBaseProps): BoxLayout {
+function lookLayout({ opacity, grayscale, scale, transformOrigin }: BoxBaseProps): BoxLayout {
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
+    ...(grayscale ? { filter: 'grayscale(1)' } : {}),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
     ...(transformOrigin === undefined ? {} : { transformOrigin }),
   };
@@ -307,7 +321,7 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale'> {
+export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter'> {
   cursor?: 'pointer' | 'auto';
   transform?: [{ scale: number }];
 }
@@ -318,7 +332,8 @@ export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX
  * axis clips both; its pointer has no `default`, which is its `auto`.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
-  const { gridArea: _gridArea, overflowX, overflowY, cursor, scale, ...rest } = layout;
+  // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
+  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, ...rest } = layout;
   const native: NativeBoxLayout = rest;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';

@@ -47,6 +47,7 @@ export function belowOverrides(entry: BoxBelow): Partial<BoxBaseProps> {
   if (entry.wrap !== undefined) props.wrap = entry.wrap;
   if (entry.direction !== undefined) props.direction = entry.direction;
   if (entry.columns !== undefined) props.columns = entry.columns;
+  if (entry.rows !== undefined) props.rows = entry.rows;
   return props;
 }
 

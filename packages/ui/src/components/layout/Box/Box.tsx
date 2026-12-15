@@ -83,6 +83,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
     ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
     ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
     ...(props.columns === undefined ? {} : { gridTemplateColumns: tracksCss(columnTracks(props.columns), (px) => rem(theme, px)) }),
+    ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
   };
 }
@@ -100,7 +101,7 @@ function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
 }
 
 /** `focusRing`: the ring while the keyboard holds the focus, and only then. */
-function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
+export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
   return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
 }
 

@@ -317,3 +317,132 @@ export const OverflowAndCursor: Story = {
     </Box>
   ),
 };
+
+/** `bg="inverse"`: a band in the body ink, with `Text ink="inverse"` on it in the page's own surface colour. */
+export const InverseBand: Story = {
+  render: () => (
+    <Box direction="row" align="center" gap={2} px={2} py={1.5} bg="inverse" radius="md" dataTestId="inverse-band">
+      <Text size={20} weight="black" ink="inverse">Agora</Text>
+      <Text ink="inverse" color="secondary">3 itens na fila</Text>
+    </Box>
+  ),
+};
+
+/** `borderWidth` 5, 6 and 8, and a side stripe in a palette colour's `light` or `dark` step (`borderStep`). */
+export const WideAndSideBorders: Story = {
+  render: () => (
+    <Box gap={2}>
+      <Box direction="row" gap={2}>
+        {([5, 6, 8] as const).map((width) => (
+          <Box key={width} bordered borderWidth={width} borderColor="text" radius="sm" p={1} dataTestId={`wide-${width}`}>
+            <Text>{width}px</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="row" gap={2}>
+        {(['main', 'light', 'dark'] as const).map((step) => (
+          <Box key={step} gap={1}>
+            <Box bordered="left" borderWidth={8} borderColor="danger" borderStep={step} bg="paper" p={1.5} dataTestId={`danger-${step}`}>
+              <Text>danger · {step}</Text>
+            </Box>
+            <Box bordered="left" borderWidth={6} borderColor="info" borderStep={step} bg="paper" p={1.5} dataTestId={`info-${step}`}>
+              <Text>info · {step}</Text>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  ),
+};
+
+/** `borderColor="transparent"`: an unselected row keeps its 5px border, so selecting it moves nothing. */
+export const TransparentBorder: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      {[0, 1, 2].map((index) => (
+        <Box key={index} bordered borderWidth={5} borderColor={index === 1 ? 'primary' : 'transparent'} bg="paper" radius="md" p={1.5}
+          dataTestId={`queue-row-${index}`}>
+          <Text weight="bold">Item {index + 1}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `alignSelf` across a row, and `mt="auto"` / `ml="auto"` pushing a box to the far end of its parent. */
+export const AlignSelfAndAutoMargins: Story = {
+  render: () => (
+    <Box direction="row" gap={2} height={200}>
+      <Box direction="row" gap={1} align="stretch" width={320} bordered borderStyle="dashed" p={1}>
+        {(['start', 'center', 'end', 'stretch'] as const).map((align) => (
+          <Box key={align} alignSelf={align} bg="paper" bordered p={1} dataTestId={`self-${align}`}>
+            <Text>{align}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box width={200} bordered borderStyle="dashed" p={1}>
+        <Text>Topo</Text>
+        <Box mt="auto" bg="paper" bordered p={1} dataTestId="mt-auto">
+          <Text>mt auto</Text>
+        </Box>
+      </Box>
+      <Box direction="row" align="start" width={240} bordered borderStyle="dashed" p={1}>
+        <Text>Início</Text>
+        <Box ml="auto" bg="paper" bordered p={1} dataTestId="ml-auto">
+          <Text>ml auto</Text>
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `below.rows`: two panes side by side, stacked under 600px of their container with the first pane taller. */
+function Panes({ width }: { width: number }) {
+  return (
+    <Box container="screen" width={width} height={360} bordered radius="md" overflow="hidden" dataTestId={`panes-${width}`}>
+      <Box columns={[{ min: 0, max: '1.6fr' }, { min: 0, max: '1fr' }]} rows={[{ min: 0, max: '1fr' }]} gap={1} p={1} height={360}
+        below={{ width: 600, container: 'screen', columns: 1, rows: [{ min: 0, max: '1.55fr' }, { min: 0, max: '1fr' }] }}>
+        <Box bg="paper" bordered radius="sm" p={1.5}><Text weight="bold">Fila</Text></Box>
+        <Box bg="paper" bordered radius="sm" p={1.5}><Text weight="bold">Agora</Text></Box>
+      </Box>
+    </Box>
+  );
+}
+
+export const BelowRows: Story = {
+  render: () => (
+    <Box gap={3}>
+      <Panes width={720} />
+      <Panes width={420} />
+    </Box>
+  ),
+};
+
+/** `grayscale`: a screen whose live data has stopped, drawn in greys at full strength (web; native draws it unchanged). */
+export const Grayscale: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      {[false, true].map((grayscale) => (
+        <Box key={String(grayscale)} grayscale={grayscale} bg="paper" bordered radius="md" p={2} gap={1} width={240} dataTestId={`grayscale-${grayscale}`}>
+          <Box bordered="left" borderWidth={6} borderColor="danger" pl={1}><Text weight="bold">Atrasado</Text></Box>
+          <Box bordered="left" borderWidth={6} borderColor="success" pl={1}><Text weight="bold">Pronto</Text></Box>
+          <Box bg="inverse" radius="full" px={1.5} alignSelf="start"><Text ink="inverse" weight="bold">{grayscale ? 'Offline' : 'Ao vivo'}</Text></Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+
+/** `bg="selected"` and `bg="hover"`: the theme's own `action.selected` and `action.hover` grounds; `role="status"` on an offline band. */
+export const ActionGrounds: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      <Box bg="selected" radius="md" p={1.5} dataTestId="ground-selected"><Text>Selecionado</Text></Box>
+      <Box bg="hover" radius="md" p={1.5} dataTestId="ground-hover"><Text>Sob o ponteiro</Text></Box>
+      <Box role="status" bg="inverse" radius="md" p={1.5} dataTestId="status-band">
+        <Text ink="inverseDefault" weight="semibold">Sem conexão: mostrando os últimos dados</Text>
+      </Box>
+    </Box>
+  ),
+};

@@ -331,3 +331,49 @@ describe('Box (native): grid and container', () => {
     expect([style.cursor, style.borderLeftWidth, style.borderTopWidth, style.overflowX, style.overflowY]).toEqual(['pointer', '4px', '0px', 'hidden', 'hidden']);
   });
 });
+
+describe('Box (native): inverse ground, wide and side borders, alignSelf, auto margins (FUT-7083)', () => {
+  it('hands a role to React Native, which names the view by it (status, as an offline band)', () => {
+    render(<Box role="status" aria-live="polite" dataTestId="band" />);
+    const band = screen.getByTestId('band');
+    expect([band.getAttribute('role'), band.getAttribute('aria-live')]).toEqual(['status', 'polite']);
+    expect(screen.getByRole('status')).toBe(band);
+  });
+
+  it('paints the action grounds as the theme gives them', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ bg: 'selected' }, theme))).toEqual({ backgroundColor: theme.palette.action.selected });
+    expect(nativeBoxLayout(resolveBoxLayout({ bg: 'hover' }, theme))).toEqual({ backgroundColor: theme.palette.action.hover });
+  });
+
+  it('paints the inverse ground in the body ink', () => {
+    render(<Box bg="inverse" dataTestId="band" />);
+    expect(screen.getByTestId('band').style.backgroundColor).toBe('rgba(0, 0, 0, 0.87)');
+    expect(nativeBoxLayout(resolveBoxLayout({ bg: 'inverse' }, theme))).toEqual({ backgroundColor: theme.palette.text.primary });
+  });
+
+  it('draws an 8 px side stripe in a palette step, and a transparent edge that holds its width', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ bordered: 'left', borderWidth: 8, borderColor: 'info', borderStep: 'light' }, theme))).toMatchObject({
+      borderWidth: 0, borderLeftWidth: 8, borderColor: theme.palette.info.light,
+    });
+    render(<Box bordered borderWidth={5} borderColor="transparent" dataTestId="row" />);
+    const { style } = screen.getByTestId('row');
+    // react-native-web writes `transparent` as the colour it is.
+    expect([style.borderTopWidth, style.borderTopColor || style.borderColor]).toEqual(['5px', 'rgba(0, 0, 0, 0)']);
+  });
+
+  it('draws a grayscale box unchanged: no filter, and never faded', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ grayscale: true }, theme))).toEqual({});
+    render(<Box grayscale bg="paper" dataTestId="offline" />);
+    const { style } = screen.getByTestId('offline');
+    expect([style.filter, style.opacity]).toEqual(['', '']);
+  });
+
+  it('aligns itself and pushes away with an auto margin, as React Native\'s own styles', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ alignSelf: 'end', mt: 'auto', mx: 2 }, theme))).toEqual({
+      alignSelf: 'flex-end', marginTop: 'auto', marginLeft: 16, marginRight: 16,
+    });
+    render(<Box alignSelf="start" mt="auto" dataTestId="footer" />);
+    const { style } = screen.getByTestId('footer');
+    expect([style.alignSelf, style.marginTop]).toEqual(['flex-start', 'auto']);
+  });
+});

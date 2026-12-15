@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Box } from './Box';
 import { applyBelow, belowApplies, belowList, containerIdent, withContainer, NO_CONTAINER } from './box-below';
 import { columnTracks, nativeGridCells, resolveBoxGrid, trackFloor, trackShare, tracksCss } from './box-grid';
+import type { BoxBaseProps } from './Box.base';
 import { resolveBoxLayout } from './box-layout';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -190,5 +191,76 @@ describe('Box (web): grid, container, ring, border width, overflow axes, cursor'
     expect(resolveBoxLayout({ p: 1, gap: 1 }, ui)).toEqual(resolveBoxLayout({ p: 1, gap: 1 }, createUiTheme()));
     expect(resolveBoxLayout({ bordered: true }, ui)).toEqual({ borderWidth: 1, borderStyle: 'solid', borderColor: ui.palette.divider });
     expect(createTheme().typography.pxToRem(900)).toBe('56.25rem');
+  });
+});
+
+describe('Box (web): inverse ground, wide and side borders, alignSelf, auto margins, rows below (FUT-7083)', () => {
+  it('switches the row template under its line, in rem, as the stacked board needs', () => {
+    const stacked = [{ min: 0, max: '1.55fr' }, { min: 0, max: '1fr' }] as const;
+    const board: BoxBaseProps = { columns: 2, below: { width: 600, rows: stacked } };
+    expect(applyBelow(board, withContainer(NO_CONTAINER, 'tv', 599)).props.rows).toEqual(stacked);
+    render(<Box columns={2} rows={['auto']} below={{ width: 600, container: 'tv', columns: 1, rows: stacked }} dataTestId="board" />);
+    expect(allCss()).toMatch(
+      /@container box-tv \(width < 37\.5rem\)\{\.[\w-]+\{grid-template-columns:minmax\(0, 1fr\);grid-template-rows:minmax\(0, 1\.55fr\) minmax\(0, 1fr\);\}\}/u,
+    );
+  });
+
+  it('paints the action grounds as the theme gives them', () => {
+    render(<Box bg="selected" dataTestId="chosen" />);
+    expect(screen.getByTestId('chosen')).toHaveStyle({ backgroundColor: ui.palette.action.selected });
+    expect(resolveBoxLayout({ bg: 'selected' }, ui)).toEqual({ backgroundColor: ui.palette.action.selected });
+    expect(resolveBoxLayout({ bg: 'hover' }, ui)).toEqual({ backgroundColor: ui.palette.action.hover });
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(resolveBoxLayout({ bg: 'hover' }, dark)).toEqual({ backgroundColor: dark.palette.action.hover });
+  });
+
+  it('paints the inverse ground in the body ink', () => {
+    render(<Box bg="inverse" dataTestId="band" />);
+    expect(screen.getByTestId('band')).toHaveStyle({ backgroundColor: ui.palette.text.primary });
+    expect(resolveBoxLayout({ bg: 'inverse' }, ui)).toEqual({ backgroundColor: ui.palette.text.primary });
+  });
+
+  it('draws a border 5, 6 or 8 px thick, and a side stripe in a palette step', () => {
+    render(<Box bordered="left" borderWidth={8} borderColor="danger" dataTestId="late" />);
+    expect(screen.getByTestId('late')).toHaveStyle({ borderLeftWidth: '8px', borderTopWidth: '0px', borderLeftColor: ui.palette.danger.main });
+    expect(resolveBoxLayout({ bordered: 'left', borderWidth: 6, borderColor: 'info', borderStep: 'light' }, ui)).toMatchObject({
+      borderLeftWidth: 6,
+      borderColor: ui.palette.info.light,
+    });
+    expect(resolveBoxLayout({ bordered: true, borderWidth: 5, borderColor: 'danger', borderStep: 'dark' }, ui)).toMatchObject({
+      borderWidth: 5,
+      borderColor: ui.palette.danger.dark,
+    });
+    // A step names a palette colour's shade: the divider and the body ink have none.
+    expect(resolveBoxLayout({ bordered: true, borderColor: 'divider', borderStep: 'light' }, ui)).toMatchObject({ borderColor: ui.palette.divider });
+  });
+
+  it('draws a transparent border that holds its width', () => {
+    render(<Box bordered borderWidth={5} borderColor="transparent" dataTestId="row" />);
+    const { borderTopWidth, borderTopStyle, borderColor } = getComputedStyle(screen.getByTestId('row'));
+    expect([borderTopWidth, borderTopStyle, borderColor]).toEqual(['5px', 'solid', 'transparent']);
+    expect(resolveBoxLayout({ bordered: true, borderWidth: 5, borderColor: 'transparent' }, ui)).toEqual({
+      borderWidth: 5,
+      borderStyle: 'solid',
+      borderColor: 'transparent',
+    });
+  });
+
+  it('draws a grayscale box through a CSS filter, and none unless asked', () => {
+    render(<Box grayscale bg="paper" dataTestId="offline" />);
+    expect(screen.getByTestId('offline')).toHaveStyle({ filter: 'grayscale(1)' });
+    expect(resolveBoxLayout({ grayscale: true }, ui)).toEqual({ filter: 'grayscale(1)' });
+    expect(resolveBoxLayout({ grayscale: false }, ui)).toEqual({});
+  });
+
+  it('aligns itself across its parent, and pushes away with an auto margin', () => {
+    render(<Box alignSelf="start" mt="auto" ml={2} dataTestId="footer" />);
+    expect(screen.getByTestId('footer')).toHaveStyle({ alignSelf: 'flex-start', marginTop: 'auto', marginLeft: '16px' });
+    expect(resolveBoxLayout({ alignSelf: 'stretch', mx: 'auto', mb: 'auto' }, ui)).toEqual({
+      alignSelf: 'stretch',
+      marginLeft: 'auto',
+      marginRight: 'auto',
+      marginBottom: 'auto',
+    });
   });
 });
