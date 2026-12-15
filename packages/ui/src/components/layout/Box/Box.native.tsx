@@ -19,8 +19,18 @@ const styles = StyleSheet.create({
   inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
 });
 
-/** What an `inert` box tells assistive technology: it is there, and disabled. */
-const INERT_A11Y = { accessibilityState: { disabled: true }, 'aria-disabled': true } as const;
+/**
+ * What an `inert` box tells assistive technology: it is disabled, and what it
+ * holds is out of the screen reader's reach, as the web's `inert` takes it out
+ * of the accessibility tree: `importantForAccessibility` on Android
+ * (TalkBack), `accessibilityElementsHidden` on iOS (VoiceOver).
+ */
+const INERT_A11Y = {
+  accessibilityState: { disabled: true },
+  'aria-disabled': true,
+  importantForAccessibility: 'no-hide-descendants',
+  accessibilityElementsHidden: true,
+} as const;
 
 /**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts

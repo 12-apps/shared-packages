@@ -51,10 +51,20 @@ export function accentCardSx(theme: Theme, accent: CardAccent, surface: CardSurf
   };
 }
 
-/** What is written over the variant: the accent look, then the caller's own `sx`, which still wins over both. */
-function overSx(theme: Theme, accent: CardAccent | undefined, surface: CardSurface | undefined, sx: CardProps['sx']) {
-  const own = Array.isArray(sx) ? sx : sx === undefined ? [] : [sx];
-  return accent ? [accentCardSx(theme, accent, surface), ...own] : own;
+type CardLook = Record<string, unknown>;
+
+/**
+ * The card's `sx`, one object as before the accent: the variant, the accent
+ * look over it, then the caller's keys spread last, so a caller's key (its
+ * `&:hover` included) replaces the library's whole (FUT-7008 R1 B1). A
+ * function or array `sx` has no keys to spread, so it is written after.
+ */
+function cardSx(look: CardLook, theme: Theme, accent: CardAccent | undefined, surface: CardSurface | undefined, sx: CardProps['sx']): SxProps<Theme> {
+  const base = accent ? { ...look, ...(accentCardSx(theme, accent, surface) as CardLook) } : look;
+  if (sx === undefined || sx === null) return base as SxProps<Theme>;
+  if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;
+  if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
+  return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
 
 export const Card: React.FC<CardProps> = (rawProps) => {
@@ -103,15 +113,15 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       onClick={idle ? onClick : undefined}
       onFocus={idle ? onFocus : undefined}
       onBlur={idle ? onBlur : undefined}
-      sx={[
+      sx={cardSx(
         {
           ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius }),
           position: 'relative',
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
-        ...overSx(theme, accent, surface, sx),
-      ] as SxProps<Theme>}
+        theme, accent, surface, sx,
+      )}
       component={as}
       {...props}
     >
