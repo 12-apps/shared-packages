@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -36,8 +36,18 @@ const twoColumns = () => (
   </Columns>
 );
 
-/** The row a column's child sits in: its column view's parent. */
-const rowOf = (id: string) => screen.getByTestId(id).parentElement?.parentElement as HTMLElement;
+/** The cell a child sits in, and the row that cell sits in. */
+const cellOf = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
+const rowOf = (id: string) => cellOf(id).parentElement as HTMLElement;
+
+/** A child with state of its own that reports each mount: a remount loses what was typed. */
+function Field({ onMount }: { onMount: () => void }) {
+  React.useEffect(onMount, [onMount]);
+  const [value, setValue] = React.useState('initial');
+  return <input data-testid="field" value={value} onChange={(event) => setValue(event.target.value)} />;
+}
+
+const field = () => screen.getByTestId('field') as HTMLInputElement;
 
 describe('Columns (native)', () => {
   beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
@@ -46,36 +56,78 @@ describe('Columns (native)', () => {
   it('is one column before it has measured itself, the web narrow default', () => {
     render(twoColumns());
     const box = screen.getByTestId('cols');
-    expect(screen.getByTestId('a').parentElement).toBe(box);
-    expect(box).toHaveStyle({ gap: '16px' });
+    expect(box).toHaveStyle({ gap: '16px', alignSelf: 'stretch' });
+    expect(rowOf('a')).toHaveStyle({ flexDirection: 'column', gap: '16px' });
+    expect(rowOf('b')).toBe(rowOf('a'));
+    expect(cellOf('a')).not.toHaveStyle({ flexBasis: '0px' });
   });
 
   it('stays one column below its threshold (390)', async () => {
     render(twoColumns());
-    const box = screen.getByTestId('cols');
-    layOut(box, 390);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.getByTestId('b').parentElement).toBe(box);
+    layOut(screen.getByTestId('cols'), 390);
+    await waitFor(() => expect(rowOf('b')).toHaveStyle({ flexDirection: 'column' }));
+    expect(cellOf('b')).not.toHaveStyle({ flexBasis: '0px' });
   });
 
-  it('sits side by side in its fractions from the threshold (1280), extra children in a new row', async () => {
+  it('sits side by side in its fractions from the threshold (1280), an extra child in one column of a new row', async () => {
     render(twoColumns());
     layOut(screen.getByTestId('cols'), 1280);
-    await waitFor(() => expect(screen.getByTestId('a').parentElement).not.toBe(screen.getByTestId('cols')));
+    await waitFor(() => expect(rowOf('a')).toHaveStyle({ flexDirection: 'row' }));
     const row = rowOf('a');
-    expect(row).toHaveStyle({ flexDirection: 'row', columnGap: '16px', alignItems: 'flex-start' });
+    expect(row).toHaveStyle({ gap: '16px', alignItems: 'flex-start' });
     expect(rowOf('b')).toBe(row);
     expect(rowOf('c')).not.toBe(row);
-    expect(screen.getByTestId('a').parentElement).toHaveStyle({ flexGrow: '3', flexBasis: '0px', minWidth: '0px' });
-    expect(screen.getByTestId('b').parentElement).toHaveStyle({ flexGrow: '2' });
+    expect(cellOf('a')).toHaveStyle({ flexGrow: '3', flexBasis: '0px', minWidth: '0px' });
+    expect(cellOf('b')).toHaveStyle({ flexGrow: '2' });
+    expect(cellOf('c')).toHaveStyle({ flexGrow: '3' });
+    const pad = cellOf('c').nextElementSibling as HTMLElement;
+    expect(pad).toHaveStyle({ flexGrow: '2', flexBasis: '0px' });
+    expect(pad.childElementCount).toBe(0);
   });
 
   it('goes back to one column when the box narrows again', async () => {
     render(twoColumns());
     const box = screen.getByTestId('cols');
     layOut(box, 760);
-    await waitFor(() => expect(screen.getByTestId('a').parentElement).not.toBe(box));
+    await waitFor(() => expect(rowOf('a')).toHaveStyle({ flexDirection: 'row' }));
     layOut(box, 759);
-    await waitFor(() => expect(screen.getByTestId('a').parentElement).toBe(box));
+    await waitFor(() => expect(rowOf('a')).toHaveStyle({ flexDirection: 'column' }));
+    expect(cellOf('c').nextElementSibling).toBeNull();
+  });
+
+  it('keeps a child mounted, with what was typed, through the first measure and across 759 -> 760 -> 759', async () => {
+    const onMount = vi.fn();
+    render(
+      <Columns columns={[1, 1]} from={760} dataTestId="form">
+        <Field onMount={onMount} />
+        <div data-testid="other">b</div>
+      </Columns>,
+    );
+    const box = screen.getByTestId('form');
+    fireEvent.change(field(), { target: { value: 'typed' } });
+    layOut(box, 759);
+    await waitFor(() => expect(rowOf('field')).toHaveStyle({ flexDirection: 'column' }));
+    expect(field().value).toBe('typed');
+    layOut(box, 760);
+    await waitFor(() => expect(rowOf('field')).toHaveStyle({ flexDirection: 'row' }));
+    expect(field().value).toBe('typed');
+    layOut(box, 759);
+    await waitFor(() => expect(rowOf('field')).toHaveStyle({ flexDirection: 'column' }));
+    expect(field().value).toBe('typed');
+    expect(onMount).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a child mounted when the box is wide from its first measure', async () => {
+    const onMount = vi.fn();
+    render(
+      <Columns columns={[1, 1]} from={760} dataTestId="wide">
+        <Field onMount={onMount} />
+      </Columns>,
+    );
+    fireEvent.change(field(), { target: { value: 'typed' } });
+    layOut(screen.getByTestId('wide'), 1280);
+    await waitFor(() => expect(rowOf('field')).toHaveStyle({ flexDirection: 'row' }));
+    expect(field().value).toBe('typed');
+    expect(onMount).toHaveBeenCalledTimes(1);
   });
 });
