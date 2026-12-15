@@ -234,20 +234,18 @@ describe('Box (web)', () => {
     });
   });
   describe('focusable', () => {
-    it('takes the focus from code, is no Tab stop, and draws no ring there', async () => {
-      const Target = (): React.JSX.Element => {
-        const box = React.useRef<HTMLDivElement>(null);
-        React.useEffect(() => box.current?.focus(), []);
-        return (
-          <Box ref={box} focusable dataTestId="target">
-            <span>Não foi possível salvar.</span>
-          </Box>
-        );
-      };
-      render(<Target />);
+    it('is focusable from code through its ref, no Tab stop, and draws no ring there', () => {
+      const ref = React.createRef<HTMLDivElement>();
+      render(
+        <Box ref={ref} focusable dataTestId="target">
+          <span>Não foi possível salvar.</span>
+        </Box>,
+      );
       const target = screen.getByTestId('target');
       expect(target).toHaveAttribute('tabindex', '-1');
-      expect(document.activeElement).toBe(target);
+      // The ref is the element, so `ref.current.focus()` is its own; tabindex -1 lets it take it.
+      // The real focus is proven in a browser by the `Layout/Box/Tests` "Focus Target" story.
+      expect(ref.current).toBe(target);
       expect(focusRules(target)).toContain('outline:none');
     });
 
