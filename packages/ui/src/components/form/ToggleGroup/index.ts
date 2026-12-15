@@ -1,2 +1,8 @@
 export { ToggleGroup } from './ToggleGroup';
-export type { ToggleGroupProps, ToggleOption } from './ToggleGroup.types';
+export type {
+  ToggleGroupBaseProps,
+  ToggleGroupLook,
+  ToggleGroupProps,
+  ToggleGroupTone,
+  ToggleOption,
+} from './ToggleGroup.types';

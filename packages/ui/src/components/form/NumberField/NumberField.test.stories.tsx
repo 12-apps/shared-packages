@@ -92,6 +92,8 @@ export const BlurClampsTypedValue: Story = {
 
 export const SuffixInsideTheBorder: Story = {
   name: 'The suffix is drawn inside the field',
+  // Measures MUI's `.MuiInputBase-root`; the native field's border is a View with no such class.
+  tags: ['native-skip'],
   render: () => <Harness initial={15} suffix="min" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

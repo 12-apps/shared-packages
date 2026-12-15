@@ -77,14 +77,21 @@ function glowStyle(color: string, focused: boolean): ViewStyle {
 function Slot({
   children,
   side,
+  ink,
 }: {
   children: React.ReactNode;
   side: 'start' | 'end';
+  ink: TextStyle;
 }): React.JSX.Element | null {
-  if (children == null) return null;
+  if (children == null || typeof children === 'boolean') return null;
+  // A bare string inside a View throws on a device ("Text strings must be
+  // rendered within a <Text>"), which react-native-web forgives (sp#1277 B2):
+  // a word or a number goes in the field's own secondary ink, as MUI's
+  // `InputAdornment` paints it.
+  const content = typeof children === 'string' || typeof children === 'number' ? <RNText style={ink}>{children}</RNText> : children;
   return (
     <View style={[styles.slot, side === 'start' ? { marginRight: ADORNMENT_GAP } : { marginLeft: ADORNMENT_GAP }]}>
-      {children}
+      {content}
     </View>
   );
 }
@@ -173,6 +180,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const look = fieldLook(theme, variant, size, state);
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
+  const adornmentInk: TextStyle = { color: theme.palette.text.secondary, fontFamily: theme.typography.fontFamily };
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
@@ -197,7 +205,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
       ) : null}
       <Line text={labelText(label, required)} style={labelStyle(theme, variant, size, state)} />
       <View style={[look.box, glow ? glowStyle(theme.palette.primary.main, state.focused) : null]}>
-        <Slot side="start">{startAdornment}</Slot>
+        <Slot side="start" ink={adornmentInk}>{startAdornment}</Slot>
         <RNTextInput
           ref={ref}
           testID={resolveTestId(others, 'input')}
@@ -219,7 +227,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           {...typeProps(type)}
           {...withoutTestIdProps(others)}
         />
-        <Slot side="end">
+        <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
         </Slot>
       </View>

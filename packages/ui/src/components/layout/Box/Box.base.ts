@@ -39,6 +39,10 @@ export interface BoxSpacingProps {
   ml?: number;
   /** Between children. Setting it makes the box a flex container. */
   gap?: number;
+  /** Between rows of a wrapping box only; wins over `gap` on that axis. Makes the box a flex container. */
+  rowGap?: number;
+  /** Between the children along a row only; wins over `gap` on that axis. Makes the box a flex container. */
+  columnGap?: number;
 }
 
 export interface BoxBaseProps extends BoxSpacingProps {
@@ -62,6 +66,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
   basis?: BoxDimension;
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
   minHeight?: BoxDimension;
+  /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content. */
+  minWidth?: BoxDimension;
+  /**
+   * The named area of the parent's grid this box sits in (`grid-area` on the
+   * web). Native has no grid: the parent lays its children out in flex there,
+   * so the name is not drawn; it never changes what the box itself looks like.
+   */
+  area?: string;
   /**
    * Scroll vertically when the content overflows the box, and only then — the
    * web's `overflowY: auto`; a `ScrollView` inside the box on native.
@@ -70,8 +82,11 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** A surface, `transparent`, or a palette slot's main colour. */
   bg?: BoxBackground;
   radius?: BoxRadius;
-  /** A 1px border in the theme's divider colour. */
-  bordered?: boolean;
+  /**
+   * A 1px border in the theme's divider colour: all round (`true`), or the top
+   * edge only (`'top'`), the line between one row of a list and the next.
+   */
+  bordered?: boolean | 'top';
   width?: BoxDimension;
   height?: BoxDimension;
   testID?: string;
@@ -82,6 +97,6 @@ export interface BoxBaseProps extends BoxSpacingProps {
 export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
-  'gap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'scroll', 'testID', 'dataTestId',
+  'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
+  'bg', 'radius', 'bordered', 'width', 'height', 'minHeight', 'minWidth', 'area', 'scroll', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

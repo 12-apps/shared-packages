@@ -16,6 +16,14 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./react/permissions": {
+      "react-native": {
+        "types": "./dist/react/permissions.d.ts",
+        "default": "./dist/react/permissions.js"
+      },
+      "types": "./dist/react/permissions.d.ts",
+      "default": "./dist/react/permissions.js"
+    },
     "./next": {
       "types": "./dist/next/index.d.ts",
       "default": "./dist/next/index.js"

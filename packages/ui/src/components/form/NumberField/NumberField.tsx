@@ -5,6 +5,20 @@ import { Input } from '../Input';
 import { clamp, formatValue, isRefusedKey, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types';
 
+/** `flush`: the `<input>` keeps no side padding; the field's own and its adornments space the digits. */
+const FLUSH_STYLE = { paddingLeft: 0, paddingRight: 0 } as const;
+
+/** The caller's `inputProps`, over `hint` as the `<input>`'s `title` and under `flush`'s padding. */
+function ownInputProps(
+  hint: string | undefined,
+  flush: boolean | undefined,
+  inputProps: NumberFieldProps['inputProps'],
+): NonNullable<NumberFieldProps['inputProps']> {
+  const titled = hint === undefined ? {} : { title: hint };
+  if (!flush) return { ...titled, ...inputProps };
+  return { ...titled, ...inputProps, style: { ...FLUSH_STYLE, ...inputProps?.style } };
+}
+
 /**
  * A digits-only number input whose value is a `number | null`.
  *
@@ -27,7 +41,7 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
   ref,
 ) {
   const {
-    value, onChange, min, max, step = 1, suffix, onKeyDown, onBlur, inputProps, id: idProp,
+    value, onChange, min, max, step = 1, suffix, hint, flush, onKeyDown, onBlur, inputProps, id: idProp,
     'aria-describedby': callerDescribedBy, ...rest
   } = props;
   const generated = useId();
@@ -72,7 +86,7 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
       aria-describedby={describedBy || undefined}
       endAdornment={suffix != null ? <span id={suffixId}>{suffix}</span> : undefined}
       inputProps={{
-        ...inputProps,
+        ...ownInputProps(hint, flush, inputProps),
         inputMode: 'numeric',
         pattern: '[0-9]*',
         role: 'spinbutton',

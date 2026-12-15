@@ -86,3 +86,10 @@ export const EdgeCases: Story = {
     </Stack>
   ),
 };
+
+/** A narrow code cell: a word before the digits, no side padding of the digits' own, and what they mean as a hint. */
+export const FlushWithHint: Story = {
+  render: () => (
+    <Controlled initial={12} label={undefined} aria-label="Scale code" startAdornment="Cód." hint="4 to 6 digits" flush max={99999} />
+  ),
+};

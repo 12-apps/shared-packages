@@ -172,6 +172,23 @@ export const Align: Story = {
   ),
 };
 
+/**
+ * A caption fades its ink by default; `fade={false}` keeps a secondary caption
+ * at its full ink (AA on a card, FUT-6688) with the caption's size and tracking.
+ */
+export const CaptionFade: Story = {
+  render: () => (
+    <LayoutBox direction="column" gap={1} width={320}>
+      <Text variant="caption" color="secondary" dataTestId="caption-faded">
+        Faded caption (default)
+      </Text>
+      <Text variant="caption" color="secondary" fade={false} dataTestId="caption-full">
+        Caption at full ink (fade=false)
+      </Text>
+    </LayoutBox>
+  ),
+};
+
 export const TextDecorations: Story = {
   render: () => (
     <Stack spacing={2}>

@@ -24,9 +24,9 @@ import { rem } from '../../../tokens/relative';
 const PX_KEYS = new Set<keyof BoxLayout>([
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
   'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
-  'gap', 'borderRadius', 'borderWidth',
+  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth', 'borderTopWidth',
 ]);
-const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height', 'minHeight', 'flexBasis']);
+const DESIGN_PX_KEYS = new Set<keyof BoxLayout>(['width', 'height', 'minHeight', 'minWidth', 'flexBasis']);
 
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);

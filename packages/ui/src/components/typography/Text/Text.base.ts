@@ -30,6 +30,13 @@ export interface TextBaseProps {
   underline?: boolean;
   strikethrough?: boolean;
   /**
+   * Whether a `caption` fades its ink (opacity 0.8, the default). `false`
+   * keeps the caption's size, line height and tracking at its colour's full
+   * ink: a secondary caption faded falls under AA on a card (FUT-6688).
+   * Other variants never fade.
+   */
+  fade?: boolean;
+  /**
    * Where each line sits across the text's box: `textAlign` on the web, the
    * style's `textAlign` on native. Unset inherits on the web and is the
    * platform's natural alignment on native — both the start side. Set, the web

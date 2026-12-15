@@ -47,6 +47,18 @@ describe('Box (web)', () => {
     });
   });
 
+  it('draws the top edge alone for bordered="top"', () => {
+    render(<Box bordered="top" dataTestId="row" />);
+    expect(screen.getByTestId('row')).toHaveStyle({
+      borderTopWidth: '1px',
+      borderRightWidth: '0px',
+      borderBottomWidth: '0px',
+      borderLeftWidth: '0px',
+      borderStyle: 'solid',
+      borderColor: createTheme().palette.divider,
+    });
+  });
+
   it('paints a surface, a radius and a divider border from the MUI theme', () => {
     render(<Box bg="primary" radius="lg" bordered dataTestId="surface" />);
     const theme = createTheme();
@@ -77,6 +89,17 @@ describe('Box (web)', () => {
     });
     render(<Box grow={1} shrink={0} basis="auto" minHeight={0} dataTestId="item" />);
     expect(screen.getByTestId('item')).toHaveStyle({ flexGrow: '1', flexShrink: '0', flexBasis: 'auto', minHeight: '0rem' });
+  });
+
+  it('writes the per-axis gaps in px, the width floor in rem, and the grid area', () => {
+    expect(layoutToSx({ rowGap: 6, columnGap: 12, minWidth: 64, gridArea: 'code' }, createTheme())).toEqual({
+      rowGap: '6px',
+      columnGap: '12px',
+      minWidth: '4rem',
+      gridArea: 'code',
+    });
+    render(<Box area="code" minWidth={0} dataTestId="cell" />);
+    expect(screen.getByTestId('cell')).toHaveStyle({ gridArea: 'code', minWidth: '0rem' });
   });
 
   it('scrolls itself, vertically, only when asked', () => {

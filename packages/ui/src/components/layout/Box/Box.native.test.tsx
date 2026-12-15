@@ -48,6 +48,12 @@ describe('Box (native)', () => {
       borderStyle: 'solid',
       borderColor: theme.palette.divider,
     });
+    expect(resolveBoxLayout({ bordered: 'top' }, theme)).toEqual({
+      borderWidth: 0,
+      borderTopWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
     expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
   });
@@ -67,6 +73,21 @@ describe('Box (native)', () => {
       minHeight: 152,
     });
     expect(resolveBoxLayout({ minHeight: 0 }, theme)).toEqual({ minHeight: 0 });
+  });
+
+  it('gives each axis its own gap and floor, and names the grid area for the web alone', () => {
+    expect(resolveBoxLayout({ direction: 'row', wrap: true, rowGap: 0.75, columnGap: 1.5 }, theme)).toEqual({
+      display: 'flex',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: 6,
+      columnGap: 12,
+    });
+    expect(resolveBoxLayout({ minWidth: 0, area: 'code' }, theme)).toEqual({ minWidth: 0, gridArea: 'code' });
+    render(<Box dataTestId="cell" area="code" minWidth={0} columnGap={1} />);
+    const cell = screen.getByTestId('cell');
+    expect(cell).toHaveStyle({ minWidth: '0px', columnGap: '8px', display: 'flex' });
+    expect(cell.style.gridArea).toBe('');
   });
 
   it('splits a scrolling box: the box sizes and paints, the content arranges', () => {

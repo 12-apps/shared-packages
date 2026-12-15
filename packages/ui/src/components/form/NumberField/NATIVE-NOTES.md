@@ -1,0 +1,3 @@
+- A keystroke that is not a digit is not refused before it lands, as the web's `keydown` refusal does: React Native has no cancellable key event, so the change that follows keeps only the digits and the field never shows the refused character after the render.
+- ArrowUp / ArrowDown step only where there is a keyboard (react-native-web, a hardware keyboard on a device); a screen reader's increment and decrement actions step everywhere.
+- `hint` is the accessibility hint a screen reader reads after the name; there is no hover, so nothing shows it on screen, where the web's `title` shows on hover.

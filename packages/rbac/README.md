@@ -15,7 +15,8 @@ all host-supplied data.
 | Import | Contents |
 | --- | --- |
 | `@12-apps/rbac` | core + composition (`composePermissions`) + governance + this package's own `RBAC_PERMISSIONS` |
-| `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `<Can>` |
+| `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `usePermission`, `<Can>`, and the packaged admin screens |
+| `@12-apps/rbac/react/permissions` | the permission check alone (`RbacProvider`, `useCan`, `usePermission`, `useRbacPermissions`, `<Can>`), plain React with a `react-native` condition: the entry a screen that runs on every device imports |
 | `@12-apps/rbac/next` | `createRbacGuards` (framework-neutral server guards) |
 
 The exports map points at `./src` directly — no build step is required at
@@ -322,6 +323,22 @@ const permissions = await rbac.getPermissions(userId, tenantId);
     <RefundButton />
   </Can>
 </RbacProvider>;
+```
+
+`usePermission('orders:refund')` is the one-question form, a boolean.
+
+A screen that must also run under React Native imports the check from
+`@12-apps/rbac/react/permissions` instead. `@12-apps/rbac/react` carries the
+MUI admin screens, which reach the DOM; the `permissions` entry re-exports only
+the provider, the hooks and `<Can>`, imports nothing but `react`, and declares a
+`react-native` export condition. It is the same context, not a copy: a provider
+mounted from either entry feeds a hook read from the other, so a host keeps its
+one `RbacProvider` where it is.
+
+```tsx
+import { usePermission } from '@12-apps/rbac/react/permissions';
+
+const canRefund = usePermission('orders:refund');
 ```
 
 ## Portability: a toy second host (a blog)
