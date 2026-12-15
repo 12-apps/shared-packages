@@ -2,9 +2,9 @@ import * as React from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { BOX_INERT_OPACITY } from './Box.base';
-import { applyBelow } from './box-below';
+import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
-import { nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell } from './box-grid';
+import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -78,16 +78,41 @@ function gridItems(children: React.ReactNode, scope = ''): GridItem[] {
   });
 }
 
+/**
+ * Whether `below` hides this grid item, read with the widths its own `Box`
+ * will read, so a hidden item leaves the grid as a `display: none` item does on
+ * the web: no cell, no gap, no share of the columns.
+ */
+const hiddenItem = (child: React.ReactNode, widths: ContainerWidths): boolean =>
+  React.isValidElement<BoxProps>(child) && child.type === Box && child.props.below !== undefined
+    && applyBelow(child.props, widths).hidden;
+
+/**
+ * The item itself fills its cell, as a CSS grid item stretches over its area:
+ * the row stretches the cell, `autoRows`' floor holds it up, and a grow carries
+ * both to the child. Its own style still wins. A DOM element or a string is
+ * left as it is.
+ */
+const filling = (child: React.ReactNode): React.ReactNode =>
+  React.isValidElement<{ style?: unknown }>(child) && typeof child.type !== 'string'
+    ? React.cloneElement(child, { style: [FILL_CELL, child.props.style] })
+    : child;
+
+const FILL_CELL = { flexGrow: 1 } as const;
+
 /** Every child in a cell of its own, keyed by the child's key, so a re-measure never remounts one. */
-function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null): React.ReactNode {
+function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null, widths: ContainerWidths): React.ReactNode {
   // Before the measure the cells stack, still keeping the rows' floor.
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
-  return gridItems(children).map(({ key, child }, index) => (
-    <View key={key} style={cells === null ? stacked : cells[index % grid.columns.length]}>
-      {child}
-    </View>
-  ));
+  let column = 0;
+  return gridItems(children).map(({ key, child }) => {
+    // Rendered bare, it draws `display: none` itself and keeps its state.
+    if (hiddenItem(child, widths)) return <React.Fragment key={key}>{child}</React.Fragment>;
+    const cell = cells === null ? stacked : cells[column % grid.columns.length];
+    column += 1;
+    return <View key={key} style={cell}>{filling(child)}</View>;
+  });
 }
 
 /** Both handlers: the caller's own `onLayout`, and the measure a grid or a container needs. */
@@ -104,19 +129,23 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
  * the layout arranging the children (see `splitScrollLayout`).
  */
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
-function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, onLayout: BoxProps['onLayout']) {
+function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
   const measured = useMeasure<View>();
+  const outer = useContainerWidths();
   // `below`: the entries whose container is under their width, written over the box's own props.
-  const { props: own, hidden } = applyBelow(props, useContainerWidths());
+  const { props: own, hidden } = applyBelow(props, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const base = nativeBoxLayout(resolveBoxLayout(layout, theme));
-  const cells = grid === null ? null : nativeGridCells(grid, measured.width, base.columnGap ?? base.gap ?? 0);
+  // The content box, as the web's grid and container queries measure it (round 1 B1, B3).
+  const width = contentWidth(measured.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
+  const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const measures = grid !== null || layout.container !== undefined;
   const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, measured.onLayout) } : onLayoutProp(onLayout);
-  return { layout, rest, grid, cells, resolved, hidden, width: measured.width, layoutHandler };
+  const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, width);
+  return { layout, rest, grid, cells, resolved, hidden, width, inside, layoutHandler };
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
@@ -130,12 +159,12 @@ function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: b
 }
 
 export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout, ...props }, ref) => {
-  const { layout, rest, grid, cells, resolved, hidden, width, layoutHandler } = useNativeBox(props, onLayout);
+  const { layout, rest, grid, cells, resolved, hidden, width, inside, layoutHandler } = useNativeBox(props, style, onLayout);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
   const inner = (
     <ContainerScope name={layout.container} width={width}>
-      {grid === null ? children : gridChildren(children, grid, cells)}
+      {grid === null ? children : gridChildren(children, grid, cells, inside)}
     </ContainerScope>
   );
 

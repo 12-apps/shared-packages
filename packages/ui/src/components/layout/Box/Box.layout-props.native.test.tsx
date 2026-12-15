@@ -135,6 +135,76 @@ describe('Box (native): grid and container', () => {
     await waitFor(() => expect(cellOf('item').style.maxWidth).toMatch(/^100\.\d+%$/u));
   });
 
+  // Round 1 B1: the cells are sized from the CONTENT width, so padding cannot push the last column onto a new line.
+  it('keeps every column of a padded grid on one line', async () => {
+    render(
+      <Box columns={4} gap={2} p={2} dataTestId="grid">
+        {['a', 'b', 'c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}
+      </Box>,
+    );
+    const grid = screen.getByTestId('grid');
+    layOut(grid, 400);
+    await waitFor(() => expect(grid).toHaveStyle({ flexDirection: 'row' }));
+    const content = 400 - 2 * 16;
+    const bases = ['a', 'b', 'c', 'd'].map((id) => (Number.parseFloat(cellOf(id).style.flexBasis) / 100) * content);
+    expect(bases.reduce((sum, basis) => sum + basis, 0) + 3 * 16).toBeLessThanOrEqual(content);
+  });
+
+  // Round 1 B2: the card itself fills its cell, which the row stretches and the autoRows floor holds up.
+  it('stretches each grid child over its cell, the autoRows floor included', async () => {
+    render(
+      <Box columns={2} autoRows={{ min: 84, max: 'auto' }} dataTestId="grid">
+        <Box bordered dataTestId="short" />
+        <Box bordered style={{ flexGrow: 0.5 }} dataTestId="own" />
+      </Box>,
+    );
+    layOut(screen.getByTestId('grid'), 400);
+    await waitFor(() => expect(screen.getByTestId('grid')).toHaveStyle({ flexDirection: 'row' }));
+    expect(cellOf('short')).toHaveStyle({ minHeight: '84px' });
+    expect(screen.getByTestId('short').style.flexGrow).toBe('1');
+    // A child's own style still wins.
+    expect(screen.getByTestId('own').style.flexGrow).toBe('0.5');
+  });
+
+  // Round 1 B3: a container is measured by its content box, as the web's container query is.
+  it('measures a container without its padding and border', async () => {
+    render(
+      <>
+        <Box container="board" p={2} dataTestId="board">
+          <Box below={{ width: 700, container: 'board', hidden: true }} dataTestId="wide-only" />
+        </Box>
+        <Box container="header" bordered dataTestId="frame">
+          <Box direction="row" below={{ width: 900, container: 'header', wrap: true }} dataTestId="row" />
+        </Box>
+      </>,
+    );
+    layOut(screen.getByTestId('board'), 720);
+    await waitFor(() => expect(screen.getByTestId('wide-only')).toHaveStyle({ display: 'none' }));
+    layOut(screen.getByTestId('frame'), 900);
+    await waitFor(() => expect(screen.getByTestId('row')).toHaveStyle({ flexWrap: 'wrap' }));
+  });
+
+  // Round 1 B4: a child `below` hides leaves the grid: no cell, and no share of the columns.
+  it('takes a hidden child out of the grid', async () => {
+    render(
+      <Box container="tv" dataTestId="tv">
+        <Box columns={['1fr', '2fr', '1fr']} dataTestId="grid">
+          <Box dataTestId="first" />
+          <Box below={{ width: 1600, container: 'tv', hidden: true }} dataTestId="gone" />
+          <Box dataTestId="second" />
+        </Box>
+      </Box>,
+    );
+    layOut(screen.getByTestId('tv'), 1280);
+    const grid = screen.getByTestId('grid');
+    layOut(grid, 800);
+    await waitFor(() => expect(screen.getByTestId('gone')).toHaveStyle({ display: 'none' }));
+    await waitFor(() => expect(grid).toHaveStyle({ flexDirection: 'row' }));
+    expect(screen.getByTestId('gone').parentElement).toBe(grid);
+    expect(cellOf('second')).toHaveStyle({ flexGrow: '2' });
+    expect(grid.children).toHaveLength(3);
+  });
+
   it('keeps the caller\'s own onLayout beside the measure', async () => {
     const onLayout = vi.fn();
     render(<Box container="pane" onLayout={onLayout} dataTestId="pane" />);

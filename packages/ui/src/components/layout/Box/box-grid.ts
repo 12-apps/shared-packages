@@ -87,3 +87,39 @@ export function nativeGridCells(grid: BoxGrid, width: number | null, columnGap: 
     ...(floor === undefined ? {} : { minHeight: floor }),
   }));
 }
+
+/** The horizontal box-model keys of a flattened native style that `contentWidth` reads. */
+export interface HorizontalInsets {
+  padding?: unknown;
+  paddingHorizontal?: unknown;
+  paddingLeft?: unknown;
+  paddingRight?: unknown;
+  paddingStart?: unknown;
+  paddingEnd?: unknown;
+  borderWidth?: unknown;
+  borderLeftWidth?: unknown;
+  borderRightWidth?: unknown;
+  borderStartWidth?: unknown;
+  borderEndWidth?: unknown;
+}
+
+/** The first of these that is a number (a percentage or `auto` counts as none), else 0. */
+const firstNumber = (...values: unknown[]): number => {
+  const found = values.find((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  return found ?? 0;
+};
+
+/**
+ * The CONTENT width of a native box from the width its `onLayout` reports
+ * (the outer frame): less the left and right padding and border, as the web's
+ * grid and container queries measure the content box. Yoga resolves a cell's
+ * percentage basis against this width, not the frame's.
+ */
+export function contentWidth(width: number | null, style: HorizontalInsets): number | null {
+  if (width === null) return null;
+  const left = firstNumber(style.paddingLeft, style.paddingStart, style.paddingHorizontal, style.padding)
+    + firstNumber(style.borderLeftWidth, style.borderStartWidth, style.borderWidth);
+  const right = firstNumber(style.paddingRight, style.paddingEnd, style.paddingHorizontal, style.padding)
+    + firstNumber(style.borderRightWidth, style.borderEndWidth, style.borderWidth);
+  return Math.max(0, width - left - right);
+}
