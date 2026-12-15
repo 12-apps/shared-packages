@@ -54,16 +54,14 @@ describe('useMeasure (native)', () => {
   });
 
   it('hands the ref to the measured view', () => {
-    let seen: View | null = null;
-    function RefProbe() {
+    const onRef = vi.fn<(view: View | null) => void>();
+    function RefProbe({ report }: { report: (view: View | null) => void }) {
       const { ref, onLayout } = useMeasure<View>();
-      React.useLayoutEffect(() => {
-        seen = ref.current;
-      });
+      React.useLayoutEffect(() => report(ref.current));
       return <View ref={ref} onLayout={onLayout} testID="ref-box" />;
     }
-    render(<RefProbe />);
-    expect(seen).toBe(screen.getByTestId('ref-box'));
+    render(<RefProbe report={onRef} />);
+    expect(onRef).toHaveBeenLastCalledWith(screen.getByTestId('ref-box'));
   });
 
   it('stops observing the view on unmount', () => {
