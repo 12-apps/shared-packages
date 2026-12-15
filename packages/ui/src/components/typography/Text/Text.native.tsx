@@ -140,6 +140,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       align,
       ink,
       noWrap,
+      // React Native breaks a word wider than the line by itself: accepted, never forwarded.
+      wrapAnywhere: _wrapAnywhere,
       tabularNums,
       tracking,
       children,

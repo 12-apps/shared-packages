@@ -63,6 +63,7 @@ interface TextStyleArgs {
   customColor?: ColorValue;
   customInk?: TextInk;
   noWrap?: boolean;
+  wrapAnywhere?: boolean;
   customSize?: string;
   customWeight?: string;
   italic?: boolean;
@@ -79,6 +80,7 @@ const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
   color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
   ...(a.noWrap ? { whiteSpace: 'nowrap' } : {}),
+  ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
   lineHeight: SIZE_MAP[a.customSize ?? 'md']?.lineHeight,
   fontWeight: WEIGHT_MAP[a.customWeight ?? 'normal'],
@@ -147,6 +149,7 @@ const StyledText = styled(Typography, {
       'customColor',
       'customInk',
       'noWrap',
+      'wrapAnywhere',
       'customSize',
       'customWeight',
       'italic',
@@ -162,6 +165,7 @@ const StyledText = styled(Typography, {
   customColor?: ColorValue;
   customInk?: TextInk;
   noWrap?: boolean;
+  wrapAnywhere?: boolean;
   customSize?: string;
   customWeight?: string;
   italic?: boolean;
@@ -195,6 +199,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       align,
       ink,
       noWrap,
+      wrapAnywhere,
       tabularNums,
       tracking,
       children,
@@ -214,6 +219,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customColor={color}
         customInk={ink}
         noWrap={noWrap}
+        wrapAnywhere={wrapAnywhere}
         customSize={size}
         customWeight={weight}
         italic={italic}

@@ -53,6 +53,15 @@ export interface TextBaseProps {
    */
   noWrap?: boolean;
   /**
+   * Let a word wider than its box break at any character instead of spilling
+   * out or widening the box: `overflow-wrap: anywhere` on the web, so it also
+   * lowers the box's min-content width (a flex child with a long unbroken
+   * name stops pushing its row wider). A name, an address or a link a user
+   * typed. React Native already breaks a word that does not fit, so there it
+   * is accepted and changes nothing.
+   */
+  wrapAnywhere?: boolean;
+  /**
    * Where each line sits across the text's box: `textAlign` on the web, the
    * style's `textAlign` on native. Unset inherits on the web and is the
    * platform's natural alignment on native — both the start side. Set, the web
