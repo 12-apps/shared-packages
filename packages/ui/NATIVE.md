@@ -78,11 +78,14 @@ Peer dependencies on native: `react-native` and `react-native-svg` (for
 installs them. `layout/Screen` additionally needs `react-native-safe-area-context`
 (5+), also optional for web-only consumers; it owns a provider if the navigator
 does not already supply one. See [Screen](./src/components/layout/Screen/Screen.md).
+`media/QrCamera` needs `expo-camera` (Expo SDK 57), optional too, and the host's
+camera permission (`NSCameraUsageDescription` on iOS through the `expo-camera`
+config plugin, `CAMERA` on Android). See [QrCamera](./src/components/media/QrCamera/QrCamera.md).
 
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **55 of 177** public subpaths carry a `react-native` condition.
+Ported: **56 of 178** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -141,4 +144,5 @@ Ported: **55 of 177** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/utility/Storage` | 0 | 0 | With no `StorageProvider`, values last as long as the process, where the web keeps them in `localStorage` across reloads: React Native has no synchronous store of its own, so a host that needs them to outlive a restart binds one (an MMKV instance, or a map it fills before mounting). |
 | `@12-apps/ui/utility/TopLayer` | 1 | 0 | The layer is a React Native `Modal`, drawn above every `Modal` opened before it; there is no z-index. react-native-web gives `role="dialog"` to the `Modal`'s own container, which carries `label` as its `aria-label`.; `useEscapeKey` listens to Android's Back on a device; `ignoreInsideDialog` does nothing there, because a native dialog is its own `Modal` and takes Back first.; `initialFocusRef` is focused when the layer opens; a device without a keyboard has no visible focus. |
 | `@12-apps/ui/utility/lazyComponent` | 4 | 0 | There is no stale-chunk recovery: Metro bundles one file, so the loader resolves a module already in the bundle and no chunk can go stale; a loader that rejects reaches the nearest error boundary as React's `lazy` reports it, with no reload and nothing written to storage. |
+| `@12-apps/ui/media/QrCamera` | 0 | 0 | Needs `expo-camera` (an optional peer, Expo SDK 57) in the host: a native host that renders `QrCamera` installs it, and declares the camera permission (`NSCameraUsageDescription` on iOS, through the `expo-camera` config plugin).; Faults are `denied` (the prompt refused, or a permission the platform will not ask for again) and `failed` (`onMountError`, or a request that threw). `unsupported`, `missing` and `busy` are not reported: `expo-camera` gives a mount error a message, not a kind.; The decoder is the platform's (ML Kit on Android, AVFoundation on iOS) through `onBarcodeScanned`; the web's frame plans (the 480px QR frame, the full-resolution 1D band) do not apply, and a code in shot is reported at the platform's own rate.; The veil is four bands round the frame, placed from the pane's measured size: the first frame, before `onLayout`, draws the ground with no frame.; The frame's corners are 12px (20px with `aimRatio`); the web draws them at 3 and 5 of the host theme's `shape.borderRadius`.; `found` fills the frame with `wash`; there is no `data-solid` attribute. |
 <!-- native-parity:end -->
