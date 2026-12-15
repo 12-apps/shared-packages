@@ -1066,6 +1066,14 @@ General-purpose utility components.
 **Location**: `src/components/utility/Portal`
 **Docs**: `src/components/utility/Portal/Portal.md`
 
+### lazyComponent
+**Purpose**: A component fetched on first draw, on web AND React Native: the portable replacement for `lazyRoute` (`@12-apps/app-shell/react`), which is web-only
+**Use Cases**: A screen that must also run on a device and defers a heavy part (a mirror, a TV shell, a drawer) until it is drawn; anywhere `lazyRoute` or React's `lazy` would be reached for in a shared screen
+**Features**: `lazyComponent(async () => ({ default: (await import('./x')).X }))`, typed `typeof lazy` like `lazyRoute`, Suspense-compatible; the web keeps `lazyRoute`'s stale-chunk recovery (one reload onto the current build through a `_fresh` URL, the fallback held meanwhile, a second failure inside 15 s and any ordinary error handed to the error boundary), sharing its guard so a tab spends one reload between the two; native is React's `lazy` alone, since Metro resolves the module from its one bundle
+**Native**: yes
+**Location**: `src/components/utility/lazyComponent`
+**Docs**: `src/components/utility/lazyComponent/lazyComponent.md`
+
 ### Storage
 **Purpose**: The small values a screen keeps across reloads, read synchronously at mount (web AND React Native)
 **Use Cases**: The last answer a screen read, kept so a reload with no network still draws it; a choice the person made; instead of a screen reading `localStorage`

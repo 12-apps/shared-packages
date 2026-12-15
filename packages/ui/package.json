@@ -935,6 +935,14 @@
       },
       "types": "./dist/types/components/utility/TopLayer/index.d.ts",
       "default": "./dist/utility/TopLayer.js"
+    },
+    "./utility/lazyComponent": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/lazyComponent/index.native.d.ts",
+        "default": "./dist/native/utility/lazyComponent.js"
+      },
+      "types": "./dist/types/components/utility/lazyComponent/index.d.ts",
+      "default": "./dist/utility/lazyComponent.js"
     }
   },
   "typesVersions": {
