@@ -20,7 +20,9 @@ export interface ThemeScopeProps {
    *
    * A MUI theme built with `cssVariables` is not a scope's theme: its styles
    * read CSS variables only a `CssVarsProvider` writes, and a scope mounts
-   * none, so the subtree would paint with the variables around it.
+   * none, so the subtree would paint with the variables around it (a
+   * development warning says so). Under a page's `CssVarsProvider`,
+   * `useColorScheme` inside a scope still reads and sets the page's scheme.
    */
   theme: ThemeScopeTheme;
   children: React.ReactNode;
