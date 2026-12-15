@@ -29,9 +29,16 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const PACKAGES = join(REPO_ROOT, "packages");
 const MANIFEST = "package.json";
 
-/** npm output is only interesting when the command fails. */
+/**
+ * npm output is only interesting when the command fails. `npm pack --json`
+ * lists every packed file: @12-apps/ui's list passed execFileSync's 1 MiB
+ * default at about 7,600 files (ENOBUFS, FUT-6991), so the buffer is sized for
+ * a package many times that.
+ */
+const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+
 function run(cmd, args, cwd) {
-  return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: MAX_OUTPUT_BYTES });
 }
 
 function subdirectories(dir) {
