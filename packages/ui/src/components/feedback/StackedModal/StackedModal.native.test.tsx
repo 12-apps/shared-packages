@@ -123,6 +123,9 @@ describe('StackedModal (native): the stack', () => {
     expect(screen.getByTestId('depth').textContent).toBe('2');
     expect(screen.getByTestId('child-back-button').getAttribute('aria-label')).toBe('Voltar');
     expect(screen.queryByTestId('child-close-button')).toBeNull();
+    // The receding root has nowhere to go back to.
+    expect(screen.queryByTestId('root-back-button')).toBeNull();
+    expect(screen.getByTestId('root-close-button')).toBeTruthy();
   });
 
   it('goes Back: the child closes and leaves the stack, the root stays', () => {
