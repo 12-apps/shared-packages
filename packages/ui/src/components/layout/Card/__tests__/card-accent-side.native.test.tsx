@@ -8,7 +8,7 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { accentCardLook, Card, dashedCardLook } from '../Card.native';
+import { accentCardLook, accentEdgeStripLook, Card, dashedCardLook } from '../Card.native';
 import { createUiTheme } from '../../../../tokens/theme';
 
 const theme = createUiTheme();
@@ -63,14 +63,43 @@ describe('Card dashed (native)', () => {
     expect(screen.getByTestId('paper')).toHaveStyle({ borderTopStyle: 'dashed', borderTopWidth: '1px' });
   });
 
-  it('dashes an accent card\'s border in text.secondary, the edge in the accent colour', () => {
-    expect(accentCardLook(theme, 'info', 'paper', { dashed: true })).toMatchObject({
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: theme.palette.text.secondary,
-      borderLeftWidth: 4,
-      borderLeftColor: theme.palette.info.main,
+  it('keeps a dashed accent card\'s border UNIFORM, so a device dashes it, and draws the edge as a strip', () => {
+    // iOS and Android dash a border only when every side has the same width and colour.
+    const look = accentCardLook(theme, 'info', 'paper', { dashed: true });
+    expect(look).toMatchObject({ borderWidth: 1, borderStyle: 'dashed', borderColor: theme.palette.text.secondary });
+    for (const side of ['Left', 'Right', 'Top', 'Bottom', 'Start', 'End'] as const) {
+      expect(look).not.toHaveProperty(`border${side}Width`);
+      expect(look).not.toHaveProperty(`border${side}Color`);
+    }
+    // The content sits where the web's 4px edge + 16px padding put it.
+    expect(look.paddingLeft).toBe(16 + 4 - 1);
+    expect(accentEdgeStripLook(theme, 'info', { dashed: true })).toMatchObject({
+      position: 'absolute',
+      left: -1,
+      top: -1,
+      bottom: -1,
+      width: 4,
+      backgroundColor: theme.palette.info.main,
     });
+  });
+
+  it('draws no strip unless the start-side card is dashed', () => {
+    expect(accentEdgeStripLook(theme, 'info')).toBeNull();
+    expect(accentEdgeStripLook(theme, 'info', { side: 'all', dashed: true })).toBeNull();
+  });
+
+  it('renders a dashed accent card with one uniform dashed border and the solid edge strip', () => {
+    render(<Card accent="primary" dashed dataTestId="ds">x</Card>);
+    const card = screen.getByTestId('ds');
+    const painted = getComputedStyle(card);
+    const sides = ['top', 'right', 'bottom', 'left'].map((side) => [
+      painted.getPropertyValue(`border-${side}-width`),
+      painted.getPropertyValue(`border-${side}-style`),
+      painted.getPropertyValue(`border-${side}-color`),
+    ]);
+    expect(new Set(sides.map((side) => side.join('|'))).size).toBe(1);
+    expect(sides[0]).toEqual(['1px', 'dashed', expect.any(String)]);
+    expect(screen.getByTestId('ds-accent-edge')).toHaveStyle({ position: 'absolute', width: '4px' });
   });
 
   it('dashes the ring in the accent colour under accentSide="all"', () => {
