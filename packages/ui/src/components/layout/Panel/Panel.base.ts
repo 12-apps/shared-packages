@@ -31,7 +31,7 @@ export interface PanelSubmit {
  * footer stacks its buttons full width, the submit on top.
  */
 export interface PanelBaseProps {
-  /** The panel's heading, usually a `Heading`. */
+  /** The panel's heading, usually a `Heading`; it names the panel (`aria-labelledby`). */
   title: React.ReactNode;
   /** One line under the title; not drawn in the narrow frame. */
   hint?: React.ReactNode;
@@ -41,7 +41,7 @@ export interface PanelBaseProps {
   aside?: React.ReactNode;
   /** The footer's other actions, before the submit (a "Back"). */
   actions?: readonly PanelAction[];
-  /** The footer's primary action. It runs `onSubmit`; on the web it is the form's submit, so Enter in a field runs it too. */
+  /** The footer's primary action. It runs `onSubmit` (disabled without one); on the web it is the form's submit, so Enter in a field runs it too. */
   submit?: PanelSubmit;
   /** What the submit does. With it, the web panel is a `form`. */
   onSubmit?: () => void;

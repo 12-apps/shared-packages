@@ -20,22 +20,25 @@ the footer stacks full width, the submit on top.
 | children    | ReactNode                                      | -       | The body; scrolls inside the panel                             |
 | aside       | ReactNode                                      | -       | A band under the body that does not scroll                     |
 | actions     | { label, onClick, variant?, color?, … }[]      | -       | The footer's other actions, before the submit (outline neutral) |
-| submit      | { label, disabled?, loading?, dataTestId? }    | -       | The footer's primary action; runs `onSubmit`                   |
+| submit      | { label, disabled?, loading?, dataTestId? }    | -       | The footer's primary action; runs `onSubmit`, disabled without it |
 | onSubmit    | () => void                                     | -       | With it the web panel is a `form`: Enter in a field submits    |
 | maxWidth    | number                                         | 620     | The widest the panel gets, in px                               |
 | narrowBelow | number                                         | 480     | The panel width, in px, below which the frame is narrow        |
 | dataTestId  | string                                         | -       | Root id; `-hint`, `-body`, `-aside`, `-footer`, `-submit`, `-action-<i>` |
 
+The title names the panel: the `section` (or `form`) is `aria-labelledby` it.
+On native a bare string in any slot is drawn in a `Text`.
+
 ## Usage
 
 ```tsx
 <Panel
-  title={<Heading level="h1" size="h3" weight="bold">Em qual caixa?</Heading>}
-  hint={<Text size="sm" color="secondary" as="p">Escolha o caixa ao lado deste computador.</Text>}
-  aside={<Input label="Nome" value={name} onChange={…} />}
-  actions={[{ label: 'Voltar', onClick: back }]}
-  submit={{ label: 'Usar no Caixa 2', disabled: !ready }}
-  onSubmit={bind}
+  title={<Heading level="h1" size="h3" weight="bold">{copy.title}</Heading>}
+  hint={<Text size="sm" color="secondary" as="p">{copy.hint}</Text>}
+  aside={<Input label={copy.nameLabel} value={name} onChange={…} />}
+  actions={[{ label: copy.back, onClick: back }]}
+  submit={{ label: copy.confirm, disabled: !ready }}
+  onSubmit={confirm}
 >
   <RadioGroup variant="rows" … />
 </Panel>

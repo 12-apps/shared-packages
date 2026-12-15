@@ -17,11 +17,11 @@ type Story = StoryObj<typeof meta>;
 
 /** A press on an in-app link goes through the host router, not a page load. */
 export const PressGoesThroughTheRouter: Story = {
-  args: { to: '/config/caixa', replace: true, children: 'Ligar o Caixa', dataTestId: 'link' },
+  args: { to: '/settings', replace: true, children: 'Open settings', dataTestId: 'link' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('link', { name: 'Ligar o Caixa' }));
-    await expect(canvas.getByTestId('router-last')).toHaveTextContent('replaced with /config/caixa');
+    await userEvent.click(canvas.getByRole('link', { name: 'Open settings' }));
+    await expect(canvas.getByTestId('router-last')).toHaveTextContent('replaced with /settings');
   },
 };
 
@@ -38,8 +38,8 @@ export const ExternalGoesToTheOpener: Story = {
 /** On the web the anchor carries the host's href, so a modified click and "copy link" keep working. */
 export const AnchorCarriesTheHostHref: Story = {
   tags: ['native-skip'],
-  args: { to: '/config/caixa', children: 'Ligar o Caixa', dataTestId: 'link' },
+  args: { to: '/settings', children: 'Open settings', dataTestId: 'link' },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByTestId('link')).toHaveAttribute('href', '/app/config/caixa');
+    await expect(within(canvasElement).getByTestId('link')).toHaveAttribute('href', '/app/settings');
   },
 };

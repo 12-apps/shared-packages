@@ -29,15 +29,23 @@ const port: LinkPort = {
 <LinkPortProvider port={port}>{app}</LinkPortProvider>
 ```
 
-Without a provider a link is a plain address: a page load on the web, the OS
-on native.
+Without a provider a link is a plain address on the web (a page load). On
+native an outside address goes to the OS, and an in-app path does nothing:
+the OS has no route for it.
 
 ## A control that is not a link
 
 ```tsx
 const open = useOpenLink();
-<Button onClick={() => open(setupUrl, { external: true })}>Ligar o Caixa</Button>
+<Button onClick={() => open(settingsUrl, { external: true })}>Open settings</Button>
 ```
+
+## Which addresses open
+
+Only a relative path or an `http:`, `https:`, `mailto:` or `tel:` address
+(`isOpenable`). Any other scheme, `javascript:` first, renders an inert link
+and makes `useOpenLink` do nothing, on both renderers. An external link's
+`rel` always keeps `noopener noreferrer`, whatever the caller adds.
 
 ## Web behaviour
 

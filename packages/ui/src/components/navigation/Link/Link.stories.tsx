@@ -15,7 +15,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InApp: Story = {
-  args: { to: '/config/caixa', children: 'Ligar o Caixa', dataTestId: 'link' },
+  args: { to: '/settings', children: 'Open settings', dataTestId: 'link' },
 };
 
 export const External: Story = {

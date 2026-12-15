@@ -74,7 +74,7 @@ function PanelFooter({ actions, submit, isForm, narrowBelow, dataTestId }: Foote
           type={isForm ? 'submit' : 'button'}
           variant="solid"
           color="primary"
-          disabled={submit.disabled}
+          disabled={submit.disabled || !isForm}
           loading={submit.loading}
           dataTestId={submit.dataTestId ?? panelPart(dataTestId, 'submit')}
         >
@@ -109,10 +109,11 @@ export const Panel = React.forwardRef<HTMLElement, PanelProps>(function Panel(
   { title, hint, children, aside, actions = [], submit, onSubmit, maxWidth = PANEL_METRICS.maxWidth, narrowBelow = PANEL_METRICS.narrowBelow, dataTestId },
   ref,
 ) {
+  const titleId = React.useId();
   return (
-    <Box ref={ref} component="section" {...formProps(onSubmit)} data-testid={dataTestId} sx={frameSx(maxWidth)}>
+    <Box ref={ref} component="section" {...formProps(onSubmit)} aria-labelledby={titleId} data-testid={dataTestId} sx={frameSx(maxWidth)}>
       <Stack spacing={0.75} sx={{ px: 3, pt: 3, pb: 2, flexShrink: 0 }}>
-        {title}
+        <Box id={titleId}>{title}</Box>
         {hint ? (
           <Box data-testid={panelPart(dataTestId, 'hint')} sx={hintSx(narrowBelow)}>
             {hint}

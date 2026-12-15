@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Link } from './Link';
 import type { LinkPort } from './Link.base';
-import { useOpenLink } from './Link.open';
+import { browserOpen, useOpenLink } from './Link.open';
+import { isOpenable } from './Link.safe';
 import { LinkPortProvider } from './Link.port';
 
 /**
@@ -35,13 +36,13 @@ function withPort(port: LinkPort | null, node: React.ReactNode) {
 describe('Link (web)', () => {
   it('is a real anchor at the host href, and a plain click goes through the host router', () => {
     const navigate = vi.fn();
-    const { verdicts } = withPort({ navigate, href: (to) => `/app${to}` }, <Link to="/config/caixa" replace dataTestId="go">Ligar</Link>);
+    const { verdicts } = withPort({ navigate, href: (to) => `/app${to}` }, <Link to="/settings" replace dataTestId="go">Open settings</Link>);
     const anchor = screen.getByTestId('go');
     expect(anchor.tagName).toBe('A');
-    expect(anchor).toHaveAttribute('href', '/app/config/caixa');
+    expect(anchor).toHaveAttribute('href', '/app/settings');
     fireEvent.click(anchor);
     expect(verdicts).toEqual([true]);
-    expect(navigate).toHaveBeenCalledWith('/config/caixa', { replace: true });
+    expect(navigate).toHaveBeenCalledWith('/settings', { replace: true });
   });
 
   it('leaves a modified click to the browser', () => {
@@ -80,7 +81,7 @@ describe('Link (web)', () => {
       const open = useOpenLink();
       return (
         <>
-          <button type="button" onClick={() => open('/caixa')}>in</button>
+          <button type="button" onClick={() => open('/orders')}>in</button>
           <button type="button" onClick={() => open('https://example.com', { external: true })}>out</button>
         </>
       );
@@ -88,7 +89,94 @@ describe('Link (web)', () => {
     withPort({ navigate, openExternal }, <Opener />);
     fireEvent.click(screen.getByText('in'));
     fireEvent.click(screen.getByText('out'));
-    expect(navigate).toHaveBeenCalledWith('/caixa', { replace: false });
+    expect(navigate).toHaveBeenCalledWith('/orders', { replace: false });
     expect(openExternal).toHaveBeenCalledWith('https://example.com');
+  });
+
+  it('keeps noopener noreferrer on an external link whatever rel the caller adds', () => {
+    withPort(null, <Link to="https://example.com" external rel="nofollow noopener" dataTestId="out">fora</Link>);
+    expect(screen.getByTestId('out')).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+  });
+
+  it('renders a refused scheme inert: no href, and a click opens nothing, with or without a router', () => {
+    const navigate = vi.fn();
+    const openExternal = vi.fn();
+    const { verdicts } = withPort(
+      { navigate, openExternal },
+      <>
+        <Link to="javascript:alert(1)" dataTestId="in">in</Link>
+        <Link to={'java\tscript:alert(1)'} external dataTestId="out">out</Link>
+      </>,
+    );
+    expect(screen.getByTestId('in')).not.toHaveAttribute('href');
+    expect(screen.getByTestId('out')).not.toHaveAttribute('href');
+    fireEvent.click(screen.getByTestId('in'));
+    fireEvent.click(screen.getByTestId('out'));
+    expect(verdicts).toEqual([true, true]);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it('useOpenLink opens nothing for a refused scheme, with a router or without one', () => {
+    const navigate = vi.fn();
+    const openExternal = vi.fn();
+    const load = vi.spyOn(browserOpen, 'load').mockImplementation(() => undefined);
+    const tab = vi.spyOn(browserOpen, 'tab').mockImplementation(() => undefined);
+    function Opener() {
+      const open = useOpenLink();
+      return (
+        <>
+          <button type="button" onClick={() => open('javascript:alert(1)')}>in</button>
+          <button type="button" onClick={() => open('data:text/html,x', { external: true })}>out</button>
+        </>
+      );
+    }
+    const { unmount } = withPort({ navigate, openExternal }, <Opener />);
+    fireEvent.click(screen.getByText('in'));
+    fireEvent.click(screen.getByText('out'));
+    unmount();
+    withPort(null, <Opener />);
+    fireEvent.click(screen.getByText('in'));
+    fireEvent.click(screen.getByText('out'));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(openExternal).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+    expect(tab).not.toHaveBeenCalled();
+    load.mockRestore();
+    tab.mockRestore();
+  });
+});
+
+describe('useOpenLink with no host router', () => {
+  it('loads the page for a path and opens a tab for an outside address', () => {
+    const load = vi.spyOn(browserOpen, 'load').mockImplementation(() => undefined);
+    const tab = vi.spyOn(browserOpen, 'tab').mockImplementation(() => undefined);
+    function Opener() {
+      const open = useOpenLink();
+      return (
+        <>
+          <button type="button" onClick={() => open('/orders', { replace: true })}>in</button>
+          <button type="button" onClick={() => open('https://example.com', { external: true })}>out</button>
+        </>
+      );
+    }
+    render(<Opener />);
+    fireEvent.click(screen.getByText('in'));
+    fireEvent.click(screen.getByText('out'));
+    expect(load).toHaveBeenCalledWith('/orders', true);
+    expect(tab).toHaveBeenCalledWith('https://example.com');
+    load.mockRestore();
+    tab.mockRestore();
+  });
+});
+
+describe('isOpenable', () => {
+  it('opens a relative path and http, https, mailto and tel; refuses every other scheme', () => {
+    for (const to of ['/orders', 'orders/1', '#top', '?q=1', 'https://example.com', 'HTTP://example.com', 'mailto:a@b.c', 'tel:+5511']) {
+      expect(isOpenable(to)).toBe(true);
+    }
+    for (const to of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'vbscript:x', 'myapp://x']) {
+      expect(isOpenable(to)).toBe(false);
+    }
   });
 });

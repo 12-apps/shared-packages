@@ -8,21 +8,41 @@ describe('Panel (native)', () => {
   it('runs onSubmit from the submit, under the web ids', () => {
     const onSubmit = vi.fn();
     render(
-      <Panel title="Caixa" hint="dica" aside="campo" dataTestId="p" submit={{ label: 'Usar' }} onSubmit={onSubmit}>
-        corpo
+      <Panel title="Pick one" hint="a hint" aside="a field" dataTestId="p" submit={{ label: 'Use' }} onSubmit={onSubmit}>
+        the body
       </Panel>,
     );
-    expect(screen.getByTestId('p-hint')).toHaveTextContent('dica');
-    expect(screen.getByTestId('p-body')).toHaveTextContent('corpo');
-    expect(screen.getByTestId('p-aside')).toHaveTextContent('campo');
+    expect(screen.getByTestId('p-hint')).toHaveTextContent('a hint');
+    expect(screen.getByTestId('p-body')).toHaveTextContent('the body');
+    expect(screen.getByTestId('p-aside')).toHaveTextContent('a field');
     fireEvent.click(screen.getByTestId('p-submit'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('holds a disabled submit', () => {
     const onSubmit = vi.fn();
-    render(<Panel title="Caixa" dataTestId="p" submit={{ label: 'Usar', disabled: true }} onSubmit={onSubmit} />);
+    render(<Panel title="Pick one" dataTestId="p" submit={{ label: 'Use', disabled: true }} onSubmit={onSubmit} />);
     fireEvent.click(screen.getByTestId('p-submit'));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('draws a bare string slot inside a Text, as React Native requires', () => {
+    render(
+      <Panel title="Pick one" hint="a hint" aside="a field" dataTestId="p">
+        the body
+      </Panel>,
+    );
+    // react-native-web marks a Text with its text class; a bare string would sit in a View.
+    for (const words of ['Pick one', 'a hint', 'a field', 'the body']) {
+      expect(screen.getByText(words).className).toMatch(/css-text-/);
+    }
+  });
+
+  it('is named by its title and holds a submit with no onSubmit', () => {
+    const { container } = render(<Panel title="Pick one" dataTestId="p" submit={{ label: 'Use' }} />);
+    const labelledBy = screen.getByTestId('p').getAttribute('aria-labelledby');
+    expect(labelledBy).toBeTruthy();
+    expect(container.querySelector(`[id="${labelledBy}"]`)).toHaveTextContent('Pick one');
+    expect(screen.getByTestId('p-submit')).toHaveAttribute('aria-disabled', 'true');
   });
 });

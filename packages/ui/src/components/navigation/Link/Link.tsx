@@ -2,10 +2,43 @@ import MuiLink from '@mui/material/Link/index.js';
 import * as React from 'react';
 
 import { useLinkPort } from './Link.port';
-import type { LinkProps } from './Link.types';
+import { externalRel, isOpenable } from './Link.safe';
+import type { LinkPort, LinkProps } from './Link.types';
 
 const modified = (event: React.MouseEvent): boolean =>
   event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey;
+
+/** The anchor's address and window: none for a refused scheme, a new tab that keeps `noopener noreferrer` when external. */
+function anchorProps({ to, external, openable, port, rel }: { to: string; external: boolean; openable: boolean; port: LinkPort | null; rel?: string }) {
+  if (!openable) return { rel };
+  if (external) return { href: to, target: '_blank', rel: externalRel(rel) };
+  return { href: port?.href?.(to) ?? to, rel };
+}
+
+interface Follow {
+  to: string;
+  external: boolean;
+  replace: boolean;
+  openable: boolean;
+  port: LinkPort | null;
+}
+
+/**
+ * What a click does: a refused scheme goes nowhere; a modified click, or one
+ * with no host to take it, is the browser's; otherwise the host router (or,
+ * external, the host opener) takes it instead of a page load.
+ */
+function follow(event: React.MouseEvent<HTMLAnchorElement>, { to, external, replace, openable, port }: Follow): void {
+  if (!openable) {
+    event.preventDefault();
+    return;
+  }
+  if (event.defaultPrevented || modified(event)) return;
+  const take = external ? port?.openExternal : port ? () => port.navigate(to, { replace }) : undefined;
+  if (take === undefined) return;
+  event.preventDefault();
+  take(to);
+}
 
 /**
  * A link that moves through the host's router. It renders a real anchor with
@@ -13,36 +46,27 @@ const modified = (event: React.MouseEvent): boolean =>
  * working; a plain click goes through `LinkPortProvider`'s `navigate` instead
  * of reloading the page. `external` opens an outside address in a new tab, or
  * through the host's `openExternal` when it has one (an Electron shell).
+ * Only a relative path or an `http:`, `https:`, `mailto:` or `tel:` address
+ * opens (`isOpenable`); any other scheme renders an inert link.
  */
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function Link(
-  { to, external = false, replace = false, underline = 'hover', dataTestId, onClick, children, ...rest },
+  { to, external = false, replace = false, underline = 'hover', dataTestId, onClick, rel, children, ...rest },
   ref,
 ) {
   const port = useLinkPort();
-  const href = external ? to : (port?.href?.(to) ?? to);
+  const openable = isOpenable(to);
 
   const handle = (event: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
-    if (event.defaultPrevented || modified(event)) return;
-    if (external) {
-      if (!port?.openExternal) return;
-      event.preventDefault();
-      port.openExternal(to);
-      return;
-    }
-    if (!port) return;
-    event.preventDefault();
-    port.navigate(to, { replace });
+    follow(event, { to, external, replace, openable, port });
   };
 
   return (
     <MuiLink
       ref={ref}
-      href={href}
+      {...anchorProps({ to, external, openable, port, rel })}
       underline={underline}
       onClick={handle}
-      target={external ? '_blank' : undefined}
-      rel={external ? 'noopener noreferrer' : undefined}
       data-testid={dataTestId}
       {...rest}
     >

@@ -7,6 +7,16 @@ import type { PanelProps } from './Panel.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
+import { Text } from '../../typography/Text/Text.native';
+
+/**
+ * A slot as React Native can render it: a bare string or number becomes a
+ * `Text`, since React Native refuses text outside one; anything else passes
+ * through.
+ */
+function inText(node: React.ReactNode): React.ReactNode {
+  return React.Children.map(node, (child) => (typeof child === 'string' || typeof child === 'number' ? <Text>{child}</Text> : child));
+}
 
 interface FooterProps {
   actions: readonly PanelAction[];
@@ -54,7 +64,7 @@ function PanelFooter({ actions, submit, onSubmit, narrow, theme, dataTestId }: F
         <Button
           variant="solid"
           color="primary"
-          disabled={submit.disabled}
+          disabled={submit.disabled || onSubmit === undefined}
           loading={submit.loading}
           onClick={onSubmit}
           style={button}
@@ -94,23 +104,24 @@ export const Panel = React.forwardRef<View, PanelProps>(function Panel(
   const [width, setWidth] = React.useState<number | null>(null);
   const narrow = width !== null && width < narrowBelow;
   const gutter = theme.spacing(3);
+  const titleId = React.useId();
 
   return (
-    <View ref={ref} testID={dataTestId} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={[frameStyle(theme, maxWidth), style]}>
+    <View ref={ref} testID={dataTestId} aria-labelledby={titleId} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={[frameStyle(theme, maxWidth), style]}>
       <View style={{ paddingHorizontal: gutter, paddingTop: gutter, paddingBottom: theme.spacing(2), gap: theme.spacing(0.75) }}>
-        {title}
+        <View nativeID={titleId}>{inText(title)}</View>
         {hint ? (
           <View testID={panelPart(dataTestId, 'hint')} style={narrow ? { display: 'none' } : undefined}>
-            {hint}
+            {inText(hint)}
           </View>
         ) : null}
       </View>
       <ScrollView testID={panelPart(dataTestId, 'body')} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
-        {children}
+        {inText(children)}
       </ScrollView>
       {aside ? (
         <View testID={panelPart(dataTestId, 'aside')} style={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
-          {aside}
+          {inText(aside)}
         </View>
       ) : null}
       {actions.length > 0 || submit ? (

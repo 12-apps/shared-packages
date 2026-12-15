@@ -11,9 +11,8 @@ import { accentFor } from '../../../tokens/scales';
  * `FormControlLabel`s, so the keyboard and the native radios stay MUI's): each
  * option a bordered row, the label bold, the description at the row's right
  * edge; the chosen row in the brand edge and the selected tint; a disabled
- * row greyed, its description a soft tag. These are the rules the Caixa's
- * register step drew in its own `sx` (FUT-3302, FUT-6792), moved here so a
- * screen draws them with no `sx` of its own.
+ * row greyed, its description a soft tag. A screen gets this look with no
+ * `sx` of its own.
  */
 export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | undefined): SxProps<Theme> => (theme: Theme) => {
   const main = accentFor(theme, color).main;
