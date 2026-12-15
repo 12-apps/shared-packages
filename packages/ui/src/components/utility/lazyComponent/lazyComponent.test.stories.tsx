@@ -36,6 +36,7 @@ export const RendersTheLoadedComponent: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByTestId('loaded')).toHaveTextContent('loaded'));
-    expect(canvas.queryByTestId('fallback')).toBeNull();
+    // The fallback gave way: the loaded text is all the canvas draws.
+    await waitFor(() => expect(canvasElement).toHaveTextContent(/^loaded$/));
   },
 };

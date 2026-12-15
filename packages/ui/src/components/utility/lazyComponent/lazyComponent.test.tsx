@@ -35,6 +35,9 @@ function stubNavigation(): { replaced: string[]; reloads: number } {
   return calls;
 }
 
+/** A fixed clock for the guard-window cases. */
+const NOW = Date.UTC(2026, 11, 15, 12, 0, 0);
+
 /** The message Chrome and Firefox raise when a hashed chunk is gone. */
 const staleChunk = () => new Error('Failed to fetch dynamically imported module: /assets/mirror-Ab12Cd.js');
 
@@ -67,6 +70,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
   if (originalLocation) Object.defineProperty(window, 'location', originalLocation);
@@ -90,7 +94,7 @@ describe('lazyComponent (web)', () => {
   it('reloads once onto the current build when the chunk is stale, and keeps the fallback up', async () => {
     const nav = stubNavigation();
     const Panel = lazyComponent(() => Promise.reject(staleChunk()));
-    mount(Panel);
+    const { container } = mount(Panel);
     await settle();
 
     expect(nav.replaced).toHaveLength(1);
@@ -101,9 +105,8 @@ describe('lazyComponent (web)', () => {
     expect(target.pathname).toBe('/cozinha/agora');
     expect(target.searchParams.get('tela')).toBe('4');
     expect(target.hash).toBe('#tv');
-    // The document is being replaced: the fallback holds, no error is drawn.
-    expect(screen.getByText('loading')).toBeInTheDocument();
-    expect(screen.queryByText(/caught:/)).toBeNull();
+    // The document is being replaced: the fallback holds, and it is all that is drawn (no error).
+    expect(container).toHaveTextContent(/^loading$/);
   });
 
   it('hands a chunk still stale after the reload to the error boundary instead of looping', async () => {
@@ -123,8 +126,10 @@ describe('lazyComponent (web)', () => {
 
   it('shares lazyRoute’s reload guard: a reload lazyRoute just spent is not spent again', async () => {
     const nav = stubNavigation();
-    // What `lazyRoute`'s `loadRouteChunk` writes when it reloads.
-    window.sessionStorage.setItem('spa:chunk-reload-at', String(Date.now()));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    // What `lazyRoute`'s `loadRouteChunk` writes when it reloads, 5 s ago.
+    window.sessionStorage.setItem('spa:chunk-reload-at', String(NOW - 5_000));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mount(lazyComponent(() => Promise.reject(staleChunk())));
     expect(await screen.findByText(/caught: Failed to fetch/)).toBeInTheDocument();
@@ -133,7 +138,10 @@ describe('lazyComponent (web)', () => {
 
   it('reloads again for the next deploy once the guard window has passed', async () => {
     const nav = stubNavigation();
-    window.sessionStorage.setItem('spa:chunk-reload-at', String(Date.now() - 16_000));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    // The last reload was 16 s ago: past the 15 s guard.
+    window.sessionStorage.setItem('spa:chunk-reload-at', String(NOW - 16_000));
     mount(lazyComponent(() => Promise.reject(staleChunk())));
     await settle();
     expect(nav.replaced).toHaveLength(1);

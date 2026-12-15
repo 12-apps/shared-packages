@@ -131,6 +131,6 @@ export const FailureReachesTheBoundary: Story = { render: () => <FailureDemo /> 
 
 /**
  * A stale chunk: one reload onto the current build on the web, then the boundary.
- * Out of the test runner (`!test`): the reload replaces the frame mid-run.
+ * Out of the test runner (`!test`) and the docs page (`!autodocs`): the reload replaces the frame it runs in.
  */
-export const StaleChunkReloadsOnce: Story = { render: () => <StaleDemo />, tags: ['!test'] };
+export const StaleChunkReloadsOnce: Story = { render: () => <StaleDemo />, tags: ['!test', '!autodocs'] };
