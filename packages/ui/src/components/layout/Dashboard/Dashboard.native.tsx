@@ -1,0 +1,122 @@
+import * as React from 'react';
+import { Text as RNText, View } from 'react-native';
+
+import { renderTextChildren } from '../../../platform/text-children';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { muiTypeStyle } from '../../../tokens/mui-type';
+import { DashboardContext, useDashboardContext } from './DashboardContext';
+import { DASHBOARD_GAP_UNITS, DASHBOARD_HEADER } from './Dashboard.metrics';
+import { orderDashboardChildren, type SlottedComponent } from './Dashboard.slots';
+import type { DashboardActionProps, DashboardBodyProps, DashboardHeaderProps, DashboardProps } from './Dashboard.types.native';
+
+export { markDashboardSlot } from './Dashboard.slots';
+export type { DashboardSlot } from './Dashboard.slots';
+
+/**
+ * THE NATIVE `Dashboard`: the root, `Dashboard.Header`, `Dashboard.Body`,
+ * `Dashboard.Spacer` and `Dashboard.Action`, under the web's test ids
+ * (`<prefix>`, `<prefix>-header`, `<prefix>-body`) and the web's slot order.
+ * The filter, breadcrumb, info, settings and export parts are web-only (see
+ * NATIVE-NOTES.md).
+ */
+export const Dashboard = ({
+  children,
+  defaultFiltersVisible = true,
+  activeFilterCount = 0,
+  testIdPrefix = 'dashboard',
+  style,
+}: DashboardProps): React.JSX.Element => {
+  const theme = useUiTheme();
+  const [filtersVisible, setFiltersVisible] = React.useState(defaultFiltersVisible);
+  const [moreFiltersOpen, setMoreFiltersOpen] = React.useState(false);
+
+  const value = React.useMemo(
+    () => ({
+      filtersVisible,
+      toggleFilters: () => setFiltersVisible((v) => !v),
+      moreFiltersOpen,
+      toggleMoreFilters: () => setMoreFiltersOpen((v) => !v),
+      activeFilterCount,
+      testIdPrefix,
+    }),
+    [filtersVisible, moreFiltersOpen, activeFilterCount, testIdPrefix],
+  );
+  const ordered = React.useMemo(() => orderDashboardChildren(children), [children]);
+
+  return (
+    <DashboardContext.Provider value={value}>
+      <View testID={testIdPrefix} style={[{ flexDirection: 'column', gap: theme.spacing(DASHBOARD_GAP_UNITS), width: '100%' }, style]}>
+        {ordered}
+      </View>
+    </DashboardContext.Provider>
+  );
+};
+
+Dashboard.displayName = 'Dashboard';
+
+const DashboardHeader = ({ title, children, style }: DashboardHeaderProps): React.JSX.Element => {
+  const theme = useUiTheme();
+  const { testIdPrefix } = useDashboardContext();
+  const titleStyle = {
+    ...muiTypeStyle(theme, 'h5'),
+    fontWeight: DASHBOARD_HEADER.titleWeight,
+    color: theme.palette.text.primary,
+    marginRight: theme.spacing(DASHBOARD_HEADER.titleEndUnits),
+  };
+  return (
+    <View
+      testID={`${testIdPrefix}-header`}
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: theme.spacing(DASHBOARD_HEADER.gapUnits),
+          minHeight: DASHBOARD_HEADER.minHeight,
+        },
+        style,
+      ]}
+    >
+      {/* The page's one heading, as the web's `h1`: a string is set in it, any other node is the caller's. */}
+      {typeof title === 'string' || typeof title === 'number' ? (
+        <RNText role="heading" aria-level={1} style={titleStyle}>
+          {title}
+        </RNText>
+      ) : (
+        <View role="heading" aria-level={1}>
+          {title}
+        </View>
+      )}
+      {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}
+    </View>
+  );
+};
+DashboardHeader.displayName = 'Dashboard.Header';
+(DashboardHeader as SlottedComponent).dashboardSlot = 'header';
+
+const DashboardBody = ({ children, style }: DashboardBodyProps): React.JSX.Element => {
+  const theme = useUiTheme();
+  const { testIdPrefix } = useDashboardContext();
+  return (
+    <View testID={`${testIdPrefix}-body`} style={style}>
+      {renderTextChildren(children, muiTypeStyle(theme, 'body1'))}
+    </View>
+  );
+};
+DashboardBody.displayName = 'Dashboard.Body';
+(DashboardBody as SlottedComponent).dashboardSlot = 'body';
+
+/** Flexible spacer — everything composed after it is pushed to the end of the row. */
+const DashboardSpacer = (): React.JSX.Element => <View aria-hidden style={{ flexGrow: 1 }} />;
+DashboardSpacer.displayName = 'Dashboard.Spacer';
+
+/** One control on the header row, laid out as itself. */
+const DashboardAction = ({ children }: DashboardActionProps): React.JSX.Element => (
+  <View style={{ flexDirection: 'row' }}>{children}</View>
+);
+DashboardAction.displayName = 'Dashboard.Action';
+
+Dashboard.Header = DashboardHeader;
+Dashboard.Body = DashboardBody;
+Dashboard.Spacer = DashboardSpacer;
+Dashboard.Action = DashboardAction;

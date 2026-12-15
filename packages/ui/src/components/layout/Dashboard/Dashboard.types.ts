@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from 'react';
+import type { DashboardBaseProps, DashboardBodyBaseProps, DashboardHeaderBaseProps } from './Dashboard.base';
 
 import type { HeaderActionsProps } from '../../form/HeaderActions';
 
@@ -11,18 +12,7 @@ export interface DashboardBreadcrumbItem {
 }
 
 /** Props for the root `<Dashboard>` provider/layout. */
-export interface DashboardProps {
-  /** Composed sub-components (`Dashboard.Header`, `Dashboard.Filters`, …). */
-  children?: ReactNode;
-  /**
-   * Whether the filter region starts expanded. Uncontrolled default only —
-   * toggled thereafter by `<Dashboard.FilterToggle>`. Defaults to `true`.
-   */
-  defaultFiltersVisible?: boolean;
-  /** Count shown as a badge on `<Dashboard.FilterToggle>`. Defaults to `0`. */
-  activeFilterCount?: number;
-  /** Prefix for `data-testid` attributes. Defaults to `"dashboard"`. */
-  testIdPrefix?: string;
+export interface DashboardProps extends DashboardBaseProps {
   /** Extra class on the root element. */
   className?: string;
 }
@@ -42,16 +32,7 @@ export interface DashboardBreadcrumbProps {
 }
 
 /** Props for `<Dashboard.Header>` — the title row that hosts action parts. */
-export interface DashboardHeaderProps {
-  /** Page title. */
-  title: ReactNode;
-  /**
-   * Header controls, composed left-to-right (e.g. `<Dashboard.Info>`,
-   * `<Dashboard.FilterToggle>`, `<Dashboard.Settings>`, `<Dashboard.Export>`,
-   * `<Dashboard.Action>`). Anything after a `<Dashboard.Spacer>` is pushed to
-   * the right edge.
-   */
-  children?: ReactNode;
+export interface DashboardHeaderProps extends DashboardHeaderBaseProps {
   className?: string;
 }
 
@@ -182,7 +163,6 @@ export interface DashboardMoreFiltersProps {
 }
 
 /** Props for `<Dashboard.Body>` — the main content area below the header. */
-export interface DashboardBodyProps {
-  children: ReactNode;
+export interface DashboardBodyProps extends DashboardBodyBaseProps {
   className?: string;
 }
