@@ -82,8 +82,8 @@ const paper = (theme: Theme): string => theme.palette.background.paper;
  * plus about 5% white, and that is where an outline action usually sits.
  */
 const outlineGrounds = (theme: Theme): string[] => {
-  const { sunken, raised } = surfaces(theme);
-  const flat = [sunken, raised, paper(theme)];
+  const { raised } = surfaces(theme);
+  const flat = [theme.palette.background.default, raised, paper(theme)];
   if (theme.palette.mode !== 'dark') return flat;
   const lift = getOverlayAlpha(1);
   return [...flat, ...flat.map((ground) => blend(ground, absoluteInk(theme).white, lift))];

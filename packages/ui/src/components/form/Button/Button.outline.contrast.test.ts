@@ -67,3 +67,22 @@ describe('the finding: orange outline on the dark host card', () => {
     expect(getContrastRatio(ink, card)).toBeGreaterThanOrEqual(LABEL);
   });
 });
+
+describe('a light host whose sunken lane is darker than its paper', () => {
+  // A terracota brand on a near-white page, with a darker sunken lane: main
+  // makes 4.5:1 on the page and the cards an outline sits on, and only 3.55:1
+  // on the lane under them. A label never sits on that lane, so it keeps main.
+  const TERRACOTA = { main: '#b4552e', dark: '#9a4927', light: '#c97a57', contrastText: '#ffffff' };
+  const base = muiThemeOptionsFrom(
+    createUiTheme({ mode: 'light', palette: { primary: TERRACOTA, background: { default: '#f4f6f3', paper: '#f4f6f3' } } }),
+  );
+  const theme = createTheme({ ...base, uiSurfaces: { sunken: '#d7ddd5', raised: '#fafbf9' } });
+
+  it('keeps main as the label: a theme that passed moves nothing', () => {
+    const palette = getColorFromTheme(theme, 'primary');
+    const rule = buttonVariantStyles(theme, 'outline', palette, 'primary') as Rule;
+
+    expect(getContrastRatio(TERRACOTA.main, '#d7ddd5')).toBeLessThan(LABEL);
+    expect(rule.color).toBe(palette.main);
+  });
+});
