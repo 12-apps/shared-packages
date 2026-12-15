@@ -57,6 +57,8 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
 export type BoxBorderColor = 'divider' | 'text' | UiPaletteKey;
 /** How thick `bordered` draws, in px: the hairline, or a frame that reads from across a room. */
 export type BoxBorderWidth = 1 | 2 | 3 | 4;
+/** How `bordered` draws its line: unbroken, or dashed (a faint frame round a placeholder or a paper-only card). */
+export type BoxBorderStyle = 'solid' | 'dashed';
 
 /**
  * One grid track: design px (`104`), the content's size (`auto`,
@@ -172,6 +174,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
   borderColor?: BoxBorderColor;
   /** How thick `bordered` draws, 1 to 4 px; 1 by default. Nothing without `bordered`. */
   borderWidth?: BoxBorderWidth;
+  /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
+  borderStyle?: BoxBorderStyle;
   /**
    * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
    * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
@@ -244,7 +248,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderWidth', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
   'outline', 'focusRing', 'cursor', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];

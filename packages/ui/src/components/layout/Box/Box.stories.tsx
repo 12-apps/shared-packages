@@ -264,6 +264,23 @@ export const BorderWidths: Story = {
   ),
 };
 
+/** `borderStyle="dashed"`: the faint dashed frame of a card that is only a placeholder on paper. */
+export const DashedBorder: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Box bordered borderColor="divider" borderStyle="dashed" radius={6} p={2} dataTestId="dashed-divider">
+        <Text>Dashed divider</Text>
+      </Box>
+      <Box bordered borderWidth={2} borderColor="text" borderStyle="dashed" radius="sm" p={2} dataTestId="dashed-text">
+        <Text>Dashed, 2px, text</Text>
+      </Box>
+      <Box bordered="bottom" borderStyle="dashed" p={2} dataTestId="dashed-bottom">
+        <Text>Dashed bottom edge</Text>
+      </Box>
+    </Box>
+  ),
+};
+
 /** Clipping one axis (`overflowX`, `overflowY`) and the pointer (`cursor`). */
 export const OverflowAndCursor: Story = {
   render: () => (

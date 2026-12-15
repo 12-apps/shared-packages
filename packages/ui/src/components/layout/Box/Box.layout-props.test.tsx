@@ -139,6 +139,18 @@ describe('Box (web): grid, container, ring, border width, overflow axes, cursor'
     });
   });
 
+  it('draws the border dashed when asked, and solid by default', () => {
+    render(<Box bordered borderColor="divider" borderStyle="dashed" radius={6} dataTestId="paper" />);
+    expect(screen.getByTestId('paper')).toHaveStyle({ borderTopWidth: '1px', borderStyle: 'dashed' });
+    expect(resolveBoxLayout({ bordered: true, borderStyle: 'dashed' }, ui)).toEqual({
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: ui.palette.divider,
+    });
+    expect(resolveBoxLayout({ bordered: 'top', borderStyle: 'solid' }, ui)).toMatchObject({ borderStyle: 'solid', borderTopWidth: 1 });
+    expect(resolveBoxLayout({ borderStyle: 'dashed' }, ui)).toEqual({});
+  });
+
   it('clips one axis at a time and sets the pointer', () => {
     render(<Box overflowX="hidden" cursor="pointer" dataTestId="axis" />);
     expect(screen.getByTestId('axis')).toHaveStyle({ overflowX: 'hidden', cursor: 'pointer' });

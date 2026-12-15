@@ -4,6 +4,7 @@ import {
   type BoxBaseProps,
   type BoxBorderColor,
   type BoxBorderSide,
+  type BoxBorderStyle,
   type BoxDimension,
   type BoxJustify,
   type BoxLayer,
@@ -51,7 +52,7 @@ export interface BoxLayout {
   borderRightWidth?: number;
   borderBottomWidth?: number;
   borderLeftWidth?: number;
-  borderStyle?: 'solid';
+  borderStyle?: BoxBorderStyle;
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
@@ -218,7 +219,7 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const width = props.borderWidth ?? 1;
   const layout: BoxLayout = {
     borderWidth: props.bordered === true ? width : 0,
-    borderStyle: 'solid',
+    borderStyle: props.borderStyle ?? 'solid',
     borderColor: borderColorOf(theme, props.borderColor ?? 'divider'),
   };
   if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = width;

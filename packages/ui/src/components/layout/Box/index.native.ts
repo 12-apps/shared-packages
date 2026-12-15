@@ -3,6 +3,8 @@ export type {
   BoxAlign,
   BoxBackground,
   BoxBorderColor,
+  BoxBorderStyle,
+  BoxBorderWidth,
   BoxBorderSide,
   BoxBaseProps,
   BoxDimension,

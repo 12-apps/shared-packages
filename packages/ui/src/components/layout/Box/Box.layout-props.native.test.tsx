@@ -117,6 +117,13 @@ describe('Box (native): grid and container', () => {
     await waitFor(() => expect(onLayout).toHaveBeenCalledTimes(1));
   });
 
+  it('draws a dashed hairline with React Native\'s own border style', () => {
+    render(<Box bordered borderColor="divider" borderStyle="dashed" radius={6} dataTestId="paper" />);
+    const { style } = screen.getByTestId('paper');
+    expect([style.borderTopWidth, style.borderTopStyle || style.borderStyle]).toEqual(['1px', 'dashed']);
+    expect(nativeBoxLayout(resolveBoxLayout({ bordered: true, borderStyle: 'dashed' }, theme))).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });
+  });
+
   it('draws the ring, the pointer and a thick edge as styles', () => {
     render(<Box outline={{ width: 2, color: 'text' }} cursor="pointer" bordered="left" borderWidth={4} overflowY="hidden" dataTestId="card" />);
     // react-native-web writes them inline; jsdom's computed style drops the overflow shorthand, so the element's own style is read.

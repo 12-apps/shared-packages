@@ -41,6 +41,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` `text` or a palette slot | the border's colour, the divider by default (`text` is the body ink); nothing without `bordered` |
 | `borderWidth` | `1` `2` `3` `4` | how thick `bordered` draws, in px; 1 by default |
+| `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
 | `columns` | `number` or a list of tracks | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track. `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |

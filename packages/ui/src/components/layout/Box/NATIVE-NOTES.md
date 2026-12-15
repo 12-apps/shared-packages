@@ -7,6 +7,7 @@
 - `columns` is a grid on the web and a wrapping row of cells on native (Yoga has no grid), laid out from the box's measured width with `Columns`' arithmetic: the first frame stacks the cells, as `Columns` does, and each child sits in a cell `View` of its own, one level below the box. A column's share is its `fr` (a px or content-sized column takes an equal share).
 - `rows` is not drawn on native, and of `autoRows` only a px minimum is (each cell's `minHeight`): a row is its content's height there, where the web grows a `{ min: 'min-content', max: 104 }` row to its 104px maximum.
 - `below` reads the container's width from its `onLayout`, after the first frame: until the container is measured no entry holds, so the first frame draws the wide layout, where the web's container query answers before it paints. A live resize across an entry's width redraws one frame late.
+- `borderStyle="dashed"` is React Native's own `borderStyle: 'dashed'`: the platform draws the dashes, so their length and spacing are not the browser's. A dashed single edge (`bordered="bottom"`) is checked on react-native-web only.
 - `overflowX` and `overflowY` both clip the whole box: React Native has one `overflow`.
 - `focusRing` is not drawn: a native control takes no `:focus-visible`. `outline` is drawn with React Native's `outline*` styles (the New Architecture; react-native-web writes CSS `outline`).
 - `cursor="default"` is React Native's `auto`; the pointer only shows where the platform has one (react-native-web, iPadOS with a pointer).
