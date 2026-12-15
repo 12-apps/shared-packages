@@ -124,12 +124,25 @@ function filling(child: React.ReactNode, stretch: boolean): React.ReactNode {
 const FILL_CELL = { flexGrow: 1 } as const;
 
 /**
+ * Where a grid that aligns its items places each in its cell, as CSS grid's
+ * `align-items` places an item in its row: the cell is a column, so its main
+ * axis is the row's height (`autoRows`' floor, or the row's tallest cell).
+ * Start and stretch leave the cell as it is.
+ */
+const PLACE_IN_CELL: Partial<Record<NonNullable<BoxProps['align']>, ViewStyle>> = {
+  center: { justifyContent: 'center' },
+  end: { justifyContent: 'flex-end' },
+};
+
+/**
  * Every child in a cell of its own, keyed by the child's key, so a re-measure
  * never remounts one. A child `below` hides keeps its cell `View`, drawn
  * `display: none` (no gap, no share of the columns), so crossing the line
  * never remounts it either.
  */
-function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null, widths: ContainerWidths, stretch: boolean): React.ReactNode {
+function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCell[] | null, widths: ContainerWidths, align: BoxProps['align']): React.ReactNode {
+  const stretch = align === undefined || align === 'stretch';
+  const place = align === undefined ? undefined : PLACE_IN_CELL[align];
   // Before the measure the cells stack, still keeping the rows' floor.
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
@@ -138,7 +151,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
     const hidden = hiddenItem(child, widths);
     const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
     if (!hidden) column += 1;
-    return <View key={key} style={cell}>{filling(child, stretch)}</View>;
+    return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{filling(child, stretch)}</View>;
   });
 }
 
@@ -191,7 +204,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
   const { a11y, extraStyle } = boxStates(layout, hidden);
   const inner = (
     <ContainerScope name={layout.container} width={width}>
-      {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align === undefined || layout.align === 'stretch')}
+      {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
 

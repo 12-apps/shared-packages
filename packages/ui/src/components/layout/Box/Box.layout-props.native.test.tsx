@@ -276,6 +276,30 @@ describe('Box (native): grid and container', () => {
     expect(screen.getByTestId('press').style.flexGrow).toBe('1');
   });
 
+  // Round 3 B1: a grid that aligns its items places each in its cell, as CSS grid's align-items does in the row.
+  it('places a grid item in its cell by the grid\'s align', async () => {
+    render(
+      <>
+        {(['center', 'end', 'start'] as const).map((align) => (
+          <Box key={align} columns={2} autoRows={{ min: 84, max: 'auto' }} align={align} dataTestId={`grid-${align}`}>
+            <Box dataTestId={`item-${align}`} />
+          </Box>
+        ))}
+        <Box columns={2} autoRows={{ min: 84, max: 'auto' }} dataTestId="grid-stretch">
+          <Box dataTestId="item-stretch" />
+        </Box>
+      </>,
+    );
+    for (const align of ['center', 'end', 'start', 'stretch']) layOut(screen.getByTestId(`grid-${align}`), 600);
+    await waitFor(() => expect(screen.getByTestId('grid-stretch')).toHaveStyle({ flexDirection: 'row' }));
+    expect(cellOf('item-center')).toHaveStyle({ justifyContent: 'center', minHeight: '84px' });
+    expect(cellOf('item-end')).toHaveStyle({ justifyContent: 'flex-end', minHeight: '84px' });
+    // Start and stretch keep the cell as it was: the child at the top, or filling it.
+    expect(cellOf('item-start').style.justifyContent).toBe('');
+    expect(cellOf('item-stretch').style.justifyContent).toBe('');
+    expect(screen.getByTestId('item-stretch').style.flexGrow).toBe('1');
+  });
+
   it('keeps the caller\'s own onLayout beside the measure', async () => {
     const onLayout = vi.fn();
     render(<Box container="pane" onLayout={onLayout} dataTestId="pane" />);
