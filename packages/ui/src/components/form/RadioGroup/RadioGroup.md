@@ -205,6 +205,8 @@ Segmented control style, ideal for compact horizontal selections.
 
 ## Accessibility
 
+- **The picked card's description reads on its tint**: the `cards` look tints the picked card, where the muted ink falls under 4.5:1 (4.28:1 measured, FUT-6802). The picked card's description takes `Text`'s `onTint` step of the muted ink (`Text.ink.ts`), quieter than the label and clear of AA in both modes; `__tests__/radio-group-cards-contrast.test.tsx` measures it.
+
 - Full keyboard navigation support (Arrow keys, Space, Tab)
 - ARIA labels and roles properly implemented
 - Screen reader friendly

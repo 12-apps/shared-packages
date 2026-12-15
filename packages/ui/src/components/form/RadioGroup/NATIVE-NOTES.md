@@ -4,3 +4,4 @@
 - The radio is drawn as a ring and a dot, without MUI's ripple.
 - Arrow keys do not move between options: React Native has no roving keyboard focus; a screen reader moves between the radios itself.
 - The glyph is a drawn ring and dot sized to MUI's, not MUI's SVG icon, so a test that measures the `<svg>` has nothing to measure.
+- The picked card's description ink (`cards`) is the web's alone, since the cards surface is not ported: the default look's descriptions sit on no tint.

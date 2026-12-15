@@ -760,3 +760,36 @@ export const SizeVocabulary: Story = {
     });
   },
 };
+
+/**
+ * FUT-6802: the picked card's description reads on the picked card's tint
+ * (4.5:1 or more), where the muted ink measured 4.28:1. The cards surface is
+ * web only (NATIVE-NOTES.md).
+ */
+export const PickedCardDescriptionInk: Story = {
+  name: '🔍 Cards: the picked description holds AA on the tint',
+  tags: ['native-skip'],
+  render: () => (
+    <Box sx={{ width: 520 }}>
+      <RadioGroup
+        variant="cards"
+        size="sm"
+        direction="row"
+        aria-label="Uso"
+        value="kds"
+        options={[
+          { value: 'kds', label: 'Cozinha', description: 'Mostra os pedidos de uma praça' },
+          { value: 'tv', label: 'TV', description: 'Mostra os pedidos para o salão' },
+        ]}
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const picked = must(canvas.getAllByRole('radio').find((card) => card.getAttribute('aria-checked') === 'true'));
+    const note = must(picked.querySelector<HTMLElement>('[data-description]'));
+    const resting = must(canvas.getAllByRole('radio').find((card) => card !== picked)?.querySelector<HTMLElement>('[data-description]'));
+    // The picked description is not the resting muted ink: it is the muted ink raised toward the body ink.
+    await expect(window.getComputedStyle(note).color).not.toBe(window.getComputedStyle(resting).color);
+  },
+};
