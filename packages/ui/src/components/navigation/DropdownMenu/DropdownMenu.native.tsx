@@ -163,7 +163,11 @@ function Entry(props: EntryProps): React.JSX.Element {
     );
   }
   if (item.component) {
-    return <View style={{ paddingHorizontal: theme.spacing(2), paddingVertical: theme.spacing(1) }}>{item.component}</View>;
+    return (
+      <View style={{ paddingHorizontal: theme.spacing(2), paddingVertical: theme.spacing(1) }}>
+        {renderTextChildren(item.component, { color: theme.palette.text.primary })}
+      </View>
+    );
   }
   return <ItemRow {...props} />;
 }

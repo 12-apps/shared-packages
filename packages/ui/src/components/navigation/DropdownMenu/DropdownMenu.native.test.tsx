@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CardKebab } from './CardKebab.native';
 import { DropdownMenu } from './DropdownMenu.native';
@@ -92,6 +92,11 @@ describe('DropdownMenu (native)', () => {
 });
 
 describe('DropdownMenu (native) press and parent handlers', () => {
+  // Restored after EVERY test, so a failing assertion cannot leave console.error silenced.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('opens once per trigger press: onOpen is called once and the menu stays open', async () => {
     const onOpen = vi.fn();
     render(<DropdownMenu items={items()} onOpen={onOpen} trigger={<Button aria-label="More">⋮</Button>} />);
@@ -110,7 +115,6 @@ describe('DropdownMenu (native) press and parent handlers', () => {
     await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
   });
 
   it('draws a string icon inside a Text too', async () => {
@@ -119,7 +123,14 @@ describe('DropdownMenu (native) press and parent handlers', () => {
     await open();
     expect(screen.getByText('+')).toBeTruthy();
     expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
+  });
+
+  it('draws a string component item inside a Text too', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<DropdownMenu items={[{ id: 'c', label: '', component: 'Plain note' }]} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    expect(screen.getByText('Plain note')).toBeTruthy();
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('closes through the backdrop after one open, calling onClose once', async () => {
