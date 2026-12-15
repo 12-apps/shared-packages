@@ -125,8 +125,10 @@ export interface UseTopicsOptions {
    */
   onMessage?: (message: RealtimeMessage) => void;
   /**
-   * Called with the server's topic name when the connection starts serving one of
-   * `topics` (open, reopen, or a live widen). A screen whose first read may predate
+   * Called when the connection starts serving one of `topics` (open, reopen, or a
+   * live widen), with the topic as the connection names it: the server's name on a
+   * WebSocket (`tenant:<id>:kitchen`), the requested short name on SSE (`kitchen`).
+   * Match it with `topicServes`, never by equality. A screen whose first read may predate
    * the join reads once more here; an event published in between is otherwise lost
    * (FUT-7098). Never called for a topic already served before this screen asked.
    */
