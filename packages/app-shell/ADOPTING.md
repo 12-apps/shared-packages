@@ -304,7 +304,7 @@ app.route('/api', shell.router);
     builds, Vitest, `tsc --noEmit`) compiles the source itself.
 
     If you fork this build, keep `splitting: true`. `ApiError` is compared with
-    `instanceof` across `.` and `./react`, which is sound only while both resolve
+    `instanceof` across `.`, `./api` and `./react`, which is sound only while they resolve
     to ONE `core/api` module — compiling some entries and not others, or
     compiling all of them into self-contained bundles, gives you two classes with
     one name and every cross-boundary `instanceof` answers false.

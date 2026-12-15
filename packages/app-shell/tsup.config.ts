@@ -37,6 +37,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    'api/index': 'src/api.ts',
     'react/index': 'src/react/index.ts',
     'server/index': 'src/server/index.ts',
     'hono/index': 'src/hono/index.ts',

@@ -61,6 +61,7 @@ sidebar; the nearest one catches, so nothing doubles.
 | Subpath | What is in it |
 |---|---|
 | `.` | Framework-free: `apiFetch` / `ApiError`, `restResult`, `joinApiPath` / `stripTrailingSlashes`, the WCAG brand-palette correction, pt-BR money and duration formatters, the stale-chunk recovery, the consent wire. |
+| `./api` | The API client alone — `apiFetch` / `ApiError`, `restResult`, `joinApiPath` / `stripTrailingSlashes` — for a screen that runs on web **and** React Native (`react-native` condition). Same `ApiError` class as `.`. |
 | `./react` | `createWebAppShell` — the provider tower (boundary included), the theme, `lazyRoute`, the consent gate, `useDeviceDetection`, `useServerDataViews`, and the collapsible nav's persisted state (`useCollapsedSections`, `useSidebarRail`). |
 | `./server` | `createApiAppShell` — the consent status/accept descriptors, framework-neutral. |
 | `./hono` | The forty-line adapter. `hono` is an optional peer. |
