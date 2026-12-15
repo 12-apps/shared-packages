@@ -625,8 +625,8 @@ export const Accent: Story = {
 export const Dashed: Story = {
   render: () => (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 240px))', gap: 16 }}>
-      <Card dashed dataTestId="dashed-plain">dashed</Card>
-      <Card variant="outlined" dashed dataTestId="dashed-outlined">outlined · dashed</Card>
+      <Card dashed dataTestId="dashed-plain"><CardContent>dashed</CardContent></Card>
+      <Card variant="outlined" dashed dataTestId="dashed-outlined"><CardContent>outlined · dashed</CardContent></Card>
       <Card accent="primary" dashed dataTestId="dashed-accent-start">primary · start · dashed</Card>
       <Card accent="error" accentSide="all" dashed dataTestId="dashed-accent-all">error · all · dashed</Card>
     </div>
