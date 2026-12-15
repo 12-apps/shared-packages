@@ -56,6 +56,13 @@ describe('Icon (native)', () => {
     expect(Array.from(paths, (element) => element.getAttribute('d'))).toEqual(ICON_PATHS[name]);
   });
 
+  // PrintOutlined's dot is a <circle> in @mui/icons-material; the generated path keeps it on native too (FUT-6887).
+  it('draws the dot of PrintOutlined', () => {
+    render(<Icon name="PrintOutlined" testID="print" />);
+    const paths = screen.getByTestId('print').querySelectorAll('path');
+    expect(Array.from(paths, (element) => element.getAttribute('d'))[1]).toBe('M17 11.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0');
+  });
+
   it('draws the generated path for the glyph, at the md size', () => {
     render(<Icon name="Close" />);
     const svg = screen.getByTestId('icon-Close');
