@@ -273,13 +273,20 @@ describe('ApprovalsScreen onDecided', () => {
     fireEvent.click(screen.getByTestId('approval-approve-cr-1'));
     await waitFor(() => expect(onDecided).toHaveBeenCalledTimes(1));
 
-    await waitFor(() => expect(screen.getByTestId('approval-reject-cr-2')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('approval-reject-cr-2'));
+    // A decision re-reads the list in the FOREGROUND: the rows blank, then the
+    // answer repaints them (FUT-6275). Querying before that blank lands finds
+    // the OLD row, which is unmounted on the next commit. So wait until the
+    // re-read has started (its blank is then committed by the flush) and
+    // query the NEW rows.
+    await waitFor(() => expect(inbox.reads).toHaveLength(2));
+    await flush();
+    fireEvent.click(await screen.findByTestId('approval-reject-cr-2'));
     fireEvent.click(await screen.findByTestId('approval-reject-confirm'));
     await waitFor(() => expect(onDecided).toHaveBeenCalledTimes(2));
 
-    await waitFor(() => expect(screen.getByTestId('approval-approve-cr-1')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('approval-approve-cr-1'));
+    await waitFor(() => expect(inbox.reads).toHaveLength(3));
+    await flush();
+    fireEvent.click(await screen.findByTestId('approval-approve-cr-1'));
     await waitFor(() => expect(screen.getByTestId('approvals-error')).toBeTruthy());
     expect(onDecided).toHaveBeenCalledTimes(2);
     expect(inbox.sends).toEqual([
