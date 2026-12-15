@@ -35,12 +35,31 @@ export function topicServes(resolvedTopic: string, spec: string): boolean {
   return resolvedTopic === spec || resolvedTopic.endsWith(`:${spec}`);
 }
 
+/**
+ * The type of the LOCAL message the shared channel emits when the server starts serving
+ * a topic (FUT-7098). It never comes off the wire as an event: the registry hands it to
+ * `onJoined`, never to `onMessage`, so a consumer that re-reads on every message does
+ * not re-read on a join it never asked about.
+ *
+ * Why a screen wants it: a read taken before the join can miss an event published
+ * between the read's snapshot and the join. Reading once more on the join closes that
+ * window; reading on an event never does, because the missed event is never delivered.
+ */
+export const TOPIC_JOINED = "realtime.joined";
+
 /** One screen's standing interest in some topics. */
 export interface Subscription {
   /** Client-side topic specs, e.g. `["kitchen"]`. */
   topics: readonly string[];
   /** Called for each event on a topic this subscription asked for. */
   onMessage?: (message: RealtimeMessage) => void;
+  /**
+   * Called with the server's topic name when the connection starts serving one of
+   * `topics`: on open, on every reopen, and when a live socket widens to it. Not
+   * called for a topic that was already served when this subscription asked for it —
+   * events have been flowing since, so there is no window to close.
+   */
+  onJoined?: (topic: string) => void;
 }
 
 /** The handle a registered subscription holds for its own lifetime. */
@@ -117,7 +136,9 @@ export class SubscriptionRegistry {
   deliver(message: RealtimeMessage): void {
     for (const subscription of this.subscriptions.values()) {
       const wanted = subscription.topics.some((spec) => topicServes(message.topic, spec));
-      if (wanted) subscription.onMessage?.(message);
+      if (!wanted) continue;
+      if (message.type === TOPIC_JOINED) subscription.onJoined?.(message.topic);
+      else subscription.onMessage?.(message);
     }
   }
 

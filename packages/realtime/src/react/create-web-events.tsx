@@ -124,6 +124,13 @@ export interface UseTopicsOptions {
    * inline closure is fine and costs no re-registration.
    */
   onMessage?: (message: RealtimeMessage) => void;
+  /**
+   * Called with the server's topic name when the connection starts serving one of
+   * `topics` (open, reopen, or a live widen). A screen whose first read may predate
+   * the join reads once more here; an event published in between is otherwise lost
+   * (FUT-7098). Never called for a topic already served before this screen asked.
+   */
+  onJoined?: (topic: string) => void;
 }
 
 export interface UseTopicsResult {
@@ -275,6 +282,8 @@ function useRegisteredTopics(
 
   const onMessageRef = useRef(options.onMessage);
   onMessageRef.current = options.onMessage;
+  const onJoinedRef = useRef(options.onJoined);
+  onJoinedRef.current = options.onJoined;
 
   // A stable key so an inline array literal does not re-register every render.
   const topics = options.topics;
@@ -289,6 +298,7 @@ function useRegisteredTopics(
     const handle = registry.register({
       topics: [],
       onMessage: (message: RealtimeMessage) => onMessageRef.current?.(message),
+      onJoined: (topic: string) => onJoinedRef.current?.(topic),
     });
     handleRef.current = handle;
     return () => {
@@ -301,6 +311,7 @@ function useRegisteredTopics(
     handleRef.current?.update({
       topics: key ? key.split(",") : [],
       onMessage: (message: RealtimeMessage) => onMessageRef.current?.(message),
+      onJoined: (topic: string) => onJoinedRef.current?.(topic),
     });
   }, [key]);
 

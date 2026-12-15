@@ -1,5 +1,5 @@
 import { RealtimeChannel } from "./connection";
-import { topicServes } from "./subscription-registry";
+import { TOPIC_JOINED, topicServes } from "./subscription-registry";
 import type {
   RealtimeMessage,
   RealtimeStatus,
@@ -197,7 +197,13 @@ export class SharedRealtimeChannel {
         if (isCurrent()) this.options.onMessage(message);
       },
       onServedTopics: (topics) => {
-        if (isCurrent()) this.served = topics;
+        if (!isCurrent()) return;
+        const before = this.served;
+        this.served = topics;
+        // A socket's served list is the gateway's answer AFTER it subscribed, so a name
+        // new to it is a join. SSE's list rides the heartbeat and never changes on a
+        // stream: its joins are announced on open instead.
+        if (this.channel?.canSend) this.announceJoins(missingFrom(topics, before));
       },
       onStatusChange: (status) => {
         if (!isCurrent()) return;
@@ -205,6 +211,8 @@ export class SharedRealtimeChannel {
         if (status === "connected") {
           this.resubscribing = false;
           this.options.onStatusChange(status);
+          // SSE subscribes before it answers, so an open stream serves its whole URL.
+          if (!this.channel?.canSend) this.announceJoins(this.handshake);
           this.onConnected();
           return;
         }
@@ -217,6 +225,14 @@ export class SharedRealtimeChannel {
         this.options.onStatusChange(status);
       },
     });
+  }
+
+  /** Tell the screens which topics are now served (`TOPIC_JOINED`, FUT-7098). */
+  private announceJoins(topics: readonly string[]): void {
+    const ts = Date.now();
+    for (const topic of topics) {
+      this.options.onMessage({ topic, type: TOPIC_JOINED, data: {}, ts, id: `joined-${topic}-${ts}` });
+    }
   }
 
   private onConnected(): void {

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CONTROL_TOPIC } from "../liveness";
 import { MAX_TOPICS_PER_TICKET, SharedRealtimeChannel } from "../shared-channel";
+import { TOPIC_JOINED } from "../subscription-registry";
 import type {
   RealtimeMessage,
   RealtimeStatus,
@@ -479,7 +480,65 @@ describe("SharedRealtimeChannel — events", () => {
       }),
     });
     await settle();
-    expect(events.messages.map((message) => message.type)).toEqual(["kitchen.changed"]);
+    // The join is a LOCAL message, not the control frame: the `subscribed` itself never
+    // reaches a screen (FUT-7098 added the join in front of the event).
+    expect(events.messages.map((message) => message.type)).toEqual([
+      TOPIC_JOINED,
+      "kitchen.changed",
+    ]);
     events.channel.close();
+  });
+});
+
+describe("SharedRealtimeChannel — joins (FUT-7098)", () => {
+  const joinsOf = (messages: RealtimeMessage[]): string[] =>
+    messages.filter((message) => message.type === TOPIC_JOINED).map((message) => message.topic);
+
+  it("on a socket, announces a topic once the gateway serves it, and only once", async () => {
+    const socket = harness();
+    socket.channel.setTopics(["kitchen"]);
+    await goLive(socket);
+    // Connected is not joined on a socket: nothing until the gateway answers.
+    expect(joinsOf(socket.messages)).toEqual([]);
+    await serves(socket, ["tenant:t-1:kitchen"]);
+    await serves(socket, ["tenant:t-1:kitchen"]);
+    expect(joinsOf(socket.messages)).toEqual(["tenant:t-1:kitchen"]);
+
+    // A live widen joins only the added topic.
+    socket.channel.setTopics(["kitchen", "install-sessions"]);
+    await settle();
+    await serves(socket, ["tenant:t-1:kitchen", "tenant:t-1:install-sessions"]);
+    expect(joinsOf(socket.messages)).toEqual(["tenant:t-1:kitchen", "tenant:t-1:install-sessions"]);
+    socket.channel.close();
+  });
+
+  it("on a socket, announces again after a drop, because the gap reopened", async () => {
+    vi.useFakeTimers();
+    const socket = harness();
+    socket.channel.setTopics(["kitchen"]);
+    await goLive(socket);
+    await serves(socket, ["tenant:t-1:kitchen"]);
+    socket.wire.live().onerror?.({});
+    await vi.advanceTimersByTimeAsync(60_000);
+    await goLive(socket);
+    await serves(socket, ["tenant:t-1:kitchen"]);
+    expect(joinsOf(socket.messages)).toEqual(["tenant:t-1:kitchen", "tenant:t-1:kitchen"]);
+    socket.channel.close();
+  });
+
+  it("on SSE, announces the URL's topics on open and never off a heartbeat", async () => {
+    const stream = harness({ sse: true });
+    stream.channel.setTopics(["kitchen"]);
+    await goLive(stream);
+    expect(joinsOf(stream.messages)).toEqual(["kitchen"]);
+    await serves(stream, ["tenant:t-1:kitchen"]);
+    expect(joinsOf(stream.messages)).toEqual(["kitchen"]);
+
+    // A topic change reopens the stream: the new stream joins its whole URL.
+    stream.channel.setTopics(["install-sessions", "kitchen"]);
+    await settle();
+    await goLive(stream);
+    expect(joinsOf(stream.messages)).toEqual(["kitchen", "install-sessions", "kitchen"]);
+    stream.channel.close();
   });
 });

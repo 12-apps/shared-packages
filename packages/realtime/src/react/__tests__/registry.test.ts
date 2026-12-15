@@ -10,6 +10,7 @@ import {
   mergeTopics,
   sameTopics,
   SubscriptionRegistry,
+  TOPIC_JOINED,
   topicServes,
 } from "../subscription-registry";
 import { WorkerHub, type HubChannel, type HubPort } from "../worker/hub";
@@ -85,6 +86,22 @@ describe("SubscriptionRegistry", () => {
     // would re-read on every table change in the building.
     expect(kitchen).toHaveLength(1);
     expect(orders).toHaveLength(0);
+  });
+
+  it("hands a join to onJoined only, so a re-read-on-every-message screen does not re-read", () => {
+    const joined: string[] = [];
+    const messages: RealtimeMessage[] = [];
+    const registry = new SubscriptionRegistry(() => {});
+    registry.register({
+      topics: ["install-sessions"],
+      onMessage: (message) => messages.push(message),
+      onJoined: (topic) => joined.push(topic),
+    });
+    registry.register({ topics: ["orders"], onJoined: (topic) => joined.push(`orders:${topic}`) });
+
+    registry.deliver({ ...event("tenant:t-1:install-sessions"), type: TOPIC_JOINED });
+    expect(joined).toEqual(["tenant:t-1:install-sessions"]);
+    expect(messages).toEqual([]);
   });
 
   it("a released handle stops receiving and stops contributing", () => {
