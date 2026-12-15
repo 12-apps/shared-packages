@@ -235,8 +235,9 @@ function useMenuState(props: DropdownMenuProps): MenuState {
   };
   const pick = (item: DropdownMenuItem): void => {
     if (item.id === BACK_ID) return setTrail((now) => now.slice(0, -1));
-    if ((item.children?.length ?? 0) > 0) return setTrail((now) => [...now, item]);
+    // The web runs every item's `onClick`, a parent's too, before anything opens.
     item.onClick?.();
+    if ((item.children?.length ?? 0) > 0) return setTrail((now) => [...now, item]);
     if (closeOnItemClick) close();
   };
   return { open, anchor, triggerRef, focusFirst, toggle, close, trail, pick };
@@ -253,8 +254,9 @@ function levelOf(items: DropdownMenuItem[], trail: DropdownMenuItem[]): Dropdown
 
 function wrapTrigger(trigger: React.ReactNode, toggle: () => void, ref: React.RefObject<View | null>): React.ReactNode {
   if (trigger === undefined || trigger === null) return null;
-  if (React.isValidElement<{ onClick?: () => void; onPress?: () => void; ref?: React.Ref<View> }>(trigger)) {
-    return React.cloneElement(trigger, { onClick: toggle, onPress: toggle, ref });
+  if (React.isValidElement<{ onClick?: () => void; ref?: React.Ref<View> }>(trigger)) {
+    // `onClick` only: the house `Button` calls `onClick` AND `onPress` for one press, which would toggle twice.
+    return React.cloneElement(trigger, { onClick: toggle, ref });
   }
   return (
     <Pressable ref={ref} role="button" onPress={toggle}>

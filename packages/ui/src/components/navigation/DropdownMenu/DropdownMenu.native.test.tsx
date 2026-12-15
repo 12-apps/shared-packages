@@ -91,6 +91,44 @@ describe('DropdownMenu (native)', () => {
   });
 });
 
+describe('DropdownMenu (native) press and parent handlers', () => {
+  it('opens once per trigger press: onOpen is called once and the menu stays open', async () => {
+    const onOpen = vi.fn();
+    render(<DropdownMenu items={items()} onOpen={onOpen} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+
+  it('opens once per press for a trigger that is not an element too', async () => {
+    const onOpen = vi.fn();
+    render(<DropdownMenu items={items()} onOpen={onOpen} trigger="Open it" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open it' }));
+    await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes through the backdrop after one open, calling onClose once', async () => {
+    const onClose = vi.fn();
+    render(<DropdownMenu items={items()} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs a parent item onClick before it opens its submenu, as the web does', async () => {
+    const parent = vi.fn();
+    const nested: DropdownMenuItem[] = [{ id: 'p', label: 'Parent', onClick: parent, children: [{ id: 'c', label: 'Child' }] }];
+    render(<DropdownMenu items={nested} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Parent' }));
+    expect(parent).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menuitem', { name: 'Child' })).toBeTruthy();
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+});
+
 describe('CardKebab (native)', () => {
   it('is a trigger named by menuLabel that opens its items', async () => {
     const rename = vi.fn();

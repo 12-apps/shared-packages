@@ -42,7 +42,8 @@ function hmr(): { protocol: string; host: string; clientPort: number } | undefin
 
 const config: StorybookConfig = {
   stories: [
-    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    // Not `*.native.stories.*`: such a story imports `react-native`, whose Flow source Vite cannot parse. It runs in `.storybook-native`.
+    '../src/**/!(*.native).stories.@(js|jsx|mjs|ts|tsx)',
     // Sibling packages whose components must be explorable without a host
     // (FUT-420) — same single Storybook, their stories grouped by title.
     '../../product-research-ui/src/**/*.stories.@(ts|tsx)',
