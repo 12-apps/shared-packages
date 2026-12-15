@@ -183,13 +183,54 @@ function useGroupWidth(measured: boolean) {
 
 /** The options in rows of `count` equal cells; the last row is padded with empty cells so every column is as wide. */
 function inRows<T>(items: readonly T[], count: number): (T | null)[][] {
-  const rows: (T | null)[][] = [];
-  for (let start = 0; start < items.length; start += count) {
-    const row: (T | null)[] = items.slice(start, start + count);
-    while (row.length < count) row.push(null);
-    rows.push(row);
-  }
-  return rows;
+  return Array.from({ length: Math.ceil(items.length / count) }, (_, row) =>
+    Array.from({ length: count }, (_, place) => items[row * count + place] ?? null),
+  );
+}
+
+/**
+ * The layout the group's width decides: whether it is narrower than `descriptionsFrom`, and how many
+ * columns `columns` draws (`null` without `columns`), with the `onLayout` that measures it when either reads it.
+ */
+function useWidthLayout(props: { descriptionsFrom?: number; columns?: number; options: readonly RadioOption[] }) {
+  const { descriptionsFrom: from, columns: asked, options } = props;
+  const { width, onLayout } = useGroupWidth(from !== undefined || (asked !== undefined && hasLongLabel(options)));
+  return {
+    narrow: from !== undefined && width !== null && width < from,
+    columns: asked === undefined ? null : columnsAt(asked, options, width),
+    onLayout,
+  };
+}
+
+interface OptionsLaidOutProps {
+  options: readonly RadioOption[];
+  /** `null` lays the options along `direction`; a number, in rows of that many equal cells. */
+  columns: number | null;
+  direction: 'row' | 'column';
+  gap: number;
+  label?: string;
+  testID?: string;
+  renderOption: (option: RadioOption, index: number) => React.ReactNode;
+}
+
+/** The `radiogroup` itself: the options along the direction, or in rows of `columns` equal cells. */
+function OptionsLaidOut({ options, columns, direction, gap, label, testID, renderOption }: OptionsLaidOutProps) {
+  const cells = options.map((option, index) => ({ option, index }));
+  return (
+    <View role="radiogroup" aria-label={label} testID={testID} style={{ flexDirection: columns === null ? direction : 'column', gap }}>
+      {columns === null
+        ? cells.map(({ option, index }) => renderOption(option, index))
+        : inRows(cells, columns).map((row, at) => (
+            <View key={at} style={{ flexDirection: 'row', gap }}>
+              {row.map((cell, place) => (
+                <View key={cell?.option.value ?? `empty-${place}`} style={{ flex: 1, flexBasis: 0, minWidth: 0 }}>
+                  {cell === null ? null : renderOption(cell.option, cell.index)}
+                </View>
+              ))}
+            </View>
+          ))}
+    </View>
+  );
 }
 
 /**
@@ -205,10 +246,7 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   const fill = theme.palette[props.color] ?? theme.palette.primary;
   const rows = props.variant === 'rows';
   const look = lookFor(theme, fill, rows);
-  const from = props.descriptionsFrom;
-  const { width, onLayout } = useGroupWidth(from !== undefined || (props.columns !== undefined && hasLongLabel(options)));
-  const narrow = from !== undefined && width !== null && width < from;
-  const columns = props.columns === undefined ? null : columnsAt(props.columns, options, width);
+  const { narrow, columns, onLayout } = useWidthLayout(props);
   const gap = theme.spacing(rows ? 1.25 : 1);
 
   const pick = (option: RadioOption, event: GestureResponderEvent) => {
@@ -240,24 +278,15 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
       onLayout={onLayout}
     >
       <Line error={error} theme={theme} testID={testId(dataTestId, 'label')} below={false}>{label}</Line>
-      <View
-        role="radiogroup"
-        aria-label={props['aria-label'] ?? label}
+      <OptionsLaidOut
+        options={options}
+        columns={columns}
+        direction={props.direction}
+        gap={gap}
+        label={props['aria-label'] ?? label}
         testID={testId(dataTestId, 'group')}
-        style={{ flexDirection: columns === null ? props.direction : 'column', gap }}
-      >
-        {columns === null
-          ? options.map((option, index) => renderOption(option, index))
-          : inRows(options.map((option, index) => ({ option, index })), columns).map((row, at) => (
-              <View key={at} style={{ flexDirection: 'row', gap }}>
-                {row.map((cell, place) => (
-                  <View key={cell?.option.value ?? `empty-${place}`} style={{ flex: 1, flexBasis: 0, minWidth: 0 }}>
-                    {cell === null ? null : renderOption(cell.option, cell.index)}
-                  </View>
-                ))}
-              </View>
-            ))}
-      </View>
+        renderOption={renderOption}
+      />
       <Line error={error} theme={theme} testID={testId(dataTestId, 'helper-text')} below>{helperText}</Line>
     </View>
   );
