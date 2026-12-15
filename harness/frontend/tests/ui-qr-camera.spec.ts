@@ -44,10 +44,14 @@ function writeFakeCamera(): string {
   const header = Buffer.from(`YUV4MPEG2 W${FRAME.width} H${FRAME.height} F30:1 Ip A1:1 C420jpeg\nFRAME\n`);
   // Outside `test-results/`: Playwright empties that folder after the spec
   // loads and before the browser starts, and Chromium would find no camera.
+  // The file IS the camera Chromium is launched with, so it must be a real
+  // file on disk: a mocked fs would hand the browser nothing to read.
   const dir = join(tmpdir(), 'harness-fake-camera');
+  /* eslint-disable test-flakiness/no-unmocked-fs -- the fake camera Chromium reads is a real file, written once per spec load */
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'fake-camera-qr.y4m');
   writeFileSync(file, Buffer.concat([header, luma, chroma]));
+  /* eslint-enable test-flakiness/no-unmocked-fs */
   return file;
 }
 
