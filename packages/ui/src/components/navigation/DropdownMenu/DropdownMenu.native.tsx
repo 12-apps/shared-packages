@@ -21,6 +21,7 @@ import {
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
 import { resolveTestId } from '../../../platform/test-id';
+import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -123,7 +124,9 @@ function ItemRow({
         },
       ]}
     >
-      {item.icon ? <View style={{ marginRight: theme.spacing(1.5) }}>{item.icon}</View> : null}
+      {item.icon ? (
+        <View style={{ marginRight: theme.spacing(1.5) }}>{renderTextChildren(item.icon, { color: ink })}</View>
+      ) : null}
       <Text style={label}>{item.label}</Text>
       {item.shortcut ? (
         <Text style={{ color: theme.palette.text.secondary, fontSize: 12, paddingLeft: theme.spacing(2) }}>
@@ -269,15 +272,21 @@ function oncePerPress(toggle: () => void): () => void {
   };
 }
 
-function wrapTrigger(trigger: React.ReactNode, toggle: () => void, ref: React.RefObject<View | null>): React.ReactNode {
+function wrapTrigger(
+  trigger: React.ReactNode,
+  toggle: () => void,
+  ref: React.RefObject<View | null>,
+  label: TextStyle,
+): React.ReactNode {
   if (trigger === undefined || trigger === null) return null;
   const press = oncePerPress(toggle);
   if (React.isValidElement<{ onClick?: () => void; onPress?: () => void; ref?: React.Ref<View> }>(trigger)) {
     return React.cloneElement(trigger, { onClick: press, onPress: press, ref });
   }
   return (
+    // A string or number is text: a device refuses one outside a `Text`.
     <Pressable ref={ref} role="button" onPress={press}>
-      {trigger}
+      {renderTextChildren(trigger, label)}
     </Pressable>
   );
 }
@@ -295,7 +304,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const { open, anchor, triggerRef, focusFirst, toggle, close, trail, pick } = useMenuState(props);
   const testID = resolveTestId(props, 'dropdown-menu');
   const rowSize = size === 'sm' || size === 'lg' ? size : 'md';
-  const wrapped = wrapTrigger(trigger, toggle, triggerRef);
+  const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
   const firstId = levelOf(items, trail).find((it) => isLeaf(it) && !it.disabled)?.id;
   const placed = anchor === null ? null : placement(anchor, paper, win);
   const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);

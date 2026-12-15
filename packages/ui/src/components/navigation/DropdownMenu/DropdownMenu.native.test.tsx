@@ -100,12 +100,26 @@ describe('DropdownMenu (native) press and parent handlers', () => {
     expect(screen.getByRole('menu')).toBeTruthy();
   });
 
-  it('opens once per press for a trigger that is not an element too', async () => {
+  it('opens once per press for a trigger that is not an element too, with no text-outside-Text warning', async () => {
+    // react-native-web only warns where a device throws, so the warning is the failure.
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const onOpen = vi.fn();
     render(<DropdownMenu items={items()} onOpen={onOpen} trigger="Open it" />);
+    expect(error).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Open it' }));
     await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
     expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('draws a string icon inside a Text too', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<DropdownMenu items={[{ id: 'a', label: 'Add', icon: '+' }]} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    expect(screen.getByText('+')).toBeTruthy();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it('closes through the backdrop after one open, calling onClose once', async () => {
