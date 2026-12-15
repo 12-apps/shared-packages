@@ -29,29 +29,37 @@ import { Columns } from '@12-apps/ui/layout/Columns';
 | `children` | `ReactNode` | — | one child per column; an extra child starts a new row in one column, as a grid flows |
 | `testID` / `dataTestId` | `string` | — | on the outer box |
 
-The box always takes the full width its parent offers (`width: 100%` on the
-web, `alignSelf: 'stretch'` on native), so a shrink-to-fit parent (a
-`Box align="center"`, a `Stack direction="row"`) cannot collapse it: on the
-web an `inline-size` container has no width from its content and would
-measure 0. To make it narrower, give its parent a width.
+Where the box sits, the same on both renderers (`width: 100%`,
+`flexShrink: 1`, `minWidth: 0`):
+
+- **In a column parent** (a page, a card, a `Box align="center"`) it takes the
+  parent's full width.
+- **In a row parent** (a `Stack direction="row"`) it takes what its siblings
+  leave and shrinks with the row. How much a sibling yields is that sibling's
+  own `flexShrink`: a web `Text` gives a little, a native one gives none.
+- **Under a box with no definite width** (a `maxWidth` box inside a centred
+  one) it is as wide as its content, never 0. To have the columns there, give
+  that box a width (`width="100%"` with its `maxWidth`).
 
 ## How each renderer decides
 
-- **Web**: an `inline-size` container (named per instance, so a nested
-  `Columns` answers to its own box) around a CSS grid that is `minmax(0, 1fr)`
-  until `@container <name> (min-width: <from>)`, then the fractions. `from` goes
-  through `rem`, as every design length does.
-- **Native**: Yoga has no grid and no container query, so the box measures
-  itself with `onLayout` and, from `from` up, lays each row out as a flex row
-  whose columns are `flexGrow: <share>`, `flexBasis: 0`, `minWidth: 0` — the
-  flex reading of `minmax(0, <n>fr)`. Before the first measure it is one
-  column, the web's own narrow default. The tree is the same in both layouts
-  (rows of cells keyed by each child's key; only `flexDirection` and the
-  shares change), so crossing `from` never remounts a child: what was typed,
-  focus and a running effect stay. A short last row is padded with empty cells
-  of the missing shares. See [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+Both measure the box itself, never the window, and keep every child mounted:
+crossing `from` and a sibling coming or going only restyle the layout.
 
-Tests: `__tests__/Columns.test.tsx` (web, the declared rules),
-`Columns.native.test.tsx` (native, 390 and 1280, a typed child kept across 759 → 760 → 759), and the
+- **Web**: a CSS grid, `minmax(0, 1fr)` until the box is `from` wide, then the
+  fractions (`minmax(0, <n>fr)` each). The box measures its width in a layout
+  effect (so the first paint is already right) and then through a
+  ResizeObserver. `from` goes through `rem`, as every design length does, so a
+  larger base font raises it. The children are the grid's own items.
+- **Native**: Yoga has no grid, so the box measures itself with `onLayout`.
+  Every child sits in a cell that is a direct child of the box, keyed by the
+  child's own key. Below `from` (and before the first measure) the box is a
+  column. From `from` up it is a wrapping row, and each cell is its column's
+  width in px: the measured width less the gaps, split by the shares. An extra
+  child wraps to a new line one column wide, as the grid flows it. See
+  [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
+Tests: `__tests__/Columns.test.tsx` (web: measured width, threshold, resize, a sibling coming or going),
+`Columns.native.test.tsx` (native, 390 and 1280; a typed child kept across 759 → 760 → 759 and when a sibling before it comes or goes), and the
 `Layout/Columns/Tests` story, which measures the painted boxes below and above
 the threshold on both Storybooks.

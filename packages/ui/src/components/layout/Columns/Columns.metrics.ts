@@ -17,11 +17,17 @@ export const columnShares = (columns: readonly number[]): number[] =>
 export const columnsTemplate = (columns: readonly number[]): string =>
   columnShares(columns).map((fraction) => `minmax(0, ${fraction}fr)`).join(' ');
 
-/** The children in rows of `perRow`, as a grid flows them: an extra child starts a new row. */
-export function columnRows<T>(children: readonly T[], perRow: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < children.length; i += perRow) rows.push(children.slice(i, i + perRow));
-  return rows;
+/**
+ * Each column's width in px once the box is wide: the box's width less the
+ * gaps between the columns, split by the shares. Floored to the 1/64 px a
+ * browser lays out in, so the cells and their gaps never sum past the box and
+ * wrap a column early. Native's flat wrapping row reads it (one share per
+ * column, an extra child wrapping to a new line one column wide).
+ */
+export function columnWidths(width: number, shares: readonly number[], gap: number): number[] {
+  const total = shares.reduce((sum, fraction) => sum + fraction, 0);
+  const free = Math.max(0, width - gap * (shares.length - 1));
+  return shares.map((fraction) => Math.floor(((free * fraction) / total) * 64) / 64);
 }
 
 /** CSS grid's and Yoga's words for the same alignment. */
@@ -38,3 +44,12 @@ export const COLUMNS_FLEX_ALIGN = {
   end: 'flex-end',
   stretch: 'stretch',
 } as const satisfies Record<ColumnsAlign, string>;
+
+/**
+ * The box itself, the same on both renderers: the full width its parent
+ * offers (a column parent's whole width), and in a row parent what the
+ * siblings leave, shrinking with the row (`minWidth: 0` lets it go below its
+ * content). A box no ancestor gives a definite width is as wide as its
+ * content on both.
+ */
+export const COLUMNS_BOX_FILL = { width: '100%', flexShrink: 1, minWidth: 0 } as const;

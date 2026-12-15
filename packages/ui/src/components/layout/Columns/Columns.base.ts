@@ -7,9 +7,9 @@ import type * as React from 'react';
  * children sit side by side in the given fractions (`[3, 2]` is the web's
  * `minmax(0, 3fr) minmax(0, 2fr)`). The threshold is the width the box is
  * GIVEN, never the window's: a narrow pane on a computer stacks the same as a
- * phone does (components-guidelines.md, "a container query on a named
- * container"). The web reads it through a container query, native through
- * the box's own `onLayout`.
+ * phone does (components-guidelines.md: a component answers to the space it
+ * is given). Both renderers measure the box itself: the web in a layout effect
+ * and a ResizeObserver, native through its `onLayout`.
  */
 export type ColumnsAlign = 'start' | 'center' | 'end' | 'stretch';
 

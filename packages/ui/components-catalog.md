@@ -677,8 +677,8 @@ Components for structuring and organizing page layouts.
 
 ### Columns
 **Purpose**: Columns by the box's OWN width, one column below a threshold (web AND React Native)
-**Use Cases**: A two-pane card layout that stacks in a narrow pane or on a phone — the portable replacement for an `sx` `containerType` + `@container (min-width: …)` grid
-**Features**: `columns` fractions (`[3, 2]` = `minmax(0, 3fr) minmax(0, 2fr)`), `from` threshold in px, `gap`, `align`; a named container query on the web, `onLayout` on native; extra children flow into new rows, one column each; always the full width its parent offers (safe in a centred or row parent); children stay mounted across the threshold
+**Use Cases**: A two-pane card layout that stacks in a narrow pane or on a phone — the portable replacement for an `sx` `containerType` + `@container (min-width: …)` grid (it measures instead, so it never collapses in a shrink-to-fit parent)
+**Features**: `columns` fractions (`[3, 2]` = `minmax(0, 3fr) minmax(0, 2fr)`), `from` threshold in px, `gap`, `align`; the box measures itself on both (a layout effect and ResizeObserver on the web, `onLayout` on native); extra children flow into new rows, one column each; the full width of a column parent, what the siblings leave in a row, its content's width under a box with no definite width (never 0); children stay mounted across the threshold and when a sibling comes or goes
 **Location**: `src/components/layout/Columns`
 **Docs**: `src/components/layout/Columns/Columns.md`
 **Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.

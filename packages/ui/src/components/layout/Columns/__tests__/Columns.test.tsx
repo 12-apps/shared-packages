@@ -1,15 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Columns } from '../Columns';
-import { columnRows, columnShares, columnsTemplate, isColumnsWide } from '../Columns.metrics';
-
-/** The CSS emotion wrote into the document, where the container query lives. */
-const emittedCss = (): string =>
-  Array.from(document.querySelectorAll('style'))
-    .map((node) => node.textContent ?? '')
-    .join('\n');
+import { columnShares, columnWidths, columnsTemplate, isColumnsWide } from '../Columns.metrics';
 
 describe('Columns metrics', () => {
   it('turns at the threshold itself: below is one column, from it up the columns', () => {
@@ -26,58 +20,130 @@ describe('Columns metrics', () => {
     expect(columnShares([])).toEqual([1]);
   });
 
-  it('flows extra children into new rows, as a grid does', () => {
-    expect(columnRows(['a', 'b', 'c'], 2)).toEqual([['a', 'b'], ['c']]);
-    expect(columnRows([], 2)).toEqual([]);
+  it('splits the width less the gaps by the shares, never summing past the box', () => {
+    expect(columnWidths(1280, [3, 2], 16)).toEqual([758.390625, 505.59375]);
+    expect(columnWidths(1000, [1, 1, 1], 10)).toEqual([326.65625, 326.65625, 326.65625]);
+    const widths = columnWidths(777, [2, 1, 1], 8);
+    expect(widths.reduce((sum, width) => sum + width, 0) + 16).toBeLessThanOrEqual(777);
+    expect(columnWidths(1, [1, 1], 16)).toEqual([0, 0]);
   });
 });
 
 /**
- * jsdom lays nothing out and does not evaluate a container query, so the web
- * half is asserted on what it declares: one column by default, the given
- * fractions inside `@container <name> (min-width: <from>)`. The browser proof,
- * below and above the threshold, is the `Columns/Tests` stories.
+ * jsdom lays nothing out, so the box's width is supplied: a ResizeObserver the
+ * test can fire, and the box's own `getBoundingClientRect`. The browser proof,
+ * in a centred, a `maxWidth` and a row parent, is the harness's
+ * `ui-layout-pieces` spec and the `Columns/Tests` stories.
  */
+const resize: { notify?: () => void } = {};
+
+class BoxObserver {
+  constructor(notify: () => void) {
+    resize.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+/** The box resized to `width`, as the browser reports it to the observer. */
+function resizeTo(element: HTMLElement, width: number): void {
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
+  act(() => resize.notify?.());
+}
+
+/** The box measures in a layout effect; a width set before render is read there. */
+function renderAt(width: number, ui: React.ReactElement) {
+  const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
+  const result = render(ui);
+  spy.mockRestore();
+  return result;
+}
+
+/**
+ * What emotion declared for the box's own classes. jsdom's computed style
+ * drops grid and flex-item properties, so `toHaveStyle` on them would pass
+ * against nothing; the rule text is what the browser gets.
+ */
+function declared(element: HTMLElement): string {
+  const rules = Array.from(document.querySelectorAll('style')).flatMap((node) => (node.textContent ?? '').split('}'));
+  return Array.from(element.classList)
+    .flatMap((name) => rules.filter((rule) => rule.includes(`.${name}{`) || rule.includes(`.${name} {`)))
+    .join('}');
+}
+
+const template = (element: HTMLElement) => /grid-template-columns:([^;}]+)/.exec(declared(element))?.[1];
+
+const twoColumns = (
+  <Columns columns={[3, 2]} from={760} gap={2} align="start" dataTestId="cols">
+    <div>a</div>
+    <div>b</div>
+  </Columns>
+);
+
 describe('Columns (web)', () => {
-  it('is one column until its own container reaches `from`, then the fractions', () => {
-    render(
-      <Columns columns={[3, 2]} from={760} gap={2} align="start" dataTestId="cols">
-        <div>a</div>
-        <div>b</div>
-      </Columns>,
-    );
-    const outer = screen.getByTestId('cols');
-    expect(outer).toHaveStyle({ containerType: 'inline-size' });
-    const grid = outer.firstElementChild as HTMLElement;
-    expect(grid).toHaveStyle({ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px', alignItems: 'start' });
-    const css = emittedCss();
-    expect(css).toMatch(/@container columns-[\w-]+ \(min-width: 47\.5rem\)/);
-    expect(css).toContain('grid-template-columns:minmax(0, 3fr) minmax(0, 2fr)');
+  beforeEach(() => vi.stubGlobal('ResizeObserver', BoxObserver));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is one column below `from` (390), filling its parent as the native box does', () => {
+    renderAt(390, twoColumns);
+    const css = declared(screen.getByTestId('cols'));
+    for (const rule of [
+      'display:grid',
+      'grid-template-columns:minmax(0, 1fr)',
+      'gap:16px',
+      'align-items:start',
+      'width:100%',
+      'flex-shrink:1',
+      'min-width:0',
+    ]) {
+      expect(css).toContain(rule);
+    }
   });
 
-  it('names each container apart, so a nested Columns answers to its own width', () => {
-    const containerNames = () => new Set(emittedCss().match(/container-name:columns-[\w-]+/g) ?? []);
-    const before = containerNames();
-    render(
-      <Columns columns={[1, 1]} from={600} dataTestId="outer">
-        <Columns columns={[1, 1]} from={300} dataTestId="inner">
-          <div>x</div>
-        </Columns>
-      </Columns>,
-    );
-    const added = [...containerNames()].filter((name) => !before.has(name));
-    expect(added).toHaveLength(2);
+  it('is in its fractions from `from` (1280) on its first paint', () => {
+    renderAt(1280, twoColumns);
+    expect(template(screen.getByTestId('cols'))).toBe('minmax(0, 3fr) minmax(0, 2fr)');
   });
 
-  it('takes the width it is offered, so a shrink-to-fit parent cannot collapse it to 0', () => {
-    render(
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Columns columns={[1, 1]} from={500} dataTestId="centred">
-          <div>a</div>
-          <div>b</div>
-        </Columns>
-      </div>,
+  it('follows its own box across the threshold, 760 -> 759', () => {
+    renderAt(760, twoColumns);
+    const box = screen.getByTestId('cols');
+    expect(template(box)).toBe('minmax(0, 3fr) minmax(0, 2fr)');
+    resizeTo(box, 759);
+    expect(template(box)).toBe('minmax(0, 1fr)');
+  });
+
+  it('reads `from` through rem, so a larger base font raises the threshold', () => {
+    const computed = window.getComputedStyle.bind(window);
+    const rootFont = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((element, pseudo) =>
+        element === document.documentElement ? ({ fontSize: '20px' } as CSSStyleDeclaration) : computed(element, pseudo),
+      );
+    renderAt(900, twoColumns);
+    rootFont.mockRestore();
+    // 760px at MUI's 16px root is 47.5rem, which is 950px at a 20px root.
+    expect(template(screen.getByTestId('cols'))).toBe('minmax(0, 1fr)');
+  });
+
+  it('keeps a child mounted when a sibling before it goes', () => {
+    const onMount = vi.fn();
+    function Field() {
+      React.useEffect(onMount, []);
+      const [value, setValue] = React.useState('initial');
+      return <input data-testid="field" value={value} onChange={(event) => setValue(event.target.value)} />;
+    }
+    const ui = (banner: boolean) => (
+      <Columns columns={[1, 1]} from={760} dataTestId="cols">
+        {banner ? <div>banner</div> : null}
+        <Field />
+      </Columns>
     );
-    expect(screen.getByTestId('centred')).toHaveStyle({ width: '100%', containerType: 'inline-size' });
+    const { rerender } = renderAt(1280, ui(true));
+    fireEvent.change(screen.getByTestId('field'), { target: { value: 'typed' } });
+    rerender(ui(false));
+    expect((screen.getByTestId('field') as HTMLInputElement).value).toBe('typed');
+    expect(onMount).toHaveBeenCalledTimes(1);
   });
 });
