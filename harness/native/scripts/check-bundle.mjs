@@ -40,6 +40,9 @@ const source = files.map((file) => readFileSync(file, 'latin1')).join('\n');
 const MUST_CONTAIN = [
   ['the native react-native-svg elements (the native Icon)', 'RNSVGSvgView'],
   ['the harness gallery', 'section-button'],
+  // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
+  // the portable non-UI entries resolved and were bundled (FUT-6996).
+  ['@12-apps/app-shell/api', 'API request failed with status'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],
