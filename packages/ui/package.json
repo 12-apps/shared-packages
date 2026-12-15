@@ -1068,6 +1068,7 @@
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-storybook": "9.1.10",
     "eslint-plugin-test-flakiness": "^1.4.0",
+    "expo": "~57.0.20",
     "expo-camera": "~57.0.6",
     "glob": "^13.0.0",
     "globals": "^16.5.0",

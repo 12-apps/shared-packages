@@ -7,7 +7,9 @@ a title and the sentence for a fault are the host's, drawn as `children` over
 the preview or around the pane.
 
 ```tsx
-import { PRODUCT_CODE_FORMATS, QrCamera } from '@12-apps/ui/media/QrCamera';
+import { PRODUCT_CODE_FORMATS, QrCamera, type CameraFault } from '@12-apps/ui/media/QrCamera';
+
+const [fault, setFault] = useState<CameraFault | null>(null);
 
 <Box flex={1}>
   <QrCamera
@@ -15,12 +17,18 @@ import { PRODUCT_CODE_FORMATS, QrCamera } from '@12-apps/ui/media/QrCamera';
     formats={PRODUCT_CODE_FORMATS}
     onRead={(text) => setRead(parseCode(text))}
     onFault={setFault}
+    onLive={(live) => live && setFault(null)}
     dataTestId="scanner"
   >
     <CloseButton onPress={close} />
+    {fault ? <FaultNotice fault={fault} onRetry={retry} /> : null}
   </QrCamera>
 </Box>
 ```
+
+The fault sentence is the host's, drawn as `children` over the pane: on a
+fault there is no picture and no frame, only the `ground` colour, so a pane
+with nothing over it reads as an empty black box.
 
 ## Props
 
@@ -60,6 +68,13 @@ The same five values on both renderers:
 | `missing` | `NotFoundError`, `OverconstrainedError` | not reported |
 | `busy` | `NotReadableError`, `AbortError` | not reported |
 | `failed` | anything else, including a decoder that fails to load | the camera could not start (`onMountError`), or the permission request threw |
+
+`onFault` reports a fault arriving, never one clearing. A host that shows a
+fault clears it itself: when `onLive(true)` reports frames again, and when it
+puts the camera away (`active` going `false`), which clears the fault inside
+the component too. A retry is `active` going `false` and back to `true`: the
+fault is gone, the frame is drawn again, and a fault met again is reported
+again.
 
 ## The lens goes off on every exit
 
