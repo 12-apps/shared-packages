@@ -44,6 +44,11 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose,
   });
 
+  // Every hook runs before the background return below: a panel that turns
+  // background (a third panel opened) and back must call the same hooks in
+  // the same order, or React throws (#300).
+  useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
+
   // Don't render if in background (performance optimization)
   if (modalRole === 'background' && !keepMounted) return null;
 
@@ -53,7 +58,6 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     isMobile,
   );
   const { titleId, descId } = modalAriaIds(modalId, ariaLabelledBy, ariaDescribedBy);
-  useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
 
   return (
     <StyledDialog
