@@ -59,6 +59,13 @@ describe('Box (native): the resolver', () => {
     });
   });
 
+  it('draws no focus ring and no row template, as its notes say', () => {
+    const plain = nativeBoxLayout(resolveBoxLayout({ columns: 2 }, theme));
+    expect(nativeBoxLayout(resolveBoxLayout({ columns: 2, rows: [48, { min: 'min-content', max: 96 }], focusRing: { width: 2 } }, theme))).toEqual(plain);
+    render(<Box focusRing={{ width: 3 }} dataTestId="ring" />);
+    expect(screen.getByTestId('ring').style.outlineWidth).toBe('');
+  });
+
   it('gives a grid its gaps without making it a flex column', () => {
     expect(resolveBoxLayout({ columns: 2, rowGap: 2, columnGap: 2.75 }, theme)).toEqual({ rowGap: 16, columnGap: 22 });
   });
