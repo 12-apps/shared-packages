@@ -24,9 +24,13 @@ node scripts/harness-install.mjs                    # every harness, as CI does
 node scripts/harness-install.mjs --only harness/native   # one of them
 ```
 
-`harness/native` installs `@12-apps/ui` alone (its `harnessPackages` in
-`package.base.json`) — a React Native consumer has none of the other packages'
-peers. Then, from `harness/native`: `npm test` type-checks against the
+`harness/native` installs `@12-apps/ui`, plus the four packages whose portable
+non-UI entries a screen's helpers import (`app-shell/api`,
+`entitlements/react/plan-compare`, `observability-frontend/report`,
+`rbac/react/labels`), and no other (its `harnessPackages` in
+`package.base.json`): a React Native consumer has none of the other packages'
+peers. `harness/backend`'s `tests/native-entries.test.ts` walks those entries'
+published closures the way a consumer's multi-device gate does. Then, from `harness/native`: `npm test` type-checks against the
 tarball's native declarations, exports the android bundle through Metro and
 reads it (`scripts/check-bundle.mjs`), and runs Playwright against the web
 export (react-native-web in Chromium). `HARNESS_CHROMIUM_PATH=/path/to/chrome`
