@@ -20,6 +20,7 @@ export * from './InteractiveTooltip';
 export * from './LazyImage';
 export * from './Lightbox';
 export * from './LoadingState';
+export * from './FactList/FactList';
 export * from './FleetMap';
 export * from './MapPreview';
 export * from './Popover';

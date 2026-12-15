@@ -82,7 +82,7 @@ does not already supply one. See [Screen](./src/components/layout/Screen/Screen.
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **41 of 167** public subpaths carry a `react-native` condition.
+Ported: **44 of 170** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -127,4 +127,7 @@ Ported: **41 of 167** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/layout/Panel` | 6 | 0 | The narrow frame is read from the panel's laid-out width (`onLayout`), so the first frame draws wide until the layout arrives.; The frame is `background.paper`: the web's host-stated `raised` surface (`theme.uiSurfaces`) has no native theme key yet.; There is no `form`: the submit runs `onSubmit` on press, and a field's return key does not submit. |
 | `@12-apps/ui/data-display/StatusMark` | 6 | 0 | `inherit` takes the secondary text colour: a `View` has no surrounding text colour to read, where the web paints `currentColor` (a chip's label ink).; The soft ground is the signal's `main` blended over the paper at the tokens' soft opacity; a host's stated `uiSoftSignal` has no native theme key yet, so it is not read. |
 | `@12-apps/ui/utility/VisuallyHidden` | 2 | 0 | There is no `id` to point `aria-describedby` at on a device: `nativeID` is React Native's, and a native control names itself through its own `accessibilityLabel`. The text is still read where it stands.; It is a `Text`: place it in a `Box` or `View`. Inside another `Text` it is a nested run, which takes no position of its own and would be drawn. |
+| `@12-apps/ui/data-display/FactList` | 4 | 0 | There is no `<dl>`: the list is a `View` with `role="list"` and each pair `role="listitem"`, so a screen reader hears a list of label and value, not a description list.; Yoga has no grid and no container query: the list measures its own width and its labels with `onLayout`, so it draws stacked until the first layout arrives, and the label column takes the widest label once each is measured. |
+| `@12-apps/ui/layout/RowButton` | 2 | 0 | A touch screen has no hover: the wash the web draws under a pointer is drawn while the row is pressed.; There is no keyboard focus ring: a native control takes no `:focus-visible`; a screen reader draws its own focus around the row. |
+| `@12-apps/ui/layout/WidthQuery` | 3 | 0 | The width arrives with the first `onLayout`, after the first frame: until then `children` get `null` and draw their narrow layout, where the web measures before it paints. |
 <!-- native-parity:end -->

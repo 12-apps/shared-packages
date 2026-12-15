@@ -36,7 +36,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
 | `bg` | `default` `paper` `transparent` or a palette slot | a surface, or the slot's `main` |
-| `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |
+| `radius` | `sm` `md` `lg` `xl` `full` or a `number` | the theme's radius scale (2, 4, 8, 16 px by default), or a corner in px between its steps |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `'top'` `'bottom'` | a 1px border in the divider colour, all round or on one edge (the line between two rows) |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |

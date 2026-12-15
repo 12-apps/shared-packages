@@ -41,6 +41,10 @@ describe('Box (native)', () => {
     });
   });
 
+  it('takes a corner in px between the scale\'s steps', () => {
+    expect(resolveBoxLayout({ radius: 12 }, theme)).toEqual({ borderRadius: 12 });
+  });
+
   it('paints surfaces, palette slots, radii and a divider border', () => {
     expect(resolveBoxLayout({ bg: 'paper', radius: 'lg', bordered: true }, theme)).toEqual({
       backgroundColor: theme.palette.background.paper,

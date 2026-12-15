@@ -1,0 +1,1 @@
+- The width arrives with the first `onLayout`, after the first frame: until then `children` get `null` and draw their narrow layout, where the web measures before it paints.

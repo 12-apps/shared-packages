@@ -155,7 +155,9 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
-  if (props.radius !== undefined) layout.borderRadius = theme.radius[props.radius];
+  if (props.radius !== undefined) {
+    layout.borderRadius = typeof props.radius === 'number' ? props.radius : theme.radius[props.radius];
+  }
   if (props.bordered) Object.assign(layout, borderOf(props.bordered, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {

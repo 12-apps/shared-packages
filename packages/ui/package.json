@@ -220,6 +220,14 @@
       "types": "./dist/types/components/data-display/EmptyState/index.d.ts",
       "default": "./dist/data-display/EmptyState.js"
     },
+    "./data-display/FactList": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/FactList/index.native.d.ts",
+        "default": "./dist/native/data-display/FactList.js"
+      },
+      "types": "./dist/types/components/data-display/FactList/index.d.ts",
+      "default": "./dist/data-display/FactList.js"
+    },
     "./data-display/FleetMap": {
       "react-native": {
         "types": "./dist/types-native/components/data-display/FleetMap/index.native.d.ts",
@@ -644,6 +652,14 @@
       "types": "./dist/types/components/layout/Resizable/index.d.ts",
       "default": "./dist/layout/Resizable.js"
     },
+    "./layout/RowButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/RowButton/index.native.d.ts",
+        "default": "./dist/native/layout/RowButton.js"
+      },
+      "types": "./dist/types/components/layout/RowButton/index.d.ts",
+      "default": "./dist/layout/RowButton.js"
+    },
     "./layout/ScrollArea": {
       "types": "./dist/types/components/layout/ScrollArea/index.d.ts",
       "default": "./dist/layout/ScrollArea.js"
@@ -691,6 +707,14 @@
     "./layout/TableFilter": {
       "types": "./dist/types/components/layout/TableFilter/index.d.ts",
       "default": "./dist/layout/TableFilter.js"
+    },
+    "./layout/WidthQuery": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/WidthQuery/index.native.d.ts",
+        "default": "./dist/native/layout/WidthQuery.js"
+      },
+      "types": "./dist/types/components/layout/WidthQuery/index.d.ts",
+      "default": "./dist/layout/WidthQuery.js"
     },
     "./navigation/AppHeader": {
       "types": "./dist/types/components/navigation/AppHeader/index.d.ts",

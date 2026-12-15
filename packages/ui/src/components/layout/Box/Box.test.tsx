@@ -97,6 +97,15 @@ describe('Box (web)', () => {
     expect(screen.getByTestId('host')).toHaveStyle({ paddingTop: '8px', borderRadius: '12px' });
   });
 
+  it('draws a px corner between the scale\'s steps as px, whatever the host radius', () => {
+    render(
+      <ThemeProvider theme={createTheme({ shape: { borderRadius: 4 } })}>
+        <Box radius={12} dataTestId="px" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('px')).toHaveStyle({ borderRadius: '12px' });
+  });
+
   it('writes the flex-item longhands and the floor, basis and floor in rem like width', () => {
     expect(layoutToSx({ flexGrow: 0, flexShrink: 1, flexBasis: 250, minHeight: 152 }, createTheme())).toEqual({
       flexGrow: 0,
