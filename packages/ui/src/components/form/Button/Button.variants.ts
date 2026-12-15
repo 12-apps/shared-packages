@@ -1,11 +1,12 @@
-import { alpha, darken, lighten } from '@mui/material/styles/index.js';
+import { alpha, darken, getOverlayAlpha, lighten } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { blend } from '../../../tokens/color';
-import { fillUnderInk, gradientHoverBrightness, edgeOnSurfaces, inkOverWash } from './Button.hover';
+import { fillUnderInk, gradientHoverBrightness, edgeOnSurfaces, holdContrast, inkOverWash, LABEL_MIN_CONTRAST } from './Button.hover';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { surfaces } from '../../../tokens/surfaces';
 import { inkOver } from '../../../tokens/theme';
 
 export interface ColorPalette {
@@ -74,6 +75,35 @@ const quietInk = (theme: Theme, palette: ColorPalette): string =>
 const WASH = 0.1;
 const paper = (theme: Theme): string => theme.palette.background.paper;
 
+/**
+ * The grounds a coloured outline's label is read on: the page, the paper and
+ * the host's raised surface, and in a dark theme each of them under the white
+ * overlay MUI paints on an elevation-1 Paper — a `Card` there is its surface
+ * plus about 5% white, and that is where an outline action usually sits.
+ */
+const outlineGrounds = (theme: Theme): string[] => {
+  const { sunken, raised } = surfaces(theme);
+  const flat = [sunken, raised, paper(theme)];
+  if (theme.palette.mode !== 'dark') return flat;
+  const lift = getOverlayAlpha(1);
+  return [...flat, ...flat.map((ground) => blend(ground, absoluteInk(theme).white, lift))];
+};
+
+/**
+ * A COLOURED OUTLINE'S LABEL IS HELD AT AA ON ITS GROUND.
+ *
+ * It wrote in `palette.main` outright, the fill a solid button lays white ink
+ * on, not a colour chosen to be read as text. In a dark host theme an orange
+ * `main` (rgb 237,123,31) on a card read 4.07:1 (FUT-6887: "Abrir no app",
+ * and every outline "Baixar" beside it). The label keeps `main` wherever that
+ * already makes 4.5:1 on every ground, so a theme that passed moves nothing;
+ * otherwise it takes the first step toward the separating absolute that
+ * passes, keeping the hue. The border stays `main`: a boundary needs 3:1, not
+ * a label's 4.5.
+ */
+const outlineInk = (theme: Theme, palette: ColorPalette): string =>
+  holdContrast(palette.main, outlineGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
+
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
   inkOverWash(quietInk(theme, palette), palette.main, paper(theme), WASH, absoluteInk(theme));
@@ -99,10 +129,10 @@ const VARIANT_STYLES: Record<
   // a ROLE, which turns with the mode. It used to write in grey 700, a step on
   // a ramp MUI keeps the same in dark: dark on dark, 2.18:1 on a dark bar, so a
   // live "Descartar" read as disabled. A coloured outline keeps its colour,
-  // which is the point of asking for one.
+  // which is the point of asking for one, held at AA on its ground (outlineInk).
   // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
   outline: (theme, palette, color) => {
-    const ink = color === 'neutral' ? theme.palette.text.primary : palette.main;
+    const ink = color === 'neutral' ? theme.palette.text.primary : outlineInk(theme, palette);
     return {
       backgroundColor: 'transparent',
       color: ink,
