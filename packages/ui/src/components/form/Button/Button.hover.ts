@@ -1,4 +1,6 @@
 import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from '../../../tokens/color';
+import { inkOver } from '../../../tokens/ink-over';
+import type { InkChoices } from '../../../tokens/ink-over';
 
 /** WCAG 2.1 AA for normal-size text: what a label needs from the fill under it. */
 export const LABEL_MIN_CONTRAST = 4.5;
@@ -94,6 +96,34 @@ export function holdContrast(
 /** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
 export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): string =>
   holdContrast(fill, [ink], LABEL_MIN_CONTRAST, absolutes);
+
+/**
+ * A SOLID BUTTON'S LABEL MAKES AA AT REST, NOT ONLY HOVERED (FUT-4894).
+ *
+ * The rest state painted the palette's `contrastText` on its `main` as given,
+ * and MUI's rule behind `contrastText` takes white wherever white clears 3:1,
+ * so the default seeds read 3.11-4.47:1 in light (warning, info, primary,
+ * secondary) and white on the dark danger seed 3.68:1; a host's contained
+ * "Confirmar" read 4.49:1 (FUT-6837). A pair that already makes 4.5:1 is
+ * returned untouched, so a palette that passed moves nothing. Otherwise the
+ * ink is chosen by contrast ({@link inkOver}: the other ink only for a material
+ * gain) and the fill is stepped under it until the pair holds, keeping the hue.
+ * `inks` defaults to MUI's pair, as `inkOver`'s does; the web passes its theme's.
+ */
+export function solidAtRest(
+  fill: string,
+  incumbent: string,
+  absolutes: Absolutes,
+  inks?: InkChoices,
+): { ink: string; fill: string } {
+  if (worstRatio(incumbent, [fill], LABEL_MIN_CONTRAST) >= LABEL_MIN_CONTRAST) return { ink: incumbent, fill };
+  const ink = inkOver([fill], incumbent, inks);
+  return { ink, fill: fillUnderInk(fill, ink, absolutes) };
+}
+
+/** Each gradient stop stepped until `ink` reads on it at AA; a stop that already holds is kept (FUT-4894). */
+export const stopsUnderInk = (stops: readonly string[], ink: string, absolutes: Absolutes): string[] =>
+  stops.map((stop) => fillUnderInk(stop, ink, absolutes));
 
 /** The label ink over a translucent wash: the wash is composited on `surface` first, as the eye sees it. */
 export const inkOverWash = (ink: string, wash: string, surface: string, washAlpha: number, absolutes: Absolutes): string =>

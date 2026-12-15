@@ -69,7 +69,8 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
 
   test('Button variants paint from the palette', async ({ page }) => {
     await openGallery(page);
-    await expect(page.getByTestId('button-variant-solid')).toHaveCSS('background-color', PRIMARY);
+    // FUT-4894: white on the default primary is 4.47:1, so the solid rest fill is held one 4% step darker, to AA.
+    await expect(page.getByTestId('button-variant-solid')).toHaveCSS('background-color', 'rgb(95, 97, 231)');
     await expect(page.getByTestId('button-variant-outline')).toHaveCSS('border-top-color', PRIMARY);
     await expect(page.getByTestId('button-variant-outline')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.getByTestId('button-color-danger')).toHaveCSS('background-color', 'rgb(211, 47, 47)');
