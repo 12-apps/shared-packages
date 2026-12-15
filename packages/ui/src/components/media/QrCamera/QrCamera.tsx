@@ -7,42 +7,17 @@ import {
   needsOneDimensional,
   QR_ONLY,
   resolvePalette,
-  type CameraFault,
   type QrCameraBaseProps,
   type QrCameraPalette,
 } from './QrCamera.base';
 import { AIM } from './QrCamera.metrics';
+import { useReportCamera } from './use-report-camera';
 import { useQrCamera } from './use-qr-camera';
 
 export type { CameraFault, QrCameraBaseProps, QrCameraPalette, ScanFormat } from './QrCamera.base';
 
 /** The web `QrCamera`: the shared contract, nothing more. */
 export type QrCameraProps = QrCameraBaseProps;
-
-/**
- * Hand the camera's state up whenever it changes, through held callbacks: a
- * host's callback is a fresh function on every render, and depending on it
- * would re-report on every render instead of on every change.
- */
-function useReportCamera(
-  fault: CameraFault | null,
-  live: boolean,
-  onFault: ((fault: CameraFault) => void) | undefined,
-  onLive: ((live: boolean) => void) | undefined,
-): void {
-  const held = React.useRef({ onFault, onLive });
-  held.current = { onFault, onLive };
-  React.useEffect(() => {
-    if (fault) held.current.onFault?.(fault);
-  }, [fault]);
-  const first = React.useRef(true);
-  React.useEffect(() => {
-    // The first render's `false` is not a change: nothing was live before it.
-    if (first.current && !live) return;
-    first.current = false;
-    held.current.onLive?.(live);
-  }, [live]);
-}
 
 /**
  * `once`: spent after the first read, until `active` goes false. Kept here

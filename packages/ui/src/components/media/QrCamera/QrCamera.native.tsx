@@ -12,6 +12,7 @@ import {
   type ScanFormat,
 } from './QrCamera.base';
 import { AIM, aimSize } from './QrCamera.metrics';
+import { useReportCamera } from './use-report-camera';
 
 export type { CameraFault, QrCameraBaseProps, QrCameraPalette, ScanFormat } from './QrCamera.base';
 
@@ -63,26 +64,6 @@ function useSpent(active: boolean): [boolean, () => void] {
     if (!active) setSpent(false);
   }, [active]);
   return [spent, React.useCallback(() => setSpent(true), [])];
-}
-
-/** Hand the camera's state up when it changes, through held callbacks. */
-function useReportCamera(
-  fault: CameraFault | null,
-  live: boolean,
-  onFault: ((fault: CameraFault) => void) | undefined,
-  onLive: ((live: boolean) => void) | undefined,
-): void {
-  const held = React.useRef({ onFault, onLive });
-  held.current = { onFault, onLive };
-  React.useEffect(() => {
-    if (fault) held.current.onFault?.(fault);
-  }, [fault]);
-  const first = React.useRef(true);
-  React.useEffect(() => {
-    if (first.current && !live) return;
-    first.current = false;
-    held.current.onLive?.(live);
-  }, [live]);
 }
 
 /**
