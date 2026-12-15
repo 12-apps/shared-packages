@@ -133,4 +133,36 @@ describe('Box (web)', () => {
       expect(el).not.toHaveAttribute('dataTestId');
     }
   });
+
+  describe('inert', () => {
+    it('dims to the disabled opacity, stops selection and marks the box inert and disabled', () => {
+      render(
+        <Box inert dataTestId="gated">
+          <button type="button">Ativar</button>
+        </Box>,
+      );
+      const gated = screen.getByTestId('gated');
+      expect(gated).toHaveStyle({ opacity: '0.38', userSelect: 'none' });
+      expect(gated).toHaveAttribute('inert');
+      expect(gated).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('reads the host theme\'s disabled opacity', () => {
+      const theme = createTheme({ palette: { action: { disabledOpacity: 0.5 } } });
+      render(
+        <ThemeProvider theme={theme}>
+          <Box inert dataTestId="host" />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('host')).toHaveStyle({ opacity: '0.5' });
+    });
+
+    it('adds nothing when it is off', () => {
+      render(<Box inert={false} dataTestId="open" />);
+      const open = screen.getByTestId('open');
+      expect(open).not.toHaveAttribute('inert');
+      expect(open).not.toHaveAttribute('aria-disabled');
+      expect(open).not.toHaveStyle({ opacity: '0.38' });
+    });
+  });
 });

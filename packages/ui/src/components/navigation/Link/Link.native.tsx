@@ -65,6 +65,8 @@ export function Link({
   size = 'md',
   icon,
   iconPosition,
+  weight,
+  minTapHeight,
   disabled = false,
   onClick,
   children,
@@ -84,6 +86,8 @@ export function Link({
         size={size}
         icon={icon}
         iconPosition={iconPosition}
+        weight={weight}
+        minTapHeight={minTapHeight}
         disabled={disabled}
         role="link"
         {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}

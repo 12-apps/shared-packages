@@ -1,5 +1,9 @@
 import type * as React from 'react';
 
+import type { CardAccent, CardElement, CardSurface } from './Card.accent';
+
+export type { CardAccent, CardElement, CardSurface } from './Card.accent';
+
 /**
  * THE CONTRACT BOTH `Card` RENDERERS HONOUR — and nothing else.
  *
@@ -48,6 +52,17 @@ export interface CardBaseProps {
   animationDelay?: number;
   skeleton?: boolean;
   hoverScale?: number;
+  /**
+   * Draws the accent card instead of the variant's look (`Card.accent.ts`): a
+   * divider border, a 4px left edge in this palette colour, no shadow.
+   */
+  accent?: CardAccent;
+  /** An accent card's ground: `paper` (default) or `transparent`, for one drawn on another card. */
+  surface?: CardSurface;
+  /** The element the card is on the web (`section`, `li`…); native draws a `View`. */
+  as?: CardElement;
+  /** The id of the element that names the card (`aria-labelledby`), on both renderers. */
+  'aria-labelledby'?: string;
   dataTestId?: string;
   testID?: string;
 }

@@ -6,8 +6,11 @@ import MuiCardHeader from '@mui/material/CardHeader/index.js';
 import MuiCardMedia from '@mui/material/CardMedia/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
+import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { CARD_ACCENT } from './Card.accent.metrics';
+import type { CardAccent, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
@@ -16,6 +19,7 @@ import {
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
 import { cardStyles } from './Card.styles';
+import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
   CardActionsProps,
@@ -24,6 +28,34 @@ import type {
   CardMediaProps,
   CardProps,
 } from './Card.types';
+
+/**
+ * The accent card's look (`Card.accent.ts`), written over the variant's, as
+ * `sx`: the divider hairline, the accent edge through the type scale, the
+ * corner as a multiple of the host's base radius, the padding in spacing
+ * units, the ground, and no Paper shadow or night overlay.
+ */
+export function accentCardSx(theme: Theme, accent: CardAccent, surface: CardSurface = 'paper'): SxProps<Theme> {
+  return {
+    border: '1px solid',
+    borderColor: theme.palette.divider,
+    borderLeftWidth: rem(theme, CARD_ACCENT.edgeWidth),
+    borderLeftColor: theme.palette[accent].main,
+    borderRadius: CARD_ACCENT.radiusFactor,
+    py: CARD_ACCENT.paddingY,
+    px: CARD_ACCENT.paddingX,
+    bgcolor: surface === 'transparent' ? 'transparent' : 'background.paper',
+    backgroundImage: 'none',
+    boxShadow: 'none',
+    overflow: 'visible',
+  };
+}
+
+/** What is written over the variant: the accent look, then the caller's own `sx`, which still wins over both. */
+function overSx(theme: Theme, accent: CardAccent | undefined, surface: CardSurface | undefined, sx: CardProps['sx']) {
+  const own = Array.isArray(sx) ? sx : sx === undefined ? [] : [sx];
+  return accent ? [accentCardSx(theme, accent, surface), ...own] : own;
+}
 
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
@@ -47,6 +79,9 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     animationDelay: _animationDelay,
     skeleton: _skeleton,
     hoverScale: _hoverScale,
+    accent,
+    surface,
+    as,
     ...restProps
   } = resolveCardProps(rawProps);
 
@@ -68,13 +103,16 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       onClick={idle ? onClick : undefined}
       onFocus={idle ? onFocus : undefined}
       onBlur={idle ? onBlur : undefined}
-      sx={{
-        ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius }),
-        position: 'relative',
-        opacity: loading ? CARD_LOADING.opacity : 1,
-        pointerEvents: loading ? 'none' : 'auto',
-        ...sx,
-      }}
+      sx={[
+        {
+          ...cardStyles(theme, { variant, interactive, glow, pulse, borderRadius }),
+          position: 'relative',
+          opacity: loading ? CARD_LOADING.opacity : 1,
+          pointerEvents: loading ? 'none' : 'auto',
+        },
+        ...overSx(theme, accent, surface, sx),
+      ] as SxProps<Theme>}
+      component={as}
       {...props}
     >
       {loading && (

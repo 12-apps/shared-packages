@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { BOX_INERT_OPACITY } from './Box.base';
 import { resolveBoxLayout, splitBoxProps, splitScrollLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -14,7 +15,12 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 const styles = StyleSheet.create({
   fill: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 0 },
   content: { flexGrow: 1 },
+  // `inert`: the web's look (MUI's disabled opacity, no text selection), and nothing inside takes a touch.
+  inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
 });
+
+/** What an `inert` box tells assistive technology: it is there, and disabled. */
+const INERT_A11Y = { accessibilityState: { disabled: true }, 'aria-disabled': true } as const;
 
 /**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
@@ -27,10 +33,12 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props
   // `area` names a CSS grid cell; Yoga has no grid, so the name is not a style here.
   const { gridArea: _gridArea, ...resolved } = resolveBoxLayout(layout, theme);
   const testID = resolveTestId(layout);
+  const inert = layout.inert ? INERT_A11Y : {};
+  const inertStyle = layout.inert ? styles.inert : null;
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, style]} testID={testID} {...rest}>
+      <View ref={ref} style={[resolved, inertStyle, style]} testID={testID} {...inert} {...rest}>
         {children}
       </View>
     );
@@ -38,7 +46,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, ...props
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, style]} testID={testID} {...rest}>
+    <View ref={ref} style={[box, inertStyle, style]} testID={testID} {...inert} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined}>
         {children}

@@ -45,6 +45,21 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
+/** `inert`'s look: the host theme's disabled opacity, and text that cannot be selected. */
+const inertLook = (theme: Theme) => ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
+
+/**
+ * The `inert` attribute as this React spells it: React 19 takes the boolean,
+ * React 18 knows no `inert` and writes only a string (`''` is "present").
+ */
+const INERT_ATTRIBUTE: Record<string, unknown> =
+  Number(React.version.split('.')[0]) >= 19 ? { inert: true } : { inert: '' };
+
+/** The attributes an `inert` box carries: out of reach, and announced as disabled. */
+export function inertAttributes(inert: boolean | undefined): Record<string, unknown> {
+  return inert ? { ...INERT_ATTRIBUTE, 'aria-disabled': true } : {};
+}
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -59,11 +74,12 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     const merged: SxProps<Theme> = [
       resolved,
       ...(layout.scroll ? [SCROLLS] : []),
+      ...(layout.inert ? [inertLook(muiTheme)] : []),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={ref} sx={merged} data-testid={testId} {...rest}>
+      <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...rest}>
         {children}
       </MuiBox>
     );

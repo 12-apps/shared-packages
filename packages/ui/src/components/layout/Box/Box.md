@@ -39,6 +39,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `radius` | `sm` `md` `lg` `xl` `full` | the theme's radius scale (2, 4, 8, 16 px by default) |
 | `bordered` | `boolean` | a 1px border in the divider colour |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
+| `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
 On the **web** every other prop of MUI's `Box` is accepted too, `sx` included —
