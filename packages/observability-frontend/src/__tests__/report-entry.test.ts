@@ -82,11 +82,11 @@ describe("the web build of ./report", () => {
     await sentryUp();
     const failure = new Error("upstream 502");
 
-    web.reportError(failure, { operation: "GET devices", status: 502 });
+    web.reportError(failure, { operation: "GET reports", status: 502 });
 
     expect(scope.setLevel).toHaveBeenCalledWith("error");
     expect(sentry.captureException).toHaveBeenCalledWith(failure);
-    expect(scope.setContext).toHaveBeenCalledWith("detail", { operation: "GET devices", status: 502 });
+    expect(scope.setContext).toHaveBeenCalledWith("detail", { operation: "GET reports", status: 502 });
   });
 
   it("bound, hands the error to the host's reporter instead, through the root entry too", async () => {
@@ -95,9 +95,9 @@ describe("the web build of ./report", () => {
     web.bindErrorReporter(reporter);
     const failure = new Error("upstream 502");
 
-    root.reportError(failure, { operation: "GET devices" });
+    root.reportError(failure, { operation: "GET reports" });
 
-    expect(reporter).toHaveBeenCalledWith(failure, { operation: "GET devices" });
+    expect(reporter).toHaveBeenCalledWith(failure, { operation: "GET reports" });
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
@@ -116,7 +116,7 @@ describe("the web build of ./report", () => {
 
 describe("the react-native build of ./report", () => {
   it("does nothing, and throws nothing, until a reporter is bound", () => {
-    expect(() => native.reportError(new Error("offline"), { operation: "GET devices" })).not.toThrow();
+    expect(() => native.reportError(new Error("offline"), { operation: "GET reports" })).not.toThrow();
     expect(sentry.captureException).not.toHaveBeenCalled();
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
@@ -126,10 +126,10 @@ describe("the react-native build of ./report", () => {
     native.bindErrorReporter(reporter);
     const failure = new TypeError("Network request failed");
 
-    native.reportError(failure, { operation: "PUT install-session", email: "a@b.c" });
+    native.reportError(failure, { operation: "PUT reports", email: "a@b.c" });
     native.reportError("plain");
 
-    expect(reporter).toHaveBeenNthCalledWith(1, failure, { operation: "PUT install-session", email: "a@b.c" });
+    expect(reporter).toHaveBeenNthCalledWith(1, failure, { operation: "PUT reports", email: "a@b.c" });
     expect(reporter).toHaveBeenNthCalledWith(2, "plain", undefined);
     expect(sentry.captureException).not.toHaveBeenCalled();
   });

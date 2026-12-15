@@ -29,23 +29,23 @@ describe('the portable labels entry', () => {
 
   it('labels a role, a domain and a permission from the vocabulary, and falls back to the raw text', () => {
     const labels = portable.createRbacLabels({
-      roles: { WAITER: 'Garçom' },
-      domains: { orders: 'Pedidos' },
-      actions: { refund: 'Estornar' },
-      scopes: { all: 'todos' },
-      permissions: { 'orders:void': 'Cancelar pedido' },
+      roles: { WAITER: 'Waiter' },
+      domains: { orders: 'Orders' },
+      actions: { refund: 'Refund' },
+      scopes: { all: 'all' },
+      permissions: { 'orders:void': 'Void an order' },
     });
-    expect(labels.roleLabel('WAITER')).toBe('Garçom');
+    expect(labels.roleLabel('WAITER')).toBe('Waiter');
     expect(labels.roleLabel('CUSTOM_ROLE')).toBe('CUSTOM_ROLE');
-    expect(labels.domainLabel('orders')).toBe('Pedidos');
+    expect(labels.domainLabel('orders')).toBe('Orders');
     expect(labels.domainLabel('kitchen')).toBe('kitchen');
-    expect(labels.permissionActionLabel('orders:refund:all')).toBe('Estornar (todos)');
-    expect(labels.permissionActionLabel('orders:void')).toBe('Cancelar pedido');
+    expect(labels.permissionActionLabel('orders:refund:all')).toBe('Refund (all)');
+    expect(labels.permissionActionLabel('orders:void')).toBe('Void an order');
     expect(labels.permissionActionLabel('orders:print')).toBe('print');
   });
 
   it('answers like the full entry for the same vocabulary', () => {
-    const vocabulary = { roles: { OWNER: 'Dono' }, actions: { read: 'Ver' } };
+    const vocabulary = { roles: { OWNER: 'Owner' }, actions: { read: 'View' } };
     const a = portable.createRbacLabels(vocabulary);
     const b = full.createRbacLabels(vocabulary);
     for (const role of ['OWNER', 'STAFF']) expect(a.roleLabel(role)).toBe(b.roleLabel(role));
