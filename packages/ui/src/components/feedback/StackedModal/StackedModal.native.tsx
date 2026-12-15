@@ -32,6 +32,7 @@ import {
   STACKED_MODAL_CONTENT_PADDING_UNITS,
   STACKED_MODAL_HEADER_MIN_HEIGHT,
   STACKED_MODAL_ICON,
+  STACKED_MODAL_ICON_HIT_SLOP,
   STACKED_MODAL_PHONE_BELOW_PX,
   STACKED_MODAL_SPINNER_PX,
   stackedPanelWidthPx,
@@ -96,6 +97,8 @@ function GlyphButton({
       aria-label={label}
       testID={testID}
       onPress={onPress}
+      // Drawn at the web's 30px, pressed across 40px on a phone.
+      hitSlop={STACKED_MODAL_ICON_HIT_SLOP}
       style={({ pressed }) => [
         styles.glyph,
         mirrored ? styles.mirrored : null,

@@ -34,6 +34,13 @@ export const STACKED_MODAL_CONTENT_PADDING_UNITS = 3;
 export const STACKED_MODAL_HEADER_MIN_HEIGHT = 64;
 /** The back and close glyphs, MUI's small `IconButton` (20px glyph, 5px in). */
 export const STACKED_MODAL_ICON = { size: 20, padding: 5 } as const;
+/** The least press area of a header glyph on native, in px: the 40px touch floor. */
+export const STACKED_MODAL_TAP_FLOOR_PX = 40;
+/** How far the 30px glyph's press area reaches past it on each side to meet that floor. */
+export const STACKED_MODAL_ICON_HIT_SLOP = Math.max(
+  0,
+  (STACKED_MODAL_TAP_FLOOR_PX - (STACKED_MODAL_ICON.size + 2 * STACKED_MODAL_ICON.padding)) / 2,
+);
 /** The loading spinner, the web's 40px `CircularProgress`. */
 export const STACKED_MODAL_SPINNER_PX = 40;
 

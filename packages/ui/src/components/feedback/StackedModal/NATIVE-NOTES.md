@@ -10,3 +10,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `glass` draws the scrim without its 4px blur: React Native has no backdrop filter. `disableBackdrop` draws no scrim; the empty area still answers a press as the backdrop.
 - The loading skeleton is static tinted blocks, without MUI's wave.
 - `StackedModalContent` is a padded `View` (24px), not MUI's `DialogContent`: it takes `style`, not `sx`.
+- The back and close glyphs are drawn at the web's 30px, and a press lands across 40px round them (`hitSlop`), the touch floor; the web's buttons take clicks at 30px.
