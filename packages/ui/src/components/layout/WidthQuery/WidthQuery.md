@@ -51,8 +51,9 @@ const scale = width === null ? 1 : width / 1920;
 
 - **Web**: the size is read in a layout effect, before the first paint, and a
   `ResizeObserver` keeps it current; a resize that changes nothing renders
-  nothing. An element that mounts later, or is swapped, is measured then; the
-  observer is disconnected when it goes and on unmount, and the last size
-  stands. With no `ResizeObserver` the first size stands.
+  nothing. The ref is checked after each render of the component that calls
+  the hook: an element it mounts later, or swaps, is measured then; the
+  observer is disconnected when the element goes and on unmount, and the last
+  size stands. With no `ResizeObserver` the first size stands.
 - **Native**: the view's `onLayout`, so the size arrives after the first frame.
   See [NATIVE-NOTES.md](./NATIVE-NOTES.md).
