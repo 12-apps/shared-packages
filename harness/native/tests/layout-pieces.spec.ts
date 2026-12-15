@@ -129,6 +129,24 @@ const styleChanges = (page: Page, id: string, ms: number) =>
 /** Two cells side by side: the second starts on the first's line. */
 const sideBySide = async (page: Page, a: string, b: string) => Math.abs((await rect(page, a)).top - (await rect(page, b)).top) < 1;
 
+/**
+ * Sets the viewport so the box measures exactly `box` px. The shell's chrome is
+ * read again after each resize, never taken from one early reading: under load
+ * the page can still be settling when it is read (FUT-7035).
+ */
+async function sizeBoxTo(page: Page, id: string, box: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      const width = Math.round((await rect(page, id)).width);
+      if (width !== box) {
+        const viewport = page.viewportSize()?.width ?? 1280;
+        await page.setViewportSize({ width: viewport + box - width, height: 900 });
+      }
+      return width;
+    })
+    .toBe(box);
+}
+
 test('Columns across resizes: exact `from`, a px either side, shrink and grow back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
@@ -156,10 +174,8 @@ test('Columns across resizes: exact `from`, a px either side, shrink and grow ba
   await expect.poll(() => sideBySide(page, 'pieces-cmax-a', 'pieces-cmax-b')).toBe(true);
 
   // The 760 Columns with its box at 760, 759, 760, 761 px: row, column, row, row.
-  const offset = 1280 - (await rect(page, 'pieces-columns')).width;
   for (const [box, wide] of [[760, true], [759, false], [760, true], [761, true]] as const) {
-    await page.setViewportSize({ width: box + offset, height: 900 });
-    await expect.poll(async () => Math.round((await rect(page, 'pieces-columns')).width)).toBe(box);
+    await sizeBoxTo(page, 'pieces-columns', box);
     await expect.poll(() => sideBySide(page, 'pieces-col-a', 'pieces-col-b')).toBe(wide);
     expect(await styleChanges(page, 'pieces-columns', 300)).toBe(0);
   }
