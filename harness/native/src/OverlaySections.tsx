@@ -34,6 +34,7 @@ export function DashboardSection(): React.JSX.Element {
 export function StackedModalSection(): React.JSX.Element {
   const [root, setRoot] = React.useState(false);
   const [child, setChild] = React.useState(false);
+  const [grand, setGrand] = React.useState(false);
   return (
     <Section title="StackedModal" testID="section-stacked-modal">
       <ModalStackProvider>
@@ -68,7 +69,25 @@ export function StackedModalSection(): React.JSX.Element {
           dataTestId="stacked-child"
         >
           <StackedModalContent>
-            <Text>Conectada há 3 horas.</Text>
+            <Stack gap={2}>
+              <Text>Conectada há 3 horas.</Text>
+              <Button onClick={() => setGrand(true)} testID="stacked-open-grand">
+                Calibrar
+              </Button>
+            </Stack>
+          </StackedModalContent>
+        </StackedModal>
+        <StackedModal
+          open={grand}
+          onClose={() => setGrand(false)}
+          navigationTitle="Calibrar a balança"
+          backLabel="Voltar"
+          closeLabel="Fechar"
+          modalId="harness-grand"
+          dataTestId="stacked-grand"
+        >
+          <StackedModalContent>
+            <Text>Coloque o peso de 1 kg no prato.</Text>
           </StackedModalContent>
         </StackedModal>
       </ModalStackProvider>

@@ -42,6 +42,31 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  test('StackedModal three deep: Back from the third panel shows the second on top, then the root', async ({ page }) => {
+    for (const width of [390, 1280]) {
+      await openOverlays(page, width);
+      await page.getByTestId('stacked-open').click();
+      await page.getByTestId('stacked-open-child').click();
+      await page.getByTestId('stacked-open-grand').click();
+      await expect(page.getByRole('dialog', { name: 'Calibrar a balança' })).toBeVisible();
+
+      await page.getByTestId('stacked-grand-back-button').click();
+      // The second panel is the dialog on top, and the point at its header is its own, not the root's.
+      await expect(page.getByRole('dialog', { name: 'Balança do balcão' })).toBeVisible();
+      const header = await page.getByTestId('stacked-child-title').boundingBox();
+      const onTop = await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="stacked-child"]') !== null,
+        { x: (header?.x ?? 0) + 4, y: (header?.y ?? 0) + (header?.height ?? 0) / 2 },
+      );
+      expect(onTop).toBe(true);
+
+      await page.getByTestId('stacked-child-back-button').click();
+      await expect(page.getByRole('dialog', { name: 'Aparelhos' })).toBeVisible();
+      await page.getByTestId('stacked-root-close-button').click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  });
+
   test('StackedModal closes from its backdrop and from Escape', async ({ page }) => {
     await openOverlays(page, 1280);
     await page.getByTestId('stacked-open').click();
@@ -59,6 +84,8 @@ test.describe('the overlays of the native build', () => {
     await openOverlays(page, 390);
     await page.getByTestId('usable-open').click();
     await expect(page.getByRole('heading', { name: 'Novo aparelho' })).toBeVisible();
+    // The sheet is a dialog named by its title, as the panel is.
+    await expect(page.getByRole('dialog', { name: 'Novo aparelho' })).toBeVisible();
     await expect(page.getByTestId('usable-grip')).toBeVisible();
     const sheet = await page.getByTestId('usable').boundingBox();
     expect(sheet?.width).toBe(390);
