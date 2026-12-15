@@ -81,7 +81,9 @@ import { Card, CardContent } from '@/components/layout/Card';
 | onClick      | MouseEventHandler                                                 | -          | Click event handler                               |
 | onFocus      | FocusEventHandler                                                 | -          | Focus event handler                               |
 | onBlur       | FocusEventHandler                                                 | -          | Blur event handler                                |
-| accent       | 'warning' \| 'info' \| 'success' \| 'error'                        | -          | Draws the accent card over the variant: see [Accent](#accent) |
+| accent       | 'primary' \| 'warning' \| 'info' \| 'success' \| 'error'          | -          | Draws the accent card over the variant: see [Accent](#accent) |
+| accentSide   | 'start' \| 'all'                                                   | 'start'    | The 4px start edge, or a 2px ring all round: see [Accent](#accent) |
+| dashed       | boolean                                                           | false      | The 1px border dashed in `text.secondary`: see [Dashed](#dashed) |
 | surface      | 'paper' \| 'transparent'                                           | 'paper'    | An accent card's ground                           |
 | as           | 'div' \| 'section' \| 'article' \| 'aside' \| 'li'                  | 'div'      | The element on the web; native draws a `View`     |
 | aria-labelledby | string                                                         | -          | The id of the element that names the card         |
@@ -163,6 +165,33 @@ corners at 1.5 times the theme's base radius (12px on an 8px base), 14px by
 <List gap={1.5}>
   <Card accent="warning" surface="transparent" as="li">…</Card>
 </List>
+```
+
+`accent` takes `primary` too (a line that needs the reader, not a state).
+`accentSide="all"` draws the tone as one 2px ring all round
+(`CARD_ACCENT.ringWidth`) instead of the hairline and the start edge: a card
+whose whole state is the tone (late). There is no width prop: the widths are
+the package's (`CARD_ACCENT.edgeWidth` 4, `ringWidth` 2).
+
+```tsx
+<Card accent="error" accentSide="all" as="section" aria-labelledby={titleId}>…</Card>
+```
+
+Every tone's `main` reads at 3:1 on `background.paper` and
+`background.default`, light and dark (`__tests__/accent-contrast*.test.ts*`).
+
+## Dashed
+
+`dashed` draws the card's 1px border dashed, for a card that stands for
+something not live (a station on paper, a draft). The dash is `text.secondary`,
+not the divider: the divider hairline is 1.3:1 on the paper, `text.secondary`
+5.7:1 light and 9.4:1 dark. It goes over any variant; with an accent it dashes
+the hairline and keeps the start edge solid (on the web; see NATIVE-NOTES.md),
+and with `accentSide="all"` it dashes the ring in the tone.
+
+```tsx
+<Card dashed>…</Card>
+<Card accent="error" accentSide="all" dashed>…</Card>
 ```
 
 ## Accessibility

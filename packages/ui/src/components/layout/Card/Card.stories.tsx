@@ -596,3 +596,39 @@ export const ComplexLayoutCard: Story = {
     </Card>
   ),
 };
+
+const ACCENT_TONES = ['primary', 'warning', 'info', 'success', 'error'] as const;
+
+/**
+ * The accent card in each tone, on its start edge (default) and as a ring all
+ * round (`accentSide="all"`). Plain text children: the same story renders in
+ * the native Storybook.
+ */
+export const Accent: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 240px))', gap: 16 }}>
+      {ACCENT_TONES.map((tone) => (
+        <div key={tone} style={{ display: 'contents' }}>
+          <Card accent={tone} dataTestId={`accent-${tone}-start`}>{`${tone} · start`}</Card>
+          <Card accent={tone} accentSide="all" dataTestId={`accent-${tone}-all`}>{`${tone} · all`}</Card>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * `dashed`: the card's 1px border dashed in `text.secondary` (a card for
+ * something not live), over a plain card, beside an accent's solid start edge,
+ * and as the accent's ring.
+ */
+export const Dashed: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 240px))', gap: 16 }}>
+      <Card dashed dataTestId="dashed-plain">dashed</Card>
+      <Card variant="outlined" dashed dataTestId="dashed-outlined">outlined · dashed</Card>
+      <Card accent="primary" dashed dataTestId="dashed-accent-start">primary · start · dashed</Card>
+      <Card accent="error" accentSide="all" dashed dataTestId="dashed-accent-all">error · all · dashed</Card>
+    </div>
+  ),
+};

@@ -10,7 +10,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
-import type { CardAccent, CardSurface } from './Card.accent';
+import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
 import {
   CARD_CONTENT_PADDING_UNITS,
@@ -29,6 +29,12 @@ import type {
   CardProps,
 } from './Card.types';
 
+/** How an accent card draws its colour, and whether its border is dashed. */
+export interface CardAccentOptions {
+  side?: CardAccentSide;
+  dashed?: boolean;
+}
+
 /**
  * The accent card's look (`Card.accent.ts`), written over the variant's, as
  * `sx`: the divider hairline, the accent edge through the type scale, the
@@ -36,13 +42,22 @@ import type {
  * units, the ground, and no Paper shadow or night overlay. It drops the
  * variant's hover whole, so no hover repaints or resizes the edge, lifts the
  * card or brings a shadow or ground back (FUT-7008 R2 B3).
+ *
+ * `side: 'all'` draws one ring in the accent's colour at
+ * `CARD_ACCENT.ringWidth` instead of the hairline and the edge. `dashed`
+ * dashes the hairline (in `text.secondary`, which reads at 3:1 where the
+ * divider does not) and keeps the start edge solid, or dashes the ring.
+ * With neither, the object is the one FUT-7008 wrote, key for key.
  */
-export function accentCardSx(theme: Theme, accent: CardAccent, surface: CardSurface = 'paper'): SxProps<Theme> {
-  return {
-    border: '1px solid',
-    borderColor: theme.palette.divider,
-    borderLeftWidth: rem(theme, CARD_ACCENT.edgeWidth),
-    borderLeftColor: theme.palette[accent].main,
+export function accentCardSx(
+  theme: Theme,
+  accent: CardAccent,
+  surface: CardSurface = 'paper',
+  options: CardAccentOptions = {},
+): SxProps<Theme> {
+  const { side = 'start', dashed = false } = options;
+  const colour = theme.palette[accent].main;
+  const ground = {
     borderRadius: CARD_ACCENT.radiusFactor,
     py: CARD_ACCENT.paddingY,
     px: CARD_ACCENT.paddingX,
@@ -52,9 +67,47 @@ export function accentCardSx(theme: Theme, accent: CardAccent, surface: CardSurf
     overflow: 'visible',
     '&:hover': {},
   };
+  if (side === 'all') {
+    return {
+      border: `${rem(theme, CARD_ACCENT.ringWidth)} ${dashed ? 'dashed' : 'solid'}`,
+      borderColor: colour,
+      ...ground,
+    };
+  }
+  return {
+    border: dashed ? '1px dashed' : '1px solid',
+    borderColor: dashed ? theme.palette.text.secondary : theme.palette.divider,
+    borderLeftWidth: rem(theme, CARD_ACCENT.edgeWidth),
+    borderLeftColor: colour,
+    ...(dashed ? { borderLeftStyle: 'solid' } : null),
+    ...ground,
+  };
+}
+
+/**
+ * A plain card's dashed border: the card's 1px border, dashed, in
+ * `text.secondary`, over whatever the variant drew (a border or none).
+ */
+export function dashedCardSx(theme: Theme): SxProps<Theme> {
+  return {
+    borderWidth: `${CARD_ACCENT.borderWidth}px`,
+    borderStyle: 'dashed',
+    borderColor: theme.palette.text.secondary,
+  };
 }
 
 type CardLook = Record<string, unknown>;
+
+interface CardAccentArgs extends CardAccentOptions {
+  accent: CardAccent | undefined;
+  surface: CardSurface | undefined;
+}
+
+/** The look the accent (or a plain dashed border) writes over the variant's. */
+function overLook(theme: Theme, { accent, surface, side, dashed }: CardAccentArgs): CardLook | null {
+  if (accent) return accentCardSx(theme, accent, surface, { side, dashed }) as CardLook;
+  return dashed ? (dashedCardSx(theme) as CardLook) : null;
+}
 
 /**
  * The card's `sx`, one object as before the accent: the variant, the accent
@@ -62,8 +115,9 @@ type CardLook = Record<string, unknown>;
  * `&:hover` included) replaces the library's whole (FUT-7008 R1 B1). A
  * function or array `sx` has no keys to spread, so it is written after.
  */
-function cardSx(look: CardLook, theme: Theme, accent: CardAccent | undefined, surface: CardSurface | undefined, sx: CardProps['sx']): SxProps<Theme> {
-  const base = accent ? { ...look, ...(accentCardSx(theme, accent, surface) as CardLook) } : look;
+function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: CardProps['sx']): SxProps<Theme> {
+  const over = overLook(theme, accentArgs);
+  const base = over ? { ...look, ...over } : look;
   if (sx === undefined || sx === null) return base as SxProps<Theme>;
   if (typeof sx === 'function') return [base, sx] as SxProps<Theme>;
   if (Array.isArray(sx)) return [base, ...sx] as SxProps<Theme>;
@@ -93,6 +147,8 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     skeleton: _skeleton,
     hoverScale: _hoverScale,
     accent,
+    accentSide,
+    dashed,
     surface,
     as,
     ...restProps
@@ -123,7 +179,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           opacity: loading ? CARD_LOADING.opacity : 1,
           pointerEvents: loading ? 'none' : 'auto',
         },
-        theme, accent, surface, sx,
+        theme, { accent, surface, side: accentSide, dashed }, sx,
       )}
       component={as}
       {...props}

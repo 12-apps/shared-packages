@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { CARD_ACCENT } from './Card.accent.metrics';
-import type { CardAccent, CardSurface } from './Card.accent';
+import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
 import { cardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
@@ -30,25 +30,63 @@ import type { UiTheme } from '../../../tokens/theme';
 // keep this one about the envelope, and are re-exported so that import works.
 export { CardActions, CardContent, CardHeader, CardMedia } from './CardParts.native';
 
+/** How an accent card draws its colour, and whether its border is dashed. */
+export interface CardAccentOptions {
+  side?: CardAccentSide;
+  dashed?: boolean;
+}
+
+/** The palette slot an accent paints with: `error` is `danger` here, MUI's `error` on the web. */
+const accentColour = (theme: UiTheme, accent: CardAccent): string =>
+  theme.palette[accent === 'error' ? 'danger' : accent].main;
+
 /**
  * The accent card's look (`Card.accent.ts`) over the variant's, as the web
  * writes it: the divider border, the accent edge, the corner, the padding, the
  * ground, and no shadow. `error` is the palette's `danger` slot here, MUI's
  * `error` on the web: the same colour under the two names.
+ *
+ * `side: 'all'` draws one ring in the accent's colour at
+ * `CARD_ACCENT.ringWidth`; `dashed` dashes the border in `text.secondary` (the
+ * ring in the accent's colour). React Native has one `borderStyle` per view,
+ * so a dashed start-side card dashes its edge too (NATIVE-NOTES.md). With
+ * neither, the object is the one FUT-7008 wrote, key for key.
  */
-export function accentCardLook(theme: UiTheme, accent: CardAccent, surface: CardSurface = 'paper'): ViewStyle {
+export function accentCardLook(
+  theme: UiTheme,
+  accent: CardAccent,
+  surface: CardSurface = 'paper',
+  options: CardAccentOptions = {},
+): ViewStyle {
+  const { side = 'start', dashed = false } = options;
+  const colour = accentColour(theme, accent);
+  const border: ViewStyle =
+    side === 'all'
+      ? { borderWidth: CARD_ACCENT.ringWidth, borderStyle: dashed ? 'dashed' : 'solid', borderColor: colour }
+      : {
+          borderWidth: CARD_ACCENT.borderWidth,
+          borderStyle: dashed ? 'dashed' : 'solid',
+          borderColor: dashed ? theme.palette.text.secondary : theme.palette.divider,
+          borderLeftWidth: CARD_ACCENT.edgeWidth,
+          borderLeftColor: colour,
+        };
   return {
-    borderWidth: CARD_ACCENT.borderWidth,
-    borderStyle: 'solid',
-    borderColor: theme.palette.divider,
-    borderLeftWidth: CARD_ACCENT.edgeWidth,
-    borderLeftColor: theme.palette[accent === 'error' ? 'danger' : accent].main,
+    ...border,
     borderRadius: theme.radius.md * CARD_ACCENT.radiusFactor,
     paddingVertical: theme.spacing(CARD_ACCENT.paddingY),
     paddingHorizontal: theme.spacing(CARD_ACCENT.paddingX),
     backgroundColor: surface === 'transparent' ? 'transparent' : theme.palette.background.paper,
     boxShadow: [],
     overflow: 'visible',
+  };
+}
+
+/** A plain card's dashed border, as the web draws it: 1px, dashed, `text.secondary`. */
+export function dashedCardLook(theme: UiTheme): ViewStyle {
+  return {
+    borderWidth: CARD_ACCENT.borderWidth,
+    borderStyle: 'dashed',
+    borderColor: theme.palette.text.secondary,
   };
 }
 
@@ -87,10 +125,12 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     animationDelay: _animationDelay,
     skeleton: _skeleton,
     hoverScale: _hoverScale,
-    accent, surface, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
+    accent, accentSide, dashed, surface, as: _as, // `as` is the web's element; a device draws a `View` whatever it is.
     ...viewProps
   } = rest;
-  const accentLook = accent ? accentCardLook(theme, accent, surface) : null;
+  const accentLook = accent
+    ? accentCardLook(theme, accent, surface, { side: accentSide, dashed })
+    : dashed ? dashedCardLook(theme) : null;
 
   // A loading card is inert: no handler fires and pointer events are off, so a
   // half-rendered card cannot be pressed through. Same rule as the web.
