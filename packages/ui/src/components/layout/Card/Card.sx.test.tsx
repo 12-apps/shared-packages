@@ -18,7 +18,7 @@ const OWN_HOVER = { borderColor: 'rgb(255, 0, 0)', '&:hover': { backgroundColor:
  * A caller's `sx` key replaces the library's key of the same name, as one
  * object spread: its `&:hover` is the whole hover, so the library's hover
  * border never comes back over a caller's resting border (FUT-7008 R1 B1,
- * future-pay's selectable card).
+ * an adopter's selectable card).
  */
 describe('Card sx (web)', () => {
   it("lets a caller's &:hover replace the variant's hover whole", () => {
