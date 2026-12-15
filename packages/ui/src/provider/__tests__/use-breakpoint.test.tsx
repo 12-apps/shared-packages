@@ -10,13 +10,13 @@ import { useBreakpointDown, useBreakpointUp } from '../use-breakpoint';
  * window width the test sets and can change, the way a browser resize does.
  */
 function mockWindow(initial: number) {
-  let width = initial;
+  const viewport = { width: initial };
   const listeners = new Set<() => void>();
   const matches = (query: string): boolean => {
     const max = /max-width:([\d.]+)px/.exec(query);
-    if (max) return width <= Number(max[1]);
+    if (max) return viewport.width <= Number(max[1]);
     const min = /min-width:([\d.]+)px/.exec(query);
-    return min ? width >= Number(min[1]) : false;
+    return min ? viewport.width >= Number(min[1]) : false;
   };
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
@@ -28,7 +28,7 @@ function mockWindow(initial: number) {
   }));
   return {
     resize(next: number) {
-      width = next;
+      viewport.width = next;
       for (const fn of listeners) fn();
     },
   };
