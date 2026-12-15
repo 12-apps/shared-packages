@@ -83,6 +83,14 @@ export function LayoutPiecesSection(): React.JSX.Element {
           </Columns>
         </Box>
       </Box>
+      <Box align="center" testID="pieces-cexact-host">
+        <Box maxWidth={400} testID="pieces-cexact-pane">
+          <Columns columns={[1, 1]} from={400} gap={1} testID="pieces-cexact">
+            <Card title="Exact A: a title long enough to pass the pane's 400px cap on one line" testID="pieces-cexact-a" />
+            <Card title="Exact B: a title long enough to pass the pane's 400px cap on one line" testID="pieces-cexact-b" />
+          </Columns>
+        </Box>
+      </Box>
       <Box position="relative" overflow="hidden" height={160} maxWidth={320} radius="lg" bg="neutral" testID="pieces-pane">
         <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" testID="pieces-bar">
           <Text size="sm">Bar over the camera</Text>

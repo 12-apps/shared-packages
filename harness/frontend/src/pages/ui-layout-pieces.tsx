@@ -87,6 +87,14 @@ function Pieces() {
           </Columns>
         </Box>
       </Box>
+      <Box align="center" dataTestId="pieces-cexact-host">
+        <Box maxWidth={400} dataTestId="pieces-cexact-pane">
+          <Columns columns={[1, 1]} from={400} gap={1} dataTestId="pieces-cexact">
+            <Card title="Exact A: a title long enough to pass the pane's 400px cap on one line" testId="pieces-cexact-a" />
+            <Card title="Exact B: a title long enough to pass the pane's 400px cap on one line" testId="pieces-cexact-b" />
+          </Columns>
+        </Box>
+      </Box>
       <Box position="relative" overflow="hidden" height={160} maxWidth={320} radius="lg" bg="neutral" dataTestId="pieces-pane">
         <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" dataTestId="pieces-bar">
           <Text size="sm">Bar over the camera</Text>

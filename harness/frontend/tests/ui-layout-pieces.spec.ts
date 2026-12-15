@@ -74,6 +74,13 @@ for (const mode of ['light', 'dark'] as const) {
         await expect.poll(async () => (await rect(page, 'pieces-cfull-b')).top).toBe((await rect(page, 'pieces-cfull-a')).top);
       }
 
+      // Offered exactly `from` (maxWidth 400, from 400) once the window allows it: side by side, never 0.
+      const cexact = await rect(page, 'pieces-cexact');
+      expect(cexact.width).toBeGreaterThan(80);
+      if (cexact.width >= 400) {
+        await expect.poll(async () => (await rect(page, 'pieces-cexact-b')).top).toBe((await rect(page, 'pieces-cexact-a')).top);
+      }
+
       // Box placement: the bar spans the clipped pane's top; the reticle keeps its ratio.
       const pane = await rect(page, 'pieces-pane');
       const bar = await rect(page, 'pieces-bar');
@@ -102,3 +109,60 @@ for (const mode of ['light', 'dark'] as const) {
     });
   }
 }
+
+/** How many times the box's own style or its cells' change over `ms`: 0 once it has settled. */
+const styleChanges = (page: Page, id: string, ms: number) =>
+  page.getByTestId(id).evaluate(
+    (el, wait) =>
+      new Promise<number>((resolve) => {
+        let changes = 0;
+        const observer = new MutationObserver((records) => {
+          changes += records.length;
+        });
+        observer.observe(el, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+        setTimeout(() => {
+          observer.disconnect();
+          resolve(changes);
+        }, wait);
+      }),
+    ms,
+  );
+
+/** Two cells side by side: the second starts on the first's line. */
+const sideBySide = async (page: Page, a: string, b: string) => Math.abs((await rect(page, a)).top - (await rect(page, b)).top) < 1;
+
+test('Columns across resizes: exact `from`, a px either side, shrink and grow back', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/#/ui-layout-pieces');
+  await expect(page.getByTestId('pieces-cexact')).toBeVisible();
+
+  // A px at a time down from 1280 and back: every two-column box keeps both columns on one line.
+  for (const viewport of [1279, 1278, 1279, 1280]) {
+    await page.setViewportSize({ width: viewport, height: 900 });
+    for (const [a, b] of [['pieces-col-a', 'pieces-col-b'], ['pieces-row-a', 'pieces-row-b'], ['pieces-cfull-a', 'pieces-cfull-b']] as const) {
+      await expect.poll(() => sideBySide(page, a, b)).toBe(true);
+    }
+  }
+
+  // A content-sized box at exactly `from` settles side by side and stays still.
+  await expect.poll(() => sideBySide(page, 'pieces-cexact-a', 'pieces-cexact-b')).toBe(true);
+  expect((await rect(page, 'pieces-cexact')).width).toBeCloseTo(400, 0);
+  expect(await styleChanges(page, 'pieces-cexact', 1000)).toBe(0);
+
+  // Shrink, then grow back: the content-sized box returns to its fresh-load width.
+  const fresh = (await rect(page, 'pieces-cmax')).width;
+  await page.setViewportSize({ width: 360, height: 900 });
+  await expect.poll(async () => (await rect(page, 'pieces-cmax')).width).toBeLessThan(fresh);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(async () => (await rect(page, 'pieces-cmax')).width).toBeCloseTo(fresh, 0);
+  await expect.poll(() => sideBySide(page, 'pieces-cmax-a', 'pieces-cmax-b')).toBe(true);
+
+  // The 760 Columns with its box at 760, 759, 760, 761 px: row, column, row, row.
+  const offset = 1280 - (await rect(page, 'pieces-columns')).width;
+  for (const [box, wide] of [[760, true], [759, false], [760, true], [761, true]] as const) {
+    await page.setViewportSize({ width: box + offset, height: 900 });
+    await expect.poll(async () => Math.round((await rect(page, 'pieces-columns')).width)).toBe(box);
+    await expect.poll(() => sideBySide(page, 'pieces-col-a', 'pieces-col-b')).toBe(wide);
+    expect(await styleChanges(page, 'pieces-columns', 300)).toBe(0);
+  }
+});
