@@ -16,7 +16,7 @@ to a component that has no native half yet:
 
 | export | needs | state |
 |---|---|---|
-| `CardKebab` | `navigation/DropdownMenu` (MUI `Menu`; `DropdownMenu.types.ts` imports `MenuProps`) | not ported |
+| `CardKebab` | `navigation/DropdownMenu` | ported: `CardKebab` now lives in and is exported from `@12-apps/ui/navigation/DropdownMenu` (it re-exports from CardKit on the web) |
 | `CardActionsProvider` / `useCardActions` | `@mui/material/Snackbar` | no ported equivalent (`feedback/Toast`, `feedback/Sonner` are web-only too) |
 | `useRowConfirm` / `useRemoveConfirm` | `feedback/ConfirmAction` → `data-display/AlertDialog` | neither ported |
 | `BodyHeading`, `DetailColumns`, `Fact`, `Ledger`, `TagList` | `@12-apps/ui/mui/Box` | raw MUI, web-only by design (see NATIVE.md's layout row) |

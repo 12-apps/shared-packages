@@ -1,0 +1,103 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { CardKebab } from './CardKebab.native';
+import { DropdownMenu } from './DropdownMenu.native';
+import type { DropdownMenuItem } from './DropdownMenu.types.native';
+import { Button } from '../../form/Button/Button.native';
+
+const items = (spies: { rename?: () => void; gone?: () => void } = {}): DropdownMenuItem[] => [
+  { id: 'rename', label: 'Rename', onClick: spies.rename, dataTestId: 'm-rename' },
+  { id: 'd', label: '', type: 'divider' },
+  { id: 'h', label: 'Move', type: 'header' },
+  { id: 'off', label: 'Current', disabled: true, dataTestId: 'm-off' },
+  { id: 'gone', label: 'Disconnect', onClick: spies.gone, color: 'danger' },
+];
+
+const open = async (): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
+};
+
+describe('DropdownMenu (native)', () => {
+  it('opens a menu of menuitems from its trigger and runs the pressed one, then closes', async () => {
+    const rename = vi.fn();
+    const onClose = vi.fn();
+    render(<DropdownMenu items={items({ rename })} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await open();
+    expect(screen.getAllByRole('menuitem').map((el) => el.getAttribute('aria-label'))).toEqual(['Rename', 'Current', 'Disconnect']);
+    expect(screen.getByRole('heading', { name: 'Move' })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('m-rename'));
+    expect(rename).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  it('announces a disabled item and does nothing when it is pressed', async () => {
+    render(<DropdownMenu items={items()} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    const off = screen.getByTestId('m-off');
+    expect(off).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(off);
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+
+  it('closes on the backdrop and on Escape', async () => {
+    const onClose = vi.fn();
+    render(<DropdownMenu items={items()} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await open();
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays open when closeOnItemClick is off', async () => {
+    const gone = vi.fn();
+    render(<DropdownMenu closeOnItemClick={false} items={items({ gone })} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Disconnect' }));
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+
+  it('descends into a submenu and comes back', async () => {
+    const leaf = vi.fn();
+    const nested: DropdownMenuItem[] = [
+      { id: 'more', label: 'More options', children: [{ id: 'leaf', label: 'Leaf', onClick: leaf }] },
+    ];
+    render(<DropdownMenu items={nested} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'More options' }));
+    expect(screen.getByRole('menuitem', { name: 'Leaf' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: '‹ More options' }));
+    expect(screen.getByRole('menuitem', { name: 'More options' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'More options' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Leaf' }));
+    expect(leaf).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a controlled open prop and leaves toggling to the caller', async () => {
+    const onClose = vi.fn();
+    render(<DropdownMenu open items={items()} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
+    await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+});
+
+describe('CardKebab (native)', () => {
+  it('is a trigger named by menuLabel that opens its items', async () => {
+    const rename = vi.fn();
+    render(<CardKebab menuLabel="More" dataTestId="kebab" items={items({ rename })} />);
+    expect(screen.getByTestId('kebab')).toBeTruthy();
+    await open();
+    fireEvent.click(screen.getByTestId('m-rename'));
+    expect(rename).toHaveBeenCalledTimes(1);
+  });
+});

@@ -10,7 +10,7 @@ import { PT_BR_CONFIRM_ACTION_COPY, PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR
 import { exportRows, type ExportColumn } from '../../../utils';
 
 import { CardActionsProvider, useCardActions } from './card-actions-context';
-import { CardKebab } from './CardKebab';
+import { CardKebab } from '../../navigation/DropdownMenu';
 import { BodyHeading, DetailColumns, Fact, Ledger, TagList } from './list-card-parts';
 import { rowActionsToMenuItems } from './row-actions-to-menu';
 import { useRemoveConfirm } from './use-remove-confirm';
