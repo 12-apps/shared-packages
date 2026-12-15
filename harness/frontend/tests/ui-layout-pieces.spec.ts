@@ -41,6 +41,18 @@ for (const mode of ['light', 'dark'] as const) {
         expect(a.width).toBeCloseTo(columns.width, 0);
       }
 
+      // Columns in a centred parent takes the width it is offered (never 0), and a third
+      // child takes one column of a new row, as a grid flows it.
+      const host = await rect(page, 'pieces-centred-host');
+      const centred = await rect(page, 'pieces-centred');
+      expect(centred.width).toBeCloseTo(host.width, 0);
+      if (centred.width >= 500) {
+        await expect.poll(async () => (await rect(page, 'pieces-centred-b')).top).toBe((await rect(page, 'pieces-centred-a')).top);
+        expect((await rect(page, 'pieces-centred-c')).width).toBeCloseTo((await rect(page, 'pieces-centred-a')).width, 0);
+      } else {
+        expect((await rect(page, 'pieces-centred-a')).width).toBeCloseTo(centred.width, 0);
+      }
+
       // Box placement: the bar spans the clipped pane's top; the reticle keeps its ratio.
       const pane = await rect(page, 'pieces-pane');
       const bar = await rect(page, 'pieces-bar');

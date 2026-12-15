@@ -55,6 +55,13 @@ export function LayoutPiecesSection(): React.JSX.Element {
         <Card title="Install the device" testID="pieces-col-a" />
         <Card title="Waiting devices" testID="pieces-col-b" />
       </Columns>
+      <Box align="center" testID="pieces-centred-host">
+        <Columns columns={[1, 1]} from={500} gap={1} testID="pieces-centred">
+          <Card title="Centred A" testID="pieces-centred-a" />
+          <Card title="Centred B" testID="pieces-centred-b" />
+          <Card title="Centred C" testID="pieces-centred-c" />
+        </Columns>
+      </Box>
       <Box position="relative" overflow="hidden" height={160} maxWidth={320} radius="lg" bg="neutral" testID="pieces-pane">
         <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" testID="pieces-bar">
           <Text size="sm">Bar over the camera</Text>

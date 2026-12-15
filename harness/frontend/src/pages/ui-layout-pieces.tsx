@@ -59,6 +59,13 @@ function Pieces() {
         <Card title="Install the device" testId="pieces-col-a" />
         <Card title="Waiting devices" testId="pieces-col-b" />
       </Columns>
+      <Box align="center" dataTestId="pieces-centred-host">
+        <Columns columns={[1, 1]} from={500} gap={1} dataTestId="pieces-centred">
+          <Card title="Centred A" testId="pieces-centred-a" />
+          <Card title="Centred B" testId="pieces-centred-b" />
+          <Card title="Centred C" testId="pieces-centred-c" />
+        </Columns>
+      </Box>
       <Box position="relative" overflow="hidden" height={160} maxWidth={320} radius="lg" bg="neutral" dataTestId="pieces-pane">
         <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" dataTestId="pieces-bar">
           <Text size="sm">Bar over the camera</Text>
