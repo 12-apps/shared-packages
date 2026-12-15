@@ -218,18 +218,11 @@ function usePanel(props: ResolvedProps) {
   return { modalRole, showSkeleton, canGoBack, isRoot, width, ...handlers };
 }
 
-function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
-  const {
-    open, onClose, glass, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, children, actions, modalId,
-    loadingText, fullScreen, maxWidth, size, panelWidth, disableBackdrop, keepMounted, rtl, dataTestId, footer,
-    'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy,
-  } = props;
-  const theme = useUiTheme();
-  const panel = usePanel(props);
-  useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
+type Panel = ReturnType<typeof usePanel>;
 
-  if (panel.modalRole === 'background' && !keepMounted) return null;
-
+/** Where and how the panel is drawn: its look, width, content split and a11y ids. */
+function panelLayout(theme: UiTheme, props: ResolvedProps, panel: Panel) {
+  const { glass, children, actions, modalId, fullScreen, maxWidth, size, panelWidth, footer } = props;
   const isMobile = panel.width < STACKED_MODAL_PHONE_BELOW_PX;
   const full = Boolean(fullScreen ?? isMobile);
   const look = dialogLook(theme, {
@@ -237,8 +230,57 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
   });
   const widthPx = stackedPanelWidthPx(panel.width, { role: panel.modalRole, size, maxWidth, panelWidth, fullScreen: full });
   const { content, modalActions, headerActions, hasMobileActions } = resolveModalContent(children, actions, isMobile);
-  const { titleId, descId } = modalAriaIds(modalId, ariaLabelledBy, ariaDescribedBy);
+  const { titleId, descId } = modalAriaIds(modalId, props['aria-labelledby'], props['aria-describedby']);
   const bottomBar = hasMobileActions ? modalActions : footer;
+  return { look, widthPx, content, headerActions, titleId, descId, bottomBar };
+}
+
+type Layout = ReturnType<typeof panelLayout>;
+
+/** The paper's inside: the loading veil, the header, the scrolling body and the pinned bar. */
+function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Panel; layout: Layout }): React.JSX.Element {
+  const theme = useUiTheme();
+  const { onClose, navigationTitle, backLabel, closeLabel, hideClose, hideHeader, loadingText, rtl, dataTestId } = props;
+  const { titleId, descId, headerActions, content, bottomBar } = layout;
+  return (
+    <>
+      {panel.showSkeleton ? <LoadingOverlay loadingText={loadingText} dataTestId={dataTestId} /> : null}
+      {hideHeader && panel.isRoot ? null : (
+        <Header
+          titleId={titleId}
+          navigationTitle={navigationTitle}
+          canGoBack={panel.canGoBack}
+          onBack={panel.handleBack}
+          onClose={onClose}
+          backLabel={backLabel}
+          closeLabel={closeLabel}
+          hideClose={hideClose}
+          headerActions={headerActions}
+          rtl={rtl}
+          dataTestId={dataTestId}
+        />
+      )}
+      <ScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
+        {panel.showSkeleton ? <ContentSkeleton /> : renderTextChildren(content, muiTypeStyle(theme, 'body1'))}
+      </ScrollView>
+      {bottomBar ? (
+        <View testID={testId(dataTestId, 'footer')} style={barStyle(theme)}>
+          {renderTextChildren(bottomBar, muiTypeStyle(theme, 'body1'))}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
+  const { open, glass, hideHeader, disableBackdrop, keepMounted, rtl, dataTestId } = props;
+  const theme = useUiTheme();
+  const panel = usePanel(props);
+  useUnnamedDialogWarning(Boolean(hideHeader) && !props['aria-labelledby']);
+
+  if (panel.modalRole === 'background' && !keepMounted) return null;
+
+  const layout = panelLayout(theme, props, panel);
 
   return (
     <Modal
@@ -247,10 +289,10 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       onRequestClose={() => panel.handleClose({}, 'escapeKeyDown')}
       // The Modal is the dialog: it is named by the title and described by
       // the body, as the web's paper is.
-      aria-labelledby={titleId}
-      aria-describedby={descId}
+      aria-labelledby={layout.titleId}
+      aria-describedby={layout.descId}
     >
-      <View style={[look.overlay, rtl ? styles.fromLeft : null]}>
+      <View style={[layout.look.overlay, rtl ? styles.fromLeft : null]}>
         <Pressable
           aria-hidden
           tabIndex={-1}
@@ -258,34 +300,8 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
           onPress={() => panel.handleClose({}, 'backdropClick')}
           style={[StyleSheet.absoluteFill, disableBackdrop ? null : dialogBackdrop(Boolean(glass))]}
         />
-        <View
-          testID={dataTestId}
-          style={[look.paper, { width: widthPx, maxWidth: '100%' }, styles.paper]}
-        >
-          {panel.showSkeleton ? <LoadingOverlay loadingText={loadingText} dataTestId={dataTestId} /> : null}
-          {hideHeader && panel.isRoot ? null : (
-            <Header
-              titleId={titleId}
-              navigationTitle={navigationTitle}
-              canGoBack={panel.canGoBack}
-              onBack={panel.handleBack}
-              onClose={onClose}
-              backLabel={backLabel}
-              closeLabel={closeLabel}
-              hideClose={hideClose}
-              headerActions={headerActions}
-              rtl={rtl}
-              dataTestId={dataTestId}
-            />
-          )}
-          <ScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
-            {panel.showSkeleton ? <ContentSkeleton /> : renderTextChildren(content, muiTypeStyle(theme, 'body1'))}
-          </ScrollView>
-          {bottomBar ? (
-            <View testID={testId(dataTestId, 'footer')} style={barStyle(theme)}>
-              {renderTextChildren(bottomBar, muiTypeStyle(theme, 'body1'))}
-            </View>
-          ) : null}
+        <View testID={dataTestId} style={[layout.look.paper, { width: layout.widthPx, maxWidth: '100%' }, styles.paper]}>
+          <PanelPaper props={props} panel={panel} layout={layout} />
         </View>
       </View>
     </Modal>
