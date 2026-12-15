@@ -41,8 +41,8 @@ import { Text } from '@procurement/ui';
 | --------------- | ----------------------------------------------------------------------------- | ----------- | --------------------------------------- |
 | `variant`       | `'body' \| 'heading' \| 'caption' \| 'overline' \| 'code'`                    | `'body'`    | Text variant affecting typography style |
 | `color`         | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Text color from theme palette. `secondary` uses muted text color for less emphasis |
-| `size`          | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'`                                        | `'md'`      | Text size variant                       |
-| `weight`        | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold'`                     | `'normal'`  | Font weight                             |
+| `size`          | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` or a `number`                           | `'md'`      | A step of the scale, or a size in design px (`88`, `13.5`) for a screen read from afar: `rem` on the web, dp on native, at a 1.2 line height unless `lineHeight` says otherwise |
+| `weight`        | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold' \| 'extrabold' \| 'black'` | `'normal'`  | Font weight; `extrabold` is 800 and `black` 900, for a count or a title on a TV |
 | `as`            | `React.ElementType`                                                           | `'span'`    | HTML element to render                  |
 | `italic`        | `boolean`                                                                     | `false`     | Apply italic styling                    |
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
@@ -53,6 +53,8 @@ import { Text } from '@procurement/ui';
 | `wrapAnywhere`  | `boolean`                                                                     | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word |
 | `tabularNums`   | `boolean`                                                                     | `false`     | Every digit the same width, so a code or a count does not jitter as it changes. Web: `font-variant-numeric`; native: `fontVariant` |
 | `tracking`      | `number`                                                                      | -           | Letter spacing in em of the drawn size (`0.08`); replaces the variant's own tracking. Native multiplies it out against the size |
+| `lineHeight`    | `number`                                                                      | -           | The line height as a ratio of the size (`1.05`); replaces the step's own. Native multiplies it out |
+| `truncate`      | `boolean`                                                                     | `false`     | One line, cut with an ellipsis where the box ends (a flex child also needs `minWidth={0}` on its box); native: `numberOfLines={1}`, tail ellipsis |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors

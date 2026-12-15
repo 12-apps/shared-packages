@@ -830,3 +830,44 @@ export const OverlineSectionTitle: Story = {
     await expect(overline.textContent).toBe('Ajustes');
   },
 };
+
+/** A px size, its line height and the heavy weights, read from the painted style on both renderers. */
+export const DisplaySizeTest: Story = {
+  name: '🔠 Display Size',
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text size={88} weight="black" lineHeight={1.05} dataTestId="display">88</Text>
+      <Text size={13.5} weight="extrabold" dataTestId="small">13.5</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const display = window.getComputedStyle(canvas.getByTestId('display'));
+    await expect(display.fontSize).toBe('88px');
+    await expect(parseFloat(display.lineHeight)).toBeCloseTo(92.4, 1);
+    await expect(display.fontWeight).toBe('900');
+    const small = window.getComputedStyle(canvas.getByTestId('small'));
+    await expect(small.fontSize).toBe('13.5px');
+    await expect(parseFloat(small.lineHeight)).toBeCloseTo(16.2, 1);
+    await expect(small.fontWeight).toBe('800');
+  },
+};
+
+/** `truncate`: one line inside its box, ending in an ellipsis, on both renderers. */
+export const TruncateTest: Story = {
+  name: '✂️ Truncate',
+  render: () => (
+    <LayoutBox width={200}>
+      <Text truncate dataTestId="cut">Uma frase longa demais para caber inteira nesta caixa estreita</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const cut = within(canvasElement).getByTestId('cut');
+    const style = window.getComputedStyle(cut);
+    await expect(style.whiteSpace).toBe('nowrap');
+    await expect(style.textOverflow).toBe('ellipsis');
+    await expect(cut.getBoundingClientRect().width).toBeLessThanOrEqual(200);
+    // One line: the cut text is no taller than one line of its own height.
+    await expect(cut.getBoundingClientRect().height).toBeLessThan(parseFloat(style.lineHeight) * 1.5);
+  },
+};

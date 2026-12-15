@@ -16,14 +16,14 @@ import {
   OVERLINE_DEFAULT_WEIGHT,
   OVERLINE_FONT_SIZE,
   OVERLINE_LETTER_SPACING_EM,
-  TEXT_SIZES,
   TEXT_WEIGHTS,
+  textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps, TextVariant, TextWeight } from './Text.types.native';
+import type { TextAlign, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -37,8 +37,8 @@ const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): strin
 const weightOf = (weight: number): TextStyle['fontWeight'] => String(weight) as TextStyle['fontWeight'];
 
 /** Captions and code shrink relative to the body scale, but only at the default size. */
-const sizeOverride = (size: SizeValue, atDefault: number): number =>
-  size === 'md' ? atDefault : TEXT_SIZES[size].fontSize;
+const sizeOverride = (size: TextSize, atDefault: number): number =>
+  size === 'md' ? atDefault : textStepOf(size).fontSize;
 
 const decoration = (underline: boolean, strikethrough: boolean): TextStyle['textDecorationLine'] => {
   if (underline && strikethrough) return 'underline line-through';
@@ -49,8 +49,10 @@ const decoration = (underline: boolean, strikethrough: boolean): TextStyle['text
 interface TextStyleArgs {
   variant: TextVariant;
   color: ColorValue;
-  size: SizeValue;
+  size: TextSize;
   weight: TextWeight;
+  /** A ratio of the drawn size; replaces the step's own. */
+  lineHeight?: number;
   italic: boolean;
   underline: boolean;
   strikethrough: boolean;
@@ -76,12 +78,14 @@ export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   if (a.align) style.textAlign = NATIVE_TEXT_ALIGN[a.align];
   if (a.tabularNums) style.fontVariant = ['tabular-nums'];
   // em has no unit here: multiplied out against the size the variant drew.
-  if (a.tracking !== undefined) style.letterSpacing = a.tracking * (style.fontSize ?? TEXT_SIZES[a.size].fontSize);
+  if (a.tracking !== undefined) style.letterSpacing = a.tracking * (style.fontSize ?? textStepOf(a.size).fontSize);
+  // A ratio has no unit here either: multiplied out against the size the variant drew.
+  if (a.lineHeight !== undefined) style.lineHeight = a.lineHeight * (style.fontSize ?? textStepOf(a.size).fontSize);
   return style;
 }
 
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
-  const step = TEXT_SIZES[a.size];
+  const step = textStepOf(a.size);
   const base: TextStyle = {
     color: inkFor(theme, a.color, a.ink),
     fontFamily: theme.typography.fontFamily,
@@ -140,6 +144,15 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   }
 }
 
+/**
+ * `noWrap`: one line, as the web's `white-space: nowrap` keeps it;
+ * `truncate`: one line ending in an ellipsis, the web's `text-overflow`.
+ */
+function oneLine(noWrap: boolean | undefined, truncate: boolean | undefined): { numberOfLines?: 1; ellipsizeMode?: 'tail' } {
+  if (truncate) return { numberOfLines: 1, ellipsizeMode: 'tail' };
+  return noWrap ? { numberOfLines: 1 } : {};
+}
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
@@ -158,6 +171,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       wrapAnywhere: _wrapAnywhere,
       tabularNums,
       tracking,
+      lineHeight,
+      truncate,
       children,
       style,
       ...others
@@ -167,8 +182,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking],
+      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
+      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
 
     return (
@@ -177,8 +192,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
         style={[resolved, style]}
         testID={resolveTestId(others)}
         role={variant === 'heading' ? 'heading' : undefined}
-        // `noWrap`: one line, as the web's `white-space: nowrap` keeps it.
-        {...(noWrap ? { numberOfLines: 1 } : {})}
+        {...oneLine(noWrap, truncate)}
         {...rest}
       >
         {children}
