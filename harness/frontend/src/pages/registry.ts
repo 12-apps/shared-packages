@@ -25,6 +25,7 @@ import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
 import { UiLayoutPiecesPage } from './ui-layout-pieces';
+import { UiQrCameraPage } from './ui-qr-camera';
 import { WiringReportPage } from './wiring-report';
 
 /**
@@ -155,6 +156,15 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/ui',
     group: 'storefront',
     Component: UiLayoutPiecesPage,
+  },
+  // @12-apps/ui's QR camera (FUT-6993), from the web build; the native harness
+  // renders the same component from the native build, over expo-camera.
+  {
+    slug: 'ui-qr-camera',
+    title: 'QR camera',
+    pkg: '@12-apps/ui',
+    group: 'storefront',
+    Component: UiQrCameraPage,
   },
   // @12-apps/pwa's REQUEST-TIME half (12-23): the per-host manifest endpoint and
   // the packaged worker, asked for from a real browser. The install prompt above

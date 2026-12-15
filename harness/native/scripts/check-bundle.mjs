@@ -40,6 +40,9 @@ const source = files.map((file) => readFileSync(file, 'latin1')).join('\n');
 const MUST_CONTAIN = [
   ['the native react-native-svg elements (the native Icon)', 'RNSVGSvgView'],
   ['the harness gallery', 'section-button'],
+  // `expo-camera` registers its native view under this name: the native
+  // QrCamera reached Metro with the camera it drives, not the web reader.
+  ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],
