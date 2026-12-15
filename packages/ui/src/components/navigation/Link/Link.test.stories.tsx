@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Link } from './Link';
 import { RecordingRouter } from './Link.stories.fixture';
@@ -9,6 +9,8 @@ const meta: Meta<typeof Link> = {
   component: Link,
   parameters: { layout: 'centered' },
   tags: ['test'],
+  // An explicit spy: Storybook's implicit action throws when a play calls it, and the click would then reach the browser.
+  args: { onClick: fn() },
   decorators: [(Story) => <RecordingRouter><Story /></RecordingRouter>],
 };
 
