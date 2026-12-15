@@ -108,12 +108,13 @@ export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): s
  * returned untouched, so a palette that passed moves nothing. Otherwise the
  * ink is chosen by contrast ({@link inkOver}: the other ink only for a material
  * gain) and the fill is stepped under it until the pair holds, keeping the hue.
+ * `inks` defaults to MUI's pair, as `inkOver`'s does; the web passes its theme's.
  */
 export function solidAtRest(
   fill: string,
   incumbent: string,
-  inks: InkChoices,
   absolutes: Absolutes,
+  inks?: InkChoices,
 ): { ink: string; fill: string } {
   if (worstRatio(incumbent, [fill], LABEL_MIN_CONTRAST) >= LABEL_MIN_CONTRAST) return { ink: incumbent, fill };
   const ink = inkOver([fill], incumbent, inks);

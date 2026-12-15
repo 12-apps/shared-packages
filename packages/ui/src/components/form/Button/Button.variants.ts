@@ -131,7 +131,7 @@ const VARIANT_STYLES: Record<
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
   solid: (theme, palette) => {
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absoluteInk(theme).white, inkPair(theme), absoluteInk(theme));
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absoluteInk(theme).white, absoluteInk(theme), inkPair(theme));
     return {
       backgroundColor: fill,
       color: ink,
