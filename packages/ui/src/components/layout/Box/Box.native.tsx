@@ -35,10 +35,11 @@ const INERT_A11Y = {
 /**
  * What a `focusable` box carries: `tabIndex={-1}`, focusable from code and
  * never a Tab stop (react-native-web writes it to the DOM; React Native reads
- * it on Android), and `accessible`, so a screen reader reads what the box
- * holds as one stop. A `View` draws no focus ring, so there is none to drop.
+ * it on Android). Not `accessible`: on iOS that makes the box one VoiceOver
+ * element and hides the controls inside it (a "Ver planos" button under the
+ * message). A `View` draws no focus ring, so there is none to drop.
  */
-const FOCUS_TARGET = { tabIndex: -1, accessible: true } as const;
+const FOCUS_TARGET = { tabIndex: -1 } as const;
 
 /**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts

@@ -159,8 +159,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * the message of a refused save, so a screen reader reads it where the
    * person pressed. It is never a Tab stop and draws no focus ring: the box is
    * a place to land, not a control. The web's `tabIndex={-1}` with no outline;
-   * native `tabIndex={-1}` and `accessible`, so a screen reader reads what the
-   * box holds as one stop.
+   * native `tabIndex={-1}`. It is not made one screen-reader element, so the
+   * controls it holds stay reachable on their own.
    */
   focusable?: boolean;
   testID?: string;

@@ -207,7 +207,7 @@ describe('Box (native)', () => {
     expect(screen.getByTestId('gs')).toHaveStyle({ pointerEvents: 'none' });
     expect(screen.getByTestId('gs-viewport')).toBeInTheDocument();
   });
-  it('focusable: takes the focus from code, is no Tab stop, and is one screen-reader stop', () => {
+  it('focusable: takes the focus from code and is no Tab stop', () => {
     const Target = (): React.JSX.Element => {
       const box = React.useRef<View>(null);
       React.useEffect(() => (box.current as unknown as HTMLElement | null)?.focus(), []);
