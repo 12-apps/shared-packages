@@ -1001,7 +1001,9 @@ the job that makes it and what the store sees are the host's.
   `ifoodShippingCreateOrder` (answers iFood's id and `trackingUrl`; tags the
   order with the host's `callKey`), `ifoodShippingOrderDetails` (reads an
   order back to match it on that key, below),
-  `ifoodShippingCancellationReasons` (`not-cancellable` on iFood's 204) and
+  `ifoodShippingCancellationReasons` (`not-cancellable` on iFood's 204,
+  `already-cancelled` on its 400 saying the order is already cancelled: a
+  cancel owed for that order is done) and
   `ifoodShippingCancel`, the address calls (`ifoodShippingConfirmAddress`,
   `ifoodShippingRequestAddressChange`, `ifoodShippingAcceptAddressChange`,
   `ifoodShippingDenyAddressChange`) and `ifoodShippingSafeDelivery`. Both kinds

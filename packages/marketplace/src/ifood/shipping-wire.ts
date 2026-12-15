@@ -205,6 +205,9 @@ interface ShippingRequest {
   idempotencyKey?: string;
 }
 
+/** A call's answer before a non-2xx is read: the 2xx body, iFood's non-2xx status and body, or a failure. */
+type ShippingExchange = IfoodShippingAnswer | { kind: "rejected"; status: number; body: string };
+
 /**
  * One authenticated Shipping call. A 401 renews the token once
  * (`withIfoodToken`). A throw before the request left (the token grant, or
@@ -212,6 +215,37 @@ interface ShippingRequest {
  * GET is a retry.
  */
 export async function shippingCall(ctx: AdapterCallContext, request: ShippingRequest): Promise<IfoodShippingAnswer> {
+  const exchange = await shippingExchange(ctx, request);
+  return exchange.kind === "rejected" ? failureOf(request.method, exchange.status, exchange.body) : exchange;
+}
+
+/** iFood's order is already cancelled: nothing is left to withdraw. */
+export interface IfoodShippingAlreadyCancelled {
+  kind: "already-cancelled";
+}
+
+/**
+ * iFood's answer that the order is already cancelled, measured on QA
+ * (2026-12-14, PAL-51 row 36, FUT-6988): a `cancellationReasons` read of a
+ * cancelled order is answered `400 {"code":"400 BAD_REQUEST","message":"Order
+ * … is already cancelled"}`. The code is generic, so only the message names
+ * it. Should iFood reword it, the answer reads as any other 400 again.
+ */
+function alreadyCancelled(status: number, body: string): boolean {
+  if (status !== 400) return false;
+  const message = pick(parsedBody(body), "message");
+  return typeof message === "string" && /already cancel/i.test(message);
+}
+
+/** A Shipping read that also names iFood's "already cancelled" answer (above); otherwise as `shippingCall`. */
+export async function shippingCancellableRead(ctx: AdapterCallContext, url: string): Promise<IfoodShippingAnswer | IfoodShippingAlreadyCancelled> {
+  const exchange = await shippingExchange(ctx, { method: "GET", url });
+  if (exchange.kind !== "rejected") return exchange;
+  if (alreadyCancelled(exchange.status, exchange.body)) return { kind: "already-cancelled" };
+  return failureOf("GET", exchange.status, exchange.body);
+}
+
+async function shippingExchange(ctx: AdapterCallContext, request: ShippingRequest): Promise<ShippingExchange> {
   let sent = false;
   try {
     renewAhead(ctx);
@@ -234,7 +268,7 @@ export async function shippingCall(ctx: AdapterCallContext, request: ShippingReq
     if (response === null) return { kind: "retry", reason: "iFood refused the token" };
     if ("kind" in response) return response.kind === "accepted" ? { kind: "retry", reason: "no token" } : response;
     if (response.status >= 200 && response.status < 300) return { kind: "answer", status: response.status, body: response.body };
-    return failureOf(request.method, response.status, response.body);
+    return { kind: "rejected", status: response.status, body: response.body };
   } catch {
     // Fixed reasons: a host client's error text can carry a URL or an answer body.
     if (sent && request.method === "POST") return { kind: "uncertain", reason: "iFood Shipping request sent, no answer" };
