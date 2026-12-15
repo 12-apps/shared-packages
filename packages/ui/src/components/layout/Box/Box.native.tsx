@@ -111,7 +111,8 @@ const autoBlockMargin = (child: React.ReactNode): boolean =>
 
 /**
  * How an item sits in its row, as CSS grid's `align-self` over the grid's
- * `align-items`: the item's own `alignSelf` wins over the grid's `align`, and
+ * `align-items`: the item's own `alignSelf` wins over the grid's `align` (its
+ * cell then spans the row's height whatever the grid's `align`), and
  * an auto top or bottom margin turns the stretch off (the margin then takes
  * the free room). The cell is a column, so the row's axis is the cell's
  * `justifyContent`, never the item's own `alignSelf` (that would be the
@@ -119,8 +120,12 @@ const autoBlockMargin = (child: React.ReactNode): boolean =>
  */
 function itemPlacement(child: React.ReactNode, align: BoxProps['align']): { stretch: boolean; place: ViewStyle | undefined } {
   const self = ownAlign(child) ?? align ?? 'stretch';
+  const placesItself = ownAlign(child) !== undefined || autoBlockMargin(child);
   // An item's own start is written, so it wins over a grid's center or end.
-  const place = ownAlign(child) === 'start' ? SELF_START : PLACE_IN_CELL[self];
+  const justify = ownAlign(child) === 'start' ? SELF_START : PLACE_IN_CELL[self];
+  // An item that places itself spans its cell over the whole row, whatever the grid's `align`, so
+  // the cell's `justifyContent` (or the item's auto margin) has the row's height to place it in.
+  const place = placesItself ? { ...ROW_HIGH, ...justify } : justify;
   return { stretch: self === 'stretch' && !autoBlockMargin(child), place };
 }
 
@@ -151,6 +156,9 @@ function filling(child: React.ReactNode, stretch: boolean): React.ReactNode {
 }
 
 const SELF_START: ViewStyle = { justifyContent: 'flex-start' };
+
+/** A cell as tall as its row, as a CSS grid area is, under a grid `align` that would shrink it. */
+const ROW_HIGH: ViewStyle = { alignSelf: 'stretch' };
 
 /** A grid item's own `alignSelf` turned back to the cell's full width (CSS grid's `justify-self: stretch`). */
 const ACROSS_CELL = { alignSelf: 'stretch' } as const;

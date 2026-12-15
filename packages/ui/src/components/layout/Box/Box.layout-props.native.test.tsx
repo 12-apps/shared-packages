@@ -333,6 +333,10 @@ describe('Box (native): grid and container', () => {
 });
 
 describe('Box (native): inverse ground, wide and side borders, alignSelf, auto margins (FUT-7083)', () => {
+  // Its grid tests measure through react-native-web's ResizeObserver, so it stubs its own (run alone or in any order).
+  beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
   it('hands a role to React Native, which names the view by it (status, as an offline band)', () => {
     render(<Box role="status" aria-live="polite" dataTestId="band" />);
     const band = screen.getByTestId('band');
@@ -412,5 +416,36 @@ describe('Box (native): inverse ground, wide and side borders, alignSelf, auto m
     expect(screen.getByTestId('foot').style.marginTop).toBe('auto');
     expect(screen.getByTestId('foot').style.flexGrow).toBe('');
     expect(screen.getByTestId('card').style.flexGrow).toBe('1');
+  });
+
+  // Round 2 B1: under a grid align, a taller sibling makes the row taller than the cell; the cell of an
+  // item that places itself spans the row, so its justifyContent (or the item's auto margin) has room.
+  async function tallRow(align: 'start' | 'center', item: React.ReactElement): Promise<void> {
+    render(
+      <Box columns={2} align={align} dataTestId="grid">
+        <Box height={300} dataTestId="tall" />
+        {item}
+      </Box>,
+    );
+    layOut(screen.getByTestId('grid'), 600);
+    await waitFor(() => expect(screen.getByTestId('grid')).toHaveStyle({ flexDirection: 'row' }));
+    // A sibling that places nothing keeps the grid's align.
+    expect(cellOf('tall').style.alignSelf).toBe('');
+  }
+
+  it('puts an alignSelf end item at the bottom of a taller row under align start', async () => {
+    await tallRow('start', <Box alignSelf="end" dataTestId="item" />);
+    expect(cellOf('item')).toHaveStyle({ alignSelf: 'stretch', justifyContent: 'flex-end' });
+  });
+
+  it('lets an auto top margin reach the bottom of a taller row under align start', async () => {
+    await tallRow('start', <Box mt="auto" dataTestId="item" />);
+    expect(cellOf('item')).toHaveStyle({ alignSelf: 'stretch' });
+    expect(screen.getByTestId('item').style.marginTop).toBe('auto');
+  });
+
+  it('puts an alignSelf start item at the top of a taller row under align center', async () => {
+    await tallRow('center', <Box alignSelf="start" dataTestId="item" />);
+    expect(cellOf('item')).toHaveStyle({ alignSelf: 'stretch', justifyContent: 'flex-start' });
   });
 });
