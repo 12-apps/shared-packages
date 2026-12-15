@@ -78,7 +78,7 @@ Components for displaying data, visualizations, and information to users.
 ### Chip
 **Purpose**: Display compact elements representing attributes, tags, or selections
 **Use Cases**: Tags, filters, selected items, categories
-**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label (web AND React Native)
+**Features**: Deletable, clickable, icons, multiple variants, `weight="bold"` label, `dashed` outlined border (the colour's `main`, `neutral` in `text.secondary`, 3:1) (web AND React Native)
 **Location**: `src/components/data-display/Chip`
 **Docs**: `src/components/data-display/Chip/Chip.md`
 
@@ -711,7 +711,7 @@ Components for structuring and organizing page layouts.
 ### Card
 **Purpose**: Container for grouped content
 **Use Cases**: Content blocks, product cards, information panels
-**Features**: Header, footer, actions, elevation, variants; `accent` (warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
+**Features**: Header, footer, actions, elevation, variants; `accent` (primary, warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `accentSide` (`start` default, `all`: a 2px ring in the tone), `dashed` (the 1px border dashed in `text.secondary`; with `accentSide="all"` the ring dashed), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
 **Location**: `src/components/layout/Card`
 **Docs**: `src/components/layout/Card/Card.md`
 

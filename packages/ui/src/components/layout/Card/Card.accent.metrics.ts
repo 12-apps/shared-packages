@@ -7,6 +7,8 @@ export const CARD_ACCENT = {
   borderWidth: 1,
   /** The accent edge, px. */
   edgeWidth: 4,
+  /** The ring all round under `accentSide="all"`, px. */
+  ringWidth: 2,
   /** The corner, as a multiple of the theme's base radius (`shape.borderRadius`). */
   radiusFactor: 1.5,
   /** Padding, in spacing units. */
