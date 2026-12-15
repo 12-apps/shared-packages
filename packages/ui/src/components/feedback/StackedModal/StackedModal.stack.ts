@@ -106,12 +106,11 @@ export const useModalRole = (
 };
 
 /**
- * Where a panel sits: whether it can go back (deeper than one panel) and
- * whether it is the bottom of the stack. Read from ITS position, not from the
- * depth: once a child opens, the depth says "can go back" for every panel, the
- * receding root included. Not yet pushed (its first render) and something
- * already below it: NOT the root — so a child never renders a frame without its
- * back arrow.
+ * Where a panel sits. `canGoBack` reads the stack's DEPTH (deeper than one
+ * panel), as the web always has, so once a child opens the receding root
+ * reads it too. `isRoot` reads the panel's own POSITION: the bottom of the
+ * stack. Not yet pushed (its first render) and something already below it:
+ * NOT the root — so a child never renders a frame without its back arrow.
  */
 export const usePanelPlace = (modalId: string): { canGoBack: boolean; isRoot: boolean } => {
   const { currentDepth, stack } = useModalStack();
