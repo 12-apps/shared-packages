@@ -32,7 +32,7 @@ describe('TopLayer (web)', () => {
     const layer = screen.getByRole('dialog', { name: 'Câmera' });
     expect(layer).toBe(screen.getByTestId('layer'));
     expect(layer.getAttribute('aria-modal')).toBe('true');
-    expect(layer.parentElement).toBe(document.body);
+    expect(document.body.contains(layer)).toBe(true);
     expect(screen.getByTestId('host').contains(layer)).toBe(false);
   });
 

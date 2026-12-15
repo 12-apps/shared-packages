@@ -1,4 +1,4 @@
-import Portal from '@mui/material/Portal/index.js';
+import Modal from '@mui/material/Modal/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
@@ -38,6 +38,11 @@ export function useEscapeKey(onEscape: () => void, { active, ignoreInsideDialog 
   }, [active, ignoreInsideDialog]);
 }
 
+/** Escape inside the layer, left to the layer's own controls: it goes no further, to nothing under it. */
+function keepEscapeInLayer(event: React.KeyboardEvent): void {
+  if (event.key === 'Escape') event.stopPropagation();
+}
+
 /**
  * A full-screen layer above everything — every `StackedModal` panel, every
  * held sheet and the menus they open (`stackedOverlayZIndex` plus one stack
@@ -45,6 +50,12 @@ export function useEscapeKey(onEscape: () => void, { active, ignoreInsideDialog 
  * or container query can clip or re-anchor it. A modal dialog named by
  * `label`; the focus lands on `initialFocusRef` (else on the layer); Escape is
  * consumed and closes it.
+ *
+ * It is an MUI `Modal` (no backdrop, no Escape of its own), so MUI's modal
+ * manager counts it as the TOP modal: a `StackedModal` panel's focus trap
+ * under it stands down instead of pulling the focus back, and its Escape
+ * handling, which acts for the top modal only, leaves the key alone. With
+ * `closeOnEscape={false}` the layer still keeps Escape from everything under it.
  *
  * For a surface that must cover the screen whatever opened it — a camera
  * viewfinder over a sheet. It draws no paper, no veil and no chrome: the
@@ -61,19 +72,21 @@ export function TopLayer({
 }: TopLayerProps): React.JSX.Element | null {
   const theme = useTheme();
   useEscapeKey(onClose, { active: open && closeOnEscape });
-  // On the layer's own mount, not in an effect: `Portal` mounts its children a
-  // pass after the layer renders, so an effect would find nothing to focus.
-  // Children's refs are attached before their parent's, so the way out is there.
+  // On the layer's own mount, not in an effect: the `Modal` portals its
+  // children a pass after the layer renders, so an effect would find nothing
+  // to focus. Children's refs are attached before their parent's, so the way
+  // out is there, and the `Modal`'s own trap finds the focus already inside.
   const focusOnMount = React.useCallback(
     (layer: HTMLDivElement | null) => {
       if (layer) (initialFocusRef?.current ?? layer).focus();
     },
     [initialFocusRef],
   );
+  const zIndex = stackedOverlayZIndex(theme) + TOP_LAYER_ABOVE_STACKED_OVERLAY;
 
   if (!open) return null;
   return (
-    <Portal>
+    <Modal open hideBackdrop disableEscapeKeyDown onKeyDown={keepEscapeInLayer} style={{ zIndex }}>
       <div
         ref={focusOnMount}
         role="dialog"
@@ -84,7 +97,7 @@ export function TopLayer({
         style={{
           position: 'fixed',
           inset: 0,
-          zIndex: stackedOverlayZIndex(theme) + TOP_LAYER_ABOVE_STACKED_OVERLAY,
+          zIndex,
           display: 'flex',
           flexDirection: 'column',
           outline: 'none',
@@ -92,6 +105,6 @@ export function TopLayer({
       >
         {children}
       </div>
-    </Portal>
+    </Modal>
   );
 }

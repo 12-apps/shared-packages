@@ -37,6 +37,13 @@ container query can clip it. `position: fixed; inset: 0`, at
 `stackedOverlayZIndex(theme)` plus one `MODAL_STACK_Z_INDEX_STEP`. A
 `role="dialog"` with `aria-modal`. Escape is caught at the window's capture
 phase and consumed, so a host modal the caller sits inside does not also close.
+With `closeOnEscape={false}` the key still stops at the layer: its own controls
+hear it, nothing under it does.
+
+It is drawn by an MUI `Modal` with no backdrop, so MUI counts it as the top
+modal: a `StackedModal` panel's focus trap under it stands down, the focus
+stays in the layer while it is open, and it goes back to what opened the layer
+when it closes.
 
 ## `useEscapeKey`
 
