@@ -59,6 +59,7 @@ import { sendError } from "./caught";
 import { isUrgent, type Pending } from "./pending";
 import { whenNetworkQuiet } from "./quiet";
 import { scrub } from "./scrub";
+import { boundErrorReporter } from "./report-port";
 import type { Sdk } from "./sdk";
 
 export type { ObservabilityApp } from "./config";
@@ -375,6 +376,13 @@ function sendWarning(client: Sdk, message: string, detail?: Record<string, unkno
  * warning until the SDK is up; a no-op until a DSN is configured.
  */
 export function reportError(error: unknown, detail?: Record<string, unknown>): void {
+  // A reporter the host bound (`./report`'s `bindErrorReporter`) takes over;
+  // unbound, which is the default, this is the Sentry path below.
+  const port = boundErrorReporter();
+  if (port) {
+    port(error, detail);
+    return;
+  }
   const live = liveSdk();
   if (live) sendError(live, error, detail);
   else if (phase === "waiting") hold({ kind: "caught", error, context: detail });
