@@ -1,7 +1,8 @@
 /**
- * The stack ladder's numbers, with no renderer behind them, so a native
- * resolver (`layout/Box`'s `zIndex="stackedOverlay"`) reads the same
- * headroom the web's `stackedOverlayZIndex` adds. `./layers` explains them.
+ * The stack ladder's numbers, with no renderer behind them: the native stack
+ * (`modal-stack.core`) and a native resolver (`layout/Box`'s
+ * `zIndex="stackedOverlay"`) read them too, so they cannot sit next to
+ * `./layers.ts`'s MUI theme type. `./layers.ts` re-exports and explains them.
  */
 
 /** The z-index `StackedModal` gives the FIRST panel in a stack. */

@@ -21,6 +21,9 @@ import {
   titleRightStyles,
   titleStyles,
 } from './StackedModal.styles';
+import { testId } from './StackedModal.content';
+
+export { modalAriaIds, resolveModalContent, StackedModalActions, testId } from './StackedModal.content';
 
 // `component` typed through: the bar is a `div` when it holds a title (`ModalHeader`).
 const StyledDialogTitle = styled(DialogTitle, {
@@ -39,68 +42,6 @@ const LoadingOverlay = styled(Box)(({ theme }) => loadingOverlayStyles(theme));
 export const StackedModalContent: typeof DialogContent = styled(DialogContent)(({ theme }) =>
   modalContentStyles(theme),
 ) as typeof DialogContent;
-
-/** Sub-element test IDs derive from the modal's own, or stay off when it has none. */
-export const testId = (base: string | undefined, suffix: string): string | undefined =>
-  base ? `${base}-${suffix}` : undefined;
-
-/**
- * A wrapper marking the subtree that should render as modal actions — the
- * StackedModal pulls it out of `children` and places it by device.
- */
-export const StackedModalActions: FC<{ children?: ReactNode }> = ({ children }) => <>{children}</>;
-
-/** Separates the `StackedModalActions` subtree from the rest of the content. */
-const splitModalChildren = (children: ReactNode): { content: ReactNode; actions: ReactNode } => {
-  let actions: ReactNode = null;
-
-  React.Children.forEach(children, (child) => {
-    if (React.isValidElement<{ children?: ReactNode }>(child) && child.type === StackedModalActions) {
-      actions = child.props.children;
-    }
-  });
-
-  const content = React.Children.toArray(children).filter(
-    (child) => !(React.isValidElement(child) && child.type === StackedModalActions),
-  );
-
-  return { content, actions };
-};
-
-/**
- * Works out what renders where: a `StackedModalActions` child wins over the
- * `actions` prop, and on phones those actions move out of the header into a
- * pinned bottom bar.
- */
-export const resolveModalContent = (
-  children: ReactNode,
-  actions: ReactNode,
-  isMobile: boolean,
-): {
-  content: ReactNode;
-  modalActions: ReactNode;
-  headerActions: ReactNode;
-  hasMobileActions: boolean;
-} => {
-  const { content, actions: childActions } = splitModalChildren(children);
-  const modalActions = childActions ?? actions;
-  return {
-    content,
-    modalActions,
-    headerActions: isMobile ? null : modalActions,
-    hasMobileActions: Boolean(isMobile && modalActions),
-  };
-};
-
-/** The panel's own ARIA ids, unless the caller wired it to its own labels. */
-export const modalAriaIds = (
-  modalId: string,
-  ariaLabelledBy?: string,
-  ariaDescribedBy?: string,
-): { titleId: string; descId: string } => ({
-  titleId: ariaLabelledBy || `modal-title-${modalId}`,
-  descId: ariaDescribedBy || `modal-desc-${modalId}`,
-});
 
 export const ModalLoadingOverlay: FC<{ loadingText?: string; dataTestId?: string }> = ({
   loadingText,

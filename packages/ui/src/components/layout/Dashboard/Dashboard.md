@@ -79,3 +79,13 @@ context directly with `useDashboardContext()` when building custom parts.
 - `Info`/`Settings` triggers declare `aria-haspopup`; the settings dialog and info
   popover are focus-trapped by MUI and closable via the close button / `Esc`.
 - Breadcrumb marks the current page with `aria-current="page"`.
+
+## React Native
+
+`@12-apps/ui/layout/Dashboard` has a native build of the root,
+`Dashboard.Header`, `Dashboard.Body`, `Dashboard.Spacer` and
+`Dashboard.Action`, with `testIdPrefix` (`<prefix>`, `<prefix>-header`,
+`<prefix>-body`), `markDashboardSlot` and the same slot order
+(`Dashboard.slots.ts`). The props are `Dashboard.base.ts`, with `style` instead
+of `className`. The header's string title is the page's `h1`-level heading. The
+other parts are web-only; see `NATIVE-NOTES.md`.

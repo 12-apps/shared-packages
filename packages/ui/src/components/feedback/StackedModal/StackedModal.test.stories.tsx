@@ -499,6 +499,9 @@ export const FocusManagement: Story = {
 };
 
 export const RTLSupport: Story = {
+  // Asserts the computed CSS `direction` and a `transform` on the paper, which
+  // only the DOM renderer has; the native RTL layout is in NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🔄 RTL Support Test',
   args: {
     open: true,
@@ -660,6 +663,9 @@ export const Performance: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Asserts the `MuiTypography-noWrap` class; the native title truncates with
+  // `numberOfLines={1}` instead.
+  tags: ['native-skip'],
   name: '🔧 Edge Cases Test',
   render: () => (
     <TestWrapper>

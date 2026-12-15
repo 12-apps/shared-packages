@@ -338,7 +338,23 @@ test('renders back button in stacked modal', async () => {
 
 ## Performance Considerations
 
-- Only current and parent modals are rendered in DOM
+- Every open panel stays mounted. A panel two or more levels down is hidden (its paper is `display: none`), so MUI's modal order keeps following the stack: Back from a third panel leaves the second on top, named, focused and closed by Escape. Its state and effects keep running while it is hidden.
 - Lazy rendering of modal content when opened
 - Optimized animation transitions
 - Minimal re-renders through proper React patterns
+## React Native
+
+`@12-apps/ui/feedback/StackedModal` has a native build from the same import
+path, with the same exports (`StackedModal`, `StackedModalProvider`,
+`ModalStackProvider`, `useModalStack`, `useStackedModal`, `StackedModalContent`,
+`StackedModalActions`) and the same props. Each panel is a React Native `Modal`
+drawn with `feedback/Dialog`'s native look: the `drawer` panel at the right
+edge from 600px of window, at the web's width for that window
+(`StackedModal.metrics.ts`), and full screen below it. The stack is the web's
+own (`modal-stack.core.tsx`, `StackedModal.stack.ts`): the same push and pop,
+Back from depth two, the backdrop and Escape (Android's Back) for the top panel
+only, actions in the header from 600px and in a pinned footer below, and the
+same test ids. `StackedModalContent` takes `style` there, not `sx`. A background
+panel stays mounted there too, hidden and `aria-hidden`, so `keepMounted` changes
+nothing on native, and a hidden panel's state and effects keep running. The gaps
+are listed in `NATIVE-NOTES.md`.

@@ -3,13 +3,13 @@ import Slide from '@mui/material/Slide/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import type { TransitionProps } from '@mui/material/transitions/index.js';
 import type { FC } from 'react';
-import React, { forwardRef, useEffect, useId } from 'react';
+import React, { forwardRef, useId } from 'react';
 import { usePanelChrome } from './StackedModal.hooks';
-import { modalAriaIds, ModalPanelContents, resolveModalContent } from './StackedModal.parts';
+import { modalAriaIds, resolveModalContent, useUnnamedDialogWarning, withDefaults } from './StackedModal.content';
+import { ModalPanelContents } from './StackedModal.parts';
 import type { PanelStyleProps } from './StackedModal.styles';
 import { dialogRootStyles, STYLE_ONLY_PROPS } from './StackedModal.styles';
 import type { StackedModalProps } from './StackedModal.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
 const StyledDialog = styled(Dialog, {
   shouldForwardProp: (prop) => !STYLE_ONLY_PROPS.includes(prop as string),
@@ -26,56 +26,8 @@ const SlideTransition = forwardRef<HTMLDivElement, TransitionProps>(
   },
 );
 
-const DEFAULTS: Partial<StackedModalProps> = {
-  open: false,
-  glass: false,
-  navigationTitle: '',
-  closeOnClickOutside: true,
-  closeOnEsc: true,
-  loading: false,
-  loadingText: EN_US_UI_LABELS.stackedModal.loading,
-  maxWidth: false,
-  disableBackdrop: false,
-  disableFocusTrap: false,
-  keepMounted: false,
-  rtl: false,
-};
-
-/**
- * Fills in the defaults for props the caller left `undefined`. A table plus one
- * loop, rather than a default per destructured prop — each of those is a branch,
- * and fifteen of them put the component over the complexity bar on their own.
- */
-const withDefaults = (props: StackedModalProps): StackedModalProps => {
-  const resolved = { ...props };
-  for (const [key, value] of Object.entries(DEFAULTS)) {
-    const prop = key as keyof StackedModalProps;
-    if (resolved[prop] === undefined) {
-      Object.assign(resolved, { [prop]: value });
-    }
-  }
-  return resolved;
-};
-
 /** The modal's props once defaults are applied and its stack identity is settled. */
 type ResolvedProps = StackedModalProps & { modalId: string };
-
-/**
- * `hideHeader` removes the bar that names the dialog; without an
- * `aria-labelledby` of the caller's own, the dialog has no accessible name.
- */
-const useUnnamedDialogWarning = (unnamed: boolean): void => {
-  useEffect(() => {
-    const development = typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production';
-    if (unnamed && development) {
-      // eslint-disable-next-line no-console -- a config warning has no other channel.
-      console.warn(
-        'StackedModal: `hideHeader` without `aria-labelledby` leaves the dialog unnamed. ' +
-          "Point `aria-labelledby` at your content header's title.",
-      );
-    }
-  }, [unnamed]);
-};
 
 const StackedModalPanel: FC<ResolvedProps> = (props) => {
   const {
@@ -92,8 +44,13 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose,
   });
 
-  // Don't render if in background (performance optimization)
-  if (modalRole === 'background' && !keepMounted) return null;
+  useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
+
+  // A background panel (two or more panels above it) stays mounted, its paper
+  // hidden by the role styles. Unmounting it made it come back on Back as a NEW
+  // MUI modal, which MUI's manager then took for the top one: it hid the panel
+  // drawn above it from assistive tech, pulled the focus out of it, and Escape
+  // closed nothing. Kept mounted, MUI's modal order follows the stack (FUT-6992).
 
   const { content, modalActions, headerActions, hasMobileActions } = resolveModalContent(
     children,
@@ -101,7 +58,6 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     isMobile,
   );
   const { titleId, descId } = modalAriaIds(modalId, ariaLabelledBy, ariaDescribedBy);
-  useUnnamedDialogWarning(Boolean(hideHeader) && !ariaLabelledBy);
 
   return (
     <StyledDialog
