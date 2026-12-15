@@ -18,37 +18,49 @@ export const columnsTemplate = (columns: readonly number[]): string =>
   columnShares(columns).map((fraction) => `minmax(0, ${fraction}fr)`).join(' ');
 
 /**
- * A measured width can be up to half a px over the box's real one: a layout
- * reports it rounded (react-native-web reads `offsetWidth`). The cells leave
- * this much of the line free, so they never sum past the box and wrap a column
- * early. A new measure within it, on the same side of `from`, is the same
- * width (`settledWidth`).
+ * How far below the line a full row's bases start, in percent of the box: the
+ * part of a measure's error the grow takes back (see `columnCells`).
  */
-export const ROUNDING_SLACK = 1;
+const BASIS_MARGIN = 0.5;
 
-/**
- * The width to lay out at after a new measure. Under an ancestor with no
- * definite width the cells make the box's width, so the slack they leave would
- * shrink the box by a px on every measure; a change within `ROUNDING_SLACK`
- * that stays on the same side of `from` keeps the width already laid out, and
- * the box settles. Crossing `from` always moves.
- */
-export function settledWidth(previous: number | null, next: number, from: number): number {
-  if (previous === null || isColumnsWide(previous, from) !== isColumnsWide(next, from)) return next;
-  return Math.abs(next - previous) <= ROUNDING_SLACK ? previous : next;
+/** One column's cell, once the box is wide: percentages of the box and a grow, never px. */
+export interface ColumnCell {
+  flexBasis: `${number}%`;
+  flexGrow: number;
+  maxWidth: `${number}%`;
 }
 
+const percent = (value: number): `${number}%` => `${value}%`;
+
 /**
- * Each column's width in px once the box is wide: the box's width less the
- * gaps between the columns (and `ROUNDING_SLACK`), split by the shares, and
- * floored to the 1/64 px a browser lays out in. Native's flat wrapping row
- * reads it (one share per column, an extra child wrapping to a new line one
- * column wide).
+ * Each column's cell in native's flat wrapping row, from the box's measured
+ * width. No px from the measure is laid out, so a rounded or stale measure can
+ * neither wrap a column early nor pin a box its ancestor sizes by content:
+ *
+ * - `flexBasis` is the column's share of the line less the gaps, less
+ *   `BASIS_MARGIN`. A full row's bases therefore always fit with the gaps,
+ *   and one extra child does not, so it wraps to a new line.
+ * - `flexGrow` is the share, so the line's free space goes back in the same
+ *   proportion as the bases: a full row ends at exactly the grid's widths,
+ *   `share / total × (width − gaps)`, whatever the measure's rounding.
+ * - `maxWidth` caps a cell at one column (a hair over), so a lone extra child
+ *   on the last line is one column wide, as the grid flows it.
+ *
+ * Under an ancestor with no definite width the percentages do not resolve and
+ * the cells are their content's width, which is never narrower than the
+ * one-column layout, so a box offered exactly `from` stays wide.
  */
-export function columnWidths(width: number, shares: readonly number[], gap: number): number[] {
+export function columnCells(width: number, shares: readonly number[], gap: number): ColumnCell[] {
   const total = shares.reduce((sum, fraction) => sum + fraction, 0);
-  const free = Math.max(0, width - ROUNDING_SLACK - gap * (shares.length - 1));
-  return shares.map((fraction) => Math.floor(((free * fraction) / total) * 64) / 64);
+  const line = width > 0 ? Math.max(0, (width - gap * (shares.length - 1)) / width) * 100 : 100;
+  return shares.map((fraction) => {
+    const column = (line * fraction) / total;
+    return {
+      flexBasis: percent(Math.max(0, Math.floor((column - (BASIS_MARGIN * fraction) / total) * 1000) / 1000)),
+      flexGrow: fraction,
+      maxWidth: percent((Math.ceil(column * 1000) + 1) / 1000),
+    };
+  });
 }
 
 /** CSS grid's and Yoga's words for the same alignment. */

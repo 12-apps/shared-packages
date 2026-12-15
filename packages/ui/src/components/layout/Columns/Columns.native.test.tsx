@@ -59,6 +59,74 @@ function WithBanner({ banner, onMount }: { banner: boolean; onMount: () => void 
   );
 }
 
+
+/**
+ * A layout model for what jsdom cannot lay out: the box's REAL width from its
+ * cells as they are styled now, reported to `onLayout` rounded to the px, as
+ * react-native-web's `offsetWidth` is.
+ */
+const pxOf = (value: string): number | null => (value.endsWith('px') ? Number.parseFloat(value) : null);
+
+interface Cells {
+  /** The cells' own px widths, where a cell carries one. */
+  px: number[];
+  /** The cells' bases as fractions of the box, where they are percentages. */
+  bases: number[];
+}
+
+function cellsOf(box: HTMLElement): Cells {
+  const styles = Array.from(box.children).map((cell) => window.getComputedStyle(cell));
+  return {
+    px: styles.map((style) => pxOf(style.width)).filter((width): width is number => width !== null),
+    bases: styles.filter((style) => style.flexBasis.endsWith('%')).map((style) => Number.parseFloat(style.flexBasis) / 100),
+  };
+}
+
+const isRow = (box: HTMLElement) => window.getComputedStyle(box).flexDirection === 'row';
+
+/**
+ * A box an ancestor sizes by content, capped (`Box align="center"` › `Box maxWidth`):
+ * its content's width in one column, wider side by side; px cells are their own sum.
+ */
+function contentSizedWidth(box: HTMLElement, gap: number, natural: { narrow: number; wide: number }, room: number): number {
+  const { px } = cellsOf(box);
+  const content = !isRow(box) ? natural.narrow : px.length > 0 ? px.reduce((sum, width) => sum + width, 0) + gap * (px.length - 1) : natural.wide;
+  return Math.min(room, content);
+}
+
+/** Lays the box out at `width` and waits for `onLayout` to land: a row from `from` up, a column below. */
+async function measuredAt(box: HTMLElement, width: number, from: number): Promise<void> {
+  layOut(box, width);
+  await waitFor(() => expect(isRow(box)).toBe(width >= from));
+}
+
+/** Lays the box out until it settles (at most 12 passes); returns every reported width. */
+async function settle(box: HTMLElement, from: number, widthNow: () => number): Promise<number[]> {
+  const seen: number[] = [];
+  for (let pass = 0; pass < 12; pass += 1) {
+    const next = Math.round(widthNow());
+    if (seen.at(-1) === next && seen.at(-2) === next) break;
+    seen.push(next);
+    await measuredAt(box, next, from);
+  }
+  return seen;
+}
+
+/** A full row fits on one line of a box whose real width is `actual`. */
+function rowFits(box: HTMLElement, actual: number, gap: number, columns: number): boolean {
+  const { px, bases } = cellsOf(box);
+  const row = px.length > 0 ? px.slice(0, columns) : bases.slice(0, columns).map((basis) => basis * actual);
+  if (row.length !== columns) return false;
+  return row.reduce((sum, width) => sum + width, 0) + gap * (columns - 1) <= actual;
+}
+
+const pair = (from: number, id: string) => (
+  <Columns columns={[1, 1]} from={from} gap={1} dataTestId={id}>
+    <div>a</div>
+    <div>b</div>
+  </Columns>
+);
+
 describe('Columns (native)', () => {
   beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
   afterAll(() => vi.unstubAllGlobals());
@@ -68,7 +136,6 @@ describe('Columns (native)', () => {
     const box = screen.getByTestId('cols');
     expect(box).toHaveStyle({ flexDirection: 'column', gap: '16px', width: '100%', flexShrink: '1', minWidth: '0px' });
     expect(cellOf('a').parentElement).toBe(box);
-    expect(cellOf('a')).not.toHaveStyle({ width: '0px' });
   });
 
   it('stays one column below its threshold (390)', async () => {
@@ -76,7 +143,7 @@ describe('Columns (native)', () => {
     const box = screen.getByTestId('cols');
     layOut(box, 390);
     await waitFor(() => expect(box).toHaveStyle({ flexDirection: 'column' }));
-    expect(cellOf('b').style.width).toBe('');
+    expect(cellOf('b')).not.toHaveStyle({ flexBasis: '39.3%' });
   });
 
   it('wraps side by side in its fractions from the threshold (1280), an extra child one column wide', async () => {
@@ -85,22 +152,12 @@ describe('Columns (native)', () => {
     layOut(box, 1280);
     await waitFor(() => expect(box).toHaveStyle({ flexDirection: 'row' }));
     expect(box).toHaveStyle({ flexWrap: 'wrap', alignItems: 'flex-start' });
-    // (1280 - 1 - 16) split 3:2 = 757.8 and 505.2, floored to 1/64 px.
-    expect(cellOf('a')).toHaveStyle({ width: '757.796875px', minWidth: '0px' });
-    expect(cellOf('b')).toHaveStyle({ width: '505.1875px' });
-    expect(cellOf('c')).toHaveStyle({ width: '757.796875px' });
+    // A share of the line less the gaps, in percent of the box: (1280 - 16) / 1280 = 98.75%, split 3:2,
+    // the basis 0.5% under it and a grow of the share, so the row ends at the grid's widths.
+    expect(cellOf('a')).toHaveStyle({ flexBasis: '58.95%', flexGrow: '3', maxWidth: '59.251%', minWidth: '0px' });
+    expect(cellOf('b')).toHaveStyle({ flexBasis: '39.3%', flexGrow: '2', maxWidth: '39.501%' });
+    expect(cellOf('c')).toHaveStyle({ flexBasis: '58.95%', maxWidth: '59.251%' });
     for (const id of ['a', 'b', 'c']) expect(cellOf(id).parentElement).toBe(box);
-  });
-
-  it('keeps its cell widths for a measure a px off, and follows a real resize', async () => {
-    render(twoColumns());
-    const box = screen.getByTestId('cols');
-    layOut(box, 1280);
-    await waitFor(() => expect(cellOf('a')).toHaveStyle({ width: '757.796875px' }));
-    layOut(box, 1279);
-    await waitFor(() => expect(cellOf('a')).toHaveStyle({ width: '757.796875px' }));
-    layOut(box, 1200);
-    await waitFor(() => expect(cellOf('a')).toHaveStyle({ width: '709.796875px' }));
   });
 
   it('goes back to one column when the box narrows again', async () => {
@@ -110,7 +167,7 @@ describe('Columns (native)', () => {
     await waitFor(() => expect(box).toHaveStyle({ flexDirection: 'row' }));
     layOut(box, 759);
     await waitFor(() => expect(box).toHaveStyle({ flexDirection: 'column' }));
-    expect(cellOf('a').style.width).toBe('');
+    expect(cellOf('a')).not.toHaveStyle({ flexBasis: '58.95%' });
   });
 
   it('keeps a child mounted, with what was typed, through the first measure and across 759 -> 760 -> 759', async () => {
@@ -191,5 +248,46 @@ describe('Columns (native)', () => {
     await waitFor(() => expect(box).toHaveStyle({ flexDirection: direction }));
     rerender(list(['l0', 'l1', 'l2', 'l3']));
     expect(mounts.mock.calls.map(([id]) => id)).toEqual(['l1', 'l2', 'l3', 'l0']);
+  });
+
+  it('settles side by side when a content-sized box is offered exactly `from`', async () => {
+    render(pair(400, 'exact'));
+    const box = screen.getByTestId('exact');
+    const widths = await settle(box, 400, () => contentSizedWidth(box, 8, { narrow: 420, wide: 640 }, 400));
+    expect(widths.slice(-2)).toEqual([400, 400]);
+    expect(isRow(box)).toBe(true);
+  });
+
+  it('grows back to its fresh-load width after its ancestor shrank and grew again', async () => {
+    render(pair(300, 'regrow'));
+    const box = screen.getByTestId('regrow');
+    const natural = { narrow: 420, wide: 640 };
+    const fresh = (await settle(box, 300, () => contentSizedWidth(box, 8, natural, 400))).at(-1);
+    await settle(box, 300, () => contentSizedWidth(box, 8, natural, 340));
+    const after = (await settle(box, 300, () => contentSizedWidth(box, 8, natural, 400))).at(-1);
+    expect(fresh).toBe(400);
+    expect(after).toBe(fresh);
+    expect(isRow(box)).toBe(true);
+  });
+
+  it('turns at `from` a px either way, both ways, with the row fitting its real width each time', async () => {
+    render(pair(760, 'edge'));
+    const box = screen.getByTestId('edge');
+    // Real widths 760.4, 759.4, 760.6, 759.6, reported rounded: row, column, row, row (760 is `from`).
+    for (const actual of [760.4, 759.4, 760.6, 759.6]) {
+      const rounded = Math.round(actual);
+      await measuredAt(box, rounded, 760);
+      if (rounded >= 760) expect(rowFits(box, actual, 8, 2)).toBe(true);
+    }
+  });
+
+  it('keeps a full row on one line through px shrinks that a rounded measure hides', async () => {
+    render(pair(760, 'shrink'));
+    const box = screen.getByTestId('shrink');
+    // The real widths, each reported rounded: 1280, 1279, 1279, 1280, 1279.
+    for (const actual of [1280.4, 1279.4, 1278.6, 1279.6, 1278.6]) {
+      await measuredAt(box, Math.round(actual), 760);
+      expect(rowFits(box, actual, 8, 2)).toBe(true);
+    }
   });
 });

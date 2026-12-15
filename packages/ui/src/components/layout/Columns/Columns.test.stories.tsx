@@ -45,9 +45,8 @@ export const BelowAndAboveThreshold: Story = {
     await expect(rect('narrow-a').width).toBe(390);
     // Above: side by side, 3:2 of the width left after the 16px gap.
     await waitFor(() => expect(rect('wide-b').top).toBe(rect('wide-a').top));
-    // Within a px: native leaves one px of the line for a rounded measure (Columns.metrics `columnWidths`).
-    await expect(Math.abs(rect('wide-a').width - ((1000 - 16) * 3) / 5)).toBeLessThanOrEqual(1);
-    await expect(Math.abs(rect('wide-b').width - ((1000 - 16) * 2) / 5)).toBeLessThanOrEqual(1);
+    await expect(rect('wide-a').width).toBeCloseTo(((1000 - 16) * 3) / 5, 0);
+    await expect(rect('wide-b').width).toBeCloseTo(((1000 - 16) * 2) / 5, 0);
     await expect(rect('wide-b').left - rect('wide-a').right).toBeCloseTo(16, 0);
   },
 };

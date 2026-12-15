@@ -3,7 +3,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Columns } from '../Columns';
-import { columnShares, columnWidths, columnsTemplate, isColumnsWide, settledWidth } from '../Columns.metrics';
+import { columnCells, columnShares, columnsTemplate, isColumnsWide } from '../Columns.metrics';
 
 describe('Columns metrics', () => {
   it('turns at the threshold itself: below is one column, from it up the columns', () => {
@@ -20,25 +20,29 @@ describe('Columns metrics', () => {
     expect(columnShares([])).toEqual([1]);
   });
 
-  it('splits the width less the gaps (and a px of rounding slack) by the shares, never summing past the box', () => {
-    expect(columnWidths(1280, [3, 2], 16)).toEqual([757.796875, 505.1875]);
-    expect(columnWidths(1001, [1, 1, 1], 10)).toEqual([326.65625, 326.65625, 326.65625]);
-    // A box reported as 1189 that is really 1188.75 still holds both columns and the gap.
-    const reported = columnWidths(1189, [1, 1], 8);
-    expect(reported.reduce((sum, width) => sum + width, 0) + 8).toBeLessThanOrEqual(1188.75);
-    const widths = columnWidths(777, [2, 1, 1], 8);
-    expect(widths.reduce((sum, width) => sum + width, 0) + 16).toBeLessThanOrEqual(777);
-    expect(columnWidths(1, [1, 1], 16)).toEqual([0, 0]);
+  it('sizes native cells in percent of the box and a grow, never px', () => {
+    // (1280 - 16) / 1280 = 98.75% of the line, split 3:2; each basis 0.5% under its column, capped a hair over.
+    expect(columnCells(1280, [3, 2], 16)).toEqual([
+      { flexBasis: '58.95%', flexGrow: 3, maxWidth: '59.251%' },
+      { flexBasis: '39.3%', flexGrow: 2, maxWidth: '39.501%' },
+    ]);
+    expect(columnCells(1000, [1, 1, 1], 10).map((cell) => cell.flexBasis)).toEqual(['32.5%', '32.5%', '32.5%']);
+    expect(columnCells(10, [1, 1], 16)).toEqual([
+      { flexBasis: '0%', flexGrow: 1, maxWidth: '0.001%' },
+      { flexBasis: '0%', flexGrow: 1, maxWidth: '0.001%' },
+    ]);
   });
 
-  it('keeps the laid-out width for a measure within a px on the same side of `from`, so a box its cells size settles', () => {
-    expect(settledWidth(null, 335, 300)).toBe(335);
-    expect(settledWidth(335, 334, 300)).toBe(335);
-    expect(settledWidth(335, 336, 300)).toBe(335);
-    expect(settledWidth(335, 333, 300)).toBe(333);
-    // Crossing `from` always moves, by however little.
-    expect(settledWidth(760, 759, 760)).toBe(759);
-    expect(settledWidth(759, 760, 760)).toBe(760);
+  it('leaves a full row room for its gaps at a measure a px off either way, and none for one more cell', () => {
+    for (const measured of [400, 760, 1279, 1280, 1920]) {
+      const bases = columnCells(measured, [3, 2], 16).map((cell) => Number.parseFloat(cell.flexBasis) / 100);
+      for (const actual of [measured - 0.5, measured + 0.5]) {
+        const row = bases.reduce((sum, basis) => sum + basis * actual, 0) + 16;
+        expect(row).toBeLessThanOrEqual(actual);
+        // A third child, column 1 again, does not fit on that line: it wraps.
+        expect(row + 16 + (bases[0] ?? 0) * actual).toBeGreaterThan(actual);
+      }
+    }
   });
 });
 
