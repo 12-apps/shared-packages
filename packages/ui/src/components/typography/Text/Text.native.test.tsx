@@ -99,6 +99,13 @@ describe('Text (native)', () => {
     expect(getComputedStyle(one).whiteSpace).toBe('nowrap');
   });
 
+  it('accepts wrapAnywhere without drawing it, as React Native breaks a long word itself', () => {
+    render(<Text wrapAnywhere testID="long">Maximiliano-Bartolomeu-de-Albuquerque-Cavalcanti</Text>);
+    const long = screen.getByTestId('long');
+    expect(long).not.toHaveAttribute('wrapAnywhere');
+    expect(long.textContent).toBe('Maximiliano-Bartolomeu-de-Albuquerque-Cavalcanti');
+  });
+
   it('heading is 600 by default and keeps an explicit weight', () => {
     expect(textStyle(theme, base({ variant: 'heading' })).fontWeight).toBe('600');
     expect(textStyle(theme, base({ variant: 'heading', weight: 'light' })).fontWeight).toBe('300');

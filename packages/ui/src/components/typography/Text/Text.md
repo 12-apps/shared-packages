@@ -50,6 +50,7 @@ import { Text } from '@procurement/ui';
 | `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
 | `ink`           | `'main' \| 'onTint'`                                                          | `'main'`    | The step of `color` drawn. `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink (4.5:1 on a washed card) |
 | `noWrap`        | `boolean`                                                                     | `false`     | Keep the text on one line. Web: `white-space: nowrap`; native: `numberOfLines={1}` |
+| `wrapAnywhere`  | `boolean`                                                                     | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors

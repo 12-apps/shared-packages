@@ -94,6 +94,18 @@ describe('Text (web)', () => {
     expect(screen.getByTestId('one')).not.toHaveAttribute('ink');
   });
 
+  it('breaks a long unbroken word anywhere with wrapAnywhere and leaves the attribute off the DOM', () => {
+    render(
+      <>
+        <Text wrapAnywhere dataTestId="wrapped">Maximiliano-Bartolomeu-de-Albuquerque-Cavalcanti</Text>
+        <Text dataTestId="plain">Maximiliano</Text>
+      </>,
+    );
+    expect(screen.getByTestId('wrapped')).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(screen.getByTestId('wrapped')).not.toHaveAttribute('wrapAnywhere');
+    expect(screen.getByTestId('plain')).not.toHaveStyle({ overflowWrap: 'anywhere' });
+  });
+
   it('renders the element `as` asks for', () => {
     render(<Text as="p" dataTestId="p">x</Text>);
     expect(screen.getByTestId('p').tagName).toBe('P');
