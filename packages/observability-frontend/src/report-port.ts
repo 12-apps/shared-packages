@@ -30,3 +30,14 @@ export function bindErrorReporter(reporter: ErrorReporter | null): void {
 export function boundErrorReporter(): ErrorReporter | null {
   return bound;
 }
+
+/**
+ * Hand a report to the bound reporter; false when none is bound. The root's
+ * `reportError` asks this first, so a bound reporter takes over on the web
+ * too, and an unbound port leaves the Sentry path exactly as it was.
+ */
+export function reportedByHost(error: unknown, detail?: ReportDetail): boolean {
+  if (!bound) return false;
+  bound(error, detail);
+  return true;
+}
