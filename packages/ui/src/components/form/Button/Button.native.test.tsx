@@ -117,6 +117,20 @@ describe('Button (native)', () => {
     expect(screen.getByText('Novo').nextElementSibling).toBe(screen.getByTestId('add-icon'));
   });
 
+  it('hugs its label by default and spans its container with fullWidth (FUT-7131)', () => {
+    render(
+      <>
+        <Button dataTestId="hug">Depois</Button>
+        <Button dataTestId="wide" fullWidth>
+          Trocar para esta loja
+        </Button>
+      </>,
+    );
+    expect(getComputedStyle(screen.getByTestId('hug')).alignSelf).toBe('flex-start');
+    expect(getComputedStyle(screen.getByTestId('wide')).alignSelf).toBe('stretch');
+    expect(screen.getByTestId('wide')).not.toHaveAttribute('fullWidth');
+  });
+
   it('is a field-height square when it carries only an icon', () => {
     render(<Button dataTestId="close" icon={<Icon name="Close" />} />);
     const style = screen.getByTestId('close').style;
