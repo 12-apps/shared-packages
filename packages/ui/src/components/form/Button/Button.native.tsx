@@ -240,7 +240,6 @@ function Pulse({ color, radius, testID }: { color: string; radius: number; testI
   );
 }
 
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
 interface ButtonLook {
@@ -394,11 +393,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     position: 'relative',
   },
-  fullWidth: {
-    alignSelf: 'stretch',
-  },
-  icon: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  fullWidth: { alignSelf: 'stretch' },
+  icon: { alignItems: 'center', justifyContent: 'center' },
 });
