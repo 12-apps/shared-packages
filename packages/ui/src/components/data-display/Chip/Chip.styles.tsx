@@ -7,6 +7,8 @@ import { chipKeyAction, type ChipKeyArgs } from './Chip.helpers';
 import { alpha, darken } from '@mui/material/styles/index.js';
 
 import {
+  CHIP_INLINE,
+  CHIP_LABEL_WEIGHTS,
   CHIP_DELETE_TARGET_PX,
   CHIP_TAP_FLOOR_PX,
   CHIP_DELETE_FOCUS_RING,
@@ -20,7 +22,7 @@ import {
   SOFT_HOVER_ALPHA,
   SOFT_WARNING_LIGHT_DARKEN,
 } from './Chip.metrics';
-import type { ChipProps } from './Chip.types';
+import type { ChipProps, ChipWeight } from './Chip.types';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -65,7 +67,11 @@ interface ChipStyleArgs {
   /** Floor an acting chip at 40px tall below `sm` (`tapFloor`). */
   tapFloor?: boolean;
   /** The label's weight (`weight`). */
-  weight?: 'bold';
+  weight?: ChipWeight;
+  /** The label's type size in design px (`labelSize`). */
+  labelSize?: number;
+  /** Set in a running line of text (`inline`). */
+  inline?: boolean;
   /** Dash an outlined chip's border (`dashed`). */
   dashed?: boolean;
 }
@@ -161,15 +167,50 @@ const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme>
   };
 };
 
-/** The label's weight under `weight="bold"`; the native label reads the same 700. */
-const boldLabelSx = { '& .MuiChip-label': { fontWeight: 700 } } as const;
+/** The label's weight under `weight`; the native label reads the same numbers. */
+const labelWeightSx = (weight: ChipWeight): SxProps<Theme> => ({ '& .MuiChip-label': { fontWeight: CHIP_LABEL_WEIGHTS[weight] } });
+
+/** `labelSize`: the chip's type, set on the root as MUI sets its own 13px, so the label inherits it. */
+const labelSizeSx = (px: number): SxProps<Theme> => ({ fontSize: (theme: Theme) => rem(theme, px) });
+
+/**
+ * `inline`: a pill in a running line. MUI's root is already `inline-flex`;
+ * its fixed height gives way to the label's, the gap and the raise set it among
+ * the words, and the side padding moves from the label to the pill. An
+ * outlined one rings its label in the label's own ink, 2px wide.
+ */
+const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
+  const key = paletteKey(color);
+  return {
+    height: 'auto',
+    verticalAlign: (theme: Theme) => rem(theme, CHIP_INLINE.raise),
+    marginLeft: (theme: Theme) => rem(theme, CHIP_INLINE.gap),
+    borderRadius: (theme: Theme) => rem(theme, CHIP_INLINE.radius),
+    paddingLeft: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
+    paddingRight: (theme: Theme) => rem(theme, CHIP_INLINE.paddingX),
+    '& .MuiChip-label': { paddingLeft: 0, paddingRight: 0 },
+    ...(variant === 'outlined' && {
+      borderWidth: (theme: Theme) => rem(theme, CHIP_INLINE.borderWidth),
+      borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.primary),
+    }),
+  };
+};
+
+/** What the props add over the chip's look, in order: the dashed border last, over an inline ring. */
+const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
+  const color = args.color ?? 'primary';
+  const extras: [unknown, () => unknown][] = [
+    [args.tapFloor && args.clickable, () => tapFloorSx],
+    [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
+    [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
+    [args.inline, () => inlineSx(args.variant, color)],
+    [args.dashed && args.variant === 'outlined', () => dashedOutlineSx(color)],
+  ];
+  return extras.filter(([on]) => Boolean(on)).map(([, sx]) => sx()) as SxProps<Theme>[];
+};
 
 export const chipStyles = (args: ChipStyleArgs): SxProps<Theme> => {
-  const extras = [
-    ...(args.tapFloor && args.clickable ? [tapFloorSx] : []),
-    ...(args.weight === 'bold' ? [boldLabelSx] : []),
-    ...(args.dashed && args.variant === 'outlined' ? [dashedOutlineSx(args.color ?? 'primary')] : []),
-  ];
+  const extras = chipExtras(args);
   return extras.length === 0 ? chipLook(args) : ([chipLook(args), ...extras] as SxProps<Theme>);
 };
 

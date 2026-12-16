@@ -1,7 +1,9 @@
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
-import type { ChipColor, ChipVariant } from './Chip.base';
+import type { ChipColor, ChipVariant, ChipWeight } from './Chip.base';
 import {
+  CHIP_INLINE,
+  CHIP_LABEL_WEIGHTS,
   CHIP_DISABLED_OPACITY,
   CHIP_FONT_SIZE,
   CHIP_RADIUS,
@@ -200,3 +202,33 @@ export function chipAvatarStyle(metrics: ChipSizeMetrics): ImageStyle {
 }
 
 export const chipMetrics = (size: ChipMuiSize): ChipSizeMetrics => CHIP_SIZES[size];
+
+/** `weight` and `labelSize` over the label's own type; React Native wants the weight as a string. */
+export function chipLabelType(weight: ChipWeight | undefined, labelSize: number | undefined): TextStyle | null {
+  if (weight === undefined && labelSize === undefined) return null;
+  return {
+    ...(weight === undefined ? {} : { fontWeight: String(CHIP_LABEL_WEIGHTS[weight]) as TextStyle['fontWeight'] }),
+    ...(labelSize === undefined ? {} : { fontSize: labelSize }),
+  };
+}
+
+/**
+ * `inline` on native: the pill as tall as its label, the gap before it, the
+ * raise as a shift up (Yoga has no baseline to raise off), the side padding on
+ * the pill, and an outlined one's 2px ring in the label's ink. Placed in a
+ * row of `Text`, or nested in a `Text`, where React Native sets a view inline.
+ */
+export function chipInlineStyle(theme: UiTheme, variant: ChipVariant, color: ChipColor): { container: ViewStyle; label: TextStyle } {
+  const container: ViewStyle = {
+    height: 'auto',
+    marginLeft: CHIP_INLINE.gap,
+    transform: [{ translateY: -CHIP_INLINE.raise }],
+    borderRadius: CHIP_INLINE.radius,
+    paddingLeft: CHIP_INLINE.paddingX,
+    paddingRight: CHIP_INLINE.paddingX,
+    ...(variant === 'outlined'
+      ? { borderWidth: CHIP_INLINE.borderWidth, borderColor: isAccented(color) ? theme.palette[color].main : theme.palette.text.primary }
+      : {}),
+  };
+  return { container, label: { paddingLeft: 0, paddingRight: 0 } };
+}

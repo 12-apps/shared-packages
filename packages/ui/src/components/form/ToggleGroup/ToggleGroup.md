@@ -45,6 +45,25 @@ The ToggleGroup component is ideal for:
 | ----------- | ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `selection` | `'fill' \| 'quiet'` | `'fill'` | How the chosen option is drawn. `'quiet'` is neutral: the text ink on a faint neutral wash, ringed by a hairline in the secondary ink, with no brand colour (`color` and `gradient` are ignored). Use it where a choice is not an alert: a period, a grouping, a filter on a staff screen whose primary is red. |
 
+### Grouped sizing
+
+On the grouped look (the default) these replace the size's own numbers; unset,
+each keeps it. `segmented` and `fit` take their type and frame from the look
+(`partMinHeight` and `partPaddingX` size their parts too).
+
+| Prop            | Type                                  | Default        | Description |
+| --------------- | ------------------------------------- | -------------- | ----------- |
+| `groupHeight`   | `number` (design px)                  | -              | The group's own height; the parts centre in it with no margin above or below (the gap between them stays) |
+| `partMinHeight` | `number` (design px)                  | field height   | A part's least height |
+| `partPaddingX`  | `number` (spacing units)              | the size's own | A part's side padding (`1.75` is 14px) |
+| `labelSize`     | `number` (design px)                  | the size's own | The label's type size |
+| `labelWeight`   | `'medium' \| 'semibold' \| 'bold'`    | `'medium'`     | The label's weight (500, 600, 700) |
+
+```tsx
+<ToggleGroup variant="exclusive" options={filters} value={filter} onChange={pick}
+  groupHeight={46} partMinHeight={44} partPaddingX={1.75} labelSize={14} labelWeight="semibold" />
+```
+
 ### ToggleOption Interface
 
 ```typescript

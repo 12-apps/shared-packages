@@ -5,4 +5,5 @@ export type {
   ChipProps,
   ChipSize,
   ChipVariant,
+  ChipWeight,
 } from './Chip.types.native';

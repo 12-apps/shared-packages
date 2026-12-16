@@ -2,7 +2,7 @@ import type { ToggleButtonGroupProps } from '@mui/material/ToggleButtonGroup/ind
 
 import type { ToggleGroupBaseProps } from './ToggleGroup.base';
 
-export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
+export type { ToggleGroupBaseProps, ToggleGroupLook, ToggleGroupTone, ToggleLabelWeight, ToggleOption } from './ToggleGroup.base';
 
 /**
  * The web `ToggleGroup`: the shared contract, plus what MUI's

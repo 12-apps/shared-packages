@@ -54,6 +54,9 @@ export type ChipSize = SizeValue;
  */
 export type ChipColor = ColorValue;
 
+/** The label weights a chip takes past its own: 700 and 800, `Text`'s `bold` and `extrabold`. */
+export type ChipWeight = 'bold' | 'extrabold';
+
 export interface ChipBaseProps {
   /** Text content displayed in the chip */
   label: string;
@@ -104,10 +107,29 @@ export interface ChipBaseProps {
 
   /**
    * The label's weight: `bold` sets it in 700 (the prop and value `Button` and
-   * `Link` take). For a chip that names where a sequence stands (a step list,
-   * a status) rather than one tag among many; unset, the chip's own weight.
+   * `Link` take), `extrabold` in 800 (`Text`'s word for it), for a label read
+   * from across a room. For a chip that names where a sequence stands (a step
+   * list, a status) rather than one tag among many; unset, the chip's own weight.
    */
-  weight?: 'bold';
+  weight?: ChipWeight;
+
+  /**
+   * The label's type size in design px, as `Text`'s px `size` takes it (`rem` on
+   * the web, dp on native); unset, MUI's 13px. The pill grows round it only
+   * when `inline`, whose height follows its label; a chip in a row keeps its
+   * own height, so a size past it belongs on an inline chip.
+   */
+  labelSize?: number;
+
+  /**
+   * Sets the chip in a running line of text rather than in a row of its own:
+   * a pill as tall as its label, 10px from the word before
+   * it and raised 4px off the baseline, the label unpadded inside 12px of side
+   * padding. An OUTLINED inline chip draws its border 2px wide in the label's
+   * own ink (the colour's `main`, a `neutral` chip's body ink), so the ring
+   * reads as the word's frame. A status inside a sentence: "Pizza · Cancelado".
+   */
+  inline?: boolean;
 
   /**
    * Draws an OUTLINED chip's border dashed, in the colour's `main` (a `neutral`

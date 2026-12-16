@@ -6,6 +6,7 @@ import {
   View,
   type GestureResponderEvent,
   type StyleProp,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
@@ -14,6 +15,8 @@ import {
   chipAvatarStyle,
   chipContainerStyle,
   chipDeleteSlotStyle,
+  chipInlineStyle,
+  chipLabelType,
   chipLabelStyle,
   chipLeadingSlotStyle,
   chipMetrics,
@@ -112,11 +115,11 @@ interface ChipBodyProps extends SlotArgs {
   onDelete?: () => void;
   deleteLabel?: string;
   weight?: ChipProps['weight'];
+  labelSize?: number;
+  /** `inline`'s label: unpadded, the pill carries the side padding. */
+  inlineLabel?: TextStyle;
   idFor: (suffix: string) => string;
 }
-
-/** The label's weight under `weight="bold"`; the web label reads the same 700. */
-const BOLD_LABEL = { fontWeight: '700' } as const;
 
 /** Everything inside the pill: the leading slot, the label, the delete button. */
 function ChipBody({
@@ -132,6 +135,8 @@ function ChipBody({
   onDelete,
   deleteLabel,
   weight,
+  labelSize,
+  inlineLabel,
   idFor,
 }: ChipBodyProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -148,7 +153,7 @@ function ChipBody({
       <RNText
         testID={idFor('label')}
         numberOfLines={1}
-        style={[chipLabelStyle(theme, metrics, variant), paint.label, weight === 'bold' ? BOLD_LABEL : null]}
+        style={[chipLabelStyle(theme, metrics, variant), paint.label, chipLabelType(weight, labelSize), inlineLabel]}
       >
         {label}
       </RNText>
@@ -200,6 +205,26 @@ function makeChipKeyDown(args: KeyDownArgs): WebKeyHandler {
   };
 }
 
+interface LookArgs {
+  variant: ChipVariant;
+  size: NonNullable<ChipProps['size']>;
+  color: NonNullable<ChipProps['color']>;
+  selected?: boolean;
+  dashed?: boolean;
+  disabled?: boolean;
+  inline?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's last. */
+function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
+  const metrics = chipMetrics(chipMuiSize(a.size));
+  const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), Boolean(a.dashed));
+  const inlined = a.inline ? chipInlineStyle(theme, a.variant, a.color) : null;
+  const base: StyleProp<ViewStyle> = [chipContainerStyle(metrics, Boolean(a.disabled)), paint.container, inlined?.container, a.style];
+  return { metrics, paint, base, inlineLabel: inlined?.label };
+}
+
 /**
  * The native `Chip`: MUI's pill on a `Pressable`, reachable by keyboard only
  * when it acts — which is the same rule MUI applies through `clickable`.
@@ -223,6 +248,8 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     deleteLabel,
     tapFloor,
     weight,
+    labelSize,
+    inline,
     dashed,
     dataTestId,
     testID,
@@ -231,17 +258,11 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   } = props;
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
-  const metrics = chipMetrics(chipMuiSize(size));
-  const paint = chipPaint(theme, variant, color, Boolean(selected), Boolean(dashed));
+  const { metrics, paint, base, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
   const acts = onClick ?? onPress;
   const clickable = isClickable(disabled, acts, selectable);
   const role = chipRole(selectable, acts);
 
-  const base: StyleProp<ViewStyle> = [
-    chipContainerStyle(metrics, Boolean(disabled)),
-    paint.container,
-    style,
-  ];
 
   const press = (event: GestureResponderEvent): void => {
     onClick?.();
@@ -279,6 +300,8 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
         onDelete={onDelete}
         deleteLabel={deleteLabel}
         weight={weight}
+        labelSize={labelSize}
+        inlineLabel={inlineLabel}
         idFor={makeTestId(chipId)}
       />
     </Pressable>

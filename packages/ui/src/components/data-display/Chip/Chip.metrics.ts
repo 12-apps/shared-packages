@@ -83,6 +83,16 @@ export const CHIP_SIZES: Record<ChipMuiSize, ChipSizeMetrics> = {
 export const CHIP_RADIUS = 16;
 /** The label's type, in px. MUI sets it on the root and the small size keeps it. */
 export const CHIP_FONT_SIZE = 13;
+/** The label's weight under `weight`, the same numbers `Text` draws `bold` and `extrabold` at. */
+export const CHIP_LABEL_WEIGHTS = { bold: 700, extrabold: 800 } as const;
+
+/**
+ * `inline`, in design px: the gap from the word before the pill, how far the
+ * pill sits raised off the line's baseline, its side padding (the label has
+ * none of its own), an outlined inline chip's border, and a radius any height
+ * rounds to a pill.
+ */
+export const CHIP_INLINE = { gap: 10, raise: 4, paddingX: 12, borderWidth: 2, radius: 999 } as const;
 /** MUI's `palette.action.disabledOpacity`. */
 export const CHIP_DISABLED_OPACITY = 0.38;
 /** An outlined chip's hairline: the hue at 0.7, or the grey ramp for `neutral`. */

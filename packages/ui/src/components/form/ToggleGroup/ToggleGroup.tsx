@@ -6,6 +6,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
 import { useKeepFocus } from './ToggleGroup.keep-focus';
+import { groupedSizing, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
@@ -123,6 +124,28 @@ function quietSelectedSx(theme: Theme) {
   };
 }
 
+/**
+ * A part's size: the size's padding and type, the theme's field height, and
+ * 500, with the caller's grouped sizing over them (`segmented`/`fit` outrank it).
+ */
+function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): Record<string, unknown> {
+  const sizeMap = {
+    xs: { padding: rems(theme, 4, 8), fontSize: rem(theme, 12) },
+    sm: { padding: rems(theme, 6, 12), fontSize: rem(theme, 14) },
+    md: { padding: rems(theme, 8, 16), fontSize: rem(theme, 16) },
+    lg: { padding: rems(theme, 10, 20), fontSize: rem(theme, 18) },
+    xl: { padding: rems(theme, 12, 24), fontSize: rem(theme, 20) },
+  };
+  return {
+    fontWeight: sizing.fontWeight,
+    ...sizeMap[size as keyof typeof sizeMap],
+    ...(sizing.px === undefined ? {} : { paddingLeft: theme.spacing(sizing.px), paddingRight: theme.spacing(sizing.px) }),
+    ...(sizing.fontSize === undefined ? {} : { fontSize: rem(theme, sizing.fontSize) }),
+    // The theme's field height for the size, or the caller's; the label centres in it.
+    minHeight: sizing.minHeight === undefined ? fieldHeight(theme, asFieldSize(size)) : rem(theme, sizing.minHeight),
+  };
+}
+
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
   (
     {
@@ -143,15 +166,9 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const theme = useTheme();
     const colorPalette = getColorFromTheme(theme, color);
     const keep = useKeepFocus(ref, { options, value, dataTestId, disabled: props.disabled === true });
+    const sizing = groupedSizing(props);
     const { group, rest } = splitLook(theme, colorPalette, keep.picking(onChange), props);
 
-    const sizeMap = {
-      xs: { padding: rems(theme, 4, 8), fontSize: rem(theme, 12) },
-      sm: { padding: rems(theme, 6, 12), fontSize: rem(theme, 14) },
-      md: { padding: rems(theme, 8, 16), fontSize: rem(theme, 16) },
-      lg: { padding: rems(theme, 10, 20), fontSize: rem(theme, 18) },
-      xl: { padding: rems(theme, 12, 24), fontSize: rem(theme, 20) },
-    };
 
     return (
       <StyledToggleGroup
@@ -175,11 +192,8 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
             data-testid={`${dataTestId}-item-${option.value}`}
             sx={{
               textTransform: 'none',
-              fontWeight: 500,
               transition: 'all 0.3s ease',
-              ...sizeMap[size as keyof typeof sizeMap],
-              // The theme's field height for the size; the label centres in it.
-              minHeight: (theme) => fieldHeight(theme, asFieldSize(size)),
+              ...partSizeSx(theme, size, sizing),
               paddingTop: 0,
               paddingBottom: 0,
 

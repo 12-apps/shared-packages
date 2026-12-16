@@ -140,7 +140,19 @@ const sxList = (sx: ToggleGroupProps['sx']): unknown[] => (Array.isArray(sx) ? s
 const busyProps = (busy: boolean, onChange: ToggleGroupProps['onChange']): Pick<ToggleGroupProps, 'onChange' | 'aria-busy'> =>
   busy ? { onChange: undefined, 'aria-busy': true } : { onChange };
 
-type LookKeys = 'look' | 'tone' | 'fullWidth' | 'partMinWidth' | 'partMinHeight' | 'partPaddingX' | 'busy' | 'sx';
+type LookKeys =
+  | 'look' | 'tone' | 'fullWidth' | 'partMinWidth' | 'partMinHeight' | 'partPaddingX'
+  | 'groupHeight' | 'labelSize' | 'labelWeight' | 'busy' | 'sx';
+
+/** The grouped look at a `groupHeight`: that height, the parts centred in it with no margin above or below. */
+function groupedHeightSx(theme: Theme, height: number | undefined): Record<string, unknown>[] {
+  if (height === undefined) return [];
+  return [{
+    height: rem(theme, height),
+    alignItems: 'center',
+    '& .MuiToggleButtonGroup-grouped': { marginTop: 0, marginBottom: 0 },
+  }];
+}
 
 /**
  * The group props a look decides, split from the rest: its `sx` ahead of the
@@ -154,10 +166,13 @@ export function splitLook<P extends Pick<ToggleGroupProps, LookKeys>>(
   onChange: ToggleGroupProps['onChange'],
   props: P,
 ): { group: Record<string, unknown>; rest: Omit<P, LookKeys> } {
-  const { look = 'grouped', tone = 'surface', fullWidth, partMinWidth, partMinHeight, partPaddingX, busy, sx, ...rest } = props;
+  const {
+    look = 'grouped', tone = 'surface', fullWidth, partMinWidth, partMinHeight, partPaddingX,
+    groupHeight, labelSize: _labelSize, labelWeight: _labelWeight, busy, sx, ...rest
+  } = props;
   const grouped = look === 'grouped';
   const lookSx = grouped
-    ? []
+    ? groupedHeightSx(theme, groupHeight)
     : [segmentedSx(theme, look, tone, segmentPart(look, tone, partMinWidth, partMinHeight, partPaddingX), fill, fullWidth ?? true)];
   const group = {
     ...busyProps(busy === true, onChange),

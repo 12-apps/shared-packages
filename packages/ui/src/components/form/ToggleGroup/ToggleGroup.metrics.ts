@@ -45,6 +45,42 @@ export const FIT_PART: SegmentPart = {
   chosenWeight: 500,
 };
 
+/** A grouped part's label weights, the numbers `Text` draws them at. */
+export const GROUPED_LABEL_WEIGHTS = { medium: 500, semibold: 600, bold: 700 } as const;
+
+/** What the grouped look draws a part with when the caller sizes it (`partMinHeight`, `partPaddingX`, `labelSize`, `labelWeight`, `groupHeight`). */
+export interface GroupedSizing {
+  /** Design px. */
+  minHeight?: number;
+  /** Spacing units. */
+  px?: number;
+  /** Design px. */
+  fontSize?: number;
+  fontWeight: number;
+  /** Design px. */
+  groupHeight?: number;
+}
+
+/** The grouped look's sizing from the props; unset keys keep the size's own. */
+export function groupedSizing(props: {
+  /** Only the grouped look reads the caller's sizing: `segmented` and `fit` take theirs from the look. */
+  look?: 'grouped' | 'segmented' | 'fit';
+  partMinHeight?: number;
+  partPaddingX?: number;
+  labelSize?: number;
+  labelWeight?: keyof typeof GROUPED_LABEL_WEIGHTS;
+  groupHeight?: number;
+}): GroupedSizing {
+  if (props.look !== undefined && props.look !== 'grouped') return { fontWeight: GROUPED_LABEL_WEIGHTS.medium };
+  return {
+    minHeight: props.partMinHeight,
+    px: props.partPaddingX,
+    fontSize: props.labelSize,
+    fontWeight: GROUPED_LABEL_WEIGHTS[props.labelWeight ?? 'medium'],
+    groupHeight: props.groupHeight,
+  };
+}
+
 /** The part's numbers for a look and tone, with the caller's `partMinWidth`, `partMinHeight` and `partPaddingX` over them. */
 export function segmentPart(
   look: 'segmented' | 'fit',

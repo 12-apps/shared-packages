@@ -4,3 +4,4 @@
 - A `segmented` or `fit` label sets its line height in px (the size's type times the look's ratio), where the web sets the ratio itself.
 - The `quiet` selection's ring is a 1px border here, inside the part's size, where the web draws an inset shadow.
 - A pick the host refuses hands the keyboard focus back to the chosen part on the web; native parts take no keyboard focus, so nothing is moved here. The off part's inks (`surfaceDisabledOf`) are the same on both.
+- The grouped look's `groupHeight` is the row's own height with its parts centred and no vertical margin, as on the web; the parts' sizes (`partMinHeight`, `partPaddingX`, `labelSize`, `labelWeight`) are the web's numbers as dp.

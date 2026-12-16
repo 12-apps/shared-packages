@@ -3,6 +3,7 @@ import Star from '@mui/icons-material/Star';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Chip } from './Chip';
+import { Text } from '../../typography/Text/Text';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Chip> = {
@@ -285,3 +286,24 @@ export const Dashed: Story = {
     </div>
   ),
 };
+
+/**
+ * `inline`: a status pill set in a running line, ringed 2px in its own ink.
+ * With `labelSize` and `weight="extrabold"` it reads from across a room.
+ */
+export const Inline: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <Text size={34} weight="extrabold">
+        2× Pizza grande
+        <Chip label="Cancelado" variant="outlined" color="danger" inline labelSize={22} weight="extrabold" dataTestId="inline-cancelled" />
+        <Chip label="Novo" variant="outlined" color="neutral" inline labelSize={22} weight="extrabold" dataTestId="inline-new" />
+      </Text>
+      <Text>
+        Um status no meio da frase
+        <Chip label="Rascunho" variant="outlined" color="primary" inline dataTestId="inline-body" />
+      </Text>
+    </div>
+  ),
+};
+

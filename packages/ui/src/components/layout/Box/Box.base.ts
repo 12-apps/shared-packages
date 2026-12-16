@@ -22,8 +22,10 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * card's step lifted off the page, or a well sunk into it. The native theme has
  * no surfaces, so there `raised` paints `background.paper` and `sunken`
  * `background.default`, which is what the web paints when the host names none.
+ * `selected` and `hover` are the theme's own `action.selected` and
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'selected' | 'hover' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, or the body ink (`text`), for {@link BoxTint}. */
@@ -53,10 +55,19 @@ export type BoxPosition = 'relative' | 'absolute';
 export type BoxLayer = keyof UiTheme['zIndex'] | 'stackedOverlay' | number;
 /** Which edge `bordered` draws, or `true` for all four. */
 export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
-/** The border's colour: the theme's divider, the body ink (`text`), or a palette slot's main colour. */
-export type BoxBorderColor = 'divider' | 'text' | UiPaletteKey;
-/** How thick `bordered` draws, in px: the hairline, or a frame that reads from across a room. */
-export type BoxBorderWidth = 1 | 2 | 3 | 4;
+/**
+ * The border's colour: the theme's divider, the body ink (`text`), a palette
+ * slot (its `main`, or the step `borderStep` names), or `transparent` — a
+ * border that keeps its room and draws nothing, so a frame drawn later (a
+ * selected row's) does not move what is inside.
+ */
+export type BoxBorderColor = 'divider' | 'text' | 'transparent' | UiPaletteKey;
+/** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
+export type BoxBorderStep = 'main' | 'light' | 'dark';
+/** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
+export type BoxBorderWidth = 1 | 2 | 3 | 4 | 5 | 6 | 8;
+/** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
+export type BoxMargin = number | 'auto';
 /** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
 export type BoxTransformOrigin =
   | 'center' | 'top' | 'bottom' | 'left' | 'right'
@@ -101,6 +112,8 @@ export interface BoxBelow {
   direction?: BoxDirection;
   /** A grid's columns there (`1`: one column on a phone). */
   columns?: BoxColumns;
+  /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
+  rows?: readonly BoxTrack[];
 }
 
 export interface BoxSpacingProps {
@@ -111,13 +124,13 @@ export interface BoxSpacingProps {
   pr?: number;
   pb?: number;
   pl?: number;
-  m?: number;
-  mx?: number;
-  my?: number;
-  mt?: number;
-  mr?: number;
-  mb?: number;
-  ml?: number;
+  m?: BoxMargin;
+  mx?: BoxMargin;
+  my?: BoxMargin;
+  mt?: BoxMargin;
+  mr?: BoxMargin;
+  mb?: BoxMargin;
+  ml?: BoxMargin;
   /** Between children. Setting it makes the box a flex container. */
   gap?: number;
   /** Between rows of a wrapping box only; wins over `gap` on that axis. Makes the box a flex container. */
@@ -133,6 +146,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
   align?: BoxAlign;
   justify?: BoxJustify;
   wrap?: boolean;
+  /** Where this box sits across its flex parent, overriding the parent's `align` for it alone. */
+  alignSelf?: BoxAlign;
   flex?: number;
   /**
    * The three flex-item longhands, for what the `flex` number cannot say (a
@@ -160,7 +175,11 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * web's `overflowY: auto`; a `ScrollView` inside the box on native.
    */
   scroll?: boolean;
-  /** A surface (`raised`/`sunken` included), `transparent`, or a palette slot's main colour. */
+  /**
+   * A surface (`raised`/`sunken` included), `transparent`, a palette slot's
+   * main colour, or `inverse`: the body ink as a solid ground (a dark band by
+   * day, a light one by night), whose text takes `Text`'s `ink="inverse"`.
+   */
   bg?: BoxBackground;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
   tint?: BoxTint;
@@ -176,7 +195,13 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bordered?: boolean | BoxBorderSide;
   /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
   borderColor?: BoxBorderColor;
-  /** How thick `bordered` draws, 1 to 4 px; 1 by default. Nothing without `bordered`. */
+  /**
+   * The step of a palette `borderColor` to draw (`'light'`: a stripe that
+   * reads on a dark ground); `main` by default. Nothing for `divider`,
+   * `text` and `transparent`.
+   */
+  borderStep?: BoxBorderStep;
+  /** How thick `bordered` draws, 1 to 6 or 8 px; 1 by default. Nothing without `bordered`. */
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
   borderStyle?: BoxBorderStyle;
@@ -207,6 +232,13 @@ export interface BoxBaseProps extends BoxSpacingProps {
   cursor?: 'pointer' | 'default';
   /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default). */
   opacity?: number;
+  /**
+   * Draws the box and everything in it in greys (web `filter: grayscale(1)`):
+   * a screen whose live data has stopped, still readable at full strength.
+   * Native draws it unchanged, never faded (NATIVE-NOTES): React Native has no
+   * filter, and fading would read as disabled, which this state is not.
+   */
+  grayscale?: boolean;
   /**
    * Draws the box this many times its size (`0.5` is half) without moving
    * anything around it: the layout keeps the unscaled box. About
@@ -262,8 +294,8 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'focusRing', 'cursor', 'opacity', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
+  'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

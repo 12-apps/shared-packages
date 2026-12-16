@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, Text as RNText, View, type GestureResponderEvent, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
-import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
+import { groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -36,14 +36,34 @@ interface Paint {
   label: (chosen: boolean, disabled: boolean) => TextStyle;
 }
 
-function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, quiet: boolean, fullWidth: boolean): Paint {
-  const { px, fontSize } = SIZE[size];
+interface GroupedArgs {
+  quiet: boolean;
+  fullWidth: boolean;
+  /** The caller's sizing over the size's own (`groupedSizing`). */
+  sizing: GroupedSizing;
+}
+
+/** The grouped frame: a row, at `groupHeight` with its parts centred when one is given. */
+function groupedFrame(fullWidth: boolean, groupHeight: number | undefined): ViewStyle {
   return {
-    frame: { flexDirection: 'row', flexWrap: fullWidth ? 'nowrap' : 'wrap', alignSelf: fullWidth ? 'stretch' : 'flex-start' },
+    flexDirection: 'row',
+    flexWrap: fullWidth ? 'nowrap' : 'wrap',
+    alignSelf: fullWidth ? 'stretch' : 'flex-start',
+    ...(groupHeight === undefined ? {} : { height: groupHeight, alignItems: 'center' }),
+  };
+}
+
+function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { quiet, fullWidth, sizing }: GroupedArgs): Paint {
+  const px = sizing.px === undefined ? SIZE[size].px : theme.spacing(sizing.px);
+  const fontSize = sizing.fontSize ?? SIZE[size].fontSize;
+  const margin = theme.spacing(0.5);
+  return {
+    frame: groupedFrame(fullWidth, sizing.groupHeight),
     part: (chosen) => ({
       ...(fullWidth ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
-      margin: theme.spacing(0.5),
-      minHeight: fieldHeightPx(theme.fieldHeight, size),
+      marginHorizontal: margin,
+      marginVertical: sizing.groupHeight === undefined ? margin : 0,
+      minHeight: sizing.minHeight ?? fieldHeightPx(theme.fieldHeight, size),
       paddingHorizontal: px,
       borderRadius: theme.radius.field,
       alignItems: 'center',
@@ -53,7 +73,7 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, qui
     }),
     label: (chosen, disabled) => ({
       fontSize,
-      fontWeight: '500',
+      fontWeight: String(sizing.fontWeight) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
       color: disabled ? theme.palette.text.disabled : chosen && !quiet ? fill.contrastText : theme.palette.text.primary,
     }),
@@ -134,7 +154,9 @@ const styles = StyleSheet.create({ content: { flexDirection: 'row', alignItems: 
 function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
   const { color = 'primary', size = 'md', look = 'grouped', tone = 'surface', fullWidth } = props;
   const fill = theme.palette[color as ColorValue] ?? theme.palette.primary;
-  if (look === 'grouped') return groupedPaint(theme, fill, size, props.selection === 'quiet', fullWidth === true);
+  if (look === 'grouped') {
+    return groupedPaint(theme, fill, size, { quiet: props.selection === 'quiet', fullWidth: fullWidth === true, sizing: groupedSizing(props) });
+  }
   const part = segmentPart(look, tone, props.partMinWidth, props.partMinHeight, props.partPaddingX);
   return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
 }

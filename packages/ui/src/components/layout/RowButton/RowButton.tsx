@@ -6,7 +6,7 @@ import type { RowButtonProps } from './RowButton.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
-import { layoutToSx } from '../Box/Box';
+import { focusRingSx, layoutToSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
 /**
@@ -27,16 +27,26 @@ const RESETS = {
   cursor: 'pointer',
 } as const;
 
-/** The whole row is the target: a hover wash where there is a pointer, a ring for the keyboard. */
-const STATES: SxProps<Theme> = {
-  '@media (hover: hover)': { '&:hover:not(:disabled)': { bgcolor: 'action.hover' } },
+/** The whole row is the target: a hover wash where there is a pointer. */
+const HOVER: SxProps<Theme> = { '@media (hover: hover)': { '&:hover:not(:disabled)': { bgcolor: 'action.hover' } } };
+
+/** The row's own keyboard ring, when it is not `plain` and names none. */
+const RING: SxProps<Theme> = {
   '&:focus-visible': {
     outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${theme.palette.primary.main}`,
     outlineOffset: sxRem(2),
     borderRadius: 1,
   },
-  '&:disabled': { cursor: 'default' },
 };
+
+const DISABLED: SxProps<Theme> = { '&:disabled': { cursor: 'default' } };
+
+/** The states over the row's layout: `plain` keeps the caller's look, a named `focusRing` replaces the row's own. */
+const statesFor = (plain: boolean | undefined, ownRing: boolean): SxProps<Theme>[] => [
+  ...(plain ? [] : [HOVER]),
+  ...(plain || !ownRing ? [] : [RING]),
+  DISABLED,
+];
 
 /**
  * A row of a list that is one button: the row's words, its chip and its mark
@@ -44,7 +54,7 @@ const STATES: SxProps<Theme> = {
  * `aria-label`. Lays out with `Box`'s own props.
  */
 export const RowButton: React.FC<RowButtonProps> = (props) => {
-  const { onClick, disabled, children, 'aria-label': label, ...boxProps } = props;
+  const { onClick, disabled, pressed, plain, children, 'aria-label': label, ...boxProps } = props;
   const uiTheme = useUiTheme();
   const muiTheme = useTheme();
   const { layout } = splitBoxProps(boxProps);
@@ -56,8 +66,9 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
+      aria-pressed={pressed}
       data-testid={resolveTestId(layout)}
-      sx={[RESETS, resolved, STATES] as SxProps<Theme>}
+      sx={[RESETS, resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
     >
       {children}
     </MuiBox>

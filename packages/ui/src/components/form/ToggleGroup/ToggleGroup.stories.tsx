@@ -717,3 +717,32 @@ export const SegmentedDisabled: Story = {
     );
   },
 };
+
+/** The grouped look sized by the caller: a 46px group, 44px parts, 14px side padding, a 14px semibold label. */
+export const GroupedSizing: Story = {
+  render: () => {
+    const Demo = () => {
+      const [value, setValue] = useState<string | null>('all');
+      return (
+        <ToggleGroup
+          variant="exclusive"
+          options={[
+            { value: 'all', label: 'Tudo' },
+            { value: 'late', label: 'Atrasados' },
+            { value: 'ready', label: 'Prontos' },
+          ]}
+          value={value}
+          onChange={(_, next: string | null) => setValue(next)}
+          groupHeight={46}
+          partMinHeight={44}
+          partPaddingX={1.75}
+          labelSize={14}
+          labelWeight="semibold"
+          dataTestId="grouped-sizing"
+        />
+      );
+    };
+    return <Demo />;
+  },
+};
+

@@ -19,7 +19,9 @@ interface ChipProps {
   selectable?: boolean;
   deletable?: boolean;
   disabled?: boolean;
-  weight?: 'bold'; // label in 700, web and React Native (Button's and Link's name)
+  weight?: 'bold' | 'extrabold'; // label in 700 or 800, web and React Native (Text's names)
+  labelSize?: number; // label type in design px (rem on the web, dp on native); default 13
+  inline?: boolean; // a pill set in a running line of text, web and React Native
   dashed?: boolean; // outlined only: the border dashed, web and React Native
 
   onClick?: () => void; // select/toggle
@@ -33,7 +35,8 @@ interface ChipProps {
 
 - Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode.
 - Selectable (toggle) and/or deletable (× button).
-- `weight="bold"` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many.
+- `weight="bold"` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many; `extrabold` sets it in 800, for a label read from across a room.
+- `inline` sets the chip in a running line of text: a pill as tall as its label (`labelSize` grows it), 10px from the word before it and raised 4px off the baseline, 12px of side padding on the pill and none on the label. An OUTLINED inline chip rings its label 2px wide in the label's own ink (the colour's `main`, a `neutral` chip's body ink): a status inside a sentence, `2× Pizza grande (Cancelado)`. Native draws the raise as a 4px shift up (Yoga has no baseline to raise off); put the chip in a row with the text, or nest it in a `Text`.
 - `dashed` dashes an OUTLINED chip's border, in the colour's `main` at full strength (MUI's outline is `main` at 0.7, under 3:1 on a light page) and a `neutral` chip's in `text.secondary`: a tag for something not live. The label says that state too (the dash is never the only cue: it reaches no screen reader). Ignored on `filled` and `soft`. Every colour reads at 3:1 on the page, light and dark.
 - Keyboard: Space/Enter activates; Delete/Backspace triggers remove when focused.
 
