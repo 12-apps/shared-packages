@@ -23,6 +23,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend, decomposeColor, getContrastRatio, recomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import type { UiThemeOptions } from '../../../tokens/theme';
+import { glowBrightness } from './Button.hover';
 import { buttonEmphasisStyles, buttonVariantStyles, getColorFromTheme } from './Button.styles';
 
 const LABEL = 4.5;
@@ -134,5 +135,26 @@ describe('the pair the triage measured', () => {
     expect(String(glow.boxShadow)).toContain('!important');
     expect(String((glow['&:hover'] as Rule).transform)).toContain('scale(1.02)');
     expect(glow['&::after']).toBeDefined();
+  });
+});
+
+describe('glowBrightness', () => {
+  it('keeps the look where the brightened pair still holds', () => {
+    expect(glowBrightness(1.1, '#000000', ['#ffffff'], ['#ffffff'])).toBe(1.1);
+  });
+  it('reads a button with no fill of its own on the grounds, which the filter does not reach', () => {
+    // A dark label brightened on white loses contrast; on a black ground it gains it.
+    expect(glowBrightness(1.1, '#ffffff', [], ['#000000'])).toBe(1.1);
+    const onWhite = glowBrightness(1.1, '#757575', [], ['#ffffff']);
+    expect(onWhite).toBeLessThan(1.1);
+    expect(getContrastRatio(seenLit('#757575', onWhite, '#ffffff'), '#ffffff')).toBeGreaterThanOrEqual(LABEL);
+  });
+  it('a pair that fails even as painted gets the best factor it saw, never below 1', () => {
+    const factor = glowBrightness(1.05, '#ffffff', ['#ffeb3b'], ['#ffffff']);
+    expect(factor).toBeGreaterThanOrEqual(1);
+    expect(factor).toBeLessThanOrEqual(1.05);
+  });
+  it('keeps the look for a colour it cannot read, rather than throwing inside a style', () => {
+    expect(glowBrightness(1.05, 'var(--brand-ink)', ['#3a853d'], ['#ffffff'])).toBe(1.05);
   });
 });
