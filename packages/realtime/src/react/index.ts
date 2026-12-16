@@ -59,6 +59,7 @@ export {
   mergeTopics,
   sameTopics,
   SubscriptionRegistry,
+  TOPIC_JOINED,
   topicServes,
   type Subscription,
   type SubscriptionHandle,

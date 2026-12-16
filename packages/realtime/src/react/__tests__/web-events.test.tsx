@@ -172,6 +172,36 @@ describe("createWebEvents — one connection, many screens", () => {
     expect(seen).toEqual({ kitchen: 1, orders: 0 });
   });
 
+  it("tells a screen its topic joined, without counting it as an event (FUT-7098)", async () => {
+    const wire = fakeWire();
+    const events = createWebEvents();
+    const seen = { joined: [] as string[], messages: 0 };
+
+    function Install(): JSX.Element {
+      events.useTopics({
+        topics: ["install-sessions"],
+        onMessage: () => {
+          seen.messages += 1;
+        },
+        onJoined: (topic) => {
+          seen.joined.push(topic);
+        },
+      });
+      return <span />;
+    }
+
+    render(
+      <events.Provider endpoint="/api/admin/loja-a/realtime" createSource={wire.factory}>
+        <Install />
+      </events.Provider>,
+    );
+    await waitFor(() => {
+      expect(wire.byUrl("topics=install-sessions")).toBeDefined();
+    });
+    goLive(wire.byUrl("realtime"));
+    expect(seen).toEqual({ joined: ["install-sessions"], messages: 0 });
+  });
+
   it("reports the status every screen keys its poll off", async () => {
     const wire = fakeWire();
     const events = createWebEvents();
