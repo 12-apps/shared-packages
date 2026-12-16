@@ -13,11 +13,23 @@ function leaks(record: IntegrationAttempt, secrets: readonly string[]): string[]
   return secrets.filter((secret) => serialized.includes(secret) || serialized.includes(JSON.stringify(secret).slice(1, -1)));
 }
 
+/**
+ * The recorder's clock, pinned. `leaks` searches the whole serialized record, and the recorder
+ * stamps `expiresAt` from its clock: on the wall clock, a record written at millisecond .314
+ * serializes `…22.314Z` and the Stripe CVC '314' reads as leaked (likewise '123' and '737').
+ */
+const RECORDED_AT = new Date('2026-12-03T10:00:00.000Z');
+
 /** Run one input through a real recorder and return what the sink received. */
 async function recorded(input: AttemptInput, redaction?: RedactionRules): Promise<IntegrationAttempt> {
   const received: IntegrationAttempt[] = [];
   const sink: IntegrationLogSink = { name: 'capture', write: (record) => void received.push(record) };
-  const recorder = createIntegrationRecorder({ sinks: [sink], redaction, generateId: () => 'att-1' });
+  const recorder = createIntegrationRecorder({
+    sinks: [sink],
+    redaction,
+    generateId: () => 'att-1',
+    clock: () => RECORDED_AT,
+  });
   recorder.record(input);
   await recorder.flush();
   const [record] = received;
