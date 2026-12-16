@@ -23,6 +23,11 @@ export type ButtonProps = ButtonBaseProps &
     onPress?: (event: GestureResponderEvent) => void;
     onFocus?: (event: NativeSyntheticEvent<TargetedEvent>) => void;
     onBlur?: (event: NativeSyntheticEvent<TargetedEvent>) => void;
+    /**
+     * Across its container's full width, as MUI's `fullWidth` on the web: the button stretches
+     * instead of hugging its label (`alignSelf: 'stretch'`), so a stacked pair can span a phone.
+     */
+    fullWidth?: boolean;
     /** The busy spinner's accessible name; defaults to the labels pack's `loading`. */
     loadingLabel?: string;
     style?: StyleProp<ViewStyle>;

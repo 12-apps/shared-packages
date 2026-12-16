@@ -240,7 +240,6 @@ function Pulse({ color, radius, testID }: { color: string; radius: number; testI
   );
 }
 
-
 type ResolvedProps = ReturnType<typeof resolveButtonProps<ButtonProps>>;
 
 interface ButtonLook {
@@ -277,7 +276,7 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, style } = props;
+  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -314,6 +313,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
+      fullWidth ? styles.fullWidth : null,
       style,
     ],
   };
@@ -345,7 +345,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, fullWidth: _f, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -393,8 +393,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     position: 'relative',
   },
-  icon: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  fullWidth: { alignSelf: 'stretch' },
+  icon: { alignItems: 'center', justifyContent: 'center' },
 });
