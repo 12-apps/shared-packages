@@ -41,8 +41,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { inkOver } from '../../../tokens/theme';
-import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
 /** MUI's `min-width` for a button that carries a label. */
 const MIN_WIDTH = 64;
@@ -69,16 +68,7 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
   holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
 
-/**
- * A gradient's label and its two stops, as the web's `gradientInk` and
- * `heldStops` paint them (FUT-7096): the ink is chosen by {@link inkOver} over
- * BOTH stops, the palette's `contrastText` kept unless the other ink is a
- * material gain, and each stop is then held at AA under THAT ink, kept as
- * given where it already holds. It used to be white outright, with each stop
- * darkened under it, so a light gradient the web keeps under the dark ink
- * painted a darker fill here. Native shows the first stop at rest and the
- * second pressed (no gradient fill in React Native core).
- */
+/** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
 function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
   const ink = inkOver([from, to], palette.contrastText || ABSOLUTES.white);
   return {
