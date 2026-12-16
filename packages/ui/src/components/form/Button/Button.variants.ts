@@ -220,6 +220,22 @@ export const buttonInk = (
   color: string,
 ): string | undefined => VARIANT_STYLES[variant ?? '']?.(theme, palette, color).color as string | undefined;
 
+/**
+ * The fills a variant paints its label on at rest: a gradient's two held stops,
+ * a filled variant's background (translucent for glass), none for a variant
+ * that paints no background of its own (the label sits on the page).
+ */
+export const buttonLabelFills = (
+  theme: Theme,
+  variant: string | undefined,
+  palette: ColorPalette,
+  color: string,
+): string[] => {
+  if (variant === 'gradient') return heldStops(theme, color, palette);
+  const fill = VARIANT_STYLES[variant ?? '']?.(theme, palette, color).backgroundColor;
+  return typeof fill === 'string' && fill !== 'transparent' ? [fill] : [];
+};
+
 export const variantStyles = (
   theme: Theme,
   variant: string | undefined,

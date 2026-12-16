@@ -41,6 +41,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import { inkOver } from '../../../tokens/theme';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 /** MUI's `min-width` for a button that carries a label. */
@@ -68,12 +69,22 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
   holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
 
-/** A gradient's first stop under a white label, held at AA at rest too (FUT-4894). */
-function gradientPaint([from, to]: readonly [string, string]): Paint {
+/**
+ * A gradient's label and its two stops, as the web's `gradientInk` and
+ * `heldStops` paint them (FUT-7096): the ink is chosen by {@link inkOver} over
+ * BOTH stops, the palette's `contrastText` kept unless the other ink is a
+ * material gain, and each stop is then held at AA under THAT ink, kept as
+ * given where it already holds. It used to be white outright, with each stop
+ * darkened under it, so a light gradient the web keeps under the dark ink
+ * painted a darker fill here. Native shows the first stop at rest and the
+ * second pressed (no gradient fill in React Native core).
+ */
+function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
+  const ink = inkOver([from, to], palette.contrastText || ABSOLUTES.white);
   return {
-    container: { backgroundColor: fillUnderInk(from, '#fff', ABSOLUTES) },
-    pressed: { backgroundColor: fillUnderInk(to, '#fff', ABSOLUTES) },
-    label: { color: '#fff' },
+    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES) },
+    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES) },
+    label: { color: ink },
   };
 }
 
@@ -153,7 +164,7 @@ export function paintFor(
         label: { color: groundInk(palette, theme) },
       };
     case 'gradient':
-      return gradientPaint(gradientStops(theme, color, palette));
+      return gradientPaint(gradientStops(theme, color, palette), palette);
     default:
       return solidPaint(palette);
   }

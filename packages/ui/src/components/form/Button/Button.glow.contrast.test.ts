@@ -1,0 +1,138 @@
+/**
+ * THE GLOW KEEPS A HELD LABEL AT 4.5:1 (FUT-7096).
+ *
+ * `glow` lays `filter: brightness()` over the whole button, fill and label
+ * alike: 1.05 at rest and 1.1 hovered. A pair the Button holds just over AA
+ * lost it under that filter: white on #3a853d read 4.56:1 as painted, 4.18:1
+ * under 1.05 and 3.88:1 under 1.1. And because the glow's `&:hover` was spread
+ * after the variant's, a glowing gradient lost the hover filter the gradient
+ * had held for its own label (`gradientHoverBrightness`).
+ *
+ * This reads the rule the Button emits with `glow` on, at rest and hovered,
+ * for each variant, colour and theme, and measures the label against what it
+ * is painted on AS THE FILTER PAINTS IT: every channel of the fill and of the
+ * label multiplied by the factor; a translucent or absent fill laid over the
+ * page and the paper, which the filter does not reach. A pair that holds AA
+ * without the glow has to hold it with the glow; where it still holds at the
+ * glow's look (1.05, 1.1) the look is kept.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { createTheme } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { blend, decomposeColor, getContrastRatio, recomposeColor } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+import type { UiThemeOptions } from '../../../tokens/theme';
+import { buttonEmphasisStyles, buttonVariantStyles, getColorFromTheme } from './Button.styles';
+
+const LABEL = 4.5;
+const REST_LOOK = 1.05;
+const HOVER_LOOK = 1.1;
+const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
+const VARIANTS = ['solid', 'outline', 'ghost', 'text', 'glass', 'gradient'] as const;
+/** White on #3a853d is 4.56:1: the held pair the triage measured falling to 4.18 and 3.88. */
+const HELD = { main: '#3a853d', dark: '#2a6b2d', light: '#3a853d', contrastText: '#ffffff' };
+const HOST = { main: '#d9867a', dark: '#9b5f56', light: '#e8aaa1', contrastText: '#140c0b' };
+const THEMES: Array<[string, UiThemeOptions]> = [
+  ['light', { mode: 'light' }],
+  ['dark', { mode: 'dark' }],
+  ['light host (white on #3a853d at 4.56:1)', { mode: 'light', palette: { primary: HELD, success: HELD, danger: HELD } }],
+  ['host dark (ink #140c0b)', { mode: 'dark', palette: { primary: HOST, secondary: HOST, danger: HOST, success: HOST, warning: HOST, info: HOST } }],
+];
+
+type Rule = Record<string, unknown>;
+
+/** CSS `brightness(f)`: each of r, g, b times f, capped at 255; the alpha is kept. */
+const lit = (color: string, factor: number): { rgb: string; alpha: number } => {
+  const { values } = decomposeColor(color);
+  const rgb = values.slice(0, 3).map((v) => Math.min(255, v * factor));
+  return { rgb: recomposeColor({ type: 'rgb', values: rgb }), alpha: values[3] ?? 1 };
+};
+
+/** What the eye sees of a (possibly translucent) colour under the filter, over a ground the filter does not reach. */
+const seenLit = (color: string, factor: number, ground: string): string => {
+  const { rgb, alpha } = lit(color, factor);
+  return alpha >= 1 ? rgb : blend(ground, rgb, alpha);
+};
+
+const factorOf = (filter: unknown): number => {
+  const match = /brightness\(([\d.]+)\)/.exec(String(filter ?? ''));
+  return match ? Number(match[1]) : 1;
+};
+
+/** The fills the label is painted on, as the rule writes them. */
+const fillsOf = (rule: Rule, variant: string): string[] => {
+  if (variant === 'gradient') return String(rule.background).match(/(#[0-9a-f]{3,8}|rgba?\([^)]*\))/gi) ?? [];
+  const bg = String(rule.backgroundColor ?? 'transparent');
+  return bg === 'transparent' ? [] : [bg];
+};
+
+/** The worst ratio of the label over its fills under `factor`; a fill-less or translucent button over the page and the paper. */
+const worstUnder = (ink: string, fills: string[], factor: number, grounds: string[]): number => {
+  const seen = fills.length === 0 ? grounds : fills.flatMap((fill) => grounds.map((ground) => seenLit(fill, factor, ground)));
+  return Math.min(...seen.map((surface) => getContrastRatio(seenLit(ink, factor, surface), surface)));
+};
+
+describe.each(THEMES)('glowing Button, %s theme', (_name, options) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme(options)));
+  const grounds = [theme.palette.background.default, theme.palette.background.paper];
+
+  describe.each(VARIANTS)('%s', (variant) => {
+    it.each(COLORS)('%s: a label held at AA stays at AA under the glow, at rest and hovered', (color) => {
+      const palette = getColorFromTheme(theme, color);
+      const own = buttonVariantStyles(theme, variant, palette, color) as Rule;
+      const glow = buttonEmphasisStyles(theme, palette, true, false, variant, color) as Rule;
+      // Button.tsx spreads the emphasis after the variant: the glow's keys win.
+      const rule = { ...own, ...glow };
+      const ink = String(rule.color);
+      const fills = fillsOf(rule, variant);
+      const hover = (rule['&:hover'] ?? {}) as Rule;
+
+      const states: Array<readonly [string, number, number]> = [['rest', factorOf(rule.filter), REST_LOOK]];
+      // A glowing gradient's hover filter is the gradient's own (the next test), not the glow's.
+      if (variant !== 'gradient') states.push(['hover', factorOf(hover.filter), HOVER_LOOK]);
+      for (const [state, factor, look] of states) {
+        const held = worstUnder(ink, fills, 1, grounds);
+        const under = worstUnder(ink, fills, factor, grounds);
+        if (held >= LABEL) expect(under, `${state}: ${ink} under brightness(${factor})`).toBeGreaterThanOrEqual(LABEL);
+        // The look is kept wherever it still holds; the glow never darkens the paint.
+        if (worstUnder(ink, fills, look, grounds) >= LABEL) expect(factor, state).toBe(look);
+        expect(factor, state).toBeGreaterThanOrEqual(1);
+        expect(factor, state).toBeLessThanOrEqual(look);
+      }
+    });
+  });
+
+  it.each(COLORS)('%s: a glowing gradient keeps the hover filter the gradient holds for its label', (color) => {
+    const palette = getColorFromTheme(theme, color);
+    const own = buttonVariantStyles(theme, 'gradient', palette, color) as Rule;
+    const glow = buttonEmphasisStyles(theme, palette, true, false, 'gradient', color) as Rule;
+    const hover = { ...own, ...glow }['&:hover'] as Rule;
+    expect(hover.filter).toBe((own['&:hover'] as Rule).filter);
+  });
+});
+
+describe('the pair the triage measured', () => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light', palette: { success: HELD } })));
+  const palette = getColorFromTheme(theme, 'success');
+
+  it('white on #3a853d is painted as given, and the glow steps under 1.05 and 1.1 to keep 4.5:1', () => {
+    const own = buttonVariantStyles(theme, 'solid', palette, 'success') as Rule;
+    expect(own.backgroundColor).toBe('#3a853d');
+    const glow = buttonEmphasisStyles(theme, palette, true, false, 'solid', 'success') as Rule;
+    const rest = factorOf(glow.filter);
+    const hovered = factorOf((glow['&:hover'] as Rule).filter);
+    expect(rest).toBeLessThan(REST_LOOK);
+    expect(hovered).toBeLessThan(HOVER_LOOK);
+    for (const factor of [rest, hovered]) {
+      expect(getContrastRatio('#ffffff', seenLit('#3a853d', factor, '#ffffff'))).toBeGreaterThanOrEqual(LABEL);
+    }
+  });
+
+  it('keeps the glow and pulse keys it always wrote', () => {
+    const glow = buttonEmphasisStyles(theme, palette, true, true, 'solid', 'success') as Rule;
+    expect(String(glow.boxShadow)).toContain('!important');
+    expect(String((glow['&:hover'] as Rule).transform)).toContain('scale(1.02)');
+    expect(glow['&::after']).toBeDefined();
+  });
+});

@@ -162,3 +162,61 @@ export function gradientHoverBrightness(ink: string, stops: readonly string[]): 
   }
   return best;
 }
+
+/** How far one rung of the glow's ladder lowers its factor. */
+const GLOW_STEP = 0.01;
+
+/** `color` as CSS `brightness(factor)` paints it: r, g and b multiplied, capped at 255, laid over `ground` when translucent. */
+const litOver = (color: string, factor: number, ground: string): string => {
+  const values = rgbaValues(color);
+  const rgb = recomposeColor({ type: 'rgb', values: values.slice(0, 3).map((v) => Math.min(255, v * factor)) });
+  const alpha = values[3] ?? 1;
+  return alpha >= 1 ? rgb : blend(ground, rgb, alpha);
+};
+
+/**
+ * THE GLOW'S `brightness()` KEEPS A HELD LABEL AT AA (FUT-7096).
+ *
+ * `glow` lays `filter: brightness()` over the whole button, at `look` (1.05 at
+ * rest, 1.1 hovered). The filter multiplies the fill AND the label, so white
+ * on a fill held just over AA lost it: #3a853d read 4.56:1, 4.18:1 under 1.05
+ * and 3.88:1 under 1.1. The label is measured over each of `fills` as the
+ * filter paints them; a translucent fill is laid over each of `grounds` (the
+ * page and the paper, which the filter does not reach), and a button with no
+ * fill of its own is read on the grounds themselves.
+ *
+ * The look is kept wherever it still holds 4.5:1. Otherwise the factor steps
+ * DOWN toward 1 ({@link GLOW_STEP} at a time) and the first that holds is
+ * kept, so the glow brightens as much as the pair allows; 1 is the pair as
+ * painted, so a held pair always finds one. A glow never darkens, which is why
+ * this is not the gradient's two-sided {@link gradientHoverBrightness} ladder.
+ * A pair that does not hold even at 1 gets the best factor seen; a colour it
+ * cannot read (`var(--x)`) keeps the look.
+ */
+export function glowBrightness(
+  look: number,
+  ink: string,
+  fills: readonly string[],
+  grounds: readonly string[],
+): number {
+  const worstAt = (factor: number): number => {
+    const surfaces = fills.length === 0 ? grounds : fills.flatMap((fill) => grounds.map((ground) => litOver(fill, factor, ground)));
+    return Math.min(...surfaces.map((surface) => getContrastRatio(litOver(ink, factor, surface), surface)));
+  };
+  let best = look;
+  let bestRatio = -1;
+  try {
+    for (let step = 0; look - step * GLOW_STEP >= 1 - 1e-9; step += 1) {
+      const factor = Math.round((look - step * GLOW_STEP) * 100) / 100;
+      const ratio = worstAt(factor);
+      if (ratio >= LABEL_MIN_CONTRAST) return factor;
+      if (ratio > bestRatio) {
+        best = factor;
+        bestRatio = ratio;
+      }
+    }
+  } catch {
+    return look;
+  }
+  return best;
+}

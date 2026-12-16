@@ -56,7 +56,7 @@ const StyledButton = styled(MuiButton, {
     ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
     ...iconAlignmentStyles(theme),
     ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
-    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse),
+    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
     // Loading keeps keyboard focus now (FUT-5466), so it needs a ring the
