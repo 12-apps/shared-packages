@@ -30,6 +30,9 @@ export function surfaceFor(layout: UsableModalLayout, phone: boolean): UsableMod
  * drops its own), and a closed sheet leaves nothing on the page — not even the
  * drawer's edge strip that swallows taps and swipes the sheet open.
  *
+ * An open modal never has no surface: if the exit timer of a just-closed modal
+ * fires as it reopens, the next render draws it again.
+ *
  * Each renderer answers `viewport` its own way — a media query on the web, the
  * window on native — and both hold it the same way here.
  */
@@ -39,6 +42,8 @@ export function useOpenedSurface(open: boolean, viewport: UsableModalSurface): U
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) setSurface(viewport);
+  } else if (open && surface === null) {
+    setSurface(viewport);
   }
   useEffect(() => {
     if (open || surface === null) return;
