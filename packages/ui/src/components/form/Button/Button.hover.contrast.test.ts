@@ -71,7 +71,12 @@ describe.each(THEMES)('hovered Button, %s theme', (_name, options) => {
           return recomposeColor({ type: 'rgb', values: values.slice(0, 3).map((v) => Math.min(255, v * factor)) });
         });
         for (const stop of lit) expect(getContrastRatio(inkOn(ink, stop), stop)).toBeGreaterThanOrEqual(LABEL);
-        expect(Math.abs(factor - 1)).toBeGreaterThanOrEqual(0.1 - 1e-9);
+        // FUT-7096: the label is dimmed with the stops, so where no rung of the
+        // ladder keeps it at AA the filter is 1 (Button.gradient-hover.contrast.test.ts
+        // measures that). The hover still moves: the lift and the deeper shadow.
+        if (factor !== 1) expect(Math.abs(factor - 1)).toBeGreaterThanOrEqual(0.1 - 1e-9);
+        expect(String(hover.transform)).toContain('translateY');
+        expect(hover.boxShadow).not.toBe(rest.boxShadow);
         return;
       }
 

@@ -11,8 +11,10 @@
  * This reads the rule the Button emits with `glow` on, at rest and hovered,
  * for each variant, colour and theme, and measures the label against what it
  * is painted on AS THE FILTER PAINTS IT: every channel of the fill and of the
- * label multiplied by the factor; a translucent or absent fill laid over the
- * page and the paper, which the filter does not reach. A pair that holds AA
+ * label multiplied by the factor and rounded as the browser rounds it; a
+ * translucent or absent fill laid over the page and the paper, which the
+ * filter does not reach; the ratio unrounded (round 1: MUI's rounded
+ * luminance read painted 4.47-4.49:1 pairs as 4.5). A pair that holds AA
  * without the glow has to hold it with the glow; where it still holds at the
  * glow's look (1.05, 1.1) the look is kept.
  */
@@ -20,7 +22,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { blend, decomposeColor, getContrastRatio, recomposeColor } from '../../../tokens/color';
+import { decomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import type { UiThemeOptions } from '../../../tokens/theme';
 import { glowBrightness } from './Button.hover';
@@ -43,18 +45,26 @@ const THEMES: Array<[string, UiThemeOptions]> = [
 
 type Rule = Record<string, unknown>;
 
-/** CSS `brightness(f)`: each of r, g, b times f, capped at 255; the alpha is kept. */
-const lit = (color: string, factor: number): { rgb: string; alpha: number } => {
-  const { values } = decomposeColor(color);
-  const rgb = values.slice(0, 3).map((v) => Math.min(255, v * factor));
-  return { rgb: recomposeColor({ type: 'rgb', values: rgb }), alpha: values[3] ?? 1 };
+type Rgb = number[];
+
+/** WCAG 2.1 contrast, unrounded (MUI's getLuminance rounds to 3 decimals, which read 4.49 as 4.5). */
+const luminance = ([r = 0, g = 0, b = 0]: Rgb): number => {
+  const lin = (v: number): number => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const exact = (a: Rgb, b: Rgb): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
 };
 
-/** What the eye sees of a (possibly translucent) colour under the filter, over a ground the filter does not reach. */
-const seenLit = (color: string, factor: number, ground: string): string => {
-  const { rgb, alpha } = lit(color, factor);
-  return alpha >= 1 ? rgb : blend(ground, rgb, alpha);
+/** What the browser paints of a colour under CSS `brightness(f)`: each of r, g, b times f, ROUNDED and capped; a translucent one over `ground`. */
+const paint = (color: string, factor: number, ground: Rgb): Rgb => {
+  const { values } = decomposeColor(color);
+  const lit = values.slice(0, 3).map((v) => Math.min(255, Math.round(v * factor)));
+  const alpha = values[3] ?? 1;
+  return alpha >= 1 ? lit : lit.map((v, i) => Math.round(v * alpha + (ground[i] ?? 0) * (1 - alpha)));
 };
+const rgbOf = (color: string): Rgb => paint(color, 1, [0, 0, 0]);
 
 const factorOf = (filter: unknown): number => {
   const match = /brightness\(([\d.]+)\)/.exec(String(filter ?? ''));
@@ -70,8 +80,9 @@ const fillsOf = (rule: Rule, variant: string): string[] => {
 
 /** The worst ratio of the label over its fills under `factor`; a fill-less or translucent button over the page and the paper. */
 const worstUnder = (ink: string, fills: string[], factor: number, grounds: string[]): number => {
-  const seen = fills.length === 0 ? grounds : fills.flatMap((fill) => grounds.map((ground) => seenLit(fill, factor, ground)));
-  return Math.min(...seen.map((surface) => getContrastRatio(seenLit(ink, factor, surface), surface)));
+  const base = grounds.map(rgbOf);
+  const seen = fills.length === 0 ? base : fills.flatMap((fill) => base.map((ground) => paint(fill, factor, ground)));
+  return Math.min(...seen.map((surface) => exact(paint(ink, factor, surface), surface)));
 };
 
 describe.each(THEMES)('glowing Button, %s theme', (_name, options) => {
@@ -126,7 +137,7 @@ describe('the pair the triage measured', () => {
     expect(rest).toBeLessThan(REST_LOOK);
     expect(hovered).toBeLessThan(HOVER_LOOK);
     for (const factor of [rest, hovered]) {
-      expect(getContrastRatio('#ffffff', seenLit('#3a853d', factor, '#ffffff'))).toBeGreaterThanOrEqual(LABEL);
+      expect(exact(rgbOf('#ffffff'), paint('#3a853d', factor, [255, 255, 255]))).toBeGreaterThanOrEqual(LABEL);
     }
   });
 
@@ -147,7 +158,7 @@ describe('glowBrightness', () => {
     expect(glowBrightness(1.1, '#ffffff', [], ['#000000'])).toBe(1.1);
     const onWhite = glowBrightness(1.1, '#757575', [], ['#ffffff']);
     expect(onWhite).toBeLessThan(1.1);
-    expect(getContrastRatio(seenLit('#757575', onWhite, '#ffffff'), '#ffffff')).toBeGreaterThanOrEqual(LABEL);
+    expect(exact(paint('#757575', onWhite, [255, 255, 255]), [255, 255, 255])).toBeGreaterThanOrEqual(LABEL);
   });
   it('a pair that fails even as painted gets the best factor it saw, never below 1', () => {
     const factor = glowBrightness(1.05, '#ffffff', ['#ffeb3b'], ['#ffffff']);
