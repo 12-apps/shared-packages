@@ -59,6 +59,11 @@ async function menuFor(autostart: Autostart): Promise<TrayMenuItem | undefined> 
   return built.at(-1)?.find((item) => item.label === "at-login");
 }
 
+const lastImage = (): string | undefined => images.at(-1);
+const lastTip = (): string | undefined => tips.at(-1);
+const lastLabels = (): string[] =>
+  (built.at(-1) ?? []).flatMap((item) => (item.label === undefined ? [] : [item.label]));
+
 const base = {
   isEnabled: () => Promise.resolve(false),
   enable: () => Promise.resolve(),
@@ -93,9 +98,9 @@ describe("the tray controller for a paired computer", () => {
       paired: () => true,
       actions,
     });
-    expect(images.at(-1)).toBe("paired.png");
-    expect(tips.at(-1)).toBe("linked");
-    expect(built.at(-1)?.flatMap((item) => (item.label === undefined ? [] : [item.label]))).toEqual([
+    expect(lastImage()).toBe("paired.png");
+    expect(lastTip()).toBe("linked");
+    expect(lastLabels()).toEqual([
       "linked",
       "set",
       "at-login",
@@ -112,8 +117,8 @@ describe("the tray controller for a paired computer", () => {
       paired: () => true,
       actions,
     });
-    expect(images.at(-1)).toBe("on.png");
-    expect(tips.at(-1)).toBe("on");
+    expect(lastImage()).toBe("on.png");
+    expect(lastTip()).toBe("on");
   });
 
   it("repaints on refresh() with the current status and the live paired flag", async () => {
@@ -126,9 +131,9 @@ describe("the tray controller for a paired computer", () => {
       paired: () => paired,
       actions,
     });
-    expect(built.at(-1)?.map((item) => item.label)).toContain("out");
+    expect(lastLabels()).toContain("out");
     paired = true;
     tray.refresh();
-    expect(built.at(-1)?.map((item) => item.label)).not.toContain("out");
+    expect(lastLabels()).not.toContain("out");
   });
 });

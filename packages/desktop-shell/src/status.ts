@@ -98,12 +98,22 @@ export const INITIAL_SHELL_STATE: ShellState = {
 export function deriveShellStatus(state: ShellState): ShellStatus {
   if (state.stopped) return "stopped";
   const paired = state.paired === true && state.session !== "signed-in";
-  if (state.session === "unknown" && !paired) return "starting";
-  if (state.session === "signed-out" && !paired) return "signed-out";
+  const unlinked = sessionRung(state.session, paired);
+  if (unlinked !== null) return unlinked;
   if (state.fault !== null) return "faulted";
-  if (state.link === "connected") return paired ? "paired" : "online";
-  if (state.link === "connecting") return "connecting";
-  return "degraded";
+  return linkRung(state.link, paired);
+}
+
+/** The rungs no link or fault reaches: an unread session and a signed-out one. A paired computer skips both. */
+function sessionRung(session: SessionState, paired: boolean): ShellStatus | null {
+  if (paired) return null;
+  if (session === "unknown") return "starting";
+  return session === "signed-out" ? "signed-out" : null;
+}
+
+function linkRung(link: LinkState, paired: boolean): ShellStatus {
+  if (link === "connected") return paired ? "paired" : "online";
+  return link === "connecting" ? "connecting" : "degraded";
 }
 
 /**
