@@ -165,6 +165,27 @@ for (const mode of ['light', 'dark'] as const) {
       await shoot(page, 'staff-filled', mode);
     });
 
+    test('the fields below stay put as the lines come and go: a typed code and its lookup', async ({ page }) => {
+      await openStaff(page, mode, '');
+      await expect(page.getByTestId(STAFF_LINE)).toBeVisible();
+      const helpStreet = await page.getByTestId('place-street').boundingBox();
+      await typeCode(page, '3');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveCount(0);
+      expect((await page.getByTestId('place-street').boundingBox())?.y).toBe(helpStreet?.y);
+      await typeCode(page, '31615250');
+      await expect(page.getByTestId('place-postal-code-status')).not.toHaveText('');
+      expect((await page.getByTestId('place-street').boundingBox())?.y).toBe(helpStreet?.y);
+    });
+
+    test('the fields below stay put as the lines come and go: a fill from the street and its lookup', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Padre Pedro Pinto');
+      await expect(page.getByTestId(STAFF_LINE)).toBeVisible();
+      const askedStreet = await page.getByTestId('place-street').boundingBox();
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+      await expect(page.getByTestId('place-postal-code-status')).not.toHaveText('');
+      expect((await page.getByTestId('place-street').boundingBox())?.y).toBe(askedStreet?.y);
+    });
+
     test('several codes: listed with the host marks, picked by the keyboard', async ({ page }) => {
       await openStaff(page, mode, 'Rua Sete');
       const first = page.getByTestId('place-cep-pick-31615100');

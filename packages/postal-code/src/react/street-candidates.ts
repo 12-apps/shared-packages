@@ -63,7 +63,7 @@ function readCandidates({ candidates }: { candidates?: unknown }): StreetSearchF
  * of another kind, a street the typed one is only the tail of, or one in
  * another neighbourhood is listed for the person to pick, never taken.
  */
-export function takesItself(candidate: PostalCodeCandidate, typedStreet: string, typedNeighborhood: string): boolean {
+function takesItself(candidate: PostalCodeCandidate, typedStreet: string, typedNeighborhood: string): boolean {
   if (candidate.street !== null && !sameStreetExactly(candidate.street, typedStreet)) return false;
   const theirs = candidate.neighborhood?.trim() ?? '';
   return theirs === '' || typedNeighborhood.trim() === '' || townKey(theirs) === townKey(typedNeighborhood);

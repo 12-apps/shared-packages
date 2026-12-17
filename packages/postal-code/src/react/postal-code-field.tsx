@@ -94,13 +94,10 @@ function StatusLine({
   config,
   suppressed,
   anchorRef,
-  holdRoom,
 }: {
   readonly status: PostalCodeStatus;
   readonly config: ResolvedPostalCodeConfig;
   readonly suppressed: boolean;
-  /** Hold one line's room while idle; off when a block below draws its own line there. */
-  readonly holdRoom: boolean;
   readonly anchorRef: React.RefObject<HTMLSpanElement | null>;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
@@ -114,7 +111,7 @@ function StatusLine({
         )}
       </span>
       {/* The line's room is held while idle, so the fields below do not drop when the lookup starts. */}
-      {holdRoom && !suppressed && status === 'idle' && (
+      {!suppressed && status === 'idle' && (
         <span aria-hidden="true" data-testid={`${ids.status}-room`}>
           <FormMessage>{BLANK_LINE}</FormMessage>
         </span>
@@ -124,7 +121,7 @@ function StatusLine({
 }
 
 /** What a wrapping staff field changes in the view (`./staff-field`). */
-export interface PostalCodeViewExtras {
+interface PostalCodeViewExtras {
   readonly config: ResolvedPostalCodeConfig;
   /** The label in place of `words.label` (a required code's). */
   readonly label?: string;
@@ -207,7 +204,6 @@ export function PostalCodeFieldView({
         config={config}
         suppressed={Boolean(error)}
         anchorRef={anchorRef}
-        holdRoom={below === undefined || below === null}
       />
       {below}
     </FormControl>

@@ -34,6 +34,7 @@ export type PostalCodeMarks = Readonly<Record<`data-${string}`, string>>;
 export function requiredBlockTestIds(prefix: string): {
   readonly block: string;
   readonly line: string;
+  readonly lineRoom: string;
   readonly candidates: string;
   readonly pick: (postalCode: string) => string;
   readonly noPostalCode: string;
@@ -42,6 +43,7 @@ export function requiredBlockTestIds(prefix: string): {
   return {
     block: `${prefix}-cep-required`,
     line: `${prefix}-cep-line`,
+    lineRoom: `${prefix}-cep-line-room`,
     candidates: `${prefix}-cep-candidates`,
     pick: (postalCode) => `${prefix}-cep-pick-${postalCode}`,
     noPostalCode: `${prefix}-no-cep`,
@@ -55,7 +57,7 @@ export function requiredBlockTestIds(prefix: string): {
  * else the search's state, or why the code is asked. Nothing while the codes
  * are listed: the list's own question takes the room.
  */
-export function requiredLine(
+function requiredLine(
   state: StreetSearchState,
   postalCode: string,
   words: PostalCodeStaffWords,
@@ -70,6 +72,9 @@ export function requiredLine(
   if (state.kind === 'limited') return words.limited;
   return postalCode.trim() === '' ? words.help : null;
 }
+
+/** A no-break space: one line's height with nothing to read (not copy, so not a word). */
+const BLANK_LINE = String.fromCharCode(0xa0);
 
 /** A gap between the revealed list and the scroller's edge, in pixels. */
 const REVEAL_GAP_PX = 8;
@@ -205,7 +210,7 @@ function Candidates({
 const NO_MARKS: PostalCodeMarks = {};
 const NO_INSET = (): number => 0;
 
-export interface RequiredBlockProps {
+interface RequiredBlockProps {
   readonly prefix: string;
   readonly words: PostalCodeStaffWords;
   readonly postalCode: string;
@@ -221,6 +226,35 @@ export interface RequiredBlockProps {
   readonly marked: boolean;
   readonly marks?: PostalCodeMarks;
   readonly bottomInset?: () => number;
+}
+
+/** The block's line as a live region; while empty it holds one line's room, so the form below never moves. */
+function BlockLine({
+  line,
+  error,
+  holdRoom,
+  ids,
+}: {
+  readonly line: string | null;
+  readonly error: boolean;
+  /** Off while the codes are listed: the list's own question takes the room. */
+  readonly holdRoom: boolean;
+  readonly ids: ReturnType<typeof requiredBlockTestIds>;
+}): React.ReactElement {
+  return (
+    <Box role="status" aria-live="polite">
+      {line !== null && (
+        <FormMessage error={error} dataTestId={ids.line}>
+          {line}
+        </FormMessage>
+      )}
+      {line === null && holdRoom && (
+        <span aria-hidden="true" data-testid={ids.lineRoom}>
+          <FormMessage>{BLANK_LINE}</FormMessage>
+        </span>
+      )}
+    </Box>
+  );
 }
 
 export function RequiredBlock({
@@ -239,17 +273,12 @@ export function RequiredBlock({
 }: RequiredBlockProps): React.ReactElement {
   const ids = requiredBlockTestIds(prefix);
   const line = requiredLine(state, postalCode, words, { ticked, marked });
+  const listed = !ticked && state.kind === 'many';
   return (
     <Box dataTestId={ids.block}>
       <Stack gap={1}>
-        <Box role="status" aria-live="polite">
-          {line !== null && (
-            <FormMessage error={state.kind === 'failed'} dataTestId={ids.line}>
-              {line}
-            </FormMessage>
-          )}
-        </Box>
-        {!ticked && state.kind === 'many' && (
+        <BlockLine line={line} error={state.kind === 'failed'} holdRoom={!listed} ids={ids} />
+        {listed && (
           <Candidates
             candidates={state.candidates}
             lineOf={lineOf}
