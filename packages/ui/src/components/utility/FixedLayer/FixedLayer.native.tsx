@@ -4,13 +4,47 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import type { FixedLayerBaseProps } from './FixedLayer.base';
+import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
 
 export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 
 /** The native `FixedLayer`: the shared contract, nothing more. */
 export type FixedLayerProps = FixedLayerBaseProps;
+
+type Insets = React.ContextType<typeof SafeAreaInsetsContext>;
+
+/** At `edge`, padded by its inset (and the side insets for `screen`); 0 with no provider. */
+function placementStyle(edge: FixedLayerEdge, width: FixedLayerWidth, insets: Insets, zIndex: number): ViewStyle {
+  const inset = (side: 'top' | 'right' | 'bottom' | 'left'): number => insets?.[side] ?? 0;
+  return {
+    [edge]: 0,
+    zIndex,
+    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: inset(edge),
+    ...(width === 'screen' ? { paddingLeft: inset('left'), paddingRight: inset('right') } : null),
+  };
+}
+
+/** `onLayout` reporting each new height once, and 0 on unmount when one was reported. */
+function useHeightReport(onHeightChange: ((height: number) => void) | undefined): (event: LayoutChangeEvent) => void {
+  const report = React.useRef(onHeightChange);
+  report.current = onHeightChange;
+  const last = React.useRef<number | null>(null);
+
+  React.useEffect(
+    () => () => {
+      if (last.current !== null) report.current?.(0);
+    },
+    [],
+  );
+
+  return React.useCallback((event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    if (height === last.current) return;
+    last.current = height;
+    report.current?.(height);
+  }, []);
+}
 
 /**
  * The native layer: no `position: fixed` and no portal (the native `Portal`
@@ -34,30 +68,8 @@ export function FixedLayer({
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = React.useContext(SafeAreaInsetsContext);
-  const report = React.useRef(onHeightChange);
-  report.current = onHeightChange;
-  const last = React.useRef<number | null>(null);
-
-  React.useEffect(
-    () => () => {
-      if (last.current !== null) report.current?.(0);
-    },
-    [],
-  );
-
-  const onLayout = React.useCallback((event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
-    if (height === last.current) return;
-    last.current = height;
-    report.current?.(height);
-  }, []);
-
-  const placement: ViewStyle = {
-    [edge]: 0,
-    zIndex: theme.zIndex.appBar,
-    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: insets?.[edge] ?? 0,
-    ...(width === 'screen' ? { paddingLeft: insets?.left ?? 0, paddingRight: insets?.right ?? 0 } : null),
-  };
+  const onLayout = useHeightReport(onHeightChange);
+  const placement = placementStyle(edge, width, insets, theme.zIndex.appBar);
 
   return (
     <View
