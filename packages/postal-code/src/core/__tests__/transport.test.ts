@@ -72,6 +72,45 @@ describe('createGetJson', () => {
     expect(await createGetJson(port, 'Host/1.0', 20)(URL)).toEqual({ kind: 'failed', reason: 'timeout' });
   });
 
+  it('calls an attempt a timeout at its limit even when the port ignores the signal', async () => {
+    vi.useFakeTimers();
+    try {
+      // A port that never looks at its signal: only the transport's own deadline ends the attempt.
+      const port = vi.fn<FetchPort>(() => new Promise(() => undefined));
+      const pending = createGetJson(port, 'Host/1.0')(URL);
+      await vi.advanceTimersByTimeAsync(ATTEMPT_TIMEOUT_MS);
+
+      expect(await pending).toEqual({ kind: 'failed', reason: 'timeout' });
+      expect(port.mock.calls[0]?.[1].signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('calls a body read that outlives the limit a timeout, even when the port ignores the signal', async () => {
+    vi.useFakeTimers();
+    try {
+      const port = portAnswering({ ok: true, status: 200, json: () => new Promise(() => undefined) });
+      const pending = createGetJson(port, 'Host/1.0')(URL);
+      await vi.advanceTimersByTimeAsync(ATTEMPT_TIMEOUT_MS);
+
+      expect(await pending).toEqual({ kind: 'failed', reason: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves no timer behind an attempt that answered', async () => {
+    vi.useFakeTimers();
+    try {
+      await createGetJson(portAnswering(answer(200)), 'Host/1.0')(URL);
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('allows each attempt four seconds by default', () => {
     expect(ATTEMPT_TIMEOUT_MS).toBe(4_000);
   });

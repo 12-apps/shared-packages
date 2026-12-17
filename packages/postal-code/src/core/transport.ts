@@ -25,13 +25,20 @@ function statusFailure(status: number): JsonAnswer {
   return { kind: 'failed', reason };
 }
 
-/** The error a time-limited signal (or a host client's own limit) rejects with. */
+/** The error a host client's own time limit rejects with. */
 function isTimeoutError(error: unknown): boolean {
   return error instanceof Error && error.name === 'TimeoutError';
 }
 
+/** What a step that ran out of time settles as: never a value the step could have produced. */
+const TIMED_OUT: unique symbol = Symbol('timed out');
+
 /**
  * Bind the transport to the host's fetch and user agent.
+ *
+ * The time limit holds whatever the port does with `signal`: the request and
+ * the body read each race the attempt's deadline, so a port that ignores the
+ * signal still answers `timeout` on time (its late answer is dropped).
  *
  * @param fetchPort - The host's fetch (recorded, or an integration client's).
  * @param userAgent - Sent as is: the package has no user agent of its own.
@@ -40,20 +47,34 @@ function isTimeoutError(error: unknown): boolean {
 export function createGetJson(fetchPort: FetchPort, userAgent: string, timeoutMs = ATTEMPT_TIMEOUT_MS): GetJson {
   const headers = { Accept: 'application/json', 'User-Agent': userAgent };
   return async (url) => {
-    const signal = AbortSignal.timeout(timeoutMs);
-    const timedOut = (error: unknown): boolean => signal.aborted || isTimeoutError(error);
-    let response;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<typeof TIMED_OUT>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort(new DOMException('The attempt timed out', 'TimeoutError'));
+        resolve(TIMED_OUT);
+      }, timeoutMs);
+    });
+    const timedOut = (error: unknown): boolean => controller.signal.aborted || isTimeoutError(error);
     try {
-      response = await fetchPort(url, { headers, signal });
-    } catch (error) {
-      return { kind: 'failed', reason: timedOut(error) ? 'timeout' : 'network' };
-    }
-    if (!response.ok) return statusFailure(response.status);
-    try {
-      return { kind: 'json', body: await response.json() };
-    } catch (error) {
-      // A body cut by the time limit is a timeout; a body that is not JSON is an http fault.
-      return { kind: 'failed', reason: timedOut(error) ? 'timeout' : 'http' };
+      let response;
+      try {
+        response = await Promise.race([fetchPort(url, { headers, signal: controller.signal }), deadline]);
+      } catch (error) {
+        return { kind: 'failed', reason: timedOut(error) ? 'timeout' : 'network' };
+      }
+      if (response === TIMED_OUT) return { kind: 'failed', reason: 'timeout' };
+      if (!response.ok) return statusFailure(response.status);
+      try {
+        const body = await Promise.race([response.json(), deadline]);
+        if (body === TIMED_OUT) return { kind: 'failed', reason: 'timeout' };
+        return { kind: 'json', body };
+      } catch (error) {
+        // A body cut by the time limit is a timeout; a body that is not JSON is an http fault.
+        return { kind: 'failed', reason: timedOut(error) ? 'timeout' : 'http' };
+      }
+    } finally {
+      clearTimeout(timer);
     }
   };
 }
