@@ -199,6 +199,27 @@ describe('a stale answer', () => {
     expect(screen.getByTestId(line('found'))).toBeTruthy();
   });
 
+  it('does not strand the field on loading when the code goes to another and back while its answer is on the way', async () => {
+    const { lookup, answer } = heldLookup();
+    render(<Form initial={EMPTY} lookup={lookup} debounceMs={50} />);
+    const jose = { postalCode: '31652360', street: 'Rua José Cesarino', neighborhood: 'Mantiqueira', city: 'Belo Horizonte', state: 'MG' };
+
+    type('postal-code', '31652-360');
+    await waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
+    // Another complete code, then back, both inside one debounce: the second
+    // code drops the first answer, so the first code is asked again.
+    type('postal-code', '31652-361');
+    type('postal-code', '31652-360');
+    await answer(0, { status: 'found', address: jose });
+    await waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+    expect(lookup).toHaveBeenLastCalledWith('31652360');
+    await answer(1, { status: 'found', address: jose });
+
+    await waitFor(() => expect(value('street')).toBe('Rua José Cesarino'));
+    expect(screen.getByTestId(line('found'))).toBeTruthy();
+    expect(screen.getByTestId(`${PREFIX}-postal-code`).getAttribute('aria-busy')).toBe('false');
+  });
+
   it('is replaced: an answer for a new code replaces the previous answer it wrote', async () => {
     render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} />);
 

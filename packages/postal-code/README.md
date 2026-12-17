@@ -174,9 +174,13 @@ if the previous answer had filled it, and kept if the person typed it. The
 number and the complement are never written. The rule is exported as
 `postalCodeFill` and `postalCodeUndo` for a host that draws its own field.
 
+A field the person edited after the lookup was sent is never overwritten by
+its answer (`postalCodeFill`'s `keep` option), even when they typed the code.
+
 After an answer writes the street while the number is empty, the cursor moves
 to the number a frame later, unless the person has moved to another field (the
-postal code and the street do not count as moving on).
+postal code and the street do not count as moving on) or edited any address
+field while the lookup was on its way.
 
 ### Storefront
 

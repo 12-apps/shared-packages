@@ -15,6 +15,9 @@
  * value is kept even under `replaceTyped` then, because an answer with no
  * street (a city-wide code) has nothing to put in its place.
  *
+ * A field named in `keep` is never written: the person edited it after the
+ * code was asked about, so the answer was not asked for it (FUT-3813).
+ *
  * The number and the complement are never written: no postal-code database
  * holds them.
  */
@@ -49,13 +52,14 @@ export function postalCodeFill(
   address: FillableAddress,
   filled: PostalCodeFilled,
   answer: Answer,
-  { replaceTyped = false }: { readonly replaceTyped?: boolean } = {},
+  { replaceTyped = false, keep = [] }: { readonly replaceTyped?: boolean; readonly keep?: readonly AddressField[] } = {},
 ): PostalCodeWrite {
   const patch: Partial<Record<AddressField, string>> = {};
   const next: PostalCodeFilled = { ...filled };
   for (const field of FILLED_FIELDS) {
     const held = address[field];
     const value = answer[field];
+    if (keep.includes(field)) continue;
     if (!mayWrite(held, filled[field], value, replaceTyped)) continue;
     const written = value ?? '';
     if (held !== written) patch[field] = written;

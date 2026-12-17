@@ -110,18 +110,22 @@ describe('the storefront entry', () => {
   });
 
   it('refuses an incomplete configuration', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() =>
-      render(
-        <storefront.PostalCodeField
-          country="BR"
-          lookup={fromAnswers}
-          words={{ ...WORDS, label: '' }}
-          testIdPrefix={PREFIX}
-          address={EMPTY}
-          onAddressChange={() => undefined}
-        />,
-      ),
-    ).toThrow(/config\.words\.label is required/);
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(() =>
+        render(
+          <storefront.PostalCodeField
+            country="BR"
+            lookup={fromAnswers}
+            words={{ ...WORDS, label: '' }}
+            testIdPrefix={PREFIX}
+            address={EMPTY}
+            onAddressChange={() => undefined}
+          />,
+        ),
+      ).toThrow(/config\.words\.label is required/);
+    } finally {
+      quiet.mockRestore();
+    }
   });
 });

@@ -140,6 +140,7 @@ export function PostalCodeFieldView({
     lookup: config.lookup,
     onFound: fill.apply,
     onEmpty: fill.undo,
+    onAsk: fill.asked,
   });
 
   const handleChange = useCallback(
