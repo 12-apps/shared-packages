@@ -135,3 +135,28 @@ describe('FixedLayer (native)', () => {
     expect(screen.getByRole('region', { name: 'Desfazer o último pronto' })).toBe(screen.getByTestId('bar'));
   });
 });
+
+describe('FixedLayer surface (native, round 1)', () => {
+  it('paints its surface under the padded safe-area strip, the colour a Box bg paints', () => {
+    render(
+      <SafeAreaInsetsContext.Provider value={insets}>
+        <FixedLayer surface="paper" dataTestId="bar">
+          <Text>Desfazer</Text>
+        </FixedLayer>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const style = styleOf('bar');
+    expect(style.paddingBottom).toBe('34px');
+    expect(style.backgroundColor).not.toBe('');
+    expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('with no surface it paints nothing (a lone floating button)', () => {
+    render(
+      <FixedLayer dataTestId="bar">
+        <Text>Desfazer</Text>
+      </FixedLayer>,
+    );
+    expect(['', 'rgba(0, 0, 0, 0)', 'transparent']).toContain(styleOf('bar').backgroundColor);
+  });
+});

@@ -4,9 +4,10 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { resolveBoxLayout } from '../../layout/Box/box-layout';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
 
-export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
+export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 
 /** The native `FixedLayer`: the shared contract, nothing more. */
@@ -53,7 +54,9 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
  * `ScrollView`, never inside it — it holds the screen's edge while the content
  * scrolls under it. It takes no room: `onHeightChange` reports its height
  * (from `onLayout`) for the scroller to pad its end with. The edge's safe-area
- * inset pads it; with no `SafeAreaProvider` above, the inset is 0.
+ * inset pads it inside its `surface` (the colour `Box`'s `bg` paints), so the
+ * strip is painted; with no `SafeAreaProvider` above, the inset is 0. Write it
+ * outside any `SafeAreaView`, or the inset is padded twice.
  *
  * There is no page column on a device: `column` and `screen` both span the
  * root view; `screen` also pads the side insets (a landscape notch).
@@ -64,12 +67,14 @@ export function FixedLayer({
   width = 'column',
   onHeightChange,
   label,
+  surface,
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = React.useContext(SafeAreaInsetsContext);
   const onLayout = useHeightReport(onHeightChange);
   const placement = placementStyle(edge, width, insets, theme.zIndex.appBar);
+  const background = surface ? { backgroundColor: resolveBoxLayout({ bg: surface }, theme).backgroundColor } : null;
 
   return (
     <View
@@ -77,7 +82,7 @@ export function FixedLayer({
       role={label ? 'region' : undefined}
       aria-label={label}
       onLayout={onLayout}
-      style={[styles.layer, placement]}
+      style={[styles.layer, placement, background]}
     >
       {children}
     </View>

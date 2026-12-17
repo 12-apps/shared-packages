@@ -14,11 +14,27 @@ export type FixedLayerEdge = 'bottom' | 'top';
  */
 export type FixedLayerWidth = 'column' | 'screen';
 
+/** The ground the layer paints edge to edge, safe-area strip included: `Box`'s `bg` surfaces. */
+export type FixedLayerSurface = 'default' | 'paper' | 'raised' | 'sunken';
+
 export interface FixedLayerBaseProps {
-  /** What floats: a bar, a receipt. The layer draws no surface of its own. */
+  /** What floats: a bar, a receipt. Laid out as a column on the layer's `surface`. */
   children?: ReactNode;
-  /** The screen edge it is held to, with that edge's safe-area inset. Defaults to `bottom`. */
+  /**
+   * The screen edge it is held to. Defaults to `bottom`. The bottom layer
+   * stands on the page's docked bottom bar (web: AppFrame's
+   * `--app-bottom-inset`); the top layer is held to the screen's top, over the
+   * page's header.
+   */
   edge?: FixedLayerEdge;
+  /**
+   * The ground the layer paints, edge to edge: its children AND the strip the
+   * edge's safe-area inset pads (a notched phone's home indicator or status
+   * bar), so the page never shows through that strip. Give a bar the surface
+   * its own children would have painted. None: the layer is see-through, for
+   * content that floats on the page (a lone button).
+   */
+  surface?: FixedLayerSurface;
   /** `column` follows the page's column; `screen` spans the screen. Defaults to `column`. */
   width?: FixedLayerWidth;
   /**

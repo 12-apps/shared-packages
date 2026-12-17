@@ -182,7 +182,7 @@ describe('FixedLayer (web)', () => {
 // jsdom drops `env()` from a rendered style, so the insets are read off the style the layer is given.
 describe('fixedLayerStyle', () => {
   it("pads the bottom edge with the bottom safe-area inset, never the top's", () => {
-    const style = fixedLayerStyle('bottom', { left: 256, width: 760 }, 1100);
+    const style = fixedLayerStyle({ edge: 'bottom', box: { left: 256, width: 760 }, zIndex: 1100 });
     expect(style).toMatchObject({ position: 'fixed', bottom: 0, left: 256, width: 760, zIndex: 1100 });
     expect(style.paddingBottom).toBe('env(safe-area-inset-bottom, 0px)');
     expect(style.paddingTop).toBeUndefined();
@@ -190,14 +190,14 @@ describe('fixedLayerStyle', () => {
   });
 
   it('pads the top edge with the top safe-area inset', () => {
-    const style = fixedLayerStyle('top', { left: 0, width: 390 }, 1100);
+    const style = fixedLayerStyle({ edge: 'top', box: { left: 0, width: 390 }, zIndex: 1100 });
     expect(style.top).toBe(0);
     expect(style.bottom).toBeUndefined();
     expect(style.paddingTop).toBe('env(safe-area-inset-top, 0px)');
   });
 
   it('spans the screen with both side insets when there is no column', () => {
-    expect(fixedLayerStyle('bottom', null, 1100)).toMatchObject({
+    expect(fixedLayerStyle({ edge: 'bottom', box: null, zIndex: 1100 })).toMatchObject({
       left: 0,
       right: 0,
       paddingLeft: 'env(safe-area-inset-left, 0px)',

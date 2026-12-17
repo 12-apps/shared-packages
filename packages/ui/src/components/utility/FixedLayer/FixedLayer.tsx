@@ -1,12 +1,14 @@
+import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
+import { surfaces } from '../../../tokens/surfaces';
 import { Portal } from '../Portal';
-import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
+import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 import { setFixedLayerRoom } from './fixed-layer-room';
 
-export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
+export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 
 /** The web `FixedLayer`: the shared contract, nothing more. */
@@ -112,8 +114,72 @@ function useHeightReport(
   }, [layer, edge, owner, measure]);
 }
 
+/** The variable `AppFrame.Column` publishes: its docked bottom bar's height, safe area included. */
+export const APP_BOTTOM_INSET_VAR = '--app-bottom-inset';
+
+/**
+ * The `--app-bottom-inset` in force where the layer is written, from `start`
+ * up, and the element that sets it (the highest one carrying that value). A
+ * custom property inherits through the DOM, and the layer is portalled out of
+ * the column, so it is read here, at the anchor, and copied onto the layer.
+ * `''` outside an `AppFrame.Column`.
+ */
+export function appBottomInset(start: Element | null): { value: string; setter: Element | null } {
+  let value = '';
+  let setter: Element | null = null;
+  for (let element = start; element; element = element.parentElement) {
+    const own = window.getComputedStyle(element).getPropertyValue(APP_BOTTOM_INSET_VAR).trim();
+    if (value && own !== value) break;
+    if (own) {
+      value = own;
+      setter = element;
+    }
+  }
+  return { value, setter };
+}
+
+/**
+ * Follows the column's `--app-bottom-inset` for a bottom layer: read before
+ * paint, again when the window resizes (the narrowest width's shorter bar is a
+ * media query) and when the element setting it changes class or style (the bar
+ * docks, or folds to its icons). `''` for a top layer.
+ */
+function useAppBottomInset(anchor: React.RefObject<HTMLSpanElement | null>, edge: FixedLayerEdge): string {
+  const [inset, setInset] = React.useState('');
+  React.useLayoutEffect(() => {
+    const start = edge === 'bottom' && anchor.current ? laidOutParent(anchor.current) : null;
+    if (!start) {
+      setInset('');
+      return undefined;
+    }
+    let watched: MutationObserver | null = null;
+    const read = (): void => {
+      const { value, setter } = appBottomInset(start);
+      setInset(value);
+      watched?.disconnect();
+      watched = setter && typeof MutationObserver !== 'undefined' ? new MutationObserver(read) : null;
+      if (setter) watched?.observe(setter, { attributes: true, attributeFilter: ['class', 'style'] });
+    };
+    read();
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('resize', read);
+      watched?.disconnect();
+    };
+  }, [anchor, edge]);
+  return inset;
+}
+
 /** The safe-area inset of one side, as CSS: 0 where the device has none. */
 const inset = (side: 'top' | 'right' | 'bottom' | 'left'): string => `env(safe-area-inset-${side}, 0px)`;
+
+/**
+ * The edge's padding: its safe-area inset, less what the docked bar under the
+ * layer already covers (`clearance` includes the bar's own safe area), never
+ * below 0.
+ */
+const edgePadding = (edge: FixedLayerEdge, clearance: string): string =>
+  clearance ? `max(0px, calc(${inset(edge)} - ${clearance}))` : inset(edge);
 
 /** Horizontal placement: the measured column, else the whole screen (also before the column is measured). */
 function horizontal(box: ColumnBox | null): React.CSSProperties {
@@ -121,22 +187,44 @@ function horizontal(box: ColumnBox | null): React.CSSProperties {
   return { left: 0, right: 0, paddingLeft: inset('left'), paddingRight: inset('right') };
 }
 
+/** Where and how the layer is drawn; see {@link fixedLayerStyle}. */
+export interface FixedLayerPlacement {
+  edge: FixedLayerEdge;
+  /** The column's content box, or null for the whole screen. */
+  box: ColumnBox | null;
+  zIndex: number;
+  /** A CSS length the layer stands on, off its edge: the column's `--app-bottom-inset`. `''` for none. */
+  clearance?: string;
+  /** The colour it paints, safe-area strip included; none: see-through. */
+  background?: string;
+}
+
 /**
- * The layer's inline style: fixed to `edge` with that edge's safe-area inset,
+ * The layer's inline style: fixed to `edge`, standing `clearance` off it,
  * across `box` (the column) or the whole screen when it is null, at `zIndex`.
+ * The edge's safe-area inset is padding INSIDE the layer's own `background`,
+ * so the strip is painted, never see-through.
  * Exported for its test: jsdom drops `env()` values from a rendered style.
  */
-export function fixedLayerStyle(edge: FixedLayerEdge, box: ColumnBox | null, zIndex: number): React.CSSProperties {
+export function fixedLayerStyle({ edge, box, zIndex, clearance = '', background }: FixedLayerPlacement): React.CSSProperties {
   return {
     position: 'fixed',
-    [edge]: 0,
+    [edge]: clearance || 0,
     ...horizontal(box),
-    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: inset(edge),
+    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: edgePadding(edge, clearance),
     zIndex,
     boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',
+    ...(background ? { backgroundColor: background } : null),
   };
+}
+
+/** The colour of `surface` as `Box`'s `bg` paints it on the web; undefined for none. */
+function useSurfaceColour(surface: FixedLayerSurface | undefined): string | undefined {
+  const muiTheme = useTheme();
+  if (surface === 'raised' || surface === 'sunken') return surfaces(muiTheme)[surface];
+  return surface ? muiTheme.palette.background[surface] : undefined;
 }
 
 /**
@@ -152,8 +240,11 @@ export function fixedLayerStyle(edge: FixedLayerEdge, box: ColumnBox | null, zIn
  * scrolls and its last row clears the layer.
  *
  * With `width="column"` it spans the content box of the element it is written
- * in (followed as it resizes); with `screen`, the whole viewport. The edge's
- * safe-area inset pads it. It draws no surface: the children paint their own.
+ * in (followed as it resizes); with `screen`, the whole viewport. A bottom
+ * layer written inside `AppFrame.Column` stands on the column's docked bottom
+ * bar (`--app-bottom-inset`, AppFrame's contract for every floating overlay),
+ * never over it. The edge's safe-area inset pads it inside its `surface`, so
+ * a notched phone's strip is painted.
  */
 export function FixedLayer({
   children,
@@ -161,9 +252,11 @@ export function FixedLayer({
   width = 'column',
   onHeightChange,
   label,
+  surface,
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
+  const background = useSurfaceColour(surface);
   const anchor = React.useRef<HTMLSpanElement | null>(null);
   const [layer, setLayer] = React.useState<HTMLDivElement | null>(null);
   // `document.body` once mounted, so the first paint already portals there and
@@ -171,9 +264,10 @@ export function FixedLayer({
   const [container, setContainer] = React.useState<HTMLElement | null>(null);
   React.useLayoutEffect(() => setContainer(document.body), []);
   const box = useColumnBox(anchor, width);
+  const clearance = useAppBottomInset(anchor, edge);
   useHeightReport(layer, edge, onHeightChange);
 
-  const style = fixedLayerStyle(edge, box, theme.zIndex.appBar);
+  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex.appBar, clearance, background });
 
   return (
     <>
