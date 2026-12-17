@@ -26,7 +26,7 @@ export interface PostalCodeWords {
 }
 
 /** The status line's words, in the order a reader meets them. */
-export const WORD_KEYS: readonly (keyof PostalCodeWords)[] = [
+const WORD_KEYS: readonly (keyof PostalCodeWords)[] = [
   'label',
   'placeholder',
   'loading',

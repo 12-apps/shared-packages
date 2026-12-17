@@ -10,7 +10,7 @@ import { postalCodeFill, postalCodeUndo, type PostalCodeFilled } from './fill';
 import type { PostalCodeAddress, PostalCodeAddressPatch, PostalCodeEditSource } from './types';
 
 /** What the field hands the lookup and the input. */
-export interface FillHandlers {
+interface FillHandlers {
   /** A found answer fills what it is allowed to (`./fill`). */
   readonly apply: (answer: PostalAddress) => void;
   /** A miss or a failure takes back the previous answer. */

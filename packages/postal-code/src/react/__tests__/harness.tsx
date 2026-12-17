@@ -51,7 +51,7 @@ export const fromAnswers = async (code: string): Promise<LookupResult> => {
   return found ? { status: 'found', address: found } : { status: 'notFound' };
 };
 
-export interface FormProps extends Partial<Omit<PostalCodeFieldProps, 'address' | 'onAddressChange'>> {
+interface FormProps extends Partial<Omit<PostalCodeFieldProps, 'address' | 'onAddressChange'>> {
   readonly initial: PostalCodeAddress;
   readonly lookup: PostalCodeConfig['lookup'];
   /** A whole address the HOST puts in place (a customer picked from a list). */
