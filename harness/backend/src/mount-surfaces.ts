@@ -18,6 +18,7 @@ import { IMPERSONATION_PLATFORM_PATH, IMPERSONATION_TENANT_MOUNT } from './imper
 import { demoEntityRoutes } from './lifecycle-demo-crud';
 import { observabilityHarnessRoutes, observabilityRoutes } from './observability-host';
 import { HEALTH_MOUNT_PATH } from './health-host';
+import { POSTAL_CODE_MOUNT_PATH } from './postal-code-host';
 import { mountPaymentsControls, PAYMENTS_MOUNT_PATH } from './payments-host';
 import { REALTIME_MOUNT_PATH } from './realtime-host';
 import { savedReportDb } from './saved-report-db';
@@ -158,6 +159,8 @@ function mountAccountSurfaces(app: Hono, hosts: Hosts): void {
   app.route('/api', hosts.appShell.router);
   // @12-apps/health (FUT-6335): /api/health and /api/version, both public.
   app.route(HEALTH_MOUNT_PATH, hosts.health.router);
+  // @12-apps/postal-code (FUT-7333): /api/postal-code/:postalCode and /api/postal-code-search.
+  app.route(POSTAL_CODE_MOUNT_PATH, hosts.postalCode.router);
   /**
    * @12-apps/auth (12-25). Three mounts, and the split between them is the
    * point:

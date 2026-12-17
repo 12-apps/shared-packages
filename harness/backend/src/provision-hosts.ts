@@ -15,6 +15,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { wireEmailPreviews } from './email-host';
 import { wireFeatureFlags } from './feature-flags-host';
 import { wireHealth } from './health-host';
+import { wirePostalCode } from './postal-code-host';
 import { wireLocale } from './i18n-host';
 import { wireReports } from './reports-host';
 import { savedReportDb } from './saved-report-db';
@@ -194,6 +195,8 @@ export async function provisionHosts(pg: PGlite): Promise<Hosts> {
     emailPreviews: wireEmailPreviews(),
     // @12-apps/health (FUT-6335): /api/health over this PGlite, and /api/version.
     health: wireHealth(pg),
+    // @12-apps/postal-code (FUT-7333): the lookup by code and the search by street, over a recorded fetch.
+    postalCode: wirePostalCode(),
   };
 }
 
@@ -201,6 +204,7 @@ export async function provisionHosts(pg: PGlite): Promise<Hosts> {
 export interface Hosts {
   featureFlags: ReturnType<typeof wireFeatureFlags>;
   health: ReturnType<typeof wireHealth>;
+  postalCode: ReturnType<typeof wirePostalCode>;
   emailPreviews: ReturnType<typeof wireEmailPreviews>;
   locale: ReturnType<typeof wireLocale>;
   reports: ReturnType<typeof wireReports>;
