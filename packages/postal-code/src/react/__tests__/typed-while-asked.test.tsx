@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * A field the person edits while the answer is on its way (FUT-3813, ported
- * from future-pay's address form): the answer never overwrites it, and the
+ * from the origin host's address form): the answer never overwrites it, and the
  * cursor is never pulled out from under their typing. The street they had NOT
  * edited since the ask still hands the cursor to the number (FUT-7204).
  */
