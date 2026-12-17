@@ -165,6 +165,30 @@ describe('lookup engine', () => {
     expect(held.get('BR:01310100')?.status).toBe('found');
     expect(await engine.isFree('01310-100')).toBe(true);
   });
+
+  it('takes a cache that throws or rejects on read as a miss, and asks the providers', async () => {
+    for (const get of [() => Promise.reject(new Error('store down')), () => { throw new Error('store down'); }]) {
+      const cache: PostalCodeCache = { get, set: () => undefined };
+      const { port } = fakeFetch({ brasilapi: [json(200, FOUND_BODY)], viacep: [json(500)] });
+      const engine = engineWith(port, cache);
+
+      expect((await engine.lookup('01310100')).status).toBe('found');
+      expect(await engine.isFree('01310100')).toBe(false);
+      expect(port).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('still answers when the cache throws or rejects on write, and holds nothing', async () => {
+    for (const set of [() => Promise.reject(new Error('store down')), () => { throw new Error('store down'); }]) {
+      const cache: PostalCodeCache = { get: () => undefined, set };
+      const { port } = fakeFetch({ brasilapi: [json(200, FOUND_BODY)], viacep: [json(500)] });
+      const engine = engineWith(port, cache);
+
+      expect((await engine.lookup('01310100')).status).toBe('found');
+      expect((await engine.lookup('01310100')).status).toBe('found');
+      expect(port).toHaveBeenCalledTimes(2);
+    }
+  });
 });
 
 describe('aggregation', () => {

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMemoryPostalCodeCache, DEFAULT_CACHE_TTL_MS, type CachedAnswer } from '../cache';
+import {
+  createMemoryPostalCodeCache,
+  createMemoryStreetSearchCache,
+  DEFAULT_CACHE_MAX_ENTRIES,
+  DEFAULT_CACHE_TTL_MS,
+  type CachedAnswer,
+} from '../cache';
 
 const FOUND: CachedAnswer = {
   status: 'found',
@@ -46,5 +52,44 @@ describe('createMemoryPostalCodeCache', () => {
     first.set('BR:01310100', FOUND);
 
     expect(second.get('BR:01310100')).toBeUndefined();
+  });
+});
+
+describe('the memory cache size bound', () => {
+  it('holds at most its maximum, evicting the oldest entry first', () => {
+    const cache = createMemoryPostalCodeCache({ maxEntries: 2 });
+    cache.set('a', FOUND);
+    cache.set('b', FOUND);
+    cache.set('c', FOUND);
+
+    expect(cache.get('a')).toBeUndefined();
+    expect(cache.get('b')).toEqual(FOUND);
+    expect(cache.get('c')).toEqual(FOUND);
+  });
+
+  it('counts a rewritten key as the newest entry', () => {
+    const cache = createMemoryPostalCodeCache({ maxEntries: 2 });
+    cache.set('a', FOUND);
+    cache.set('b', FOUND);
+    cache.set('a', { status: 'notFound' });
+    cache.set('c', FOUND);
+
+    expect(cache.get('a')).toEqual({ status: 'notFound' });
+    expect(cache.get('b')).toBeUndefined();
+  });
+
+  it('holds five thousand answers by default, and the street search cache is bounded too', () => {
+    expect(DEFAULT_CACHE_MAX_ENTRIES).toBe(5_000);
+    const cache = createMemoryStreetSearchCache();
+    for (let index = 0; index <= DEFAULT_CACHE_MAX_ENTRIES; index += 1) cache.set(`k${index}`, []);
+
+    expect(cache.get('k0')).toBeUndefined();
+    expect(cache.get('k1')).toEqual([]);
+    expect(cache.get(`k${DEFAULT_CACHE_MAX_ENTRIES}`)).toEqual([]);
+  });
+
+  it('refuses a maximum that is not a positive integer', () => {
+    expect(() => createMemoryPostalCodeCache({ maxEntries: 0 })).toThrow(TypeError);
+    expect(() => createMemoryPostalCodeCache({ maxEntries: 1.5 })).toThrow(TypeError);
   });
 });

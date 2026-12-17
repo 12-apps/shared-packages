@@ -6,17 +6,21 @@ address was **found**, the code **does not exist**, or the lookup **failed**
 (the providers were down, slow or refusing). A failure is never remembered as
 "this code does not exist".
 
-This first slice is the server half: the engine, the country registry (Brazil)
-and `createApiPostalCode`. It has no route and no screen; the host calls the
-lookup from its own code.
+It also searches by street: a street, a city and a state in, up to ten
+postal codes out, ranked by how well each street matches the typed one.
+
+This package is the server half: the engines, the country registry (Brazil),
+`createApiPostalCode` and the two route descriptors (the `http` capability).
+It has no screen.
 
 ## Entry points
 
 | import | what it holds |
 |---|---|
 | `@12-apps/postal-code` | types, the country registry, the BR providers, the memory cache, the engine and transport building blocks. No I/O. |
-| `@12-apps/postal-code/server` | `createApiPostalCode`, the lookup bound to the host's fetch and user agent. |
-| `@12-apps/postal-code/manifest` | the shared wiring manifest (no capability declared yet). |
+| `@12-apps/postal-code/server` | `createApiPostalCode`: the lookup, the street search and their route descriptors, bound to the host's fetch, user agent and hooks. |
+| `@12-apps/postal-code/manifest` | the shared wiring manifest (declares `server: ['http']`). |
+| `@12-apps/postal-code/manifest/server` | `postalCodeServerManifest`, whose `http.create` is `createApiPostalCode`. |
 
 ## Use
 
@@ -27,6 +31,8 @@ const postalCode = createApiPostalCode({
   fetch: recordedFetch,          // the host's fetch port (see below)
   userAgent: 'MyApp/1.0 (+https://example.com/contact)',
   country: 'BR',
+  allowed: (request) => budget.take(request.actor),     // the host's budget
+  fallbackTown: (request) => storeTown(request.actor),  // or null
 });
 
 const result = await postalCode.lookup('01310-100');
@@ -42,18 +48,46 @@ else say('The lookup is unavailable right now; type the address.');
 | `fetch` | yes | The transport port, `fetch`-shaped: `(url, { headers, signal }) => Promise<{ ok, status, json() }>`. The package never calls the platform `fetch`: the host hands the fetch its integration log records, so every provider call is logged by the host. |
 | `userAgent` | yes | Sent as is on every provider call. There is no default: the package has no name of its own to give a provider. An empty value throws at construction. |
 | `country` | yes | A registry country code (`'BR'`). An unknown code throws at construction. |
-| `cache` | no | A `PostalCodeCache` (`get(key)` / `set(key, answer)`, each sync or async). Default: an in-memory cache per instance, 24 hours per entry. |
-| `providers` | no | Replaces the country's providers, in fallback order. |
+| `allowed` | yes | `(request) => boolean \| Promise<boolean>`: whether a route request may call a provider (the host's budget). Asked only when the answer is not free; `false` answers `failed` / `limited`. Missing throws at construction. |
+| `fallbackTown` | yes | `(request) => { city, state } \| null` (sync or async): the town a street search uses when the query does not type both city and state (the host's store town, say). `null`, or a town with a blank city or state, answers `found` with no candidates and a null `city` and `state`. Missing throws at construction. |
+| `cache` | no | A `PostalCodeCache` (`get(key)` / `set(key, answer)`, each sync or async). Default: an in-memory cache per instance, 24 hours per entry, at most 5,000 entries. |
+| `searchCache` | no | A `StreetSearchCache` for the street search, same port. Default: in memory, same limits. |
+| `providers` | no | Replaces the country's lookup providers, in fallback order. |
 
-It returns `{ lookup, isFree }`:
+It returns `{ lookup, searchByStreet, isFree, searchQuery, routes }`:
 
 - `lookup(raw)` resolves a masked or bare code to a `LookupResult`.
-- `isFree(raw)` says whether `lookup` would answer without asking any
-  provider: the code is malformed, or its answer is held in the cache. A host
-  that meters provider calls (a budget per client) skips the meter for these.
+- `searchByStreet({ street, city, state })` resolves to a `StreetSearchResult`.
+- `isFree(raw | search)` says whether the call would answer without asking any
+  provider: the code is malformed, the search cannot be asked (a part under
+  three letters, an unknown state), or the answer is held in the cache. A host
+  that meters provider calls skips the meter for these.
+- `searchQuery` is the zod schema of the search route's query.
+- `routes` are the two descriptors below.
 
 Each provider attempt has 4 seconds (`ATTEMPT_TIMEOUT_MS`); past it the
-attempt is a `timeout` failure and the next provider is asked.
+attempt is a `timeout` failure and the next provider is asked. The limit holds
+even when the host's fetch ignores the abort signal: the attempt stops waiting
+at 4 seconds, for the headers and for the body alike.
+
+## Routes
+
+`routes` holds two `GET` descriptors (`{ method, path, handle }`, the wiring
+contract's route shape), mounted by the host behind its own guards:
+
+| path | input | answers |
+|---|---|---|
+| `/postal-code/:postalCode` | the code, masked or bare | `{ data: LookupResult }` |
+| `/postal-code-search` | query `street` (3-160), `city` (3-80), `state` (the country's rule), the last two optional | `{ data: StreetSearchResult }` |
+
+- Every answer the lookup or the search gives is HTTP 200, a failure included:
+  a provider outage is an answer, not a server error.
+- Params or a query outside the schema (an unknown key included) answer 422
+  `{ error, problems }` before anything is asked. A malformed postal code is
+  not a 422: it answers 200 `notFound`.
+- A search that does not type both city and state searches `fallbackTown`.
+- When the answer would call a provider and `allowed` says no, the route
+  answers 200 `{ status: 'failed', reason: 'limited' }`.
 
 ## The result
 
@@ -97,6 +131,32 @@ Across providers, asked in order:
 
 A malformed code answers `notFound` with no provider call.
 
+## Street search
+
+```ts
+type StreetSearchResult =
+  | { status: 'found'; candidates: PostalCodeCandidate[]; city: string | null; state: string | null }
+  | { status: 'failed'; reason: FailureReason; city: string | null; state: string | null };
+
+interface PostalCodeCandidate {
+  postalCode: string;            // bare, e.g. '01310100'
+  street: string;
+  stretch: string | null;        // the part of the street the code covers, e.g. 'lado par'
+  neighborhood: string | null;
+  city: string;
+  state: string;
+}
+```
+
+`city` and `state` say which town was searched (the typed one or the
+fallback), so a screen can name it. Brazil searches ViaCEP's address search;
+the candidates are ranked by street (the typed street's kind and name, accents
+and abbreviations aside) and at most ten (`MAX_CANDIDATES`) are kept. A
+failure is asked once more unless it is `limited`. ViaCEP answers a street it
+does not know with 200 `[]`, so a 404 on the search is a failure (`http`),
+never an empty list. A search that cannot be asked answers `found` with no
+candidates and calls nothing.
+
 ## Caching
 
 - `found` is cached.
@@ -104,6 +164,12 @@ A malformed code answers `notFound` with no provider call.
   found" and another failed, the one that failed might have known the code, so
   the next lookup asks again.
 - `failed` is never cached: the next lookup asks again.
+- A street search's `found` is cached, an empty one included; its failure is
+  not.
+- A cache that throws or rejects is not an error: a failed `get` is a miss and
+  a failed `set` is skipped, so the answer still comes.
+- The in-memory cache holds at most 5,000 entries by default (`maxEntries`);
+  past it the oldest entry is dropped.
 
 The cache key is `<country>:<bare code>`, so `01310-100` and `01310100` share
 one entry. Concurrent lookups of one code share one provider round.
@@ -124,6 +190,7 @@ interface PostalCountry {
   mask(raw: string): string;            // the display mask, safe on every keystroke
   fields: AddressField[];               // the address fields a lookup fills, in form order
   providers: PostalCodeProvider[];      // in fallback order
+  streetSearch?: StreetSearchProvider;  // a search by street, when the country has one
 }
 ```
 
