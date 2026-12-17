@@ -26,6 +26,15 @@ interface ShellCore {
   status(): ShellStatus;
   /** Merge a patch and repaint, but only when the derived STATUS changed. */
   update(patch: Partial<ShellState>): void;
+  /**
+   * The computer is, or no longer is, connected by a device credential. The
+   * tray ALWAYS repaints: the menu's shape depends on it even when the derived
+   * status does not move (a fault stays a fault).
+   */
+  setPaired(paired: boolean): void;
+  isPaired(): boolean;
+  /** Repaint for the current status, whether or not it changed. */
+  refresh(): void;
   /** Install the repaint. Called once, after the tray exists. */
   onRender(render: (status: ShellStatus) => void): void;
   context: ShellContext;
@@ -39,13 +48,15 @@ interface ShellCoreOptions {
   windows: WindowManager;
   /** The window key the sign-in page is filed under, hidden once a session lands. */
   signInKey: string;
+  /** Whether a device credential is already held when the shell starts. */
+  paired?: () => boolean;
   onSignedIn?: (context: ShellContext) => void | Promise<void>;
   onSignedOut?: () => void | Promise<void>;
   onStatus?: (status: ShellStatus, state: ShellState) => void;
 }
 
 export function createShellCore(options: ShellCoreOptions): ShellCore {
-  const state: ShellState = { ...INITIAL_SHELL_STATE };
+  const state: ShellState = { ...INITIAL_SHELL_STATE, paired: options.paired?.() === true };
   const hooks: { render: (status: ShellStatus) => void } = { render: () => undefined };
 
   function update(patch: Partial<ShellState>): void {
@@ -55,6 +66,14 @@ export function createShellCore(options: ShellCoreOptions): ShellCore {
     if (after === before) return;
     hooks.render(after);
     options.onStatus?.(after, { ...state });
+  }
+
+  function setPaired(paired: boolean): void {
+    const before = deriveShellStatus(state);
+    state.paired = paired;
+    const after = deriveShellStatus(state);
+    hooks.render(after);
+    if (after !== before) options.onStatus?.(after, { ...state });
   }
 
   const context: ShellContext = {
@@ -91,6 +110,9 @@ export function createShellCore(options: ShellCoreOptions): ShellCore {
   return {
     status: () => deriveShellStatus(state),
     update,
+    setPaired,
+    isPaired: () => state.paired === true,
+    refresh: () => hooks.render(deriveShellStatus(state)),
     onRender: (render) => {
       hooks.render = render;
     },

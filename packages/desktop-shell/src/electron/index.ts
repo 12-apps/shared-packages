@@ -29,6 +29,8 @@ export { installAppMenu, type AppMenu, type AppMenuOptions } from "./app-menu";
 export { sessionCookieReader, type SessionRef } from "./session-cookie";
 export {
   buildTrayMenu,
+  pickByStatus,
+  type StatusRecord,
   type TrayActions,
   type TrayCopy,
   type TrayMenuInput,

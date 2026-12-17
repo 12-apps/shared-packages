@@ -9,7 +9,7 @@ import { BACKGROUND_FLAG, startedInBackground } from "./background";
 import { settingsWindowSpec } from "./settings-window";
 import { createShellCore } from "./shell-core";
 import { createTrayController } from "./tray-controller";
-import type { TrayCopy } from "./tray-menu";
+import type { StatusRecord, TrayCopy } from "./tray-menu";
 import type { ShellContext } from "./types";
 import { createWindowManager } from "./windows";
 
@@ -46,8 +46,15 @@ export interface DesktopShellOptions {
   tray: {
     copy: TrayCopy;
     /** An icon file path per status. The host's artwork, in the host's brand. */
-    icons: Record<ShellStatus, string>;
+    icons: StatusRecord<string>;
   };
+  /**
+   * Whether a device credential is held when the shell starts: connected to a
+   * store with no account. Read once; {@link DesktopShell.setPaired} keeps it
+   * after. Without it the shell opens the sign-in window on a computer that
+   * only needs its settings.
+   */
+  paired?: () => boolean;
   /** Opened by the tray's settings entry. The app's own page. */
   settingsUrl: string;
   /** Preload for that page, and that page ONLY — never the sign-in window. */
@@ -90,6 +97,15 @@ export interface DesktopShell {
   showSignIn(): void;
   showSettings(): void;
   signOut(): Promise<void>;
+  /**
+   * Tell the shell the computer is, or no longer is, connected by a device
+   * credential with no account. It ranks below the link and the fault, has its
+   * own icon and a menu with settings only (see `deriveShellStatus`), and the
+   * tray repaints at once. A signed-in session is unaffected.
+   */
+  setPaired(paired: boolean): void;
+  /** Repaint the tray now, for a change the shell cannot see (the host's copy). */
+  refreshTray(): void;
   /** Changes made through it reach the tray's checkbox. */
   autostart: Autostart;
   /** The first-time question, when the host asked for one (`autostart.firstRun`); `null` otherwise. */
@@ -138,6 +154,7 @@ export async function startDesktopShell(
     autostart: platformAutostart,
     ...(firstRunAutostart === null ? {} : { onAutostartToggled: () => firstRunAutostart.noteChosen() }),
     status: () => core.status(),
+    paired: () => core.isPaired(),
     actions: {
       signIn: () => shell.showSignIn(),
       signOut: () => void shell.signOut(),
@@ -154,7 +171,7 @@ export async function startDesktopShell(
   wireLifecycle(shell, windows.beginQuit, () => core.watch.stop());
 
   await core.watch.start();
-  if (core.watch.state === "signed-out" && !startedInBackground(process.argv)) shell.showSignIn();
+  if (core.watch.state === "signed-out" && !core.isPaired() && !startedInBackground(process.argv)) shell.showSignIn();
   return shell;
 }
 
@@ -206,6 +223,7 @@ function coreOptions(
     shellSession,
     windows,
     signInKey: SIGN_IN,
+    ...(options.paired === undefined ? {} : { paired: options.paired }),
     ...(options.onSignedIn === undefined ? {} : { onSignedIn: options.onSignedIn }),
     ...(options.onSignedOut === undefined ? {} : { onSignedOut: options.onSignedOut }),
     ...(options.onStatus === undefined ? {} : { onStatus: options.onStatus }),
@@ -234,6 +252,8 @@ function shellApi(
       }),
     showSettings: () => void windows.open(settingsWindowSpec(SETTINGS, options)),
     signOut: () => core.watch.signOut(),
+    setPaired: (paired) => core.setPaired(paired),
+    refreshTray: () => core.refresh(),
     autostart,
     firstRunAutostart,
     sessionWatch: core.watch,

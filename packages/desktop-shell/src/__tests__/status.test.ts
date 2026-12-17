@@ -46,7 +46,47 @@ describe("deriveShellStatus", () => {
   });
 });
 
+describe("deriveShellStatus, a paired computer (a device credential, no account)", () => {
+  const paired = (patch: Partial<ShellState> = {}): ShellState =>
+    state({ session: "signed-out", paired: true, link: "connected", ...patch });
+
+  it("is paired, not signed out, once its link is up", () => {
+    expect(deriveShellStatus(paired())).toBe("paired");
+  });
+
+  it("does not wait on the session cookie to say it is connected", () => {
+    expect(deriveShellStatus(paired({ session: "unknown" }))).toBe("paired");
+  });
+
+  it("ranks a fault above paired", () => {
+    expect(deriveShellStatus(paired({ fault: "no-printer" }))).toBe("faulted");
+  });
+
+  it("ranks a link problem above paired", () => {
+    expect(deriveShellStatus(paired({ link: "disconnected" }))).toBe("degraded");
+    expect(deriveShellStatus(paired({ link: "unavailable" }))).toBe("degraded");
+    expect(deriveShellStatus(paired({ link: "connecting" }))).toBe("connecting");
+  });
+
+  it("lets a stop outrank everything", () => {
+    expect(deriveShellStatus(paired({ stopped: true, fault: "no-printer" }))).toBe("stopped");
+  });
+
+  it("keeps a signed-in session as it was: online, whatever the device flag says", () => {
+    expect(deriveShellStatus(state({ session: "signed-in", paired: true, link: "connected" }))).toBe("online");
+  });
+
+  it("keeps a signed-out, unpaired computer signed out", () => {
+    expect(deriveShellStatus(state({ session: "signed-out", paired: false, link: "connected" }))).toBe("signed-out");
+    expect(deriveShellStatus(state({ session: "signed-out", link: "connected" }))).toBe("signed-out");
+  });
+});
+
 describe("isWorking", () => {
+  it("counts a paired computer", () => {
+    expect(isWorking("paired")).toBe(true);
+  });
+
   it("counts degraded, so a reconnect does not nag anybody", () => {
     expect(isWorking("degraded")).toBe(true);
     expect(isWorking("online")).toBe(true);

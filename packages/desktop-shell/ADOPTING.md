@@ -177,3 +177,14 @@ under `<key-prefix>/`, installer before channel file in the order given.
 "unrecognized app" wall and macOS Gatekeeper refuses an un-notarized bundle
 outright. For a shop owner, either is where the feature ends. That is a
 certificate and a release pipeline, not code.
+
+## A computer with a device credential and no account
+
+An agent can be connected to a store by a code, with no account signed in. Pass
+`paired: () => credentialIsHeld()` to `startDesktopShell` and call
+`shell.setPaired(true | false)` when the credential is saved or revoked. The
+status is then `paired` (its own icon and line, both optional and read as
+`online` when you give none), and it ranks BELOW a fault and a link problem, so
+those still reach the tray. The menu offers settings and no sign-out. A
+signed-in session and a signed-out, unpaired computer behave as before.
+`shell.refreshTray()` repaints the tray on demand: never rewrite autostart for it.

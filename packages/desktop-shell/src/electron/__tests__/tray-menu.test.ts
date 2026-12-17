@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { startedInBackground } from "../background";
-import { buildTrayMenu, type TrayActions, type TrayCopy } from "../tray-menu";
+import { buildTrayMenu, pickByStatus, type TrayActions, type TrayCopy } from "../tray-menu";
 
 const copy: TrayCopy = {
   status: {
@@ -45,6 +45,30 @@ describe("buildTrayMenu", () => {
   it("offers settings and sign-out once there is a session", () => {
     const menu = buildTrayMenu({ status: "degraded", copy, autostartEnabled: true, actions });
     expect(labels(menu)).toEqual(["deg", "settings", "sign-out", "at-login", "quit"]);
+  });
+
+  it("offers settings and no sign-out to a paired computer, whatever the status says", () => {
+    for (const status of ["paired", "faulted", "degraded", "connecting"] as const) {
+      const menu = buildTrayMenu({ status, paired: true, copy, autostartEnabled: false, actions });
+      expect(labels(menu)).toEqual([pickByStatus(copy.status, status), "settings", "at-login", "quit"]);
+    }
+  });
+
+  it("keeps the signed-in menu when the computer is not paired", () => {
+    const menu = buildTrayMenu({ status: "online", paired: false, copy, autostartEnabled: false, actions });
+    expect(labels(menu)).toEqual(["on", "settings", "sign-out", "at-login", "quit"]);
+  });
+
+  it("falls back to the online line for a host that gave no paired copy", () => {
+    const menu = buildTrayMenu({ status: "paired", paired: true, copy, autostartEnabled: false, actions });
+    expect(labels(menu)[0]).toBe("on");
+  });
+
+  it("uses the paired line when the host gave one", () => {
+    const withPaired: TrayCopy = { ...copy, status: { ...copy.status, paired: "linked" } };
+    const menu = buildTrayMenu({ status: "paired", paired: true, copy: withPaired, autostartEnabled: false, actions });
+    expect(labels(menu)[0]).toBe("linked");
+    expect(pickByStatus(withPaired.status, "online")).toBe("on");
   });
 
   it("reflects the autostart state in the checkbox", () => {
