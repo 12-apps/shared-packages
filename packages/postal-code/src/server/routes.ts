@@ -68,7 +68,7 @@ export interface PostalCodeRouteHooks<TActor = unknown> {
 }
 
 /** The lookup route's path params. */
-export const postalCodeLookupParams = z.object({ postalCode: z.string().min(1) });
+export const postalCodeLookupParams = z.strictObject({ postalCode: z.string().min(1) });
 
 /**
  * The search route's query: a street of 3 to 160 characters, an optional
@@ -127,6 +127,22 @@ interface PostalCodeRouteParts<TActor> {
 }
 
 /**
+ * The town a search asks: the typed one when both city and state are typed,
+ * else the host's fallback. A blank town (a store with none, trimmed to "")
+ * is no town, so the wire says null, never "".
+ */
+async function townToSearch(
+  city: string | undefined,
+  state: string | undefined,
+  fallback: () => FallbackTown | null | Promise<FallbackTown | null>,
+): Promise<FallbackTown | null> {
+  if (city && state) return { city, state };
+  const town = await fallback();
+  if (town === null || town.city.trim() === '' || town.state.trim() === '') return null;
+  return town;
+}
+
+/**
  * The two descriptors. The search's path is literal and the lookup's ends in
  * a parameter under another segment, so no router can take one for the other.
  */
@@ -153,12 +169,8 @@ export function createPostalCodeRoutes<TActor>(parts: PostalCodeRouteParts<TActo
         const parsed = parts.query.safeParse(request.query);
         if (!parsed.success) return invalid(parsed.error, 'query');
         const { street, city, state } = parsed.data;
-        const typed = city !== undefined && city !== '' && state !== undefined && state !== '';
-        const town = typed ? { city, state } : await hooks.fallbackTown(request);
-        // A blank town (a store with none, trimmed to "") is no town: the wire says null, never "".
-        if (town === null || town.city.trim() === '' || town.state.trim() === '') {
-          return ok({ status: 'found', candidates: [], city: null, state: null });
-        }
+        const town = await townToSearch(city, state, () => hooks.fallbackTown(request));
+        if (town === null) return ok({ status: 'found', candidates: [], city: null, state: null });
         const asked = { street, city: town.city, state: town.state };
         if (!(await search.isFree(asked)) && !(await hooks.allowed(request))) {
           return ok({ status: 'failed', reason: 'limited', city: town.city.trim(), state: town.state.trim().toUpperCase() });
