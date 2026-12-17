@@ -18,7 +18,7 @@ export interface ColumnBox {
   width: number;
 }
 
-function px(value: string): number {
+function computedLength(value: string): number {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : 0;
 }
@@ -38,8 +38,8 @@ export function laidOutParent(anchor: Element): Element | null {
 export function contentBox(element: Element): ColumnBox {
   const rect = element.getBoundingClientRect();
   const style = window.getComputedStyle(element);
-  const startInset = px(style.borderLeftWidth) + px(style.paddingLeft);
-  const endInset = px(style.borderRightWidth) + px(style.paddingRight);
+  const startInset = computedLength(style.borderLeftWidth) + computedLength(style.paddingLeft);
+  const endInset = computedLength(style.borderRightWidth) + computedLength(style.paddingRight);
   return { left: rect.left + startInset, width: Math.max(0, rect.width - startInset - endInset) };
 }
 

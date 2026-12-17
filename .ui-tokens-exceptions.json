@@ -143,6 +143,14 @@
     "kind": "exempt",
     "why": "mouseX/mouseY are the pointer's clientX/clientY from the contextmenu event, passed to the Popover's anchorPosition: viewport coordinates"
   },
+  "packages/ui/src/components/utility/FixedLayer/FixedLayer.tsx — raw-number-length ×4": {
+    "kind": "exempt",
+    "why": "left and width are the page column's content box, measured at runtime with getBoundingClientRect and getComputedStyle, written to a position: fixed layer so it lines up with the column; a runtime measurement, not a design size"
+  },
+  "packages/ui/src/components/utility/FixedLayer/fixed-layer-room.ts — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the room is the layer's measured height in screen px, published as a CSS variable the page pads its end with; a runtime measurement, not a design size"
+  },
   "packages/ui/src/components/utility/Overflow/overflow.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "useMeasuredWidth returns the ResizeObserver contentRect width, the live container measurement the fit algorithm prices against"
