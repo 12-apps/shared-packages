@@ -29,6 +29,14 @@ type Story = StoryObj<typeof meta>;
 const ROWS = Array.from({ length: 30 }, (_, index) => index + 1);
 
 /**
+ * The screen's root view: as tall as the window, its column scrolling inside
+ * it, so the layer holds the same edge on the web (`position: fixed`) and on
+ * a device (absolute in the root view, where a native screen writes it).
+ * Both Storybooks run in a browser, so the window's height is read here.
+ */
+const screenHeight = (): number => (typeof window === 'undefined' ? 800 : window.innerHeight);
+
+/**
  * A kitchen-style page: a centred column of orders, the layer held to one
  * edge. The page pads the end of what it scrolls with the height the layer
  * reports (on the web `fixedLayerRoom(edge)` reads the same number in CSS),
@@ -46,7 +54,7 @@ function Page({
   const [room, setRoom] = useState(0);
   const [open, setOpen] = useState(dialog);
   return (
-    <Box flex={1} width="100%" maxWidth={720} mx="auto" bg="default">
+    <Box height={screenHeight()} width="100%" maxWidth={720} mx="auto" bg="default">
       <Box scroll flex={1} p={2} gap={1}>
         {edge === 'top' ? <Box height={room} /> : null}
         <Text variant="heading">Pedidos na cozinha</Text>
