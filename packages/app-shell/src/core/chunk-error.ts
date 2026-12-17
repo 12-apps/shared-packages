@@ -18,9 +18,9 @@
  * is the point: the layer that served the stale document is not observable from
  * the tab, so a fix aimed at one of them would be a guess.
  *
- * `clearFreshReloadParam` (`./chunk-recovery.ts`) takes it back off once the
- * new build is running, so it is never bookmarked, shared or read as a real
- * filter.
+ * {@link clearFreshReloadParam} (`./chunk-recovery.ts`) takes it back off once
+ * the new build is running, so it is never bookmarked, shared or read as a
+ * real filter.
  */
 export const FRESH_RELOAD_PARAM = '_fresh';
 

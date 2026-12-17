@@ -25,7 +25,10 @@
  */
 export { FRESH_RELOAD_PARAM, isChunkLoadError } from './chunk-error';
 
-/** No document on native: nothing to reload onto. */
+/**
+ * No document on native: nothing to reload onto. This is not a restart: a
+ * caller that needs the app to restart on native must not rely on this helper.
+ */
 export function reloadOntoCurrentBuild(): void {}
 
 /** No address bar on native: nothing to take the parameter off. */
