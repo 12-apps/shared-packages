@@ -14,6 +14,7 @@ This document provides a comprehensive inventory of all available UI components 
 - [Feedback Components](#feedback-components)
 - [Form Components](#form-components)
 - [Layout Components](#layout-components)
+- [Media Components](#media-components)
 - [Navigation Components](#navigation-components)
 - [Typography Components](#typography-components)
 - [Utility Components](#utility-components)
@@ -871,6 +872,20 @@ Components for structuring and organizing page layouts.
 
 ---
 
+## Media Components
+
+Device capabilities a screen draws, with one implementation per platform.
+
+### QrCamera
+**Purpose**: A camera preview that reads QR codes and product barcodes (web AND React Native)
+**Use Cases**: Scanning a printed QR or a product's EAN; any screen that points a camera at a code, instead of `getUserMedia`, a `<video>`, a `<canvas>` or `BarcodeDetector` in the screen
+**Features**: `active`, `formats` (`QR_ONLY` default, `PRODUCT_CODE_FORMATS`), `onRead(text)`, `onFault(fault)` with `unsupported`/`denied`/`missing`/`busy`/`failed`, `onLive`, `once`; draws the covering preview, the aim frame (square for a QR, 5:2 for a 1D ask, `aimRatio`, `found`) and the veil, colours from `palette`; `children` over the preview, `aimChildren` in the frame; the lens off on every exit. Web: `getUserMedia` behind the secure-context check, `BarcodeDetector` with `zxing-wasm` and `jsqr` fallbacks. Native: `expo-camera` (optional peer)
+**Native**: yes
+**Location**: `src/components/media/QrCamera`
+**Docs**: `src/components/media/QrCamera/QrCamera.md`
+
+---
+
 ## Navigation Components
 
 Components for site and app navigation.
@@ -1171,6 +1186,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display code | Code | CodeEditor (editable) |
 | Load more items | InfiniteScroll | Pagination |
 | File upload | UploadButton | Input (type="file") |
+| Scan a QR or a barcode with the camera | QrCamera | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
 | Async data states | AsyncStateContainer | LoadingState, ErrorState, EmptyState |
 | Settings screen | SettingCard, SettingToggle in a SettingGrid | SettingGroup (one subject, main switch) |
@@ -1218,11 +1234,12 @@ Documentation files include:
 - **Feedback**: 6 components
 - **Form**: 25 components
 - **Layout**: 16 components
+- **Media**: 1 component
 - **Navigation**: 8 components
 - **Typography**: 5 components
 - **Utility**: 8 components
 
-**Total**: 94 components available for reuse
+**Total**: 95 components available for reuse
 
 ---
 

@@ -4,6 +4,7 @@ import { UiProvider } from '@12-apps/ui/provider';
 import * as React from 'react';
 import { useColorScheme } from 'react-native';
 
+import { CameraSection } from './CameraSections';
 import { Gallery, OverlaySections } from './Gallery';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
@@ -16,7 +17,9 @@ function queryParam(name: string): string | null {
  * Exercise the published screen boundary and every native component through
  * Metro. The scheme is the system's, unless `?mode=dark` or `?mode=light`
  * asks for one (a spec shoots the gallery in both). `?view=overlays` renders
- * the overlay sections alone, so a viewport-sized shot holds them.
+ * the overlay sections alone, so a viewport-sized shot holds them, and
+ * `?view=camera` the QrCamera section alone, so the gallery never asks for
+ * the camera.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -30,6 +33,8 @@ export function App(): React.JSX.Element {
           <Stack gap={3} testID="gallery-overlays">
             <OverlaySections />
           </Stack>
+        ) : queryParam('view') === 'camera' ? (
+          <CameraSection />
         ) : (
           <Gallery />
         )}

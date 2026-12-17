@@ -174,5 +174,17 @@
   "packages/ui/src/components/layout/WidthQuery/useMeasure.ts — raw-number-length ×4": {
     "kind": "exempt",
     "why": "a MEASURED size, not a drawn one: useMeasure's width and height are what the browser (ResizeObserver, getBoundingClientRect) or onLayout reported for the element, carried into state and returned to the caller; they hold no design length that could go through the theme (an entry's border box read into { width, height }, and the hook's return)"
+  },
+  "packages/ui/src/components/media/QrCamera/QrCamera.base.ts — raw-color ×5": {
+    "kind": "exempt",
+    "why": "QrCamera's DEFAULT pane roles (FUT-6993): a camera pane is dark in light AND dark mode by decision (a code reads best on a dark surround), so its ground, frame, veil and wash are not the page's palette roles; they are the fallback a host overrides through the `palette` prop with its own roles, and the same values serve the native renderer, which has no MUI theme to read them from"
+  },
+  "packages/ui/src/components/media/QrCamera/use-qr-camera.ts — layout-constant ×1": {
+    "kind": "exempt",
+    "why": "MAX_ONE_D_WIDTH is a count of the camera SENSOR's pixels handed to the barcode decoder (FUT-2259: a 1D band read at the sensor's resolution), not a length drawn on the page; scaling it with the theme's type size would change which bars the decoder can resolve"
+  },
+  "packages/ui/src/components/media/QrCamera/use-qr-camera.ts — raw-number-length ×2": {
+    "kind": "exempt",
+    "why": "canvas.width/height set the off-screen frame-grab canvas's BACKING STORE in camera pixels (the frame plan's dw x dh), which is never drawn; it is the decoder's input resolution, not a CSS length"
   }
 }

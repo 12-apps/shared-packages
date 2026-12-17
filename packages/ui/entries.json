@@ -175,5 +175,6 @@
   "layout/useCompact": "src/components/layout/useCompact/index.ts",
   "utility/Storage": "src/components/utility/Storage/index.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.ts",
-  "utility/lazyComponent": "src/components/utility/lazyComponent/index.ts"
+  "utility/lazyComponent": "src/components/utility/lazyComponent/index.ts",
+  "media/QrCamera": "src/components/media/QrCamera/index.ts"
 }
