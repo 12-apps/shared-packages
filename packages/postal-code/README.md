@@ -241,6 +241,11 @@ What the search does with an answer:
 | `limited` | `staffWords.limited`, nothing reported |
 | a failure | `staffWords.searchFailed` (shown even under the host's `error`), reported once |
 
+The lookup's line and the search's share ONE line under the code, the
+search's first (it says where the code came from). That line is as tall as
+the tallest line it can show at the current width, so the form below never
+moves as the lines come and go, and no blank line sits around the one shown.
+
 A pick (or a fill) writes the masked code, and the town, state and
 neighbourhood where they differ from the typed ones; a candidate with no
 neighbourhood keeps the typed one. A code typed while the search was out is

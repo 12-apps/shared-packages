@@ -1,7 +1,8 @@
 /**
  * The field a staff screen draws: the shopper's field (`./postal-code-field`)
- * plus, while the host requires the code, the required block under it: the
- * street search, the listed codes, and "no postal code". With none of the
+ * plus, while the host requires the code, one line under it shared by the
+ * lookup and the street search (`./status-slot`), and the required block: the
+ * listed codes and "no postal code". With none of the
  * staff props it is exactly the shopper's field.
  */
 
@@ -13,6 +14,7 @@ import type { PostalCodeCandidate } from '../core/types';
 import type { ResolvedPostalCodeConfig } from './config';
 import { PostalCodeFieldView, revealNumber } from './postal-code-field';
 import { RequiredBlock, type PostalCodeMarks } from './required-block';
+import { StaffStatusSlot } from './status-slot';
 import { noPostalCodeTicked, tickNoPostalCode, type NoPostalCodeChoice } from './required';
 import { candidateLine } from './street-candidates';
 import type { PostalCodeAddressPatch, PostalCodeFieldProps } from './types';
@@ -132,19 +134,29 @@ export function StaffPostalCodeField({
       disabled={disabled || ticked}
       error={ticked ? undefined : error}
       onFocusNumber={onFocusNumber}
+      statusSlot={(status, anchorRef) => (
+        <StaffStatusSlot
+          config={config}
+          words={staffWords}
+          status={status}
+          anchorRef={anchorRef}
+          state={state}
+          postalCode={field.address.postalCode}
+          ticked={ticked}
+          marked={Boolean(error)}
+        />
+      )}
       below={
         <Box ref={blockRef}>
           <RequiredBlock
             prefix={testIdPrefix}
             words={staffWords}
-            postalCode={field.address.postalCode}
             state={state}
             lineOf={lineOf}
             onPick={picked}
             allowNoPostalCode={allowNoPostalCode}
             ticked={ticked}
             onTick={onTick}
-            marked={Boolean(error)}
             marks={marks}
             bottomInset={bottomInset}
           />

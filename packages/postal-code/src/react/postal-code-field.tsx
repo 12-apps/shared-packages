@@ -98,7 +98,7 @@ function StatusLine({
   readonly status: PostalCodeStatus;
   readonly config: ResolvedPostalCodeConfig;
   readonly suppressed: boolean;
-  readonly anchorRef: React.RefObject<HTMLSpanElement | null>;
+  readonly anchorRef: React.RefObject<HTMLElement | null>;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
   return (
@@ -127,6 +127,12 @@ interface PostalCodeViewExtras {
   readonly label?: string;
   /** Drawn under the status line, inside the field's control (the required block). */
   readonly below?: ReactNode;
+  /**
+   * Draws the line under the code in place of the field's own (`./status-slot`),
+   * from the lookup's state (`idle` while the host shows its error). It holds
+   * `anchorRef`, the place the number is revealed from.
+   */
+  readonly statusSlot?: (status: PostalCodeStatus, anchorRef: React.RefObject<HTMLElement | null>) => ReactNode;
   /** Moves the cursor to the number, in place of `config.focusNumber`. */
   readonly onFocusNumber?: () => void;
 }
@@ -144,12 +150,13 @@ export function PostalCodeFieldView({
   debounceMs = 500,
   label,
   below,
+  statusSlot,
   onFocusNumber,
 }: PostalCodeFieldProps & PostalCodeViewExtras): React.ReactElement {
   const { format, words, testIdPrefix } = config;
   const focusNumber = onFocusNumber ?? config.focusNumber;
   const ids = postalCodeTestIds(testIdPrefix);
-  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
 
   const reveal = useCallback(() => revealNumber(anchorRef.current, testIdPrefix, focusNumber), [testIdPrefix, focusNumber]);
   const fill = useFill(address, onAddressChange, reveal);
@@ -199,12 +206,11 @@ export function PostalCodeFieldView({
           {error}
         </FormMessage>
       )}
-      <StatusLine
-        status={status}
-        config={config}
-        suppressed={Boolean(error)}
-        anchorRef={anchorRef}
-      />
+      {statusSlot === undefined ? (
+        <StatusLine status={status} config={config} suppressed={Boolean(error)} anchorRef={anchorRef} />
+      ) : (
+        statusSlot(error ? 'idle' : status, anchorRef)
+      )}
       {below}
     </FormControl>
   );
