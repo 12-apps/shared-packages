@@ -10,12 +10,13 @@
  * runtime assertion. react-router is a devDependency only: ui never imports it
  * at runtime.
  */
-import { useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useHref, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import type { NavigateFunction, NavigationBinding } from './Link.base';
+import type { NavigateFunction, NavigationBinding, NavigationLocation, NavigationType } from './Link.base';
 
 const ROUTER: NavigationBinding = { useNavigate, useLocation, useParams, useHref };
+const ROUTER_WITH_TYPE: NavigationBinding = { useNavigate, useLocation, useParams, useHref, useNavigationType };
 
 describe('NavigationBinding against react-router', () => {
   it("takes the router's four hooks unchanged", () => {
@@ -26,5 +27,11 @@ describe('NavigationBinding against react-router', () => {
     expectTypeOf<ReturnType<typeof useNavigate>>().toExtend<NavigateFunction>();
     expectTypeOf<NavigateFunction>().toBeCallableWith('/loja/x', { replace: true, state: { from: 'a' } });
     expectTypeOf<NavigateFunction>().toBeCallableWith(-1);
+  });
+
+  it("takes the router's useNavigationType unchanged, and its location's key", () => {
+    expect(Object.keys(ROUTER_WITH_TYPE)).toContain('useNavigationType');
+    expectTypeOf<ReturnType<typeof useNavigationType>>().toExtend<NavigationType>();
+    expectTypeOf<ReturnType<typeof useLocation>['key']>().toExtend<NavigationLocation['key']>();
   });
 });

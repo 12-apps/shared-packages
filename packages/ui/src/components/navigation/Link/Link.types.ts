@@ -9,6 +9,7 @@ export type {
   NavigateOptions,
   NavigationBinding,
   NavigationLocation,
+  NavigationType,
 } from './Link.base';
 export type { NavigationProviderProps, SetSearchParams } from './navigation-context';
 export type { SearchParamsInit } from './search-params';

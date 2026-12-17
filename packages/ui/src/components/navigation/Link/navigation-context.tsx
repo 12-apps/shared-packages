@@ -5,6 +5,7 @@ import type {
   NavigateOptions,
   NavigationBinding,
   NavigationLocation,
+  NavigationType,
 } from './Link.base';
 import { formatSearch, searchPairs, toSearchParams, type SearchParamsInit } from './search-params';
 
@@ -41,9 +42,32 @@ export function useNavigate(): NavigateFunction {
   return useBinding('useNavigate').useNavigate();
 }
 
-/** Where the screen is: `{ pathname, search, hash }`. */
-export function useLocation(): NavigationLocation {
-  return useBinding('useLocation').useLocation();
+/** The key `useLocation()` reads when the binding's location carries none: react-router's key for a session's first entry. */
+const DEFAULT_LOCATION_KEY = 'default';
+
+/**
+ * Where the screen is: `{ pathname, search, hash, key }`. `key` is the bound
+ * location's, or `"default"` when the binding gives none; the object stays the
+ * one the host returned while that one does not change.
+ */
+export function useLocation(): NavigationLocation & { readonly key: string } {
+  const location = useBinding('useLocation').useLocation();
+  return React.useMemo(() => ({ ...location, key: location.key ?? DEFAULT_LOCATION_KEY }), [location]);
+}
+
+/**
+ * How the screen got to the current entry: `'PUSH'`, `'REPLACE'` or `'POP'`
+ * (Back, Forward, or the first entry). The binding's `useNavigationType`, or
+ * `'POP'` when the host binds none.
+ */
+export function useNavigationType(): NavigationType {
+  const binding = useBinding('useNavigationType');
+  const useHostNavigationType = binding.useNavigationType ?? firstEntryNavigationType;
+  return useHostNavigationType();
+}
+
+function firstEntryNavigationType(): NavigationType {
+  return 'POP';
 }
 
 /** The current route's named segments. */

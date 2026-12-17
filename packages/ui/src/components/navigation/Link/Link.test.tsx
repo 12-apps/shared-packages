@@ -31,6 +31,7 @@ describe('navigation hooks (web)', () => {
       pathname: '/loja/a/config',
       search: '?tab=1',
       hash: '',
+      key: 'default',
     });
     expect(renderHook(() => useParams(), { wrapper }).result.current).toEqual({ tenantSlug: 'a' });
     expect(renderHook(() => useNavigate(), { wrapper }).result.current).toBe(navigate);
