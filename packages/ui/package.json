@@ -928,6 +928,14 @@
       "types": "./dist/types/components/utility/Storage/index.d.ts",
       "default": "./dist/utility/Storage.js"
     },
+    "./utility/FixedLayer": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/FixedLayer/index.native.d.ts",
+        "default": "./dist/native/utility/FixedLayer.js"
+      },
+      "types": "./dist/types/components/utility/FixedLayer/index.d.ts",
+      "default": "./dist/utility/FixedLayer.js"
+    },
     "./utility/TopLayer": {
       "react-native": {
         "types": "./dist/types-native/components/utility/TopLayer/index.native.d.ts",
