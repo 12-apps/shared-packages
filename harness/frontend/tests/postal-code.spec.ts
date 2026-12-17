@@ -126,3 +126,98 @@ for (const mode of ['light', 'dark'] as const) {
     });
   });
 }
+
+/**
+ * FUT-7335's staff form (`?form=staff`): the code is required, the street
+ * search runs by itself, the street's codes are listed for a pick, and "no
+ * postal code" is offered. The page presets the street (`&street=`), so each
+ * state is reached the way a staff member reaches it: an address with no code.
+ */
+async function openStaff(page: Page, mode: Mode, street: string): Promise<void> {
+  const query = new URLSearchParams({ form: 'staff', street, ...(mode === 'dark' ? { mode } : {}) });
+  await page.goto(`/#/postal-code?${query.toString()}`);
+  await expect(page.getByTestId('postal-code-page')).toBeVisible();
+}
+
+const STAFF_LINE = 'place-cep-line';
+
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`postal-code staff form (${mode})`, () => {
+    test('required: says why the code is asked, with the box offered', async ({ page }) => {
+      await openStaff(page, mode, '');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText(
+        'The courier needs the postal code: type it, or the street below.',
+      );
+      await expect(page.getByTestId('place-no-cep')).toBeVisible();
+      await shoot(page, 'staff-required', mode);
+    });
+
+    test('searching: the line says so while the street is looked up', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Lenta');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await shoot(page, 'staff-searching', mode);
+    });
+
+    test('one code: filled from the street', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Padre Pedro Pinto');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-250');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+      await shoot(page, 'staff-filled', mode);
+    });
+
+    test('several codes: listed with the host marks, picked by the keyboard', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Sete');
+      const first = page.getByTestId('place-cep-pick-31615100');
+      await expect(first).toHaveAttribute('aria-label', '31615-100 · Rua Sete (até 500/501) · Venda Nova · Belo Horizonte/MG');
+      await expect(first).toHaveAttribute('data-harness-stop', 'address');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+      await shoot(page, 'staff-candidates', mode);
+      await page.getByTestId('place-cep-pick-31615200').press('Enter');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-200');
+      await expect(page.getByTestId('place-neighborhood')).toHaveValue('Mantiqueira');
+      await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
+      await expect(page.getByTestId('place-number')).toBeFocused();
+      await shoot(page, 'staff-picked', mode);
+    });
+
+    test('no code for the street: the help line stays, nothing is reported', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Nenhuma');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText(
+        'The courier needs the postal code: type it, or the street below.',
+      );
+      await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
+      await shoot(page, 'staff-none', mode);
+    });
+
+    test('limited: says so and reports nothing', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Limite');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
+      await shoot(page, 'staff-limited', mode);
+    });
+
+    test('failed: says so and reports once', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Falha');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 1');
+      await shoot(page, 'staff-failed', mode);
+    });
+
+    test('no postal code: ticking empties the code and warns; unticking gives it back', async ({ page }) => {
+      await openStaff(page, mode, '');
+      await page.getByTestId('place-postal-code').fill('3161');
+      await page.getByTestId('place-no-cep').locator('input').check();
+      await expect(page.getByTestId('place-no-cep-warning')).toHaveText(
+        'Without a postal code, the courier will not carry this order.',
+      );
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+      await expect(page.getByTestId('place-postal-code')).toBeDisabled();
+      await shoot(page, 'staff-no-postal-code', mode);
+      await page.getByTestId('place-no-cep').locator('input').uncheck();
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('3161');
+      await expect(page.getByTestId('place-no-cep-warning')).toHaveCount(0);
+    });
+  });
+}

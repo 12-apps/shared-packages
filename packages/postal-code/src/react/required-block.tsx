@@ -5,8 +5,8 @@
  * warning.
  *
  * Ticking is reversible and asks nothing: the warning is inline. Every word is
- * the host's (`staffWords`). Made of `@12-apps/ui` `form/*`, `Alert`, `Box`
- * and `Stack` alone. Staff only: nothing here is on the storefront entry's graph.
+ * the host's (`staffWords`). Made of `@12-apps/ui` `form/*`, `Alert`, `Box`,
+ * `Stack` and `Text` alone. Staff only: nothing here is on the storefront entry's graph.
  */
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
@@ -15,6 +15,7 @@ import { FormMessage } from '@12-apps/ui/form/Form';
 import { Label } from '@12-apps/ui/form/Label';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
 import type React from 'react';
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 
@@ -99,15 +100,17 @@ function revealList(list: HTMLElement | null, bottomInset: () => number): void {
   else if (box.top < top) scroller.scrollBy?.({ top: box.top - top, behavior: 'smooth' });
 }
 
-/** One candidate's line with its code in bold. */
+/** One candidate's line with its code in bold, kept on one line, the rest wrapping after it. */
 function CandidateText({ line }: { readonly line: string }): React.ReactElement {
   const cut = line.indexOf(' · ');
   const code = cut < 0 ? line : line.slice(0, cut);
   return (
-    <Label size="sm">
-      <Box component="strong">{code}</Box>
+    <Text as="span" size="sm">
+      <Text as="strong" size="sm" weight="bold" noWrap>
+        {code}
+      </Text>
       {cut < 0 ? null : line.slice(cut)}
-    </Label>
+    </Text>
   );
 }
 
