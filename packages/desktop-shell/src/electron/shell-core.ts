@@ -32,6 +32,11 @@ interface ShellCore {
    * status does not move (a fault stays a fault).
    */
   setPaired(paired: boolean): void;
+  /**
+   * Whether the PAIRED tray applies: a device credential and no account. A
+   * signed-in session on a paired computer keeps the account's tray, sign-out
+   * included, the same rule `deriveShellStatus` follows.
+   */
   isPaired(): boolean;
   /** Repaint for the current status, whether or not it changed. */
   refresh(): void;
@@ -102,7 +107,10 @@ export function createShellCore(options: ShellCoreOptions): ShellCore {
         void options.onSignedIn?.(context);
         return;
       }
-      update({ link: "disconnected", fault: null });
+      // A paired computer keeps working on its device credential when the
+      // account goes away, and its agent only reports a link that MOVES: wiping
+      // it here would leave the tray on a stale "disconnected" for good.
+      if (state.paired !== true) update({ link: "disconnected", fault: null });
       void options.onSignedOut?.();
     },
   });
@@ -111,7 +119,7 @@ export function createShellCore(options: ShellCoreOptions): ShellCore {
     status: () => deriveShellStatus(state),
     update,
     setPaired,
-    isPaired: () => state.paired === true,
+    isPaired: () => state.paired === true && state.session !== "signed-in",
     refresh: () => hooks.render(deriveShellStatus(state)),
     onRender: (render) => {
       hooks.render = render;
