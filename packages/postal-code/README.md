@@ -9,9 +9,11 @@ address was **found**, the code **does not exist**, or the lookup **failed**
 It also searches by street: a street, a city and a state in, up to ten
 postal codes out, ranked by how well each street matches the typed one.
 
-This package is the server half: the engines, the country registry (Brazil),
+The server half is the engines, the country registry (Brazil),
 `createApiPostalCode` and the two route descriptors (the `http` capability).
-It has no screen.
+The web half is `createWebPostalCode`: a field that masks the code, asks the
+host's lookup, fills the address by an ownership rule and moves the cursor to
+the number.
 
 ## Entry points
 
@@ -19,8 +21,11 @@ It has no screen.
 |---|---|
 | `@12-apps/postal-code` | types, the country registry, the BR providers, the memory cache, the engine and transport building blocks. No I/O. |
 | `@12-apps/postal-code/server` | `createApiPostalCode`: the lookup, the street search and their route descriptors, bound to the host's fetch, user agent and hooks. |
-| `@12-apps/postal-code/manifest` | the shared wiring manifest (declares `server: ['http']`). |
+| `@12-apps/postal-code/manifest` | the shared wiring manifest (declares `server: ['http']` and `web: ['surface']`). |
 | `@12-apps/postal-code/manifest/server` | `postalCodeServerManifest`, whose `http.create` is `createApiPostalCode`. |
+| `@12-apps/postal-code/manifest/web` | the web manifest: `surface` is `createWebPostalCode`. |
+| `@12-apps/postal-code/react` | `createWebPostalCode`, the fill rule (`postalCodeFill`, `postalCodeUndo`) and the field's types. |
+| `@12-apps/postal-code/react/storefront` | one component, `PostalCodeField`, for a storefront (see below). |
 
 ## Use
 
@@ -88,6 +93,104 @@ contract's route shape), mounted by the host behind its own guards:
 - A search that does not type both city and state searches `fallbackTown`.
 - When the answer would call a provider and `allowed` says no, the route
   answers 200 `{ status: 'failed', reason: 'limited' }`.
+
+## The web field
+
+```tsx
+import { createWebPostalCode } from '@12-apps/postal-code/react';
+
+const { PostalCodeField } = createWebPostalCode({
+  country: 'BR',
+  // The bare code (eight digits for Brazil) in, a LookupResult out: usually a
+  // call to the host's own lookup route.
+  lookup: (code) => fetch(`/api/postal-code/${code}`).then((r) => r.json()),
+  words: {
+    label: 'Postal code',
+    placeholder: '00000-000',
+    loading: 'Looking the address up',
+    found: 'Address filled from the postal code',
+    notFound: 'No address for this postal code',
+    failed: 'Could not look it up now: type the address',
+  },
+  testIdPrefix: 'place',
+});
+
+<PostalCodeField
+  address={draft}                          // { postalCode, street, neighborhood, city, state, number }
+  onAddressChange={(patch, source) => setDraft((d) => ({ ...d, ...patch }))}
+  size="sm"                                // optional: the form's Input size
+/>;
+```
+
+### Web config
+
+Every key but `focusNumber` is required, and `createWebPostalCode` throws
+when one is missing or empty, so a host finds out when it builds the field.
+
+| key | what it is |
+|---|---|
+| `country` | a registry country (`'BR'`): its mask, its complete-code rule and its normal form. |
+| `lookup(code)` | resolves a complete code, given in the country's normal form, to a `LookupResult`. A throw, a rejection or a malformed answer is read as `failed`. |
+| `words` | every word the field shows: `label`, `placeholder`, `loading`, `found`, `notFound`, `failed`. The package carries no copy. |
+| `testIdPrefix` | the form's test-id prefix. The input is `<prefix>-postal-code`; the field finds the form's street (`<prefix>-street`) and number (`<prefix>-number`) by it. |
+| `focusNumber` | optional: moves the cursor to the number. Default: focus `[data-testid="<prefix>-number"]` and scroll it to the middle of the screen. |
+
+### Field props
+
+`address`, `onAddressChange(patch, source)` (required); `size`, `disabled`,
+`error` (the host's own message: the status line is silent while it shows),
+`autoComplete` (default `postal-code`; `off` for somebody else's address),
+`passwordManagers` (`ignore` marks the input for password managers to skip) and
+`debounceMs` (default 500).
+
+`source` says where a change came from: `typed` (a keystroke; the patch holds
+`postalCode`, masked), `typed-lookup` (an answer for a code the person typed)
+or `lookup` (any other answer, or an undo).
+
+### Status
+
+The status line is a polite live region (`<prefix>-postal-code-status`); its
+line carries the test id `<prefix>-postal-code-<status>`.
+
+| status | when | what the form gets |
+|---|---|---|
+| `idle` | the code is incomplete | nothing shown |
+| `loading` | the lookup runs | `words.loading`, the input busy |
+| `found` | an address came back | the fill below, `words.found` |
+| `notFound` | no provider knows the code | the previous answer taken back, `words.notFound` |
+| `failed` | no provider could be asked | the previous answer taken back, nothing filled, `words.failed`. It stays for that code; retyping the code returns to `idle` and asks again. |
+
+An answer for a code the person has since changed never lands, and the same
+code is not asked twice while it stays in the field.
+
+### The fill rule
+
+A field (street, neighborhood, city, state) is written when it is empty or
+still holds what the last answer put there. A value the person typed is
+replaced only when they typed the postal code: a new code is a new address. The
+lookup run on mount for a saved address, and one for an address the host swaps
+in, never touch what was typed. A field the answer has no value for is cleared
+if the previous answer had filled it, and kept if the person typed it. The
+number and the complement are never written. The rule is exported as
+`postalCodeFill` and `postalCodeUndo` for a host that draws its own field.
+
+After an answer writes the street while the number is empty, the cursor moves
+to the number a frame later, unless the person has moved to another field (the
+postal code and the street do not count as moving on).
+
+### Storefront
+
+```tsx
+import { PostalCodeField } from '@12-apps/postal-code/react/storefront';
+
+<PostalCodeField country="BR" lookup={lookup} words={words} testIdPrefix="checkout"
+  address={address} onAddressChange={change} />;
+```
+
+The same field, with the config as props and the fill and status built in. The
+entry loads the field's own modules, `react`, `@12-apps/forms-core` and two
+`@12-apps/ui` form entries; never `createWebPostalCode`, `@12-apps/wiring` or a
+provider (a test walks its import graph).
 
 ## The result
 

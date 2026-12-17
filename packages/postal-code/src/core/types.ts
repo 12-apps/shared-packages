@@ -146,8 +146,11 @@ export interface StreetSearchProvider {
   rank(candidates: readonly PostalCodeCandidate[], typedStreet: string): PostalCodeCandidate[];
 }
 
-/** One country's entry in the registry. */
-export interface PostalCountry {
+/**
+ * A country's format: what a field needs to mask, validate and read a typed
+ * code, without the providers (so a browser bundle carries no lookup code).
+ */
+export interface PostalFormat {
   /** ISO 3166-1 alpha-2 code. */
   readonly code: string;
   /** The bare normal form of a typed code (what providers and the cache key read). */
@@ -158,6 +161,10 @@ export interface PostalCountry {
   mask(raw: string): string;
   /** The address fields a lookup fills, in form order. */
   readonly fields: readonly AddressField[];
+}
+
+/** One country's entry in the registry: its format, and its providers. */
+export interface PostalCountry extends PostalFormat {
   /** The providers, in fallback order. */
   readonly providers: readonly PostalCodeProvider[];
   /** The street search, when the country has one; without it a search answers no candidates and asks nothing. */
