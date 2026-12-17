@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { rankByStreet, sameStreet, streetQuery, townKey } from '../street-match';
 
 /**
- * How a Brazilian street is read, ported in meaning from future-pay's
- * `cep-match.test.ts` (the ranking half; the doubt half stays with the form).
+ * How a Brazilian street is read, ported in meaning from the earlier
+ * street-match suite (the ranking half; the doubt half stays with the form).
  */
 
 describe('streetQuery', () => {

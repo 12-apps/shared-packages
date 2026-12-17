@@ -8,8 +8,8 @@ import { brazil } from '../index';
 import { stretchOf, viaCepStreetSearchProvider } from '../street-search';
 
 /**
- * Street → codes through ViaCEP, ported in meaning from future-pay's
- * `cep-search.test.ts`. One change of meaning, from the ticket: a ViaCEP that
+ * Street → codes through ViaCEP, ported in meaning from the earlier
+ * street-search suite. One change of meaning, from the ticket: a ViaCEP that
  * does not answer is `failed`, never an empty list. Each case builds its own
  * engine, so its own cache.
  */
