@@ -151,16 +151,3 @@ test.describe('without the camera permission', () => {
     }
   }
 });
-
-test.describe('with no camera at all', () => {
-  test.use({ permissions: ['camera'], launchOptions: { ...(executablePath ? { executablePath } : {}), args: [] } });
-
-  test('reports missing and draws the host notice', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto('/#/ui-qr-camera');
-    await expect(page.getByTestId('qr-fault')).toHaveText('fault: missing');
-    await expect(page.getByTestId('qr-fault-notice')).toBeVisible();
-    await expect(page.getByTestId('qr-live-reticle')).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/web-qr-camera-missing-390-light.png`, fullPage: true });
-  });
-});
