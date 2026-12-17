@@ -107,3 +107,7 @@ packages/integration-log
 # `@12-apps/integration-log-ui` depends on integration-log (its types and read
 # limits), so it is released after it.
 packages/integration-log-ui
+# `@12-apps/postal-code` depends on forms-core at runtime (the CEP shape and
+# the state list), so it is released after it. It sits last because it is the
+# newest.
+packages/postal-code
