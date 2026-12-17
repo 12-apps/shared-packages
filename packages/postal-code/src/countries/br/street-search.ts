@@ -103,7 +103,11 @@ export const viaCepStreetSearchProvider: StreetSearchProvider = {
     const url = `https://viacep.com.br/ws/${prepared.state}/${encodeURIComponent(prepared.city)}/${encodeURIComponent(prepared.street)}/json/`;
     const answer = await http(url);
     if (answer.kind === 'failed') return { status: 'failed', reason: answer.reason };
-    if (answer.kind === 'notFound' || !Array.isArray(answer.body)) return { status: 'found', candidates: [] };
+    // ViaCEP answers a street it does not know with 200 `[]`; a 404 on this
+    // path is an outage page (a proxy's or a CDN's), so it is a failure: asked
+    // once more, never held as "this street has no codes".
+    if (answer.kind === 'notFound') return { status: 'failed', reason: 'http' };
+    if (!Array.isArray(answer.body)) return { status: 'found', candidates: [] };
     return { status: 'found', candidates: candidatesOf(answer.body) };
   },
   rank(candidates, typedStreet) {

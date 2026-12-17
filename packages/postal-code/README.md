@@ -152,8 +152,10 @@ interface PostalCodeCandidate {
 fallback), so a screen can name it. Brazil searches ViaCEP's address search;
 the candidates are ranked by street (the typed street's kind and name, accents
 and abbreviations aside) and at most ten (`MAX_CANDIDATES`) are kept. A
-failure is asked once more unless it is `limited`. A search that cannot be
-asked answers `found` with no candidates and calls nothing.
+failure is asked once more unless it is `limited`. ViaCEP answers a street it
+does not know with 200 `[]`, so a 404 on the search is a failure (`http`),
+never an empty list. A search that cannot be asked answers `found` with no
+candidates and calls nothing.
 
 ## Caching
 

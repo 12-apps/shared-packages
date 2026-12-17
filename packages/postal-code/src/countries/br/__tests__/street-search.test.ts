@@ -126,6 +126,28 @@ describe('street search through ViaCEP', () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
+  it('answers failed for a 404 on both tries and holds nothing, since ViaCEP answers an unknown street 200 []', async () => {
+    const search = { street: 'Rua Quatro', city: 'Guarulhos', state: 'SP' };
+    const fetch = stubFetch(status(404));
+    const engine = engineWith(fetch);
+
+    expect(await engine.search(search)).toEqual({ status: 'failed', reason: 'http', city: 'Guarulhos', state: 'SP' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await engine.isFree(search)).toBe(false);
+    await engine.search(search);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('takes the retry after a 404 when it answers', async () => {
+    const fetch = stubFetch(status(404), ok([row('07010-000')]));
+    const engine = engineWith(fetch);
+    const search = { street: 'Rua Dom Pedro II', city: 'Guarulhos', state: 'SP' };
+
+    expect(codesOf(await engine.search(search))).toEqual(['07010000']);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await engine.isFree(search)).toBe(true);
+  });
+
   it('takes a retry that answers, and does not retry a rate refusal', async () => {
     const retried = stubFetch(status(500), ok([row('07010-000')]));
     expect(codesOf(await engineWith(retried).search({ street: 'Rua Dom Pedro II', city: 'Guarulhos', state: 'SP' }))).toEqual(['07010000']);
