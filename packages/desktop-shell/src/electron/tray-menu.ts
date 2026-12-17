@@ -25,11 +25,11 @@ export interface TrayMenuItem {
  * `online` when a host gave none, so a host written before the paired state
  * still compiles and still draws a paired computer as a working one.
  */
-export type StatusRecord<T> = Record<Exclude<ShellStatus, "paired">, T> & { paired?: T };
+export type StatusRecord<T> = Record<ShellStatus, T> | Record<Exclude<ShellStatus, "paired">, T>;
 
 /** The value for a status, `paired` falling back to `online`. */
 export function pickByStatus<T>(record: StatusRecord<T>, status: ShellStatus): T {
-  return status === "paired" ? (record.paired ?? record.online) : record[status];
+  return status === "paired" ? (("paired" in record ? record.paired : undefined) ?? record.online) : record[status];
 }
 
 /**
