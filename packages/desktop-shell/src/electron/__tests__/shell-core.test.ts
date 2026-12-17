@@ -233,3 +233,45 @@ describe("a paired computer with an account signed in", () => {
     expect(run.shell.status()).toBe("degraded");
   });
 });
+
+/**
+ * A paired core that records, at every draw, the menu the tray would build
+ * THEN — what the tray shows, not what `isPaired()` says at assert time.
+ */
+function drawn(): {
+  shell: ReturnType<typeof createShellCore>;
+  menus: string[][];
+  cookies: { holds: { name: string; value: string }[] };
+} {
+  const { session, cookies } = fakeSession([]);
+  const shell = core([], session, { paired: () => true });
+  const menus: string[][] = [];
+  shell.onRender(() => menus.push(menuLabels(shell)));
+  return { shell, menus, cookies };
+}
+
+describe("the tray redraws when the session changes the menu but not the status", () => {
+  it("drops sign-out when the session ends on a faulted paired computer", async () => {
+    const run = drawn();
+    run.cookies.holds.push({ name: "authjs.session-token", value: "live" });
+    await run.shell.watch.refresh();
+    run.shell.context.setFault("no-printer");
+    expect(run.menus.at(-1)).toContain("sign-out");
+    run.cookies.holds.length = 0;
+    await run.shell.watch.refresh();
+    expect(run.shell.status()).toBe("faulted");
+    expect(run.menus.at(-1)).not.toContain("sign-out");
+  });
+
+  it("adds sign-out when a paired computer boots signed in while still connecting", async () => {
+    const run = drawn();
+    run.cookies.holds.push({ name: "authjs.session-token", value: "live" });
+    // The tray's first draw comes before the watch has read the jar.
+    run.shell.refresh();
+    expect(run.menus.at(-1)).not.toContain("sign-out");
+    await run.shell.watch.start();
+    expect(run.shell.status()).toBe("connecting");
+    expect(run.menus.at(-1)).toContain("sign-out");
+    run.shell.watch.stop();
+  });
+});
