@@ -24,7 +24,11 @@ import type { WindowManager } from "./windows";
 
 interface ShellCore {
   status(): ShellStatus;
-  /** Merge a patch and repaint, but only when the derived STATUS changed. */
+  /**
+   * Merge a patch and repaint when the derived STATUS or the menu's shape
+   * (`isPaired()`) changed: a session ending on a faulted paired computer
+   * keeps the status and still drops "Sair da conta".
+   */
   update(patch: Partial<ShellState>): void;
   /**
    * The computer is, or no longer is, connected by a device credential. The
@@ -64,13 +68,16 @@ export function createShellCore(options: ShellCoreOptions): ShellCore {
   const state: ShellState = { ...INITIAL_SHELL_STATE, paired: options.paired?.() === true };
   const hooks: { render: (status: ShellStatus) => void } = { render: () => undefined };
 
+  const isPaired = (): boolean => state.paired === true && state.session !== "signed-in";
+
   function update(patch: Partial<ShellState>): void {
     const before = deriveShellStatus(state);
+    const menuBefore = isPaired();
     Object.assign(state, patch);
     const after = deriveShellStatus(state);
-    if (after === before) return;
+    if (after === before && isPaired() === menuBefore) return;
     hooks.render(after);
-    options.onStatus?.(after, { ...state });
+    if (after !== before) options.onStatus?.(after, { ...state });
   }
 
   function setPaired(paired: boolean): void {
@@ -119,7 +126,7 @@ export function createShellCore(options: ShellCoreOptions): ShellCore {
     status: () => deriveShellStatus(state),
     update,
     setPaired,
-    isPaired: () => state.paired === true && state.session !== "signed-in",
+    isPaired,
     refresh: () => hooks.render(deriveShellStatus(state)),
     onRender: (render) => {
       hooks.render = render;
