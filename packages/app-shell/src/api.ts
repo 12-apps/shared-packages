@@ -4,7 +4,8 @@
  *
  * The root entry is framework-free but it also carries the stale-chunk
  * recovery, which reloads the document and keeps its guard in
- * `sessionStorage`: a React Native bundle cannot take that. What a screen needs
+ * `sessionStorage`; on React Native the root resolves to its own build
+ * (`index.native.ts`), whose recovery does neither. What a screen needs
  * to read and write its API is only `apiFetch`, `ApiError`, `restResult` and the
  * path helpers, and those use nothing but `fetch`. This entry re-exports exactly
  * them, and its `exports` entry carries a `react-native` condition that names

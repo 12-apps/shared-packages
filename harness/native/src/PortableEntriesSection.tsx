@@ -1,3 +1,4 @@
+import { loadRouteChunk } from '@12-apps/app-shell';
 import { ApiError } from '@12-apps/app-shell/api';
 import { openPlanCompare, subscribeToUpsell } from '@12-apps/entitlements/react/plan-compare';
 import { bindErrorReporter, reportError } from '@12-apps/observability-frontend/report';
@@ -14,7 +15,9 @@ import { Section } from './Section';
  * the API error of `@12-apps/app-shell/api`, the label composer of
  * `@12-apps/rbac/react/labels`, the host-bound `reportError` of
  * `@12-apps/observability-frontend/report` and the channel-bound opener of
- * `@12-apps/entitlements/react/plan-compare`. The android export bundling them
+ * `@12-apps/entitlements/react/plan-compare`, and `loadRouteChunk` from the
+ * `@12-apps/app-shell` root, whose native build settles with the loader instead
+ * of reloading a document. The android export bundling them
  * is the proof that none reaches a web-only module; the spec reads what they
  * answered on the react-native-web render.
  */
@@ -23,6 +26,11 @@ const labels = createRbacLabels({ roles: { OPERATOR: 'Operator' } });
 export function PortableEntriesSection(): React.JSX.Element {
   const [reported, setReported] = React.useState('none');
   const [opened, setOpened] = React.useState('none');
+  const [chunk, setChunk] = React.useState('none');
+
+  React.useEffect(() => {
+    void loadRouteChunk(() => Promise.resolve('loaded')).then(setChunk);
+  }, []);
 
   React.useEffect(() => {
     bindErrorReporter((error, detail) => {
@@ -48,6 +56,7 @@ export function PortableEntriesSection(): React.JSX.Element {
         Compare
       </Button>
       <Text testID="entries-opened">{opened}</Text>
+      <Text testID="entries-chunk">{chunk}</Text>
     </Section>
   );
 }

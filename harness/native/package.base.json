@@ -12,7 +12,7 @@
     "@12-apps/observability-frontend",
     "@12-apps/rbac"
   ],
-  "$comment:harness-packages": "@12-apps/ui is the renderer. The other four are here for their portable non-UI entries alone (app-shell/api, entitlements/react/plan-compare, observability-frontend/report, rbac/react/labels, FUT-6996): src/PortableEntriesSection.tsx imports them, so the android export proves Metro resolves each through its react-native condition without reaching a web-only module.",
+  "$comment:harness-packages": "@12-apps/ui is the renderer. The other four are here for their portable non-UI entries alone (the app-shell root and app-shell/api, entitlements/react/plan-compare, observability-frontend/report, rbac/react/labels, FUT-6996): src/PortableEntriesSection.tsx imports them, so the android export proves Metro resolves each through its react-native condition without reaching a web-only module.",
   "scripts": {
     "start": "expo start",
     "export:web": "expo export --platform web --output-dir dist/web",
