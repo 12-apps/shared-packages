@@ -114,7 +114,8 @@ describe("the build emits one module per component", () => {
     // key-value store a screen keeps across reloads (FUT-6802); 176 → 177
     // adds `utility/lazyComponent`, lazyRoute's portable seam (FUT-7026).
     // 177 → 178 adds `media/QrCamera`, the camera that reads codes (FUT-6993).
-    expect(Object.keys(entries).length - internal.length).toBe(178);
+    // 178 → 179 adds `utility/FixedLayer`, the layer held to a screen edge (FUT-7331).
+    expect(Object.keys(entries).length - internal.length).toBe(179);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

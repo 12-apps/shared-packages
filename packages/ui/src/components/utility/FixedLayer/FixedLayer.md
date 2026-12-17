@@ -1,0 +1,99 @@
+# FixedLayer
+
+A layer held to an edge of the SCREEN while the page scrolls under it: a
+floating bar such as an undo receipt, or a notice held to the top. It draws
+above the page's content and under every `Drawer`, `Dialog` and toast. The
+children are laid out in a column on the layer's `surface`.
+
+It takes no room in the page (ADR 0121, "an overlay takes no room"). Instead it
+reports its height, and the page pads the END of what it scrolls with it, so
+the last row scrolls clear of the layer.
+
+```tsx
+import { FixedLayer, fixedLayerRoom } from '@12-apps/ui/utility/FixedLayer';
+
+<Box scroll style={{ paddingBottom: fixedLayerRoom() }}>{rows}</Box>
+<FixedLayer surface="raised" label={copy.undo} dataTestId="undo-bar">
+  <UndoReceipt … />
+</FixedLayer>
+```
+
+## Props
+
+| prop | type | default | |
+|---|---|---|---|
+| `children` | `ReactNode` | | The layer's content, laid out as a column. |
+| `surface` | `'default' \| 'paper' \| 'raised' \| 'sunken'` | | The colour it paints edge to edge, the safe-area strip included; the colour `Box`'s `bg` gives. None: see-through, for a lone floating button. |
+| `edge` | `'bottom' \| 'top'` | `'bottom'` | The edge it is held to; that edge's safe-area inset pads it. |
+| `width` | `'column' \| 'screen'` | `'column'` | `column`: the content box of the element it is written in. `screen`: the whole viewport, padded by the side insets. |
+| `onHeightChange` | `(height: number) => void` | | Its height in px whenever it changes, and `0` when it unmounts. |
+| `label` | `string` | | Makes it a named `region`. |
+| `dataTestId` | `string` | | On the layer. |
+
+## The safe-area strip
+
+On a notched phone the edge's safe-area inset (34px at the bottom, 47px at the
+top of an iPhone) is padding INSIDE the layer, so the layer's `surface` paints
+it. Give a bar a `surface` and do not paint a background on the children: the
+children's own background would stop at the strip and leave the page showing
+through it. Without a `surface` the strip is see-through, which is only right
+for a lone floating button.
+
+## Over the app's shell
+
+A bottom layer written inside `AppFrame.Column` stands ON the column's docked
+bottom bar, never over it: it reads the column's `--app-bottom-inset` (the
+contract AppFrame sets for every overlay floating over the page, safe area
+included) where it is written, and sets its `bottom` to it. The bar already
+covers the safe area, so the layer then pads only what the bar leaves of it
+(none). It follows the bar when the window resizes or the bar docks, folds or
+goes. Outside `AppFrame.Column` there is nothing to clear and it sits on the
+screen's edge.
+
+A top layer is held to the screen's top, OVER the page's header: a notice that
+must be seen (a lost connection) is above the header, and the header is not
+covered for long. AppFrame publishes no top inset to clear, and the layer reads
+none.
+
+## The room it reports
+
+`fixedLayerRoom(edge = 'bottom')` is a CSS length, `var(--ui-fixed-layer-bottom, 0px)`:
+the height of the tallest layer showing on that edge, `0px` with none. Pad the
+scroller's end with it (`padding-bottom`, or `scroll-padding-bottom` too where
+a row is scrolled into view). The variable is set on `<html>`, so any element
+reads it. Where a number is needed in JavaScript, use `onHeightChange`.
+
+## Web
+
+Portalled to `document.body` through `utility/Portal`, so no ancestor's
+`transform`, `filter`, scroll or container query re-anchors it. `position:
+fixed` at the edge, at `theme.zIndex.appBar`: above the page, below
+`zIndex.drawer`, `zIndex.modal` (every `Dialog`) and `zIndex.snackbar` (every
+toast). It carries `data-ui-overlay`; with a `surface` it is the element that
+paints, so tools that look for opaque overlays find an opaque one. Without a
+`surface` it paints nothing, and the child that paints does not carry it.
+
+The column's `--app-bottom-inset` does not reach `document.body`, where the
+layer is portalled, so it is read at the anchor and copied onto the layer. The
+alternative, portalling into the column itself, was not taken: the column is
+`overflow: hidden` and a `transform` or `filter` on any ancestor re-anchors a
+fixed element, which is what the body portal exists to avoid.
+
+With `width="column"`, an empty `display: none` anchor stays where it is
+written. The layer reads the content box (inside its border and padding) of
+the anchor's first laid-out ancestor, skipping `display: contents`. It reads it
+again when the window or that element resizes. Until the first measurement,
+it spans the screen.
+
+Its height is measured after each render and on every resize of the layer.
+
+## React Native
+
+It has the same import path and props. There is no `position: fixed` and no native
+`Portal` yet (FUT-7278), so the layer is drawn `position: absolute` at the edge
+of the view it is written in. Write it in the screen's root view, beside the
+`ScrollView`, never inside it. `onHeightChange` comes from `onLayout`; pad the
+`ScrollView`'s `contentContainerStyle` with it. `fixedLayerRoom` is a web CSS
+value and has no meaning on a device. Write it outside any `SafeAreaView`: it
+pads the inset itself, so inside one the inset is padded twice. The native
+AppFrame publishes no bottom inset, so there is no bar to clear. The gaps are listed in `NATIVE-NOTES.md`.

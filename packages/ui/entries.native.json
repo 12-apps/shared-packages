@@ -52,6 +52,7 @@
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
   "layout/Dashboard": "src/components/layout/Dashboard/index.native.ts",
   "utility/Storage": "src/components/utility/Storage/index.native.ts",
+  "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "media/QrCamera": "src/components/media/QrCamera/index.native.ts"
