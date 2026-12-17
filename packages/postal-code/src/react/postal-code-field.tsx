@@ -78,6 +78,9 @@ function revealNumber(anchor: Element | null, prefix: string, focusNumber: (() =
   else run();
 }
 
+/** A no-break space: one line's height with nothing to read (not copy, so not a word). */
+const BLANK_LINE = String.fromCharCode(0xa0);
+
 /** The outcome as a live region: announced without taking focus, silent while idle or while the host shows its error. */
 function StatusLine({
   status,
@@ -103,7 +106,7 @@ function StatusLine({
       {/* The line's room is held while idle, so the fields below do not drop when the lookup starts. */}
       {!suppressed && status === 'idle' && (
         <span aria-hidden="true" data-testid={`${ids.status}-room`}>
-          <FormMessage>{'\u00A0'}</FormMessage>
+          <FormMessage>{BLANK_LINE}</FormMessage>
         </span>
       )}
     </>
