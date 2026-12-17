@@ -4,7 +4,7 @@ A screen moves between screens and reads where it is through this entry, never
 through its host's router, so the same screen runs on the web and on a device.
 
 ```tsx
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from '@12-apps/ui/navigation/Link';
+import { Link, matchPath, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from '@12-apps/ui/navigation/Link';
 
 const { pathname } = useLocation();
 const { tenantSlug = '' } = useParams();
@@ -18,14 +18,14 @@ navigate('/loja/a', { replace: true });
 
 ## The host binds it once
 
-`NavigationProvider` takes four hooks. react-router's own have these shapes,
-so a web host passes them unchanged, inside its router:
+`NavigationProvider` takes the router's hooks. react-router's own have these
+shapes, so a web host passes them unchanged, inside its router:
 
 ```tsx
-import { useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useHref, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { NavigationProvider } from '@12-apps/ui/navigation/Link';
 
-const ROUTER = { useNavigate, useLocation, useParams, useHref }; // a module constant
+const ROUTER = { useNavigate, useLocation, useParams, useHref, useNavigationType }; // a module constant
 
 <BrowserRouter>
   <NavigationProvider binding={ROUTER}>…</NavigationProvider>
@@ -33,8 +33,41 @@ const ROUTER = { useNavigate, useLocation, useParams, useHref }; // a module con
 ```
 
 A native host binds its navigator the same way. `useHref` is optional; without
-it a link's `href` is its `to`. A hook read with no provider above throws and
-names the provider.
+it a link's `href` is its `to`. `useNavigationType` is optional too; see below.
+A hook read with no provider above throws and names the provider.
+
+## Which entry, and how the screen got there
+
+`useLocation()` returns `{ pathname, search, hash, key }`. `key` names the
+history entry and stays the same while the entry does, so a screen can keep a
+record per entry (what each one was pushed on top of). react-router's location
+carries it; a binding whose location has none reads `"default"`, the key
+react-router gives a session's first entry.
+
+`useNavigationType()` answers how the screen got to the current entry:
+`'PUSH'`, `'REPLACE'` or `'POP'` (Back, Forward, or the first entry). It is the
+binding's optional `useNavigationType` hook; a binding without it reads `'POP'`,
+react-router's value for the first entry. Existing bindings keep compiling.
+
+## matchPath
+
+`matchPath(pattern, pathname)` tells whether a pathname is a route's address,
+without a router: a pure function, the same code on both builds. It answers
+`{ params, pathname }` or `null`, with react-router 7's semantics: `:name`
+takes one segment, `:name?` may be absent, a trailing `/*` takes the rest as
+`*`, trailing slashes are ignored, letters match in any case unless
+`caseSensitive`, and a param keeps its spelling except `%2F`, read as `/`.
+
+```tsx
+matchPath('/:storeSlug/orders/:orderId', '/a/orders/7');             // { params: { storeSlug: 'a', orderId: '7' }, pathname: '/a/orders/7' }
+matchPath('/:storeSlug/orders', '/a/orders/7');                      // null: exact by default
+matchPath({ path: '/:storeSlug/orders', end: false }, '/a/orders/7'); // { params: { storeSlug: 'a' }, pathname: '/a/orders' }
+```
+
+`end: false` matches the start of the pathname on a segment boundary
+(`/a/orders-2` does not match). One difference from react-router: an optional
+static segment (`/a?/:b`) does not shift the params, where react-router hands
+the segment to the next param.
 
 ## Link
 

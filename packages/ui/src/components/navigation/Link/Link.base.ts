@@ -9,9 +9,9 @@ import type { ButtonVariant, ButtonWeight } from '../../form/Button/Button.base'
  * A screen never imports its host's router: it reads the address and moves
  * through these hooks and `Link`, and the host binds them once, at its root,
  * with `NavigationProvider`. On the web that is react-router (whose own
- * `useNavigate`, `useLocation`, `useParams` and `useHref` already have these
- * shapes, so the binding is the four functions themselves); on a device it is
- * whichever navigator the app mounts.
+ * `useNavigate`, `useLocation`, `useParams`, `useHref` and `useNavigationType`
+ * already have these shapes, so the binding is the functions themselves); on a
+ * device it is whichever navigator the app mounts.
  *
  * This file imports no MUI and no react-native: it is in both declaration
  * outputs.
@@ -22,7 +22,17 @@ export interface NavigationLocation {
   readonly pathname: string;
   readonly search: string;
   readonly hash: string;
+  /**
+   * Names this history entry, and stays the same while the entry does (a
+   * reload included, on the web). react-router's location carries one. A
+   * binding may leave it out: `useLocation()` then reads `"default"`, the key
+   * react-router gives the first entry of a session.
+   */
+  readonly key?: string;
 }
+
+/** How the screen got to the current entry: a push, a replace, or a move through history (Back, Forward, the first entry). */
+export type NavigationType = 'PUSH' | 'REPLACE' | 'POP';
 
 export interface NavigateOptions {
   /** Replace the current entry instead of pushing one (Back skips it). */
@@ -72,6 +82,12 @@ export interface NavigationBinding {
    * the address to the OS.
    */
   openExternal?(url: string): void;
+  /**
+   * How the screen got to the current entry. A hook, as react-router's own
+   * `useNavigationType`. Optional: without it every entry reads `'POP'`, the
+   * value react-router gives the first entry.
+   */
+  useNavigationType?(): NavigationType;
 }
 
 /** The look of a `Link`: inline text, or the house button. */
