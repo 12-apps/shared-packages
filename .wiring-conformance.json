@@ -789,7 +789,7 @@
   },
   "@12-apps/postal-code :: areas": {
     "kind": "exempt",
-    "why": "suggests no nav rows: it ships no web surface to place; the address fields it fills live inside the host forms that already sit in the host navigation"
+    "why": "suggests no nav rows: its web surface is one field placed inside the host address forms, which already sit in the host navigation"
   },
   "@12-apps/postal-code :: db": {
     "kind": "exempt",
@@ -826,10 +826,6 @@
   "@12-apps/postal-code :: permissions": {
     "kind": "exempt",
     "why": "declares no permission catalogue: looking up a public postal code is not a guarded act, and any budget or gate around it is the host route policy"
-  },
-  "@12-apps/postal-code :: surface": {
-    "kind": "exempt",
-    "why": "ships no web surface: this slice is the server half only, and the address form that calls the lookup is rendered by the host, not mounted from here"
   },
   "@12-apps/prisma": {
     "kind": "exempt",

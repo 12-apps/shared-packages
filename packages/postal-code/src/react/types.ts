@@ -1,0 +1,47 @@
+/**
+ * The field's props and the words it reports with.
+ */
+
+import type { AddressField } from '../core/types';
+
+/** The address the field reads: the code, the four fields a lookup fills, and the number. */
+export interface PostalCodeAddress extends Readonly<Record<AddressField, string>> {
+  /** The postal code as typed, masked. */
+  readonly postalCode: string;
+  /** The number: never written by a lookup, read to decide whether the cursor moves to it. */
+  readonly number: string;
+}
+
+/** What the field changes. */
+export type PostalCodeAddressPatch = Partial<Pick<PostalCodeAddress, 'postalCode' | AddressField>>;
+
+/**
+ * Where a change came from:
+ * - `typed` — a keystroke in the postal-code field (the patch holds `postalCode`);
+ * - `typed-lookup` — an answer for a code the person typed;
+ * - `lookup` — any other answer: the one run on mount for a saved address, or an undo.
+ */
+export type PostalCodeEditSource = 'typed' | 'typed-lookup' | 'lookup';
+
+/** The lookup's state, as the status line shows it. `idle` shows nothing. */
+export type PostalCodeStatus = 'idle' | 'loading' | 'found' | 'notFound' | 'failed';
+
+/** The field's props (the configuration is bound by `createWebPostalCode`). */
+export interface PostalCodeFieldProps {
+  /** The form's address. Extra keys are ignored. */
+  readonly address: PostalCodeAddress;
+  /** Applies a change to the form's address. */
+  readonly onAddressChange: (patch: PostalCodeAddressPatch, source: PostalCodeEditSource) => void;
+  /** The input's size, on `Input`'s scale. Default `md`. */
+  readonly size?: 'sm' | 'md' | 'lg';
+  /** Disables the input; no lookup runs while disabled. */
+  readonly disabled?: boolean;
+  /** The host's own message for this field (a validation). The status line is silent while it shows. */
+  readonly error?: string;
+  /** The input's `autocomplete`. Default `postal-code`; `off` when the form holds somebody else's address. */
+  readonly autoComplete?: string;
+  /** `ignore` marks the input for password managers to leave alone. Default `offer`. */
+  readonly passwordManagers?: 'offer' | 'ignore';
+  /** Milliseconds after the last keystroke before the lookup runs. Default 500. */
+  readonly debounceMs?: number;
+}

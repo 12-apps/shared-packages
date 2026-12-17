@@ -17,6 +17,7 @@ import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
 import { OnboardingGuidedPage } from './onboarding-guided';
 import { PAYMENTS_ADMIN_PAGES, PAYMENTS_STOREFRONT_PAGES } from './payments-pages';
+import { PostalCodePage } from './postal-code';
 import { ProductResearchPage } from './product-research';
 import { PwaInstallPromptPage } from './pwa-install-prompt';
 import { PwaManifestPage } from './pwa-manifest';
@@ -141,6 +142,15 @@ export const PAGES: readonly HarnessPage[] = [
   //
   ...PAYMENTS_STOREFRONT_PAGES,
   ...AUTH_PAGES,
+  // @12-apps/postal-code's web field (FUT-7334): the address form a buyer
+  // fills at checkout, with the lookup answered by the host's port.
+  {
+    slug: 'postal-code',
+    title: 'Postal code',
+    pkg: '@12-apps/postal-code',
+    group: 'storefront',
+    Component: PostalCodePage,
+  },
   {
     slug: 'pwa-install-prompt',
     title: 'Install prompt',

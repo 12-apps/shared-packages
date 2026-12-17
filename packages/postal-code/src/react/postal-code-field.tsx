@@ -1,0 +1,183 @@
+/**
+ * The postal-code field: masks the code, asks the host's lookup when it is
+ * complete, fills the address by the rule in `./fill`, reports the outcome in
+ * a live status line, and moves the cursor to the number.
+ *
+ * Drawn on `@12-apps/ui`'s outlined `Input` (the label inside the box), so it
+ * matches every other field of the form at the same `size`.
+ */
+
+import { FormControl, FormMessage } from '@12-apps/ui/form/Form';
+// The outlined entry: the generic `Input` ships MUI's other inputs too.
+import { Input } from '@12-apps/ui/form/Input/outlined';
+import type React from 'react';
+import { useCallback, useRef } from 'react';
+
+import type { ResolvedPostalCodeConfig } from './config';
+import { useFill } from './use-fill';
+import { useLookup } from './use-lookup';
+import type { PostalCodeFieldProps, PostalCodeStatus } from './types';
+
+/** Test ids, all under the form's prefix. */
+export function postalCodeTestIds(prefix: string): {
+  readonly input: string;
+  readonly status: string;
+  readonly message: string;
+  readonly line: (status: Exclude<PostalCodeStatus, 'idle'>) => string;
+  readonly street: string;
+  readonly number: string;
+} {
+  const input = `${prefix}-postal-code`;
+  return {
+    input,
+    status: `${input}-status`,
+    message: `${input}-message`,
+    line: (status) => `${input}-${status}`,
+    street: `${prefix}-street`,
+    number: `${prefix}-number`,
+  };
+}
+
+const INPUT_PROPS = { inputMode: 'numeric' } as const;
+const INPUT_PROPS_NO_MANAGERS = {
+  ...INPUT_PROPS,
+  'data-lpignore': 'true',
+  'data-1p-ignore': 'true',
+  'data-bwignore': 'true',
+} as const;
+
+const byTestId = (doc: Document, id: string): HTMLElement | null =>
+  doc.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+/**
+ * A frame later (so the fill has rendered), moves the cursor to the number.
+ * Never away from a field the person moved to while the lookup ran: only from
+ * nowhere, from the postal code, or from the street (a tap on a listed address
+ * leaves the cursor where the person typed it, FUT-7204).
+ */
+function revealNumber(anchor: Element | null, prefix: string, focusNumber: (() => void) | undefined): void {
+  const doc = anchor?.ownerDocument;
+  if (!doc) return;
+  const ids = postalCodeTestIds(prefix);
+  const run = (): void => {
+    const active = doc.activeElement;
+    const leftHere = [byTestId(doc, ids.input), byTestId(doc, ids.street)];
+    if (active !== null && active !== doc.body && !leftHere.some((el) => el?.contains(active))) return;
+    if (focusNumber) {
+      focusNumber();
+      return;
+    }
+    const number = byTestId(doc, ids.number);
+    if (!number) return;
+    number.focus({ preventScroll: true });
+    // Not every engine has it (jsdom, some older WebViews): the cursor is what matters.
+    if (typeof number.scrollIntoView === 'function') number.scrollIntoView({ block: 'center' });
+  };
+  const frame = doc.defaultView?.requestAnimationFrame;
+  if (frame) frame.call(doc.defaultView, run);
+  else run();
+}
+
+/** A no-break space: one line's height with nothing to read (not copy, so not a word). */
+const BLANK_LINE = String.fromCharCode(0xa0);
+
+/** The outcome as a live region: announced without taking focus, silent while idle or while the host shows its error. */
+function StatusLine({
+  status,
+  config,
+  suppressed,
+  anchorRef,
+}: {
+  readonly status: PostalCodeStatus;
+  readonly config: ResolvedPostalCodeConfig;
+  readonly suppressed: boolean;
+  readonly anchorRef: React.RefObject<HTMLSpanElement | null>;
+}): React.ReactElement {
+  const ids = postalCodeTestIds(config.testIdPrefix);
+  return (
+    <>
+      <span ref={anchorRef} id={ids.status} data-testid={ids.status} role="status" aria-live="polite">
+        {!suppressed && status !== 'idle' && (
+          <FormMessage error={status === 'notFound'} dataTestId={ids.line(status)}>
+            {config.words[status]}
+          </FormMessage>
+        )}
+      </span>
+      {/* The line's room is held while idle, so the fields below do not drop when the lookup starts. */}
+      {!suppressed && status === 'idle' && (
+        <span aria-hidden="true" data-testid={`${ids.status}-room`}>
+          <FormMessage>{BLANK_LINE}</FormMessage>
+        </span>
+      )}
+    </>
+  );
+}
+
+/** The field, with a checked configuration. `createWebPostalCode` and the storefront entry bind it. */
+export function PostalCodeFieldView({
+  config,
+  address,
+  onAddressChange,
+  size,
+  disabled = false,
+  error,
+  autoComplete,
+  passwordManagers,
+  debounceMs = 500,
+}: PostalCodeFieldProps & { readonly config: ResolvedPostalCodeConfig }): React.ReactElement {
+  const { format, words, testIdPrefix, focusNumber } = config;
+  const ids = postalCodeTestIds(testIdPrefix);
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+
+  const reveal = useCallback(() => revealNumber(anchorRef.current, testIdPrefix, focusNumber), [testIdPrefix, focusNumber]);
+  const fill = useFill(address, onAddressChange, reveal);
+
+  const status = useLookup({
+    code: format.normalize(address.postalCode),
+    complete: format.isValid(address.postalCode),
+    disabled,
+    debounceMs,
+    lookup: config.lookup,
+    onFound: fill.apply,
+    onEmpty: fill.undo,
+    onAsk: fill.asked,
+  });
+
+  const handleChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const masked = format.mask(event.target.value);
+      fill.typed(masked);
+      onAddressChange({ postalCode: masked }, 'typed');
+    },
+    [fill, format, onAddressChange],
+  );
+
+  return (
+    <FormControl fullWidth>
+      <Input
+        id={ids.input}
+        name="postalCode"
+        type="text"
+        inputProps={passwordManagers === 'ignore' ? INPUT_PROPS_NO_MANAGERS : INPUT_PROPS}
+        autoComplete={autoComplete ?? 'postal-code'}
+        size={size}
+        label={words.label}
+        placeholder={words.placeholder}
+        value={address.postalCode}
+        error={Boolean(error)}
+        disabled={disabled}
+        loading={status === 'loading'}
+        onChange={handleChange}
+        data-testid={ids.input}
+        aria-describedby={ids.status}
+        aria-busy={status === 'loading'}
+      />
+      {error && (
+        <FormMessage error dataTestId={ids.message}>
+          {error}
+        </FormMessage>
+      )}
+      <StatusLine status={status} config={config} suppressed={Boolean(error)} anchorRef={anchorRef} />
+    </FormControl>
+  );
+}

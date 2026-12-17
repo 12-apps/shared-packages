@@ -1,21 +1,15 @@
 /**
- * Brazil's registry entry: an eight-digit code masked `#####-###`, the four
- * address fields a lookup fills, BrasilAPI then ViaCEP, and ViaCEP's street
- * search.
+ * Brazil's registry entry: its format (`./format`), then BrasilAPI and
+ * ViaCEP, and ViaCEP's street search.
  */
 
-import { cepDigits, formatCep, isValidCep } from '@12-apps/forms-core';
-
 import type { PostalCountry } from '../../core/types';
+import { brazilFormat } from './format';
 import { brasilApiProvider, viaCepProvider } from './providers';
 import { viaCepStreetSearchProvider } from './street-search';
 
 export const brazil: PostalCountry = {
-  code: 'BR',
-  normalize: cepDigits,
-  isValid: isValidCep,
-  mask: formatCep,
-  fields: ['street', 'neighborhood', 'city', 'state'],
+  ...brazilFormat,
   providers: [brasilApiProvider, viaCepProvider],
   streetSearch: viaCepStreetSearchProvider,
 };
