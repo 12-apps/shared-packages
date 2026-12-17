@@ -22,7 +22,9 @@ import * as nativeRoot from '../index.native';
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** The names whose native build differs from the web one. */
-const RECOVERY = ['clearFreshReloadParam', 'loadRouteChunk', 'reloadOntoCurrentBuild'];
+function recoveryNames(): string[] {
+  return ['clearFreshReloadParam', 'loadRouteChunk', 'reloadOntoCurrentBuild'];
+}
 
 describe('the native root entry', () => {
   it('exports every name the web root exports, and nothing more', () => {
@@ -30,14 +32,15 @@ describe('the native root entry', () => {
   });
 
   it('is the very same binding for every name but the recovery', () => {
-    const shared = Object.keys(root).filter((name) => !RECOVERY.includes(name));
+    const recovery = recoveryNames();
+    const shared = Object.keys(root).filter((name) => !recovery.includes(name));
     for (const name of shared) {
       expect(nativeRoot[name as keyof typeof nativeRoot], name).toBe(root[name as keyof typeof root]);
     }
   });
 
   it('carries the native recovery, not the web one', () => {
-    for (const name of RECOVERY) {
+    for (const name of recoveryNames()) {
       expect(nativeRoot[name as keyof typeof nativeRoot], name).toBe(
         nativeRecovery[name as keyof typeof nativeRecovery],
       );
