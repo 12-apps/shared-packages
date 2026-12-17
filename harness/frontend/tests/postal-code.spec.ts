@@ -67,12 +67,15 @@ for (const mode of ['light', 'dark'] as const) {
       await shoot(page, 'idle', mode);
     });
 
-    test('loading: the line says so while the lookup runs', async ({ page }) => {
+    test('loading: the line says so while the lookup runs, and the fields below stay put', async ({ page }) => {
       await open(page, mode);
+      const idleStreet = await page.getByTestId('place-street').boundingBox();
       await typeCode(page, '22222222');
       await expect(page.getByTestId('place-postal-code')).toHaveValue('22222-222');
       await expect(page.getByTestId('place-postal-code-loading')).toHaveText('Looking the address up');
       await expect(page.getByTestId('place-postal-code')).toHaveAttribute('aria-busy', 'true');
+      const loadingStreet = await page.getByTestId('place-street').boundingBox();
+      expect(loadingStreet?.y).toBe(idleStreet?.y);
       await shoot(page, 'loading', mode);
     });
 

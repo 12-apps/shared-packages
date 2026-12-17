@@ -92,13 +92,21 @@ function StatusLine({
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
   return (
-    <span ref={anchorRef} id={ids.status} data-testid={ids.status} role="status" aria-live="polite">
-      {!suppressed && status !== 'idle' && (
-        <FormMessage error={status === 'notFound'} dataTestId={ids.line(status)}>
-          {config.words[status]}
-        </FormMessage>
+    <>
+      <span ref={anchorRef} id={ids.status} data-testid={ids.status} role="status" aria-live="polite">
+        {!suppressed && status !== 'idle' && (
+          <FormMessage error={status === 'notFound'} dataTestId={ids.line(status)}>
+            {config.words[status]}
+          </FormMessage>
+        )}
+      </span>
+      {/* The line's room is held while idle, so the fields below do not drop when the lookup starts. */}
+      {!suppressed && status === 'idle' && (
+        <span aria-hidden="true" data-testid={`${ids.status}-room`}>
+          <FormMessage>{'\u00A0'}</FormMessage>
+        </span>
       )}
-    </span>
+    </>
   );
 }
 

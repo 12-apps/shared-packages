@@ -91,6 +91,19 @@ describe('the status line', () => {
     expect(value('street')).toBe('Rua José Cesarino');
   });
 
+  it('holds its room while idle and hands it to the line, so the fields below never drop', async () => {
+    const { lookup } = heldLookup();
+    render(<Form initial={EMPTY} lookup={lookup} />);
+    const room = (): HTMLElement | null => screen.queryByTestId(`${STATUS}-room`);
+
+    expect(room()?.getAttribute('aria-hidden')).toBe('true');
+    expect(room()?.textContent).toBe('\u00A0');
+
+    type('postal-code', '31652-360');
+    await waitFor(() => expect(screen.getByTestId(line('loading')).textContent).toBe(WORDS.loading));
+    expect(room()).toBeNull();
+  });
+
   it('says notFound for a code no provider knows, and takes the previous answer back', async () => {
     render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} />);
 
@@ -164,6 +177,7 @@ describe('the status line', () => {
     await waitFor(() => expect(lookup).toHaveBeenCalledWith('99999999'));
     await act(() => lookup.mock.results[0]!.value);
     expect(screen.getByTestId(`${PREFIX}-postal-code-message`).textContent).toBe('Required');
+    expect(screen.queryAllByTestId(`${STATUS}-room`)).toHaveLength(0);
     expect(screen.getByTestId(STATUS).textContent).toBe('');
   });
 });
