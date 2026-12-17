@@ -25,7 +25,7 @@ node scripts/harness-install.mjs --only harness/native   # one of them
 ```
 
 `harness/native` installs `@12-apps/ui`, plus the four packages whose portable
-non-UI entries a screen's helpers import (`app-shell/api`,
+non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `entitlements/react/plan-compare`, `observability-frontend/report`,
 `rbac/react/labels`), and no other (its `harnessPackages` in
 `package.base.json`): a React Native consumer has none of the other packages'

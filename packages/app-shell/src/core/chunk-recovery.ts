@@ -35,6 +35,13 @@
  * asserted without a renderer.
  */
 
+import { FRESH_RELOAD_PARAM, isChunkLoadError } from './chunk-error';
+
+// The pure half lives in `./chunk-error` so the native build
+// (`./chunk-recovery.native.ts`) shares it without reaching this module's
+// `window`. Re-exported here, so this module's surface is what it always was.
+export { FRESH_RELOAD_PARAM, isChunkLoadError };
+
 /** sessionStorage key holding the timestamp of the last recovery reload. */
 const RELOAD_GUARD_KEY = 'spa:chunk-reload-at';
 
@@ -44,38 +51,6 @@ const RELOAD_GUARD_KEY = 'spa:chunk-reload-at';
  * enough that a second deploy later in the same session still self-heals.
  */
 const RELOAD_GUARD_MS = 15_000;
-
-/**
- * The query parameter a recovery reload puts on the address.
- *
- * Its VALUE is what does the work: a URL no cache has seen cannot be answered
- * from one, whichever layer was holding the old document — a proxy, a CDN, the
- * browser's heuristic cache for a response that carried no validator, a service
- * worker's offline copy. Busting the URL clears every one of them at once, which
- * is the point: the layer that served the stale document is not observable from
- * the tab, so a fix aimed at one of them would be a guess.
- *
- * {@link clearFreshReloadParam} takes it back off once the new build is running,
- * so it is never bookmarked, shared or read as a real filter.
- */
-export const FRESH_RELOAD_PARAM = '_fresh';
-
-/**
- * Browsers disagree on the wording, and the failure arrives as a plain `Error`
- * rather than a typed one, so the message is all there is to go on. Covers
- * Chrome/Firefox ("Failed to fetch dynamically imported module"), Safari
- * ("Importing a module script failed"), Vite's CSS preloader, and the
- * MIME-type rejection the history fallback produces.
- */
-const CHUNK_ERROR_PATTERN =
-  /dynamically imported module|importing a module script failed|unable to preload|module script|mime type/i;
-
-/** Whether a rejected `import()` looks like a stale/unreachable chunk. */
-export function isChunkLoadError(error: unknown): boolean {
-  if (error instanceof Error && error.name === 'ChunkLoadError') return true;
-  const message = error instanceof Error ? error.message : String(error);
-  return CHUNK_ERROR_PATTERN.test(message);
-}
 
 /**
  * Load the current URL again, from the network, whatever is cached.
