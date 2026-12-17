@@ -49,8 +49,13 @@ const windows: WindowManager = {
   beginQuit: () => {},
 };
 
-function core(calls: string[], session: Session): ReturnType<typeof createShellCore> {
+function core(
+  calls: string[],
+  session: Session,
+  extra: { paired?: () => boolean } = {},
+): ReturnType<typeof createShellCore> {
   return createShellCore({
+    ...extra,
     baseUrl: "https://shop.example.com",
     cookieName: "authjs.session-token",
     shellSession: session,
@@ -84,5 +89,66 @@ describe("the shell's fetch", () => {
     cookies.holds.push({ name: "authjs.session-token", value: "live" });
     await shell.watch.refresh();
     expect(shell.watch.state).toBe("signed-in");
+  });
+});
+
+describe("a paired computer (a device credential, no account)", () => {
+  function painted(extra: { paired?: () => boolean } = {}): {
+    shell: ReturnType<typeof createShellCore>;
+    paints: string[];
+    cookies: { holds: { name: string; value: string }[] };
+  } {
+    const { session, cookies } = fakeSession([]);
+    const shell = core([], session, extra);
+    const paints: string[] = [];
+    shell.onRender((status) => paints.push(status));
+    return { shell, paints, cookies };
+  }
+
+  it("starts paired when the host already holds the credential", () => {
+    const { shell } = painted({ paired: () => true });
+    expect(shell.isPaired()).toBe(true);
+  });
+
+  it("shows the link and the fault the agent reports, not signed out", async () => {
+    const { shell, paints } = painted();
+    await shell.watch.refresh();
+    shell.setPaired(true);
+    shell.context.setLink("connected");
+    shell.context.setLink("disconnected");
+    shell.context.setFault("no-printer");
+    shell.context.setFault(null);
+    shell.context.setLink("connected");
+    expect(paints).toEqual(["signed-out", "degraded", "paired", "degraded", "faulted", "degraded", "paired"]);
+  });
+
+  it("repaints on every setPaired, because the menu shape depends on it", () => {
+    const { shell, paints } = painted();
+    shell.update({ session: "signed-out", fault: "no-printer" });
+    shell.setPaired(true);
+    shell.setPaired(true);
+    // The first paint is the account-less state; the next two are the same fault with the paired menu.
+    expect(paints).toEqual(["signed-out", "faulted", "faulted"]);
+  });
+
+  it("goes back to signed out when the credential is revoked", async () => {
+    const { shell, paints } = painted({ paired: () => true });
+    await shell.watch.refresh();
+    shell.setPaired(false);
+    expect(paints.at(-1)).toBe("signed-out");
+  });
+
+  it("refresh() repaints the current status, so a host never rewrites autostart to repaint", () => {
+    const { shell, paints } = painted({ paired: () => true });
+    shell.refresh();
+    expect(paints).toEqual([shell.status()]);
+  });
+
+  it("keeps a signed-in session online", async () => {
+    const { shell, cookies } = painted({ paired: () => true });
+    cookies.holds.push({ name: "authjs.session-token", value: "live" });
+    await shell.watch.refresh();
+    shell.context.setLink("connected");
+    expect(shell.status()).toBe("online");
   });
 });

@@ -40,6 +40,7 @@ export type LinkState = "connecting" | "connected" | "disconnected" | "unavailab
 export type ShellStatus =
   | "starting"
   | "signed-out"
+  | "paired"
   | "faulted"
   | "connecting"
   | "online"
@@ -48,6 +49,12 @@ export type ShellStatus =
 
 export interface ShellState {
   session: SessionState;
+  /**
+   * The computer holds a DEVICE credential: connected to a store with no
+   * account signed in. Independent of the session cookie, which stays
+   * `signed-out`. Optional so an existing host's literal still compiles.
+   */
+  paired?: boolean;
   link: LinkState;
   /**
    * Something the PERSON has to fix — no printer configured, a device that
@@ -78,17 +85,23 @@ export const INITIAL_SHELL_STATE: ShellState = {
  *  2. `starting` — we have not asked yet; claiming either answer would be a guess.
  *  3. `signed-out` — the root cause of everything below it. An agent with no
  *     session also has no link, and reporting the link would send somebody to
- *     debug a network that is fine.
- *  4. `faulted` — signed in, and something local needs a hand. Ranked above the
- *     link because it does not clear on its own, and the link does.
- *  5. the link.
+ *     debug a network that is fine. A computer that is `paired` (a device
+ *     credential, no account) is NOT signed out: it has a connection, so it
+ *     skips this rung.
+ *  4. `faulted` — signed in or paired, and something local needs a hand. Ranked
+ *     above the link because it does not clear on its own, and the link does.
+ *  5. the link: a problem with it is shown as it is.
+ *  6. `paired` — a paired computer whose link is up. Ranked BELOW the fault and
+ *     the link on purpose: it is the quiet answer, so it only speaks when
+ *     there is nothing to fix. A signed-in session reads `online` instead.
  */
 export function deriveShellStatus(state: ShellState): ShellStatus {
   if (state.stopped) return "stopped";
-  if (state.session === "unknown") return "starting";
-  if (state.session === "signed-out") return "signed-out";
+  const paired = state.paired === true && state.session !== "signed-in";
+  if (state.session === "unknown" && !paired) return "starting";
+  if (state.session === "signed-out" && !paired) return "signed-out";
   if (state.fault !== null) return "faulted";
-  if (state.link === "connected") return "online";
+  if (state.link === "connected") return paired ? "paired" : "online";
   if (state.link === "connecting") return "connecting";
   return "degraded";
 }
@@ -101,5 +114,5 @@ export function deriveShellStatus(state: ShellState): ShellStatus {
  * fallback already covers.
  */
 export function isWorking(status: ShellStatus): boolean {
-  return status === "online" || status === "degraded";
+  return status === "online" || status === "paired" || status === "degraded";
 }
