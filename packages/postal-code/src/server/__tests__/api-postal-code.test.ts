@@ -44,8 +44,11 @@ function stubFetch(...outcomes: (FetchResponse | typeof BOOM)[]) {
   });
 }
 
+/** The host hooks: every call allowed, no fallback town. */
+const HOOKS = { allowed: () => true, fallbackTown: () => null };
+
 const lookupWith = (fetch: FetchPort, extra: Partial<ApiPostalCodeConfig> = {}) =>
-  createApiPostalCode({ fetch, userAgent: USER_AGENT, country: 'BR', ...extra });
+  createApiPostalCode({ fetch, userAgent: USER_AGENT, country: 'BR', ...HOOKS, ...extra });
 
 describe('createApiPostalCode (the host lookup, ported in meaning)', () => {
   it('resolves through BrasilAPI without touching the fallback', async () => {
@@ -131,9 +134,17 @@ describe('createApiPostalCode configuration', () => {
   it('refuses an empty user agent and an unknown country at construction', () => {
     const fetch = stubFetch(fail());
 
-    expect(() => createApiPostalCode({ fetch, userAgent: '  ', country: 'BR' })).toThrow(TypeError);
-    expect(() => createApiPostalCode({ fetch, userAgent: USER_AGENT, country: 'US' as 'BR' })).toThrow(/unknown country "US"/);
+    expect(() => createApiPostalCode({ fetch, userAgent: '  ', country: 'BR', ...HOOKS })).toThrow(TypeError);
+    expect(() => createApiPostalCode({ fetch, userAgent: USER_AGENT, country: 'US' as 'BR', ...HOOKS })).toThrow(/unknown country "US"/);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a missing allowed or fallbackTown hook at construction', () => {
+    const fetch = stubFetch(fail());
+    const base = { fetch, userAgent: USER_AGENT, country: 'BR' as const };
+
+    expect(() => createApiPostalCode({ ...base, fallbackTown: () => null } as unknown as ApiPostalCodeConfig)).toThrow(/`allowed` is required/);
+    expect(() => createApiPostalCode({ ...base, allowed: () => true } as unknown as ApiPostalCodeConfig)).toThrow(/`fallbackTown` is required/);
   });
 
   it('uses the host cache and the host providers when given', async () => {

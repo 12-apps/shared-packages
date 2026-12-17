@@ -9,10 +9,12 @@
  *
  * Caching: a `found` is stored; a `notFound` is stored only when no provider
  * failed (a provider that failed might have known the code); a `failed` is
- * never stored. A malformed code answers `notFound` without any call.
+ * never stored. A malformed code answers `notFound` without any call. A cache
+ * that throws or rejects is a miss on read and a skipped write: the answer
+ * still comes from the providers.
  */
 
-import type { PostalCodeCache } from './cache';
+import { readCache, writeCache, type PostalCodeCache } from './cache';
 import type { FailureReason, GetJson, LookupResult, PostalCodeProvider, PostalCountry } from './types';
 
 export interface EngineParts {
@@ -60,7 +62,7 @@ export function createLookupEngine(parts: EngineParts): PostalCodeLookup {
 
   async function resolve(key: string, postalCode: string): Promise<LookupResult> {
     const { result, cacheable } = await askProviders(parts, postalCode);
-    if (cacheable && result.status !== 'failed') await cache.set(key, result);
+    if (cacheable && result.status !== 'failed') await writeCache(cache, key, result);
     return result;
   }
 
@@ -69,7 +71,7 @@ export function createLookupEngine(parts: EngineParts): PostalCodeLookup {
       if (!country.isValid(raw)) return NOT_FOUND;
       const postalCode = country.normalize(raw);
       const key = keyOf(postalCode);
-      const held = await cache.get(key);
+      const held = await readCache(cache, key);
       if (held !== undefined) return held;
       const pending = inFlight.get(key);
       if (pending !== undefined) return pending;
@@ -79,7 +81,7 @@ export function createLookupEngine(parts: EngineParts): PostalCodeLookup {
     },
     async isFree(raw) {
       if (!country.isValid(raw)) return true;
-      return (await cache.get(keyOf(country.normalize(raw)))) !== undefined;
+      return (await readCache(cache, keyOf(country.normalize(raw)))) !== undefined;
     },
   };
 }

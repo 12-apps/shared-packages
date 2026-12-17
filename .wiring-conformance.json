@@ -807,10 +807,6 @@
     "kind": "exempt",
     "why": "reads no process.env: the fetch port, the user agent, the country, the cache and the providers all arrive as createApiPostalCode config at startup"
   },
-  "@12-apps/postal-code :: http": {
-    "kind": "exempt",
-    "why": "ships no route in this slice: createApiPostalCode returns a lookup the host calls from its own code; the lookup route and the ./manifest/server subpath that mounts it land with FUT-7333 (PC2)"
-  },
   "@12-apps/postal-code :: jobs": {
     "kind": "exempt",
     "why": "has no jobs: nothing here runs on a cadence; every lookup is answered on demand and its cache entries expire by time, with no sweep to schedule"

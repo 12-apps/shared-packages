@@ -73,6 +73,79 @@ export interface PostalCodeProvider {
 /** The address fields a country's lookup fills, in form order. */
 export type AddressField = 'street' | 'neighborhood' | 'city' | 'state';
 
+/** A street in a town: what a street search asks. */
+export interface StreetSearch {
+  /** The street as typed, kind and all ("Rua Dom Pedro II"). */
+  readonly street: string;
+  /** The town. */
+  readonly city: string;
+  /** The state or region code. */
+  readonly state: string;
+}
+
+/** One postal code of a street, as a picker lists it. `null` = the provider had no value. */
+export interface PostalCodeCandidate {
+  /** The country's bare normal form. */
+  readonly postalCode: string;
+  readonly street: string | null;
+  /** The stretch of the street the code covers when it has several ("de 1 a 610 - lado par"), or `null`. */
+  readonly stretch: string | null;
+  readonly neighborhood: string | null;
+  readonly city: string | null;
+  readonly state: string | null;
+}
+
+/**
+ * The street search's answer. `city` and `state` name the town that was
+ * searched (`null` only when there was no town to search). An empty list is
+ * `found` with no candidates; a provider that could not answer is `failed`,
+ * never an empty list, and `limited` (a provider's or the host's budget
+ * refusal) stays its own reason.
+ */
+export type StreetSearchResult =
+  | {
+      readonly status: 'found';
+      readonly candidates: readonly PostalCodeCandidate[];
+      readonly city: string | null;
+      readonly state: string | null;
+    }
+  | {
+      readonly status: 'failed';
+      readonly reason: FailureReason;
+      readonly city: string | null;
+      readonly state: string | null;
+    };
+
+/** What a street-search provider hands back for one search. */
+export type StreetSearchOutcome =
+  | { readonly status: 'found'; readonly candidates: readonly PostalCodeCandidate[] }
+  | { readonly status: 'failed'; readonly reason: FailureReason };
+
+/**
+ * A street-search provider: a street in a town to the postal codes it has.
+ * Like a lookup provider it calls through the engine's transport and never
+ * throws; it also owns how its country reads a street (the query, the cache
+ * key, the ranking), because that reading is language-bound.
+ */
+export interface StreetSearchProvider {
+  /** A stable name, for logs and tests. */
+  readonly name: string;
+  /** Whether a typed state (trimmed, upper-cased) is one of the country's. */
+  isState(value: string): boolean;
+  /**
+   * The search as the provider is asked it (the street's query form, the
+   * town trimmed, the state upper-cased), or `null` when the provider cannot
+   * be asked it at all (a part too short, an unknown state).
+   */
+  prepare(search: StreetSearch): StreetSearch | null;
+  /** The cache key of a prepared search: two spellings of one search share it. */
+  keyOf(prepared: StreetSearch): string;
+  /** Ask the provider. Each code once, in the provider's own order. */
+  search(prepared: StreetSearch, http: GetJson): Promise<StreetSearchOutcome>;
+  /** The candidates with the typed street's own first; stable within each half. */
+  rank(candidates: readonly PostalCodeCandidate[], typedStreet: string): PostalCodeCandidate[];
+}
+
 /** One country's entry in the registry. */
 export interface PostalCountry {
   /** ISO 3166-1 alpha-2 code. */
@@ -87,4 +160,6 @@ export interface PostalCountry {
   readonly fields: readonly AddressField[];
   /** The providers, in fallback order. */
   readonly providers: readonly PostalCodeProvider[];
+  /** The street search, when the country has one; without it a search answers no candidates and asks nothing. */
+  readonly streetSearch?: StreetSearchProvider;
 }
