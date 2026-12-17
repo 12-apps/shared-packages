@@ -18,6 +18,9 @@ export type StreetSearchFound =
   | { readonly kind: 'limited' }
   | { readonly kind: 'failed'; readonly reason: Exclude<FailureReason, 'limited'> | 'malformed' };
 
+/** Any answer that is not a well-formed one. */
+const MALFORMED: StreetSearchFound = { kind: 'failed', reason: 'malformed' };
+
 /** A candidate is well formed: a code, and every other key a string or `null`. */
 function isCandidate(value: unknown): value is PostalCodeCandidate {
   if (typeof value !== 'object' || value === null) return false;
@@ -34,17 +37,23 @@ function isCandidate(value: unknown): value is PostalCodeCandidate {
  * empty list is `none`.
  */
 export function readStreetSearch(answer: unknown): StreetSearchFound {
-  if (typeof answer !== 'object' || answer === null) return { kind: 'failed', reason: 'malformed' };
+  if (typeof answer !== 'object' || answer === null) return MALFORMED;
   const { status } = answer as { status?: unknown };
-  if (status === 'failed') {
-    const { reason } = answer as { reason?: unknown };
-    if (reason === 'limited') return { kind: 'limited' };
-    const known = reason === 'timeout' || reason === 'http' || reason === 'network';
-    return { kind: 'failed', reason: known ? reason : 'malformed' };
-  }
-  if (status !== 'found') return { kind: 'failed', reason: 'malformed' };
-  const { candidates } = answer as { candidates?: unknown };
-  if (!Array.isArray(candidates) || !candidates.every(isCandidate)) return { kind: 'failed', reason: 'malformed' };
+  if (status === 'failed') return readFailed(answer as { reason?: unknown });
+  if (status !== 'found') return MALFORMED;
+  return readCandidates(answer as { candidates?: unknown });
+}
+
+/** A `failed` answer: `limited` is its own outcome, an unknown reason is malformed. */
+function readFailed({ reason }: { reason?: unknown }): StreetSearchFound {
+  if (reason === 'limited') return { kind: 'limited' };
+  const known = reason === 'timeout' || reason === 'http' || reason === 'network';
+  return known ? { kind: 'failed', reason } : MALFORMED;
+}
+
+/** A `found` answer's list: every row well formed, an empty one `none`. */
+function readCandidates({ candidates }: { candidates?: unknown }): StreetSearchFound {
+  if (!Array.isArray(candidates) || !candidates.every(isCandidate)) return MALFORMED;
   return candidates.length === 0 ? { kind: 'none' } : { kind: 'many', candidates };
 }
 
@@ -93,6 +102,12 @@ export function candidateLine(candidate: PostalCodeCandidate, country: PostalFor
     .join(' · ');
 }
 
+/** The candidate's trimmed value when it names one that `differs` from the typed one, else `null`. */
+function differing(value: string | null | undefined, differs: (theirs: string) => boolean): string | null {
+  const theirs = value?.trim() ?? '';
+  return theirs !== '' && differs(theirs) ? theirs : null;
+}
+
 /**
  * What a picked (or taken) candidate writes: the code, and the town, state and
  * neighbourhood where they differ from the typed ones (by `townKey`). A
@@ -106,11 +121,11 @@ export function candidatePatch(
   const patch: { -readonly [K in keyof PostalCodeAddressPatch]: PostalCodeAddressPatch[K] } = {
     postalCode: postalFormat(country).mask(candidate.postalCode),
   };
-  const city = candidate.city?.trim() ?? '';
-  if (city && townKey(city) !== townKey(address.city)) patch.city = city;
-  const state = candidate.state?.trim() ?? '';
-  if (state && state !== address.state.trim().toUpperCase()) patch.state = state;
-  const neighborhood = candidate.neighborhood?.trim() ?? '';
-  if (neighborhood && townKey(neighborhood) !== townKey(address.neighborhood)) patch.neighborhood = neighborhood;
+  const city = differing(candidate.city, (theirs) => townKey(theirs) !== townKey(address.city));
+  if (city !== null) patch.city = city;
+  const state = differing(candidate.state, (theirs) => theirs !== address.state.trim().toUpperCase());
+  if (state !== null) patch.state = state;
+  const neighborhood = differing(candidate.neighborhood, (theirs) => townKey(theirs) !== townKey(address.neighborhood));
+  if (neighborhood !== null) patch.neighborhood = neighborhood;
   return patch;
 }

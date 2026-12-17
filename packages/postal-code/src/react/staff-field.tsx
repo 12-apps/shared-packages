@@ -51,24 +51,26 @@ const fail = (what: string): never => {
   throw new Error(`@12-apps/postal-code: ${what}`);
 };
 
-export function StaffPostalCodeField({
-  config,
-  required = false,
-  allowNoPostalCode = false,
-  noPostalCode,
-  onNoPostalCodeChange,
-  marks,
-  onFocusNumber,
-  bottomInset,
-  ...field
-}: WebPostalCodeFieldProps & { readonly config: ResolvedPostalCodeConfig }): React.ReactElement {
-  const { address, onAddressChange, disabled = false, error } = field;
-  const { staffWords, testIdPrefix, country } = config;
-  if (required && staffWords === undefined) fail('config.staffWords is required for a required field');
-  if (allowNoPostalCode && typeof onNoPostalCodeChange !== 'function') {
+/** Refuses a staff prop set the field cannot draw. */
+function checkStaffProps(
+  config: ResolvedPostalCodeConfig,
+  { required, allowNoPostalCode, onNoPostalCodeChange }: PostalCodeStaffFieldProps,
+): void {
+  if (required === true && config.staffWords === undefined) fail('config.staffWords is required for a required field');
+  if (allowNoPostalCode === true && typeof onNoPostalCodeChange !== 'function') {
     fail('onNoPostalCodeChange is required with allowNoPostalCode');
   }
+}
 
+/** The required block's state and handlers: the street search, the pick, and the "no postal code" box. */
+function useRequiredBlock(
+  config: ResolvedPostalCodeConfig,
+  field: Pick<PostalCodeFieldProps, 'address' | 'onAddressChange'> & { readonly disabled: boolean },
+  staff: PostalCodeStaffFieldProps & { readonly required: boolean; readonly allowNoPostalCode: boolean },
+) {
+  const { address, onAddressChange, disabled } = field;
+  const { required, allowNoPostalCode, noPostalCode, onNoPostalCodeChange, onFocusNumber } = staff;
+  const { testIdPrefix, country } = config;
   const ticked = required && allowNoPostalCode && noPostalCodeTicked(address, noPostalCode);
   const blockRef = useRef<HTMLDivElement | null>(null);
 
@@ -96,6 +98,28 @@ export function StaffPostalCodeField({
   );
 
   const lineOf = useMemo(() => (candidate: PostalCodeCandidate) => candidateLine(candidate, country), [country]);
+  return { ticked, blockRef, state, picked, onTick, lineOf };
+}
+
+export function StaffPostalCodeField({
+  config,
+  required = false,
+  allowNoPostalCode = false,
+  noPostalCode,
+  onNoPostalCodeChange,
+  marks,
+  onFocusNumber,
+  bottomInset,
+  ...field
+}: WebPostalCodeFieldProps & { readonly config: ResolvedPostalCodeConfig }): React.ReactElement {
+  const { disabled = false, error } = field;
+  const { staffWords, testIdPrefix } = config;
+  checkStaffProps(config, { required, allowNoPostalCode, onNoPostalCodeChange });
+  const { ticked, blockRef, state, picked, onTick, lineOf } = useRequiredBlock(
+    config,
+    { address: field.address, onAddressChange: field.onAddressChange, disabled },
+    { required, allowNoPostalCode, noPostalCode, onNoPostalCodeChange, onFocusNumber },
+  );
 
   if (!required || staffWords === undefined) {
     return <PostalCodeFieldView {...field} config={config} onFocusNumber={onFocusNumber} />;
@@ -113,7 +137,7 @@ export function StaffPostalCodeField({
           <RequiredBlock
             prefix={testIdPrefix}
             words={staffWords}
-            postalCode={address.postalCode}
+            postalCode={field.address.postalCode}
             state={state}
             lineOf={lineOf}
             onPick={picked}
