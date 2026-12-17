@@ -2,6 +2,7 @@ import type { Session } from "electron";
 import { describe, expect, it } from "vitest";
 
 import { createShellCore } from "../shell-core";
+import { buildTrayMenu, type TrayCopy } from "../tray-menu";
 import type { WindowManager } from "../windows";
 
 /**
@@ -150,5 +151,85 @@ describe("a paired computer (a device credential, no account)", () => {
     await run.shell.watch.refresh();
     run.shell.context.setLink("connected");
     expect(run.shell.status()).toBe("online");
+  });
+});
+
+const menuCopy: TrayCopy = {
+  status: {
+    starting: "s",
+    "signed-out": "out",
+    faulted: "fault",
+    connecting: "conn",
+    online: "on",
+    degraded: "deg",
+    stopped: "stop",
+    paired: "linked",
+  },
+  signIn: "sign-in",
+  signOut: "sign-out",
+  settings: "settings",
+  startAtLogin: "at-login",
+  quit: "quit",
+};
+
+/** The menu labels the tray controller would draw for this core, as shell.ts wires it. */
+function menuLabels(shell: ReturnType<typeof createShellCore>): string[] {
+  const noop = (): void => undefined;
+  return buildTrayMenu({
+    status: shell.status(),
+    paired: shell.isPaired(),
+    copy: menuCopy,
+    autostartEnabled: false,
+    actions: { signIn: noop, signOut: noop, settings: noop, toggleAutostart: noop, quit: noop },
+  })
+    .map((item) => item.label)
+    .filter((label): label is string => label !== undefined);
+}
+
+/** A paired core whose account is signed in and whose link is up. */
+async function pairedAndSignedIn(): Promise<ReturnType<typeof painted>> {
+  const run = painted({ paired: () => true });
+  run.cookies.holds.push({ name: "authjs.session-token", value: "live" });
+  await run.shell.watch.refresh();
+  run.shell.context.setLink("connected");
+  return run;
+}
+
+describe("a paired computer with an account signed in", () => {
+  it("keeps the account's menu, sign-out included", async () => {
+    const run = await pairedAndSignedIn();
+    expect(run.shell.status()).toBe("online");
+    expect(run.shell.isPaired()).toBe(false);
+    expect(menuLabels(run.shell)).toContain("sign-out");
+  });
+
+  it("drops to the paired tray, link kept, when the account session ends", async () => {
+    const run = await pairedAndSignedIn();
+    run.cookies.holds.length = 0;
+    await run.shell.watch.refresh();
+    expect(run.shell.status()).toBe("paired");
+    expect(run.shell.isPaired()).toBe(true);
+    expect(menuLabels(run.shell)).not.toContain("sign-out");
+  });
+
+  it("keeps a fault the agent reported when the account session ends", async () => {
+    const run = await pairedAndSignedIn();
+    run.shell.context.setFault("no-printer");
+    run.cookies.holds.length = 0;
+    await run.shell.watch.refresh();
+    expect(run.shell.status()).toBe("faulted");
+  });
+
+  it("still clears the link and the fault on an unpaired computer", async () => {
+    const run = painted();
+    run.cookies.holds.push({ name: "authjs.session-token", value: "live" });
+    await run.shell.watch.refresh();
+    run.shell.context.setLink("connected");
+    run.shell.context.setFault("no-printer");
+    run.cookies.holds.length = 0;
+    await run.shell.watch.refresh();
+    run.shell.setPaired(true);
+    // Wiped on sign-out: a later pairing starts from a disconnected link, no fault.
+    expect(run.shell.status()).toBe("degraded");
   });
 });
