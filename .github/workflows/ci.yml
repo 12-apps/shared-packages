@@ -80,6 +80,7 @@ env:
     packages/scales
     packages/integration-log
     packages/integration-log-ui
+    packages/postal-code
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────

@@ -787,6 +787,54 @@
     "kind": "exempt",
     "why": "contributes no package-owned permission ids — every gate in front of it rides the HOST's catalog, handed in as config (the entity-lifecycle position)"
   },
+  "@12-apps/postal-code :: areas": {
+    "kind": "exempt",
+    "why": "suggests no nav rows: it ships no web surface to place; the address fields it fills live inside the host forms that already sit in the host navigation"
+  },
+  "@12-apps/postal-code :: db": {
+    "kind": "exempt",
+    "why": "owns no models: answers are held in an injectable cache port (in-memory by default), so no table reaches a host database and there is no partial to declare"
+  },
+  "@12-apps/postal-code :: e2e": {
+    "kind": "exempt",
+    "why": "ships no packaged journeys: the engine is driven by unit suites over a fake fetch port, and the screens a journey would cross belong to the hosts that render the address form"
+  },
+  "@12-apps/postal-code :: email": {
+    "kind": "exempt",
+    "why": "has no email: a postal-code lookup reaches no user moment that would warrant mail, and a mailer here would invent one"
+  },
+  "@12-apps/postal-code :: env": {
+    "kind": "exempt",
+    "why": "reads no process.env: the fetch port, the user agent, the country, the cache and the providers all arrive as createApiPostalCode config at startup"
+  },
+  "@12-apps/postal-code :: http": {
+    "kind": "exempt",
+    "why": "ships no route in this slice: createApiPostalCode returns a lookup the host calls from its own code; the lookup route and the ./manifest/server subpath that mounts it land with FUT-7333 (PC2)"
+  },
+  "@12-apps/postal-code :: jobs": {
+    "kind": "exempt",
+    "why": "has no jobs: nothing here runs on a cadence; every lookup is answered on demand and its cache entries expire by time, with no sweep to schedule"
+  },
+  "@12-apps/postal-code :: mcp": {
+    "kind": "exempt",
+    "why": "declares no package-owned tool set: an agent that needs an address asks the host, which exposes the lookup in its own vocabulary if at all"
+  },
+  "@12-apps/postal-code :: notifications": {
+    "kind": "exempt",
+    "why": "raises no alerts: a provider outage is answered as a typed failed result to the caller, which decides whether anyone is told"
+  },
+  "@12-apps/postal-code :: observability": {
+    "kind": "exempt",
+    "why": "files nothing under a namespace of its own: every provider call goes through the host fetch port, so the host integration log already records each attempt"
+  },
+  "@12-apps/postal-code :: permissions": {
+    "kind": "exempt",
+    "why": "declares no permission catalogue: looking up a public postal code is not a guarded act, and any budget or gate around it is the host route policy"
+  },
+  "@12-apps/postal-code :: surface": {
+    "kind": "exempt",
+    "why": "ships no web surface: this slice is the server half only, and the address form that calls the lookup is rendered by the host, not mounted from here"
+  },
   "@12-apps/prisma": {
     "kind": "exempt",
     "why": "the CONSUMER side of the db capability: the schema host and assembler that reads every other package's declaration — it adopts partials into the schema folder, it does not declare one"

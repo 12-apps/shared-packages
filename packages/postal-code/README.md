@@ -1,0 +1,163 @@
+# @12-apps/postal-code
+
+Postal-code lookup: a typed code in, an address out, through free public
+providers that are asked in order. The answer tells three things apart: the
+address was **found**, the code **does not exist**, or the lookup **failed**
+(the providers were down, slow or refusing). A failure is never remembered as
+"this code does not exist".
+
+This first slice is the server half: the engine, the country registry (Brazil)
+and `createApiPostalCode`. It has no route and no screen; the host calls the
+lookup from its own code.
+
+## Entry points
+
+| import | what it holds |
+|---|---|
+| `@12-apps/postal-code` | types, the country registry, the BR providers, the memory cache, the engine and transport building blocks. No I/O. |
+| `@12-apps/postal-code/server` | `createApiPostalCode`, the lookup bound to the host's fetch and user agent. |
+| `@12-apps/postal-code/manifest` | the shared wiring manifest (no capability declared yet). |
+
+## Use
+
+```ts
+import { createApiPostalCode } from '@12-apps/postal-code/server';
+
+const postalCode = createApiPostalCode({
+  fetch: recordedFetch,          // the host's fetch port (see below)
+  userAgent: 'MyApp/1.0 (+https://example.com/contact)',
+  country: 'BR',
+});
+
+const result = await postalCode.lookup('01310-100');
+if (result.status === 'found') fill(result.address);
+else if (result.status === 'notFound') say('This postal code does not exist.');
+else say('The lookup is unavailable right now; type the address.');
+```
+
+### Config
+
+| field | required | what it is |
+|---|---|---|
+| `fetch` | yes | The transport port, `fetch`-shaped: `(url, { headers, signal }) => Promise<{ ok, status, json() }>`. The package never calls the platform `fetch`: the host hands the fetch its integration log records, so every provider call is logged by the host. |
+| `userAgent` | yes | Sent as is on every provider call. There is no default: the package has no name of its own to give a provider. An empty value throws at construction. |
+| `country` | yes | A registry country code (`'BR'`). An unknown code throws at construction. |
+| `cache` | no | A `PostalCodeCache` (`get(key)` / `set(key, answer)`, each sync or async). Default: an in-memory cache per instance, 24 hours per entry. |
+| `providers` | no | Replaces the country's providers, in fallback order. |
+
+It returns `{ lookup, isFree }`:
+
+- `lookup(raw)` resolves a masked or bare code to a `LookupResult`.
+- `isFree(raw)` says whether `lookup` would answer without asking any
+  provider: the code is malformed, or its answer is held in the cache. A host
+  that meters provider calls (a budget per client) skips the meter for these.
+
+Each provider attempt has 4 seconds (`ATTEMPT_TIMEOUT_MS`); past it the
+attempt is a `timeout` failure and the next provider is asked.
+
+## The result
+
+```ts
+type LookupResult =
+  | { status: 'found'; address: PostalAddress }
+  | { status: 'notFound' }
+  | { status: 'failed'; reason: 'timeout' | 'http' | 'network' | 'limited' };
+
+interface PostalAddress {
+  postalCode: string;           // the bare normal form, e.g. '01310100'
+  street: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;         // validated by the country's rule, else null
+}
+```
+
+`null` in an address field means the provider had no value. A hit with no
+street (a range placeholder, common for a small town's single code) is still
+`found`: it fills the city and the state.
+
+## Outcome rules
+
+Per provider call:
+
+| the provider answered | outcome |
+|---|---|
+| 2xx with a body carrying the code | `found` |
+| 404, a 2xx body with no code, or ViaCEP's 200 `{ "erro": true }` | `notFound` |
+| 429 | `failed` (`limited`) |
+| any other non-2xx, or a 2xx whose body is not JSON | `failed` (`http`) |
+| no answer within the attempt's time | `failed` (`timeout`) |
+| the request was rejected (DNS, reset, refused) | `failed` (`network`) |
+
+Across providers, asked in order:
+
+- **found** as soon as one provider finds the code; later ones are not asked;
+- else **notFound** when at least one provider said so;
+- else **failed**, with the first provider's failure reason.
+
+A malformed code answers `notFound` with no provider call.
+
+## Caching
+
+- `found` is cached.
+- `notFound` is cached only when **no** provider failed. When one said "not
+  found" and another failed, the one that failed might have known the code, so
+  the next lookup asks again.
+- `failed` is never cached: the next lookup asks again.
+
+The cache key is `<country>:<bare code>`, so `01310-100` and `01310100` share
+one entry. Concurrent lookups of one code share one provider round.
+
+The in-memory default is a deliberate small port rather than the shared
+helpers' cache: that one memoizes a fetcher (and its barrel brings a Redis
+client), where this engine needs a get/set store it can skip writing to.
+
+## Country registry
+
+`POSTAL_COUNTRIES` holds one entry per country:
+
+```ts
+interface PostalCountry {
+  code: string;                         // ISO 3166-1 alpha-2
+  normalize(raw: string): string;       // the bare form providers and the cache read
+  isValid(raw: string): boolean;        // the complete shape
+  mask(raw: string): string;            // the display mask, safe on every keystroke
+  fields: AddressField[];               // the address fields a lookup fills, in form order
+  providers: PostalCodeProvider[];      // in fallback order
+}
+```
+
+Brazil (`BR`): eight digits masked `#####-###` (the rules come from
+`@12-apps/forms-core`), the fields street, neighborhood, city and state, and
+the providers BrasilAPI (`brasilApiProvider`) then ViaCEP (`viaCepProvider`).
+The provider constants carry the services' proper names.
+
+## Provider interface
+
+```ts
+interface PostalCodeProvider {
+  name: string;
+  lookup(postalCode: string, http: GetJson): Promise<ProviderOutcome>;
+}
+```
+
+A provider receives the code already validated and normalized, and a `GetJson`
+bound to the host's fetch, user agent and time limit. `GetJson` has already
+sorted the transport answer into `json`, `notFound` or `failed`; the provider
+only reads the body and maps it to a `PostalAddress`. A provider should not
+throw: an unexpected throw is not swallowed, it reaches the caller.
+
+## Adding a country
+
+1. Add `src/countries/<code>/` with its providers and its `PostalCountry`
+   entry (normalize, isValid, mask, fields, providers).
+2. Add the entry to `POSTAL_COUNTRIES` in `src/countries/index.ts`.
+3. Test its providers' outcome mapping and its rules next to the BR ones.
+
+The engine, the cache and the transport do not change.
+
+## Publishing
+
+The first publish of a new package is a manual step (`scripts/first-publish.mjs`
+with an npm token), after which npm's Trusted Publisher is set for the package
+so the release workflow publishes it from then on.
