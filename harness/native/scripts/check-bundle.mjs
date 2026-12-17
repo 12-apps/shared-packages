@@ -51,6 +51,13 @@ const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],
   ['emotion', 'data-emotion'],
   ['MUI', 'MuiButton'],
+  // The `@12-apps/app-shell` root has a react-native build (FUT-7154), and the
+  // harness imports `loadRouteChunk` from it. That call settles on either
+  // build, so the spec cannot tell them apart. The web root's chunk recovery
+  // keys its reload guard in sessionStorage under this name, and no chunk the
+  // native root reaches holds it. Metro does not tree-shake, so the key shows
+  // up if Metro ever falls back to the web root.
+  ['the web app-shell root (chunk recovery)', 'spa:chunk-reload-at'],
 ];
 
 let failed = false;
