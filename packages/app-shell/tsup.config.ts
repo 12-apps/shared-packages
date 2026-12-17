@@ -37,6 +37,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    'index.native': 'src/index.native.ts',
     'api/index': 'src/api.ts',
     'react/index': 'src/react/index.ts',
     'react/lazy-route': 'src/react/lazy-route.ts',
