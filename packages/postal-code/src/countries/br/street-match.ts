@@ -141,6 +141,19 @@ export function sameStreet(a: string, b: string): boolean {
 }
 
 /**
+ * Two streets are the same street by their WHOLE names: {@link sameStreet}
+ * without the tail reading, so a street the typed one is only the tail of
+ * ("Rua Flor da Aurora" for "Rua da Aurora") is another street. What a lone
+ * candidate must be to be taken without asking.
+ */
+export function sameStreetExactly(a: string, b: string): boolean {
+  const theirs = readings(b);
+  return readings(a).some((x) =>
+    theirs.some((y) => (x.kind === null || y.kind === null || x.kind === y.kind) && x.name === y.name),
+  );
+}
+
+/**
  * The candidates of a street search with the typed street's own first: a
  * provider answers "Dom Pedro II" with every street of that name (the Parque,
  * the Travessa) in its own order. Stable: each half keeps that order. A

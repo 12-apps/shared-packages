@@ -50,6 +50,7 @@ export {
   MIN_SEARCH_PART,
   rankByStreet,
   sameStreet,
+  sameStreetExactly,
   streetQuery,
   stretchOf,
   townKey,
