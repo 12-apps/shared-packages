@@ -27,8 +27,7 @@ const viaCepRow = (cep: string, street = 'Rua Dom Pedro II') => ({ cep, logradou
 function apiWith(fetch: FetchPort, hooks: Partial<Pick<ApiPostalCodeConfig, 'allowed' | 'fallbackTown'>> = {}) {
   const allowed = vi.fn(hooks.allowed ?? (() => true));
   const fallbackTown = vi.fn(hooks.fallbackTown ?? (() => null));
-  const api = createApiPostalCode({ fetch, userAgent: 'HostApp/1.0', country: 'BR', allowed, fallbackTown });
-  return { api, allowed, fallbackTown };
+  return { api: createApiPostalCode({ fetch, userAgent: 'HostApp/1.0', country: 'BR', allowed, fallbackTown }), allowed, fallbackTown };
 }
 
 function route(routes: readonly PostalCodeRoute[], path: string): PostalCodeRoute {
@@ -171,6 +170,21 @@ describe('the search route', () => {
   it('answers a search with no town found with no candidates and a null city and state, asking nothing (AC6)', async () => {
     const fetch = stubFetch(ok([viaCepRow('07010-000')]));
     const { api, allowed } = apiWith(fetch);
+
+    expect(await route(api.routes, SEARCH).handle(searchRequest({ street: 'Rua Dom Pedro II' }))).toEqual({
+      status: 200,
+      body: { data: { status: 'found', candidates: [], city: null, state: null } },
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(allowed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a blank city', { city: '  ', state: 'SP' }],
+    ['a blank state', { city: 'Campinas', state: '' }],
+  ])('takes a fallback town with %s as no town: null city and state, asking nothing', async (_case, town) => {
+    const fetch = stubFetch(ok([viaCepRow('07010-000')]));
+    const { api, allowed } = apiWith(fetch, { fallbackTown: () => town });
 
     expect(await route(api.routes, SEARCH).handle(searchRequest({ street: 'Rua Dom Pedro II' }))).toEqual({
       status: 200,

@@ -155,7 +155,10 @@ export function createPostalCodeRoutes<TActor>(parts: PostalCodeRouteParts<TActo
         const { street, city, state } = parsed.data;
         const typed = city !== undefined && city !== '' && state !== undefined && state !== '';
         const town = typed ? { city, state } : await hooks.fallbackTown(request);
-        if (town === null) return ok({ status: 'found', candidates: [], city: null, state: null });
+        // A blank town (a store with none, trimmed to "") is no town: the wire says null, never "".
+        if (town === null || town.city.trim() === '' || town.state.trim() === '') {
+          return ok({ status: 'found', candidates: [], city: null, state: null });
+        }
         const asked = { street, city: town.city, state: town.state };
         if (!(await search.isFree(asked)) && !(await hooks.allowed(request))) {
           return ok({ status: 'failed', reason: 'limited', city: town.city.trim(), state: town.state.trim().toUpperCase() });

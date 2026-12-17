@@ -49,7 +49,7 @@ else say('The lookup is unavailable right now; type the address.');
 | `userAgent` | yes | Sent as is on every provider call. There is no default: the package has no name of its own to give a provider. An empty value throws at construction. |
 | `country` | yes | A registry country code (`'BR'`). An unknown code throws at construction. |
 | `allowed` | yes | `(request) => boolean \| Promise<boolean>`: whether a route request may call a provider (the host's budget). Asked only when the answer is not free; `false` answers `failed` / `limited`. Missing throws at construction. |
-| `fallbackTown` | yes | `(request) => { city, state } \| null` (sync or async): the town a street search uses when the query does not type both city and state (the host's store town, say). `null` answers `found` with no candidates. Missing throws at construction. |
+| `fallbackTown` | yes | `(request) => { city, state } \| null` (sync or async): the town a street search uses when the query does not type both city and state (the host's store town, say). `null`, or a town with a blank city or state, answers `found` with no candidates and a null `city` and `state`. Missing throws at construction. |
 | `cache` | no | A `PostalCodeCache` (`get(key)` / `set(key, answer)`, each sync or async). Default: an in-memory cache per instance, 24 hours per entry, at most 5,000 entries. |
 | `searchCache` | no | A `StreetSearchCache` for the street search, same port. Default: in memory, same limits. |
 | `providers` | no | Replaces the country's lookup providers, in fallback order. |
