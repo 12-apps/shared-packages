@@ -32,7 +32,7 @@ describe('the input', () => {
 
     type('postal-code', '31652360');
 
-    expect(value('postal-code')).toBe('31652-360');
+    await waitFor(() => expect(value('postal-code')).toBe('31652-360'));
     await waitFor(() => expect(lookup).toHaveBeenCalledWith('31652360'));
   });
 
@@ -60,11 +60,13 @@ describe('the input', () => {
 
   it('asks nothing while disabled', async () => {
     const lookup = vi.fn(fromAnswers);
-    render(<Form initial={{ ...EMPTY, postalCode: '31652-360' }} lookup={lookup} disabled />);
-
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      render(<Form initial={{ ...EMPTY, postalCode: '31652-360' }} lookup={lookup} disabled />);
+      await act(() => vi.runOnlyPendingTimersAsync());
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(lookup).not.toHaveBeenCalled();
     expect((screen.getByTestId(`${PREFIX}-postal-code`) as HTMLInputElement).disabled).toBe(true);
@@ -154,14 +156,14 @@ describe('the status line', () => {
   });
 
   it("stays silent while the host shows its own error", async () => {
-    render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} error="Required" />);
+    const lookup = vi.fn(fromAnswers);
+    render(<Form initial={EMPTY} lookup={lookup} error="Required" />);
 
     type('postal-code', '99999-999');
 
-    await waitFor(() => expect(screen.getByTestId(`${PREFIX}-postal-code-message`).textContent).toBe('Required'));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    await waitFor(() => expect(lookup).toHaveBeenCalledWith('99999999'));
+    await act(() => lookup.mock.results[0]!.value);
+    expect(screen.getByTestId(`${PREFIX}-postal-code-message`).textContent).toBe('Required');
     expect(screen.getByTestId(STATUS).textContent).toBe('');
   });
 });
@@ -199,10 +201,13 @@ describe('a stale answer', () => {
 
     type('postal-code', '31652-360');
     await waitFor(() => expect(value('street')).toBe('Rua José Cesarino'));
-    type('number', '12');
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      type('number', '12');
+      await act(() => vi.runOnlyPendingTimersAsync());
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(lookup).toHaveBeenCalledTimes(1);
   });

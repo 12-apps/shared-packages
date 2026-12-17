@@ -84,6 +84,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId('place-neighborhood')).toHaveValue('Venda Nova');
       await expect(page.getByTestId('place-city')).toHaveValue('Belo Horizonte');
       await expect(page.getByTestId('place-state')).toHaveValue('MG');
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
       await expect(page.getByTestId('place-number')).toBeFocused();
       await shoot(page, 'found', mode);
     });

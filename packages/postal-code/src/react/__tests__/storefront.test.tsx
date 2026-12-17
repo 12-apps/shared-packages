@@ -38,6 +38,7 @@ const ALLOWED_EXTERNAL = ['@12-apps/forms-core', '@12-apps/ui/form/Form', '@12-a
 
 const IMPORT = /^\s*(?:import|export)\s+(type\s+)?[^'"]*?from\s+'([^']+)'/gm;
 
+/* eslint-disable test-flakiness/no-unmocked-fs -- the test reads the real source files on purpose: it walks the storefront entry's import graph, which a mocked file system could not show. */
 /** Every module reachable from `entry`, following type imports too (the declaration build does). */
 function graph(entry: string): { readonly local: string[]; readonly external: string[] } {
   const seen = new Set<string>();

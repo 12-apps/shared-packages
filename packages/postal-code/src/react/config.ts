@@ -75,6 +75,14 @@ const fail = (what: string): never => {
   throw new Error(`@12-apps/postal-code: ${what}`);
 };
 
+/** Throws unless every word is a non-blank string. */
+function checkWords(words: PostalCodeWords): void {
+  if (typeof words !== 'object' || words === null) fail('config.words is required');
+  for (const key of WORD_KEYS) {
+    if (typeof words[key] !== 'string' || words[key].trim() === '') fail(`config.words.${key} is required`);
+  }
+}
+
 /**
  * Checks a configuration and resolves its country.
  *
@@ -85,9 +93,6 @@ export function resolvePostalCodeConfig(config: PostalCodeConfig): ResolvedPosta
   if (typeof lookup !== 'function') fail('config.lookup is required (a function)');
   if (typeof testIdPrefix !== 'string' || testIdPrefix.trim() === '') fail('config.testIdPrefix is required');
   if (focusNumber !== undefined && typeof focusNumber !== 'function') fail('config.focusNumber must be a function');
-  if (typeof words !== 'object' || words === null) fail('config.words is required');
-  for (const key of WORD_KEYS) {
-    if (typeof words[key] !== 'string' || words[key].trim() === '') fail(`config.words.${key} is required`);
-  }
+  checkWords(words);
   return { format: postalFormat(country), lookup, words, testIdPrefix, focusNumber };
 }

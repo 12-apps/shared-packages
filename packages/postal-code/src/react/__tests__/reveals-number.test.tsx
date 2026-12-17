@@ -26,6 +26,7 @@ async function fillFromCode(initial: PostalCodeAddress, options: Options = {}): 
   try {
     render(<Form initial={initial} lookup={vi.fn(fromAnswers)} elsewhere={options.elsewhere} focusNumber={options.focusNumber} />);
     const focus = vi.spyOn(screen.getByTestId(`${PREFIX}-number`), 'focus');
+    // eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- not a check: the cursor has to sit in the street for real before the code is typed, which a dispatched focus event would not do.
     if (options.fromStreet) screen.getByTestId(`${PREFIX}-street`).focus();
     type('postal-code', '31652-360');
     await waitFor(() => expect(value('street')).toBe('Rua José Cesarino'));
