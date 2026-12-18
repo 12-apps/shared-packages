@@ -313,6 +313,33 @@ export { MARKETPLACE_LINK_CHECK_JOB, ATTEMPT_MINUTES as LINK_ATTEMPT_MINUTES, CH
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";
 export type { MarketplaceDeliveryCodeEngine, VerifyDeliveryCodeInput } from "./core/delivery-code";
+export {
+  MARKETPLACE_OPENING_HOURS_JOB,
+  OpeningHoursRetryError,
+  type MarketplaceOpeningHoursEngine,
+  type OpeningHoursAskOutcome,
+  type OpeningHoursFailureCode,
+  type OpeningHoursJobPayload,
+  type OpeningHoursRunOutcome,
+  type OpeningHoursState,
+  type OpeningHoursView,
+  type ReadOpeningHoursResult,
+  type SendOpeningHoursResult,
+} from "./core/opening-hours";
+export {
+  WEEKDAYS,
+  clockOf,
+  minutesOf,
+  openingShiftsOf,
+  sameShifts,
+  type MarketplaceOpeningHoursAdapter,
+  type MarketplaceOpeningHoursApi,
+  type MarketplaceOpeningHoursPort,
+  type OpeningInterval,
+  type OpeningShift,
+  type OpeningWeek,
+  type Weekday,
+} from "./core/opening-hours-port";
 export type {
   MarketplaceMerchantEngine,
   StoreMerchantUnavailable,

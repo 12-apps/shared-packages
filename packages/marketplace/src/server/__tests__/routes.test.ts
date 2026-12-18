@@ -150,6 +150,9 @@ describe("the authenticated routes", () => {
       `POST ${BASE}/acceptances -> marketplace:decide`,
       `GET ${BASE}/pauses -> marketplace:manage`,
       `PUT ${BASE}/pauses -> marketplace:manage`,
+      `GET ${BASE}/opening-hours -> marketplace:manage`,
+      `GET ${BASE}/opening-hours/live -> marketplace:manage`,
+      `POST ${BASE}/opening-hours -> marketplace:manage`,
     ]);
   });
 

@@ -95,10 +95,11 @@ describe('the adoption', () => {
     expect(unclaimedRoutes(marketplace.routes, claimed), renderWiringReport(marketplace.report)).toEqual([]);
     // 7 before FUT-5613, plus its five link routes and the app-level webhook,
     // plus the centralized app's check and cancel (FUT-5798), plus the store
-    // card's pauses read and bulk write (FUT-7393).
-    expect(marketplace.routes).toHaveLength(17);
+    // card's pauses read and bulk write (FUT-7393), plus the three
+    // opening-hours routes: the recorded state, the live read and the send (FUT-7394).
+    expect(marketplace.routes).toHaveLength(20);
     // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs;
-    // FUT-7392 (ADOPTING §12.5): the events poll.
+    // FUT-7392 (ADOPTING §12.5): the events poll; FUT-7394 (ADOPTING §20): the opening hours.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
       'marketplace.acknowledge',
       'marketplace.availability',
@@ -110,6 +111,7 @@ describe('the adoption', () => {
       'marketplace.expire-acceptances',
       'marketplace.fetch-order',
       'marketplace.link-check',
+      'marketplace.opening-hours',
       'marketplace.outbound',
       'marketplace.outbound-sweep',
       'marketplace.reconcile-inbox',

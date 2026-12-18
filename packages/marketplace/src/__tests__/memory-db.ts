@@ -299,6 +299,19 @@ export function createMemoryDb() {
       }),
       unique: [["provider", "disputeId"]],
     }),
+    marketplaceOpeningHours: new MemoryTable("hours", {
+      defaults: () => ({
+        state: "SENDING",
+        failureCode: null,
+        failureDetail: null,
+        requestedAt: EPOCH,
+        sentAt: null,
+        failedAt: null,
+        createdAt: EPOCH,
+        updatedAt: EPOCH,
+      }),
+      unique: [["clientId", "provider"]],
+    }),
     marketplaceStorePause: new MemoryTable("pause", {
       defaults: () => ({
         state: "OPEN",

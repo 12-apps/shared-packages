@@ -48,4 +48,20 @@ export const MARKETPLACE_SERVER_COPY_EN_US = {
     tooRecent: "The marketplace does not remove a pause in about the first minute after it was created. Try again in a minute.",
     tryAgain: "The marketplace did not answer. Try again shortly.",
   },
+  openingHours: {
+    unavailable: {
+      NOT_SUPPORTED: "This marketplace does not take the store's hours from here.",
+      NOT_CONNECTED: "The store is not connected to this marketplace.",
+    },
+    forbidden: "The marketplace has not given the app access to the store.",
+    refused: "The marketplace refused to read the hours.",
+    tryAgain: "The marketplace did not answer. Try again in a moment.",
+    failures: {
+      NOT_CONNECTED: "The store is not connected to this marketplace.",
+      REFUSED: "The marketplace refused the hours. It keeps the previous ones.",
+      UNANSWERED: "The marketplace did not answer. It keeps the previous hours.",
+      WEEK_ALL_CLOSED:
+        "Delivery is closed every day, and the marketplace does not take an empty week: it keeps the previous hours. To close the store there, pause it on the marketplace.",
+    },
+  },
 } as const satisfies MarketplaceServerCopy;

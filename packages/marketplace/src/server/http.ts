@@ -44,6 +44,22 @@ export function refuse(status: number, error: string, extra: Record<string, unkn
   return { status, body: { error, ...extra } };
 }
 
+/**
+ * A marketplace's own refusal as a 502: its 403 is the app without access to
+ * the store (`MARKETPLACE_FORBIDDEN`), anything else `MARKETPLACE_REFUSED`,
+ * with the marketplace's status and words beside it.
+ */
+export function marketplaceRefused(
+  words: { forbidden: string; refused: string } | undefined,
+  failure: { status: number; message: string },
+  extra: Record<string, unknown> = {},
+): WireResponse {
+  const forbidden = failure.status === 403;
+  const code = forbidden ? "MARKETPLACE_FORBIDDEN" : "MARKETPLACE_REFUSED";
+  const sentence = (forbidden ? words?.forbidden : words?.refused) ?? code;
+  return refuse(502, sentence, { code, marketplaceStatus: failure.status, marketplaceMessage: failure.message, ...extra });
+}
+
 /** The parsed value, or the 422 that names every problem and its path. */
 export function parse<T>(
   schema: z.ZodType<T>,
