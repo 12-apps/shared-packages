@@ -6,12 +6,16 @@ import { postalCodeWebManifest } from '@12-apps/postal-code/manifest/web';
 import type {
   NoPostalCodeChoice,
   PostalCodeAddress,
+  PostalCodeCheckProps,
+  PostalCodeCheckWords,
+  PostalCodeDoubt,
   PostalCodeReport,
   PostalCodeStaffWords,
   PostalCodeStreetQuery,
   PostalCodeWords,
   WebPostalCodeFieldProps,
 } from '@12-apps/postal-code/react';
+import { Button } from '@12-apps/ui/form/Button';
 import { FormControl } from '@12-apps/ui/form/Form';
 import { Input } from '@12-apps/ui/form/Input/outlined';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -57,6 +61,14 @@ import { webWiringHost } from '../wiring-web';
  * `&street=<name>` presets the street, so a run gate reaches each state
  * without typing; the reports the port received are counted on the page.
  *
+ * `?form=doubt` draws the CEP doubt (FUT-7349) under a plain field: the code
+ * and the street come preset (`&code=`, `&street=`), and `&check=live|onSave`
+ * picks when it is asked. The code `01310100` names Avenida Paulista in São
+ * Paulo, so beside a street of Belo Horizonte it is in doubt; `99999999` found
+ * nothing, `00000000` failed, and neither is ever held. The page is a fresh
+ * load per mode (the mode is read once, at module scope, as a host's config is).
+ * The street search answers from the table above; "Save" asks the doubt.
+ *
  * `?mode=dark` wraps the page in the dark palette, so a run gate shoots both.
  */
 const WORDS: PostalCodeWords = {
@@ -79,6 +91,19 @@ const at = (postalCode: string, street: string, neighborhood: string): PostalAdd
 const ANSWERS: Readonly<Record<string, PostalAddress>> = {
   '31615250': at('31615250', 'Rua Padre Pedro Pinto', 'Venda Nova'),
   '31652360': at('31652360', 'Rua José Cesarino', 'Mantiqueira'),
+  '01310100': { postalCode: '01310100', street: 'Avenida Paulista', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' },
+};
+
+/** `live` or `onSave`: read once, at module scope, as a host's config is. */
+const DOUBT_CHECK = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('check') === 'onSave' ? 'onSave' : 'live';
+
+const CHECK_WORDS: PostalCodeCheckWords = {
+  mismatch: (code, street, town) => `Postal code ${code} is ${street ?? 'another street'}${town === null ? '' : `, ${town}`}.`,
+  saveDoubt: (code, street) => `Postal code ${code} is ${street ?? 'another street'}: save again to keep it.`,
+  findPostalCode: 'Find this street’s code',
+  clearPostalCode: 'Erase the code',
+  otherStreets: 'Another street, same name:',
+  notFound: 'No postal code found.',
 };
 
 const ANSWER_DELAY_MS = 600;
@@ -86,13 +111,13 @@ const ANSWER_DELAY_MS = 600;
 const STAFF_WORDS: PostalCodeStaffWords = {
   requiredLabel: 'Postal code (required)',
   help: 'The courier needs it: type it or the street.',
-  searching: 'Looking for the postal code of this street…',
+  searching: 'Looking up the code…',
   filled: 'Postal code filled from the street',
   pickPostalCode: 'Which postal code is the door on?',
   noPostalCode: 'Save without a postal code',
   noPostalCodeWarning: 'Without a postal code, the courier will not carry this order.',
-  searchFailed: 'Could not look the postal code up now: type it.',
-  limited: 'Too many lookups for now: type the postal code.',
+  searchFailed: 'Lookup failed: type the code.',
+  limited: 'Too many lookups: type the code.',
 };
 
 const row = (postalCode: string, street: string, stretch: string | null, neighborhood: string): PostalCodeCandidate => ({
@@ -163,13 +188,17 @@ const { surface } = webWiringHost.adoptWeb({
         searchByStreet,
         report,
         staffWords: STAFF_WORDS,
+        checkWords: CHECK_WORDS,
+        doubtCheck: DOUBT_CHECK,
       },
     },
   },
 });
 
-const { PostalCodeField } = surface as {
+const { PostalCodeField, PostalCodeCheck, usePostalCodeDoubt } = surface as {
   PostalCodeField: (props: WebPostalCodeFieldProps) => JSX.Element;
+  PostalCodeCheck: (props: PostalCodeCheckProps) => JSX.Element | null;
+  usePostalCodeDoubt: (input: { address: PostalCodeAddress; armed: boolean }) => PostalCodeDoubt;
 };
 
 const EMPTY: PostalCodeAddress = { postalCode: '', street: '', neighborhood: '', city: '', state: '', number: '' };
@@ -185,10 +214,24 @@ const NEIGHBOURS: readonly { key: Exclude<keyof PostalCodeAddress, 'postalCode'>
 /** The marks a host's keyboard walks: on each listed code and on the box. */
 const MARKS = { 'data-harness-stop': 'address' } as const;
 
-function AddressForm({ staff, street }: { readonly staff: boolean; readonly street: string }): JSX.Element {
+function AddressForm({
+  staff,
+  doubt: withDoubt,
+  street,
+  code,
+}: {
+  readonly staff: boolean;
+  readonly doubt: boolean;
+  readonly street: string;
+  readonly code: string;
+}): JSX.Element {
   const [address, setAddress] = useState<PostalCodeAddress>(
-    staff ? { ...EMPTY, street, city: 'Belo Horizonte', state: 'MG' } : EMPTY,
+    staff || withDoubt
+      ? { ...EMPTY, postalCode: code, street, number: '45', neighborhood: 'Venda Nova', city: 'Belo Horizonte', state: 'MG' }
+      : EMPTY,
   );
+  const doubt = usePostalCodeDoubt({ address, armed: withDoubt });
+  const [verdict, setVerdict] = useState('');
   const [noPostalCode, setNoPostalCode] = useState<NoPostalCodeChoice | null>(null);
   const [reported, setReported] = useState(0);
   useEffect(() => {
@@ -198,16 +241,22 @@ function AddressForm({ staff, street }: { readonly staff: boolean; readonly stre
   }, []);
   return (
     <Box gap={2} p={2} maxWidth={560} dataTestId="postal-code-page">
-      <Text variant="heading" size="lg">
-        {staff ? 'Customer address' : 'Delivery address'}
-      </Text>
+      <Text variant="heading" size="lg">{staff ? 'Customer address' : 'Delivery address'}</Text>
       <PostalCodeField
         address={address}
+        tone={doubt.named === null ? undefined : 'warning'}
         onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
         {...(staff
           ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS }
           : {})}
       />
+      {withDoubt ? (
+        <PostalCodeCheck
+          address={address}
+          onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
+          doubt={doubt}
+        />
+      ) : null}
       {NEIGHBOURS.map(({ key, label }) => (
         <FormControl key={key} fullWidth>
           <Input
@@ -221,7 +270,22 @@ function AddressForm({ staff, street }: { readonly staff: boolean; readonly stre
           />
         </FormControl>
       ))}
-      {staff ? (
+      {withDoubt ? (
+        <Box gap={1}>
+          <Button
+            dataTestId="doubt-save"
+            onClick={() => {
+              void doubt.confirmSave().then((answer) => setVerdict(answer === 'go' ? 'Saved' : 'Held'));
+            }}
+          >
+            Save
+          </Button>
+          <Text size="sm" dataTestId="doubt-verdict">
+            {verdict}
+          </Text>
+        </Box>
+      ) : null}
+      {staff || withDoubt ? (
         <Text size="sm" dataTestId="postal-code-reports">
           {`Reports sent: ${String(reported)}`}
         </Text>
@@ -233,7 +297,14 @@ function AddressForm({ staff, street }: { readonly staff: boolean; readonly stre
 export function PostalCodePage(): JSX.Element {
   const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
   const dark = query.get('mode') === 'dark';
-  const form = <AddressForm staff={query.get('form') === 'staff'} street={query.get('street') ?? ''} />;
+  const form = (
+    <AddressForm
+      staff={query.get('form') === 'staff'}
+      doubt={query.get('form') === 'doubt'}
+      street={query.get('street') ?? ''}
+      code={query.get('code') ?? ''}
+    />
+  );
   const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);
   return theme ? (
     <ThemeProvider theme={theme}>

@@ -7,7 +7,7 @@
 
 import type { FailureReason, PostalCodeCandidate, StreetSearchResult } from '../core/types';
 import { stretchOf } from '../countries/br/street-search';
-import { sameStreetExactly, townKey } from '../countries/br/street-match';
+import { sameStreet, sameStreetExactly, townKey } from '../countries/br/street-match';
 import { postalFormat, type PostalFormatCode } from '../countries/formats';
 import type { PostalCodeAddress, PostalCodeAddressPatch } from './types';
 
@@ -128,4 +128,17 @@ export function candidatePatch(
   const neighborhood = differing(candidate.neighborhood, (theirs) => townKey(theirs) !== townKey(address.neighborhood));
   if (neighborhood !== null) patch.neighborhood = neighborhood;
   return patch;
+}
+
+/**
+ * The candidates with the typed street's own first, and the same-named streets
+ * of another kind (the Parque, the Travessa) apart. A candidate that names no
+ * street is the typed street's own.
+ */
+export function splitByStreet(
+  candidates: readonly PostalCodeCandidate[],
+  typed: string,
+): { readonly own: readonly PostalCodeCandidate[]; readonly other: readonly PostalCodeCandidate[] } {
+  const own = candidates.filter((candidate) => candidate.street === null || sameStreet(candidate.street, typed));
+  return { own, other: candidates.filter((candidate) => !own.includes(candidate)) };
 }

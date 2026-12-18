@@ -7,6 +7,8 @@
 export { createWebPostalCode, type WebPostalCode } from './create-web-postal-code';
 export {
   resolvePostalCodeConfig,
+  type DoubtCheckMode,
+  type PostalCodeCheckWords,
   type PostalCodeConfig,
   type PostalCodeReport,
   type PostalCodeReportContext,
@@ -34,6 +36,8 @@ export {
   type PostalCodeRule,
 } from './required';
 export { requiredBlockTestIds, type PostalCodeMarks } from './required-block';
+export { postalCodeCheckTestIds, type PostalCodeCheckProps } from './postal-code-check';
+export type { PostalCodeDoubt, PostalCodeNamed } from './use-postal-code-doubt';
 export type { PostalCodeStaffFieldProps, WebPostalCodeFieldProps } from './staff-field';
 export { candidateLine, candidatePatch, type StreetSearchFound } from './street-candidates';
 export { addressQuestion, SETTLE_MS, type StreetSearchState } from './use-street-search';
