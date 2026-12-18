@@ -168,7 +168,7 @@ function useFocusState(
  */
 export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) => {
   const {
-    variant, size, type, label, error, helperText, startAdornment, endAdornment,
+    variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
     style, inputStyle, onClick, onPress, onFocus, onBlur, ...others
   } = resolveInputProps(rawProps);
@@ -176,7 +176,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = disabled || loading;
-  const state: FieldState = { focused: focused && !inactive, error, disabled: inactive };
+  const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
