@@ -58,8 +58,8 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * `marketplace.outbound`, `marketplace.fetch-order`, `marketplace.acknowledge`,
  * `marketplace.cancellation-reasons`, `marketplace.catalogue`,
  * `marketplace.outbound-sweep`, `marketplace.availability`,
- * `marketplace.availability-sweep`, `marketplace.link-check` and
- * `marketplace.dispute-answer`.
+ * `marketplace.availability-sweep`, `marketplace.link-check`,
+ * `marketplace.dispute-answer` and `marketplace.events-poll`.
  */
 
 /** What the host closes over at bind time: the mounted engine. */
@@ -73,6 +73,7 @@ export interface MarketplaceJobDeps {
     | "runFetchOrder"
     | "runAcknowledge"
     | "sweepAcknowledgements"
+    | "pollEvents"
     | "runCancellationReasons"
     | "runCatalogue"
     | "sweepOutbound"
@@ -317,6 +318,32 @@ const linkCheck: WireJobBlueprint<{ half?: boolean } | undefined, MarketplaceJob
   },
 };
 
+/** How often the events are polled: iFood's polling cadence (FUT-7392, "a cada 30 segundos"). */
+export const MARKETPLACE_EVENTS_POLL_EVERY_MS = 30_000;
+
+/**
+ * `events-poll` (FUT-7392), every 30 s: the pending events of every store
+ * linked through the app, read beside the webhook, recorded through the same
+ * inbox (a copy the webhook brought is dropped there), and every polled id
+ * acknowledged. A host turns it off by not installing it. Never retried: the
+ * marketplace serves again whatever was not acknowledged.
+ */
+const eventsPoll: WireJobBlueprint<void, MarketplaceJobDeps> = {
+  name: "events-poll",
+  queue: MARKETPLACE_SWEEP_QUEUE,
+  concurrency: 1,
+  interval: { everyMs: MARKETPLACE_EVENTS_POLL_EVERY_MS },
+  attempts: 1,
+  lease: { ttlMs: 2 * 60_000 },
+  handle: async (_payload, deps, context) => {
+    const result = await deps.engine.pollEvents();
+    if (result.polled === 0 && result.failed === 0) return;
+    context.logger.info(
+      `marketplace.events-poll: ${result.polled} event(s) polled, ${result.acknowledged} acknowledged, ${result.failed} call(s) failed.`,
+    );
+  },
+};
+
 /** The dispute answer's attempts: the last one gives the answer back for a person to send again. */
 const MARKETPLACE_DISPUTE_ANSWER_ATTEMPTS = 3;
 
@@ -351,6 +378,7 @@ export const MARKETPLACE_JOBS = {
     availability,
     "availability-sweep": availabilitySweep,
     "link-check": linkCheck,
+    "events-poll": eventsPoll,
     "dispute-answer": disputeAnswer,
   },
 } as const satisfies JobsContribution<MarketplaceJobDeps>;

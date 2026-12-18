@@ -232,9 +232,11 @@ fetched with `GET /order/v1.0/orders/{id}` by the `marketplace.fetch-order` job
 and ingested like a PLACED carrying its body (`src/ifood/fetch-order.ts`). The
 order body's field names are still the documented ones, not yet checked against
 a real sandbox order. A 404 right after the PLACED is retried (ESTIMATED: not
-yet served). Webhook only: the software is one centralized iFood app, so the
-adapter does not poll iFood's events (FUT-5798). Tests never reach
-iFood: the HTTP client is the host's port.
+yet served). The webhook and a poll run side by side (FUT-7392, amending
+FUT-5798): the `marketplace.events-poll` job reads `events:polling` every 30 s
+for the stores linked through the app, and the inbox key drops whichever copy
+of an event comes second. Tests never reach iFood: the HTTP client is the
+host's port.
 
 ## iFood homologation conformity (FUT-5984, FUT-5653, FUT-5673)
 
@@ -244,7 +246,9 @@ for it (contract, cases and host steps: [ADOPTING.md §12](./ADOPTING.md#12-ifoo
 - a recorded delivery is answered `202 Accepted`; the presence heartbeat
   (`KEEPALIVE`) is answered 202 with no statement, proved by the app's key;
 - every recorded event is acknowledged (`events/acknowledgment`) by the
-  `marketplace.acknowledge` job, batched per store;
+  `marketplace.acknowledge` job, batched per store; every event the
+  `marketplace.events-poll` job reads is acknowledged by that job, a repeated
+  or unclaimed one too;
 - each order's own cancellation reasons are read once
   (`GET /orders/{id}/cancellationReasons`) by the
   `marketplace.cancellation-reasons` job; the static list is the fallback; a
