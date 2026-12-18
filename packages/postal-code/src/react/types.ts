@@ -21,9 +21,16 @@ export type PostalCodeAddressPatch = Partial<Pick<PostalCodeAddress, 'postalCode
  * - `typed-lookup` — an answer for a code the person typed;
  * - `lookup` — any other answer: the one run on mount for a saved address, or an undo;
  * - `street-search` — a code the street search took or the person picked from its list (staff);
- * - `no-postal-code` — "no postal code" ticked (the code emptied) or unticked (the code given back) (staff).
+ * - `no-postal-code` — "no postal code" ticked (the code emptied) or unticked (the code given back) (staff);
+ * - `cleared` — the code erased by the doubt's own answer (staff).
  */
-export type PostalCodeEditSource = 'typed' | 'typed-lookup' | 'lookup' | 'street-search' | 'no-postal-code';
+export type PostalCodeEditSource =
+  | 'typed'
+  | 'typed-lookup'
+  | 'lookup'
+  | 'street-search'
+  | 'no-postal-code'
+  | 'cleared';
 
 /** The lookup's state, as the status line shows it. `idle` shows nothing. */
 export type PostalCodeStatus = 'idle' | 'loading' | 'found' | 'notFound' | 'failed';
@@ -40,6 +47,11 @@ export interface PostalCodeFieldProps {
   readonly disabled?: boolean;
   /** The host's own message for this field (a validation). The status line is silent while it shows. */
   readonly error?: string;
+  /**
+   * `warning` draws the code in the warning colour: the host passes it while the
+   * CEP doubt is shown or held (`doubt.named !== null`). `error` wins when both are set.
+   */
+  readonly tone?: 'warning';
   /** The input's `autocomplete`. Default `postal-code`; `off` when the form holds somebody else's address. */
   readonly autoComplete?: string;
   /** `ignore` marks the input for password managers to leave alone. Default `offer`. */

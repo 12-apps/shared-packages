@@ -38,6 +38,7 @@
   "form/NumberField": "src/components/form/NumberField/index.native.ts",
   "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",
   "feedback/ConfirmAction": "src/components/feedback/ConfirmAction/index.native.ts",
+  "feedback/InlineConfirm": "src/components/feedback/InlineConfirm/index.native.ts",
   "form/RadioGroup": "src/components/form/RadioGroup/index.native.ts",
   "layout/Panel": "src/components/layout/Panel/index.native.ts",
   "layout/AppFrame": "src/components/layout/AppFrame/index.native.ts",

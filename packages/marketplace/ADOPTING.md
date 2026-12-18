@@ -1175,3 +1175,36 @@ selling on the marketplace), and again on the retry sweep's replay.
   event as before (an iFood order's own `CANCELLED` still cancels it).
 - A throw is a FAILED row. Absent port: nothing changes.
 
+
+## 19. Catalogue publishing: an item's option groups (FUT-7395)
+
+Additive. A host that leaves `CatalogueItem.optionGroups` out publishes as
+before, and the stored option state stays as it is.
+
+- **Asked for, not always read.** `catalogue.items` takes a third argument,
+  `{ optionGroups?: boolean }`. Only the publish job passes `optionGroups:
+  true`; a publish's check and a pulled menu leave it off. A host whose
+  complements cost extra reads skips them when it is off, and may leave
+  `optionGroups` out of the item then: nothing reads it there.
+- **The shape.** `catalogue.items` may give each item `optionGroups: [{ ref,
+  name, min, max, options: [{ ref, name, priceCents, available, imageUrl }] }]`.
+  `ref`s are the host's stable ids, an option's unique within the item.
+- **The codes.** iFood keeps external codes per merchant, and an option's `ref`
+  is often a product the store also sells alone, whose item carries that id. So
+  an option goes out as `<ref>-choice` (its `contextModifiers` too) and its
+  product as `<ref>-option`, apart from an item's `<product id>` and its
+  product's `<product id>-product`. iFood's orders carry `<ref>-choice` back as
+  the option's external code. `priceCents` is
+  what the option adds (0 for a free choice). `available: false` sends the
+  option out of sale rather than leaving it out. `imageUrl` follows the item
+  photo's rule (absolute, versioned). A group with no option is not sent.
+- **The photo.** An option's photo is uploaded once per URL and reused. A
+  refused one publishes the option without it, and the row's `warningCode` says
+  IMAGE_TOO_LARGE / IMAGE_REFUSED (the item's own photo warning wins), so the
+  host's existing photo copy covers it.
+- **What was sent.** Each successful publish stores `sent_options` (JSONB) on
+  the publication: per option `ref`, `{ imageRef, imageSourceUrl, priceCents,
+  available }`. It is the engine's own column; a host never writes it.
+- **The migration.** `20261218120000_marketplace_catalogue_sent_options` adds
+  the nullable column. Take it in with `prisma:sync-partials` before the bump's
+  code runs. The previous release never reads it.

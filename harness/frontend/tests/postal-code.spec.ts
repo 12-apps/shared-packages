@@ -45,6 +45,17 @@ async function typeCode(page: Page, code: string): Promise<void> {
   await page.getByTestId('place-postal-code').fill(code);
 }
 
+/** The code's outline colour: the warning orange (red high, blue low) in either mode. */
+async function expectWarningOutline(page: Page): Promise<void> {
+  const field = page.getByTestId('place-postal-code');
+  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  const [r, , b] = await page
+    .locator('.MuiOutlinedInput-root:has([data-testid="place-postal-code"]) fieldset')
+    .evaluate((el) => (getComputedStyle(el).borderColor.match(/\d+/g) ?? []).map(Number));
+  expect(r).toBeGreaterThan(200);
+  expect(b).toBeLessThan(100);
+}
+
 async function shoot(page: Page, state: string, mode: Mode, only?: readonly number[]): Promise<void> {
   if (!SHOTS) return;
   for (const { rung, width, height } of WIDTHS) {
@@ -156,7 +167,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('searching: the line says so while the street is looked up', async ({ page }) => {
       await openStaff(page, mode, 'Rua Lenta');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
       await shoot(page, 'staff-searching', mode);
     });
 
@@ -186,7 +197,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('no code for the street: the help line stays, nothing is reported', async ({ page }) => {
       await openStaff(page, mode, 'Rua Nenhuma');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText(
         'The courier needs it: type it or the street.',
       );
@@ -196,14 +207,14 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('limited: says so and reports nothing', async ({ page }) => {
       await openStaff(page, mode, 'Rua Limite');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups: type the code.');
       await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
       await shoot(page, 'staff-limited', mode);
     });
 
     test('failed: says so and reports once', async ({ page }) => {
       await openStaff(page, mode, 'Rua Falha');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Lookup failed: type the code.');
       await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 1');
       await shoot(page, 'staff-failed', mode);
     });
@@ -332,7 +343,7 @@ for (const { width, height } of STAY_PUT) {
     test('a street search: searching, filled and its lookup, none, limited, failed', async ({ page }) => {
       const help = await helpState(page);
       await reopenStaff(page, 'Rua Lenta');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
       await steady(page, help);
       await reopenStaff(page, 'Rua Padre Pedro Pinto');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
@@ -344,10 +355,10 @@ for (const { width, height } of STAY_PUT) {
       );
       await steady(page, help);
       await reopenStaff(page, 'Rua Limite');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups: type the code.');
       await steady(page, help);
       await reopenStaff(page, 'Rua Falha');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Lookup failed: type the code.');
       await steady(page, help);
     });
 
@@ -389,6 +400,29 @@ const STEP = {
 
 async function openRequest(page: Page, mode: Mode, street: string, extra: Record<string, string> = {}): Promise<void> {
   const query = new URLSearchParams({ form: 'staff', search: 'onRequest', street, ...extra, ...(mode === 'dark' ? { mode } : {}) });
+  await page.goto('about:blank');
+  await page.goto(`/#/postal-code?${query.toString()}`);
+  await expect(page.getByTestId('postal-code-page')).toBeVisible();
+}
+
+/**
+ * FUT-7349's CEP doubt (`?form=doubt`): a code that names another street than
+ * the typed one. `01310100` is Avenida Paulista in São Paulo, the form holds a
+ * street of Belo Horizonte, so it is in doubt; `99999999` found nothing and
+ * `00000000` failed, and neither is ever held. A fresh load per state: the
+ * mode (`live` or `onSave`) is the host's config, read once.
+ */
+const DOUBT = 'place-cep-doubt';
+const SAVE_DOUBT = 'place-cep-save-doubt';
+
+async function openDoubt(page: Page, mode: Mode, params: { readonly street: string; readonly code?: string; readonly check?: 'live' | 'onSave' }): Promise<void> {
+  const query = new URLSearchParams({
+    form: 'doubt',
+    street: params.street,
+    code: params.code ?? '01310100',
+    check: params.check ?? 'live',
+    ...(mode === 'dark' ? { mode } : {}),
+  });
   await page.goto('about:blank');
   await page.goto(`/#/postal-code?${query.toString()}`);
   await expect(page.getByTestId('postal-code-page')).toBeVisible();
@@ -455,7 +489,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(reported).toHaveText('Reports sent: 0');
         await page.getByTestId(STEP.street).fill('Rua Falha');
         await page.getByTestId(STEP.go).click();
-        await expect(page.getByTestId(STEP.line)).toHaveText('Could not look the postal code up now: type it.');
+        await expect(page.getByTestId(STEP.line)).toHaveText('Lookup failed: type the code.');
         await expect(reported).toHaveText('Reports sent: 1');
         await shoot(page, 'request-failed', mode, width === 1280 ? [1280, 1920] : [width]);
       });
@@ -500,4 +534,148 @@ for (const mode of ['light', 'dark'] as const) {
       });
     });
   }
+}
+
+const reportsSent = (page: Page) => page.getByTestId('postal-code-reports');
+
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`postal-code doubt, live (${mode})`, () => {
+    test('raised: names the code’s street and town, with its two answers', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Sete' });
+      await expect(page.getByTestId(DOUBT)).toContainText('Postal code 01310100 is Avenida Paulista, São Paulo/SP.');
+      await expect(page.getByTestId('place-cep-find')).toBeVisible();
+      await expect(page.getByTestId('place-cep-clear')).toBeVisible();
+      await expectWarningOutline(page);
+      await shoot(page, 'doubt-raised', mode);
+    });
+
+    test('several codes: listed, and the pick takes the code’s bairro', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Sete' });
+      await page.getByTestId('place-cep-find').click();
+      await expect(page.getByTestId('place-cep-candidates')).toBeVisible();
+      await shoot(page, 'doubt-candidates', mode);
+      await page.getByTestId('place-cep-pick-31615200').click();
+      await expect(page.getByTestId('place-neighborhood')).toHaveValue('Mantiqueira');
+      await expect(page.getByTestId(DOUBT)).toHaveCount(0);
+    });
+
+    test('nothing found: its own line, the doubt stays', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Nenhuma' });
+      await page.getByTestId('place-cep-find').click();
+      await expect(page.getByTestId('place-cep-found-none')).toHaveText('No postal code found.');
+      await expect(page.getByTestId(DOUBT)).toBeVisible();
+      await expect(reportsSent(page)).toHaveText('Reports sent: 0');
+      await shoot(page, 'doubt-none', mode);
+    });
+
+    test('limited: says so and reports nothing', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Limite' });
+      await page.getByTestId('place-cep-find').click();
+      await expect(page.getByTestId('place-cep-found-limited')).toHaveText('Too many lookups: type the code.');
+      await expect(reportsSent(page)).toHaveText('Reports sent: 0');
+      await shoot(page, 'doubt-limited', mode);
+    });
+
+    test('failed: the failure line, reported once, the code kept and the doubt stays', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Falha' });
+      await page.getByTestId('place-cep-find').click();
+      await expect(page.getByTestId('place-cep-found-failed')).toHaveText('Lookup failed: type the code.');
+      await expect(page.getByTestId('place-cep-found-none')).toHaveCount(0);
+      await expect(reportsSent(page)).toHaveText('Reports sent: 1');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('01310100');
+      await expect(page.getByTestId(DOUBT)).toBeVisible();
+      await shoot(page, 'doubt-failed', mode);
+      // The failure is for that question: a street typed drops it.
+      await page.getByTestId('place-street').fill('Rua Nenhuma');
+      await expect(page.getByTestId('place-cep-found-failed')).toHaveCount(0);
+    });
+
+    test('erase the code: only the code goes', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Sete' });
+      await page.getByTestId('place-cep-clear').click();
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+      await expect(page.getByTestId('place-street')).toHaveValue('Rua Sete');
+      await expect(page.getByTestId(DOUBT)).toHaveCount(0);
+    });
+  });
+
+  test.describe(`postal-code doubt, on save (${mode})`, () => {
+    test('nothing while filling; the first save is held, the second goes through', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Sete', check: 'onSave' });
+      await expect(page.getByTestId('postal-code-page')).toBeVisible();
+      await expect(page.getByTestId(DOUBT)).toHaveCount(0);
+      await expect(page.getByTestId(SAVE_DOUBT)).toHaveCount(0);
+
+      await page.getByTestId('doubt-save').click();
+      await expect(page.getByTestId('doubt-verdict')).toHaveText('Held');
+      await expect(page.getByTestId(SAVE_DOUBT)).toHaveText('Postal code 01310100 is Avenida Paulista: save again to keep it.');
+      await expect(page.getByTestId('place-cep-find')).toHaveCount(0);
+      await expect(page.getByTestId('place-cep-clear')).toHaveCount(0);
+      await expectWarningOutline(page);
+      await shoot(page, 'doubt-save-held', mode);
+
+      await page.getByTestId('doubt-save').click();
+      await expect(page.getByTestId('doubt-verdict')).toHaveText('Saved');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('01310100');
+      await expect(reportsSent(page)).toHaveText('Reports sent: 0');
+    });
+
+    test('changing the street asks again', async ({ page }) => {
+      await openDoubt(page, mode, { street: 'Rua Sete', check: 'onSave' });
+      await page.getByTestId('doubt-save').click();
+      await expect(page.getByTestId(SAVE_DOUBT)).toBeVisible();
+      await page.getByTestId('place-street').fill('Rua Nenhuma');
+      await expect(page.getByTestId(SAVE_DOUBT)).toHaveCount(0);
+      await page.getByTestId('doubt-save').click();
+      await expect(page.getByTestId('doubt-verdict')).toHaveText('Held');
+    });
+
+    test.describe('a code that was never held', () => {
+      for (const code of ['99999999', '00000000']) {
+        test(`${code} goes through at the first save`, async ({ page }) => {
+          await openDoubt(page, mode, { street: 'Rua Sete', check: 'onSave', code });
+          await page.getByTestId('doubt-save').click();
+          await expect(page.getByTestId('doubt-verdict')).toHaveText('Saved');
+          await expect(page.getByTestId(SAVE_DOUBT)).toHaveCount(0);
+        });
+      }
+    });
+  });
+}
+
+/**
+ * The doubt never moves the form when its own line changes (PROT-555): the
+ * answer line holds the tallest answer's height at every width, so searching,
+ * none, limited and failed leave the Street field where the first answer put it.
+ */
+for (const { width, height } of STAY_PUT) {
+  test.describe(`postal-code doubt stays put at ${width}`, () => {
+    test('the answer lines are one line, and swap without moving the form', async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const tops: number[] = [];
+      for (const [street, line] of [
+        ['Rua Lenta', 'place-cep-found-searching'],
+        ['Rua Nenhuma', 'place-cep-found-none'],
+        ['Rua Limite', 'place-cep-found-limited'],
+        ['Rua Falha', 'place-cep-found-failed'],
+      ] as const) {
+        await openDoubt(page, 'light', { street });
+        await page.getByTestId('place-cep-find').click();
+        await expect(page.getByTestId(line)).toBeVisible();
+        const box = await page.getByTestId(line).boundingBox();
+        const lineHeight = await page.getByTestId(line).evaluate((node) => Number.parseFloat(getComputedStyle(node).lineHeight));
+        expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
+        tops.push((await page.getByTestId('place-street').boundingBox())?.y ?? -1);
+      }
+      expect(new Set(tops).size).toBe(1);
+    });
+
+    test('the doubted code is drawn in the warning colour', async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openDoubt(page, 'light', { street: 'Rua Sete' });
+      await expect(page.getByTestId(DOUBT)).toBeVisible();
+      await expectWarningOutline(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, 'postal-code-field--doubt-warning-tone', `light-${width}x${height}.png`) });
+    });
+  });
 }

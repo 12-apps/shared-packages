@@ -123,12 +123,29 @@ const trigger = useRef<HTMLButtonElement | null>(null);
 | `returnFocusTo` | `() => HTMLElement \| null` | the element focused when it opened |
 | `dataTestId` | `string` | `inline-confirm` (buttons `-confirm`, `-cancel`; the note `-irreversible`; the failure `-error`) |
 
+## React Native
+
+`@12-apps/ui/feedback/InlineConfirm` has a native build from the same import
+path and the same contract: nothing runs until the verb, one write per
+confirmation, the failure kept open as an alert with focus on the verb, focus
+on the cancel when it opens and handed back to `returnFocusTo()` on the commit
+that closes it. `returnFocusTo` returns a native element there (a `View` or
+`Text` ref, what `AccessibilityInfo.sendAccessibilityEvent` takes); the type is
+`InlineConfirmFocusTarget`. The narrow layout reads the confirmation's own
+width from its first layout pass (`onLayout`), not a container query, so the
+buttons stack one frame after the first paint. Under react-native-web Escape
+backs out on `keyup` and stops there, so a native `Dialog` around it stays
+open. Under react-native-web, while the write is out the focus rests on the
+confirmation's row (`aria-busy`), which holds Tab meanwhile, where the web keeps it on the verb: the native `Button` has no
+busy mode that stays focusable. The gaps are listed in `NATIVE-NOTES.md`.
+
 ## Accessibility
 
 - `role="group"` named by the title, so a screen reader announces the question
   when focus lands on the cancel.
 - The failure is `role="alert"`.
-- Focus: the cancel on open; the verb after a failed write; back to
+- Focus: the cancel on open; while the write is out, the verb on the web and
+  the confirmation's row (`aria-busy`) under react-native-web; the verb after a failed write; back to
   `returnFocusTo()` (or the element focused before opening) on the commit
   that closes it after a cancel or Escape.
 

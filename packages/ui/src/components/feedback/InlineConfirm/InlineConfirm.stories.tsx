@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import Paper from '@mui/material/Paper/index.js';
-import Stack from '@mui/material/Stack/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import React, { useRef, useState } from 'react';
 
 import { Button } from '../../form/Button';
+import { Box } from '../../layout/Box';
+import { Card, CardContent } from '../../layout/Card';
+import { Stack } from '../../layout/Stack';
+import { Text } from '../../typography/Text';
 
 import { InlineConfirm } from './InlineConfirm';
 import type { InlineConfirmProps } from './InlineConfirm.types';
@@ -25,26 +26,30 @@ function Row(props: Partial<InlineConfirmProps> & { width?: number }): React.JSX
   // The trigger hides while asking, so focus comes back through returnFocusTo.
   const trigger = useRef<HTMLButtonElement | null>(null);
   return (
-    <Paper variant="outlined" sx={{ p: 2, width: props.width ?? 520 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
-        <Typography variant="body1" sx={{ fontWeight: 600 }}>
-          2. Joaquim Prado
-        </Typography>
-        {open ? null : (
-          <Button ref={trigger} variant="text" color="neutral" size="sm" onClick={() => setOpen(true)}>
-            Remover da fila
-          </Button>
-        )}
-      </Stack>
-      <InlineConfirm
-        {...WORDS}
-        {...props}
-        open={open}
-        onConfirm={props.onConfirm ?? (() => setOpen(false))}
-        onCancel={() => setOpen(false)}
-        returnFocusTo={() => trigger.current}
-      />
-    </Paper>
+    <Box width={props.width ?? 520}>
+      <Card variant="outlined">
+        <CardContent>
+          <Stack direction="row" align="center" justify="between" mb={1}>
+            <Text weight="semibold">
+              2. Joaquim Prado
+            </Text>
+            {open ? null : (
+              <Button ref={trigger} variant="text" color="neutral" size="sm" onClick={() => setOpen(true)}>
+                Remover da fila
+              </Button>
+            )}
+          </Stack>
+          <InlineConfirm
+            {...WORDS}
+            {...props}
+            open={open}
+            onConfirm={props.onConfirm ?? (() => setOpen(false))}
+            onCancel={() => setOpen(false)}
+            returnFocusTo={() => trigger.current}
+          />
+        </CardContent>
+      </Card>
+    </Box>
   );
 }
 

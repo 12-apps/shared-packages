@@ -453,6 +453,50 @@ describe("the catalogue migration", () => {
     expect(rows).toEqual([{ status: "WITHDRAWN", sent_price_cents: 2900 }]);
     await db.close();
   });
+
+  it("keeps what each option of the item went out as, in `sent_options` (FUT-7395)", async () => {
+    const db = new PGlite();
+    await applyAll(db);
+    const h = createHarness({
+      store: pgliteDb(db),
+      http: scriptedHttp((request) =>
+        request.url.endsWith("/oauth/token")
+          ? { status: 200, body: JSON.stringify({ accessToken: "tok" }) }
+          : request.url.endsWith("/catalogs")
+            ? { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"] }]) }
+            : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
+      ),
+      catalogue: {
+        items: async (_clientId, ids) =>
+          new Map(
+            ids.map((id) => [
+              id,
+              {
+                name: "Burger",
+                description: null,
+                imageUrl: null,
+                categoryName: "Burgers",
+                priceCents: 2500,
+                optionGroups: [
+                  { ref: "extras", name: "Adicionais", min: 0, max: 1, options: [{ ref: "bacon", name: "Bacon", priceCents: 400, available: false, imageUrl: null }] },
+                ],
+              },
+            ]),
+          ),
+        image: async () => null,
+      },
+    });
+    await h.connect("IFOOD");
+
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+    await h.engine.runCatalogue(h.enqueued.at(-1)?.payload as unknown as CatalogueJobPayload, { attempt: 1, maxAttempts: 3 });
+
+    const rows = (await db.query<{ status: string; sent_options: unknown }>("SELECT status, sent_options FROM marketplace_catalogue_publications")).rows;
+    expect(rows).toEqual([
+      { status: "PUBLISHED", sent_options: { bacon: { imageRef: null, imageSourceUrl: null, priceCents: 400, available: false } } },
+    ]);
+    await db.close();
+  });
 });
 
 /**

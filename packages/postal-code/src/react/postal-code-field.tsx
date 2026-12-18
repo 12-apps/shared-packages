@@ -147,6 +147,7 @@ export function PostalCodeFieldView({
   size,
   disabled = false,
   error,
+  tone,
   autoComplete,
   passwordManagers,
   debounceMs = 500,
@@ -197,6 +198,7 @@ export function PostalCodeFieldView({
         placeholder={words.placeholder}
         value={address.postalCode}
         error={Boolean(error)}
+        tone={tone}
         disabled={disabled}
         loading={status === 'loading'}
         endAdornment={endAdornment}

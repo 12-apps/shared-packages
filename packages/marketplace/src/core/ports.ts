@@ -1,6 +1,6 @@
 import type { AdapterRegistry } from "./registry";
 import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep } from "./adapter";
-import type { CatalogueImage, CatalogueItem } from "./catalogue-port";
+import type { CatalogueImage, CatalogueItem, CatalogueItemsOptions } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
@@ -328,7 +328,7 @@ export interface MarketplaceLogger {
  */
 export interface MarketplaceCataloguePort {
   /** These products as they go out, keyed by product id. Missing ids are products that no longer exist. */
-  items(clientId: string, productIds: readonly string[]): Promise<Map<string, CatalogueItem>>;
+  items(clientId: string, productIds: readonly string[], options?: CatalogueItemsOptions): Promise<Map<string, CatalogueItem>>;
   /** The bytes behind an item's photo, for a marketplace that takes an upload; null when they cannot be read. */
   image(url: string): Promise<CatalogueImage | null>;
 }

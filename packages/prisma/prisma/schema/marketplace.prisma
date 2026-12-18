@@ -319,6 +319,12 @@ model MarketplaceCataloguePublication {
   /// re-publish of the same photo does not upload it again.
   imageRef       String? @map("image_ref")
   imageSourceUrl String? @map("image_source_url")
+  /// What the last successful publish sent for each of the item's options
+  /// (FUT-7395), by the host's option ref: `{ imageRef, imageSourceUrl,
+  /// priceCents, available }` — the photo the marketplace holds for it (reused
+  /// like `imageRef`), and the state a later change is compared with. NULL
+  /// before the first publish with options.
+  sentOptions    Json?   @map("sent_options")
   /// What the last successful publish could not do: IMAGE_TOO_LARGE |
   /// IMAGE_REFUSED (CHECK); NULL when it did everything.
   warningCode    String? @map("warning_code")
