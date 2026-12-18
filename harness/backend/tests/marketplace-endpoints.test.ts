@@ -96,7 +96,8 @@ describe('the adoption', () => {
     // 7 before FUT-5613, plus its five link routes and the app-level webhook,
     // plus the centralized app's check and cancel (FUT-5798).
     expect(marketplace.routes).toHaveLength(15);
-    // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs.
+    // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs;
+    // FUT-7392 (ADOPTING §12.5): the events poll.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
       'marketplace.acknowledge',
       'marketplace.availability',
@@ -104,6 +105,7 @@ describe('the adoption', () => {
       'marketplace.cancellation-reasons',
       'marketplace.catalogue',
       'marketplace.dispute-answer',
+      'marketplace.events-poll',
       'marketplace.expire-acceptances',
       'marketplace.fetch-order',
       'marketplace.link-check',
