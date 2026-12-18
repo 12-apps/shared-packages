@@ -115,6 +115,47 @@ function actionsStyle(theme: UiTheme, narrow: boolean): ViewStyle {
   };
 }
 
+/** The question, what happens, what cannot be undone, and a failure: every word the host's. */
+function Wording({
+  titleId,
+  title,
+  description,
+  irreversibleNote,
+  error,
+  dataTestId,
+}: Pick<InlineConfirmProps, 'title' | 'description' | 'irreversibleNote'> & {
+  titleId: string;
+  error: string | null;
+  dataTestId: string;
+}): React.JSX.Element {
+  const theme = useUiTheme();
+  const gap = { marginTop: theme.spacing(0.5) };
+  return (
+    <>
+      <View nativeID={titleId} style={{ marginTop: theme.spacing(1.5) }}>
+        <Text weight="semibold">{title}</Text>
+      </View>
+      {description ? (
+        <Text fade style={gap}>
+          {description}
+        </Text>
+      ) : null}
+      {irreversibleNote ? (
+        <Text weight="semibold" dataTestId={`${dataTestId}-irreversible`} style={gap}>
+          {irreversibleNote}
+        </Text>
+      ) : null}
+      {error ? (
+        <View role="alert" accessibilityLiveRegion="assertive" style={gap}>
+          <Text color="danger" dataTestId={`${dataTestId}-error`}>
+            {error}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 export function InlineConfirm({
   open,
   title,
@@ -145,7 +186,6 @@ export function InlineConfirm({
   if (!open) return null;
   // Unmeasured (before the first layout) it is drawn wide; the layout settles it.
   const narrow = width !== null && width < INLINE_CONFIRM_NARROW_BELOW;
-  const gap = { marginTop: theme.spacing(0.5) };
   return (
     <View
       testID={dataTestId}
@@ -158,26 +198,7 @@ export function InlineConfirm({
       })}
       style={{ width: '100%', borderTopWidth: 1, borderTopColor: theme.palette.divider }}
     >
-      <View nativeID={titleId} style={{ marginTop: theme.spacing(1.5) }}>
-        <Text weight="semibold">{title}</Text>
-      </View>
-      {description ? (
-        <Text fade style={gap}>
-          {description}
-        </Text>
-      ) : null}
-      {irreversibleNote ? (
-        <Text weight="semibold" dataTestId={`${dataTestId}-irreversible`} style={gap}>
-          {irreversibleNote}
-        </Text>
-      ) : null}
-      {error ? (
-        <View role="alert" accessibilityLiveRegion="assertive" style={gap}>
-          <Text color="danger" dataTestId={`${dataTestId}-error`}>
-            {error}
-          </Text>
-        </View>
-      ) : null}
+      <Wording titleId={titleId} title={title} description={description} irreversibleNote={irreversibleNote} error={error} dataTestId={dataTestId} />
       {/* While the write is out both buttons are inert: the verb is `loading`
           and the cancel `disabled` (the native Button disables a loading one
           too, so there is no aria-only state to keep), and `cancel` ignores a
