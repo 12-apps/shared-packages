@@ -1,6 +1,7 @@
 import type { BulkProblemCode } from "../core/bulk";
 import type { DecisionProblemCode } from "../core/cancellation";
 import type { LinkRefusalCode } from "../core/linking";
+import type { StoreMerchantUnavailableCode, StorePauseProblemCode } from "../core/merchant";
 
 /**
  * Every problem code a route words from `problems`, decisions and bulk writes
@@ -33,6 +34,28 @@ export interface MarketplaceServerCopy {
    * routes answer the machine code as `error`. Both shipped packs carry it.
    */
   link?: MarketplaceLinkCopy;
+  /**
+   * OPTIONAL in the type, like `link`: the sentences of the store-card routes
+   * (FUT-7393). Absent, those routes answer the machine code as `error`.
+   * Both shipped packs carry it.
+   */
+  pauses?: MarketplacePausesCopy;
+}
+
+/** What the store-card routes say. */
+export interface MarketplacePausesCopy {
+  /** One sentence per row problem of the write. */
+  problems: Readonly<Record<StorePauseProblemCode, string>>;
+  /** Why there is no store card for this marketplace. */
+  unavailable: Readonly<Record<StoreMerchantUnavailableCode, string>>;
+  /** The marketplace refused the app access to the store (403: no Merchant module). */
+  forbidden: string;
+  /** The marketplace refused the request otherwise. */
+  refused: string;
+  /** The marketplace will not remove a pause in about the first minute after it was created. */
+  tooRecent: string;
+  /** The marketplace did not answer (a timeout, a 5xx, a rate limit). */
+  tryAgain: string;
 }
 
 /** What the linking routes say: one sentence per refusal, and one for "try again". */

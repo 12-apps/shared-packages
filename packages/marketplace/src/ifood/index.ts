@@ -1,4 +1,5 @@
 import type { CancellationReason, MarketplaceAdapter } from "../core/adapter";
+import type { MarketplaceMerchantAdapter } from "../core/merchant-port";
 import { IFOOD_REASON_CODES, type IfoodAdapterCopy, type IfoodReasonCode } from "./copy";
 import { IFOOD_CATALOGUE } from "./catalogue";
 import { IFOOD_CATALOGUE_READER } from "./catalogue-read";
@@ -22,6 +23,7 @@ import {
   ifoodStatusSupported,
 } from "./outbound";
 import { IFOOD_AVAILABILITY } from "./pause";
+import { IFOOD_MERCHANT } from "./merchant";
 
 /**
  * `@12-apps/marketplace/ifood` — iFood, as one adapter on the engine.
@@ -57,7 +59,7 @@ export interface IfoodAdapterConfig {
  * Build the iFood adapter. Its static reasons are the fallback: each order's
  * own are read from iFood in a job after its ingest (FUT-5984).
  */
-export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapter {
+export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapter & MarketplaceMerchantAdapter {
   const reasons: readonly CancellationReason[] = IFOOD_REASON_CODES.map((code) => ({
     code,
     label: config.copy.reasonLabels[code],
@@ -116,6 +118,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     orderCancellationReasons: ifoodOrderCancellationReasons,
     // The Merchant API's interruptions: an id and an end per closure (FUT-4851).
     availability: IFOOD_AVAILABILITY,
+    // The store's details, status and the closures a person sets by hand (FUT-7393).
+    merchant: IFOOD_MERCHANT,
     // The CENTRALIZED app (FUT-5798): a store authorizes the software's app on the portal and picks
     // its store from the app's list; iFood's webhook serves centralized apps only. It wins at every
     // entry point. The distributed half (FUT-5613) stays declared: a store linked through it keeps

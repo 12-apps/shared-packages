@@ -16,6 +16,7 @@ import {
   upsertMarketplaceMenuLinksBody,
 } from "./mcp";
 import { linkRoutes } from "./link-routes";
+import { pauseRoutes } from "./pause-routes";
 import { appWebhookRoute, webhookRoute } from "./webhook";
 
 /**
@@ -214,5 +215,6 @@ export function marketplaceRoutes(config: MarketplaceApiConfig): MarketplaceRout
     ...linkRoutes(config),
     ...menuLinkRoutes(config),
     ...acceptanceRoutes(config),
+    ...pauseRoutes(config),
   ];
 }

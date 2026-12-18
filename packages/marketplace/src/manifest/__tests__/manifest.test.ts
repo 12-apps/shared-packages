@@ -113,6 +113,8 @@ describe("the manifests", () => {
       "selectMarketplaceLinkMerchant",
       "checkMarketplaceLink",
       "cancelMarketplaceLink",
+      "listMarketplacePauses",
+      "upsertMarketplacePauses",
     ]);
   });
 });
@@ -232,8 +234,8 @@ describe("the job blueprints", () => {
       "marketplace.outbound-sweep",
       "marketplace.reconcile-inbox",
     ]);
-    // Two webhooks (per store, and the app's one address), six connection, SKU and queue routes, seven linking routes.
-    expect(wired.routes).toHaveLength(15);
+    // Two webhooks (per store, and the app's one address), six connection, SKU and queue routes, seven linking routes, two store-card routes.
+    expect(wired.routes).toHaveLength(17);
     expect(wired.mcpEndpoints.map((tool) => tool.path)).toContain("/api/admin/{tenantSlug}/marketplace/acceptances");
 
     const event = h.engine.normalize("IFOOD", { id: "e", code: "PLC", orderId: "ext-1", order: { items: [{ externalCode: "S", name: "S", quantity: 1, unitPrice: 1 }] } });
