@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { outboundResultOf, type MarketplaceAdapter } from "../core/adapter";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
-import type { CatalogueItem, PullCatalogue, PushCatalogue } from "../core/catalogue-port";
-import type { CatalogueItemsOptions, MarketplaceCataloguePort } from "../core/ports";
+import type { CatalogueItem, CatalogueItemsOptions, PullCatalogue, PushCatalogue } from "../core/catalogue-port";
+import type { MarketplaceCataloguePort } from "../core/ports";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "./harness";
 
 /**

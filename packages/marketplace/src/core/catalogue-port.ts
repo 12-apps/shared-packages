@@ -22,6 +22,16 @@ import type { AdapterCallContext, OutboundResult } from "./adapter";
  * marketplace.
  */
 
+/**
+ * What a catalogue read asks the host for beyond the product and its price
+ * (FUT-7395). Only the publish job sets `optionGroups`: a publish's check and a
+ * pulled menu leave it off, so a host skips the complement reads there.
+ */
+export interface CatalogueItemsOptions {
+  /** Read each product's complement groups and their options too. */
+  optionGroups?: boolean;
+}
+
 /** One product as it goes out to a marketplace. The host maps its product into this shape. */
 export interface CatalogueItem {
   name: string;
