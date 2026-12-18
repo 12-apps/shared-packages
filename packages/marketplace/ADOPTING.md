@@ -107,7 +107,7 @@ host.adoptServer({
 | capability | what it is |
 |---|---|
 | `http` | `POST /webhooks/marketplace/:tenantSlug/:provider` (`kind: "webhook"`, needs the raw `request`), and per entity one read and one bulk write under `/admin/:tenantSlug/marketplace`: `GET`/`PUT` (connections), `GET`/`PUT /menu-links`, `GET`/`POST /acceptances` (decisions), `GET`/`PUT /pauses` (a store's closures set by hand, §7.1). `@12-apps/marketplace/hono`'s `marketplaceRouter({ ...config, resolveActor })` mounts them in one line. |
-| `jobs` | `marketplace.expire-acceptances` (every minute, lease 5 min), `marketplace.reconcile-inbox` (every 5 min, lease 5 min), `marketplace.outbound` (3 attempts, exponential backoff 30 s), `marketplace.fetch-order` (on demand, 3 attempts, exponential backoff 5 s: the order body an event only announced; a host that holds it through its `enqueue` port holds every fetch), `marketplace.catalogue` (on demand, 3 attempts, exponential backoff 10 s: one publish or withdraw; the last attempt ends FAILED with a `failureCode`, or leaves a publish that only waited for another's category PUBLISHING for the sweep), `marketplace.outbound-sweep` (every 5 min, lease 5 min: re-queues every call still owed after 10 min, gives a PENDING request up as FAILED after 24 h, re-queues a catalogue row still PUBLISHING or WITHDRAWING after 10 min, and FAILS one as TIMEOUT after 24 h). Bind `{ engine }`. |
+| `jobs` | `marketplace.expire-acceptances` (every minute, lease 5 min), `marketplace.reconcile-inbox` (every 5 min, lease 5 min), `marketplace.outbound` (3 attempts, exponential backoff 30 s), `marketplace.fetch-order` (on demand, 3 attempts, exponential backoff 5 s: the order body an event only announced; a host that holds it through its `enqueue` port holds every fetch), `marketplace.catalogue` (on demand, 3 attempts, exponential backoff 10 s: one publish or withdraw; the last attempt ends FAILED with a `failureCode`, or leaves a publish that only waited for another's category PUBLISHING for the sweep), `marketplace.outbound-sweep` (every 5 min, lease 5 min: re-queues every call still owed after 10 min, gives a PENDING request up as FAILED after 24 h, re-queues a catalogue row still PUBLISHING or WITHDRAWING after 10 min, and FAILS one as TIMEOUT after 24 h), `marketplace.events-poll` (every 30 s, lease 2 min, 1 attempt: reads the events of every store linked through the app from each marketplace whose adapter states `eventsPolling`, iFood's `events:polling`, delivers each like the webhook and acknowledges every id it read; a host that does not want polling leaves it out of the jobs it installs). Bind `{ engine }`. |
 | `mcp` | Eight tools, the bulk-upsert protocol: `listMarketplaceIntegrations` / `upsertMarketplaceIntegrations` (operations `upsert`, `archive`, `unarchive`), `listMarketplaceMenuLinks` / `upsertMarketplaceMenuLinks`, `listMarketplaceAcceptances` / `decideMarketplaceOrders`, `listMarketplacePauses` / `upsertMarketplacePauses` (§7.1). Every write takes a list, is all-or-nothing in one transaction, supports `validateOnly`, answers every problem with its path; reads take `ids`. Descriptions are English. |
 | `permissions` | `marketplace:manage` (connect, map) and `marketplace:decide` (read and answer the queue). The host decides which roles hold them; each route declares its own. |
 | `db` | `prisma/marketplace.prisma` + `prisma/migrations` (composed). |
@@ -531,10 +531,11 @@ marks a PLACED that carries no items `orderToFetch` and implements
 path, the one 99Food and Keeta already use. A PLACED that does carry the order
 (a replay, an older payload) is ingested from its body as before.
 
-**The path is the webhook only.** The software connects to iFood as one
-centralized app that iFood calls back (owner, FUT-5798: "no 30-second
-polling"), so the engine has no events poller and never calls
-`events:polling`. Since section 12, each recorded event is acknowledged
+**The path is the webhook, and a poll beside it.** The software connects to
+iFood as one centralized app that iFood calls back (FUT-5798). Since FUT-7392
+the `marketplace.events-poll` job also reads `events:polling` every 30 s (see
+12.5): the two run side by side and the inbox key `(provider, eventId)` keeps
+one copy of each event. Since section 12, each recorded event is acknowledged
 (`events/acknowledgment`, from a job), which iFood's Order homologation asks.
 
 **The contract.**
@@ -712,6 +713,34 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
    go with it; and until the refusal dialog reads the order's own reasons
    (step 5), a static code iFood did not list for that order is refused
    `INVALID_REASON` instead of being sent.
+
+### 12.5 The events poll (FUT-7392)
+
+iFood's Events homologation also reads `GET /events/v1.0/events:polling`
+every 30 s. The engine runs it beside the webhook, never instead of it.
+
+| id | event / state | what the engine does | test |
+|---|---|---|---|
+| P1 | the `marketplace.events-poll` job (every 30 s) | for each marketplace whose adapter states `eventsPolling` and `acknowledgement`, reads every store LINKED through the app (a store on its own credentials is not polled), per environment with the app's own token, up to 100 merchants a call in `x-polling-merchants` | `__tests__/events-poll.test.ts` |
+| P2 | an event read | goes through the webhook's own path: the shared store lookup (`engine.owner`, the one the app's address uses), the inbox row, the ingest; the inbox key `(provider, eventId)` makes a repeat (from the webhook, or twice in one read) a duplicate with no second order | same |
+| P3 | every id read | acknowledged by the job, in batches of the adapter's `batchSize`, a repeated, unclaimed (no store holds the merchant) or unreadable event too; a 2xx stamps `acknowledged_at` on the rows | same |
+| P4 | `204`, or an empty list | nothing acknowledged, nothing else called | same |
+| P5 | `403` naming `unauthorizedMerchants` (the whole call is refused, measured) | logged at warn; the same call is made once more without those merchants | same |
+| P6 | the acknowledgment fails | logged; the rows stay owed and the next read (iFood serves them again) or the `marketplace.acknowledge` job settles them | same |
+| P7 | no app configured | nobody is called | same |
+| P8 | one event cannot be recorded (the store lookup or the inbox write throws) | logged at error with its id and counted in `failed`; its id is left out of the acknowledgment (iFood serves it again), and every other event of the read is still delivered and acknowledged | same |
+| P9 | the read's filter | iFood's poll is asked `categories=ALL`: it validates the filter (`FOOD`, `ALL` taken, an unknown value a 400, measured 2026-12-17), so the default is narrower than every category, and ALL keeps a Shipping order's events too | same |
+
+**What the host binds.** Nothing new: the job comes with `MARKETPLACE_JOBS`
+on the sweeps queue. A host that does not want polling (production, until the
+owner turns it on) leaves `marketplace.events-poll` out of the jobs it
+installs. TypeScript-visible: `MarketplaceEngine` gains `owner` and
+`pollEvents` (a hand-built fake adds them), the adapter the optional
+`eventsPolling`.
+
+**ESTIMATED.** A `200` body was not measured (the test merchant had no event
+to serve): it is read as a list of the webhook's event shape, and any other
+body is retried on the next run.
 
 ## 13. Options, payment, fees and the buyer's document (FUT-5803)
 

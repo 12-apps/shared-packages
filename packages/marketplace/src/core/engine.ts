@@ -65,6 +65,8 @@ import {
   type SaveMarketplaceIntegrationInput,
 } from "./integration";
 import { guardMerchantClaim, resolveTenantByMerchant } from "./merchant-claim";
+import { resolveDeliveryOwner, type DeliveryOwner } from "./delivery-owner";
+import { pollEvents, type EventsPollSummary } from "./events-poll";
 import { listMarketplaceMenuLinks, type MarketplaceMenuLinkView } from "./menu-links";
 import { runOutbound, type OutboundAttempt, type OutboundOutcome } from "./outbound";
 import { informStatus, type InformStatusInput } from "./status-inform";
@@ -127,6 +129,12 @@ export interface MarketplaceEngine
   tenantFor(provider: MarketplaceProvider, externalMerchantId: string): Promise<string | null>;
   /** The connection behind one (tenant, marketplace), for the ingestion path. */
   target(clientId: string, provider: MarketplaceProvider): Promise<IngestionTarget | null>;
+  /**
+   * The store a delivery naming this merchant belongs to, and its connection:
+   * the ONE lookup the app's webhook and the events poll share (FUT-7392).
+   * Null when no single live connection holds the merchant.
+   */
+  owner(provider: MarketplaceProvider, externalMerchantId: string | null): Promise<DeliveryOwner | null>;
   /** Ingest ONE already-normalized order, bypassing the inbox. Idempotent. */
   ingest(input: {
     clientId: string;
@@ -209,6 +217,12 @@ export interface MarketplaceEngine
   retryable(): Promise<PendingInboxEvent[]>;
   /** Re-run one stored delivery against the store's CURRENT settings. */
   reprocess(event: PendingInboxEvent): Promise<DeliveryOutcome>;
+  /**
+   * Poll the pending events of every store linked through the app, record each
+   * as its webhook delivery would be, and acknowledge every polled id (the
+   * `marketplace.events-poll` job's body, FUT-7392).
+   */
+  pollEvents(): Promise<EventsPollSummary>;
   /** Re-queue every outbound call still owed (the `marketplace.outbound-sweep` job's body). */
   sweepOutbound(now?: Date): Promise<OutboundSweepResult>;
   /** Run one queued outbound call (the `marketplace.outbound` job's body). */
@@ -308,6 +322,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     tenantFor: (provider, externalMerchantId) =>
       resolveTenantByMerchant(ctx, provider, externalMerchantId),
     target: (clientId, provider) => resolveIngestionTarget(ctx, clientId, provider),
+    owner: (provider, externalMerchantId) => resolveDeliveryOwner(ctx, provider, externalMerchantId),
     ingest: (input) => ingestMarketplaceOrder(ctx, input),
     deliver: (input) => processDelivery(ctx, input),
 
@@ -335,6 +350,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     expireLapsed: (now) => expireLapsedAcceptances(ctx, now ?? ports.clock.now()),
     retryable: () => listRetryableInboxEvents(ctx),
     reprocess: (event) => reprocessStoredDelivery(ctx, event),
+    pollEvents: () => pollEvents(ctx),
     sweepOutbound: (now) => sweepOutbound(ctx, now ?? ports.clock.now()),
     runOutbound: (payload, attempt) => runOutbound(ctx, payload, attempt),
     runFetchOrder: (payload, attempt) => runFetchOrder(ctx, payload, attempt),

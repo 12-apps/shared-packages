@@ -16,6 +16,7 @@ import {
   outlinedStyles,
   pulseStyles,
   SIZE_MAP,
+  warningStyles,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
 import { splitTestId } from '../../../platform/test-id';
@@ -35,7 +36,7 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 function styledField(TextField: TextFieldSlimComponent) {
   return styled(TextField, {
     shouldForwardProp: (prop) =>
-      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading'].includes(prop as string),
+      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning'].includes(prop as string),
   })<{
     customVariant?: InputProps['variant'];
     fieldSize: SizeValue;
@@ -43,7 +44,8 @@ function styledField(TextField: TextFieldSlimComponent) {
     glow?: boolean;
     pulse?: boolean;
     loading?: boolean;
-  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading }) => ({
+    warning?: boolean;
+  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning }) => ({
     position: 'relative',
     // The theme's field height for this size (outlined family, one line).
     ...fieldControlStyles(theme, fieldSize),
@@ -61,6 +63,7 @@ function styledField(TextField: TextFieldSlimComponent) {
 
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
+    ...(warning ? warningStyles(theme) : {}),
   }));
 }
 
@@ -144,6 +147,10 @@ function readOnlyOf(readOnly: InputProps['readOnly']): Pick<InputProps, 'readOnl
   return readOnly === undefined ? {} : { readOnly };
 }
 
+/** The warning tone shows only while `error` is not set: error wins. */
+const isWarning = (tone: InputProps['tone'], error: InputProps['error']): boolean =>
+  tone === 'warning' && !error;
+
 /** The render function `createInput` hands `forwardRef`, over a given styled field. */
 function inputRenderer(
   StyledTextField: ReturnType<typeof styledField>,
@@ -154,6 +161,7 @@ function inputRenderer(
       size = 'md',
       label,
       error,
+      tone,
       helperText,
       startAdornment,
       endAdornment,
@@ -162,9 +170,7 @@ function inputRenderer(
       glow = false,
       pulse = false,
       loading = false,
-      onClick,
-      onFocus,
-      onBlur,
+      onClick, onFocus, onBlur,
       'aria-label': ariaLabel,
       'aria-describedby': ariaDescribedBy,
       'aria-busy': ariaBusy,
@@ -189,6 +195,7 @@ function inputRenderer(
         loading={loading}
         label={label}
         error={error}
+        warning={isWarning(tone, error)}
         helperText={helperText}
         fullWidth={fullWidth}
         {...interactionProps(loading, onClick, props.disabled)}

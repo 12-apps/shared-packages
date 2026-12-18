@@ -5,7 +5,7 @@ import type React from 'react';
 
 import type { InputBaseProps } from './Input.base';
 
-export type { InputBaseProps, InputSize, InputVariant } from './Input.base';
+export type { InputBaseProps, InputSize, InputTone, InputVariant } from './Input.base';
 
 /**
  * The web `Input`: the shared contract, plus everything an `<input>` accepts

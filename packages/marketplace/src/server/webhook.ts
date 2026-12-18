@@ -1,6 +1,7 @@
 import type { WireRequest, WireResponse, WireRoute } from "@12-apps/wiring";
 
 import type { PresenceProbe } from "../core/adapter";
+import { deliverySettings } from "../core/delivery-owner";
 import type { IngestionTarget } from "../core/integration";
 import type { MarketplaceApiConfig } from "./http";
 
@@ -125,11 +126,8 @@ async function deliverAdmitted(config: MarketplaceApiConfig, admitted: Admitted)
     clientId,
     event,
     payload,
-    // A DISABLED connection still stores its deliveries and ingests nothing;
-    // the retry sweep ingests them if the store turns it back on.
-    settings: target.enabled
-      ? { autoAccept: target.autoAccept, ackSlaSeconds: target.ackSlaSeconds, followStatus: target.followStatus }
-      : null,
+    // The same settings the events poll acts on (FUT-7392): null for a DISABLED connection.
+    settings: deliverySettings(target),
   });
   if (outcome.kind === "failed") {
     return { status: 500, body: { received: true, error: outcome.reason } };
@@ -255,16 +253,15 @@ async function appConnection(
   payload: unknown,
 ): Promise<{ clientId: string; target: IngestionTarget } | { unheld: true } | WireResponse> {
   const merchantId = config.engine.normalize(provider, payload)?.externalMerchantId ?? null;
-  const clientId = merchantId === null ? null : await config.engine.tenantFor(provider, merchantId);
+  // The lookup the events poll shares (FUT-7392), so both doors attribute an event alike.
+  const owner = await config.engine.owner(provider, merchantId);
   // No single live connection holds the merchant: the only case a proven delivery may be recorded with no store.
-  if (!clientId) return { unheld: true };
-  try {
-    const target = await config.engine.target(clientId, provider);
-    return target ? { clientId, target } : UNAUTHORIZED;
-  } catch (error) {
-    config.logger.error(`marketplace.webhook: app ${provider} key of ${clientId} unavailable: ${String(error)}`);
+  if (!owner) return { unheld: true };
+  if (owner.unavailable !== undefined) {
+    config.logger.error(`marketplace.webhook: app ${provider} key of ${owner.clientId} unavailable: ${String(owner.unavailable)}`);
     return UNAUTHORIZED;
   }
+  return owner.target ? { clientId: owner.clientId, target: owner.target } : UNAUTHORIZED;
 }
 
 /**
