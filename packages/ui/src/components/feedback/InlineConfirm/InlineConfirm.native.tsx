@@ -10,7 +10,7 @@ import { AccessibilityInfo, View, type ViewStyle } from 'react-native';
 
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
 import type { InlineConfirmFocusTarget, InlineConfirmProps } from './InlineConfirm.types.native';
-import { webKeyDown, type WebKeyEvent } from '../../../platform/aria';
+import type { WebKeyEvent } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -156,6 +156,21 @@ function Wording({
   );
 }
 
+/**
+ * Escape backs out where there is a keyboard to press it (react-native-web); a device has none. It is answered on
+ * `keyup` and stopped there: react-native-web's Modal closes on a document `keyup` Escape, and a keydown answer would
+ * unmount this row before its keyup, which then reached an enclosing Dialog and closed it too (FUT-7400 R1-F1).
+ */
+function escapeUp(cancel: () => void): object {
+  return {
+    onKeyUp: (event: WebKeyEvent & { stopPropagation: () => void }) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      cancel();
+    },
+  };
+}
+
 export function InlineConfirm({
   open,
   title,
@@ -192,10 +207,7 @@ export function InlineConfirm({
       role="group"
       aria-labelledby={titleId}
       onLayout={onLayout}
-      // Escape backs out where there is a keyboard to press it (react-native-web); a device has none.
-      {...webKeyDown((event: WebKeyEvent) => {
-        if (event.key === 'Escape') cancel();
-      })}
+      {...escapeUp(cancel)}
       style={{ width: '100%', borderTopWidth: 1, borderTopColor: theme.palette.divider }}
     >
       <Wording titleId={titleId} title={title} description={description} irreversibleNote={irreversibleNote} error={error} dataTestId={dataTestId} />

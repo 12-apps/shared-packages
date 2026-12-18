@@ -3,6 +3,8 @@ import * as React from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { InlineConfirm } from './InlineConfirm.native';
+import { Dialog } from '../Dialog/Dialog.native';
+import { DialogContent } from '../Dialog/DialogParts.native';
 import type { InlineConfirmProps } from './InlineConfirm.types.native';
 
 /**
@@ -172,8 +174,29 @@ describe('InlineConfirm (native)', () => {
   it('backs out on Escape where a keyboard exists, handing focus back', async () => {
     const onCancel = vi.fn();
     render(<Row onConfirm={vi.fn()} onCancel={onCancel} />);
-    fireEvent.keyDown(screen.getByTestId('ic-cancel'), { key: 'Escape' });
+    fireEvent.keyUp(screen.getByTestId('ic-cancel'), { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByTestId('trigger')).toHaveFocus());
+  });
+
+  it('backs out of itself on Escape, never out of the dialog around it', () => {
+    // react-native-web's Modal closes on a document `keyup` Escape, so the
+    // keyup that follows the confirmation's own keydown must stop there.
+    const onCancel = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} dataTestId="dialog">
+        <DialogContent>
+          <Row onConfirm={vi.fn()} onCancel={onCancel} />
+        </DialogContent>
+      </Dialog>,
+    );
+    const cancel = screen.getByTestId('ic-cancel');
+    act(() => cancel.focus());
+    fireEvent.keyDown(cancel, { key: 'Escape', code: 'Escape' });
+    // A browser sends the keyup to whatever holds the focus once the keydown is handled.
+    fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

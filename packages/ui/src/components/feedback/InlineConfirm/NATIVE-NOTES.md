@@ -1,4 +1,4 @@
 - No fallback to the element focused before opening: native has no `document.activeElement`, so focus goes back only through `returnFocusTo`.
-- Escape backs out only where react-native-web forwards a keyboard; a device has no Escape key, and Android's back button is the host's to wire.
+- Escape backs out only where react-native-web forwards a keyboard; a device has no Escape key, and Android's back button is the host's to wire. It is answered on `keyup`, not `keydown` as on the web, and stopped there, so an enclosing native `Dialog` (react-native-web's `Modal` closes on a document `keyup` Escape) stays open; the native test drives that inside a `Dialog`.
 - While the write is out both buttons are natively disabled (the native `Button` disables itself while loading and drives its own `aria-disabled`), so the pressed verb drops focus where the web keeps it; a failure gives it back once the verb is live again.
 - Under react-native-web the screen reader's focus is the DOM focus: `sendAccessibilityEvent` does not exist there and is skipped.

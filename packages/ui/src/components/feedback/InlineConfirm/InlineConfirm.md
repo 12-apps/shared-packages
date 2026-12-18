@@ -133,8 +133,9 @@ that closes it. `returnFocusTo` returns a native element there (a `View` or
 `Text` ref, what `AccessibilityInfo.sendAccessibilityEvent` takes); the type is
 `InlineConfirmFocusTarget`. The narrow layout reads the confirmation's own
 width from its first layout pass (`onLayout`), not a container query, so the
-buttons stack one frame after the first paint. The gaps are listed in
-`NATIVE-NOTES.md`.
+buttons stack one frame after the first paint. Under react-native-web Escape
+backs out on `keyup` and stops there, so a native `Dialog` around it stays
+open. The gaps are listed in `NATIVE-NOTES.md`.
 
 ## Accessibility
 
