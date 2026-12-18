@@ -22,7 +22,7 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
  * events of every category the webhook brings, Shipping's included (FUT-7392
  * round 1, F3).
  */
-export const IFOOD_EVENTS_POLL_URL = `${IFOOD_API}/events/v1.0/events:polling?categories=ALL`;
+const IFOOD_EVENTS_POLL_URL = `${IFOOD_API}/events/v1.0/events:polling?categories=ALL`;
 
 /** The merchants a 403 names, or null when it names none (a refusal of the app itself). */
 function unauthorizedOf(body: string): string[] | null {
