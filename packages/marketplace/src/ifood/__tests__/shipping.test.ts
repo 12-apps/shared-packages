@@ -680,6 +680,7 @@ describe("read an order Shipping made, to match it on the call key (FUT-6962)", 
           { id: "item-2", externalCode: "REFRI-LATA" },
         ],
         salesChannel: "POS",
+        pickupCode: null,
       },
     });
     expect(calls()[0]?.url).toBe(`${ORDER_API}/${ORDER}`);
@@ -699,7 +700,7 @@ describe("read an order Shipping made, to match it on the call key (FUT-6962)", 
 
     expect(await ifoodShippingOrderDetails(ctx, ORDER)).toEqual({
       kind: "order",
-      order: { id: ORDER, metadata: null, callKey: null, items: [{ id: null, externalCode: null }], salesChannel: null },
+      order: { id: ORDER, metadata: null, callKey: null, items: [{ id: null, externalCode: null }], salesChannel: null, pickupCode: null },
     });
   });
 

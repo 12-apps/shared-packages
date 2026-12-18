@@ -1,4 +1,7 @@
+import type { AdapterCallContext } from "../core/adapter";
+import type { PickupCodeCallResult } from "../core/courier-port";
 import type { MarketplaceShippingModule } from "../core/shipping";
+import { IFOOD_COURIER } from "./courier";
 import {
   ifoodCancelRequestDriver,
   ifoodRequestDriver,
@@ -69,6 +72,12 @@ export interface IfoodShippingCalls {
    * the call key in it, its items and its sales channel, to match it to the create that made it.
    */
   orderDetails(orderId: string): Promise<IfoodShippingOrderDetailsResult>;
+  /**
+   * Check the code a courier says at the counter (`POST /order/v1.0/orders/{id}/validatePickupCode`,
+   * FUT-7398), for either kind of order. Before a courier is assigned iFood answers 412 with an empty
+   * body: a `refused` with that status, never a verdict.
+   */
+  validatePickupCode(orderId: string, code: string): Promise<PickupCodeCallResult>;
   /** The customer confirmed the original address. */
   confirmAddress(orderId: string, idempotencyKey: string): Promise<IfoodAddressChangeResult>;
   requestAddressChange(
@@ -80,6 +89,12 @@ export interface IfoodShippingCalls {
   acceptAddressChange(orderId: string, idempotencyKey: string): Promise<IfoodAddressChangeResult>;
   denyAddressChange(orderId: string, idempotencyKey: string): Promise<IfoodAddressChangeResult>;
   safeDelivery(orderId: string): Promise<IfoodSafeDeliveryResult>;
+}
+
+/** The courier port's check, for an order Shipping knows only by its id. */
+function validatePickupCode(ctx: AdapterCallContext, orderId: string, code: string): Promise<PickupCodeCallResult> {
+  const order = { externalOrderId: orderId, externalDisplayId: null, hostOrderCode: orderId, placedAt: ctx.now };
+  return IFOOD_COURIER.validatePickupCode(ctx, order, { code });
 }
 
 /** iFood's Shipping module: the adapter's `shipping`, and what a host passes to `engine.shipping`. */
@@ -98,6 +113,7 @@ export const IFOOD_SHIPPING: MarketplaceShippingModule<IfoodShippingCalls> = {
       cancel: (orderId, input, idempotencyKey) => ifoodShippingCancel(ctx(), orderId, input, idempotencyKey),
       cancellationReasons: (orderId) => ifoodShippingCancellationReasons(ctx(), orderId),
       orderDetails: (orderId) => ifoodShippingOrderDetails(ctx(), orderId),
+      validatePickupCode: (orderId, code) => validatePickupCode(ctx(), orderId, code),
       confirmAddress: (orderId, idempotencyKey) => ifoodShippingConfirmAddress(ctx(), orderId, idempotencyKey),
       requestAddressChange: (orderId, address, idempotencyKey, original) =>
         ifoodShippingRequestAddressChange(ctx(), orderId, address, idempotencyKey, original),
