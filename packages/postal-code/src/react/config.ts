@@ -72,6 +72,42 @@ const STAFF_WORD_KEYS: readonly (keyof PostalCodeStaffWords)[] = [
   'limited',
 ];
 
+/**
+ * The words of the CEP doubt (`PostalCodeCheck`), on top of the staff words
+ * (`searching`, `pickPostalCode`, `searchFailed` and `limited` are read from
+ * those). All required once the doubt is used.
+ */
+export interface PostalCodeCheckWords {
+  /** The warning under a code that names another street: the code (masked), its street and its town, either may be missing. */
+  readonly mismatch: (postalCode: string, street: string | null, town: string | null) => string;
+  /** `doubtCheck: 'onSave'`: the warning that holds the first save, with the code (masked) and the street it belongs to. */
+  readonly saveDoubt: (postalCode: string, street: string | null) => string;
+  /** The button that looks for the typed street's codes. */
+  readonly findPostalCode: string;
+  /** The button that empties the code. */
+  readonly clearPostalCode: string;
+  /** Above the codes of other streets with the same name. */
+  readonly otherStreets: string;
+  /** The street has no code to list. */
+  readonly notFound: string;
+}
+
+const CHECK_WORD_KEYS: readonly (keyof PostalCodeCheckWords)[] = [
+  'mismatch',
+  'saveDoubt',
+  'findPostalCode',
+  'clearPostalCode',
+  'otherStreets',
+  'notFound',
+];
+
+/**
+ * When the doubt is asked:
+ * - `live` — while the form is filled, the warning shows with its two answers;
+ * - `onSave` — nothing shows while filling: the host's save asks `confirmSave()`, and the first save with a code of another street is held.
+ */
+export type DoubtCheckMode = 'live' | 'onSave';
+
 /** What the street search asks: the trimmed street, and the town only with its state. */
 export interface PostalCodeStreetQuery {
   readonly street: string;
@@ -136,6 +172,10 @@ export interface PostalCodeConfig {
   readonly report?: PostalCodeReport;
   /** The staff pieces' words. Required with `searchByStreet`, and for a field drawn `required`. */
   readonly staffWords?: PostalCodeStaffWords;
+  /** When the doubt is asked. Default `live`. Read only by the doubt (`usePostalCodeDoubt`, `PostalCodeCheck`). */
+  readonly doubtCheck?: DoubtCheckMode;
+  /** The doubt's words. Required by `usePostalCodeDoubt`; with it, `searchByStreet`, `report` and `staffWords` too. */
+  readonly checkWords?: PostalCodeCheckWords;
 }
 
 /** A checked configuration, with the country's format resolved. */
@@ -150,6 +190,8 @@ export interface ResolvedPostalCodeConfig {
   readonly streetSearch: StreetSearchMode;
   readonly report?: PostalCodeReport;
   readonly staffWords?: PostalCodeStaffWords;
+  readonly doubtCheck: DoubtCheckMode;
+  readonly checkWords?: PostalCodeCheckWords;
 }
 
 const fail = (what: string): never => {
@@ -169,6 +211,20 @@ function checkStaffWords(words: PostalCodeStaffWords): void {
   if (typeof words !== 'object' || words === null) fail('config.staffWords must be an object');
   for (const key of STAFF_WORD_KEYS) {
     if (typeof words[key] !== 'string' || words[key].trim() === '') fail(`config.staffWords.${key} is required`);
+  }
+}
+
+/** Throws unless the doubt's words are all there, and its mode is one of the two. */
+function checkDoubt({ doubtCheck, checkWords: given }: PostalCodeConfig): void {
+  if (doubtCheck !== undefined && doubtCheck !== 'live' && doubtCheck !== 'onSave') {
+    fail("config.doubtCheck must be 'live' or 'onSave'");
+  }
+  if (given === undefined) return;
+  if (typeof given !== 'object' || given === null) fail('config.checkWords must be an object');
+  for (const key of CHECK_WORD_KEYS) {
+    const word = given[key];
+    const ok = key === 'mismatch' || key === 'saveDoubt' ? typeof word === 'function' : typeof word === 'string' && word.trim() !== '';
+    if (!ok) fail(`config.checkWords.${key} is required`);
   }
 }
 
@@ -197,6 +253,7 @@ export function resolvePostalCodeConfig(config: PostalCodeConfig): ResolvedPosta
   if (focusNumber !== undefined && typeof focusNumber !== 'function') fail('config.focusNumber must be a function');
   checkWords(words);
   checkStaff(config);
+  checkDoubt(config);
   return {
     country,
     format: postalFormat(country),
@@ -208,5 +265,7 @@ export function resolvePostalCodeConfig(config: PostalCodeConfig): ResolvedPosta
     streetSearch: config.streetSearch ?? 'auto',
     report,
     staffWords,
+    doubtCheck: config.doubtCheck ?? 'live',
+    checkWords: config.checkWords,
   };
 }

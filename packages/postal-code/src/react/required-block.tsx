@@ -88,7 +88,7 @@ function scrollerOf(element: HTMLElement): HTMLElement | null {
  * Brings `list` into its scroller's view, clear of what the host pins over the
  * scroller's bottom; where it does not fit, its START stays in view.
  */
-function revealList(list: HTMLElement | null, bottomInset: () => number): void {
+export function revealList(list: HTMLElement | null, bottomInset: () => number): void {
   const scroller = list === null ? null : scrollerOf(list);
   if (list === null || scroller === null) return;
   const box = list.getBoundingClientRect();
@@ -119,7 +119,7 @@ function CandidateText({ line }: { readonly line: string }): React.ReactElement 
  * by a click, Enter or Space, carrying the host's marks. Drawn here rather
  * than with `RowButton`, which drops `data-*` attributes.
  */
-function CandidateRow({
+export function CandidateRow({
   line,
   testId,
   marks,

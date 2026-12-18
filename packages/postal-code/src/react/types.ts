@@ -21,9 +21,16 @@ export type PostalCodeAddressPatch = Partial<Pick<PostalCodeAddress, 'postalCode
  * - `typed-lookup` — an answer for a code the person typed;
  * - `lookup` — any other answer: the one run on mount for a saved address, or an undo;
  * - `street-search` — a code the street search took or the person picked from its list (staff);
- * - `no-postal-code` — "no postal code" ticked (the code emptied) or unticked (the code given back) (staff).
+ * - `no-postal-code` — "no postal code" ticked (the code emptied) or unticked (the code given back) (staff);
+ * - `cleared` — the code erased by the doubt's own answer (staff).
  */
-export type PostalCodeEditSource = 'typed' | 'typed-lookup' | 'lookup' | 'street-search' | 'no-postal-code';
+export type PostalCodeEditSource =
+  | 'typed'
+  | 'typed-lookup'
+  | 'lookup'
+  | 'street-search'
+  | 'no-postal-code'
+  | 'cleared';
 
 /** The lookup's state, as the status line shows it. `idle` shows nothing. */
 export type PostalCodeStatus = 'idle' | 'loading' | 'found' | 'notFound' | 'failed';

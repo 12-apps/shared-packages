@@ -164,3 +164,37 @@ export function rankByStreet<T extends { readonly street: string | null }>(candi
   const fits = (candidate: T): boolean => candidate.street === null || sameStreet(candidate.street, typed);
   return [...candidates.filter(fits), ...candidates.filter((candidate) => !fits(candidate))];
 }
+
+/**
+ * A street as the doubt compares it: its words, split on any character that
+ * is not a letter or a digit ("Av.Brasil" is "av brasil"), a leading kind
+ * dropped unless it starts names ("Ponte Nova" stays whole).
+ */
+function doubtKey(street: string): string {
+  const parts = words(street);
+  const kind = parts.length > 1 ? STREET_KINDS.get(parts[0] ?? '') : undefined;
+  return (kind !== undefined && !NAME_KINDS.has(kind) ? parts.slice(1) : parts).join(' ');
+}
+
+/** The place a postal code names, or the form holds: each part `null` or blank when it names none. */
+export interface PlaceParts {
+  readonly street: string | null;
+  readonly city: string | null;
+  readonly state: string | null;
+}
+
+/**
+ * Whether a postal code's own street and town fit what the form holds. Only
+ * what both sides name is compared: a code that names no street, or a form
+ * with no town typed, is no conflict. The street is judged by its NAME alone:
+ * a kind that differs ("Rua Paulista" for an "Avenida Paulista" code) never
+ * raises a doubt. The number and the neighbourhood are not compared.
+ */
+export function postalCodeFitsPlace(code: PlaceParts, typed: PlaceParts): boolean {
+  const typedStreet = typed.street?.trim() ?? '';
+  if (code.street && doubtKey(typedStreet) !== '' && !sameName(doubtKey(code.street), doubtKey(typedStreet))) return false;
+  const typedCity = typed.city?.trim() ?? '';
+  if (code.city && typedCity !== '' && townKey(code.city) !== townKey(typedCity)) return false;
+  const typedState = typed.state?.trim() ?? '';
+  return !(code.state && typedState !== '' && code.state.toUpperCase() !== typedState.toUpperCase());
+}
