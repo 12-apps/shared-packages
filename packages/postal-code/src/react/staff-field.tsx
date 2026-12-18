@@ -264,7 +264,7 @@ interface OnRequestStaff {
   readonly onFocusNumber: (() => void) | undefined;
 }
 
-/** The trailing button: opens the step, or, with "no postal code" on, gives the code back. */
+/** The button under the field: opens the step, or, with "no postal code" on, gives the code back. */
 function StepTrigger({
   config,
   words,
@@ -294,7 +294,7 @@ function StepTrigger({
   );
 }
 
-/** The field with the on-request step: a trailing button that opens it, and the lines it leaves under the code. */
+/** The field with the on-request step: a button under the field that opens it, and the lines it leaves under the code. */
 function OnRequestField({
   config,
   words,

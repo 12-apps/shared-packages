@@ -99,6 +99,7 @@ interface StaffFormProps {
   readonly allowNoPostalCode?: boolean;
   readonly words?: PostalCodeStaffWordsInput;
   readonly isPhone?: boolean;
+  readonly disabled?: boolean;
   readonly streetSearch?: PostalCodeConfig['streetSearch'];
   /** The host's mark on the field (the problem's sentence), once shown. */
   readonly error?: string;
@@ -124,6 +125,7 @@ export function StaffForm({
   marks,
   onFocusNumber,
   isPhone,
+  disabled,
   lookup = NOT_FOUND,
   omit = [],
 }: StaffFormProps): JSX.Element {
@@ -154,6 +156,7 @@ export function StaffForm({
         {...(marks === undefined ? {} : { marks })}
         {...(onFocusNumber === undefined ? {} : { onFocusNumber })}
         {...(isPhone === undefined ? {} : { isPhone })}
+        {...(disabled === undefined ? {} : { disabled })}
       />
       {FIELDS.filter((name) => !omit.includes(name)).map((name) => (
         <input

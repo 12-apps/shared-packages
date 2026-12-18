@@ -145,15 +145,19 @@ function useKeepCursor(contentRef: React.RefObject<HTMLDivElement | null>, stree
   }, [contentRef, streetId, searching]);
 }
 
-/** The step's status line: a failure is an Alert (its ink holds 4.5:1 on a dark sheet, which the plain error colour does not), the rest a form message. */
-function StepLine({ line, failed, testId }: { readonly line: string | null; readonly failed: boolean; readonly testId: string }): React.ReactElement | null {
-  if (line === null) return null;
-  if (!failed) return <FormMessage dataTestId={testId}>{line}</FormMessage>;
-  // `role="none"` and no live setting: the polite region around it speaks the line once; no tab stop of its own.
+/** The step's status line: a failure is an Alert (its ink holds 4.5:1 on a dark sheet, which the plain error colour does not) that announces itself; every other line sits in one polite region, so each state has exactly one live region. */
+function StepLine({ line, failed, testId }: { readonly line: string | null; readonly failed: boolean; readonly testId: string }): React.ReactElement {
+  if (failed && line !== null) {
+    return (
+      <Alert variant="danger" announce="polite" data-testid={testId}>
+        {line}
+      </Alert>
+    );
+  }
   return (
-    <Alert variant="danger" role="none" aria-live="off" tabIndex={-1} data-testid={testId}>
-      {line}
-    </Alert>
+    <Box role="status" aria-live="polite">
+      {line !== null && <FormMessage dataTestId={testId}>{line}</FormMessage>}
+    </Box>
   );
 }
 
@@ -206,9 +210,7 @@ function StepContent({
         <Button type="button" variant="solid" onClick={onSearch} disabled={!canSearch} dataTestId={ids.search}>
           {words.search}
         </Button>
-        <Box role="status" aria-live="polite">
-          <StepLine line={line} failed={state.kind === 'failed'} testId={ids.line} />
-        </Box>
+        <StepLine line={line} failed={state.kind === 'failed'} testId={ids.line} />
         {state.kind === 'many' && (
           <Candidates
             candidates={state.candidates}

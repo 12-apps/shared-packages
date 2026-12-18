@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * `streetSearch: 'onRequest'`: nothing runs while the form is filled; a
- * trailing button opens the step (a bottom sheet with `isPhone`, an inline
+ * button under the field opens the step (a bottom sheet with `isPhone`, an inline
  * panel without), the search runs on Buscar or Enter, and a pick, an
  * automatic pick or "no postal code" closes it.
  */
@@ -218,6 +218,36 @@ describe.each([
     expect(report).toHaveBeenCalledTimes(1);
     expect(report.mock.calls[0]?.[1]).toMatchObject({ level: 'error', operation: 'searchByStreet', reason: 'http' });
     expect(screen.getByTestId(step().noPostalCode)).toBeTruthy();
+  });
+
+  it('announces a failed search from one polite live region, and no other', async () => {
+    form(vi.fn(async () => Promise.reject(new Error('down'))), isPhone);
+    await open();
+    await ask();
+    expect(screen.getByTestId(step().line).closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');
+    expect(screen.getByTestId(step().step).querySelectorAll('[aria-live], [role="status"], [role="alert"]')).toHaveLength(1);
+  });
+
+  it('keeps one polite live region for every other line too', async () => {
+    form(answering({ status: 'found', candidates: [], city: null, state: null } as unknown as StreetSearchResult), isPhone);
+    await open();
+    expect(screen.getByTestId(step().step).querySelectorAll('[aria-live], [role="status"], [role="alert"]')).toHaveLength(1);
+    await ask();
+    expect(screen.getByTestId(step().step).querySelectorAll('[aria-live], [role="status"], [role="alert"]')).toHaveLength(1);
+  });
+
+  it('leaves the trigger disabled with the field: a click opens no step and searches nothing', async () => {
+    const search = answering(two);
+    form(search, isPhone, { disabled: true });
+    const trigger = screen.getByTestId(step().trigger) as HTMLButtonElement;
+    expect(trigger.disabled).toBe(true);
+    await act(async () => {
+      fireEvent.click(trigger);
+    });
+    await flush();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; absence is synchronous after flush().
+    expect(screen.queryByTestId(step().step)).toBeNull();
+    expect(search).not.toHaveBeenCalled();
   });
 
   it('reports a search that throws once', async () => {

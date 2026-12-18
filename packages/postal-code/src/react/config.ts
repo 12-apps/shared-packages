@@ -66,7 +66,7 @@ export interface PostalCodeStaffWords {
  * `limited` and `noPostalCode` it reuses. All required with that mode.
  */
 export interface PostalCodeSearchStepWords {
-  /** The trailing button of the code field: opens the search step. */
+  /** The button under the code field: opens the search step. */
   readonly dontKnowPostalCode: string;
   /** The step's title. */
   readonly searchTitle: string;
@@ -86,7 +86,7 @@ export interface PostalCodeSearchStepWords {
   readonly filledFromStreet: string;
   /** Under the code while "no postal code" is on. */
   readonly noPostalCodeOn: string;
-  /** The trailing button while "no postal code" is on: gives the code field back. */
+  /** The button under the field while "no postal code" is on: gives the code field back. */
   readonly typePostalCode: string;
 }
 
