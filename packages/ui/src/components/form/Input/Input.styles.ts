@@ -182,6 +182,27 @@ export const outlinedStyles = (theme: Theme): CSSObject => ({
   },
 });
 
+/**
+ * The warning tone, drawn where `error` draws (the outline, the label, the
+ * helper text) and on the filled and standard underlines MUI paints for error.
+ * Declared after `outlinedStyles` so it wins hover and focus, as `.Mui-error`
+ * does. Never applied while `error` is set: error wins.
+ */
+export const warningStyles = (theme: Theme): CSSObject => {
+  const ink = theme.palette.warning.main;
+  return {
+    '& .MuiOutlinedInput-root fieldset, & .MuiOutlinedInput-root:hover fieldset, & .MuiOutlinedInput-root.Mui-focused fieldset': {
+      borderColor: ink,
+    },
+    '& .MuiFilledInput-root::before, & .MuiFilledInput-root::after, & .MuiInput-root::before, & .MuiInput-root::after': {
+      borderBottomColor: ink,
+    },
+    '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root': {
+      color: ink,
+    },
+  };
+};
+
 export const filledStyles = (theme: Theme): CSSObject => ({
   backgroundColor: alpha(theme.palette.action.hover, FILLED_WASH.rest),
   '&:hover': {

@@ -132,6 +132,16 @@ export const ErrorStates: Story = {
   ),
 };
 
+export const WarningTone: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '300px' }}>
+      <Input label="CEP" tone="warning" defaultValue="01001-000" helperText="Could not confirm this CEP" />
+      <Input label="CEP (disabled)" tone="warning" disabled helperText="Could not confirm this CEP" />
+      <Input label="Error wins" tone="warning" error helperText="Both set: error wins" />
+    </div>
+  ),
+};
+
 // Enhanced Visual Effects Stories
 export const VisualEffects: Story = {
   render: () => (
@@ -169,6 +179,7 @@ export const AllStates: Story = {
         error
         helperText="This field has an error"
       />
+      <Input label="Warning State" placeholder="In doubt" tone="warning" helperText="This value is in doubt" />
       <Input label="Required Field" placeholder="This is required" required />
       <Input label="Loading State" placeholder="Loading..." loading />
     </div>
