@@ -58,9 +58,11 @@ function useConfirmRun(open: boolean, onConfirm: InlineConfirmProps['onConfirm']
   }, [errorText, onConfirm]);
   const reset = React.useCallback(() => setError(null), []);
   const confirmRef = React.useRef<View | null>(null);
+  // Only once the verb is live again: while loading the native Button is
+  // disabled, and a disabled control cannot take the focus.
   React.useEffect(() => {
-    if (error !== null) focusOn(confirmRef.current);
-  }, [error]);
+    if (error !== null && !pending) focusOn(confirmRef.current);
+  }, [error, pending]);
   React.useEffect(() => {
     if (!open) setError(null);
   }, [open]);
