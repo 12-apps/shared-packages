@@ -73,8 +73,12 @@ describe('InlineConfirm (native)', () => {
   afterAll(() => vi.unstubAllGlobals());
 
   it('draws nothing closed', () => {
-    render(<InlineConfirm open={false} title="Remover?" confirmText="Remover" cancelText="Manter" onConfirm={vi.fn()} onCancel={vi.fn()} dataTestId="ic" />);
-    expect(screen.queryByTestId('ic')).toBeNull();
+    render(
+      <div data-testid="host">
+        <InlineConfirm open={false} title="Remover?" confirmText="Remover" cancelText="Manter" onConfirm={vi.fn()} onCancel={vi.fn()} dataTestId="ic" />
+      </div>,
+    );
+    expect(screen.getByTestId('host')).toBeEmptyDOMElement();
   });
 
   it('draws the question, the body and the irreversible note apart, named by its question', () => {
@@ -88,16 +92,15 @@ describe('InlineConfirm (native)', () => {
     expect(document.getElementById(String(labelledBy))).toHaveTextContent('Remover a tela?');
   });
 
-  it('puts focus on the cancel when it opens and runs nothing until the verb', () => {
+  it('puts focus on the cancel when it opens and runs nothing until the verb', async () => {
     const onConfirm = vi.fn();
     render(<Row onConfirm={onConfirm} />);
-    expect(screen.getByTestId('ic-cancel')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('ic-cancel')).toHaveFocus());
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('runs the act once while it is pending, the cancel ignored meanwhile', async () => {
-    let settle: () => void = () => {};
-    const onConfirm = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    const onConfirm = vi.fn(() => new Promise<void>(() => undefined));
     const onCancel = vi.fn();
     render(<Row onConfirm={onConfirm} onCancel={onCancel} />);
     fireEvent.click(screen.getByTestId('ic-confirm'));
@@ -105,8 +108,14 @@ describe('InlineConfirm (native)', () => {
     fireEvent.click(screen.getByTestId('ic-cancel'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
-    expect(screen.getByTestId('ic-cancel')).toHaveAttribute('aria-disabled', 'true');
-    await act(async () => settle());
+    await waitFor(() => expect(screen.getByTestId('ic-cancel')).toHaveAttribute('aria-disabled', 'true'));
+  });
+
+  it('runs the act again once a write has settled', async () => {
+    const onConfirm = vi.fn(() => Promise.reject(new Error('Falhou.')));
+    render(<Row onConfirm={onConfirm} />);
+    fireEvent.click(screen.getByTestId('ic-confirm'));
+    await waitFor(() => expect(screen.getByTestId('ic-cancel')).not.toHaveAttribute('aria-disabled', 'true'));
     fireEvent.click(screen.getByTestId('ic-confirm'));
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
@@ -126,13 +135,14 @@ describe('InlineConfirm (native)', () => {
     await waitFor(() => expect(screen.getByTestId('ic-error')).toHaveTextContent('Não deu para remover.'));
   });
 
-  it('hands focus back to returnFocusTo on cancel, after the host closes it', () => {
+  it('hands focus back to returnFocusTo on cancel, after the host closes it', async () => {
     const onCancel = vi.fn();
     render(<Row onConfirm={vi.fn()} onCancel={onCancel} />);
+    expect(screen.getByTestId('ic')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('ic-cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('ic')).toBeNull();
-    expect(screen.getByTestId('trigger')).toHaveFocus();
+    await waitFor(() => expect(screen.queryByTestId('ic')).toBeNull());
+    await waitFor(() => expect(screen.getByTestId('trigger')).toHaveFocus());
   });
 
   it('forgets a failure once closed, so reopening shows none', async () => {
@@ -141,7 +151,8 @@ describe('InlineConfirm (native)', () => {
     await waitFor(() => expect(screen.getByTestId('ic-error')).toBeInTheDocument());
     fireEvent.click(screen.getByTestId('ic-cancel'));
     fireEvent.click(screen.getByTestId('trigger'));
-    expect(screen.queryByTestId('ic-error')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('ic')).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTestId('ic-error')).toBeNull());
   });
 
   it('keeps the buttons in a row, the verb first, when wide; stacks the verb on top below 288', async () => {
@@ -158,11 +169,11 @@ describe('InlineConfirm (native)', () => {
     await waitFor(() => expect(drawnOrder().direction).toBe('row-reverse'));
   });
 
-  it('backs out on Escape where a keyboard exists, handing focus back', () => {
+  it('backs out on Escape where a keyboard exists, handing focus back', async () => {
     const onCancel = vi.fn();
     render(<Row onConfirm={vi.fn()} onCancel={onCancel} />);
     fireEvent.keyDown(screen.getByTestId('ic-cancel'), { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('trigger')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('trigger')).toHaveFocus());
   });
 });
