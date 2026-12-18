@@ -373,6 +373,10 @@
       "default": "./dist/feedback/Dialog.js"
     },
     "./feedback/InlineConfirm": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/InlineConfirm/index.native.d.ts",
+        "default": "./dist/native/feedback/InlineConfirm.js"
+      },
       "types": "./dist/types/components/feedback/InlineConfirm/index.d.ts",
       "default": "./dist/feedback/InlineConfirm.js"
     },

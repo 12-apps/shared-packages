@@ -50,12 +50,16 @@ export const StacksVerbOnTopWhenNarrow: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const root = canvas.getByTestId('inline-confirm').getBoundingClientRect();
-    const verb = canvas.getByTestId('inline-confirm-confirm').getBoundingClientRect();
-    const keep = canvas.getByTestId('inline-confirm-cancel').getBoundingClientRect();
-    await expect(verb.bottom).toBeLessThanOrEqual(keep.top + 1);
-    await expect(Math.abs(verb.width - root.width)).toBeLessThan(2);
-    await expect(Math.abs(keep.width - root.width)).toBeLessThan(2);
+    // The native build learns its width from the first layout pass, so the
+    // stacked shape lands one frame later there: wait for it.
+    await waitFor(async () => {
+      const root = canvas.getByTestId('inline-confirm').getBoundingClientRect();
+      const verb = canvas.getByTestId('inline-confirm-confirm').getBoundingClientRect();
+      const keep = canvas.getByTestId('inline-confirm-cancel').getBoundingClientRect();
+      await expect(verb.bottom).toBeLessThanOrEqual(keep.top + 1);
+      await expect(Math.abs(verb.width - root.width)).toBeLessThan(2);
+      await expect(Math.abs(keep.width - root.width)).toBeLessThan(2);
+    });
   },
 };
 
