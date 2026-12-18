@@ -54,6 +54,46 @@ interface RequestSearch {
   readonly pick: (candidate: PostalCodeCandidate) => void;
 }
 
+/** The patch a taken candidate writes: its fields, the street and, with no town of its own, the step's Cidade. */
+function takenPatch(
+  candidate: PostalCodeCandidate,
+  current: PostalCodeAddress,
+  typed: { readonly street: string; readonly town: string },
+  country: ResolvedPostalCodeConfig['country'],
+): { -readonly [K in keyof PostalCodeAddressPatch]: PostalCodeAddressPatch[K] } {
+  const patch: { -readonly [K in keyof PostalCodeAddressPatch]: PostalCodeAddressPatch[K] } = candidatePatch(
+    candidate,
+    current,
+    country,
+  );
+  const street = candidate.street?.trim() || typed.street.trim();
+  if (street !== '' && street !== current.street) patch.street = street;
+  const town = typed.town.trim();
+  if (!candidate.city?.trim() && town !== '' && town !== current.city) patch.city = town;
+  return patch;
+}
+
+type Outcome = { readonly threw: true; readonly error: unknown } | { readonly threw: false; readonly answer: unknown };
+
+/** What an answer means: a state to show, or the one candidate to take. Failures are reported here, once. */
+function reaction(outcome: Outcome, report: ResolvedPostalCodeConfig['report']): RequestSearchState | PostalCodeCandidate {
+  if (outcome.threw) {
+    const status = statusOf(outcome.error);
+    reportFailure(report, { reason: 'threw', ...(status === undefined ? {} : { status }) });
+    return { kind: 'failed' };
+  }
+  const found = readStreetSearch(outcome.answer);
+  if (found.kind === 'failed') {
+    reportFailure(report, { reason: found.reason });
+    return { kind: 'failed' };
+  }
+  if (found.kind !== 'many') return { kind: found.kind };
+  const [only] = found.candidates;
+  return found.candidates.length === 1 && only ? only : { kind: 'many', candidates: found.candidates };
+}
+
+const isCandidate = (value: RequestSearchState | PostalCodeCandidate): value is PostalCodeCandidate => !('kind' in value);
+
 export function useRequestSearch(input: {
   readonly address: PostalCodeAddress;
   readonly config: ResolvedPostalCodeConfig;
@@ -76,16 +116,7 @@ export function useRequestSearch(input: {
   const take = useCallback(
     (candidate: PostalCodeCandidate) => {
       const { address: current, change: apply, onTaken: done, street: typed, town: typedTown } = latest.current;
-      const patch: { -readonly [K in keyof PostalCodeAddressPatch]: PostalCodeAddressPatch[K] } = candidatePatch(
-        candidate,
-        current,
-        country,
-      );
-      const theirStreet = candidate.street?.trim() ?? '';
-      const street = theirStreet === '' ? typed.trim() : theirStreet;
-      if (street !== '' && street !== current.street) patch.street = street;
-      const hasCity = (candidate.city?.trim() ?? '') !== '';
-      if (!hasCity && typedTown.trim() !== '' && typedTown.trim() !== current.city) patch.city = typedTown.trim();
+      const patch = takenPatch(candidate, current, { street: typed, town: typedTown }, country);
       turn.current += 1;
       setOpen(false);
       setState(IDLE);
@@ -121,26 +152,14 @@ export function useRequestSearch(input: {
     void Promise.resolve()
       .then(() => searchByStreet(queryOf(typed, typedTown, current.state)))
       .then(
-        (answer) => ({ answer, threw: false as const, error: undefined }),
-        (error: unknown) => ({ answer: undefined, threw: true as const, error }),
+        (answer): Outcome => ({ threw: false, answer }),
+        (error: unknown): Outcome => ({ threw: true, error }),
       )
-      .then(({ answer, threw, error }) => {
+      .then((outcome) => {
         if (mine !== turn.current) return;
-        if (threw) {
-          const status = statusOf(error);
-          reportFailure(config.report, { reason: 'threw', ...(status === undefined ? {} : { status }) });
-          setState({ kind: 'failed' });
-          return;
-        }
-        const found = readStreetSearch(answer);
-        if (found.kind === 'failed') {
-          reportFailure(config.report, { reason: found.reason });
-          setState({ kind: 'failed' });
-        } else if (found.kind === 'many') {
-          const [only] = found.candidates;
-          if (found.candidates.length === 1 && only) take(only);
-          else setState({ kind: 'many', candidates: found.candidates });
-        } else setState({ kind: found.kind });
+        const next = reaction(outcome, config.report);
+        if (isCandidate(next)) take(next);
+        else setState(next);
       });
   }, [searchByStreet, config.report, take]);
 

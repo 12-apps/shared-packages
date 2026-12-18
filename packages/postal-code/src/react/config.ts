@@ -231,6 +231,11 @@ function checkStaff(config: PostalCodeConfig): void {
   if (typeof searchByStreet !== 'function') fail('config.searchByStreet must be a function');
   if (typeof report !== 'function') fail('config.report is required with config.searchByStreet (a function)');
   if (staffWords === undefined) fail('config.staffWords is required with config.searchByStreet');
+  checkMode(streetSearch, staffWords);
+}
+
+/** Throws unless the street search mode is one of the two; the on-request mode needs the step's words. */
+function checkMode(streetSearch: unknown, staffWords: PostalCodeStaffWordsInput | undefined): void {
   if (streetSearch !== undefined && streetSearch !== 'auto' && streetSearch !== 'onRequest') {
     fail("config.streetSearch must be 'auto' or 'onRequest'");
   }

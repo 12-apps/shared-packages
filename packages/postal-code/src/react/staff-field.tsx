@@ -191,12 +191,7 @@ export function StaffPostalCodeField({
         config={config}
         words={stepWords}
         request={request}
-        required={required}
-        allowNoPostalCode={allowNoPostalCode}
-        marks={marks}
-        isPhone={isPhone}
-        bottomInset={bottomInset}
-        onFocusNumber={onFocusNumber}
+        staff={{ required, allowNoPostalCode, marks, isPhone, bottomInset, onFocusNumber }}
       />
     );
   }
@@ -243,30 +238,54 @@ export function StaffPostalCodeField({
   );
 }
 
-/** The field with the on-request step: a trailing button that opens it, and the lines it leaves under the code. */
-function OnRequestField({
-  config,
-  words,
-  request,
-  required,
-  allowNoPostalCode,
-  marks,
-  isPhone,
-  bottomInset,
-  onFocusNumber,
-  ...field
-}: PostalCodeFieldProps & {
-  readonly config: ResolvedPostalCodeConfig;
-  readonly words: PostalCodeStaffWords & PostalCodeSearchStepWords;
-  readonly request: ReturnType<typeof useOnRequest>;
+interface OnRequestStaff {
   readonly required: boolean;
   readonly allowNoPostalCode: boolean;
   readonly marks: PostalCodeMarks | undefined;
   readonly isPhone: boolean;
   readonly bottomInset: (() => number) | undefined;
   readonly onFocusNumber: (() => void) | undefined;
+}
+
+/** The trailing button: opens the step, or, with "no postal code" on, gives the code back. */
+function StepTrigger({
+  config,
+  words,
+  request,
+}: {
+  readonly config: ResolvedPostalCodeConfig;
+  readonly words: PostalCodeSearchStepWords;
+  readonly request: ReturnType<typeof useOnRequest>;
 }): React.ReactElement {
-  const { search, ticked, contentRef, anchorRef, noCode, typeCode } = request;
+  const { ticked, typeCode, search } = request;
+  return (
+    <Button
+      type="button"
+      variant="text"
+      size="sm"
+      onClick={ticked ? typeCode : search.openStep}
+      dataTestId={searchStepTestIds(config.testIdPrefix).trigger}
+    >
+      {ticked ? words.typePostalCode : words.dontKnowPostalCode}
+    </Button>
+  );
+}
+
+/** The field with the on-request step: a trailing button that opens it, and the lines it leaves under the code. */
+function OnRequestField({
+  config,
+  words,
+  request,
+  staff,
+  ...field
+}: PostalCodeFieldProps & {
+  readonly config: ResolvedPostalCodeConfig;
+  readonly words: PostalCodeStaffWords & PostalCodeSearchStepWords;
+  readonly request: ReturnType<typeof useOnRequest>;
+  readonly staff: OnRequestStaff;
+}): React.ReactElement {
+  const { search, ticked, contentRef, anchorRef, noCode } = request;
+  const { required, allowNoPostalCode, marks, isPhone, bottomInset, onFocusNumber } = staff;
   const { disabled = false, error } = field;
   const { testIdPrefix, country } = config;
   const lineOf = useMemo(() => (candidate: PostalCodeCandidate) => candidateLine(candidate, country), [country]);
@@ -279,19 +298,7 @@ function OnRequestField({
       disabled={disabled || ticked}
       error={ticked ? undefined : error}
       onFocusNumber={onFocusNumber}
-      endAdornment={
-        showTrigger ? (
-          <Button
-            type="button"
-            variant="text"
-            size="sm"
-            onClick={ticked ? typeCode : search.openStep}
-            dataTestId={searchStepTestIds(testIdPrefix).trigger}
-          >
-            {ticked ? words.typePostalCode : words.dontKnowPostalCode}
-          </Button>
-        ) : undefined
-      }
+      endAdornment={showTrigger ? <StepTrigger config={config} words={words} request={request} /> : undefined}
       statusSlot={(status, anchorHold) => {
         anchorRef.current = anchorHold.current;
         return (

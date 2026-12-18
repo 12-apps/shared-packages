@@ -62,6 +62,7 @@ describe.each([
     });
     await flush();
     expect(search).not.toHaveBeenCalled();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().step)).toBeNull();
     expect(screen.queryAllByTestId(block().candidates)).toHaveLength(0);
     expect(screen.getByTestId(step().trigger).textContent).toBe(STEP.dontKnowPostalCode);
@@ -74,6 +75,7 @@ describe.each([
     expect(screen.getByText(STEP.searchTitle)).toBeTruthy();
     expect(input(step().street).value).toBe('Rua Sete');
     expect(input(step().town).value).toBe('São Paulo');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the cursor is set by an effect that has run by the time flush() returns; read synchronously.
     expect(document.activeElement).toBe(input(step().street));
   });
 
@@ -85,6 +87,7 @@ describe.each([
       fireEvent.click(screen.getByRole('button', { name: STEP.close }));
     });
     await flush();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().step)).toBeNull();
     expect(value('street')).toBe('Rua Sete');
     expect(value('postal-code')).toBe('');
@@ -157,6 +160,7 @@ describe.each([
     expect(value('neighborhood')).toBe('Consolação');
     expect(value('city')).toBe('Santos');
     expect(value('state')).toBe('SP');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().step)).toBeNull();
     expect(line()).toBe(STEP.filledFromStreet);
     expect(onFocusNumber).toHaveBeenCalled();
@@ -169,6 +173,7 @@ describe.each([
     expect(screen.queryAllByTestId(block().candidates)).toHaveLength(0);
     expect(value('postal-code')).toBe('01310-100');
     expect(line()).toBe(STEP.filledFromStreet);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().step)).toBeNull();
   });
 
@@ -234,6 +239,7 @@ describe.each([
       fireEvent.click(screen.getByTestId(step().noPostalCode));
     });
     await flush();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().step)).toBeNull();
     expect(input('place-postal-code').disabled).toBe(true);
     expect(value('postal-code')).toBe('');
@@ -245,6 +251,7 @@ describe.each([
     await flush();
     expect(input('place-postal-code').disabled).toBe(false);
     expect(value('postal-code')).toBe('');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the cursor is set by an effect that has run by the time flush() returns; read synchronously.
     expect(document.activeElement).toBe(input('place-postal-code'));
     expect(line()).toBe(STAFF.help);
     expect(screen.getByTestId(step().trigger).textContent).toBe(STEP.dontKnowPostalCode);
@@ -261,6 +268,7 @@ describe.each([
   it('draws no "no postal code" when the host does not allow it', async () => {
     form(answering(two), isPhone, { allowNoPostalCode: false });
     await open();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().noPostalCode)).toBeNull();
   });
 
@@ -288,6 +296,7 @@ describe('the step as a sheet and as a panel', () => {
   it('draws the panel inside the form on a computer', async () => {
     form(answering(two), false);
     await open();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId(step().step).closest('form')).not.toBeNull();
   });
@@ -308,11 +317,13 @@ describe('the field when the code is not required', () => {
 describe('the field without the step', () => {
   it('draws no trigger with streetSearch absent or auto', () => {
     render(<StaffForm initial={DOOR} search={answering(two)} words={WORDS} />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().trigger)).toBeNull();
   });
 
   it('draws no trigger without a street search', () => {
     render(<StaffForm initial={DOOR} streetSearch="onRequest" words={WORDS} />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().trigger)).toBeNull();
   });
 });

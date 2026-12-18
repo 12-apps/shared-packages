@@ -88,6 +88,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId('place-city')).toHaveValue('Belo Horizonte');
       await expect(page.getByTestId('place-state')).toHaveValue('MG');
       // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
       await expect(page.getByTestId('place-number')).toBeFocused();
       await shoot(page, 'found', mode);
     });
@@ -176,6 +177,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-200');
       await expect(page.getByTestId('place-neighborhood')).toHaveValue('Mantiqueira');
       await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
       // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
       await expect(page.getByTestId('place-number')).toBeFocused();
       await shoot(page, 'staff-picked', mode);
@@ -402,10 +404,12 @@ for (const mode of ['light', 'dark'] as const) {
         await openRequest(page, mode, 'Rua Sete');
         await expect(page.getByTestId(STEP.trigger)).toHaveText('I do not know the postal code');
         await expect(page.getByTestId(STEP.step)).toHaveCount(0);
+        // eslint-disable-next-line test-flakiness/no-unconditional-wait -- a negative: nothing may run by itself, so the settle window (600 ms) has to pass.
         await page.waitForTimeout(900);
         await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
         await shoot(page, 'request-closed', mode);
         await page.getByTestId(STEP.trigger).click();
+        // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId(STEP.street)).toBeFocused();
         await expect(page.getByTestId(STEP.street)).toHaveValue('Rua Sete');
         await expect(page.getByTestId(STEP.town)).toHaveValue('Belo Horizonte');
@@ -424,6 +428,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(page.getByTestId('place-neighborhood')).toHaveValue('Mantiqueira');
         await expect(page.getByTestId(STEP.step)).toHaveCount(0);
         await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+        // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId('place-number')).toBeFocused();
         await shoot(page, 'request-filled', mode);
       });
@@ -466,6 +471,7 @@ for (const mode of ['light', 'dark'] as const) {
         await page.getByTestId(STEP.trigger).click();
         await expect(page.getByTestId('place-postal-code')).toBeEnabled();
         await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+        // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId('place-postal-code')).toBeFocused();
       });
 

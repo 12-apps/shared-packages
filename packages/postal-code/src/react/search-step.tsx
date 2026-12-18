@@ -83,6 +83,55 @@ interface SearchStepProps {
   readonly contentRef: React.RefObject<HTMLDivElement | null>;
 }
 
+function StepHeader({
+  title,
+  close,
+  onClose,
+}: {
+  readonly title: string;
+  readonly close: string;
+  readonly onClose: () => void;
+}): React.ReactElement {
+  return (
+    <Box direction="row" justify="between" align="center" gap={1}>
+      <Text as="strong" weight="semibold">
+        {title}
+      </Text>
+      <Button type="button" variant="text" size="sm" onClick={onClose} aria-label={close}>
+        {close}
+      </Button>
+    </Box>
+  );
+}
+
+function StepInput({
+  id,
+  label,
+  value,
+  onChange,
+  onKeyDown,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
+}): React.ReactElement {
+  return (
+    <FormControl fullWidth>
+      <Input
+        id={id}
+        label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onKeyDown}
+        autoComplete="off"
+        data-testid={id}
+      />
+    </FormControl>
+  );
+}
+
 function StepContent({
   prefix,
   words,
@@ -117,38 +166,9 @@ function StepContent({
   return (
     <Box ref={contentRef} dataTestId={ids.step}>
       <Stack gap={1.5}>
-        {header && (
-          <Box direction="row" justify="between" align="center" gap={1}>
-            <Text as="strong" weight="semibold">
-              {words.searchTitle}
-            </Text>
-            <Button type="button" variant="text" size="sm" onClick={onClose} aria-label={words.close}>
-              {words.close}
-            </Button>
-          </Box>
-        )}
-        <FormControl fullWidth>
-          <Input
-            id={ids.street}
-            label={words.street}
-            value={street}
-            onChange={(event) => onStreet(event.target.value)}
-            onKeyDown={enter}
-            autoComplete="off"
-            data-testid={ids.street}
-          />
-        </FormControl>
-        <FormControl fullWidth>
-          <Input
-            id={ids.town}
-            label={words.town}
-            value={town}
-            onChange={(event) => onTown(event.target.value)}
-            onKeyDown={enter}
-            autoComplete="off"
-            data-testid={ids.town}
-          />
-        </FormControl>
+        {header && <StepHeader title={words.searchTitle} close={words.close} onClose={onClose} />}
+        <StepInput id={ids.street} label={words.street} value={street} onChange={onStreet} onKeyDown={enter} />
+        <StepInput id={ids.town} label={words.town} value={town} onChange={onTown} onKeyDown={enter} />
         <Button type="button" variant="solid" onClick={onSearch} disabled={!canSearch} dataTestId={ids.search}>
           {words.search}
         </Button>
