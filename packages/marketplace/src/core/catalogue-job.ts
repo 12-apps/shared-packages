@@ -1,5 +1,5 @@
 import type { OutboundResult } from "./adapter";
-import type { CatalogueCallContext, CatalogueFailure, CataloguePublishResult, MarketplaceCatalogue } from "./catalogue-port";
+import type { CatalogueCallContext, CatalogueFailure, CatalogueItem, CatalogueItemOut, CataloguePublishResult, MarketplaceCatalogue } from "./catalogue-port";
 import {
   CATALOGUE_ROW_SELECT,
   NO_FAILURE,
@@ -105,8 +105,13 @@ async function callFor(
   if (catalogue.mode === "pull") {
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
+  return { result: await catalogue.publishItem(call, publishOf(row, item, priceCents)), sentPriceCents: priceCents, name: item.name };
+}
+
+/** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options). */
+function publishOf(row: CatalogueRow, item: CatalogueItem, priceCents: number): CatalogueItemOut {
   const storedImage = row.imageRef && row.imageSourceUrl ? { ref: row.imageRef, sourceUrl: row.imageSourceUrl } : null;
-  const out = {
+  return {
     ...item,
     priceCents,
     ref: row.id,
@@ -115,7 +120,6 @@ async function callFor(
     storedImage,
     sentOptions: row.sentOptions ?? {},
   };
-  return { result: await catalogue.publishItem(call, out), sentPriceCents: priceCents, name: item.name };
 }
 
 /** The predicate a stamp holds to: the row still asks for this action, at the instant this run read. */
