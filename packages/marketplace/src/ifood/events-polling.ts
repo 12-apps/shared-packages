@@ -1,4 +1,5 @@
-import { answered, outboundResultOf, type EventsPollResult, type MarketplaceEventsPolling } from "../core/adapter";
+import { answered, outboundResultOf } from "../core/adapter";
+import type { EventsPollResult, MarketplaceEventsPolling } from "../core/events-polling-port";
 import { IFOOD_API, withIfoodToken } from "./outbound";
 
 /**
@@ -14,7 +15,14 @@ import { IFOOD_API, withIfoodToken } from "./outbound";
  *   delivers (`id`, `code`, `fullCode`, `orderId`, `merchantId`, …).
  *
  * At most 100 merchants a call ("até 100 merchants" in `x-polling-merchants`).
+ *
+ * `categories=ALL`: the poll filters by order category, and iFood validates it
+ * (`FOOD` and `ALL` are taken, an unknown value is a 400, measured 2026-12-17),
+ * so the unfiltered default is narrower than every category. ALL keeps the
+ * events of every category the webhook brings, Shipping's included (FUT-7392
+ * round 1, F3).
  */
+export const IFOOD_EVENTS_POLL_URL = `${IFOOD_API}/events/v1.0/events:polling?categories=ALL`;
 
 /** The merchants a 403 names, or null when it names none (a refusal of the app itself). */
 function unauthorizedOf(body: string): string[] | null {
@@ -46,7 +54,7 @@ async function pollIfood(ctx: Parameters<MarketplaceEventsPolling["poll"]>[0], m
     const response = await withIfoodToken(ctx, (token) =>
       ctx.http({
         method: "GET",
-        url: `${IFOOD_API}/events/v1.0/events:polling`,
+        url: IFOOD_EVENTS_POLL_URL,
         headers: { Authorization: `Bearer ${token}`, "x-polling-merchants": merchantIds.join(",") },
       }),
     );

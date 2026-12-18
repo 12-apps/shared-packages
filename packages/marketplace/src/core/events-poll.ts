@@ -1,5 +1,6 @@
-import type { AdapterCallContext, MarketplaceAcknowledgement, MarketplaceAdapter, MarketplaceEventsPolling } from "./adapter";
+import type { AdapterCallContext, MarketplaceAcknowledgement, MarketplaceAdapter } from "./adapter";
 import { deliverySettings, resolveDeliveryOwner } from "./delivery-owner";
+import type { MarketplaceEventsPolling } from "./events-polling-port";
 import { environmentOf } from "./integration";
 import { appCredentialsOf, isAppLinkBlob } from "./link-store";
 import { normalizeEvent, processDelivery } from "./pipeline";
@@ -26,7 +27,7 @@ export interface EventsPollSummary {
   polled: number;
   /** Event ids it took the acknowledgment of. */
   acknowledged: number;
-  /** Calls (poll or acknowledgment) that failed; the next pass tries again. */
+  /** Calls (poll or acknowledgment) that failed, and events that could not be recorded; the next pass tries again. */
   failed: number;
 }
 
@@ -97,19 +98,25 @@ async function pollMerchants(
   return asked.length === 0 ? [] : null;
 }
 
+/** The store a polled event belongs to, through the webhook's own lookup; a connection whose key will not open is logged. */
+async function ownerOf(ctx: EngineContext, provider: MarketplaceProvider, externalMerchantId: string | null) {
+  const owner = await resolveDeliveryOwner(ctx, provider, externalMerchantId);
+  // A store whose key will not open keeps the event, unacted (settings null): the retry sweep ingests it once it opens.
+  if (owner?.unavailable !== undefined) {
+    ctx.ports.logger.error(`marketplace.events-poll: ${provider} connection of ${owner.clientId} unavailable: ${String(owner.unavailable)}`);
+  }
+  return owner;
+}
+
 /** Record one polled event exactly as the app's webhook records a delivery. */
-async function deliverPolled(ctx: EngineContext, pollable: Pollable, provider: MarketplaceProvider, payload: unknown): Promise<void> {
+async function recordPolled(ctx: EngineContext, pollable: Pollable, provider: MarketplaceProvider, payload: unknown): Promise<void> {
   if (pollable.adapter.presence?.(payload)) return;
   const event = normalizeEvent(ctx, provider, payload);
   if (!event) {
     ctx.ports.logger.warn(`marketplace.events-poll: ${provider} event did not normalize; acknowledged all the same`);
     return;
   }
-  const owner = await resolveDeliveryOwner(ctx, provider, event.externalMerchantId);
-  // A store whose key will not open keeps the event, unacted (settings null): the retry sweep ingests it once it opens.
-  if (owner?.unavailable !== undefined) {
-    ctx.ports.logger.error(`marketplace.events-poll: ${provider} connection of ${owner.clientId} unavailable: ${String(owner.unavailable)}`);
-  }
+  const owner = await ownerOf(ctx, provider, event.externalMerchantId);
   const outcome = await processDelivery(ctx, {
     clientId: owner?.clientId ?? null,
     event,
@@ -117,6 +124,34 @@ async function deliverPolled(ctx: EngineContext, pollable: Pollable, provider: M
     settings: deliverySettings(owner?.target ?? null),
   });
   if (outcome.kind === "failed") ctx.ports.logger.warn(`marketplace.events-poll: ${provider} event ${event.eventId} failed: ${outcome.reason}`);
+}
+
+/**
+ * Deliver one chunk's events, each on its own: an event that cannot be recorded
+ * (the owner lookup or the inbox write threw) is logged and counted, and its id
+ * is left OUT of the acknowledgment, so the marketplace serves it again; the
+ * others are still delivered and acknowledged (FUT-7392 round 1).
+ */
+async function deliverAll(
+  ctx: EngineContext,
+  pollable: Pollable,
+  provider: MarketplaceProvider,
+  events: readonly unknown[],
+): Promise<{ ids: string[]; failed: number }> {
+  const ids = new Set<string>();
+  let failed = 0;
+  for (const payload of events) {
+    const id = pollable.polling.eventId(payload);
+    try {
+      await recordPolled(ctx, pollable, provider, payload);
+    } catch (error) {
+      failed += 1;
+      ctx.ports.logger.error(`marketplace.events-poll: ${provider} event ${id ?? "(no id)"} not recorded; left unacknowledged: ${String(error)}`);
+      continue;
+    }
+    if (id !== null) ids.add(id);
+  }
+  return { ids: [...ids], failed };
 }
 
 /** Acknowledge these ids, in batches; the inbox rows that hold them are stamped. Answers how many were taken, and the failed calls. */
@@ -171,21 +206,36 @@ async function pollGroup(
       continue;
     }
     summary.polled += events.length;
-    const ids = new Set<string>();
-    for (const payload of events) {
-      await deliverPolled(ctx, pollable, provider, payload);
-      const id = pollable.polling.eventId(payload);
-      if (id !== null) ids.add(id);
-    }
-    if (ids.size === 0) continue;
-    const acked = await acknowledgeAll(ctx, call, provider, pollable.acknowledgement, [...ids]);
+    const delivered = await deliverAll(ctx, pollable, provider, events);
+    summary.failed += delivered.failed;
+    if (delivered.ids.length === 0) continue;
+    const acked = await acknowledgeAll(ctx, call, provider, pollable.acknowledgement, delivered.ids);
     summary.acknowledged += acked.acknowledged;
     summary.failed += acked.failed;
   }
   return summary;
 }
 
-/** One pass of the `marketplace.events-poll` job, over every marketplace that polls. Never throws for a marketplace's answer. */
+function add(summary: EventsPollSummary, done: EventsPollSummary): void {
+  summary.polled += done.polled;
+  summary.acknowledged += done.acknowledged;
+  summary.failed += done.failed;
+}
+
+/** One marketplace, in every environment it has stores linked through the app in. */
+async function pollProvider(ctx: EngineContext, provider: MarketplaceProvider, pollable: Pollable): Promise<EventsPollSummary> {
+  const summary: EventsPollSummary = { polled: 0, acknowledged: 0, failed: 0 };
+  for (const [environment, merchants] of await linkedMerchants(ctx, provider)) {
+    add(summary, await pollGroup(ctx, provider, environment, merchants, pollable));
+  }
+  return summary;
+}
+
+/**
+ * One pass of the `marketplace.events-poll` job, over every marketplace that
+ * polls. Never throws for a marketplace's answer, nor for one event that
+ * cannot be recorded (counted in `failed`, left unacknowledged).
+ */
 export async function pollEvents(ctx: EngineContext): Promise<EventsPollSummary> {
   const summary: EventsPollSummary = { polled: 0, acknowledged: 0, failed: 0 };
   for (const provider of ctx.registry.providers()) {
@@ -193,12 +243,7 @@ export async function pollEvents(ctx: EngineContext): Promise<EventsPollSummary>
     const polling = adapter?.eventsPolling;
     const acknowledgement = adapter?.acknowledgement;
     if (!adapter || !polling || !acknowledgement) continue;
-    for (const [environment, merchants] of await linkedMerchants(ctx, provider)) {
-      const done = await pollGroup(ctx, provider, environment, merchants, { adapter, polling, acknowledgement });
-      summary.polled += done.polled;
-      summary.acknowledged += done.acknowledged;
-      summary.failed += done.failed;
-    }
+    add(summary, await pollProvider(ctx, provider, { adapter, polling, acknowledgement }));
   }
   return summary;
 }

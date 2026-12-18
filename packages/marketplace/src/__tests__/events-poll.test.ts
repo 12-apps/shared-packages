@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../core/adapter";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
@@ -22,7 +22,7 @@ import { TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, scriptedH
 const APP = { clientId: "app-id", clientSecret: "app-secret", webhookSecret: null };
 const appCredentials: MarketplaceAppCredentialsPort = (provider) => (provider === "IFOOD" ? APP : null);
 const MERCHANT = "merchant-IFOOD";
-const POLL_URL = "https://merchant-api.ifood.com.br/events/v1.0/events:polling";
+const POLL_URL = "https://merchant-api.ifood.com.br/events/v1.0/events:polling?categories=ALL";
 const ACK_URL = "https://merchant-api.ifood.com.br/events/v1.0/events/acknowledgment";
 
 type Answer = MarketplaceHttpResponse | ((request: MarketplaceHttpRequest) => MarketplaceHttpResponse);
@@ -31,12 +31,14 @@ const EMPTY: MarketplaceHttpResponse = { status: 204, body: "" };
 
 /** iFood by path: the token, the app's merchant list, a merchant's detail, the poll (answers in order, the last repeats) and the ack. */
 function ifood(polls: readonly Answer[], ack: Answer = { status: 202, body: "" }) {
-  let poll = 0;
+  const answers = (function* (): Generator<Answer, never> {
+    yield* polls;
+    for (;;) yield polls.at(-1) ?? EMPTY;
+  })();
   return scriptedHttp((request) => {
     if (request.url.includes("/oauth/token")) return json({ accessToken: "app-token", type: "bearer", expiresIn: 21600 });
     if (request.url === POLL_URL) {
-      const answer = polls[Math.min(poll, polls.length - 1)] ?? EMPTY;
-      poll += 1;
+      const answer = answers.next().value;
       return typeof answer === "function" ? answer(request) : answer;
     }
     if (request.url === ACK_URL) return typeof ack === "function" ? ack(request) : ack;
@@ -101,6 +103,23 @@ describe("the events poll", () => {
     expect(acks(http)).toEqual([[{ id: "evt-ext-9-CFM" }]]);
   });
 
+  it("keeps going when one event cannot be recorded: the others are delivered and acknowledged, that one is not", async () => {
+    const http = ifood([json([ifoodPlaced("ext-1"), ifoodPlaced("ext-2"), ifoodPlaced("ext-3")])]);
+    const h = createHarness({ http, appCredentials });
+    await linkThroughApp(h);
+    const inboxTable = h.memory.db.marketplaceInboxEvent;
+    const create = inboxTable.create.bind(inboxTable);
+    vi.spyOn(inboxTable, "create").mockImplementation(async (args) => {
+      if ((args as { data: { eventId?: string } }).data.eventId === "evt-ext-2") throw new Error("insert refused");
+      return create(args);
+    });
+
+    expect(await h.engine.pollEvents()).toEqual({ polled: 3, acknowledged: 2, failed: 1 });
+    expect(h.created.map((order) => order.order.externalOrderId)).toEqual(["ext-1", "ext-3"]);
+    expect(acks(http)).toEqual([[{ id: "evt-ext-1" }, { id: "evt-ext-3" }]]);
+    expect(h.logged.some((line) => line.level === "error" && line.message.includes("evt-ext-2"))).toBe(true);
+  });
+
   it("acknowledges an event that does not normalize too, and records nothing for it", async () => {
     const http = ifood([json([{ id: "evt-odd", code: "???" }])]);
     const h = createHarness({ http, appCredentials });
@@ -108,6 +127,16 @@ describe("the events poll", () => {
 
     expect(await h.engine.pollEvents()).toMatchObject({ polled: 1, acknowledged: 1 });
     expect(acks(http)).toEqual([[{ id: "evt-odd" }]]);
+  });
+
+  it("asks for every category, so the events of a Shipping order come too (iFood's default is narrower)", async () => {
+    const http = ifood([EMPTY]);
+    const h = createHarness({ http, appCredentials });
+    await linkThroughApp(h);
+
+    await h.engine.pollEvents();
+    const [poll] = http.requests.filter((request) => request.url.includes("/events/v1.0/events:polling"));
+    expect(poll?.url.split("?")[1]).toBe("categories=ALL");
   });
 
   it("sends no acknowledgment for an empty poll (iFood's 204; an empty ack is a 400)", async () => {
@@ -184,10 +213,9 @@ describe("the events-poll job", () => {
     expect(MARKETPLACE_EVENTS_POLL_EVERY_MS).toBe(30_000);
     expect("schedule" in blueprint).toBe(false);
 
-    let called = 0;
-    const engine = { pollEvents: async () => ((called += 1), { polled: 0, acknowledged: 0, failed: 0 }) };
+    const engine = { pollEvents: vi.fn(async () => ({ polled: 0, acknowledged: 0, failed: 0 })) };
     const logger = { info: () => undefined, warn: () => undefined, error: () => undefined };
     await blueprint.handle(undefined, { engine } as never, { runId: "r", attempt: 1, maxAttempts: 1, logger });
-    expect(called).toBe(1);
+    expect(engine.pollEvents).toHaveBeenCalledTimes(1);
   });
 });

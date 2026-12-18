@@ -704,6 +704,8 @@ every 30 s. The engine runs it beside the webhook, never instead of it.
 | P5 | `403` naming `unauthorizedMerchants` (the whole call is refused, measured) | logged at warn; the same call is made once more without those merchants | same |
 | P6 | the acknowledgment fails | logged; the rows stay owed and the next read (iFood serves them again) or the `marketplace.acknowledge` job settles them | same |
 | P7 | no app configured | nobody is called | same |
+| P8 | one event cannot be recorded (the store lookup or the inbox write throws) | logged at error with its id and counted in `failed`; its id is left out of the acknowledgment (iFood serves it again), and every other event of the read is still delivered and acknowledged | same |
+| P9 | the read's filter | iFood's poll is asked `categories=ALL`: it validates the filter (`FOOD`, `ALL` taken, an unknown value a 400, measured 2026-12-17), so the default is narrower than every category, and ALL keeps a Shipping order's events too | same |
 
 **What the host binds.** Nothing new: the job comes with `MARKETPLACE_JOBS`
 on the sweeps queue. A host that does not want polling (production, until the

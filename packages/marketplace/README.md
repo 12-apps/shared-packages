@@ -233,7 +233,7 @@ and ingested like a PLACED carrying its body (`src/ifood/fetch-order.ts`). The
 order body's field names are still the documented ones, not yet checked against
 a real sandbox order. A 404 right after the PLACED is retried (ESTIMATED: not
 yet served). The webhook and a poll run side by side (FUT-7392, amending
-FUT-5798): the `marketplace.events-poll` job reads `events:polling` every 30 s
+FUT-5798): the `marketplace.events-poll` job reads `events:polling?categories=ALL` every 30 s
 for the stores linked through the app, and the inbox key drops whichever copy
 of an event comes second. Tests never reach iFood: the HTTP client is the
 host's port.
