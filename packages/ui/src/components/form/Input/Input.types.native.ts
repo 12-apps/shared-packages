@@ -8,7 +8,7 @@ import type {
 
 import type { InputBaseProps } from './Input.base';
 
-export type { InputBaseProps, InputSize, InputVariant } from './Input.base';
+export type { InputBaseProps, InputSize, InputTone, InputVariant } from './Input.base';
 
 /**
  * The native `Input`: the shared contract, plus a react-native `TextInput`'s

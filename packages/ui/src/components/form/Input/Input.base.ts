@@ -11,6 +11,8 @@ import type { SizeValue } from '../../../tokens/vocabulary';
  */
 export type InputVariant = 'outlined' | 'filled' | 'glass' | 'underline' | 'gradient';
 export type InputSize = SizeValue;
+/** How the field flags its content: `error` is invalid, `warning` is in doubt but accepted. */
+export type InputTone = 'error' | 'warning';
 
 /**
  * The contract both renderers honour.
@@ -43,6 +45,13 @@ export interface InputBaseProps {
 
   /** Paints the field, the label and the helper text in the danger hue. */
   error?: boolean;
+
+  /**
+   * `'warning'` paints the field, the label and the helper text in the warning
+   * hue, for a value that is in doubt but still accepted. It is NOT announced as
+   * invalid (no `aria-invalid`). `error` wins when both are set.
+   */
+  tone?: InputTone;
 
   /** The line under the field: the error message, or a hint. */
   helperText?: string;

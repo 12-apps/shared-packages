@@ -32,6 +32,7 @@ The Input component provides a flexible text input field with comprehensive vali
 - `readOnly`: Makes input read-only. On the web it reaches the `<input>` itself (not the field's root `<div>`); an `inputProps.readOnly` wins over it. Natively it makes the `TextInput` non-editable
 - `required`: Marks input as required
 - `error`: Error state flag
+- `tone`: `'error' | 'warning'`. `'warning'` paints the border, the label and the helper text in the theme's warning colour (light and dark) for a value that is in doubt but still accepted. It is not announced as invalid: no `aria-invalid`. `error` is unchanged and wins when both are set. Web (every variant that draws an error edge) and native
 - `helperText`: Helper or error text displayed below input
 - `loading`: Shows loading spinner and disables input
 - `loadingLabel`: React Native only — the busy spinner's accessible name (`string`, default `loading`; `UI_LABELS[locale].common.loading`)
@@ -65,6 +66,15 @@ The Input component provides a flexible text input field with comprehensive vali
   error={!isValidEmail}
   helperText={!isValidEmail ? "Please enter a valid email" : ""}
   required
+/>
+```
+
+### With a Warning Tone
+```tsx
+<Input
+  label="CEP"
+  tone="warning"
+  helperText="We could not confirm this CEP; check it"
 />
 ```
 

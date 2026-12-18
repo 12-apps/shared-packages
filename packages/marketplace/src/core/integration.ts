@@ -297,7 +297,7 @@ async function webhookSecretOf(
   return secret;
 }
 
-const environmentOf = (value: string | undefined): "SANDBOX" | "PRODUCTION" =>
+export const environmentOf = (value: string | undefined): "SANDBOX" | "PRODUCTION" =>
   value === "PRODUCTION" ? "PRODUCTION" : "SANDBOX";
 
 /**
