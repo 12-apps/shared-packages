@@ -177,7 +177,7 @@ function doubtKey(street: string): string {
 }
 
 /** The place a postal code names, or the form holds: each part `null` or blank when it names none. */
-export interface PlaceParts {
+interface PlaceParts {
   readonly street: string | null;
   readonly city: string | null;
   readonly state: string | null;
