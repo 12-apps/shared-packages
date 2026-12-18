@@ -1,13 +1,6 @@
-import {
-  answered,
-  outboundResultOf,
-  type AdapterCallContext,
-  type MarketplaceHttpRequest,
-  type MarketplaceHttpResponse,
-  type OutboundResult,
-} from "../core/adapter";
+import { answered, outboundResultOf, type AdapterCallContext, type OutboundResult } from "../core/adapter";
 import type { MarketplaceAvailability, StorePauseRef, StorePauseRequest, StorePauseResult } from "../core/pause-port";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
+import { call, interruptionsUrl, listInterruptions, notOk, settled, type Interruption } from "./interruptions";
 
 /**
  * iFood's half of the store pause (FUT-4851): the Merchant API's
@@ -38,73 +31,6 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  * store's own clock, so the time goes out as the store's wall clock WITH its
  * offset, which reads the same either way. A 404 on delete is "already gone".
  */
-
-const interruptionsUrl = (merchantId: string): string =>
-  `${IFOOD_API}/merchant/v1.0/merchants/${encodeURIComponent(merchantId)}/interruptions`;
-
-type Settled = Exclude<OutboundResult, { kind: "accepted" }>;
-
-/** One authenticated call: the raw answer, or the result that ends it. */
-async function call(
-  ctx: AdapterCallContext,
-  request: Omit<MarketplaceHttpRequest, "headers"> & { json?: unknown },
-): Promise<MarketplaceHttpResponse | Settled> {
-  const auth = await bearer(ctx);
-  if (!("token" in auth)) return auth.kind === "accepted" ? { kind: "retry", reason: "unexpected token answer" } : auth;
-  const response = await ctx.http({
-    method: request.method,
-    url: request.url,
-    headers: {
-      Authorization: `Bearer ${auth.token}`,
-      ...(request.json === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(request.json === undefined ? {} : { body: JSON.stringify(request.json) }),
-  });
-  // A 401 is a token that went stale under us: forget it, and the retry fetches another.
-  if (response.status !== 401) return response;
-  ctx.tokens.delete(ifoodTokenKey(ctx));
-  return { kind: "retry", reason: "iFood refused the token" };
-}
-
-const settled = (value: MarketplaceHttpResponse | Settled): value is Settled => "kind" in value;
-
-/** The answer as anything but 2xx, read the engine's way. */
-function notOk(response: MarketplaceHttpResponse): Settled | null {
-  const result = outboundResultOf(response);
-  return result.kind === "accepted" ? null : result;
-}
-
-/** One interruption as the list answers it, read defensively. */
-interface Interruption {
-  id: string;
-  end: string | null;
-  description: string | null;
-}
-
-/** The interruptions on the merchant, or the result that ends the call. */
-async function listInterruptions(ctx: AdapterCallContext, merchantId: string): Promise<Interruption[] | Settled> {
-  const response = await call(ctx, { method: "GET", url: interruptionsUrl(merchantId) });
-  if (settled(response)) return response;
-  const failure = notOk(response);
-  if (failure) return failure;
-  try {
-    const parsed = JSON.parse(response.body === "" ? "[]" : response.body) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((entry: unknown) => {
-      const value = (entry ?? {}) as { id?: unknown; end?: unknown; description?: unknown };
-      if (typeof value.id !== "string") return [];
-      return [
-        {
-          id: value.id,
-          end: typeof value.end === "string" ? value.end : null,
-          description: typeof value.description === "string" ? value.description : null,
-        },
-      ];
-    });
-  } catch {
-    return { kind: "retry", reason: "iFood answered the interruption list with something that is not JSON" };
-  }
-}
 
 /**
  * Whether iFood's `end` is the instant the create sent. An `end` that states

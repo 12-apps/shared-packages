@@ -32,4 +32,20 @@ export const MARKETPLACE_SERVER_COPY_PT_BR = {
     },
     tryAgain: "O marketplace não respondeu. Tente de novo em instantes.",
   },
+  pauses: {
+    problems: {
+      END_NOT_AFTER_START: "O fim da pausa precisa ser depois do começo.",
+      END_IN_PAST: "O fim da pausa precisa ser no futuro.",
+      AUTOMATIC_PAUSE: "Esta pausa é automática: não dá para removê-la por aqui, ela sai sozinha.",
+      REPEATED_ID: "Esta pausa aparece mais de uma vez.",
+    },
+    unavailable: {
+      NOT_SUPPORTED: "Este marketplace não permite ver nem pausar a loja por aqui.",
+      NOT_CONNECTED: "A loja não está conectada a este marketplace.",
+    },
+    forbidden: "O marketplace não liberou o acesso à loja para o aplicativo.",
+    refused: "O marketplace recusou o pedido.",
+    tooRecent: "O marketplace libera a remoção cerca de 1 minuto depois de criar a pausa. Tente de novo em instantes.",
+    tryAgain: "O marketplace não respondeu. Tente de novo em instantes.",
+  },
 } as const satisfies MarketplaceServerCopy;

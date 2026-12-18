@@ -32,4 +32,20 @@ export const MARKETPLACE_SERVER_COPY_EN_US = {
     },
     tryAgain: "The marketplace did not answer. Try again in a moment.",
   },
+  pauses: {
+    problems: {
+      END_NOT_AFTER_START: "The pause must end after it starts.",
+      END_IN_PAST: "The pause must end in the future.",
+      AUTOMATIC_PAUSE: "This is the store's automatic pause: it is read-only and ends by itself.",
+      REPEATED_ID: "This pause appears more than once.",
+    },
+    unavailable: {
+      NOT_SUPPORTED: "This marketplace offers no store status or pauses through its API.",
+      NOT_CONNECTED: "The store has no live connection to this marketplace.",
+    },
+    forbidden: "The marketplace has not granted the app access to this store (403).",
+    refused: "The marketplace refused the request.",
+    tooRecent: "The marketplace does not remove a pause in about the first minute after it was created. Try again in a minute.",
+    tryAgain: "The marketplace did not answer. Try again shortly.",
+  },
 } as const satisfies MarketplaceServerCopy;

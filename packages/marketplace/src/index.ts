@@ -308,6 +308,30 @@ export { MARKETPLACE_LINK_CHECK_JOB, ATTEMPT_MINUTES as LINK_ATTEMPT_MINUTES, CH
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";
 export type { MarketplaceDeliveryCodeEngine, VerifyDeliveryCodeInput } from "./core/delivery-code";
+export type {
+  MarketplaceMerchantEngine,
+  StoreMerchantUnavailable,
+  StoreMerchantUnavailableCode,
+  StoreMerchantView,
+  StorePauseFailure,
+  StorePauseOutcome,
+  StorePauseProblem,
+  StorePauseProblemCode,
+  StorePauseRowInput,
+  StorePauseView,
+  StorePausesResult,
+  UpsertStorePausesInput,
+  UpsertStorePausesResult,
+} from "./core/merchant";
+export type {
+  MarketplaceMerchantAdapter,
+  MarketplaceMerchantApi,
+  MerchantDetails,
+  MerchantInterruption,
+  MerchantInterruptionInput,
+  MerchantStatus,
+  RemovalOutcome,
+} from "./core/merchant-port";
 export {
   LOGISTICS_STEPS,
   type DeliveryCodeAnswer,
