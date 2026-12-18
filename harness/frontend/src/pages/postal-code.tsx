@@ -97,7 +97,7 @@ const STAFF_WORDS: PostalCodeStaffWordsInput = {
   noPostalCodeWarning: 'Without a postal code, the courier will not carry this order.',
   searchFailed: 'Could not look the postal code up now: type it.',
   limited: 'Too many lookups for now: type the postal code.',
-  dontKnowPostalCode: 'I do not know the postal code',
+  dontKnowPostalCode: 'Find it',
   searchTitle: 'Find the postal code by street',
   close: 'Close the search',
   street: 'Street',
@@ -107,7 +107,7 @@ const STAFF_WORDS: PostalCodeStaffWordsInput = {
   none: 'No postal code found for this street',
   filledFromStreet: 'Postal code filled from the street',
   noPostalCodeOn: 'Saved without a postal code',
-  typePostalCode: 'Type the postal code',
+  typePostalCode: 'Type it',
 };
 
 const row = (postalCode: string, street: string, stretch: string | null, neighborhood: string): PostalCodeCandidate => ({

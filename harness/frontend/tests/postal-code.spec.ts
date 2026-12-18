@@ -45,9 +45,10 @@ async function typeCode(page: Page, code: string): Promise<void> {
   await page.getByTestId('place-postal-code').fill(code);
 }
 
-async function shoot(page: Page, state: string, mode: Mode): Promise<void> {
+async function shoot(page: Page, state: string, mode: Mode, only?: readonly number[]): Promise<void> {
   if (!SHOTS) return;
   for (const { rung, width, height } of WIDTHS) {
+    if (only !== undefined && !only.includes(width)) continue;
     await page.setViewportSize({ width, height });
     await page.screenshot({
       path: join(SHOTS, `postal-code-field--${state}`, `${mode}-${rung}-${width}x${height}.png`),
@@ -402,21 +403,21 @@ for (const mode of ['light', 'dark'] as const) {
 
       test('nothing runs by itself; the button opens the step on Rua, with the town and Enter', async ({ page }) => {
         await openRequest(page, mode, 'Rua Sete');
-        await expect(page.getByTestId(STEP.trigger)).toHaveText('I do not know the postal code');
+        await expect(page.getByTestId(STEP.trigger)).toHaveText('Find it');
         await expect(page.getByTestId(STEP.step)).toHaveCount(0);
         // eslint-disable-next-line test-flakiness/no-unconditional-wait -- a negative: nothing may run by itself, so the settle window (600 ms) has to pass.
         await page.waitForTimeout(900);
         await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
-        await shoot(page, 'request-closed', mode);
+        await shoot(page, 'request-closed', mode, width === 1280 ? [1280, 1920] : [width]);
         await page.getByTestId(STEP.trigger).click();
         // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId(STEP.street)).toBeFocused();
         await expect(page.getByTestId(STEP.street)).toHaveValue('Rua Sete');
         await expect(page.getByTestId(STEP.town)).toHaveValue('Belo Horizonte');
-        await shoot(page, 'request-open', mode);
+        await shoot(page, 'request-open', mode, width === 1280 ? [1280, 1920] : [width]);
         await page.getByTestId(STEP.street).press('Enter');
         await expect(page.getByTestId('place-cep-candidates')).toBeVisible();
-        await shoot(page, 'request-results', mode);
+        await shoot(page, 'request-results', mode, width === 1280 ? [1280, 1920] : [width]);
       });
 
       test('a pick fills the address, closes the step and moves to the number', async ({ page }) => {
@@ -430,7 +431,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
         // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId('place-number')).toBeFocused();
-        await shoot(page, 'request-filled', mode);
+        await shoot(page, 'request-filled', mode, width === 1280 ? [1280, 1920] : [width]);
       });
 
       test('one code is taken by itself', async ({ page }) => {
@@ -447,7 +448,7 @@ for (const mode of ['light', 'dark'] as const) {
         await page.getByTestId(STEP.trigger).click();
         await page.getByTestId(STEP.go).click();
         await expect(page.getByTestId(STEP.line)).toHaveText('No postal code found for this street');
-        await shoot(page, 'request-none', mode);
+        await shoot(page, 'request-none', mode, width === 1280 ? [1280, 1920] : [width]);
         await page.getByTestId(STEP.street).fill('Rua Limite');
         await page.getByTestId(STEP.go).click();
         await expect(page.getByTestId(STEP.line)).toHaveText('Too many lookups for now: type the postal code.');
@@ -456,7 +457,7 @@ for (const mode of ['light', 'dark'] as const) {
         await page.getByTestId(STEP.go).click();
         await expect(page.getByTestId(STEP.line)).toHaveText('Could not look the postal code up now: type it.');
         await expect(reported).toHaveText('Reports sent: 1');
-        await shoot(page, 'request-failed', mode);
+        await shoot(page, 'request-failed', mode, width === 1280 ? [1280, 1920] : [width]);
       });
 
       test('"Registrar sem CEP" disables the code; the button gives it back, empty and focused', async ({ page }) => {
@@ -466,8 +467,8 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(page.getByTestId('place-postal-code')).toBeDisabled();
         await expect(page.getByTestId(STEP.step)).toHaveCount(0);
         await expect(page.getByTestId(STAFF_LINE)).toHaveText('Saved without a postal code');
-        await expect(page.getByTestId(STEP.trigger)).toHaveText('Type the postal code');
-        await shoot(page, 'request-no-code', mode);
+        await expect(page.getByTestId(STEP.trigger)).toHaveText('Type it');
+        await shoot(page, 'request-no-code', mode, width === 1280 ? [1280, 1920] : [width]);
         await page.getByTestId(STEP.trigger).click();
         await expect(page.getByTestId('place-postal-code')).toBeEnabled();
         await expect(page.getByTestId('place-postal-code')).toHaveValue('');
