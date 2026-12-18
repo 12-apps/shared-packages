@@ -286,6 +286,8 @@ The host also draws the code itself in the warning colour while the doubt shows
 when `doubt.named !== null`. It is not announced as invalid, and `error` wins
 when both are set.
 
+The answer line keeps the height of its tallest word, so a host should keep each word to one line at its narrowest width.
+
 With `doubt` absent nothing is drawn and no search is asked. The check compares
 the code's own street and town (the lookup's answer) with the typed ones: the
 street by its NAME alone (a "Rua" beside an "Avenida" of the same name raises no

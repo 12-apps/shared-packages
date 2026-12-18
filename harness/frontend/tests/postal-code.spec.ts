@@ -165,7 +165,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('searching: the line says so while the street is looked up', async ({ page }) => {
       await openStaff(page, mode, 'Rua Lenta');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
       await shoot(page, 'staff-searching', mode);
     });
 
@@ -194,7 +194,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('no code for the street: the help line stays, nothing is reported', async ({ page }) => {
       await openStaff(page, mode, 'Rua Nenhuma');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText(
         'The courier needs it: type it or the street.',
       );
@@ -340,7 +340,7 @@ for (const { width, height } of STAY_PUT) {
     test('a street search: searching, filled and its lookup, none, limited, failed', async ({ page }) => {
       const help = await helpState(page);
       await reopenStaff(page, 'Rua Lenta');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
       await steady(page, help);
       await reopenStaff(page, 'Rua Padre Pedro Pinto');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
@@ -530,8 +530,7 @@ for (const { width, height } of STAY_PUT) {
         await expect(page.getByTestId(line)).toBeVisible();
         const box = await page.getByTestId(line).boundingBox();
         const lineHeight = await page.getByTestId(line).evaluate((node) => Number.parseFloat(getComputedStyle(node).lineHeight));
-        // The searching word may wrap on a phone; the slot holds its height, so nothing moves.
-        if (!line.endsWith('searching')) expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
+        expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
         tops.push((await page.getByTestId('place-street').boundingBox())?.y ?? -1);
       }
       expect(new Set(tops).size).toBe(1);
