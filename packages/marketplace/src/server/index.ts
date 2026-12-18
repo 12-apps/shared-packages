@@ -53,5 +53,6 @@ export {
   upsertMarketplaceIntegrationsBody,
   upsertMarketplaceMenuLinksBody,
 } from "./mcp";
+export { listMarketplacePausesQuery, upsertMarketplacePausesBody } from "./mcp-pauses";
 export { ORDER_NOT_PENDING_CODE } from "./routes";
 export type { MarketplaceProblemCode } from "./copy";
