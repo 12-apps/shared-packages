@@ -320,6 +320,12 @@ export interface MarketplaceLogger {
   error(message: string, ...meta: unknown[]): void;
 }
 
+/** What a catalogue read asks the host for beyond the product and its price (FUT-7395). */
+export interface CatalogueItemsOptions {
+  /** Read the product's complement groups and their options too. */
+  optionGroups?: boolean;
+}
+
 /**
  * The host's catalogue, as the catalogue publishing reads it (FUT-4768). The
  * engine never reads a host table: the host maps its product into the item
@@ -327,8 +333,14 @@ export interface MarketplaceLogger {
  * is now rather than as it was when the switch was turned on.
  */
 export interface MarketplaceCataloguePort {
-  /** These products as they go out, keyed by product id. Missing ids are products that no longer exist. */
-  items(clientId: string, productIds: readonly string[]): Promise<Map<string, CatalogueItem>>;
+  /**
+   * These products as they go out, keyed by product id. Missing ids are
+   * products that no longer exist. `optionGroups` asks for each product's
+   * complements as well (FUT-7395): only the publish job sends them, so every
+   * other reader (a publish's check, a pulled menu) leaves it off and the host
+   * skips those reads.
+   */
+  items(clientId: string, productIds: readonly string[], options?: CatalogueItemsOptions): Promise<Map<string, CatalogueItem>>;
   /** The bytes behind an item's photo, for a marketplace that takes an upload; null when they cannot be read. */
   image(url: string): Promise<CatalogueImage | null>;
 }

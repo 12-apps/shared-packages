@@ -99,7 +99,7 @@ async function callFor(
     const ref = { ref: row.id, productId: row.productId, externalId: row.externalId };
     return { result: await catalogue.withdrawItem(call, ref), sentPriceCents: null };
   }
-  const item = (await ctx.ports.catalogue?.items(row.clientId, [row.productId]))?.get(row.productId);
+  const item = (await ctx.ports.catalogue?.items(row.clientId, [row.productId], { optionGroups: true }))?.get(row.productId);
   if (!item) return { code: "PRODUCT_GONE" };
   const priceCents = row.priceCents ?? item.priceCents;
   if (catalogue.mode === "pull") {
