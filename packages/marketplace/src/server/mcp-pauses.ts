@@ -64,7 +64,7 @@ export function marketplacePauseTools<P extends z.ZodType>(params: P) {
       method: "GET",
       path: PATH,
       summary:
-        "Read a store as the marketplace sees it, live: its merchant id, name and address, whether it takes orders now (`status.available`) and the marketplace's reason when not, and every closure (pause) on it, active or future, with `start` and `end` as UTC instants. A closure with `automatic: true` is the store's automatic pause (set and lifted by the store's own system, e.g. when its order queue is full): read-only, it ends by itself. A closure created in the last minute may not be listed yet.",
+        "List every closure (pause) on a store on a marketplace, active or future, live, with the store as the marketplace sees it: its merchant id, name and address, and whether it takes orders now (`status.available`) with the marketplace's reason when not. Each closure has `start` and `end` as UTC instants. A closure with `automatic: true` is the store's automatic pause (set and lifted by the store's own system, e.g. when its order queue is full): read-only, it ends by itself. A closure created in the last minute may not be listed yet.",
       tags: ["marketplace"],
       params,
       query: listMarketplacePausesQuery,

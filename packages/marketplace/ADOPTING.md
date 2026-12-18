@@ -106,9 +106,9 @@ host.adoptServer({
 
 | capability | what it is |
 |---|---|
-| `http` | `POST /webhooks/marketplace/:tenantSlug/:provider` (`kind: "webhook"`, needs the raw `request`), and per entity one read and one bulk write under `/admin/:tenantSlug/marketplace`: `GET`/`PUT` (connections), `GET`/`PUT /menu-links`, `GET`/`POST /acceptances` (decisions). `@12-apps/marketplace/hono`'s `marketplaceRouter({ ...config, resolveActor })` mounts them in one line. |
+| `http` | `POST /webhooks/marketplace/:tenantSlug/:provider` (`kind: "webhook"`, needs the raw `request`), and per entity one read and one bulk write under `/admin/:tenantSlug/marketplace`: `GET`/`PUT` (connections), `GET`/`PUT /menu-links`, `GET`/`POST /acceptances` (decisions), `GET`/`PUT /pauses` (a store's closures set by hand, §7.1). `@12-apps/marketplace/hono`'s `marketplaceRouter({ ...config, resolveActor })` mounts them in one line. |
 | `jobs` | `marketplace.expire-acceptances` (every minute, lease 5 min), `marketplace.reconcile-inbox` (every 5 min, lease 5 min), `marketplace.outbound` (3 attempts, exponential backoff 30 s), `marketplace.fetch-order` (on demand, 3 attempts, exponential backoff 5 s: the order body an event only announced; a host that holds it through its `enqueue` port holds every fetch), `marketplace.catalogue` (on demand, 3 attempts, exponential backoff 10 s: one publish or withdraw; the last attempt ends FAILED with a `failureCode`, or leaves a publish that only waited for another's category PUBLISHING for the sweep), `marketplace.outbound-sweep` (every 5 min, lease 5 min: re-queues every call still owed after 10 min, gives a PENDING request up as FAILED after 24 h, re-queues a catalogue row still PUBLISHING or WITHDRAWING after 10 min, and FAILS one as TIMEOUT after 24 h). Bind `{ engine }`. |
-| `mcp` | Six tools, the bulk-upsert protocol: `listMarketplaceIntegrations` / `upsertMarketplaceIntegrations` (operations `upsert`, `archive`, `unarchive`), `listMarketplaceMenuLinks` / `upsertMarketplaceMenuLinks`, `listMarketplaceAcceptances` / `decideMarketplaceOrders`. Every write takes a list, is all-or-nothing in one transaction, supports `validateOnly`, answers every problem with its path; reads take `ids`. Descriptions are English. |
+| `mcp` | Eight tools, the bulk-upsert protocol: `listMarketplaceIntegrations` / `upsertMarketplaceIntegrations` (operations `upsert`, `archive`, `unarchive`), `listMarketplaceMenuLinks` / `upsertMarketplaceMenuLinks`, `listMarketplaceAcceptances` / `decideMarketplaceOrders`, `listMarketplacePauses` / `upsertMarketplacePauses` (§7.1). Every write takes a list, is all-or-nothing in one transaction, supports `validateOnly`, answers every problem with its path; reads take `ids`. Descriptions are English. |
 | `permissions` | `marketplace:manage` (connect, map) and `marketplace:decide` (read and answer the queue). The host decides which roles hold them; each route declares its own. |
 | `db` | `prisma/marketplace.prisma` + `prisma/migrations` (composed). |
 | `observability` | namespace `marketplace`. |
@@ -309,6 +309,30 @@ if you want one). The `MarketplaceDb.marketplaceStorePause` delegate is
 OPTIONAL in the type, so a 1.x host compiles before it migrates; `pauseStore`
 and `resumeStore` throw naming the migration until it does, and
 `availabilityState` reads every marketplace OPEN.
+
+### 7.1 The store card: the store on the marketplace, and pauses set by hand (FUT-7393)
+
+An adapter that declares `merchant` (`MarketplaceMerchantAdapter`, iFood's Merchant
+API v1) lets a person see the store as the marketplace sees it and close it there by
+hand. `engine.storePauses({ clientId, provider })` reads the details, the status and
+every closure in parallel; a closure the automatic pause above holds comes back
+`automatic: true` and is read-only. `engine.upsertStorePauses` is the one write: rows
+that `create` (`description`, `start?`, `end`) or `remove` (`id`), every row checked
+before anything is sent (`END_IN_PAST`, `END_NOT_AFTER_START`, `AUTOMATIC_PAUSE`,
+`REPEATED_ID`), `validateOnly` supported. A marketplace without the capability is
+`NOT_SUPPORTED`; a store not connected, `NOT_CONNECTED`.
+
+What iFood does that the host must show (measured on its test merchant, 2026-12-18):
+- the create answers 201 with iFood's OWN id and the times it stored; the list shows
+  the new closure only about a minute later, so a screen keeps the created one from
+  the answer;
+- a removal within about a minute of the create is refused (`409
+  RecentlyCreatedInterruption`): the engine answers `tooRecent`, the routes 409
+  `PAUSE_TOO_RECENT`, and the closure stays;
+- times come back as UTC with no zone; the engine returns instants, and the host
+  formats them in the store's time zone;
+- an app without the Merchant module gets 403: the routes answer 502
+  `MARKETPLACE_FORBIDDEN`.
 
 ## 8. Mapping a SKU to a variation (FUT-4927)
 
