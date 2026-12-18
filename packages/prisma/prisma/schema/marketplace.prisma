@@ -586,3 +586,33 @@ model MarketplaceDispute {
   @@index([clientId, settledAt])
   @@map("marketplace_disputes")
 }
+
+/// One store's week on one marketplace (FUT-7394): the engine's memory of the
+/// last time it sent the store's opening hours there, and how that ended.
+///
+/// The week itself is never stored here: the job reads it from the host when
+/// it sends, and the read-back is a live read of the marketplace.
+/// `state` is SENDING | SENT | FAILED | EMPTY (EMPTY: the store had no week,
+/// so nothing was sent); `failureCode` a machine code (NOT_CONNECTED |
+/// REFUSED | UNANSWERED) and `failureDetail` the marketplace's own words.
+/// `requestedAt` is the last ask: a run for an older one writes nothing.
+/// CHECKs in the migration. By-value `clientId`, no foreign key.
+model MarketplaceOpeningHours {
+  id       String @id @default(uuid())
+  clientId String @map("client_id")
+  provider String
+
+  state         String  @default("SENDING")
+  failureCode   String? @map("failure_code")
+  failureDetail String? @map("failure_detail")
+
+  requestedAt DateTime  @default(now()) @map("requested_at")
+  sentAt      DateTime? @map("sent_at")
+  failedAt    DateTime? @map("failed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([clientId, provider])
+  @@map("marketplace_opening_hours")
+}
