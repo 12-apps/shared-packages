@@ -1,9 +1,17 @@
-import { useMemo, useState, type ChangeEvent, type JSX } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type JSX } from 'react';
 
-import type { LookupResult, PostalAddress } from '@12-apps/postal-code';
+import type { LookupResult, PostalAddress, PostalCodeCandidate, StreetSearchResult } from '@12-apps/postal-code';
 import { postalCodeManifest } from '@12-apps/postal-code/manifest';
 import { postalCodeWebManifest } from '@12-apps/postal-code/manifest/web';
-import type { PostalCodeAddress, PostalCodeFieldProps, PostalCodeWords } from '@12-apps/postal-code/react';
+import type {
+  NoPostalCodeChoice,
+  PostalCodeAddress,
+  PostalCodeReport,
+  PostalCodeStaffWords,
+  PostalCodeStreetQuery,
+  PostalCodeWords,
+  WebPostalCodeFieldProps,
+} from '@12-apps/postal-code/react';
 import { FormControl } from '@12-apps/ui/form/Form';
 import { Input } from '@12-apps/ui/form/Input/outlined';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -32,6 +40,23 @@ import { webWiringHost } from '../wiring-web';
  * | 00000000  | failed (network) |
  * | 22222222  | never answers: the field stays loading |
  *
+ * `?form=staff` draws the staff form (FUT-7335): the code is required, the
+ * street search runs by itself once a street and a town sit still, and "no
+ * postal code" is offered. The search is the host's port too, answered from a
+ * table by street (the town is preset to Belo Horizonte/MG):
+ *
+ * | street               | answer |
+ * |----------------------|--------|
+ * | Rua Sete             | two codes, listed for a pick |
+ * | Rua Padre Pedro Pinto| one code of that street: filled |
+ * | Rua Nenhuma          | no code: the help line stays |
+ * | Rua Limite           | refused by the host's budget (limited) |
+ * | Rua Falha            | failed (http): reported |
+ * | Rua Lenta            | never answers: the search stays on |
+ *
+ * `&street=<name>` presets the street, so a run gate reaches each state
+ * without typing; the reports the port received are counted on the page.
+ *
  * `?mode=dark` wraps the page in the dark palette, so a run gate shoots both.
  */
 const WORDS: PostalCodeWords = {
@@ -58,6 +83,61 @@ const ANSWERS: Readonly<Record<string, PostalAddress>> = {
 
 const ANSWER_DELAY_MS = 600;
 
+const STAFF_WORDS: PostalCodeStaffWords = {
+  requiredLabel: 'Postal code (required)',
+  help: 'The courier needs it: type it or the street.',
+  searching: 'Looking for the postal code of this street…',
+  filled: 'Postal code filled from the street',
+  pickPostalCode: 'Which postal code is the door on?',
+  noPostalCode: 'Save without a postal code',
+  noPostalCodeWarning: 'Without a postal code, the courier will not carry this order.',
+  searchFailed: 'Could not look the postal code up now: type it.',
+  limited: 'Too many lookups for now: type the postal code.',
+};
+
+const row = (postalCode: string, street: string, stretch: string | null, neighborhood: string): PostalCodeCandidate => ({
+  postalCode,
+  street,
+  stretch,
+  neighborhood,
+  city: 'Belo Horizonte',
+  state: 'MG',
+});
+
+const STREETS: Readonly<Record<string, StreetSearchResult>> = {
+  'rua sete': {
+    status: 'found',
+    candidates: [row('31615100', 'Rua Sete', '(até 500/501)', 'Venda Nova'), row('31615200', 'Rua Sete', 'de 502/503 ao fim', 'Mantiqueira')],
+    city: 'Belo Horizonte',
+    state: 'MG',
+  },
+  'rua padre pedro pinto': {
+    status: 'found',
+    candidates: [row('31615250', 'Rua Padre Pedro Pinto', null, 'Venda Nova')],
+    city: 'Belo Horizonte',
+    state: 'MG',
+  },
+  'rua nenhuma': { status: 'found', candidates: [], city: 'Belo Horizonte', state: 'MG' },
+  'rua limite': { status: 'failed', reason: 'limited', city: null, state: null },
+  'rua falha': { status: 'failed', reason: 'http', city: null, state: null },
+};
+
+function searchByStreet(query: PostalCodeStreetQuery): Promise<StreetSearchResult> {
+  const street = query.street.toLowerCase();
+  if (street === 'rua lenta') return new Promise<StreetSearchResult>(() => undefined);
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(STREETS[street] ?? { status: 'found', candidates: [], city: null, state: null });
+    }, ANSWER_DELAY_MS);
+  });
+}
+
+/** The host's report port: counted on the page, never sent anywhere. */
+const reports = new EventTarget();
+const report: PostalCodeReport = () => {
+  reports.dispatchEvent(new Event('report'));
+};
+
 function lookup(code: string): Promise<LookupResult> {
   if (code === '22222222') return new Promise<LookupResult>(() => undefined);
   return new Promise((resolve) => {
@@ -74,12 +154,22 @@ const { surface } = webWiringHost.adoptWeb({
   manifest: postalCodeManifest,
   web: postalCodeWebManifest,
   bindings: {
-    surface: { config: { country: 'BR', lookup, words: WORDS, testIdPrefix: 'place' } },
+    surface: {
+      config: {
+        country: 'BR',
+        lookup,
+        words: WORDS,
+        testIdPrefix: 'place',
+        searchByStreet,
+        report,
+        staffWords: STAFF_WORDS,
+      },
+    },
   },
 });
 
 const { PostalCodeField } = surface as {
-  PostalCodeField: (props: PostalCodeFieldProps) => JSX.Element;
+  PostalCodeField: (props: WebPostalCodeFieldProps) => JSX.Element;
 };
 
 const EMPTY: PostalCodeAddress = { postalCode: '', street: '', neighborhood: '', city: '', state: '', number: '' };
@@ -92,16 +182,31 @@ const NEIGHBOURS: readonly { key: Exclude<keyof PostalCodeAddress, 'postalCode'>
   { key: 'state', label: 'State' },
 ];
 
-function AddressForm(): JSX.Element {
-  const [address, setAddress] = useState<PostalCodeAddress>(EMPTY);
+/** The marks a host's keyboard walks: on each listed code and on the box. */
+const MARKS = { 'data-harness-stop': 'address' } as const;
+
+function AddressForm({ staff, street }: { readonly staff: boolean; readonly street: string }): JSX.Element {
+  const [address, setAddress] = useState<PostalCodeAddress>(
+    staff ? { ...EMPTY, street, city: 'Belo Horizonte', state: 'MG' } : EMPTY,
+  );
+  const [noPostalCode, setNoPostalCode] = useState<NoPostalCodeChoice | null>(null);
+  const [reported, setReported] = useState(0);
+  useEffect(() => {
+    const count = (): void => setReported((n) => n + 1);
+    reports.addEventListener('report', count);
+    return () => reports.removeEventListener('report', count);
+  }, []);
   return (
     <Box gap={2} p={2} maxWidth={560} dataTestId="postal-code-page">
       <Text variant="heading" size="lg">
-        Delivery address
+        {staff ? 'Customer address' : 'Delivery address'}
       </Text>
       <PostalCodeField
         address={address}
         onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
+        {...(staff
+          ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS }
+          : {})}
       />
       {NEIGHBOURS.map(({ key, label }) => (
         <FormControl key={key} fullWidth>
@@ -116,19 +221,26 @@ function AddressForm(): JSX.Element {
           />
         </FormControl>
       ))}
+      {staff ? (
+        <Text size="sm" dataTestId="postal-code-reports">
+          {`Reports sent: ${String(reported)}`}
+        </Text>
+      ) : null}
     </Box>
   );
 }
 
 export function PostalCodePage(): JSX.Element {
-  const dark = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('mode') === 'dark';
+  const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const dark = query.get('mode') === 'dark';
+  const form = <AddressForm staff={query.get('form') === 'staff'} street={query.get('street') ?? ''} />;
   const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);
   return theme ? (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <AddressForm />
+      {form}
     </ThemeProvider>
   ) : (
-    <AddressForm />
+    form
   );
 }

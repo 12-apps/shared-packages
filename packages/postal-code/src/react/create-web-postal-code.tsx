@@ -6,13 +6,12 @@
 import type React from 'react';
 
 import { resolvePostalCodeConfig, type PostalCodeConfig } from './config';
-import { PostalCodeFieldView } from './postal-code-field';
-import type { PostalCodeFieldProps } from './types';
+import { StaffPostalCodeField, type WebPostalCodeFieldProps } from './staff-field';
 
 /** What `createWebPostalCode` returns. */
 export interface WebPostalCode {
-  /** The field, with the configuration bound. */
-  readonly PostalCodeField: (props: PostalCodeFieldProps) => React.ReactElement;
+  /** The field, with the configuration bound; the staff props draw the required block under it. */
+  readonly PostalCodeField: (props: WebPostalCodeFieldProps) => React.ReactElement;
 }
 
 /**
@@ -22,8 +21,8 @@ export interface WebPostalCode {
  */
 export function createWebPostalCode(config: PostalCodeConfig): WebPostalCode {
   const resolved = resolvePostalCodeConfig(config);
-  function PostalCodeField(props: PostalCodeFieldProps): React.ReactElement {
-    return <PostalCodeFieldView {...props} config={resolved} />;
+  function PostalCodeField(props: WebPostalCodeFieldProps): React.ReactElement {
+    return <StaffPostalCodeField {...props} config={resolved} />;
   }
   return { PostalCodeField };
 }

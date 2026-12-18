@@ -5,7 +5,16 @@
  */
 
 export { createWebPostalCode, type WebPostalCode } from './create-web-postal-code';
-export { resolvePostalCodeConfig, type PostalCodeConfig, type PostalCodeWords } from './config';
+export {
+  resolvePostalCodeConfig,
+  type PostalCodeConfig,
+  type PostalCodeReport,
+  type PostalCodeReportContext,
+  type PostalCodeStaffWords,
+  type PostalCodeStreetQuery,
+  type PostalCodeWords,
+  type StreetSearchMode,
+} from './config';
 export {
   FILLED_FIELDS,
   postalCodeFill,
@@ -15,6 +24,19 @@ export {
   type PostalCodeWrite,
 } from './fill';
 export { postalCodeTestIds } from './postal-code-field';
+export {
+  noPostalCodeTicked,
+  postalCodeRequiredMet,
+  postalCodeRequiredProblem,
+  tickNoPostalCode,
+  type NoPostalCodeChoice,
+  type PostalCodeProblem,
+  type PostalCodeRule,
+} from './required';
+export { requiredBlockTestIds, type PostalCodeMarks } from './required-block';
+export type { PostalCodeStaffFieldProps, WebPostalCodeFieldProps } from './staff-field';
+export { candidateLine, candidatePatch, type StreetSearchFound } from './street-candidates';
+export { addressQuestion, SETTLE_MS, type StreetSearchState } from './use-street-search';
 export type {
   PostalCodeAddress,
   PostalCodeAddressPatch,

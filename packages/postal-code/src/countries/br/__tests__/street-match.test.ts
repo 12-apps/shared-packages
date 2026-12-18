@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { rankByStreet, sameStreet, streetQuery, townKey } from '../street-match';
+import { rankByStreet, sameStreet, sameStreetExactly, streetQuery, townKey } from '../street-match';
 
 /**
  * How a Brazilian street is read, ported in meaning from the earlier
@@ -103,5 +103,20 @@ describe('rankByStreet', () => {
       { postalCode: 'r', street: 'R. Dom Pedro II' },
     ];
     expect(rankByStreet(candidates, 'Rua Dom Pedro II')[0]?.postalCode).toBe('r');
+  });
+});
+
+describe('sameStreetExactly — the whole name, never a tail', () => {
+  it('reads a street the typed one is only the tail of as another street', () => {
+    expect(sameStreet('Rua Flor da Aurora', 'Rua da Aurora')).toBe(true);
+    expect(sameStreetExactly('Rua Flor da Aurora', 'Rua da Aurora')).toBe(false);
+    expect(sameStreet('Rua Brigadeiro Faria Lima', 'Rua Faria Lima')).toBe(true);
+    expect(sameStreetExactly('Rua Brigadeiro Faria Lima', 'Rua Faria Lima')).toBe(false);
+  });
+
+  it('still reads two spellings of one street, and a kind left out, as one', () => {
+    expect(sameStreetExactly('Av. Paulista', 'Avenida Paulista')).toBe(true);
+    expect(sameStreetExactly('Paulista', 'Avenida Paulista')).toBe(true);
+    expect(sameStreetExactly('Travessa Sete', 'Rua Sete')).toBe(false);
   });
 });
