@@ -24,7 +24,7 @@ the number.
 | `@12-apps/postal-code/manifest` | the shared wiring manifest (declares `server: ['http']` and `web: ['surface']`). |
 | `@12-apps/postal-code/manifest/server` | `postalCodeServerManifest`, whose `http.create` is `createApiPostalCode`. |
 | `@12-apps/postal-code/manifest/web` | the web manifest: `surface` is `createWebPostalCode`. |
-| `@12-apps/postal-code/react` | `createWebPostalCode`, the fill rule (`postalCodeFill`, `postalCodeUndo`) and the field's types. |
+| `@12-apps/postal-code/react` | `createWebPostalCode` (the field, `PostalCodeCheck` and `usePostalCodeDoubt`), the fill rule (`postalCodeFill`, `postalCodeUndo`) and the types. |
 | `@12-apps/postal-code/react/storefront` | one component, `PostalCodeField`, for a storefront (see below). |
 
 ## Use
@@ -261,6 +261,77 @@ and `tickNoPostalCode` the box. `candidateLine`, `candidatePatch`,
 `-cep-line`, `-cep-candidates`, `-cep-pick-<code>`, `-no-cep`,
 `-no-cep-warning`) are exported for a host that draws its own block. None of
 this is on the storefront entry.
+
+### Staff: the CEP doubt
+
+A code and a street that disagree ("01310-100" beside "Rua Dom Pedro II"):
+`PostalCodeCheck` draws the doubt, and `usePostalCodeDoubt` asks it. The check
+lives in the HOST's flow, never in the warning (which unmounts when the person
+moves on), so the host holds its quote and its save while `pending`.
+
+```tsx
+const { PostalCodeCheck, usePostalCodeDoubt } = createWebPostalCode({
+  ...config,                      // country, lookup, words, testIdPrefix, searchByStreet, report, staffWords
+  checkWords,                     // the doubt's words, below
+  doubtCheck: 'live',             // or 'onSave'; absent is 'live'
+});
+
+const doubt = usePostalCodeDoubt({ address: draft, armed: streetOrBairroTyped });
+
+<PostalCodeCheck address={draft} onAddressChange={change} doubt={doubt} />;
+```
+
+With `doubt` absent nothing is drawn and no search is asked. The check compares
+the code's own street and town (the lookup's answer) with the typed ones: the
+street by its NAME alone (a "Rua" beside an "Avenida" of the same name raises no
+doubt), the town and state as typed; only what both sides name is compared.
+Nothing is changed for the person until they answer. A code that is not whole
+asks nothing.
+
+| config key | what it is |
+|---|---|
+| `doubtCheck` | `'live'` (default): the lookup runs once the address settles, and the warning shows while the form is filled. `'onSave'`: nothing runs while the form is filled; the host's save asks. |
+| `checkWords` | `mismatch(code, street, town)`, `saveDoubt(code, street)` (functions returning the line), and `findPostalCode`, `clearPostalCode`, `otherStreets`, `notFound` (strings). Required by `usePostalCodeDoubt`, with `searchByStreet`, `report` and `staffWords`. |
+
+`live` draws a warning with the code's street and town and two answers:
+`findPostalCode` asks `searchByStreet` for the typed street (the typed street's
+own codes first, the same-named streets of another kind under `otherStreets`;
+a pick writes the code and, by its town key, the town, state and bairro where
+they differ: a candidate with no bairro keeps the typed one), and
+`clearPostalCode` erases only the code (source `cleared`).
+
+What the search answers shows under the buttons, one line each:
+
+| answer | the line |
+|---|---|
+| out | `staffWords.searching` |
+| none | `checkWords.notFound` |
+| `limited` | `staffWords.limited`, nothing reported |
+| a failure (`failed`, a throw, a malformed answer) | `staffWords.searchFailed`, reported once through `report` (operation, reason, status; never the address). Fills nothing, lists nothing, and the doubt stays: the code stays required and "no postal code" stays the way out. |
+
+An answer is kept for the question it answered (code, street, town, state): a
+changed address or a typed code drops it, and a failure is never read as
+"nothing found".
+
+`onSave` draws nothing while the form is filled. At the host's save:
+
+```ts
+if ((await doubt.confirmSave()) === 'hold') return; // the warning shows under the code
+save(address);                                      // the second save goes through
+```
+
+The first save with a code of another street answers `'hold'`, and
+`checkWords.saveDoubt(code, street)` shows under the code, with no buttons and
+no error alert. The second save answers `'go'`, with the code as typed. Nothing
+is stored and nothing is reported. Changing the code, the street, the town or
+the state, or ticking "no postal code" (which empties the code), asks again.
+A code whose lookup found nothing or failed is never held.
+
+`postalCodeCheckTestIds(prefix)` names `<prefix>-cep-doubt`,
+`-cep-save-doubt`, `-cep-find`, `-cep-clear`, `-cep-found-<searching|none|limited|failed>`,
+`-cep-candidates`, `-cep-other-streets` and `-cep-pick-<code>`. The doubt is
+drawn from `@12-apps/ui` `form/*`, `data-display/Alert` and `layout/*` alone.
+None of this is on the storefront entry.
 
 ### Storefront
 
