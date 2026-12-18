@@ -234,3 +234,38 @@ describe('Input (native)', () => {
     expect(rootOf('slim')).toHaveStyle({ alignSelf: 'flex-start' });
   });
 });
+
+describe('Input warning tone (native)', () => {
+  it('paints the border, label and helper in the warning colour with no aria-invalid', () => {
+    render(<Input dataTestId="w" label="CEP" tone="warning" helperText="Em dúvida" />);
+    expect(fieldOf('w')).toHaveStyle({ borderTopColor: theme.palette.warning.main });
+    expect(screen.getByText('Em dúvida')).toHaveStyle({ color: theme.palette.warning.main });
+    expect(screen.getByText('CEP')).toHaveStyle({ color: theme.palette.warning.main });
+    expect(screen.getByTestId('w')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('lets error win when both are set', () => {
+    render(<Input dataTestId="b" tone="warning" error helperText="Inválido" />);
+    expect(fieldOf('b')).toHaveStyle({ borderTopColor: theme.palette.danger.main });
+    expect(screen.getByTestId('b')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps disabled ahead of the warning, as it is ahead of error', () => {
+    render(<Input dataTestId="d" tone="warning" disabled />);
+    expect(fieldOf('d')).toHaveStyle({ borderTopColor: theme.palette.action.disabled });
+  });
+
+  it('draws the warning on every variant that rules an edge', () => {
+    render(
+      <>
+        <Input dataTestId="f" variant="filled" tone="warning" />
+        <Input dataTestId="u" variant="underline" tone="warning" />
+        <Input dataTestId="g" variant="glass" tone="warning" />
+      </>,
+    );
+    for (const id of ['f', 'u', 'g']) {
+      const style = fieldOf(id).style;
+      expect(style.borderBottomColor).not.toBe('');
+    }
+  });
+});

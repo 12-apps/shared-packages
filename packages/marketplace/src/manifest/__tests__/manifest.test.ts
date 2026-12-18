@@ -224,6 +224,7 @@ describe("the job blueprints", () => {
       "marketplace.cancellation-reasons",
       "marketplace.catalogue",
       "marketplace.dispute-answer",
+      "marketplace.events-poll",
       "marketplace.expire-acceptances",
       "marketplace.fetch-order",
       "marketplace.link-check",

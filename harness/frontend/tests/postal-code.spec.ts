@@ -126,3 +126,244 @@ for (const mode of ['light', 'dark'] as const) {
     });
   });
 }
+
+/**
+ * FUT-7335's staff form (`?form=staff`): the code is required, the street
+ * search runs by itself, the street's codes are listed for a pick, and "no
+ * postal code" is offered. The page presets the street (`&street=`), so each
+ * state is reached the way a staff member reaches it: an address with no code.
+ */
+async function openStaff(page: Page, mode: Mode, street: string): Promise<void> {
+  const query = new URLSearchParams({ form: 'staff', street, ...(mode === 'dark' ? { mode } : {}) });
+  await page.goto(`/#/postal-code?${query.toString()}`);
+  await expect(page.getByTestId('postal-code-page')).toBeVisible();
+}
+
+const STAFF_LINE = 'place-cep-line';
+
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`postal-code staff form (${mode})`, () => {
+    test('required: says why the code is asked, with the box offered', async ({ page }) => {
+      await openStaff(page, mode, '');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText(
+        'The courier needs it: type it or the street.',
+      );
+      await expect(page.getByTestId('place-no-cep')).toBeVisible();
+      await shoot(page, 'staff-required', mode);
+    });
+
+    test('searching: the line says so while the street is looked up', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Lenta');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await shoot(page, 'staff-searching', mode);
+    });
+
+    test('one code: filled from the street', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Padre Pedro Pinto');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-250');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+      await shoot(page, 'staff-filled', mode);
+    });
+
+    test('several codes: listed with the host marks, picked by the keyboard', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Sete');
+      const first = page.getByTestId('place-cep-pick-31615100');
+      await expect(first).toHaveAttribute('aria-label', '31615-100 · Rua Sete (até 500/501) · Venda Nova · Belo Horizonte/MG');
+      await expect(first).toHaveAttribute('data-harness-stop', 'address');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+      await shoot(page, 'staff-candidates', mode);
+      await page.getByTestId('place-cep-pick-31615200').press('Enter');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-200');
+      await expect(page.getByTestId('place-neighborhood')).toHaveValue('Mantiqueira');
+      await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
+      await expect(page.getByTestId('place-number')).toBeFocused();
+      await shoot(page, 'staff-picked', mode);
+    });
+
+    test('no code for the street: the help line stays, nothing is reported', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Nenhuma');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText(
+        'The courier needs it: type it or the street.',
+      );
+      await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
+      await shoot(page, 'staff-none', mode);
+    });
+
+    test('limited: says so and reports nothing', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Limite');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
+      await shoot(page, 'staff-limited', mode);
+    });
+
+    test('failed: says so and reports once', async ({ page }) => {
+      await openStaff(page, mode, 'Rua Falha');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 1');
+      await shoot(page, 'staff-failed', mode);
+    });
+
+    test('no postal code: ticking empties the code and warns; unticking gives it back', async ({ page }) => {
+      await openStaff(page, mode, '');
+      await page.getByTestId('place-postal-code').fill('3161');
+      await page.getByTestId('place-no-cep').locator('input').check();
+      await expect(page.getByTestId('place-no-cep-warning')).toHaveText(
+        'Without a postal code, the courier will not carry this order.',
+      );
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+      await expect(page.getByTestId('place-postal-code')).toBeDisabled();
+      await shoot(page, 'staff-no-postal-code', mode);
+      await page.getByTestId('place-no-cep').locator('input').uncheck();
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('3161');
+      await expect(page.getByTestId('place-no-cep-warning')).toHaveCount(0);
+    });
+  });
+}
+
+/**
+ * The staff form never moves under the cursor (FUT-7335 rounds 1 and 2): the
+ * lookup's line and the block's share ONE slot under the code, as tall as the
+ * tallest line it can show at that width, so the Street field's top is the
+ * same in every state the person reaches, and the slot is exactly that one
+ * line (no blank line above or below it). 320 and 390 are the phone widths,
+ * where a long line would wrap and make the slot two lines tall; 1280 is the desk.
+ */
+const STAY_PUT = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+] as const;
+
+/** The street box's offset from the postal code box: a scroll (focus moving to the number on a fill) moves both alike. */
+async function streetY(page: Page): Promise<number | undefined> {
+  const [street, code] = await Promise.all([
+    page.getByTestId('place-street').boundingBox(),
+    page.getByTestId('place-postal-code').boundingBox(),
+  ]);
+  return street && code ? street.y - code.y : undefined;
+}
+/** A fresh page on another preset street: a hash change alone keeps the form as it was. */
+async function reopenStaff(page: Page, street: string): Promise<void> {
+  await page.goto('about:blank');
+  await openStaff(page, 'light', street);
+}
+
+/** One line of the slot: the line and its own margin (the theme's caption line). */
+const ONE_LINE_PX = 22;
+/** The line sits on the box: the stack's own spacing (measured 0 px), never a blank line. */
+const SINGLE_GAP_PX = 4;
+
+/** The gap from a shown line to the box under it: the stack's own, never a blank line. */
+async function gapToBox(page: Page, line: string): Promise<number> {
+  const said = await page.getByTestId(line).boundingBox();
+  const box = await page.getByTestId('place-no-cep').boundingBox();
+  return (box?.y ?? 0) - ((said?.y ?? 0) + (said?.height ?? 0));
+}
+
+const slotHeight = async (page: Page): Promise<number | undefined> =>
+  (await page.getByTestId('place-postal-code-status').boundingBox())?.height;
+
+for (const { width, height } of STAY_PUT) {
+  test.describe(`postal-code staff form stays put at ${width}`, () => {
+    /** The Street field's top and the slot's height in the help state: every other state must match them. */
+    async function helpState(page: Page): Promise<{ readonly y: number | undefined; readonly slot: number | undefined }> {
+      await page.setViewportSize({ width, height });
+      await openStaff(page, 'light', '');
+      await expect(page.getByTestId(STAFF_LINE)).toBeVisible();
+      const y = await streetY(page);
+      const slot = await slotHeight(page);
+      // The slot is the help line's cell (the line and its own margin), no more: no blank line around it.
+      expect(slot).toBe((await page.getByTestId(STAFF_LINE).locator('..').boundingBox())?.height);
+      expect(y).toBeDefined();
+      return { y, slot };
+    }
+
+    async function steady(page: Page, help: { readonly y: number | undefined; readonly slot: number | undefined }): Promise<void> {
+      expect(await streetY(page)).toBe(help.y);
+      expect(await slotHeight(page)).toBe(help.slot);
+    }
+
+    test('one line: every line the slot can show fits one line, and the line shown sits on the box', async ({ page }) => {
+      const help = await helpState(page);
+      const held = await page
+        .getByTestId('place-postal-code-status')
+        .locator(':scope > [aria-hidden="true"]')
+        .evaluateAll((cells) =>
+          cells.map((cell) => {
+            // The cells stretch to the row; the message inside is what wraps or not.
+            const message = cell.firstElementChild ?? cell;
+            const lineHeight = Number.parseFloat(getComputedStyle(message).lineHeight);
+            return { line: cell.textContent, lines: Math.round(message.getBoundingClientRect().height / lineHeight) };
+          }),
+        );
+      expect(held.length).toBeGreaterThan(1);
+      expect(held.filter(({ lines }) => lines !== 1)).toEqual([]);
+      expect(help.slot).toBe(ONE_LINE_PX);
+      expect(await gapToBox(page, STAFF_LINE)).toBeLessThanOrEqual(SINGLE_GAP_PX);
+      await typeCode(page, '31615250');
+      await expect(page.getByTestId('place-postal-code-found')).toBeVisible();
+      expect(await gapToBox(page, 'place-postal-code-found')).toBeLessThanOrEqual(SINGLE_GAP_PX);
+    });
+
+    test('a typed code: the first digit, the lookup found, not found, failed, and the code cleared', async ({ page }) => {
+      const help = await helpState(page);
+      await typeCode(page, '3');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveCount(0);
+      await steady(page, help);
+      await typeCode(page, '31615250');
+      await expect(page.getByTestId('place-postal-code-found')).toBeVisible();
+      await steady(page, help);
+      await typeCode(page, '99999999');
+      await expect(page.getByTestId('place-postal-code-notFound')).toBeVisible();
+      await steady(page, help);
+      await typeCode(page, '00000000');
+      await expect(page.getByTestId('place-postal-code-failed')).toBeVisible();
+      await steady(page, help);
+      await typeCode(page, '');
+      await expect(page.getByTestId(STAFF_LINE)).toBeVisible();
+      await steady(page, help);
+    });
+
+    test('a street search: searching, filled and its lookup, none, limited, failed', async ({ page }) => {
+      const help = await helpState(page);
+      await reopenStaff(page, 'Rua Lenta');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
+      await steady(page, help);
+      await reopenStaff(page, 'Rua Padre Pedro Pinto');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+      await steady(page, help);
+      await reopenStaff(page, 'Rua Nenhuma');
+      await expect(page.getByTestId('place-street')).toHaveValue('Rua Nenhuma');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText(
+        'The courier needs it: type it or the street.',
+      );
+      await steady(page, help);
+      await reopenStaff(page, 'Rua Limite');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await steady(page, help);
+      await reopenStaff(page, 'Rua Falha');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await steady(page, help);
+    });
+
+    test('a pick from the list, and "no postal code" ticked and unticked', async ({ page }) => {
+      const help = await helpState(page);
+      await reopenStaff(page, 'Rua Sete');
+      await page.getByTestId('place-cep-pick-31615200').click();
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-200');
+      await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
+      await steady(page, help);
+      await reopenStaff(page, '');
+      await typeCode(page, '3161');
+      await page.getByTestId('place-no-cep').locator('input').check();
+      await expect(page.getByTestId('place-no-cep-warning')).toBeVisible();
+      // The warning is the person's own doing and pushes the form; the slot itself does not change.
+      expect(await slotHeight(page)).toBe(help.slot);
+      await page.getByTestId('place-no-cep').locator('input').uncheck();
+      await expect(page.getByTestId('place-no-cep-warning')).toHaveCount(0);
+      await steady(page, help);
+    });
+  });
+}

@@ -6,6 +6,7 @@ import type { MarketplaceAppLinking, MarketplaceLinking } from "./linking-port";
 import type { LogisticsAdapter } from "./logistics";
 import type { ShippingAdapter } from "./shipping";
 import type { MarketplaceAvailability } from "./pause-port";
+import type { MarketplaceEventsPolling } from "./events-polling-port";
 import type { MarketplaceDeliveredBy, MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
 /**
@@ -299,6 +300,8 @@ export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
   presence?(payload: unknown): PresenceProbe | null;
   /** OPTIONAL. Acknowledging recorded events (FUT-5984). Absent: nothing is acknowledged. */
   readonly acknowledgement?: MarketplaceAcknowledgement;
+  /** OPTIONAL (FUT-7392). Polls the events of the stores linked through the app, with `acknowledgement`. Absent: the webhook alone. */
+  readonly eventsPolling?: MarketplaceEventsPolling;
   /**
    * OPTIONAL. Read the reasons the marketplace accepts for cancelling THIS
    * order (FUT-5984: iFood's `GET /orders/{id}/cancellationReasons`). Called

@@ -8,6 +8,7 @@ import { IFOOD_LOGISTICS } from "./logistics";
 import { IFOOD_SHIPPING } from "./shipping-calls";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_APP_LINKING } from "./app-linking";
+import { IFOOD_EVENTS_POLLING } from "./events-polling";
 import { IFOOD_LINKING } from "./linking";
 import { normalizeIfoodEvent, readIfoodPresence, verifyIfoodSignature } from "./normalize";
 import {
@@ -110,6 +111,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     // The presence heartbeat, the events' acknowledgment and each order's own reasons (FUT-5984).
     presence: readIfoodPresence,
     acknowledgement: IFOOD_ACKNOWLEDGEMENT,
+    // The same events read by polling every 30 s through the app, beside the webhook (FUT-7392).
+    eventsPolling: IFOOD_EVENTS_POLLING,
     orderCancellationReasons: ifoodOrderCancellationReasons,
     // The Merchant API's interruptions: an id and an end per closure (FUT-4851).
     availability: IFOOD_AVAILABILITY,
@@ -138,6 +141,7 @@ export { ifoodFetchOrder } from "./fetch-order";
 export { IFOOD_CATALOGUE, ifoodItemBody, ifoodItemId, ifoodProductId } from "./catalogue";
 export { IFOOD_CATALOGUE_READER } from "./catalogue-read";
 export { IFOOD_LINKING } from "./linking";
+export { IFOOD_EVENTS_POLLING } from "./events-polling";
 export { IFOOD_APP_LINKING, IFOOD_APPS_PORTAL_URL, ifoodAddressLine } from "./app-linking";
 export { IFOOD_COURIER, readIfoodCourierEvent } from "./courier";
 export { IFOOD_IMAGE_BASE_URL } from "./catalogue-snapshot";

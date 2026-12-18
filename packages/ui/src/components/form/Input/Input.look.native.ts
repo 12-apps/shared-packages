@@ -30,6 +30,8 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 export interface FieldState {
   focused: boolean;
   error: boolean;
+  /** The warning tone; the caller has already let `error` win. */
+  warning?: boolean;
   disabled: boolean;
 }
 
@@ -88,6 +90,7 @@ export function horizontalBorderInset(variant: InputVariant, focused: boolean): 
 function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
   if (state.disabled) return theme.palette.action.disabled;
   if (state.error) return theme.palette.danger.main;
+  if (state.warning) return theme.palette.warning.main;
   if (variant === 'gradient') {
     return state.focused ? theme.palette.primary.dark : theme.palette.primary.main;
   }
@@ -207,9 +210,11 @@ export function labelStyle(theme: UiTheme, variant: InputVariant, size: SizeValu
     ? theme.palette.text.disabled
     : state.error
       ? theme.palette.danger.main
-      : state.focused
-        ? theme.palette.primary.main
-        : theme.palette.text.secondary;
+      : state.warning
+        ? theme.palette.warning.main
+        : state.focused
+          ? theme.palette.primary.main
+          : theme.palette.text.secondary;
 
   return {
     color: ink,
@@ -239,7 +244,9 @@ export function helperStyle(
       ? theme.palette.text.disabled
       : state.error
         ? theme.palette.danger.main
-        : theme.palette.text.secondary,
+        : state.warning
+          ? theme.palette.warning.main
+          : theme.palette.text.secondary,
     fontFamily: theme.typography.fontFamily,
     fontSize: HELPER_TEXT.fontSize,
     lineHeight: HELPER_TEXT.fontSize * HELPER_TEXT.lineHeight,

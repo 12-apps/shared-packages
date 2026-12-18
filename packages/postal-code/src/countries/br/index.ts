@@ -16,4 +16,4 @@ export const brazil: PostalCountry = {
 
 export { brasilApiProvider, viaCepProvider, viaCepStreetSearchProvider };
 export { MIN_SEARCH_PART, stretchOf } from './street-search';
-export { rankByStreet, sameStreet, streetQuery, townKey } from './street-match';
+export { rankByStreet, sameStreet, sameStreetExactly, streetQuery, townKey } from './street-match';

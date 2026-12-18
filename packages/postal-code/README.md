@@ -124,7 +124,7 @@ const { PostalCodeField } = createWebPostalCode({
 
 ### Web config
 
-Every key but `focusNumber` is required, and `createWebPostalCode` throws
+Every key but `focusNumber` and the staff keys (below) is required, and `createWebPostalCode` throws
 when one is missing or empty, so a host finds out when it builds the field.
 
 | key | what it is |
@@ -145,7 +145,8 @@ when one is missing or empty, so a host finds out when it builds the field.
 
 `source` says where a change came from: `typed` (a keystroke; the patch holds
 `postalCode`, masked), `typed-lookup` (an answer for a code the person typed)
-or `lookup` (any other answer, or an undo).
+or `lookup` (any other answer, or an undo); a staff field adds `street-search`
+(a pick or a fill from the street search) and `no-postal-code` (the box).
 
 ### Status
 
@@ -181,6 +182,85 @@ After an answer writes the street while the number is empty, the cursor moves
 to the number a frame later, unless the person has moved to another field (the
 postal code and the street do not count as moving on) or edited any address
 field while the lookup was on its way.
+
+### Staff: a required code and the street search
+
+A staff screen may need the code (for example, a courier that cannot carry
+a door without one). The host decides when; the field adds the required
+block under itself:
+
+- a line that says why the code is asked, or what the street search is doing;
+- the street search (`streetSearch: 'auto'`): once a street (3+ characters)
+  and a town or a neighbourhood sit still for `SETTLE_MS` (600 ms) while the
+  code is empty, the street's codes are asked through `searchByStreet`;
+- the codes found, one row each, picked by a click, Enter or Space;
+- "no postal code" (`allowNoPostalCode`), with an inline warning while ticked.
+
+```tsx
+const { PostalCodeField } = createWebPostalCode({
+  ...config,                      // country, lookup, words, testIdPrefix
+  searchByStreet: (query) => fetch(`/api/postal-code-search?${new URLSearchParams({ ...query })}`).then((r) => r.json()),
+  report: (error, context) => logger.error(error, context),
+  staffWords,                     // every word of the block, below
+});
+
+<PostalCodeField
+  address={draft}
+  onAddressChange={change}
+  required={courierNeedsIt}
+  allowNoPostalCode
+  noPostalCode={choice}           // NoPostalCodeChoice | null, kept by the form
+  onNoPostalCodeChange={setChoice}
+  marks={{ 'data-keyboard-stop': 'address' }}
+/>;
+```
+
+| config key | what it is |
+|---|---|
+| `searchByStreet(query)` | optional: `{ street, city?, state? }` (the town only with its state) to a `StreetSearchResult`, usually the host's call to `/postal-code-search`. With it, `report` and `staffWords` are required. |
+| `streetSearch` | `'auto'` (default): the search runs by itself. `'onRequest'`: it never runs by itself. |
+| `report(error, context)` | the host's error port. Called once per failed search (a throw, a malformed answer, a `failed` answer), with a package-made `Error` and `{ level: 'error', operation: 'searchByStreet', reason, status? }`. The address is never in either. A `limited` refusal is not reported. A port that throws does not break the form. |
+| `staffWords` | every word the block shows: `requiredLabel`, `help`, `searching`, `filled`, `pickPostalCode`, `noPostalCode`, `noPostalCodeWarning`, `searchFailed`, `limited`. Required by a `required` field. |
+
+| prop | what it is |
+|---|---|
+| `required` | the host requires the code now: the label becomes `staffWords.requiredLabel` and the block shows. Off, the field is the shopper's field. |
+| `allowNoPostalCode` | draws "no postal code". Needs `onNoPostalCodeChange`. Ticking empties the code and keeps it; unticking gives it back; while ticked the field is disabled and nothing is searched. |
+| `noPostalCode`, `onNoPostalCodeChange(choice)` | the box as the form keeps it. The code's own change still goes through `onAddressChange`, with source `no-postal-code`. |
+| `marks` | `data-*` attributes put on each row and on the box, for a host whose keyboard walks marked controls. |
+| `onFocusNumber` | moves the cursor to the number after a pick or a fill, in place of `config.focusNumber`; a host that keeps the cursor still on a phone passes its own rule. |
+| `bottomInset()` | the height the host pins over the bottom of the form's scroller: the listed codes are scrolled clear of it. |
+
+What the search does with an answer:
+
+| answer | the form |
+|---|---|
+| one code of the typed street (the whole name, not a tail) in the typed neighbourhood | filled, with `staffWords.filled`; source `street-search` |
+| several codes, or one that may not be the door | listed under `staffWords.pickPostalCode`; nothing is filled until a pick |
+| none | the help line stays |
+| `limited` | `staffWords.limited`, nothing reported |
+| a failure | `staffWords.searchFailed` (shown even under the host's `error`), reported once |
+
+The lookup's line and the search's share ONE line under the code, the
+search's first (it says where the code came from). That line is as tall as
+the tallest line it can show at the current width, so the form below never
+moves as the lines come and go, and no blank line sits around the one shown.
+
+A pick (or a fill) writes the masked code, and the town, state and
+neighbourhood where they differ from the typed ones; a candidate with no
+neighbourhood keeps the typed one. A code typed while the search was out is
+never overwritten. A row reads `code · street (stretch) · neighbourhood ·
+town/state`, the code in bold; a stretch already in parentheses gets one
+pair, an empty `()` none.
+
+For the form's own submit rule: `postalCodeRequiredProblem(address, rule,
+{ missing }, country)` returns the field to mark with the host's sentence (or
+`null`), `postalCodeRequiredMet` the same as a boolean, `noPostalCodeTicked`
+and `tickNoPostalCode` the box. `candidateLine`, `candidatePatch`,
+`addressQuestion` and `requiredBlockTestIds(prefix)` (`<prefix>-cep-required`,
+`-cep-line`, `-cep-candidates`, `-cep-pick-<code>`, `-no-cep`,
+`-no-cep-warning`) are exported for a host that draws its own block. None of
+this is on the storefront entry.
 
 ### Storefront
 

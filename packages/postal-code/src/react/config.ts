@@ -3,7 +3,7 @@
  * when the host builds it rather than on the first keystroke.
  */
 
-import type { LookupResult, PostalFormat } from '../core/types';
+import type { FailureReason, LookupResult, PostalFormat, StreetSearchResult } from '../core/types';
 import { postalFormat, type PostalFormatCode } from '../countries/formats';
 
 /**
@@ -35,6 +35,70 @@ const WORD_KEYS: readonly (keyof PostalCodeWords)[] = [
   'failed',
 ];
 
+/**
+ * The words of a required postal code and of the street search (staff
+ * screens). All required once any staff piece is used.
+ */
+export interface PostalCodeStaffWords {
+  /** The field's label while the code is required. */
+  readonly requiredLabel: string;
+  /** Under an empty required code: why it is asked. */
+  readonly help: string;
+  /** While the street search runs. */
+  readonly searching: string;
+  /** Under a code the street search filled. */
+  readonly filled: string;
+  /** The question above the listed codes. */
+  readonly pickPostalCode: string;
+  /** The box that lets the address go without a code (`allowNoPostalCode`). */
+  readonly noPostalCode: string;
+  /** Shown while that box is ticked: what going without a code means. */
+  readonly noPostalCodeWarning: string;
+  /** In place of the help line when the street search failed. Its own key, apart from `words.failed` (the lookup's). */
+  readonly searchFailed: string;
+  /** In place of the help line when the host's budget refused the street search. */
+  readonly limited: string;
+}
+
+const STAFF_WORD_KEYS: readonly (keyof PostalCodeStaffWords)[] = [
+  'requiredLabel',
+  'help',
+  'searching',
+  'filled',
+  'pickPostalCode',
+  'noPostalCode',
+  'noPostalCodeWarning',
+  'searchFailed',
+  'limited',
+];
+
+/** What the street search asks: the trimmed street, and the town only with its state. */
+export interface PostalCodeStreetQuery {
+  readonly street: string;
+  readonly city?: string;
+  readonly state?: string;
+}
+
+/**
+ * When the street search runs:
+ * - `auto` — by itself, once the street and the town are typed and the code is empty;
+ * - `onRequest` — only when the person asks for it.
+ */
+export type StreetSearchMode = 'auto' | 'onRequest';
+
+/** What a report names: the operation and how it failed, never the address. */
+export interface PostalCodeReportContext {
+  readonly level: 'error';
+  readonly operation: 'searchByStreet';
+  /** The HTTP status, when the host's search threw an error that carried one. */
+  readonly status?: number;
+  /** `threw` (the search rejected), `malformed` (an answer of the wrong shape), or the answer's own reason. */
+  readonly reason: Exclude<FailureReason, 'limited'> | 'threw' | 'malformed';
+}
+
+/** The host's error port: called once per failed street search. */
+export type PostalCodeReport = (error: Error, context: PostalCodeReportContext) => void;
+
 /** What `createWebPostalCode` and the storefront field take. Every key but `focusNumber` is required. */
 export interface PostalCodeConfig {
   /** The registry country whose mask and rule the field applies (`'BR'`). */
@@ -60,15 +124,32 @@ export interface PostalCodeConfig {
    * `[data-testid="<prefix>-number"]` and scroll it to the middle of the screen.
    */
   readonly focusNumber?: () => void;
+  /**
+   * Staff screens only: the street search, usually a call to the host's
+   * `/postal-code-search` route. Without it there is no street search. With
+   * it, `report` and `staffWords` are required.
+   */
+  readonly searchByStreet?: (query: PostalCodeStreetQuery) => Promise<StreetSearchResult>;
+  /** When the street search runs. Default `auto`. Read only with `searchByStreet`. */
+  readonly streetSearch?: StreetSearchMode;
+  /** Where a failed street search is reported. Required with `searchByStreet`. */
+  readonly report?: PostalCodeReport;
+  /** The staff pieces' words. Required with `searchByStreet`, and for a field drawn `required`. */
+  readonly staffWords?: PostalCodeStaffWords;
 }
 
 /** A checked configuration, with the country's format resolved. */
 export interface ResolvedPostalCodeConfig {
+  readonly country: PostalFormatCode;
   readonly format: PostalFormat;
   readonly lookup: (postalCode: string) => Promise<LookupResult>;
   readonly words: PostalCodeWords;
   readonly testIdPrefix: string;
   readonly focusNumber?: () => void;
+  readonly searchByStreet?: (query: PostalCodeStreetQuery) => Promise<StreetSearchResult>;
+  readonly streetSearch: StreetSearchMode;
+  readonly report?: PostalCodeReport;
+  readonly staffWords?: PostalCodeStaffWords;
 }
 
 const fail = (what: string): never => {
@@ -83,16 +164,49 @@ function checkWords(words: PostalCodeWords): void {
   }
 }
 
+/** Throws unless every staff word is a non-blank string. */
+function checkStaffWords(words: PostalCodeStaffWords): void {
+  if (typeof words !== 'object' || words === null) fail('config.staffWords must be an object');
+  for (const key of STAFF_WORD_KEYS) {
+    if (typeof words[key] !== 'string' || words[key].trim() === '') fail(`config.staffWords.${key} is required`);
+  }
+}
+
+/** Throws unless the staff keys hang together: a street search needs its report port and its words. */
+function checkStaff(config: PostalCodeConfig): void {
+  const { searchByStreet, streetSearch, report, staffWords } = config;
+  if (staffWords !== undefined) checkStaffWords(staffWords);
+  if (searchByStreet === undefined) return;
+  if (typeof searchByStreet !== 'function') fail('config.searchByStreet must be a function');
+  if (typeof report !== 'function') fail('config.report is required with config.searchByStreet (a function)');
+  if (staffWords === undefined) fail('config.staffWords is required with config.searchByStreet');
+  if (streetSearch !== undefined && streetSearch !== 'auto' && streetSearch !== 'onRequest') {
+    fail("config.streetSearch must be 'auto' or 'onRequest'");
+  }
+}
+
 /**
  * Checks a configuration and resolves its country.
  *
  * @throws Error naming the first missing or wrong key.
  */
 export function resolvePostalCodeConfig(config: PostalCodeConfig): ResolvedPostalCodeConfig {
-  const { country, lookup, words, testIdPrefix, focusNumber } = config;
+  const { country, lookup, words, testIdPrefix, focusNumber, searchByStreet, report, staffWords } = config;
   if (typeof lookup !== 'function') fail('config.lookup is required (a function)');
   if (typeof testIdPrefix !== 'string' || testIdPrefix.trim() === '') fail('config.testIdPrefix is required');
   if (focusNumber !== undefined && typeof focusNumber !== 'function') fail('config.focusNumber must be a function');
   checkWords(words);
-  return { format: postalFormat(country), lookup, words, testIdPrefix, focusNumber };
+  checkStaff(config);
+  return {
+    country,
+    format: postalFormat(country),
+    lookup,
+    words,
+    testIdPrefix,
+    focusNumber,
+    searchByStreet,
+    streetSearch: config.streetSearch ?? 'auto',
+    report,
+    staffWords,
+  };
 }

@@ -11,6 +11,7 @@ import { FormControl, FormMessage } from '@12-apps/ui/form/Form';
 // The outlined entry: the generic `Input` ships MUI's other inputs too.
 import { Input } from '@12-apps/ui/form/Input/outlined';
 import type React from 'react';
+import type { ReactNode } from 'react';
 import { useCallback, useRef } from 'react';
 
 import type { ResolvedPostalCodeConfig } from './config';
@@ -55,13 +56,19 @@ const byTestId = (doc: Document, id: string): HTMLElement | null =>
  * nowhere, from the postal code, or from the street (a tap on a listed address
  * leaves the cursor where the person typed it, FUT-7204).
  */
-function revealNumber(anchor: Element | null, prefix: string, focusNumber: (() => void) | undefined): void {
+export function revealNumber(
+  anchor: Element | null,
+  prefix: string,
+  focusNumber: (() => void) | undefined,
+  /** Somewhere else the cursor may be moved from: a picked row's list. */
+  also: Element | null = null,
+): void {
   const doc = anchor?.ownerDocument;
   if (!doc) return;
   const ids = postalCodeTestIds(prefix);
   const run = (): void => {
     const active = doc.activeElement;
-    const leftHere = [byTestId(doc, ids.input), byTestId(doc, ids.street)];
+    const leftHere = [byTestId(doc, ids.input), byTestId(doc, ids.street), also];
     if (active !== null && active !== doc.body && !leftHere.some((el) => el?.contains(active))) return;
     if (focusNumber) {
       focusNumber();
@@ -91,7 +98,7 @@ function StatusLine({
   readonly status: PostalCodeStatus;
   readonly config: ResolvedPostalCodeConfig;
   readonly suppressed: boolean;
-  readonly anchorRef: React.RefObject<HTMLSpanElement | null>;
+  readonly anchorRef: React.RefObject<HTMLElement | null>;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
   return (
@@ -113,6 +120,23 @@ function StatusLine({
   );
 }
 
+/** What a wrapping staff field changes in the view (`./staff-field`). */
+interface PostalCodeViewExtras {
+  readonly config: ResolvedPostalCodeConfig;
+  /** The label in place of `words.label` (a required code's). */
+  readonly label?: string;
+  /** Drawn under the status line, inside the field's control (the required block). */
+  readonly below?: ReactNode;
+  /**
+   * Draws the line under the code in place of the field's own (`./status-slot`),
+   * from the lookup's state (`idle` while the host shows its error). It holds
+   * `anchorRef`, the place the number is revealed from.
+   */
+  readonly statusSlot?: (status: PostalCodeStatus, anchorRef: React.RefObject<HTMLElement | null>) => ReactNode;
+  /** Moves the cursor to the number, in place of `config.focusNumber`. */
+  readonly onFocusNumber?: () => void;
+}
+
 /** The field, with a checked configuration. `createWebPostalCode` and the storefront entry bind it. */
 export function PostalCodeFieldView({
   config,
@@ -124,10 +148,15 @@ export function PostalCodeFieldView({
   autoComplete,
   passwordManagers,
   debounceMs = 500,
-}: PostalCodeFieldProps & { readonly config: ResolvedPostalCodeConfig }): React.ReactElement {
-  const { format, words, testIdPrefix, focusNumber } = config;
+  label,
+  below,
+  statusSlot,
+  onFocusNumber,
+}: PostalCodeFieldProps & PostalCodeViewExtras): React.ReactElement {
+  const { format, words, testIdPrefix } = config;
+  const focusNumber = onFocusNumber ?? config.focusNumber;
   const ids = postalCodeTestIds(testIdPrefix);
-  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
 
   const reveal = useCallback(() => revealNumber(anchorRef.current, testIdPrefix, focusNumber), [testIdPrefix, focusNumber]);
   const fill = useFill(address, onAddressChange, reveal);
@@ -161,7 +190,7 @@ export function PostalCodeFieldView({
         inputProps={passwordManagers === 'ignore' ? INPUT_PROPS_NO_MANAGERS : INPUT_PROPS}
         autoComplete={autoComplete ?? 'postal-code'}
         size={size}
-        label={words.label}
+        label={label ?? words.label}
         placeholder={words.placeholder}
         value={address.postalCode}
         error={Boolean(error)}
@@ -177,7 +206,12 @@ export function PostalCodeFieldView({
           {error}
         </FormMessage>
       )}
-      <StatusLine status={status} config={config} suppressed={Boolean(error)} anchorRef={anchorRef} />
+      {statusSlot === undefined ? (
+        <StatusLine status={status} config={config} suppressed={Boolean(error)} anchorRef={anchorRef} />
+      ) : (
+        statusSlot(error ? 'idle' : status, anchorRef)
+      )}
+      {below}
     </FormControl>
   );
 }
