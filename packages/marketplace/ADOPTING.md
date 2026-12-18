@@ -1298,11 +1298,11 @@ at the prices last sent and then the PATCHes.
   `optionName`, `optionPhoto`, `optionAdded`, `optionRemoved`, `groups`; the host
   words them). It reads the rows once and the host's items once, with their
   option groups. Empty: the marketplace shows the product as it is here.
-- **The send.** `engine.sendCatalogueChanges({ clientId, productIds, providers? })`
-  re-sends every such publication that has a change, at its stored price, and
-  answers the ones queued. A product's page passes its own id; an extra's page
-  passes every product that offers it, so one tap updates the extra in all of
-  them. Nothing is sent on a product's save: only this, or `publish`, sends.
+- **The send.** `engine.publish` again on each publication that has a change
+  (the host's own publish path, one batch): a product's page sends its own; an
+  extra's page sends every product that offers it, so one tap updates the
+  extra in all of them. Nothing is sent on a product's save: only `publish`
+  sends, and on a live item the job sends only what changed.
 - **The adapter.** `CatalogueItemOut` carries `sentItem`, `sentPriceCents` and
   `live` (all optional). A published result with no `image` and no `warning`
   touched no photo, and the stored warning stays.

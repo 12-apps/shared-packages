@@ -38,7 +38,6 @@ import type { CatalogueMenuOptions } from "./catalogue-port";
 import { readMarketplaceCatalogue } from "./catalogue-read";
 import {
   readCatalogueChanges,
-  sendCatalogueChanges,
   type CatalogueChangesInput,
   type CataloguePendingChanges,
 } from "./catalogue-resend";
@@ -267,12 +266,6 @@ export interface MarketplaceEngine
    * changes empty when the marketplace shows it as it is here. Two reads.
    */
   catalogueChanges(input: CatalogueChangesInput): Promise<CataloguePendingChanges[]>;
-  /**
-   * Send what changed (FUT-7396): every publication of these products with a
-   * change goes out again at its stored price; the job sends only what
-   * changed. Answers the publications queued. Queued.
-   */
-  sendCatalogueChanges(input: CatalogueChangesInput): Promise<CataloguePublicationView[]>;
   /** The menu part of the document a PULL marketplace reads, for the host to serve. */
   catalogueDocument(input: {
     clientId: string;
@@ -383,7 +376,6 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     withdraw: (input) => withdrawFromCatalogue(ctx, input),
     catalogueState: (input) => readCatalogueState(ctx, input),
     catalogueChanges: (input) => readCatalogueChanges(ctx, input),
-    sendCatalogueChanges: (input) => sendCatalogueChanges(ctx, input),
     catalogueDocument: (input) => readCatalogueDocument(ctx, input),
     runCatalogue: (payload, attempt) => runCatalogue(ctx, payload, attempt),
     readCatalogue: (input) => readMarketplaceCatalogue(ctx, input),

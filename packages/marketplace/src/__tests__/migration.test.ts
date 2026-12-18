@@ -539,8 +539,8 @@ describe("the catalogue migration", () => {
     bacon.available = false;
     const pending = await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] });
     expect(pending.map((entry) => entry.changes.map((change) => change.kind))).toEqual([["optionPrice", "optionAvailable"]]);
-    const queued = await h.engine.sendCatalogueChanges({ clientId: TENANT, productIds: ["p-1"] });
-    expect(queued.map((view) => view.status)).toEqual(["PUBLISHING"]);
+    const queued = await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+    expect(queued.kind).toBe("queued");
     const before = http.requests.length;
     await h.engine.runCatalogue(h.enqueued.at(-1)?.payload as unknown as CatalogueJobPayload, { attempt: 1, maxAttempts: 3 });
 
@@ -554,7 +554,6 @@ describe("the catalogue migration", () => {
       { status: "PUBLISHED", sent_options: { bacon: { imageRef: null, imageSourceUrl: null, priceCents: 500, available: false } } },
     ]);
     expect(await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] })).toEqual([{ provider: "IFOOD", productId: "p-1", changes: [] }]);
-    expect(await h.engine.sendCatalogueChanges({ clientId: TENANT, productIds: ["p-1"] })).toEqual([]);
     await db.close();
   });
 });
