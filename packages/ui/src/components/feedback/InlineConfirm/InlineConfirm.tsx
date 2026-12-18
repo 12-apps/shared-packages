@@ -14,13 +14,11 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button';
 
+import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
 import type { InlineConfirmProps } from './InlineConfirm.types';
 
 /** The query container the action row reads; never a media query. */
 const INLINE_CONFIRM_CONTAINER = 'inline-confirm';
-
-/** Below this width of the space it is given (a phone's card), each button spans the line. */
-const INLINE_CONFIRM_NARROW_BELOW = 288;
 
 /**
  * The action row wraps WHOLE buttons. The verb leads at the start edge and
@@ -55,12 +53,6 @@ const Root = styled('div')(({ theme }) => ({
   '& > .inline-confirm-text': { marginTop: theme.spacing(0.5) },
   '& > .inline-confirm-actions': { marginTop: theme.spacing(1) },
 }));
-
-/** The rejection's own sentence when it has one; the host's fallback otherwise. */
-function failureText(error: unknown, fallback?: string): string {
-  if (error instanceof Error && error.message.trim() !== '') return error.message;
-  return fallback ?? '';
-}
 
 /**
  * Run the act once: pending while its promise is out, the failure kept and

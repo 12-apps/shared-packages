@@ -1,2 +1,2 @@
 export { InlineConfirm } from './InlineConfirm';
-export type { InlineConfirmProps } from './InlineConfirm.types';
+export type { InlineConfirmBaseProps, InlineConfirmProps } from './InlineConfirm.types';

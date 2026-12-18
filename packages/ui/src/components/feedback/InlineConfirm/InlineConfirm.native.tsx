@@ -1,0 +1,198 @@
+/**
+ * The native `InlineConfirm`: the web's in-place confirmation of an
+ * irreversible act, on React Native primitives. The same contract: nothing
+ * runs until the verb is pressed, one write per confirmation, a failure stays
+ * visible and is announced, focus starts on the safe button and is handed
+ * back through `returnFocusTo` on cancel. Drawn in the tree, never a portal.
+ */
+import * as React from 'react';
+import { AccessibilityInfo, View, type ViewStyle } from 'react-native';
+
+import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
+import type { InlineConfirmFocusTarget, InlineConfirmProps } from './InlineConfirm.types.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
+import { Button } from '../../form/Button/Button.native';
+import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
+import { Text } from '../../typography/Text/Text.native';
+
+/** A target that can also take the keyboard's focus (react-native-web, a hardware keyboard). */
+function hasFocus(target: object): target is { focus: () => void } {
+  return 'focus' in target && typeof target.focus === 'function';
+}
+
+/**
+ * Moves the keyboard's focus where the host has one, and the screen reader's.
+ * react-native-web has no `sendAccessibilityEvent` (its DOM focus is the
+ * screen reader's), so the event is sent only where it exists.
+ */
+function focusOn(target: InlineConfirmFocusTarget | null | undefined): void {
+  if (!target) return;
+  if (hasFocus(target)) target.focus();
+  const send: unknown = AccessibilityInfo.sendAccessibilityEvent;
+  if (typeof send === 'function') AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+}
+
+/**
+ * Run the act once: pending while its promise is out, the failure kept and
+ * announced, with focus on the verb so the reader retries from there. A
+ * confirmation the host closed forgets its failure.
+ */
+function useConfirmRun(open: boolean, onConfirm: InlineConfirmProps['onConfirm'], errorText?: string) {
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const inFlight = React.useRef(false);
+  const run = React.useCallback(() => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setError(null);
+    setPending(true);
+    // Called in the press itself, so the act starts in the reader's gesture.
+    new Promise<unknown>((resolve) => resolve(onConfirm()))
+      .catch((reason: unknown) => setError(failureText(reason, errorText)))
+      .finally(() => {
+        inFlight.current = false;
+        setPending(false);
+      });
+  }, [errorText, onConfirm]);
+  const reset = React.useCallback(() => setError(null), []);
+  const confirmRef = React.useRef<View | null>(null);
+  React.useEffect(() => {
+    if (error !== null) focusOn(confirmRef.current);
+  }, [error]);
+  React.useEffect(() => {
+    if (!open) setError(null);
+  }, [open]);
+  return { pending, error, confirmRef, run, reset };
+}
+
+/**
+ * Focus moves to the cancel when the confirmation opens — the safe tap.
+ * Backing out hands focus back AFTER the host has re-rendered, on the commit
+ * that closes the confirmation (or unmounts it), to `returnFocusTo()`.
+ */
+function useReturnFocus(open: boolean, cancelRef: React.RefObject<View | null>, returnFocusTo: InlineConfirmProps['returnFocusTo']): () => void {
+  const wanted = React.useRef(false);
+  const target = React.useRef(returnFocusTo);
+  React.useEffect(() => {
+    target.current = returnFocusTo;
+  });
+  const giveBack = React.useCallback(() => {
+    if (!wanted.current) return;
+    wanted.current = false;
+    focusOn(target.current?.());
+  }, []);
+  React.useEffect(() => {
+    if (!open) {
+      giveBack();
+      return;
+    }
+    focusOn(cancelRef.current);
+  }, [cancelRef, giveBack, open]);
+  // A host that unmounts the confirmation instead of closing it.
+  React.useEffect(() => giveBack, [giveBack]);
+  return React.useCallback(() => {
+    wanted.current = true;
+  }, []);
+}
+
+/**
+ * The action row. The cancel stays FIRST in the tree, so it is first in the
+ * focus order; the reversed direction draws the verb at the start edge (wide)
+ * or on top (narrow, each button on a whole line).
+ */
+function actionsStyle(theme: UiTheme, narrow: boolean): ViewStyle {
+  return {
+    marginTop: theme.spacing(1),
+    flexDirection: narrow ? 'column-reverse' : 'row-reverse',
+    flexWrap: narrow ? 'nowrap' : 'wrap',
+    justifyContent: 'flex-end',
+    alignItems: narrow ? 'stretch' : 'center',
+    gap: theme.spacing(1),
+  };
+}
+
+export function InlineConfirm({
+  open,
+  title,
+  description,
+  irreversibleNote,
+  confirmText,
+  cancelText,
+  onConfirm,
+  onCancel,
+  errorText,
+  returnFocusTo,
+  dataTestId = 'inline-confirm',
+}: InlineConfirmProps): React.JSX.Element | null {
+  const theme = useUiTheme();
+  const titleId = React.useId();
+  const cancelRef = React.useRef<View | null>(null);
+  const { width, onLayout } = useMeasure();
+  const { pending, error, confirmRef, run, reset } = useConfirmRun(open, onConfirm, errorText);
+  const askForFocusBack = useReturnFocus(open, cancelRef, returnFocusTo);
+
+  const cancel = React.useCallback(() => {
+    if (pending) return;
+    reset();
+    askForFocusBack();
+    onCancel();
+  }, [askForFocusBack, onCancel, pending, reset]);
+
+  if (!open) return null;
+  // Unmeasured (before the first layout) it is drawn wide; the layout settles it.
+  const narrow = width !== null && width < INLINE_CONFIRM_NARROW_BELOW;
+  const gap = { marginTop: theme.spacing(0.5) };
+  return (
+    <View
+      testID={dataTestId}
+      role="group"
+      aria-labelledby={titleId}
+      onLayout={onLayout}
+      style={{ width: '100%', borderTopWidth: 1, borderTopColor: theme.palette.divider }}
+    >
+      <View nativeID={titleId} style={{ marginTop: theme.spacing(1.5) }}>
+        <Text weight="semibold">{title}</Text>
+      </View>
+      {description ? (
+        <Text fade style={gap}>
+          {description}
+        </Text>
+      ) : null}
+      {irreversibleNote ? (
+        <Text weight="semibold" dataTestId={`${dataTestId}-irreversible`} style={gap}>
+          {irreversibleNote}
+        </Text>
+      ) : null}
+      {error ? (
+        <View role="alert" accessibilityLiveRegion="assertive" style={gap}>
+          <Text color="danger" dataTestId={`${dataTestId}-error`}>
+            {error}
+          </Text>
+        </View>
+      ) : null}
+      {/* While the write is out both buttons are inert: the verb is `loading`
+          and the cancel `disabled` (the native Button disables a loading one
+          too, so there is no aria-only state to keep), and `cancel` ignores a
+          press either way. */}
+      <View style={actionsStyle(theme, narrow)} testID={`${dataTestId}-actions`}>
+        <Button
+          ref={cancelRef}
+          variant="outline"
+          color="primary"
+          fullWidth={narrow}
+          disabled={pending}
+          onClick={cancel}
+          dataTestId={`${dataTestId}-cancel`}
+        >
+          {cancelText}
+        </Button>
+        <Button ref={confirmRef} variant="solid" color="danger" fullWidth={narrow} loading={pending} onClick={run} dataTestId={`${dataTestId}-confirm`}>
+          {confirmText}
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+InlineConfirm.displayName = 'InlineConfirm';
