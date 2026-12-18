@@ -6,7 +6,7 @@
  * back through `returnFocusTo` on cancel. Drawn in the tree, never a portal.
  */
 import * as React from 'react';
-import { AccessibilityInfo, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Platform, View, type ViewStyle } from 'react-native';
 
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
 import type { InlineConfirmFocusTarget, InlineConfirmProps } from './InlineConfirm.types.native';
@@ -157,17 +157,25 @@ function Wording({
 }
 
 /**
- * While the write is out the verb is `loading`, which the native `Button` makes natively disabled (it has no busy mode
- * that stays focusable), so the pressed verb would drop the focus to the page and an Escape there would reach an
- * enclosing Dialog. The row itself takes the focus the moment the write starts (FUT-7400 R2-F1); a failure gives it
- * to the verb again once that is live.
+ * Under react-native-web, while the write is out the verb is `loading`, which the native `Button` makes natively
+ * disabled (it has no busy mode that stays focusable), so the pressed verb would drop the focus to the page and an
+ * Escape there would reach an enclosing Dialog. The row itself takes the focus the moment the write starts
+ * (FUT-7400 R2-F1) and holds Tab and Shift+Tab meanwhile, which would otherwise land on a Dialog's backdrop
+ * (R3-F4b); a failure gives the focus to the verb again once that is live. Only on the web: on a device a focus
+ * move is a screen-reader jump, and there is no Tab (R3-F1).
  */
-function useHoldFocusWhilePending(pending: boolean): React.RefObject<View | null> {
+function useHoldFocusWhilePending(pending: boolean): { ref: React.RefObject<View | null>; onKeyDown?: (event: WebKeyEvent & { preventDefault: () => void }) => void } {
   const rowRef = React.useRef<View | null>(null);
   React.useEffect(() => {
-    if (pending) focusOn(rowRef.current);
+    if (pending && Platform.OS === 'web') focusOn(rowRef.current);
   }, [pending]);
-  return rowRef;
+  if (!pending || Platform.OS !== 'web') return { ref: rowRef };
+  return {
+    ref: rowRef,
+    onKeyDown: (event) => {
+      if (event.key === 'Tab') event.preventDefault();
+    },
+  };
 }
 
 /**
@@ -204,7 +212,7 @@ export function InlineConfirm({
   const { width, onLayout } = useMeasure();
   const { pending, error, confirmRef, run, reset } = useConfirmRun(open, onConfirm, errorText);
   const askForFocusBack = useReturnFocus(open, cancelRef, returnFocusTo);
-  const rowRef = useHoldFocusWhilePending(pending);
+  const hold = useHoldFocusWhilePending(pending);
 
   const cancel = React.useCallback(() => {
     if (pending) return;
@@ -218,7 +226,7 @@ export function InlineConfirm({
   const narrow = width !== null && width < INLINE_CONFIRM_NARROW_BELOW;
   return (
     <View
-      ref={rowRef}
+      {...hold}
       testID={dataTestId}
       role="group"
       aria-labelledby={titleId}
@@ -230,7 +238,7 @@ export function InlineConfirm({
     >
       <Wording titleId={titleId} title={title} description={description} irreversibleNote={irreversibleNote} error={error} dataTestId={dataTestId} />
       {/* While the write is out both buttons are natively disabled (the verb
-          `loading`), so the row holds the focus meanwhile. Not aria-disabled
+          `loading`), so under react-native-web the row holds the focus meanwhile. Not aria-disabled
           only: react-native-web's Pressable writes aria-disabled from its own
           `disabled`, so the native Button cannot carry it alone. */}
       <View style={actionsStyle(theme, narrow)} testID={`${dataTestId}-actions`}>

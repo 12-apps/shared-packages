@@ -128,8 +128,11 @@ describe('InlineConfirm (native)', () => {
     render(<Row onConfirm={onConfirm} />);
     fireEvent.click(screen.getByTestId('ic-confirm'));
     await waitFor(() => expect(screen.getByTestId('ic-cancel')).not.toHaveAttribute('aria-disabled', 'true'));
-    fireEvent.click(screen.getByTestId('ic-confirm'));
-    expect(onConfirm).toHaveBeenCalledTimes(2);
+    // react-native-web's press responder takes the live `disabled` in a passive effect, a beat after the DOM shows it.
+    await waitFor(() => {
+      fireEvent.click(screen.getByTestId('ic-confirm'));
+      expect(onConfirm).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('keeps a rejection open with its own sentence, announced, focus on the verb', async () => {
@@ -229,5 +232,28 @@ describe('InlineConfirm (native)', () => {
     expect(onCancel).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('ic')).toBeInTheDocument();
+  });
+
+  it('holds Tab and Shift+Tab on its busy row inside a dialog, so a later Escape closes nothing', async () => {
+    const onCancel = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} dataTestId="dialog">
+        <DialogContent>
+          <Row onConfirm={() => new Promise<void>(() => undefined)} onCancel={onCancel} />
+        </DialogContent>
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByTestId('ic-confirm'));
+    const row = screen.getByTestId('ic');
+    await waitFor(() => expect(row).toHaveFocus());
+    expect(fireEvent.keyDown(row, { key: 'Tab', code: 'Tab' })).toBe(false);
+    expect(fireEvent.keyDown(row, { key: 'Tab', code: 'Tab', shiftKey: true })).toBe(false);
+    await waitFor(() => expect(row).toHaveFocus());
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' });
+    fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' });
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(row).toHaveFocus());
   });
 });
