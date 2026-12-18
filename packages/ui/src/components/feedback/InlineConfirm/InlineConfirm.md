@@ -123,6 +123,19 @@ const trigger = useRef<HTMLButtonElement | null>(null);
 | `returnFocusTo` | `() => HTMLElement \| null` | the element focused when it opened |
 | `dataTestId` | `string` | `inline-confirm` (buttons `-confirm`, `-cancel`; the note `-irreversible`; the failure `-error`) |
 
+## React Native
+
+`@12-apps/ui/feedback/InlineConfirm` has a native build from the same import
+path and the same contract: nothing runs until the verb, one write per
+confirmation, the failure kept open as an alert with focus on the verb, focus
+on the cancel when it opens and handed back to `returnFocusTo()` on the commit
+that closes it. `returnFocusTo` returns a native element there (a `View` or
+`Text` ref, what `AccessibilityInfo.sendAccessibilityEvent` takes); the type is
+`InlineConfirmFocusTarget`. The narrow layout reads the confirmation's own
+width from its first layout pass (`onLayout`), not a container query, so the
+buttons stack one frame after the first paint. The gaps are listed in
+`NATIVE-NOTES.md`.
+
 ## Accessibility
 
 - `role="group"` named by the title, so a screen reader announces the question
