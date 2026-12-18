@@ -7,7 +7,7 @@ import type {
   NoPostalCodeChoice,
   PostalCodeAddress,
   PostalCodeReport,
-  PostalCodeStaffWords,
+  PostalCodeStaffWordsInput,
   PostalCodeStreetQuery,
   PostalCodeWords,
   WebPostalCodeFieldProps,
@@ -57,6 +57,10 @@ import { webWiringHost } from '../wiring-web';
  * `&street=<name>` presets the street, so a run gate reaches each state
  * without typing; the reports the port received are counted on the page.
  *
+ * `&search=onRequest` swaps the automatic search for the "A pedido" step
+ * (FUT-7366): a trailing button opens it, a bottom sheet under 600 px and an
+ * inline panel above; `&street=` presets the street the step starts with.
+ *
  * `?mode=dark` wraps the page in the dark palette, so a run gate shoots both.
  */
 const WORDS: PostalCodeWords = {
@@ -83,7 +87,7 @@ const ANSWERS: Readonly<Record<string, PostalAddress>> = {
 
 const ANSWER_DELAY_MS = 600;
 
-const STAFF_WORDS: PostalCodeStaffWords = {
+const STAFF_WORDS: PostalCodeStaffWordsInput = {
   requiredLabel: 'Postal code (required)',
   help: 'The courier needs it: type it or the street.',
   searching: 'Looking for the postal code of this street…',
@@ -93,6 +97,17 @@ const STAFF_WORDS: PostalCodeStaffWords = {
   noPostalCodeWarning: 'Without a postal code, the courier will not carry this order.',
   searchFailed: 'Could not look the postal code up now: type it.',
   limited: 'Too many lookups for now: type the postal code.',
+  dontKnowPostalCode: 'I do not know the postal code',
+  searchTitle: 'Find the postal code by street',
+  close: 'Close the search',
+  street: 'Street',
+  town: 'Town',
+  search: 'Search',
+  pick: 'Which of these is the door’s postal code?',
+  none: 'No postal code found for this street',
+  filledFromStreet: 'Postal code filled from the street',
+  noPostalCodeOn: 'Saved without a postal code',
+  typePostalCode: 'Type the postal code',
 };
 
 const row = (postalCode: string, street: string, stretch: string | null, neighborhood: string): PostalCodeCandidate => ({
@@ -150,6 +165,12 @@ function lookup(code: string): Promise<LookupResult> {
   });
 }
 
+/**
+ * `&search=onRequest` is read when the page loads (the package is adopted once):
+ * it swaps the automatic search for the "A pedido" step (FUT-7366).
+ */
+const ON_REQUEST = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('search') === 'onRequest';
+
 const { surface } = webWiringHost.adoptWeb({
   manifest: postalCodeManifest,
   web: postalCodeWebManifest,
@@ -162,6 +183,7 @@ const { surface } = webWiringHost.adoptWeb({
         testIdPrefix: 'place',
         searchByStreet,
         report,
+        ...(ON_REQUEST ? { streetSearch: 'onRequest' as const } : {}),
         staffWords: STAFF_WORDS,
       },
     },
@@ -185,7 +207,15 @@ const NEIGHBOURS: readonly { key: Exclude<keyof PostalCodeAddress, 'postalCode'>
 /** The marks a host's keyboard walks: on each listed code and on the box. */
 const MARKS = { 'data-harness-stop': 'address' } as const;
 
-function AddressForm({ staff, street }: { readonly staff: boolean; readonly street: string }): JSX.Element {
+function AddressForm({
+  staff,
+  street,
+  isPhone,
+}: {
+  readonly staff: boolean;
+  readonly street: string;
+  readonly isPhone: boolean;
+}): JSX.Element {
   const [address, setAddress] = useState<PostalCodeAddress>(
     staff ? { ...EMPTY, street, city: 'Belo Horizonte', state: 'MG' } : EMPTY,
   );
@@ -205,7 +235,7 @@ function AddressForm({ staff, street }: { readonly staff: boolean; readonly stre
         address={address}
         onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
         {...(staff
-          ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS }
+          ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS, isPhone }
           : {})}
       />
       {NEIGHBOURS.map(({ key, label }) => (
@@ -233,7 +263,13 @@ function AddressForm({ staff, street }: { readonly staff: boolean; readonly stre
 export function PostalCodePage(): JSX.Element {
   const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
   const dark = query.get('mode') === 'dark';
-  const form = <AddressForm staff={query.get('form') === 'staff'} street={query.get('street') ?? ''} />;
+  const form = (
+    <AddressForm
+      staff={query.get('form') === 'staff'}
+      street={query.get('street') ?? ''}
+      isPhone={window.innerWidth < 600}
+    />
+  );
   const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);
   return theme ? (
     <ThemeProvider theme={theme}>

@@ -367,3 +367,118 @@ for (const { width, height } of STAY_PUT) {
     });
   });
 }
+
+/**
+ * FUT-7366: the staff field's "A pedido" step (`&search=onRequest`). Nothing is
+ * searched by itself; a trailing button opens the step: a bottom sheet under
+ * 600 px, an inline panel above. Run at the two phone widths and the desk,
+ * light and dark.
+ */
+const STEP = {
+  trigger: 'place-cep-search-open',
+  street: 'place-cep-search-street',
+  town: 'place-cep-search-town',
+  go: 'place-cep-search-go',
+  line: 'place-cep-search-line',
+  none: 'place-cep-search-none',
+  step: 'place-cep-search',
+} as const;
+
+async function openRequest(page: Page, mode: Mode, street: string): Promise<void> {
+  const query = new URLSearchParams({ form: 'staff', search: 'onRequest', street, ...(mode === 'dark' ? { mode } : {}) });
+  await page.goto('about:blank');
+  await page.goto(`/#/postal-code?${query.toString()}`);
+  await expect(page.getByTestId('postal-code-page')).toBeVisible();
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const { width, height } of STAY_PUT) {
+    test.describe(`postal-code search on request (${mode}, ${width})`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width, height });
+      });
+
+      test('nothing runs by itself; the button opens the step on Rua, with the town and Enter', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Sete');
+        await expect(page.getByTestId(STEP.trigger)).toHaveText('I do not know the postal code');
+        await expect(page.getByTestId(STEP.step)).toHaveCount(0);
+        await page.waitForTimeout(900);
+        await expect(page.getByTestId('place-cep-candidates')).toHaveCount(0);
+        await shoot(page, 'request-closed', mode);
+        await page.getByTestId(STEP.trigger).click();
+        await expect(page.getByTestId(STEP.street)).toBeFocused();
+        await expect(page.getByTestId(STEP.street)).toHaveValue('Rua Sete');
+        await expect(page.getByTestId(STEP.town)).toHaveValue('Belo Horizonte');
+        await shoot(page, 'request-open', mode);
+        await page.getByTestId(STEP.street).press('Enter');
+        await expect(page.getByTestId('place-cep-candidates')).toBeVisible();
+        await shoot(page, 'request-results', mode);
+      });
+
+      test('a pick fills the address, closes the step and moves to the number', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Sete');
+        await page.getByTestId(STEP.trigger).click();
+        await page.getByTestId(STEP.go).click();
+        await page.getByTestId('place-cep-pick-31615200').click();
+        await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-200');
+        await expect(page.getByTestId('place-neighborhood')).toHaveValue('Mantiqueira');
+        await expect(page.getByTestId(STEP.step)).toHaveCount(0);
+        await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+        await expect(page.getByTestId('place-number')).toBeFocused();
+        await shoot(page, 'request-filled', mode);
+      });
+
+      test('one code is taken by itself', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Padre Pedro Pinto');
+        await page.getByTestId(STEP.trigger).click();
+        await page.getByTestId(STEP.go).click();
+        await expect(page.getByTestId('place-postal-code')).toHaveValue('31615-250');
+        await expect(page.getByTestId(STEP.step)).toHaveCount(0);
+      });
+
+      test('none, limited and failed say so inside the step; only a failure is reported', async ({ page }) => {
+        const reported = page.getByTestId('postal-code-reports');
+        await openRequest(page, mode, 'Rua Nenhuma');
+        await page.getByTestId(STEP.trigger).click();
+        await page.getByTestId(STEP.go).click();
+        await expect(page.getByTestId(STEP.line)).toHaveText('No postal code found for this street');
+        await shoot(page, 'request-none', mode);
+        await page.getByTestId(STEP.street).fill('Rua Limite');
+        await page.getByTestId(STEP.go).click();
+        await expect(page.getByTestId(STEP.line)).toHaveText('Too many lookups for now: type the postal code.');
+        await expect(reported).toHaveText('Reports sent: 0');
+        await page.getByTestId(STEP.street).fill('Rua Falha');
+        await page.getByTestId(STEP.go).click();
+        await expect(page.getByTestId(STEP.line)).toHaveText('Could not look the postal code up now: type it.');
+        await expect(reported).toHaveText('Reports sent: 1');
+        await shoot(page, 'request-failed', mode);
+      });
+
+      test('"Registrar sem CEP" disables the code; the button gives it back, empty and focused', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Sete');
+        await page.getByTestId(STEP.trigger).click();
+        await page.getByTestId(STEP.none).click();
+        await expect(page.getByTestId('place-postal-code')).toBeDisabled();
+        await expect(page.getByTestId(STEP.step)).toHaveCount(0);
+        await expect(page.getByTestId(STAFF_LINE)).toHaveText('Saved without a postal code');
+        await expect(page.getByTestId(STEP.trigger)).toHaveText('Type the postal code');
+        await shoot(page, 'request-no-code', mode);
+        await page.getByTestId(STEP.trigger).click();
+        await expect(page.getByTestId('place-postal-code')).toBeEnabled();
+        await expect(page.getByTestId('place-postal-code')).toHaveValue('');
+        await expect(page.getByTestId('place-postal-code')).toBeFocused();
+      });
+
+      test('the form does not move when a status line changes (the step closed)', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Padre Pedro Pinto');
+        const before = await streetY(page);
+        const slot = await slotHeight(page);
+        await page.getByTestId(STEP.trigger).click();
+        await page.getByTestId(STEP.go).click();
+        await expect(page.getByTestId(STAFF_LINE)).toHaveText('Postal code filled from the street');
+        expect(await streetY(page)).toBe(before);
+        expect(await slotHeight(page)).toBe(slot);
+      });
+    });
+  }
+}
