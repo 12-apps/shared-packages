@@ -237,6 +237,33 @@ describe('the warning’s two answers', () => {
   });
 });
 
+describe('one live region (round 1)', () => {
+  const liveRegions = (): HTMLElement[] =>
+    Array.from(screen.getByTestId(ids().doubt).querySelectorAll<HTMLElement>('[role="status"], [role="alert"], [aria-live]'));
+
+  it.each([
+    ['none', answering(guarulhos([]))],
+    ['failed', answering(refusal('http'))],
+    ['limited', answering(refusal('limited'))],
+  ])('answers %s inside the doubt without a live region of its own', async (kind, search) => {
+    await raise(search);
+    await press(ids().find);
+    await settle();
+    expect(screen.getAllByTestId(ids().found(kind as 'none'))).toHaveLength(1);
+    expect(liveRegions()).toHaveLength(0);
+    // The doubt's own Alert is the one live region on the page.
+    expect(document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')).toHaveLength(1);
+  });
+
+  it('draws every answer line once to the eye, the others hidden from readers', async () => {
+    await raise(answering(refusal('http')));
+    await press(ids().find);
+    await settle();
+    const hidden = screen.getByTestId(ids().doubt).querySelectorAll('[aria-hidden="true"]');
+    expect(hidden.length).toBeGreaterThan(0);
+  });
+});
+
 describe('a failed search (FUT-7206)', () => {
   const refused = Object.assign(new Error('refused'), { status: 500 });
   it.each([

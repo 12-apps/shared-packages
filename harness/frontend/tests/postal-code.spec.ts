@@ -511,8 +511,8 @@ for (const mode of ['light', 'dark'] as const) {
 
 /**
  * The doubt never moves the form when its own line changes (PROT-555): the
- * answer line is one line at every width, so searching, none, limited and
- * failed leave the Street field where the first answer put it.
+ * answer line holds the tallest answer's height at every width, so searching,
+ * none, limited and failed leave the Street field where the first answer put it.
  */
 for (const { width, height } of STAY_PUT) {
   test.describe(`postal-code doubt stays put at ${width}`, () => {
@@ -520,6 +520,7 @@ for (const { width, height } of STAY_PUT) {
       await page.setViewportSize({ width, height });
       const tops: number[] = [];
       for (const [street, line] of [
+        ['Rua Lenta', 'place-cep-found-searching'],
         ['Rua Nenhuma', 'place-cep-found-none'],
         ['Rua Limite', 'place-cep-found-limited'],
         ['Rua Falha', 'place-cep-found-failed'],
@@ -529,7 +530,8 @@ for (const { width, height } of STAY_PUT) {
         await expect(page.getByTestId(line)).toBeVisible();
         const box = await page.getByTestId(line).boundingBox();
         const lineHeight = await page.getByTestId(line).evaluate((node) => Number.parseFloat(getComputedStyle(node).lineHeight));
-        expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
+        // The searching word may wrap on a phone; the slot holds its height, so nothing moves.
+        if (!line.endsWith('searching')) expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
         tops.push((await page.getByTestId('place-street').boundingBox())?.y ?? -1);
       }
       expect(new Set(tops).size).toBe(1);

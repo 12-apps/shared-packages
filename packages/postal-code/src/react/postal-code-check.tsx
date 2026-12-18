@@ -234,17 +234,27 @@ function FoundLines({
   const ids = postalCodeCheckTestIds(config.testIdPrefix);
   if (found.kind === 'idle') return null;
   if (found.kind !== 'many') {
-    const line = {
+    const lines = {
       searching: staffWords.searching,
       none: checkWords.notFound,
       limited: staffWords.limited,
       failed: staffWords.searchFailed,
-    }[found.kind];
+    };
+    // Every answer is drawn in one grid cell, the others see-through: the line is as tall as the
+    // tallest at this width, so a long host word never moves the form when the answer swaps.
+    // The doubt's Alert is the one live region: the line carries no role of its own.
     return (
-      <Box ref={ref}>
-        <Text as="p" size="xs" role="status" data-testid={ids.found(found.kind)}>
-          {line}
-        </Text>
+      <Box ref={ref} columns={1}>
+        {[...new Set(Object.values(lines))].map((text) => (
+          <Box key={text} area="1 / 1" opacity={0} aria-hidden="true">
+            <Text as="p" size="xs">{text}</Text>
+          </Box>
+        ))}
+        <Box area="1 / 1">
+          <Text as="p" size="xs" data-testid={ids.found(found.kind)}>
+            {lines[found.kind]}
+          </Text>
+        </Box>
       </Box>
     );
   }
