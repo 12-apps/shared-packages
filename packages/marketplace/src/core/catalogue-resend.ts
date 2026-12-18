@@ -16,6 +16,8 @@ import type { EngineContext } from "./ports";
 export interface CataloguePendingChanges {
   provider: string;
   productId: string;
+  /** Where the publication stands: PUBLISHING while a send is on its way, FAILED after a refused one. */
+  status: "PUBLISHING" | "PUBLISHED" | "FAILED";
   /** Empty: the marketplace shows the product as it is here. */
   changes: CatalogueChange[];
 }
@@ -69,6 +71,7 @@ export async function readCatalogueChanges(ctx: EngineContext, input: CatalogueC
   return (await changesOf(ctx, input.clientId, rows)).map(({ row, changes }) => ({
     provider: row.provider,
     productId: row.productId,
+    status: row.status as CataloguePendingChanges["status"],
     changes,
   }));
 }

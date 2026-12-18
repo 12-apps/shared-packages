@@ -1297,7 +1297,9 @@ at the prices last sent and then the PATCHes.
   `name`, `description`, `category`, `photo`, `optionPrice`, `optionAvailable`,
   `optionName`, `optionPhoto`, `optionAdded`, `optionRemoved`, `groups`; the host
   words them). It reads the rows once and the host's items once, with their
-  option groups. Empty: the marketplace shows the product as it is here.
+  option groups. Each entry carries the publication's `status`
+  (`PUBLISHING`, `PUBLISHED`, `FAILED`), so a host shows a send in flight. Empty:
+  the marketplace shows the product as it is here.
 - **The send.** `engine.publish` again on each publication that has a change
   (the host's own publish path, one batch): a product's page sends its own; an
   extra's page sends every product that offers it, so one tap updates the
