@@ -60,7 +60,7 @@ type Answered =
   | { readonly question: string; readonly kind: 'none' | 'limited' | 'failed' };
 
 /** An HTTP status a host's error carries (`error.status`), when it is one. */
-function statusOf(error: unknown): number | undefined {
+export function statusOf(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null) return undefined;
   const { status } = error as { status?: unknown };
   return typeof status === 'number' && Number.isInteger(status) ? status : undefined;
@@ -70,7 +70,7 @@ function statusOf(error: unknown): number | undefined {
  * Reports a failure with a package-made error: the host's own error may carry
  * the request (the address), so only its status goes on.
  */
-function reportFailure(report: PostalCodeReport | undefined, context: Omit<PostalCodeReportContext, 'level' | 'operation'>): void {
+export function reportFailure(report: PostalCodeReport | undefined, context: Omit<PostalCodeReportContext, 'level' | 'operation'>): void {
   const full: PostalCodeReportContext = { level: 'error', operation: 'searchByStreet', ...context };
   const status = full.status === undefined ? '' : ` (status ${String(full.status)})`;
   try {

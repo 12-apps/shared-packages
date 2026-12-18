@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StreetSearchResult } from '../../core/types';
 import { requiredBlockTestIds } from '../required-block';
 import { PREFIX, type, value } from './harness';
-import { DOOR, OTHER_STAFF, STAFF, StaffForm, candidate, deferred, flush, found, settle, type Search } from './staff-harness';
+import { DOOR, OTHER_STAFF, STAFF, STEP, StaffForm, candidate, deferred, flush, found, settle, type Search } from './staff-harness';
 
 /** The block's test ids, read fresh in each test. */
 const ids = (): ReturnType<typeof requiredBlockTestIds> => requiredBlockTestIds(PREFIX);
@@ -266,7 +266,7 @@ describe('the mode and the words', () => {
 
   it('does not search by itself on request mode', async () => {
     const search = answering(found([candidate('01310100')]));
-    render(<StaffForm initial={DOOR} search={search} streetSearch="onRequest" />);
+    render(<StaffForm initial={DOOR} search={search} streetSearch="onRequest" words={{ ...STAFF, ...STEP }} />);
     await settle();
     expect(search).not.toHaveBeenCalled();
     expect(line()).toBe(STAFF.help);

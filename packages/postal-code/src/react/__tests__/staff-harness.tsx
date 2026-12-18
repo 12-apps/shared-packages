@@ -9,7 +9,7 @@ import { useState, type JSX } from 'react';
 import { vi } from 'vitest';
 
 import type { LookupResult, PostalCodeCandidate, StreetSearchResult } from '../../core/types';
-import type { PostalCodeConfig, PostalCodeReport, PostalCodeStaffWords } from '../config';
+import type { PostalCodeConfig, PostalCodeReport, PostalCodeStaffWords, PostalCodeStaffWordsInput } from '../config';
 import { createWebPostalCode } from '../create-web-postal-code';
 import type { NoPostalCodeChoice } from '../required';
 import type { PostalCodeMarks } from '../required-block';
@@ -28,6 +28,21 @@ export const STAFF: PostalCodeStaffWords = {
   searchFailed: 'Could not look the postal code up now: type it.',
   limited: 'Too many lookups for now: type the postal code.',
 };
+
+/** The on-request step's words, on top of `STAFF`. */
+export const STEP = {
+  dontKnowPostalCode: 'I do not know the postal code',
+  searchTitle: 'Find the postal code by street',
+  close: 'Close the search',
+  street: 'Street',
+  town: 'Town',
+  search: 'Search',
+  pick: 'Which of these is the door’s postal code?',
+  none: 'No postal code found for this street.',
+  filledFromStreet: 'Postal code filled from the address.',
+  noPostalCodeOn: 'Goes without a postal code.',
+  typePostalCode: 'Type the postal code',
+} as const;
 
 /** A second set, as another host words it: the block shows whatever it is given. */
 export const OTHER_STAFF: PostalCodeStaffWords = {
@@ -82,7 +97,8 @@ interface StaffFormProps {
   readonly report?: PostalCodeReport;
   readonly required?: boolean;
   readonly allowNoPostalCode?: boolean;
-  readonly words?: PostalCodeStaffWords;
+  readonly words?: PostalCodeStaffWordsInput;
+  readonly isPhone?: boolean;
   readonly streetSearch?: PostalCodeConfig['streetSearch'];
   /** The host's mark on the field (the problem's sentence), once shown. */
   readonly error?: string;
@@ -103,6 +119,7 @@ export function StaffForm({
   error,
   marks,
   onFocusNumber,
+  isPhone,
 }: StaffFormProps): JSX.Element {
   const [draft, setDraft] = useState<PostalCodeAddress & { complement: string }>({ ...initial, complement: '' });
   const [choice, setChoice] = useState<NoPostalCodeChoice | null>(null);
@@ -130,6 +147,7 @@ export function StaffForm({
         {...(error === undefined ? {} : { error })}
         {...(marks === undefined ? {} : { marks })}
         {...(onFocusNumber === undefined ? {} : { onFocusNumber })}
+        {...(isPhone === undefined ? {} : { isPhone })}
       />
       {FIELDS.map((name) => (
         <input

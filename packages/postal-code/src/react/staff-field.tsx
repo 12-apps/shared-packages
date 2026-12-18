@@ -6,18 +6,22 @@
  * staff props it is exactly the shopper's field.
  */
 
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import type React from 'react';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { PostalCodeCandidate } from '../core/types';
-import type { ResolvedPostalCodeConfig } from './config';
-import { PostalCodeFieldView, revealNumber } from './postal-code-field';
+import { searchStepOf, type ResolvedPostalCodeConfig } from './config';
+import { PostalCodeFieldView, postalCodeTestIds, revealNumber } from './postal-code-field';
 import { RequiredBlock, type PostalCodeMarks } from './required-block';
 import { StaffStatusSlot } from './status-slot';
 import { noPostalCodeTicked, tickNoPostalCode, type NoPostalCodeChoice } from './required';
+import { SearchStep, searchStepTestIds } from './search-step';
 import { candidateLine } from './street-candidates';
+import { useRequestSearch } from './use-request-search';
 import type { PostalCodeAddressPatch, PostalCodeFieldProps } from './types';
+import type { PostalCodeSearchStepWords, PostalCodeStaffWords } from './config';
 import { useStreetSearch } from './use-street-search';
 
 /** The staff props, on top of the shopper field's. */
@@ -44,6 +48,12 @@ export interface PostalCodeStaffFieldProps {
   readonly onFocusNumber?: () => void;
   /** The height the host pins over the bottom of the form's scroller (a sticky bar): the listed codes are revealed clear of it. */
   readonly bottomInset?: () => number;
+  /**
+   * With `streetSearch: 'onRequest'`: the step is a bottom sheet on a phone and
+   * an inline panel otherwise. The host says which (its own phone rule); the
+   * package never reads the window. Default `false`.
+   */
+  readonly isPhone?: boolean;
 }
 
 /** The web field's props: the shopper field's and the staff ones. */
@@ -103,6 +113,54 @@ function useRequiredBlock(
   return { ticked, blockRef, state, picked, onTick, lineOf };
 }
 
+/** The on-request step: its state, the pick's cursor move, and the "no postal code" choice it shares with the box. */
+function useOnRequest(
+  config: ResolvedPostalCodeConfig,
+  field: Pick<PostalCodeFieldProps, 'address' | 'onAddressChange'>,
+  staff: PostalCodeStaffFieldProps & { readonly allowNoPostalCode: boolean },
+) {
+  const { address, onAddressChange } = field;
+  const { allowNoPostalCode, noPostalCode, onNoPostalCodeChange, onFocusNumber } = staff;
+  const { testIdPrefix } = config;
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
+  const focusRef = useRef(onFocusNumber ?? config.focusNumber);
+  focusRef.current = onFocusNumber ?? config.focusNumber;
+  const ticked = allowNoPostalCode && noPostalCodeTicked(address, noPostalCode);
+  const undone = useRef(false);
+
+  const onTaken = useCallback(() => {
+    revealNumber(anchorRef.current, testIdPrefix, focusRef.current, [contentRef.current, anchorRef.current?.parentElement ?? null]);
+  }, [testIdPrefix]);
+  const change = useCallback((patch: PostalCodeAddressPatch) => onAddressChange(patch, 'street-search'), [onAddressChange]);
+  const search = useRequestSearch({ address, config, change, onTaken });
+
+  const tick = useCallback(
+    (on: boolean) => {
+      const next = tickNoPostalCode(address, on, on ? noPostalCode : null);
+      onNoPostalCodeChange?.(next.choice);
+      onAddressChange(next.patch, 'no-postal-code');
+    },
+    [address, noPostalCode, onAddressChange, onNoPostalCodeChange],
+  );
+  const noCode = useCallback(() => {
+    search.close();
+    tick(true);
+  }, [search, tick]);
+  const typeCode = useCallback(() => {
+    undone.current = true;
+    tick(false);
+  }, [tick]);
+  // The code field is editable again a render after the undo: the cursor goes to it then.
+  useEffect(() => {
+    if (ticked || !undone.current) return;
+    undone.current = false;
+    const doc = anchorRef.current?.ownerDocument;
+    doc?.querySelector<HTMLElement>(`[data-testid="${postalCodeTestIds(testIdPrefix).input}"]`)?.focus();
+  }, [ticked, testIdPrefix]);
+  return { search, ticked, contentRef, anchorRef, noCode, typeCode };
+}
+
 export function StaffPostalCodeField({
   config,
   required = false,
@@ -112,6 +170,7 @@ export function StaffPostalCodeField({
   marks,
   onFocusNumber,
   bottomInset,
+  isPhone = false,
   ...field
 }: WebPostalCodeFieldProps & { readonly config: ResolvedPostalCodeConfig }): React.ReactElement {
   const { disabled = false, error } = field;
@@ -123,6 +182,24 @@ export function StaffPostalCodeField({
     { required, allowNoPostalCode, noPostalCode, onNoPostalCodeChange, onFocusNumber },
   );
 
+  const stepWords = searchStepOf(config);
+  const request = useOnRequest(config, field, { allowNoPostalCode, noPostalCode, onNoPostalCodeChange, onFocusNumber });
+  if (stepWords !== null) {
+    return (
+      <OnRequestField
+        {...field}
+        config={config}
+        words={stepWords}
+        request={request}
+        required={required}
+        allowNoPostalCode={allowNoPostalCode}
+        marks={marks}
+        isPhone={isPhone}
+        bottomInset={bottomInset}
+        onFocusNumber={onFocusNumber}
+      />
+    );
+  }
   if (!required || staffWords === undefined) {
     return <PostalCodeFieldView {...field} config={config} onFocusNumber={onFocusNumber} />;
   }
@@ -161,6 +238,100 @@ export function StaffPostalCodeField({
             bottomInset={bottomInset}
           />
         </Box>
+      }
+    />
+  );
+}
+
+/** The field with the on-request step: a trailing button that opens it, and the lines it leaves under the code. */
+function OnRequestField({
+  config,
+  words,
+  request,
+  required,
+  allowNoPostalCode,
+  marks,
+  isPhone,
+  bottomInset,
+  onFocusNumber,
+  ...field
+}: PostalCodeFieldProps & {
+  readonly config: ResolvedPostalCodeConfig;
+  readonly words: PostalCodeStaffWords & PostalCodeSearchStepWords;
+  readonly request: ReturnType<typeof useOnRequest>;
+  readonly required: boolean;
+  readonly allowNoPostalCode: boolean;
+  readonly marks: PostalCodeMarks | undefined;
+  readonly isPhone: boolean;
+  readonly bottomInset: (() => number) | undefined;
+  readonly onFocusNumber: (() => void) | undefined;
+}): React.ReactElement {
+  const { search, ticked, contentRef, anchorRef, noCode, typeCode } = request;
+  const { disabled = false, error } = field;
+  const { testIdPrefix, country } = config;
+  const lineOf = useMemo(() => (candidate: PostalCodeCandidate) => candidateLine(candidate, country), [country]);
+  const showTrigger = !disabled && (!ticked || allowNoPostalCode);
+  return (
+    <PostalCodeFieldView
+      {...field}
+      config={config}
+      label={required ? words.requiredLabel : undefined}
+      disabled={disabled || ticked}
+      error={ticked ? undefined : error}
+      onFocusNumber={onFocusNumber}
+      endAdornment={
+        showTrigger ? (
+          <Button
+            type="button"
+            variant="text"
+            size="sm"
+            onClick={ticked ? typeCode : search.openStep}
+            dataTestId={searchStepTestIds(testIdPrefix).trigger}
+          >
+            {ticked ? words.typePostalCode : words.dontKnowPostalCode}
+          </Button>
+        ) : undefined
+      }
+      statusSlot={(status, anchorHold) => {
+        anchorRef.current = anchorHold.current;
+        return (
+          <StaffStatusSlot
+            config={config}
+            words={words}
+            status={status}
+            anchorRef={anchorHold}
+            state={{ kind: 'idle' }}
+            postalCode={field.address.postalCode}
+            ticked={ticked}
+            marked={Boolean(error)}
+            step={words}
+            filled={search.filled !== null && search.filled === field.address.postalCode}
+            required={required}
+          />
+        );
+      }}
+      below={
+        <SearchStep
+          prefix={testIdPrefix}
+          words={words}
+          isPhone={isPhone}
+          open={search.open && !ticked}
+          street={search.street}
+          town={search.town}
+          state={search.state}
+          canSearch={search.canSearch}
+          onStreet={search.setStreet}
+          onTown={search.setTown}
+          onSearch={search.search}
+          onClose={search.close}
+          lineOfCandidate={lineOf}
+          onPick={search.pick}
+          allowNoPostalCode={allowNoPostalCode}
+          onNoPostalCode={noCode}
+          marks={marks}
+          bottomInset={bottomInset}
+          contentRef={contentRef}
+        />
       }
     />
   );

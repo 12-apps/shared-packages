@@ -60,6 +60,53 @@ export interface PostalCodeStaffWords {
   readonly limited: string;
 }
 
+/**
+ * The words of the on-request street search step (`streetSearch: 'onRequest'`),
+ * on top of {@link PostalCodeStaffWords}, whose `searching`, `searchFailed`,
+ * `limited` and `noPostalCode` it reuses. All required with that mode.
+ */
+export interface PostalCodeSearchStepWords {
+  /** The trailing button of the code field: opens the search step. */
+  readonly dontKnowPostalCode: string;
+  /** The step's title. */
+  readonly searchTitle: string;
+  /** The step's close button. */
+  readonly close: string;
+  /** The street input's label. */
+  readonly street: string;
+  /** The town input's label. */
+  readonly town: string;
+  /** The search button. */
+  readonly search: string;
+  /** The question above the listed codes. */
+  readonly pick: string;
+  /** Nothing was found. */
+  readonly none: string;
+  /** Under the code a pick filled. */
+  readonly filledFromStreet: string;
+  /** Under the code while "no postal code" is on. */
+  readonly noPostalCodeOn: string;
+  /** The trailing button while "no postal code" is on: gives the code field back. */
+  readonly typePostalCode: string;
+}
+
+/** The staff words as a host passes them: the step's are required only with `streetSearch: 'onRequest'`. */
+export type PostalCodeStaffWordsInput = PostalCodeStaffWords & Partial<PostalCodeSearchStepWords>;
+
+const STEP_WORD_KEYS: readonly (keyof PostalCodeSearchStepWords)[] = [
+  'dontKnowPostalCode',
+  'searchTitle',
+  'close',
+  'street',
+  'town',
+  'search',
+  'pick',
+  'none',
+  'filledFromStreet',
+  'noPostalCodeOn',
+  'typePostalCode',
+];
+
 const STAFF_WORD_KEYS: readonly (keyof PostalCodeStaffWords)[] = [
   'requiredLabel',
   'help',
@@ -134,8 +181,12 @@ export interface PostalCodeConfig {
   readonly streetSearch?: StreetSearchMode;
   /** Where a failed street search is reported. Required with `searchByStreet`. */
   readonly report?: PostalCodeReport;
-  /** The staff pieces' words. Required with `searchByStreet`, and for a field drawn `required`. */
-  readonly staffWords?: PostalCodeStaffWords;
+  /**
+   * The staff pieces' words. Required with `searchByStreet`, and for a field
+   * drawn `required`. With `streetSearch: 'onRequest'` the step's words are
+   * required too ({@link PostalCodeSearchStepWords}).
+   */
+  readonly staffWords?: PostalCodeStaffWordsInput;
 }
 
 /** A checked configuration, with the country's format resolved. */
@@ -149,7 +200,7 @@ export interface ResolvedPostalCodeConfig {
   readonly searchByStreet?: (query: PostalCodeStreetQuery) => Promise<StreetSearchResult>;
   readonly streetSearch: StreetSearchMode;
   readonly report?: PostalCodeReport;
-  readonly staffWords?: PostalCodeStaffWords;
+  readonly staffWords?: PostalCodeStaffWordsInput;
 }
 
 const fail = (what: string): never => {
@@ -165,7 +216,7 @@ function checkWords(words: PostalCodeWords): void {
 }
 
 /** Throws unless every staff word is a non-blank string. */
-function checkStaffWords(words: PostalCodeStaffWords): void {
+function checkStaffWords(words: PostalCodeStaffWordsInput): void {
   if (typeof words !== 'object' || words === null) fail('config.staffWords must be an object');
   for (const key of STAFF_WORD_KEYS) {
     if (typeof words[key] !== 'string' || words[key].trim() === '') fail(`config.staffWords.${key} is required`);
@@ -183,6 +234,24 @@ function checkStaff(config: PostalCodeConfig): void {
   if (streetSearch !== undefined && streetSearch !== 'auto' && streetSearch !== 'onRequest') {
     fail("config.streetSearch must be 'auto' or 'onRequest'");
   }
+  if (streetSearch === 'onRequest' && staffWords !== undefined) checkStepWords(staffWords);
+}
+
+/** Throws unless every word of the on-request step is a non-blank string. */
+function checkStepWords(words: PostalCodeStaffWordsInput): void {
+  for (const key of STEP_WORD_KEYS) {
+    const word = words[key];
+    if (typeof word !== 'string' || word.trim() === '') fail(`config.staffWords.${key} is required with config.streetSearch 'onRequest'`);
+  }
+}
+
+/** The staff words with the step's included, when the on-request step is configured (a street search and its mode). */
+export function searchStepOf(
+  config: Pick<ResolvedPostalCodeConfig, 'searchByStreet' | 'streetSearch' | 'staffWords'>,
+): (PostalCodeStaffWords & PostalCodeSearchStepWords) | null {
+  const { searchByStreet, streetSearch, staffWords } = config;
+  if (!searchByStreet || streetSearch !== 'onRequest' || staffWords === undefined) return null;
+  return staffWords as PostalCodeStaffWords & PostalCodeSearchStepWords;
 }
 
 /**
