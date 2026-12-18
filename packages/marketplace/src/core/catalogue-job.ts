@@ -106,7 +106,15 @@ async function callFor(
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
   const storedImage = row.imageRef && row.imageSourceUrl ? { ref: row.imageRef, sourceUrl: row.imageSourceUrl } : null;
-  const out = { ...item, priceCents, ref: row.id, productId: row.productId, externalId: row.externalId, storedImage };
+  const out = {
+    ...item,
+    priceCents,
+    ref: row.id,
+    productId: row.productId,
+    externalId: row.externalId,
+    storedImage,
+    sentOptions: row.sentOptions ?? {},
+  };
   return { result: await catalogue.publishItem(call, out), sentPriceCents: priceCents, name: item.name };
 }
 
@@ -176,14 +184,15 @@ async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: Ru
   });
 }
 
-/** What a successful publish leaves on the row beyond its state: the item's id, the photo held, the warning. */
+/** What a successful publish leaves on the row beyond its state: the item's id, the photo held, what each option went out as, the warning. */
 function publishedExtras(result: RunResult): Record<string, unknown> {
   if (result.kind !== "published") return { warningCode: null };
   const image =
     result.image === undefined
       ? {}
       : { imageRef: result.image?.ref ?? null, imageSourceUrl: result.image?.sourceUrl ?? null };
-  return { externalId: result.externalId, warningCode: result.warning ?? null, ...image };
+  const options = result.options === undefined ? {} : { sentOptions: result.options };
+  return { externalId: result.externalId, warningCode: result.warning ?? null, ...image, ...options };
 }
 
 async function stampSuccess(

@@ -685,6 +685,42 @@ describe("the photo, on the row", () => {
     expect(uploads()).toBe(2);
     expect(await stateOf(h, "IFOOD")).toMatchObject({ status: "PUBLISHED", warningCode: "IMAGE_TOO_LARGE", sentPriceCents: 2800 });
   });
+
+  it("keeps what each option went out as, and reuses an option's photo on the next publish (FUT-7395)", async () => {
+    const http = scriptedHttp((request) => {
+      if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
+      if (request.url.endsWith("/image/upload")) return { status: 200, body: JSON.stringify({ imagePath: "m/bacon.png" }) };
+      if (request.method === "GET") return { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) };
+      return { status: 200, body: "{}" };
+    });
+    const bacon = { ref: "bacon", name: "Bacon", priceCents: 400, available: true, imageUrl: "https://img.test/bacon.png" };
+    const products: Record<string, CatalogueItem> = {
+      "p-1": { ...BURGER, imageUrl: null, optionGroups: [{ ref: "extras", name: "Adicionais", min: 0, max: 1, options: [bacon] }] },
+    };
+    const h = createHarness({
+      http,
+      catalogue: { ...hostCatalogue(products), image: async () => ({ contentType: "image/png", base64: "AAAA" }) },
+    });
+    await h.connect("IFOOD");
+    const uploads = () => http.requests.filter((request) => request.url.endsWith("/image/upload")).length;
+    const sentOptions = async () => h.memory.tables.marketplaceCataloguePublication.rows.find((row) => row.productId === "p-1")?.sentOptions;
+
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+    await runLatest(h);
+    expect(await sentOptions()).toEqual({
+      bacon: { imageRef: "m/bacon.png", imageSourceUrl: "https://img.test/bacon.png", priceCents: 400, available: true },
+    });
+
+    products["p-1"] = { ...BURGER, imageUrl: null, optionGroups: [{ ref: "extras", name: "Adicionais", min: 0, max: 1, options: [{ ...bacon, available: false }] }] };
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1", priceCents: 2700 });
+    await runLatest(h);
+
+    expect(uploads()).toBe(1);
+    expect(await sentOptions()).toEqual({
+      bacon: { imageRef: "m/bacon.png", imageSourceUrl: "https://img.test/bacon.png", priceCents: 400, available: false },
+    });
+  });
 });
 
 describe("a category created once", () => {
