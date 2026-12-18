@@ -2,14 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import type { CatalogueCallContext, CatalogueImage, CatalogueItemOut } from "../../core/catalogue-port";
-import {
-  IFOOD_CATALOGUE,
-  ifoodItemId,
-  ifoodOptionGroupId,
-  ifoodOptionId,
-  ifoodOptionProductId,
-  ifoodProductId,
-} from "../catalogue";
+import { IFOOD_CATALOGUE, ifoodItemId, ifoodProductId } from "../catalogue";
+import { ifoodOptionGroupId, ifoodOptionId, ifoodOptionProductId } from "../catalogue-options";
 import { IFOOD_CATALOGUE_READER } from "../catalogue-read";
 import { IFOOD_IMAGE_BASE_URL } from "../catalogue-snapshot";
 
@@ -92,6 +86,7 @@ function ifood(refuse: Record<string, number> = {}) {
 
 const uploads = (requests: MarketplaceHttpRequest[]) =>
   requests.filter((request) => request.url.endsWith("/image/upload")).map((request) => String((JSON.parse(request.body ?? "{}") as { image?: string }).image));
+const putSent = (requests: MarketplaceHttpRequest[]): boolean => requests.some((request) => request.method === "PUT");
 const putBody = (requests: MarketplaceHttpRequest[]) =>
   JSON.parse(requests.find((request) => request.method === "PUT")?.body ?? "null") as Record<string, unknown>;
 
@@ -218,7 +213,7 @@ describe("iFood catalogue, an item with option groups", () => {
     const result = await IFOOD_CATALOGUE.publishItem(ctx, ITEM);
 
     expect(result.kind).toBe("retry");
-    expect(requests.some((request) => request.method === "PUT")).toBe(false);
+    expect(putSent(requests)).toBe(false);
   });
 
   it("leaves out a group with no options, and states an empty option state for an item with none", async () => {

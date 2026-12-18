@@ -10,14 +10,13 @@ import type {
   CatalogueImage,
   CatalogueItemOut,
   CatalogueItemRef,
-  CatalogueOptionGroup,
   CataloguePublishResult,
-  CatalogueSentOption,
   CatalogueStoredImage,
   CatalogueWarningCode,
   PushCatalogue,
 } from "../core/catalogue-port";
 import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
+import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /**
@@ -74,15 +73,8 @@ const catalogUrl = (merchantId: string, path: string): string =>
 /** The item's and its product's ids, stable per publication. */
 export const ifoodItemId = (ref: string): string => stableUuid(`${ref}:item`);
 export const ifoodProductId = (ref: string): string => stableUuid(`${ref}:product`);
-/** An option group's, an option's and an option product's ids, stable per publication (iFood adopts an existing option product by its external code). */
-export const ifoodOptionGroupId = (ref: string, groupRef: string): string => stableUuid(`${ref}:group:${groupRef}`);
-export const ifoodOptionId = (ref: string, groupRef: string, optionRef: string): string => stableUuid(`${ref}:option:${groupRef}:${optionRef}`);
-export const ifoodOptionProductId = (ref: string, optionRef: string): string => stableUuid(`${ref}:option-product:${optionRef}`);
 
 type Failure = Exclude<OutboundResult, { kind: "accepted" }>;
-
-/** iFood's price object: a decimal of the currency's major unit. */
-const priceOf = (cents: number): { value: number } => ({ value: Math.round(cents) / 100 });
 
 /** One authenticated call to the catalogue: the raw answer, or the failure that ends it. */
 async function call(
@@ -211,16 +203,6 @@ async function photoFor(
   return bytes ? upload(ctx, bytes, item.imageUrl) : { image: stored };
 }
 
-/** The photos the item's options go out with, by option ref, and the first thing the publish could not do about them. */
-interface OptionPhotos {
-  images: Map<string, CatalogueStoredImage | null>;
-  warning?: CatalogueWarningCode;
-}
-
-/** The groups that go out: those with at least one option. */
-const groupsOf = (item: CatalogueItemOut): readonly CatalogueOptionGroup[] =>
-  (item.optionGroups ?? []).filter((group) => group.options.length > 0);
-
 /**
  * Each option's photo, by the item's photo rules, one upload at a time: the
  * photo iFood holds for the option (`sentOptions`) while it was made from the
@@ -242,21 +224,6 @@ async function optionPhotosFor(ctx: CatalogueCallContext, item: CatalogueItemOut
   return warning ? { images, warning } : { images };
 }
 
-/** What this publish sent for each option, as the engine keeps it (`sentOptions`). */
-function sentOptionsOf(item: CatalogueItemOut, photos: OptionPhotos): Record<string, CatalogueSentOption> {
-  const sent: Record<string, CatalogueSentOption> = {};
-  for (const option of groupsOf(item).flatMap((group) => group.options)) {
-    const image = photos.images.get(option.ref) ?? null;
-    sent[option.ref] = {
-      imageRef: image?.ref ?? null,
-      imageSourceUrl: image?.sourceUrl ?? null,
-      priceCents: option.priceCents,
-      available: option.available,
-    };
-  }
-  return sent;
-}
-
 /** `POST /image/upload`: the new photo, a warning for a refused one, or the failure to retry. */
 async function upload(ctx: CatalogueCallContext, bytes: CatalogueImage, sourceUrl: string): Promise<PhotoOutcome | Failure> {
   const uploaded = await call(ctx, "POST", "image/upload", { image: `data:${bytes.contentType};base64,${bytes.base64}` });
@@ -269,54 +236,6 @@ async function upload(ctx: CatalogueCallContext, bytes: CatalogueImage, sourceUr
   const path = (parse(uploaded.body) as { imagePath?: unknown } | null)?.imagePath;
   if (typeof path !== "string") return { kind: "retry", reason: "iFood answered the upload without an imagePath" };
   return { image: { ref: path, sourceUrl } };
-}
-
-/** The option side of the `PUT /items` body: the item product's group list, the groups, the options and their products. */
-function optionsBody(item: CatalogueItemOut, optionImages: ReadonlyMap<string, string | null>) {
-  const groups = groupsOf(item);
-  const products = new Map<string, Record<string, unknown>>();
-  const options = groups.flatMap((group) =>
-    group.options.map((option, index) => {
-      const productId = ifoodOptionProductId(item.ref, option.ref);
-      const image = optionImages.get(option.ref) ?? null;
-      products.set(option.ref, {
-        id: productId,
-        name: option.name,
-        externalCode: `${option.ref}-option`,
-        ...(image === null ? {} : { imagePath: image }),
-      });
-      const status = option.available ? "AVAILABLE" : "UNAVAILABLE";
-      const price = priceOf(option.priceCents);
-      return {
-        id: ifoodOptionId(item.ref, group.ref, option.ref),
-        status,
-        index,
-        productId,
-        price,
-        externalCode: option.ref,
-        contextModifiers: [{ catalogContext: "DEFAULT", status, price, externalCode: option.ref }],
-      };
-    }),
-  );
-  return {
-    productGroups: groups.map((group, index) => ({
-      id: ifoodOptionGroupId(item.ref, group.ref),
-      min: Math.max(0, group.min),
-      max: Math.max(group.min, group.max, 1),
-      index,
-    })),
-    optionGroups: groups.map((group, index) => ({
-      id: ifoodOptionGroupId(item.ref, group.ref),
-      name: group.name,
-      status: "AVAILABLE",
-      index,
-      externalCode: group.ref,
-      optionGroupType: "DEFAULT",
-      optionIds: group.options.map((option) => ifoodOptionId(item.ref, group.ref, option.ref)),
-    })),
-    options,
-    optionProducts: [...products.values()],
-  };
 }
 
 /** The `PUT /items` body for one item, with its option groups when it has any. */
