@@ -241,11 +241,10 @@ function AddressForm({
   }, []);
   return (
     <Box gap={2} p={2} maxWidth={560} dataTestId="postal-code-page">
-      <Text variant="heading" size="lg">
-        {staff ? 'Customer address' : 'Delivery address'}
-      </Text>
+      <Text variant="heading" size="lg">{staff ? 'Customer address' : 'Delivery address'}</Text>
       <PostalCodeField
         address={address}
+        tone={doubt.named === null ? undefined : 'warning'}
         onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
         {...(staff
           ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS }

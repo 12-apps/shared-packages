@@ -100,6 +100,7 @@ export function CheckHost({
       {withField ? (
         <PostalCodeField
           debounceMs={0}
+          {...(doubt.named === null ? {} : { tone: 'warning' as const })}
           address={draft}
           onAddressChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
           required

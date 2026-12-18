@@ -47,6 +47,11 @@ export interface PostalCodeFieldProps {
   readonly disabled?: boolean;
   /** The host's own message for this field (a validation). The status line is silent while it shows. */
   readonly error?: string;
+  /**
+   * `warning` draws the code in the warning colour: the host passes it while the
+   * CEP doubt is shown or held (`doubt.named !== null`). `error` wins when both are set.
+   */
+  readonly tone?: 'warning';
   /** The input's `autocomplete`. Default `postal-code`; `off` when the form holds somebody else's address. */
   readonly autoComplete?: string;
   /** `ignore` marks the input for password managers to leave alone. Default `offer`. */

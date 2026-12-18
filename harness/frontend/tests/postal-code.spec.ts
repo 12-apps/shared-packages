@@ -45,6 +45,17 @@ async function typeCode(page: Page, code: string): Promise<void> {
   await page.getByTestId('place-postal-code').fill(code);
 }
 
+/** The code's outline colour: the warning orange (red high, blue low) in either mode. */
+async function expectWarningOutline(page: Page): Promise<void> {
+  const field = page.getByTestId('place-postal-code');
+  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  const [r, , b] = await page
+    .locator('.MuiOutlinedInput-root:has([data-testid="place-postal-code"]) fieldset')
+    .evaluate((el) => (getComputedStyle(el).borderColor.match(/\d+/g) ?? []).map(Number));
+  expect(r).toBeGreaterThan(200);
+  expect(b).toBeLessThan(100);
+}
+
 async function shoot(page: Page, state: string, mode: Mode): Promise<void> {
   if (!SHOTS) return;
   for (const { rung, width, height } of WIDTHS) {
@@ -400,6 +411,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId(DOUBT)).toContainText('Postal code 01310100 is Avenida Paulista, São Paulo/SP.');
       await expect(page.getByTestId('place-cep-find')).toBeVisible();
       await expect(page.getByTestId('place-cep-clear')).toBeVisible();
+      await expectWarningOutline(page);
       await shoot(page, 'doubt-raised', mode);
     });
 
@@ -465,6 +477,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId(SAVE_DOUBT)).toHaveText('Postal code 01310100 is Avenida Paulista: save again to keep it.');
       await expect(page.getByTestId('place-cep-find')).toHaveCount(0);
       await expect(page.getByTestId('place-cep-clear')).toHaveCount(0);
+      await expectWarningOutline(page);
       await shoot(page, 'doubt-save-held', mode);
 
       await page.getByTestId('doubt-save').click();
@@ -520,6 +533,14 @@ for (const { width, height } of STAY_PUT) {
         tops.push((await page.getByTestId('place-street').boundingBox())?.y ?? -1);
       }
       expect(new Set(tops).size).toBe(1);
+    });
+
+    test('the doubted code is drawn in the warning colour', async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openDoubt(page, 'light', { street: 'Rua Sete' });
+      await expect(page.getByTestId(DOUBT)).toBeVisible();
+      await expectWarningOutline(page);
+      await page.screenshot({ path: join(SHOTS, 'postal-code-field--doubt-warning-tone', `light-${width}x${height}.png`) });
     });
   });
 }
