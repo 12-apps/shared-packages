@@ -250,7 +250,11 @@ A pick fills the code, street, neighbourhood, town and state, closes the step,
 shows `filledFromStreet` and moves the cursor to the number. "Registrar sem
 CEP" empties and disables the code and shows `noPostalCodeOn`; the trailing
 button then reads `typePostalCode` and gives back an empty, editable code with
-the cursor on it. A failed search is reported once; `limited` reports nothing.
+the cursor on it. Closing the inline panel (its button, Escape, or "Registrar
+sem CEP") puts the cursor back on the trailing button. An answer that lands
+after the code was typed, or after the field is gone, is dropped. The trailing
+button takes at most 72 px and cuts a longer word with an
+ellipsis, so it never covers the label; keep the words short. A failed search is reported once; `limited` reports nothing.
 The status line keeps the one-slot rule: the form never moves. The step words
 are the optional keys of `staffWords` (`PostalCodeSearchStepWords`):
 `dontKnowPostalCode`, `searchTitle`, `close`, `street`, `town`, `search`,

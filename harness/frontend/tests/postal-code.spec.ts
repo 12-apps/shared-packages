@@ -387,8 +387,8 @@ const STEP = {
   step: 'place-cep-search',
 } as const;
 
-async function openRequest(page: Page, mode: Mode, street: string): Promise<void> {
-  const query = new URLSearchParams({ form: 'staff', search: 'onRequest', street, ...(mode === 'dark' ? { mode } : {}) });
+async function openRequest(page: Page, mode: Mode, street: string, extra: Record<string, string> = {}): Promise<void> {
+  const query = new URLSearchParams({ form: 'staff', search: 'onRequest', street, ...extra, ...(mode === 'dark' ? { mode } : {}) });
   await page.goto('about:blank');
   await page.goto(`/#/postal-code?${query.toString()}`);
   await expect(page.getByTestId('postal-code-page')).toBeVisible();
@@ -474,6 +474,18 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(page.getByTestId('place-postal-code')).toHaveValue('');
         // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId('place-postal-code')).toBeFocused();
+      });
+
+      test('a long trigger word stays clear of the label and inside the field', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Sete', { words: 'long' });
+        const label = await page.locator('label[for="place-postal-code"]').boundingBox();
+        const trigger = await page.getByTestId(STEP.trigger).boundingBox();
+        expect(label && trigger).toBeTruthy();
+        if (!label || !trigger) return;
+        expect(trigger.x).toBeGreaterThanOrEqual(label.x + label.width);
+        expect(trigger.x + trigger.width).toBeLessThanOrEqual(width);
+        expect(trigger.width).toBeLessThanOrEqual(72);
+        await shoot(page, 'request-long-word', mode, [width]);
       });
 
       test('the form does not move when a status line changes (the step closed)', async ({ page }) => {

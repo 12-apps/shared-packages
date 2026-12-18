@@ -132,6 +132,18 @@ function StepInput({
   );
 }
 
+/** Buscar disables itself while it asks: the cursor stays in the step, on Rua, never dropped to the page. */
+function useKeepCursor(contentRef: React.RefObject<HTMLDivElement | null>, streetId: string, searching: boolean): void {
+  useEffect(() => {
+    if (!searching) return;
+    const root = contentRef.current;
+    const active = root?.ownerDocument.activeElement;
+    if (root === null || !active || (active !== root.ownerDocument.body && !root.contains(active))) return;
+    if (active.tagName === 'INPUT') return;
+    root.querySelector<HTMLInputElement>(`[data-testid="${streetId}"]`)?.focus();
+  }, [contentRef, streetId, searching]);
+}
+
 function StepContent({
   prefix,
   words,
@@ -158,13 +170,18 @@ function StepContent({
     // Rua first: the step opens to be typed in.
     contentRef.current?.querySelector<HTMLInputElement>(`[data-testid="${ids.street}"]`)?.focus();
   }, [contentRef, ids.street]);
+  useKeepCursor(contentRef, ids.street, state.kind === 'searching');
   const enter = (event: React.KeyboardEvent<HTMLElement>): void => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
     if (canSearch) onSearch();
   };
+  // The phone's Sheet closes itself on Escape; the inline panel has no dialog around it.
+  const escape = (event: React.KeyboardEvent<HTMLElement>): void => {
+    if (event.key === 'Escape') onClose();
+  };
   return (
-    <Box ref={contentRef} dataTestId={ids.step}>
+    <Box ref={contentRef} dataTestId={ids.step} onKeyDown={header ? escape : undefined}>
       <Stack gap={1.5}>
         {header && <StepHeader title={words.searchTitle} close={words.close} onClose={onClose} />}
         <StepInput id={ids.street} label={words.street} value={street} onChange={onStreet} onKeyDown={enter} />

@@ -8,6 +8,7 @@
 
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
@@ -143,10 +144,17 @@ function useOnRequest(
     },
     [address, noPostalCode, onAddressChange, onNoPostalCodeChange],
   );
+  // The panel (and its focused button) leaves with the step: the cursor goes back to the trigger, never to the page.
+  const back = useRef(false);
+  const { close, open } = search;
+  const closeStep = useCallback(() => {
+    back.current = true;
+    close();
+  }, [close]);
   const noCode = useCallback(() => {
-    search.close();
+    closeStep();
     tick(true);
-  }, [search, tick]);
+  }, [closeStep, tick]);
   const typeCode = useCallback(() => {
     undone.current = true;
     tick(false);
@@ -158,7 +166,17 @@ function useOnRequest(
     const doc = anchorRef.current?.ownerDocument;
     doc?.querySelector<HTMLElement>(`[data-testid="${postalCodeTestIds(testIdPrefix).input}"]`)?.focus();
   }, [ticked, testIdPrefix]);
-  return { search, ticked, contentRef, anchorRef, noCode, typeCode };
+  useEffect(() => {
+    if (open) {
+      back.current = false;
+      return;
+    }
+    if (!back.current) return;
+    back.current = false;
+    const doc = anchorRef.current?.ownerDocument;
+    doc?.querySelector<HTMLElement>(`[data-testid="${searchStepTestIds(testIdPrefix).trigger}"]`)?.focus();
+  }, [open, ticked, testIdPrefix]);
+  return { search, ticked, contentRef, anchorRef, noCode, typeCode, closeStep };
 }
 
 export function StaffPostalCodeField({
@@ -258,16 +276,20 @@ function StepTrigger({
   readonly request: ReturnType<typeof useOnRequest>;
 }): React.ReactElement {
   const { ticked, typeCode, search } = request;
+  // A long word never grows over the label: the trigger takes at most 72 px (a percentage of an adornment of auto width resolves to nothing) and cuts the rest with an ellipsis.
   return (
-    <Button
-      type="button"
-      variant="text"
-      size="sm"
-      onClick={ticked ? typeCode : search.openStep}
-      dataTestId={searchStepTestIds(config.testIdPrefix).trigger}
-    >
-      {ticked ? words.typePostalCode : words.dontKnowPostalCode}
-    </Button>
+    <Box maxWidth={72} minWidth={0} overflow="hidden">
+      <Button
+        type="button"
+        variant="text"
+        size="sm"
+        fullWidth
+        onClick={ticked ? typeCode : search.openStep}
+        dataTestId={searchStepTestIds(config.testIdPrefix).trigger}
+      >
+        <Text as="span" truncate>{ticked ? words.typePostalCode : words.dontKnowPostalCode}</Text>
+      </Button>
+    </Box>
   );
 }
 
@@ -284,7 +306,7 @@ function OnRequestField({
   readonly request: ReturnType<typeof useOnRequest>;
   readonly staff: OnRequestStaff;
 }): React.ReactElement {
-  const { search, ticked, contentRef, anchorRef, noCode } = request;
+  const { search, ticked, contentRef, anchorRef, noCode, closeStep } = request;
   const { required, allowNoPostalCode, marks, isPhone, bottomInset, onFocusNumber } = staff;
   const { disabled = false, error } = field;
   const { testIdPrefix, country } = config;
@@ -330,7 +352,7 @@ function OnRequestField({
           onStreet={search.setStreet}
           onTown={search.setTown}
           onSearch={search.search}
-          onClose={search.close}
+          onClose={closeStep}
           lineOfCandidate={lineOf}
           onPick={search.pick}
           allowNoPostalCode={allowNoPostalCode}

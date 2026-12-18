@@ -171,6 +171,9 @@ function lookup(code: string): Promise<LookupResult> {
  */
 const ON_REQUEST = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('search') === 'onRequest';
 
+/** `&words=long`: the trigger's words as long as a host's real ones (the label must stay clear of them). */
+const LONG_WORDS = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('words') === 'long';
+
 const { surface } = webWiringHost.adoptWeb({
   manifest: postalCodeManifest,
   web: postalCodeWebManifest,
@@ -184,7 +187,13 @@ const { surface } = webWiringHost.adoptWeb({
         searchByStreet,
         report,
         ...(ON_REQUEST ? { streetSearch: 'onRequest' as const } : {}),
-        staffWords: STAFF_WORDS,
+        staffWords: LONG_WORDS
+          ? {
+              ...STAFF_WORDS,
+              dontKnowPostalCode: 'I do not know the postal code',
+              typePostalCode: 'Type the postal code instead',
+            }
+          : STAFF_WORDS,
       },
     },
   },

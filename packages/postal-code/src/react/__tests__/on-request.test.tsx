@@ -8,12 +8,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { StreetSearchResult } from '../../core/types';
+import type { LookupResult, StreetSearchResult } from '../../core/types';
 import { requiredBlockTestIds } from '../required-block';
 import { searchStepTestIds } from '../search-step';
 import { SETTLE_MS } from '../use-street-search';
-import { PREFIX, value } from './harness';
-import { DOOR, STAFF, STEP, StaffForm, candidate, deferred, flush, found, type Search } from './staff-harness';
+import { PREFIX, WORDS as WORDS_LOOKUP, value } from './harness';
+import { DOOR, STAFF, STEP, StaffForm, candidate, deferred, flush, found, settle, type Search } from './staff-harness';
 
 const WORDS = { ...STAFF, ...STEP };
 const step = (): ReturnType<typeof searchStepTestIds> => searchStepTestIds(PREFIX);
@@ -21,6 +21,14 @@ const block = (): ReturnType<typeof requiredBlockTestIds> => requiredBlockTestId
 const line = (): string | null => screen.queryByTestId(block().line)?.textContent ?? null;
 const stepLine = (): string | null => screen.queryByTestId(step().line)?.textContent ?? null;
 const input = (id: string): HTMLInputElement => screen.getByTestId(id) as HTMLInputElement;
+
+/** Sets the cursor where a person had it before they asked. */
+function putCursorOn(element: HTMLElement): void {
+  act(() => {
+    // eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- a setup call, not a check; focus() is synchronous.
+    element.focus();
+  });
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
@@ -178,10 +186,17 @@ describe.each([
   });
 
   it('fills what it can when the form has no neighbourhood', async () => {
-    form(answering(found([candidate('01310100')])), isPhone, { initial: { ...DOOR, neighborhood: '' } });
+    const answer = found([{ ...candidate('01310100', 'Rua Augusta'), neighborhood: 'Consolação', city: 'Santos', state: 'RJ' }]);
+    form(answering(answer), isPhone, { initial: { ...DOOR, neighborhood: '' }, omit: ['neighborhood'] });
     await open();
     await ask();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- the form never drew the field: a plain absence, nothing was removed.
+    expect(screen.queryByTestId(`${PREFIX}-neighborhood`)).toBeNull();
     expect(value('postal-code')).toBe('01310-100');
+    expect(value('street')).toBe('Rua Augusta');
+    expect(value('city')).toBe('Santos');
+    expect(value('state')).toBe('RJ');
+    expect(stepLine()).toBeNull();
   });
 
   it('says nothing was found, and stays open with "no postal code"', async () => {
@@ -229,7 +244,23 @@ describe.each([
     await open();
     await ask();
     expect(stepLine()).toBe(STAFF.searchFailed);
-    expect(stepLine()).not.toBe(STAFF.searching);
+  });
+
+  it('shows a failed code lookup in its own words, never the failed search\'s', async () => {
+    const lookup = vi.fn(async (): Promise<LookupResult> => ({ status: 'failed', reason: 'timeout' }));
+    form(vi.fn(async () => Promise.reject(new Error('down'))), isPhone, { lookup });
+    await open();
+    await ask();
+    expect(stepLine()).toBe(STAFF.searchFailed);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: STEP.close }));
+    });
+    await flush();
+    fireEvent.change(input('place-postal-code'), { target: { value: '01310-100' } });
+    await settle();
+    expect(lookup).toHaveBeenCalled();
+    expect(screen.getByTestId(`${PREFIX}-postal-code-failed`).textContent).toBe(WORDS_LOOKUP.failed);
+    expect(WORDS_LOOKUP.failed).not.toBe(STAFF.searchFailed);
   });
 
   it('"no postal code" clears and disables the code, closes, and the button gives it back empty with the cursor on it', async () => {
@@ -325,5 +356,104 @@ describe('the field without the step', () => {
     render(<StaffForm initial={DOOR} streetSearch="onRequest" words={WORDS} />);
     // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
     expect(screen.queryByTestId(step().trigger)).toBeNull();
+  });
+});
+
+describe('the step when the answer is late', () => {
+  it('drops an answer that lands after a code was typed, and keeps the typed code', async () => {
+    const answer = deferred();
+    const onFocusNumber = vi.fn();
+    form(vi.fn(() => answer.promise), false, { onFocusNumber });
+    await open();
+    await ask();
+    fireEvent.change(input('place-postal-code'), { target: { value: '22222-222' } });
+    answer.resolve(found([candidate('01310100')]));
+    await flush();
+    expect(value('postal-code')).toBe('22222-222');
+    expect(value('street')).toBe('Rua Sete');
+    expect(onFocusNumber).not.toHaveBeenCalled();
+    expect(stepLine()).toBeNull();
+    expect(input(step().search).disabled).toBe(false);
+  });
+
+  it('drops an answer that lands after the field is gone', async () => {
+    const answer = deferred();
+    const onFocusNumber = vi.fn();
+    const report = vi.fn();
+    const view = render(
+      <StaffForm initial={DOOR} search={vi.fn(() => answer.promise)} report={report} streetSearch="onRequest" words={WORDS} onFocusNumber={onFocusNumber} />,
+    );
+    await open();
+    await ask();
+    view.unmount();
+    answer.resolve(found([candidate('01310100')]));
+    await flush();
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(onFocusNumber).not.toHaveBeenCalled();
+    expect(report).not.toHaveBeenCalled();
+  });
+});
+
+describe('the cursor and Escape', () => {
+  it('goes back to the trigger when the inline panel is closed, by the button or Escape', async () => {
+    form(answering(two), false);
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: STEP.close }));
+    });
+    await flush();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the cursor is set by an effect that has run by the time flush() returns; read synchronously.
+    expect(document.activeElement).toBe(screen.getByTestId(step().trigger));
+    await open();
+    await act(async () => {
+      fireEvent.keyDown(input(step().street), { key: 'Escape' });
+    });
+    await flush();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
+    expect(screen.queryByTestId(step().step)).toBeNull();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the cursor is set by an effect that has run by the time flush() returns; read synchronously.
+    expect(document.activeElement).toBe(screen.getByTestId(step().trigger));
+    expect(value('street')).toBe('Rua Sete');
+  });
+
+  it('goes to the trigger after "no postal code" from the inline panel', async () => {
+    form(answering(two), false);
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(step().noPostalCode));
+    });
+    await flush();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the cursor is set by an effect that has run by the time flush() returns; read synchronously.
+    expect(document.activeElement).toBe(screen.getByTestId(step().trigger));
+  });
+
+  it('keeps the cursor in the inline step while it searches', async () => {
+    const answer = deferred();
+    form(vi.fn(() => answer.promise), false);
+    await open();
+    putCursorOn(input(step().search));
+    await ask();
+    expect(input(step().search).disabled).toBe(true);
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the cursor is set by an effect that has run by the time flush() returns; read synchronously.
+    expect(document.activeElement).toBe(input(step().street));
+  });
+});
+
+describe('the sheet scrim', () => {
+  it('closes the sheet with a tap on the scrim, and nothing changes in the form', async () => {
+    form(answering(two), true);
+    await open();
+    fireEvent.change(input(step().street), { target: { value: 'Rua Outra' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(`${PREFIX}-cep-search-sheet-click-catcher`));
+    });
+    await flush();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
+    expect(screen.queryByTestId(step().step)).toBeNull();
+    expect(value('street')).toBe('Rua Sete');
+    expect(value('postal-code')).toBe('');
+    expect(value('city')).toBe('São Paulo');
   });
 });

@@ -11,7 +11,7 @@
  * Staff only: nothing here is on the storefront entry's graph.
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { PostalCodeCandidate } from '../core/types';
 import type { PostalCodeStreetQuery, ResolvedPostalCodeConfig } from './config';
@@ -94,6 +94,18 @@ function reaction(outcome: Outcome, report: ResolvedPostalCodeConfig['report']):
 
 const isCandidate = (value: RequestSearchState | PostalCodeCandidate): value is PostalCodeCandidate => !('kind' in value);
 
+/** The counter an answer is checked against; it moves on unmount too, so an answer after the field is gone reaches nobody. */
+function useTurn(): { current: number } {
+  const turn = useRef(0);
+  useEffect(
+    () => () => {
+      turn.current += 1;
+    },
+    [],
+  );
+  return turn;
+}
+
 export function useRequestSearch(input: {
   readonly address: PostalCodeAddress;
   readonly config: ResolvedPostalCodeConfig;
@@ -109,10 +121,9 @@ export function useRequestSearch(input: {
   const [state, setState] = useState<RequestSearchState>(IDLE);
   const [filled, setFilled] = useState<string | null>(null);
   // Bumped by every search and every close: an answer for an older one is dropped.
-  const turn = useRef(0);
+  const turn = useTurn();
   const latest = useRef({ address, change, onTaken, street, town });
   latest.current = { address, change, onTaken, street, town };
-
   const take = useCallback(
     (candidate: PostalCodeCandidate) => {
       const { address: current, change: apply, onTaken: done, street: typed, town: typedTown } = latest.current;
@@ -148,6 +159,7 @@ export function useRequestSearch(input: {
     if (!searchByStreet || typed.trim().length < MIN_STREET_CHARS) return;
     turn.current += 1;
     const mine = turn.current;
+    const asked = current.postalCode;
     setState({ kind: 'searching' });
     void Promise.resolve()
       .then(() => searchByStreet(queryOf(typed, typedTown, current.state)))
@@ -157,6 +169,11 @@ export function useRequestSearch(input: {
       )
       .then((outcome) => {
         if (mine !== turn.current) return;
+        if (latest.current.address.postalCode !== asked) {
+          // A code typed meanwhile wins: the late answer is dropped, the step is free again.
+          setState(IDLE);
+          return;
+        }
         const next = reaction(outcome, config.report);
         if (isCandidate(next)) take(next);
         else setState(next);

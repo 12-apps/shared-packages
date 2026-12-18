@@ -104,6 +104,10 @@ interface StaffFormProps {
   readonly error?: string;
   readonly marks?: PostalCodeMarks;
   readonly onFocusNumber?: () => void;
+  /** The code lookup; every code is unknown by default. */
+  readonly lookup?: PostalCodeConfig['lookup'];
+  /** Inputs the host's form does not have. */
+  readonly omit?: readonly (typeof FIELDS)[number][];
 }
 
 const FIELDS = ['street', 'neighborhood', 'city', 'state', 'number', 'complement'] as const;
@@ -120,13 +124,15 @@ export function StaffForm({
   marks,
   onFocusNumber,
   isPhone,
+  lookup = NOT_FOUND,
+  omit = [],
 }: StaffFormProps): JSX.Element {
   const [draft, setDraft] = useState<PostalCodeAddress & { complement: string }>({ ...initial, complement: '' });
   const [choice, setChoice] = useState<NoPostalCodeChoice | null>(null);
   const [{ PostalCodeField }] = useState(() =>
     createWebPostalCode({
       country: 'BR',
-      lookup: NOT_FOUND,
+      lookup,
       words: WORDS,
       testIdPrefix: PREFIX,
       ...(search ? { searchByStreet: search, report } : {}),
@@ -149,7 +155,7 @@ export function StaffForm({
         {...(onFocusNumber === undefined ? {} : { onFocusNumber })}
         {...(isPhone === undefined ? {} : { isPhone })}
       />
-      {FIELDS.map((name) => (
+      {FIELDS.filter((name) => !omit.includes(name)).map((name) => (
         <input
           key={name}
           aria-label={name}
