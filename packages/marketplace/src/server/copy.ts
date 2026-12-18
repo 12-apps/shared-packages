@@ -40,6 +40,20 @@ export interface MarketplaceServerCopy {
    * Both shipped packs carry it.
    */
   pauses?: MarketplacePausesCopy;
+  /** What the opening-hours routes say (FUT-7394). OPTIONAL for a host's own pack; both shipped packs carry it. */
+  openingHours?: MarketplaceOpeningHoursCopy;
+}
+
+/** What the opening-hours routes say. */
+export interface MarketplaceOpeningHoursCopy {
+  /** Why the week cannot be read from this marketplace. */
+  unavailable: Readonly<Record<StoreMerchantUnavailableCode, string>>;
+  /** The marketplace refused the app access to the store (403). */
+  forbidden: string;
+  /** The marketplace refused the read otherwise. */
+  refused: string;
+  /** The marketplace did not answer (a timeout, a 5xx, a rate limit). */
+  tryAgain: string;
 }
 
 /** What the store-card routes say. */

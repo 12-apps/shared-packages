@@ -39,6 +39,7 @@ export {
   MARKETPLACE_AVAILABILITY_ATTEMPTS,
   MARKETPLACE_FETCH_ORDER_ATTEMPTS,
   MARKETPLACE_JOBS,
+  MARKETPLACE_OPENING_HOURS_ATTEMPTS,
   MARKETPLACE_OUTBOUND_ATTEMPTS,
   MARKETPLACE_SWEEP_QUEUE,
   type MarketplaceJobDeps,
@@ -53,6 +54,7 @@ export {
   upsertMarketplaceIntegrationsBody,
   upsertMarketplaceMenuLinksBody,
 } from "./mcp";
+export { readOpeningHoursQuery, sendOpeningHoursBody } from "./mcp-opening-hours";
 export { listMarketplacePausesQuery, upsertMarketplacePausesBody } from "./mcp-pauses";
 export { ORDER_NOT_PENDING_CODE } from "./routes";
 export type { MarketplaceProblemCode } from "./copy";

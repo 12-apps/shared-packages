@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { WireMcpTool } from "@12-apps/wiring";
 
 import { marketplaceAppLinkTools, marketplaceLinkTools } from "./mcp-link";
+import { marketplaceOpeningHoursTools } from "./mcp-opening-hours";
 import { marketplacePauseTools } from "./mcp-pauses";
 
 /**
@@ -317,4 +318,5 @@ export const MARKETPLACE_MCP_TOOLS = [
   ...marketplaceLinkTools(marketplaceParams, integrationSchema),
   ...marketplaceAppLinkTools(marketplaceParams),
   ...marketplacePauseTools(marketplaceParams),
+  ...marketplaceOpeningHoursTools(marketplaceParams),
 ] as const satisfies readonly WireMcpTool<z.ZodType>[];

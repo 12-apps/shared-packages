@@ -48,4 +48,13 @@ export const MARKETPLACE_SERVER_COPY_PT_BR = {
     tooRecent: "O marketplace libera a remoção cerca de 1 minuto depois de criar a pausa. Tente de novo em instantes.",
     tryAgain: "O marketplace não respondeu. Tente de novo em instantes.",
   },
+  openingHours: {
+    unavailable: {
+      NOT_SUPPORTED: "Este marketplace não recebe o horário da loja por aqui.",
+      NOT_CONNECTED: "A loja não está conectada a este marketplace.",
+    },
+    forbidden: "O marketplace não liberou o acesso à loja para o aplicativo.",
+    refused: "O marketplace recusou a leitura do horário.",
+    tryAgain: "O marketplace não respondeu. Tente de novo em instantes.",
+  },
 } as const satisfies MarketplaceServerCopy;

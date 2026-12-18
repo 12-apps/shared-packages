@@ -1236,3 +1236,41 @@ before, and the stored option state stays as it is.
 - **The migration.** `20261218120000_marketplace_catalogue_sent_options` adds
   the nullable column. Take it in with `prisma:sync-partials` before the bump's
   code runs. The previous release never reads it.
+
+## 20. The store's opening hours on a marketplace (FUT-7394)
+
+An adapter that declares `openingHours` (`MarketplaceOpeningHoursAdapter`, iFood's
+Merchant API `merchant/v1.0/merchants/{id}/opening-hours`) takes the store's week.
+
+- **The port.** The host binds `ports.openingHours.week(clientId)`: the week the
+  marketplace's customers order in (in the origin host, the delivery channel's),
+  seven days Monday first, each a list of `{ open, close }` as `HH:MM`, `24:00`
+  allowed as a close. `null` means the store has no week, and nothing is sent.
+  The week is read when the job RUNS, so the last save always wins.
+- **The mapping.** `openingShiftsOf(week)` turns it into the shifts a marketplace
+  takes: a day's touching or overlapping spans are joined; a span past midnight
+  is split into the next day (Sunday's into Monday); an all-day span (`00:00`-`24:00`
+  or `open == close`) ends at 23:59, because iFood refuses a shift past 23:59
+  (`400 InvalidOpeningHours`), an overnight shift, overlapping shifts and an empty
+  list. Exceptions and holidays are not sent.
+- **The send.** `engine.sendOpeningHours({ clientId, provider? })` records a
+  `SENDING` row per connected marketplace that takes a week and queues
+  `marketplace.opening-hours` (3 attempts, exponential backoff). Call it after
+  every save of the week and after a store is linked. A queue that refuses is
+  recorded `FAILED UNANSWERED` at once. The job ends `SENT`, `EMPTY` (no week),
+  or `FAILED` with `REFUSED` (and the marketplace's words), `UNANSWERED` or
+  `NOT_CONNECTED`; a newer ask makes an older run skip. Each change publishes
+  the realtime hint. The local save never depends on it: when the marketplace
+  refuses, it keeps the previous week.
+- **The reads.** `engine.openingHoursState(clientId)` is the recorded state;
+  `engine.readOpeningHours({ clientId, provider })` reads the marketplace live.
+  iFood shows a PUT in its GET only about 1-2 minutes later (measured on its
+  test merchant, 2026-12-18), so a screen compares with that in mind.
+- **The routes and tools.** `GET …/marketplace/opening-hours`
+  (`listMarketplaceOpeningHours`), `GET …/marketplace/opening-hours/live?provider=`
+  (`readMarketplaceOpeningHours`) and `POST …/marketplace/opening-hours`
+  (`sendMarketplaceOpeningHours`, `{ provider? }`), all `marketplace:manage`.
+- **The migration.** `20261218180000_marketplace_opening_hours` creates
+  `marketplace_opening_hours`, one row per store and marketplace. Take it in with
+  `prisma:sync-partials` before the bump's code runs, and register the
+  `opening-hours` blueprint with the other jobs.

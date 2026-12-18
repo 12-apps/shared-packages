@@ -16,6 +16,7 @@ import {
   upsertMarketplaceMenuLinksBody,
 } from "./mcp";
 import { linkRoutes } from "./link-routes";
+import { openingHoursRoutes } from "./opening-hours-routes";
 import { pauseRoutes } from "./pause-routes";
 import { appWebhookRoute, webhookRoute } from "./webhook";
 
@@ -216,5 +217,6 @@ export function marketplaceRoutes(config: MarketplaceApiConfig): MarketplaceRout
     ...menuLinkRoutes(config),
     ...acceptanceRoutes(config),
     ...pauseRoutes(config),
+    ...openingHoursRoutes(config),
   ];
 }

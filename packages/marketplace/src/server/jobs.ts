@@ -10,9 +10,10 @@ import type { OutboundJobPayload } from "../core/outbound-queue";
 import { AvailabilityRetryError } from "../core/pause-job";
 import { DisputeAnswerRetryError, type DisputeAnswerJobPayload } from "../core/dispute-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
+import { OpeningHoursRetryError, type OpeningHoursJobPayload } from "../core/opening-hours";
 
 /**
- * The engine's eleven jobs, declared here because every number in them is the
+ * The engine's jobs, declared here because every number in them is the
  * engine's knowledge, not a host's:
  *
  * - `expire-acceptances`, every minute: the unit being measured is minutes (a
@@ -46,6 +47,10 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * - `dispute-answer`, on demand: sends one store's answer to a buyer's
  *   dispute (FUT-6099). Three attempts with backoff; the last gives the
  *   answer back OPEN, and the outbound sweep re-queues one still owed.
+ * - `opening-hours`, on demand: replaces one store's week on one
+ *   marketplace with the week the host has at send time (FUT-7394). Three
+ *   attempts with backoff; the last one stamps FAILED `UNANSWERED`, and the
+ *   host offers to send again (no sweep: a newer save asks again).
  * - `availability-sweep`, every five minutes: resumes a pause past its
  *   `until` (the host stopped renewing it), re-queues an ask still owed, and
  *   gives up on one older than a day.
@@ -59,7 +64,7 @@ import type { AvailabilityJobPayload } from "../core/pause-store";
  * `marketplace.cancellation-reasons`, `marketplace.catalogue`,
  * `marketplace.outbound-sweep`, `marketplace.availability`,
  * `marketplace.availability-sweep`, `marketplace.link-check`,
- * `marketplace.dispute-answer` and `marketplace.events-poll`.
+ * `marketplace.dispute-answer`, `marketplace.opening-hours` and `marketplace.events-poll`.
  */
 
 /** What the host closes over at bind time: the mounted engine. */
@@ -81,6 +86,7 @@ export interface MarketplaceJobDeps {
     | "sweepAvailability"
     | "sweepLinks"
     | "runDisputeAnswer"
+    | "runOpeningHours"
   >;
 }
 
@@ -363,6 +369,27 @@ const disputeAnswer: WireJobBlueprint<DisputeAnswerJobPayload, MarketplaceJobDep
   },
 };
 
+/** The opening-hours job's attempts: the last one stamps FAILED. */
+export const MARKETPLACE_OPENING_HOURS_ATTEMPTS = 3;
+
+const openingHours: WireJobBlueprint<OpeningHoursJobPayload, MarketplaceJobDeps> = {
+  name: "opening-hours",
+  attempts: MARKETPLACE_OPENING_HOURS_ATTEMPTS,
+  // Short: the owner waits on the Horários screen for the line to say it went.
+  backoff: { type: "exponential", delayMs: 10_000 },
+  handle: async (payload, deps, context) => {
+    try {
+      const outcome = await deps.engine.runOpeningHours(payload, { attempt: context.attempt, maxAttempts: context.maxAttempts });
+      if (outcome.kind === "skipped") {
+        context.logger.info(`marketplace.opening-hours: ${payload.provider} ${payload.clientId} skipped: ${outcome.reason}`);
+      }
+    } catch (error) {
+      if (error instanceof OpeningHoursRetryError) context.logger.warn(`marketplace.opening-hours: ${error.message}`);
+      throw error;
+    }
+  },
+};
+
 /** The jobs contribution. */
 export const MARKETPLACE_JOBS = {
   namespace: "marketplace",
@@ -380,5 +407,6 @@ export const MARKETPLACE_JOBS = {
     "link-check": linkCheck,
     "events-poll": eventsPoll,
     "dispute-answer": disputeAnswer,
+    "opening-hours": openingHours,
   },
 } as const satisfies JobsContribution<MarketplaceJobDeps>;

@@ -1,5 +1,6 @@
 import { createMarketplaceEngine } from "../core/engine";
 import type { LogisticsDriver } from "../core/logistics";
+import type { MarketplaceOpeningHoursPort } from "../core/opening-hours-port";
 import type { ShippingPorts } from "../core/shipping";
 import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
 import type { OutboundJobPayload } from "../core/outbound-queue";
@@ -104,6 +105,8 @@ interface HarnessOptions {
   disputeHook?: true;
   /** The host's Shipping event port (FUT-6431); absent, not bound. */
   shippingEvent?: ShippingPorts["shippingEvent"];
+  /** The host's opening-hours port (FUT-7394); absent, not bound. */
+  openingHours?: MarketplaceOpeningHoursPort;
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
 }
@@ -303,6 +306,7 @@ export function createHarness(options: HarnessOptions = {}) {
     maxInboxAttempts: 5,
     ...(options.cancellationWindowMs === undefined ? {} : { cancellationWindowMs: options.cancellationWindowMs }),
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
+    ...(options.openingHours ? { openingHours: options.openingHours } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
     ...(options.shippingEvent ? { shippingEvent: options.shippingEvent } : {}),

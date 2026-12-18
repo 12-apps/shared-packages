@@ -100,11 +100,12 @@ interface MerchantCall {
   merchantId: string;
 }
 
-/** The capability, the live connection's merchant id and a call context; or why there is none. */
-async function merchantCall(ctx: EngineContext, clientId: string, provider: string): Promise<MerchantCall | StoreMerchantUnavailable> {
-  const adapter = ctx.registry.get(provider) as (MarketplaceMerchantAdapter & object) | null;
-  const api = adapter?.merchant;
-  if (!api) return { kind: "unavailable", code: "NOT_SUPPORTED" };
+/** The live connection's merchant id and a call context; or why there is none (FUT-7394 shares it). */
+export async function connectedCall(
+  ctx: EngineContext,
+  clientId: string,
+  provider: string,
+): Promise<{ call: AdapterCallContext; merchantId: string } | StoreMerchantUnavailable> {
   const db = await ctx.ports.db();
   const integration = (await db.marketplaceIntegration.findUnique({
     where: { clientId_provider: { clientId, provider } },
@@ -116,10 +117,18 @@ async function merchantCall(ctx: EngineContext, clientId: string, provider: stri
   const connection = await readOutboundConnection(ctx, clientId, provider);
   if (!connection) return { kind: "unavailable", code: "NOT_CONNECTED" };
   return {
-    api,
     merchantId: integration.externalMerchantId,
     call: { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection },
   };
+}
+
+/** The capability, the live connection's merchant id and a call context; or why there is none. */
+async function merchantCall(ctx: EngineContext, clientId: string, provider: string): Promise<MerchantCall | StoreMerchantUnavailable> {
+  const adapter = ctx.registry.get(provider) as (MarketplaceMerchantAdapter & object) | null;
+  const api = adapter?.merchant;
+  if (!api) return { kind: "unavailable", code: "NOT_SUPPORTED" };
+  const target = await connectedCall(ctx, clientId, provider);
+  return "kind" in target ? target : { api, ...target };
 }
 
 /** The closure ids the store's automatic pause holds on this marketplace. */
