@@ -10,6 +10,8 @@ import {
   ifoodOptionProductId,
   ifoodProductId,
 } from "../catalogue";
+import { IFOOD_CATALOGUE_READER } from "../catalogue-read";
+import { IFOOD_IMAGE_BASE_URL } from "../catalogue-snapshot";
 
 /**
  * An item published to iFood with its option groups (FUT-7395), against a fake
@@ -263,5 +265,63 @@ describe("iFood catalogue, an item with option groups", () => {
       { id: ifoodOptionGroupId("pub-1", "point"), min: 1, max: 1, index: 0 },
     ]);
     expect((body.options as { price: unknown }[]).map((option) => option.price)).toEqual([{ value: 0 }, { value: 0 }]);
+  });
+});
+
+describe("iFood catalogue, an item's option groups read back", () => {
+  it("reads what the publish sent as the same groups, prices, photos and availability (a round trip through the catalogue read)", async () => {
+    const { ctx, requests } = context(ifood());
+    await IFOOD_CATALOGUE.publishItem(ctx, ITEM);
+    const sent = putBody(requests);
+
+    // iFood answers the category's items with the four lists the PUT wrote (measured 2026-12-18).
+    const read = await IFOOD_CATALOGUE_READER.read({
+      http: async (request) => {
+        if (request.url.endsWith("/oauth/token")) return TOKEN;
+        if (request.url === `${BASE}/catalogs`) return CATALOG_LIST;
+        if (request.url === `${BASE}/catalogs/cg-default/categories`) return { status: 200, body: JSON.stringify([{ id: "cat-9", name: "Burgers", status: "AVAILABLE" }]) };
+        if (request.url === `${BASE}/categories/cat-9/items`) return { status: 200, body: JSON.stringify({ categoryId: "cat-9", ...sent, items: [sent.item] }) };
+        return { status: 404, body: "{}" };
+      },
+      credentials: ctx.credentials,
+      environment: ctx.environment,
+      tokens: new Map(),
+      now: ctx.now,
+      externalMerchantId: "m-1",
+    });
+
+    expect(read.kind).toBe("snapshot");
+    const item = read.kind === "snapshot" ? read.snapshot.categories[0]?.items[0] : undefined;
+    expect(item).toMatchObject({ name: "X-Burger", priceCents: 2550, warnings: [] });
+    expect(item?.optionGroups).toEqual([
+      {
+        externalId: ifoodOptionGroupId("pub-1", "extras"),
+        externalCode: "extras",
+        name: "Adicionais",
+        min: 0,
+        max: 2,
+        available: true,
+        options: [
+          {
+            externalId: ifoodOptionId("pub-1", "extras", "bacon"),
+            externalCode: "bacon",
+            name: "Bacon",
+            description: null,
+            priceDeltaCents: 400,
+            photoUrl: `${IFOOD_IMAGE_BASE_URL}m-1/bacon.png`,
+            available: true,
+          },
+          {
+            externalId: ifoodOptionId("pub-1", "extras", "egg"),
+            externalCode: "egg",
+            name: "Ovo",
+            description: null,
+            priceDeltaCents: 250,
+            photoUrl: `${IFOOD_IMAGE_BASE_URL}m-1/egg.png`,
+            available: false,
+          },
+        ],
+      },
+    ]);
   });
 });
