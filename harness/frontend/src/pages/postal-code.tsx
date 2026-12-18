@@ -85,7 +85,7 @@ const ANSWER_DELAY_MS = 600;
 
 const STAFF_WORDS: PostalCodeStaffWords = {
   requiredLabel: 'Postal code (required)',
-  help: 'The courier needs the postal code: type it, or the street below.',
+  help: 'The courier needs it: type it or the street.',
   searching: 'Looking for the postal code of this street…',
   filled: 'Postal code filled from the street',
   pickPostalCode: 'Which postal code is the door on?',

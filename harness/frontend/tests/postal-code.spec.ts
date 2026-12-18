@@ -146,7 +146,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('required: says why the code is asked, with the box offered', async ({ page }) => {
       await openStaff(page, mode, '');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText(
-        'The courier needs the postal code: type it, or the street below.',
+        'The courier needs it: type it or the street.',
       );
       await expect(page.getByTestId('place-no-cep')).toBeVisible();
       await shoot(page, 'staff-required', mode);
@@ -185,7 +185,7 @@ for (const mode of ['light', 'dark'] as const) {
       await openStaff(page, mode, 'Rua Nenhuma');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking for the postal code of this street…');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText(
-        'The courier needs the postal code: type it, or the street below.',
+        'The courier needs it: type it or the street.',
       );
       await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
       await shoot(page, 'staff-none', mode);
@@ -227,19 +227,39 @@ for (const mode of ['light', 'dark'] as const) {
  * lookup's line and the block's share ONE slot under the code, as tall as the
  * tallest line it can show at that width, so the Street field's top is the
  * same in every state the person reaches, and the slot is exactly that one
- * line (no blank line above or below it). 390 is where the help line wraps;
- * 1280 is where it does not.
+ * line (no blank line above or below it). 320 and 390 are the phone widths,
+ * where a long line would wrap and make the slot two lines tall; 1280 is the desk.
  */
 const STAY_PUT = [
+  { width: 320, height: 568 },
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
 ] as const;
 
-const streetY = async (page: Page): Promise<number | undefined> => (await page.getByTestId('place-street').boundingBox())?.y;
+/** The street box's offset from the postal code box: a scroll (focus moving to the number on a fill) moves both alike. */
+async function streetY(page: Page): Promise<number | undefined> {
+  const [street, code] = await Promise.all([
+    page.getByTestId('place-street').boundingBox(),
+    page.getByTestId('place-postal-code').boundingBox(),
+  ]);
+  return street && code ? street.y - code.y : undefined;
+}
 /** A fresh page on another preset street: a hash change alone keeps the form as it was. */
 async function reopenStaff(page: Page, street: string): Promise<void> {
   await page.goto('about:blank');
   await openStaff(page, 'light', street);
+}
+
+/** One line of the slot: the line and its own margin (the theme's caption line). */
+const ONE_LINE_PX = 22;
+/** The line sits on the box: the stack's own spacing (measured 0 px), never a blank line. */
+const SINGLE_GAP_PX = 4;
+
+/** The gap from a shown line to the box under it: the stack's own, never a blank line. */
+async function gapToBox(page: Page, line: string): Promise<number> {
+  const said = await page.getByTestId(line).boundingBox();
+  const box = await page.getByTestId('place-no-cep').boundingBox();
+  return (box?.y ?? 0) - ((said?.y ?? 0) + (said?.height ?? 0));
 }
 
 const slotHeight = async (page: Page): Promise<number | undefined> =>
@@ -264,6 +284,28 @@ for (const { width, height } of STAY_PUT) {
       expect(await streetY(page)).toBe(help.y);
       expect(await slotHeight(page)).toBe(help.slot);
     }
+
+    test('one line: every line the slot can show fits one line, and the line shown sits on the box', async ({ page }) => {
+      const help = await helpState(page);
+      const held = await page
+        .getByTestId('place-postal-code-status')
+        .locator(':scope > [aria-hidden="true"]')
+        .evaluateAll((cells) =>
+          cells.map((cell) => {
+            // The cells stretch to the row; the message inside is what wraps or not.
+            const message = cell.firstElementChild ?? cell;
+            const lineHeight = Number.parseFloat(getComputedStyle(message).lineHeight);
+            return { line: cell.textContent, lines: Math.round(message.getBoundingClientRect().height / lineHeight) };
+          }),
+        );
+      expect(held.length).toBeGreaterThan(1);
+      expect(held.filter(({ lines }) => lines !== 1)).toEqual([]);
+      expect(help.slot).toBe(ONE_LINE_PX);
+      expect(await gapToBox(page, STAFF_LINE)).toBeLessThanOrEqual(SINGLE_GAP_PX);
+      await typeCode(page, '31615250');
+      await expect(page.getByTestId('place-postal-code-found')).toBeVisible();
+      expect(await gapToBox(page, 'place-postal-code-found')).toBeLessThanOrEqual(SINGLE_GAP_PX);
+    });
 
     test('a typed code: the first digit, the lookup found, not found, failed, and the code cleared', async ({ page }) => {
       const help = await helpState(page);
@@ -295,7 +337,7 @@ for (const { width, height } of STAY_PUT) {
       await reopenStaff(page, 'Rua Nenhuma');
       await expect(page.getByTestId('place-street')).toHaveValue('Rua Nenhuma');
       await expect(page.getByTestId(STAFF_LINE)).toHaveText(
-        'The courier needs the postal code: type it, or the street below.',
+        'The courier needs it: type it or the street.',
       );
       await steady(page, help);
       await reopenStaff(page, 'Rua Limite');
