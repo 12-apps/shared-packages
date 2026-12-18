@@ -136,8 +136,8 @@ describe("iFood catalogue, an item with option groups", () => {
           index: 0,
           productId: ifoodOptionProductId("pub-1", "bacon"),
           price: { value: 4 },
-          externalCode: "bacon",
-          contextModifiers: [{ catalogContext: "DEFAULT", status: "AVAILABLE", price: { value: 4 }, externalCode: "bacon" }],
+          externalCode: "bacon-choice",
+          contextModifiers: [{ catalogContext: "DEFAULT", status: "AVAILABLE", price: { value: 4 }, externalCode: "bacon-choice" }],
         },
         {
           id: egg,
@@ -145,8 +145,8 @@ describe("iFood catalogue, an item with option groups", () => {
           index: 1,
           productId: ifoodOptionProductId("pub-1", "egg"),
           price: { value: 2.5 },
-          externalCode: "egg",
-          contextModifiers: [{ catalogContext: "DEFAULT", status: "UNAVAILABLE", price: { value: 2.5 }, externalCode: "egg" }],
+          externalCode: "egg-choice",
+          contextModifiers: [{ catalogContext: "DEFAULT", status: "UNAVAILABLE", price: { value: 2.5 }, externalCode: "egg-choice" }],
         },
       ],
     });
@@ -233,6 +233,26 @@ describe("iFood catalogue, an item with option groups", () => {
     expect(result).toMatchObject({ kind: "published", options: {} });
   });
 
+  it("gives an option a code apart from an item's: a product sold alone and offered as another's extra does not collide", async () => {
+    const { ctx, requests } = context(ifood());
+    const item: CatalogueItemOut = {
+      ...ITEM,
+      imageUrl: null,
+      optionGroups: [{ ref: "extras", name: "Adicionais", min: 0, max: 1, options: [{ ref: "p-2", name: "Fritas", priceCents: 900, available: true, imageUrl: null }] }],
+    };
+
+    await IFOOD_CATALOGUE.publishItem(ctx, item);
+
+    const body = putBody(requests);
+    const option = (body.options as { externalCode: string; contextModifiers: { externalCode: string }[] }[])[0];
+    const codes = (body.products as { externalCode: string }[]).map((product) => product.externalCode);
+    expect([option?.externalCode, option?.contextModifiers[0]?.externalCode]).toEqual(["p-2-choice", "p-2-choice"]);
+    expect(codes).toEqual(["p-1-product", "p-2-option"]);
+    // p-2 published as an item of its own goes out as "p-2" with its product "p-2-product".
+    expect([...codes, option?.externalCode]).not.toContain("p-2");
+    expect([...codes, option?.externalCode]).not.toContain("p-2-product");
+  });
+
   it("free choices go out at price 0, a required group with min 1", async () => {
     const { ctx, requests } = context(ifood());
     const item: CatalogueItemOut = {
@@ -299,7 +319,7 @@ describe("iFood catalogue, an item's option groups read back", () => {
         options: [
           {
             externalId: ifoodOptionId("pub-1", "extras", "bacon"),
-            externalCode: "bacon",
+            externalCode: "bacon-choice",
             name: "Bacon",
             description: null,
             priceDeltaCents: 400,
@@ -308,7 +328,7 @@ describe("iFood catalogue, an item's option groups read back", () => {
           },
           {
             externalId: ifoodOptionId("pub-1", "extras", "egg"),
-            externalCode: "egg",
+            externalCode: "egg-choice",
             name: "Ovo",
             description: null,
             priceDeltaCents: 250,

@@ -54,7 +54,9 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  * merchant: a PUT naming a new product id with a known external code answers
  * the old id. So an option's product has a namespace of its own
  * (`<option ref>-option`), never an item's (`<product id>-product`), and one
- * extra offered by many items is one product on iFood.
+ * extra offered by many items is one product on iFood. The option's own code
+ * is `<option ref>-choice`, never an item's bare product id: an extra is often
+ * a product sold alone too, and iFood takes the clash without a word.
  *
  * iFood wants item and product ids the software generates, UUID v4 (any other
  * shape answers 404), so they are derived from the engine's publication

@@ -1152,10 +1152,20 @@ selling on the marketplace), and again on the retry sweep's replay.
 Additive. A host that leaves `CatalogueItem.optionGroups` out publishes as
 before, and the stored option state stays as it is.
 
+- **Asked for, not always read.** `catalogue.items` takes a third argument,
+  `{ optionGroups?: boolean }`. Only the publish job passes `optionGroups:
+  true`; a publish's check and a pulled menu leave it off. A host whose
+  complements cost extra reads skips them when it is off, and may leave
+  `optionGroups` out of the item then: nothing reads it there.
 - **The shape.** `catalogue.items` may give each item `optionGroups: [{ ref,
   name, min, max, options: [{ ref, name, priceCents, available, imageUrl }] }]`.
-  `ref`s are the host's stable ids, an option's unique within the item: iFood's
-  orders carry the option's `ref` back as its external code. `priceCents` is
+  `ref`s are the host's stable ids, an option's unique within the item.
+- **The codes.** iFood keeps external codes per merchant, and an option's `ref`
+  is often a product the store also sells alone, whose item carries that id. So
+  an option goes out as `<ref>-choice` (its `contextModifiers` too) and its
+  product as `<ref>-option`, apart from an item's `<product id>` and its
+  product's `<product id>-product`. iFood's orders carry `<ref>-choice` back as
+  the option's external code. `priceCents` is
   what the option adds (0 for a free choice). `available: false` sends the
   option out of sale rather than leaving it out. `imageUrl` follows the item
   photo's rule (absolute, versioned). A group with no option is not sent.

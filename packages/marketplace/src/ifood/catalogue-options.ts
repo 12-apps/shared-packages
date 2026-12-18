@@ -13,6 +13,17 @@ export const ifoodOptionGroupId = (ref: string, groupRef: string): string => sta
 export const ifoodOptionId = (ref: string, groupRef: string, optionRef: string): string => stableUuid(`${ref}:option:${groupRef}:${optionRef}`);
 export const ifoodOptionProductId = (ref: string, optionRef: string): string => stableUuid(`${ref}:option-product:${optionRef}`);
 
+/**
+ * The codes an option goes out with (FUT-7395). iFood keeps external codes per
+ * merchant, and an option's ref is often a product the store also sells alone,
+ * whose item already carries that product id as its code: the option's own
+ * code (`-choice`) and its product's (`-option`) each take a namespace of
+ * their own, apart from an item's `<product id>` and its product's
+ * `<product id>-product`.
+ */
+export const ifoodOptionCode = (optionRef: string): string => `${optionRef}-choice`;
+export const ifoodOptionProductCode = (optionRef: string): string => `${optionRef}-option`;
+
 /** iFood's price object: a decimal of the currency's major unit. */
 export const priceOf = (cents: number): { value: number } => ({ value: Math.round(cents) / 100 });
 
@@ -52,7 +63,7 @@ export function optionsBody(item: CatalogueItemOut, optionImages: ReadonlyMap<st
       products.set(option.ref, {
         id: productId,
         name: option.name,
-        externalCode: `${option.ref}-option`,
+        externalCode: ifoodOptionProductCode(option.ref),
         ...(image === null ? {} : { imagePath: image }),
       });
       const status = option.available ? "AVAILABLE" : "UNAVAILABLE";
@@ -63,8 +74,8 @@ export function optionsBody(item: CatalogueItemOut, optionImages: ReadonlyMap<st
         index,
         productId,
         price,
-        externalCode: option.ref,
-        contextModifiers: [{ catalogContext: "DEFAULT", status, price, externalCode: option.ref }],
+        externalCode: ifoodOptionCode(option.ref),
+        contextModifiers: [{ catalogContext: "DEFAULT", status, price, externalCode: ifoodOptionCode(option.ref) }],
       };
     }),
   );
