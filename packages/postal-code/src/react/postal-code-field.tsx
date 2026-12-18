@@ -139,6 +139,22 @@ interface PostalCodeViewExtras {
   readonly endAdornment?: ReactNode;
 }
 
+/** The input's change handler: masks the text and tells the fill the user typed. */
+function useTyped(
+  format: ResolvedPostalCodeConfig['format'],
+  fill: ReturnType<typeof useFill>,
+  onAddressChange: PostalCodeFieldProps['onAddressChange'],
+): (event: React.ChangeEvent<HTMLInputElement>) => void {
+  return useCallback(
+    (event) => {
+      const masked = format.mask(event.target.value);
+      fill.typed(masked);
+      onAddressChange({ postalCode: masked }, 'typed');
+    },
+    [fill, format, onAddressChange],
+  );
+}
+
 /** The field, with a checked configuration. `createWebPostalCode` and the storefront entry bind it. */
 export function PostalCodeFieldView({
   config,
@@ -176,14 +192,7 @@ export function PostalCodeFieldView({
     onAsk: fill.asked,
   });
 
-  const handleChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const masked = format.mask(event.target.value);
-      fill.typed(masked);
-      onAddressChange({ postalCode: masked }, 'typed');
-    },
-    [fill, format, onAddressChange],
-  );
+  const handleChange = useTyped(format, fill, onAddressChange);
 
   return (
     <FormControl fullWidth>

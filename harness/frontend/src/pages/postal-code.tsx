@@ -244,6 +244,16 @@ const NEIGHBOURS: readonly { key: Exclude<keyof PostalCodeAddress, 'postalCode'>
 /** The marks a host's keyboard walks: on each listed code and on the box. */
 const MARKS = { 'data-harness-stop': 'address' } as const;
 
+function useReportCount(): number {
+  const [reported, setReported] = useState(0);
+  useEffect(() => {
+    const count = (): void => setReported((n) => n + 1);
+    reports.addEventListener('report', count);
+    return () => reports.removeEventListener('report', count);
+  }, []);
+  return reported;
+}
+
 function AddressForm({
   staff,
   doubt: withDoubt,
@@ -265,12 +275,7 @@ function AddressForm({
   const doubt = usePostalCodeDoubt({ address, armed: withDoubt });
   const [verdict, setVerdict] = useState('');
   const [noPostalCode, setNoPostalCode] = useState<NoPostalCodeChoice | null>(null);
-  const [reported, setReported] = useState(0);
-  useEffect(() => {
-    const count = (): void => setReported((n) => n + 1);
-    reports.addEventListener('report', count);
-    return () => reports.removeEventListener('report', count);
-  }, []);
+  const reported = useReportCount();
   return (
     <Box gap={2} p={2} maxWidth={560} dataTestId="postal-code-page">
       <Text variant="heading" size="lg">{staff ? 'Customer address' : 'Delivery address'}</Text>

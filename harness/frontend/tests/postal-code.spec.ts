@@ -485,7 +485,7 @@ for (const mode of ['light', 'dark'] as const) {
         await shoot(page, 'request-none', mode, width === 1280 ? [1280, 1920] : [width]);
         await page.getByTestId(STEP.street).fill('Rua Limite');
         await page.getByTestId(STEP.go).click();
-        await expect(page.getByTestId(STEP.line)).toHaveText('Too many lookups for now: type the postal code.');
+        await expect(page.getByTestId(STEP.line)).toHaveText('Too many lookups: type the code.');
         await expect(reported).toHaveText('Reports sent: 0');
         await page.getByTestId(STEP.street).fill('Rua Falha');
         await page.getByTestId(STEP.go).click();
