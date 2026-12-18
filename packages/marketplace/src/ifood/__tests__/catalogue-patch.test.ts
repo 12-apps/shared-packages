@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+
+import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
+import { sentItemOf } from "../../core/catalogue-changes";
+import type { CatalogueCallContext, CatalogueImage, CatalogueItemOut, CatalogueOption } from "../../core/catalogue-port";
+import { IFOOD_CATALOGUE, ifoodItemId } from "../catalogue";
+import { ifoodOptionId } from "../catalogue-options";
+
+/**
+ * An iFood re-publish sends only what changed (FUT-7396), against a fake HTTP
+ * client with the shapes iFood's API took live on 2026-12-18: `PATCH
+ * /items/price`, `/options/price` and `/options/status`. The homologation case:
+ * "Produto Teste" with one group of two complements, the second changed.
+ */
+
+const BASE = "https://merchant-api.ifood.com.br/catalog/v2.0/merchants/m-1";
+const TOKEN = { status: 200, body: JSON.stringify({ accessToken: "tok", expiresIn: 3600 }) };
+const CATALOG_LIST = { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"], status: "AVAILABLE" }]) };
+const ITEM_ID = ifoodItemId("pub-1");
+const SECOND = ifoodOptionId("pub-1", "extras", "c2");
+
+const PUBLISHED: CatalogueItemOut = {
+  ref: "pub-1",
+  productId: "p-1",
+  externalId: ITEM_ID,
+  name: "Produto Teste",
+  description: null,
+  imageUrl: "https://img.test/produto.png",
+  categoryName: "Teste Homologação",
+  priceCents: 2500,
+  storedImage: { ref: "m-1/produto.png", sourceUrl: "https://img.test/produto.png" },
+  optionGroups: [
+    {
+      ref: "extras",
+      name: "Adicionais",
+      min: 0,
+      max: 2,
+      options: [
+        { ref: "c1", name: "Complemento A", priceCents: 250, available: true, imageUrl: null },
+        { ref: "c2", name: "Complemento B", priceCents: 400, available: true, imageUrl: "https://img.test/b.png" },
+      ],
+    },
+  ],
+  sentOptions: {
+    c1: { imageRef: null, imageSourceUrl: null, priceCents: 250, available: true },
+    c2: { imageRef: "m-1/b.png", imageSourceUrl: "https://img.test/b.png", priceCents: 400, available: true },
+  },
+  sentPriceCents: 2500,
+  live: true,
+};
+
+/** The item as published, then changed: the item itself, and its second complement. */
+function changed(item: Partial<CatalogueItemOut>, second: Partial<CatalogueOption> = {}): CatalogueItemOut {
+  const base = { ...PUBLISHED, sentItem: sentItemOf(PUBLISHED) };
+  return {
+    ...base,
+    ...item,
+    optionGroups: base.optionGroups?.map((group) => ({
+      ...group,
+      options: group.options.map((option) => (option.ref === "c2" ? { ...option, ...second } : option)),
+    })),
+  };
+}
+
+const loadImage = async (url: string): Promise<CatalogueImage | null> => ({ contentType: "image/png", base64: url.split("/").at(-1) ?? "" });
+
+function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse = ifood) {
+  const requests: MarketplaceHttpRequest[] = [];
+  const ctx: CatalogueCallContext = {
+    http: async (request) => {
+      requests.push(request);
+      return answer(request);
+    },
+    credentials: { clientId: "app-id", clientSecret: "app-secret", webhookSecret: null },
+    environment: "SANDBOX",
+    tokens: new Map(),
+    now: new Date("2026-12-18T12:00:00.000Z"),
+    externalMerchantId: "m-1",
+    loadImage,
+    category: (_name, resolve) => resolve(),
+    forgetCategory: async () => undefined,
+  };
+  return { ctx, requests };
+}
+
+function ifood(request: MarketplaceHttpRequest): MarketplaceHttpResponse {
+  if (request.url.endsWith("/oauth/token")) return TOKEN;
+  if (request.url === `${BASE}/catalogs`) return CATALOG_LIST;
+  if (request.method === "GET") return { status: 200, body: JSON.stringify([{ id: "cat-9", name: "Teste Homologação" }]) };
+  if (request.url.endsWith("/image/upload")) {
+    const file = String((JSON.parse(request.body ?? "{}") as { image?: string }).image).split(",")[1] ?? "";
+    return { status: 201, body: JSON.stringify({ imagePath: `m-1/${file}` }) };
+  }
+  // iFood answers a PATCH 200 with an empty body (measured 2026-12-18).
+  return { status: 200, body: request.method === "PATCH" ? "" : "{}" };
+}
+
+/** The catalogue calls made, as `METHOD path` plus the body, the token and the category reads left out. */
+const calls = (requests: MarketplaceHttpRequest[]) =>
+  requests
+    .filter((request) => !request.url.endsWith("/oauth/token") && request.method !== "GET")
+    .map((request) => [`${request.method} ${request.url.replace(`${BASE}/`, "")}`, JSON.parse(request.body || "null") as unknown]);
+
+type Body = { item: { price: { value: number } }; options: { id: string; status: string; price: { value: number } }[]; products: { name: string }[] };
+
+describe("iFood catalogue, a change to an item already published (FUT-7396)", () => {
+  it("sends a new item price as PATCH items/price and nothing else", async () => {
+    const { ctx, requests } = context();
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({ priceCents: 2790 }));
+    expect(calls(requests)).toEqual([["PATCH items/price", { itemId: ITEM_ID, price: { value: 27.9 } }]]);
+    expect(result).toMatchObject({ kind: "published", externalId: ITEM_ID, sku: "p-1" });
+    expect(result).not.toHaveProperty("image");
+  });
+
+  it("sends a complement's price and pause as PATCH options/price and options/status", async () => {
+    const { ctx, requests } = context();
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({}, { priceCents: 450, available: false }));
+    expect(calls(requests)).toEqual([
+      ["PATCH options/price", { optionId: SECOND, price: { value: 4.5 } }],
+      ["PATCH options/status", { optionId: SECOND, status: "UNAVAILABLE" }],
+    ]);
+    if (result.kind !== "published") throw new Error(result.kind);
+    expect(result.options?.c2).toEqual({ imageRef: "m-1/b.png", imageSourceUrl: "https://img.test/b.png", priceCents: 450, available: false });
+  });
+
+  it("sends a new name and photo through the PUT at the prices last sent, then PATCHes the new prices and the pause", async () => {
+    const { ctx, requests } = context();
+    const result = await IFOOD_CATALOGUE.publishItem(
+      ctx,
+      changed(
+        { name: "Produto Teste 2", priceCents: 2790 },
+        { name: "Complemento B2", imageUrl: "https://img.test/b2.png", priceCents: 450, available: false },
+      ),
+    );
+    const made = calls(requests);
+    expect(made.map(([what]) => what)).toEqual([
+      "POST image/upload",
+      "PUT items",
+      "PATCH items/price",
+      "PATCH options/price",
+      "PATCH options/status",
+    ]);
+    const put = made[1]?.[1] as Body;
+    expect(put.item.price).toEqual({ value: 25 });
+    expect(put.products.map((product) => product.name)).toContain("Produto Teste 2");
+    expect(put.products.map((product) => product.name)).toContain("Complemento B2");
+    const second = put.options.find((option) => option.id === SECOND);
+    expect(second).toMatchObject({ status: "AVAILABLE", price: { value: 4 } });
+    if (result.kind !== "published") throw new Error(result.kind);
+    expect(result.options?.c2).toEqual({ imageRef: "m-1/b2.png", imageSourceUrl: "https://img.test/b2.png", priceCents: 450, available: false });
+  });
+
+  it("puts a withdrawn item back on sale with PATCH items/status, then its new price", async () => {
+    const { ctx, requests } = context();
+    await IFOOD_CATALOGUE.publishItem(ctx, changed({ live: false, priceCents: 2600 }));
+    expect(calls(requests)).toEqual([
+      ["PATCH items/status", { itemId: ITEM_ID, status: "AVAILABLE" }],
+      ["PATCH items/price", { itemId: ITEM_ID, price: { value: 26 } }],
+    ]);
+  });
+
+  it("sends the whole item when nothing changed, and on a first publish", async () => {
+    for (const item of [changed({}), { ...PUBLISHED, externalId: null, sentPriceCents: null }]) {
+      const { ctx, requests } = context();
+      await IFOOD_CATALOGUE.publishItem(ctx, item);
+      expect(calls(requests).map(([what]) => what)).toEqual(["PUT items"]);
+    }
+  });
+
+  it("ends the publish with iFood's refusal of a PATCH", async () => {
+    const { ctx } = context((request) =>
+      request.url.endsWith("options/status") ? { status: 400, body: JSON.stringify({ message: "bad status" }) } : ifood(request),
+    );
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({}, { available: false }));
+    expect(result).toMatchObject({ kind: "refused", status: 400 });
+  });
+});

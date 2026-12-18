@@ -17,6 +17,7 @@ import type {
 } from "../core/catalogue-port";
 import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
 import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
+import { atSentState, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /**
@@ -319,7 +320,38 @@ async function putItem(
   return call(ctx, "PUT", "items", ifoodItemBody(item, again.id, image, optionImages));
 }
 
+/**
+ * A publish: the whole item, or only what changed since the last one
+ * (FUT-7396, `./catalogue-patch.ts`). A PATCH-only publish touches no photo,
+ * so it answers no `image` and the stored photo and its warning stay.
+ */
 async function publish(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult> {
+  const plan = planOf(item);
+  if (plan.kind === "whole") return putWhole(ctx, item);
+  const itemId = item.externalId ?? ifoodItemId(item.ref);
+  const patch: PatchCall = (path, body) => call(ctx, "PATCH", path, body);
+  if (plan.kind === "patch") {
+    const failed = await sendPatches(patch, item, itemId, plan.changes, item.live === false, failureOf);
+    if (failed) return failed;
+    const options = item.optionGroups === undefined ? {} : { options: sentOptionsNow(item) };
+    return { kind: "published", externalId: itemId, sku: item.productId, ...options };
+  }
+  const put = await putWhole(ctx, atSentState(item));
+  if (put.kind !== "published") return put;
+  const failed = await sendPatches(patch, item, itemId, plan.changes, false, failureOf);
+  if (failed) return failed;
+  if (put.options === undefined) return put;
+  // The PUT kept the last price and availability of each option; the PATCHes moved them to now.
+  const now = sentOptionsNow(item);
+  const options = Object.fromEntries(Object.entries(put.options).map(([ref, sent]) => [ref, { ...sent, ...pick(now[ref]) }]));
+  return { ...put, options };
+}
+
+const pick = (option: { priceCents: number; available: boolean } | undefined) =>
+  option ? { priceCents: option.priceCents, available: option.available } : {};
+
+/** The whole item, `PUT /items`, with its photo and its options' photos. */
+async function putWhole(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult> {
   const photo = await photoFor(ctx, item);
   if ("kind" in photo) return photo;
   const optionPhotos = await optionPhotosFor(ctx, item);

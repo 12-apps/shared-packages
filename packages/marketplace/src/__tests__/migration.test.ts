@@ -497,6 +497,66 @@ describe("the catalogue migration", () => {
     ]);
     await db.close();
   });
+
+  it("keeps what the item went out as in `sent_item`, and sends a later option price and pause as PATCHes (FUT-7396)", async () => {
+    const db = new PGlite();
+    await applyAll(db);
+    const http = scriptedHttp((request) =>
+      request.url.endsWith("/oauth/token")
+        ? { status: 200, body: JSON.stringify({ accessToken: "tok" }) }
+        : request.url.endsWith("/catalogs")
+          ? { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"] }]) }
+          : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
+    );
+    const bacon = { ref: "bacon", name: "Bacon", priceCents: 400, available: true, imageUrl: null };
+    const item = { name: "Burger", description: null, imageUrl: null, categoryName: "Burgers", priceCents: 2500 };
+    const h = createHarness({
+      store: pgliteDb(db),
+      http,
+      catalogue: {
+        items: async (_clientId, ids) =>
+          new Map(ids.map((id) => [id, { ...item, optionGroups: [{ ref: "extras", name: "Adicionais", min: 0, max: 1, options: [{ ...bacon }] }] }])),
+        image: async () => null,
+      },
+    });
+    await h.connect("IFOOD");
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+    await h.engine.runCatalogue(h.enqueued.at(-1)?.payload as unknown as CatalogueJobPayload, { attempt: 1, maxAttempts: 3 });
+    const kept = (await db.query<{ sent_item: unknown }>("SELECT sent_item FROM marketplace_catalogue_publications")).rows;
+    expect(kept).toEqual([
+      {
+        sent_item: {
+          name: "Burger",
+          description: null,
+          categoryName: "Burgers",
+          imageUrl: null,
+          groups: [{ ref: "extras", name: "Adicionais", min: 0, max: 1, options: [{ ref: "bacon", name: "Bacon", imageUrl: null }] }],
+        },
+      },
+    ]);
+
+    bacon.priceCents = 500;
+    bacon.available = false;
+    const pending = await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] });
+    expect(pending.map((entry) => entry.changes.map((change) => change.kind))).toEqual([["optionPrice", "optionAvailable"]]);
+    const queued = await h.engine.sendCatalogueChanges({ clientId: TENANT, productIds: ["p-1"] });
+    expect(queued.map((view) => view.status)).toEqual(["PUBLISHING"]);
+    const before = http.requests.length;
+    await h.engine.runCatalogue(h.enqueued.at(-1)?.payload as unknown as CatalogueJobPayload, { attempt: 1, maxAttempts: 3 });
+
+    const sent = http.requests.slice(before).filter((request) => !request.url.endsWith("/oauth/token"));
+    expect(sent.map((request) => `${request.method} ${request.url.split("/").slice(-2).join("/")}`)).toEqual([
+      "PATCH options/price",
+      "PATCH options/status",
+    ]);
+    const rows = (await db.query<{ status: string; sent_options: unknown }>("SELECT status, sent_options FROM marketplace_catalogue_publications")).rows;
+    expect(rows).toEqual([
+      { status: "PUBLISHED", sent_options: { bacon: { imageRef: null, imageSourceUrl: null, priceCents: 500, available: false } } },
+    ]);
+    expect(await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] })).toEqual([{ provider: "IFOOD", productId: "p-1", changes: [] }]);
+    expect(await h.engine.sendCatalogueChanges({ clientId: TENANT, productIds: ["p-1"] })).toEqual([]);
+    await db.close();
+  });
 });
 
 /**

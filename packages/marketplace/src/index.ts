@@ -230,6 +230,9 @@ export type {
   CatalogueRefusalCode,
   CatalogueTarget,
 } from "./core/catalogue";
+export { catalogueChanges, needsWholeItem, sentItemOf } from "./core/catalogue-changes";
+export type { CatalogueChange, CatalogueChangeKind, CatalogueSent } from "./core/catalogue-changes";
+export type { CatalogueChangesInput, CataloguePendingChanges } from "./core/catalogue-resend";
 export type {
   CatalogueCallContext,
   CatalogueFailure,
@@ -242,6 +245,8 @@ export type {
   CatalogueMenuOptions,
   CatalogueOption,
   CatalogueOptionGroup,
+  CatalogueSentGroup,
+  CatalogueSentItem,
   CatalogueSentOption,
   CatalogueSentOptions,
   CatalogueStoredImage,

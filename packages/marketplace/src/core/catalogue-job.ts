@@ -1,10 +1,20 @@
 import type { OutboundResult } from "./adapter";
-import type { CatalogueCallContext, CatalogueFailure, CatalogueItem, CatalogueItemOut, CataloguePublishResult, MarketplaceCatalogue } from "./catalogue-port";
+import { sentItemOf } from "./catalogue-changes";
+import type {
+  CatalogueCallContext,
+  CatalogueFailure,
+  CatalogueItem,
+  CatalogueItemOut,
+  CataloguePublishResult,
+  CatalogueSentItem,
+  MarketplaceCatalogue,
+} from "./catalogue-port";
 import {
   CATALOGUE_ROW_SELECT,
   NO_FAILURE,
   catalogueConnection,
   catalogueTable,
+  isLive,
   truncateReason,
   type CatalogueFailureCode,
   type CatalogueRow,
@@ -83,7 +93,7 @@ type RunResult = CataloguePublishResult | OutboundResult;
 
 /** What a run did instead of a call: an engine-side reason it cannot be made. */
 type Run =
-  | { result: RunResult; sentPriceCents: number | null; name?: string; waited?: boolean }
+  | { result: RunResult; sentPriceCents: number | null; sentItem?: CatalogueSentItem; name?: string; waited?: boolean }
   | { code: CatalogueFailureCode };
 
 /** The call this run makes, or the code that stands in for it. */
@@ -107,10 +117,11 @@ async function callFor(
   if (catalogue.mode === "pull") {
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
-  return { result: await catalogue.publishItem(call, publishOf(row, item, priceCents)), sentPriceCents: priceCents, name: item.name };
+  const result = await catalogue.publishItem(call, publishOf(row, item, priceCents));
+  return { result, sentPriceCents: priceCents, sentItem: sentItemOf(item), name: item.name };
 }
 
-/** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options). */
+/** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options, its words). */
 function publishOf(row: CatalogueRow, item: CatalogueItem, priceCents: number): CatalogueItemOut {
   const storedImage = row.imageRef && row.imageSourceUrl ? { ref: row.imageRef, sourceUrl: row.imageSourceUrl } : null;
   return {
@@ -121,6 +132,9 @@ function publishOf(row: CatalogueRow, item: CatalogueItem, priceCents: number): 
     externalId: row.externalId,
     storedImage,
     sentOptions: row.sentOptions ?? {},
+    sentItem: row.sentItem,
+    sentPriceCents: row.sentPriceCents,
+    live: isLive(row),
   };
 }
 
@@ -198,7 +212,10 @@ function publishedExtras(result: RunResult): Record<string, unknown> {
       ? {}
       : { imageRef: result.image?.ref ?? null, imageSourceUrl: result.image?.sourceUrl ?? null };
   const options = result.options === undefined ? {} : { sentOptions: result.options };
-  return { externalId: result.externalId, warningCode: result.warning ?? null, ...image, ...options };
+  // A publish that touched no photo (a price or availability change sent as a
+  // partial update, FUT-7396) leaves what the last one said about the photos.
+  const warning = result.image === undefined && result.warning === undefined ? {} : { warningCode: result.warning ?? null };
+  return { externalId: result.externalId, ...warning, ...image, ...options };
 }
 
 async function stampSuccess(
@@ -207,13 +224,14 @@ async function stampSuccess(
   row: CatalogueRow,
   action: CatalogueAction,
   result: RunResult,
-  sentPriceCents: number | null,
+  sent: { sentPriceCents: number | null; sentItem?: CatalogueSentItem },
 ): Promise<void> {
   const now = ctx.ports.clock.now();
   const externalId = result.kind === "published" ? result.externalId : null;
+  const kept = sent.sentItem === undefined ? {} : { sentItem: sent.sentItem };
   const data =
     action === "publish"
-      ? { status: "PUBLISHED", publishedAt: now, sentPriceCents, ...publishedExtras(result), ...NO_FAILURE }
+      ? { status: "PUBLISHED", publishedAt: now, sentPriceCents: sent.sentPriceCents, ...kept, ...publishedExtras(result), ...NO_FAILURE }
       : { status: "WITHDRAWN", withdrawnAt: now, ...NO_FAILURE };
   const moved = await table.updateMany({ where: stillAsked(row, action), data });
   if (moved.count > 0) return;
@@ -305,7 +323,7 @@ async function settle(
 ): Promise<CatalogueOutcome> {
   const { result } = run;
   if (result.kind === "accepted" || result.kind === "published") {
-    await stampSuccess(ctx, table, row, action, result, run.sentPriceCents);
+    await stampSuccess(ctx, table, row, action, result, run);
     if (action === "publish") await mapPublishedSku(ctx, row, result, run.name);
     ctx.ports.publishChanged(row.clientId);
     return { kind: "done", action };
