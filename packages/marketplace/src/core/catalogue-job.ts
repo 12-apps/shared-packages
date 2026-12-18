@@ -99,7 +99,9 @@ async function callFor(
     const ref = { ref: row.id, productId: row.productId, externalId: row.externalId };
     return { result: await catalogue.withdrawItem(call, ref), sentPriceCents: null };
   }
-  const item = (await ctx.ports.catalogue?.items(row.clientId, [row.productId], { optionGroups: true }))?.get(row.productId);
+  // Only a pushed item carries its complements; a pull job just says the menu changed.
+  const options = { optionGroups: catalogue.mode === "push" };
+  const item = (await ctx.ports.catalogue?.items(row.clientId, [row.productId], options))?.get(row.productId);
   if (!item) return { code: "PRODUCT_GONE" };
   const priceCents = row.priceCents ?? item.priceCents;
   if (catalogue.mode === "pull") {

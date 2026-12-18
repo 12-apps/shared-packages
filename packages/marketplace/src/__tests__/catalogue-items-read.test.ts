@@ -99,6 +99,17 @@ describe("the complements, read only for what is sent", () => {
     expect(asked).toEqual([undefined, { optionGroups: true }]);
   });
 
+  it("a pull marketplace's publish job does not ask for complements: it only says the menu changed", async () => {
+    const asked: (CatalogueItemsOptions | undefined)[] = [];
+    const h = mount(asked);
+    await h.connect(PULLY);
+
+    await h.engine.publish({ clientId: TENANT, provider: PULLY, productId: "p-1" });
+    expect(await runLatest(h)).toEqual({ kind: "done", action: "publish" });
+    expect(asked).toEqual([undefined, { optionGroups: false }]);
+    expect(asked.some((options) => options?.optionGroups === true)).toBe(false);
+  });
+
   it("a pulled menu reads its products without their complements", async () => {
     const asked: (CatalogueItemsOptions | undefined)[] = [];
     const h = mount(asked);
