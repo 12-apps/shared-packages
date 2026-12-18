@@ -21,8 +21,8 @@ export const ifoodOptionProductId = (ref: string, optionRef: string): string => 
  * their own, apart from an item's `<product id>` and its product's
  * `<product id>-product`.
  */
-export const ifoodOptionCode = (optionRef: string): string => `${optionRef}-choice`;
-export const ifoodOptionProductCode = (optionRef: string): string => `${optionRef}-option`;
+const ifoodOptionCode = (optionRef: string): string => `${optionRef}-choice`;
+const ifoodOptionProductCode = (optionRef: string): string => `${optionRef}-option`;
 
 /** iFood's price object: a decimal of the currency's major unit. */
 export const priceOf = (cents: number): { value: number } => ({ value: Math.round(cents) / 100 });
