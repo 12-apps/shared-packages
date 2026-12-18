@@ -218,9 +218,9 @@ const { PostalCodeField } = createWebPostalCode({
 | config key | what it is |
 |---|---|
 | `searchByStreet(query)` | optional: `{ street, city?, state? }` (the town only with its state) to a `StreetSearchResult`, usually the host's call to `/postal-code-search`. With it, `report` and `staffWords` are required. |
-| `streetSearch` | `'auto'` (default): the search runs by itself. `'onRequest'`: it never runs by itself. |
+| `streetSearch` | `'auto'` (default): the search runs by itself. `'onRequest'`: it never runs by itself; the field draws the "A pedido" step instead (below) and the step's words become required. |
 | `report(error, context)` | the host's error port. Called once per failed search (a throw, a malformed answer, a `failed` answer), with a package-made `Error` and `{ level: 'error', operation: 'searchByStreet', reason, status? }`. The address is never in either. A `limited` refusal is not reported. A port that throws does not break the form. |
-| `staffWords` | every word the block shows: `requiredLabel`, `help`, `searching`, `filled`, `pickPostalCode`, `noPostalCode`, `noPostalCodeWarning`, `searchFailed`, `limited`. Required by a `required` field. |
+| `staffWords` | every word the block shows: `requiredLabel`, `help`, `searching`, `filled`, `pickPostalCode`, `noPostalCode`, `noPostalCodeWarning`, `searchFailed`, `limited`. Required by a `required` field. With `streetSearch: 'onRequest'` the step's words are required too (below). |
 
 | prop | what it is |
 |---|---|
@@ -228,8 +228,42 @@ const { PostalCodeField } = createWebPostalCode({
 | `allowNoPostalCode` | draws "no postal code". Needs `onNoPostalCodeChange`. Ticking empties the code and keeps it; unticking gives it back; while ticked the field is disabled and nothing is searched. |
 | `noPostalCode`, `onNoPostalCodeChange(choice)` | the box as the form keeps it. The code's own change still goes through `onAddressChange`, with source `no-postal-code`. |
 | `marks` | `data-*` attributes put on each row and on the box, for a host whose keyboard walks marked controls. |
+| `isPhone` | `false` by default. With `streetSearch: 'onRequest'`, the step opens as a bottom `Sheet` on a phone and as an inline panel under the field otherwise; the host decides what a phone is. |
 | `onFocusNumber` | moves the cursor to the number after a pick or a fill, in place of `config.focusNumber`; a host that keeps the cursor still on a phone passes its own rule. |
 | `bottomInset()` | the height the host pins over the bottom of the form's scroller: the listed codes are scrolled clear of it. |
+
+#### Staff: the search on request (`streetSearch: 'onRequest'`)
+
+"A pedido": nothing is searched while the form is filled. The field draws a
+button under the field (`staffWords.dontKnowPostalCode`) that opens the step:
+
+- a title (`searchTitle`) and a close button (`close`);
+- Rua and Cidade (`street`, `town`), prefilled from the form, focus on Rua;
+- Buscar (`search`; Enter in either field runs it), a street under 3
+  characters is not searched; the line below says `searching`, `none`,
+  `searchFailed` or `limited`;
+- the codes found (`pick`, then one row each, the same row as above); a single
+  code is taken by itself;
+- "Registrar sem CEP" (`noPostalCode`), with the host's `marks`.
+
+A pick fills the code, street, neighbourhood, town and state, closes the step,
+shows `filledFromStreet` and moves the cursor to the number. "Registrar sem
+CEP" empties and disables the code and shows `noPostalCodeOn`; the
+button then reads `typePostalCode` and gives back an empty, editable code with
+the cursor on it. Closing the inline panel (its button, Escape, or "Registrar
+sem CEP") puts the cursor back on the trigger. An answer that lands
+after the code was typed, or after the field is gone, is dropped. The trigger
+is a text button on its own line under the field, always drawn (disabled with
+the field), so it shows its word whole at any length and the form never moves
+when the step opens or closes. Escape in the inline panel closes only the panel,
+never a host dialog around it. A failed search is reported once, in a danger
+alert that reads at 4.5:1 on the dark sheet; `limited` reports nothing.
+The status line keeps the one-slot rule: the form never moves. The step words
+are the optional keys of `staffWords` (`PostalCodeSearchStepWords`):
+`dontKnowPostalCode`, `searchTitle`, `close`, `street`, `town`, `search`,
+`pick`, `none`, `filledFromStreet`, `noPostalCodeOn`, `typePostalCode`. A
+config with the mode and any of them missing or blank is refused. Test ids:
+`searchStepTestIds(prefix)`.
 
 What the search does with an answer:
 

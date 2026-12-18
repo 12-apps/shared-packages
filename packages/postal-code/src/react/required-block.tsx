@@ -159,11 +159,11 @@ export function CandidateRow({
 }
 
 /** The question and one row per code; nothing is filled until one is picked. */
-function Candidates({
+export function Candidates({
   candidates,
   lineOf,
   prefix,
-  words,
+  question,
   marks,
   bottomInset,
   onPick,
@@ -171,7 +171,8 @@ function Candidates({
   readonly candidates: readonly PostalCodeCandidate[];
   readonly lineOf: (candidate: PostalCodeCandidate) => string;
   readonly prefix: string;
-  readonly words: PostalCodeStaffWords;
+  /** The words above the rows. */
+  readonly question: string;
   readonly marks: PostalCodeMarks;
   readonly bottomInset: () => number;
   readonly onPick: (candidate: PostalCodeCandidate) => void;
@@ -186,7 +187,7 @@ function Candidates({
     <Box ref={listRef} dataTestId={ids.candidates}>
       <Stack gap={0.5}>
         <Label size="sm" weight="semibold">
-          {words.pickPostalCode}
+          {question}
         </Label>
         {candidates.map((candidate) => (
           <CandidateRow
@@ -242,7 +243,7 @@ export function RequiredBlock({
             candidates={state.candidates}
             lineOf={lineOf}
             prefix={prefix}
-            words={words}
+            question={words.pickPostalCode}
             marks={marks}
             bottomInset={bottomInset}
             onPick={onPick}

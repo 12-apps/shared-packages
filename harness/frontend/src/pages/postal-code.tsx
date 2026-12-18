@@ -10,7 +10,7 @@ import type {
   PostalCodeCheckWords,
   PostalCodeDoubt,
   PostalCodeReport,
-  PostalCodeStaffWords,
+  PostalCodeStaffWordsInput,
   PostalCodeStreetQuery,
   PostalCodeWords,
   WebPostalCodeFieldProps,
@@ -61,6 +61,9 @@ import { webWiringHost } from '../wiring-web';
  * `&street=<name>` presets the street, so a run gate reaches each state
  * without typing; the reports the port received are counted on the page.
  *
+ * `&search=onRequest` swaps the automatic search for the "A pedido" step
+ * (FUT-7366): a trailing button opens it, a bottom sheet under 600 px and an
+ * inline panel above; `&street=` presets the street the step starts with.
  * `?form=doubt` draws the CEP doubt (FUT-7349) under a plain field: the code
  * and the street come preset (`&code=`, `&street=`), and `&check=live|onSave`
  * picks when it is asked. The code `01310100` names Avenida Paulista in São
@@ -108,7 +111,7 @@ const CHECK_WORDS: PostalCodeCheckWords = {
 
 const ANSWER_DELAY_MS = 600;
 
-const STAFF_WORDS: PostalCodeStaffWords = {
+const STAFF_WORDS: PostalCodeStaffWordsInput = {
   requiredLabel: 'Postal code (required)',
   help: 'The courier needs it: type it or the street.',
   searching: 'Looking up the code…',
@@ -118,6 +121,17 @@ const STAFF_WORDS: PostalCodeStaffWords = {
   noPostalCodeWarning: 'Without a postal code, the courier will not carry this order.',
   searchFailed: 'Lookup failed: type the code.',
   limited: 'Too many lookups: type the code.',
+  dontKnowPostalCode: 'Find it',
+  searchTitle: 'Find the postal code by street',
+  close: 'Close the search',
+  street: 'Street',
+  town: 'Town',
+  search: 'Search',
+  pick: 'Which of these is the door’s postal code?',
+  none: 'No postal code found for this street',
+  filledFromStreet: 'Postal code filled from the street',
+  noPostalCodeOn: 'Saved without a postal code',
+  typePostalCode: 'Type it',
 };
 
 const row = (postalCode: string, street: string, stretch: string | null, neighborhood: string): PostalCodeCandidate => ({
@@ -175,6 +189,19 @@ function lookup(code: string): Promise<LookupResult> {
   });
 }
 
+/**
+ * `&search=onRequest` is read when the page loads (the package is adopted once):
+ * it swaps the automatic search for the "A pedido" step (FUT-7366).
+ */
+const ON_REQUEST = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('search') === 'onRequest';
+
+/** `&words=long` / `&words=admin`: the trigger's words as long as a host's real ones (the button must show them whole, clear of the label). */
+const WORDS_KIND = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('words');
+const TRIGGER_WORDS: Record<string, { readonly dontKnowPostalCode: string; readonly typePostalCode: string }> = {
+  long: { dontKnowPostalCode: 'I do not know the postal code', typePostalCode: 'Type the postal code instead' },
+  admin: { dontKnowPostalCode: 'Não sei o CEP', typePostalCode: 'Digitar o CEP' },
+};
+
 const { surface } = webWiringHost.adoptWeb({
   manifest: postalCodeManifest,
   web: postalCodeWebManifest,
@@ -187,7 +214,8 @@ const { surface } = webWiringHost.adoptWeb({
         testIdPrefix: 'place',
         searchByStreet,
         report,
-        staffWords: STAFF_WORDS,
+        ...(ON_REQUEST ? { streetSearch: 'onRequest' as const } : {}),
+        staffWords: { ...STAFF_WORDS, ...(TRIGGER_WORDS[WORDS_KIND ?? ''] ?? {}) },
         checkWords: CHECK_WORDS,
         doubtCheck: DOUBT_CHECK,
       },
@@ -214,16 +242,28 @@ const NEIGHBOURS: readonly { key: Exclude<keyof PostalCodeAddress, 'postalCode'>
 /** The marks a host's keyboard walks: on each listed code and on the box. */
 const MARKS = { 'data-harness-stop': 'address' } as const;
 
+function useReportCount(): number {
+  const [reported, setReported] = useState(0);
+  useEffect(() => {
+    const count = (): void => setReported((n) => n + 1);
+    reports.addEventListener('report', count);
+    return () => reports.removeEventListener('report', count);
+  }, []);
+  return reported;
+}
+
 function AddressForm({
   staff,
   doubt: withDoubt,
   street,
   code,
+  isPhone,
 }: {
   readonly staff: boolean;
   readonly doubt: boolean;
   readonly street: string;
   readonly code: string;
+  readonly isPhone: boolean;
 }): JSX.Element {
   const [address, setAddress] = useState<PostalCodeAddress>(
     staff || withDoubt
@@ -233,12 +273,7 @@ function AddressForm({
   const doubt = usePostalCodeDoubt({ address, armed: withDoubt });
   const [verdict, setVerdict] = useState('');
   const [noPostalCode, setNoPostalCode] = useState<NoPostalCodeChoice | null>(null);
-  const [reported, setReported] = useState(0);
-  useEffect(() => {
-    const count = (): void => setReported((n) => n + 1);
-    reports.addEventListener('report', count);
-    return () => reports.removeEventListener('report', count);
-  }, []);
+  const reported = useReportCount();
   return (
     <Box gap={2} p={2} maxWidth={560} dataTestId="postal-code-page">
       <Text variant="heading" size="lg">{staff ? 'Customer address' : 'Delivery address'}</Text>
@@ -247,7 +282,7 @@ function AddressForm({
         tone={doubt.named === null ? undefined : 'warning'}
         onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
         {...(staff
-          ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS }
+          ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS, isPhone }
           : {})}
       />
       {withDoubt ? (
@@ -303,6 +338,7 @@ export function PostalCodePage(): JSX.Element {
       doubt={query.get('form') === 'doubt'}
       street={query.get('street') ?? ''}
       code={query.get('code') ?? ''}
+      isPhone={window.innerWidth < 600}
     />
   );
   const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);

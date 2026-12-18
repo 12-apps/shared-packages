@@ -60,15 +60,15 @@ export function revealNumber(
   anchor: Element | null,
   prefix: string,
   focusNumber: (() => void) | undefined,
-  /** Somewhere else the cursor may be moved from: a picked row's list. */
-  also: Element | null = null,
+  /** Somewhere else the cursor may be moved from: a picked row's list, the search step. */
+  also: Element | null | readonly (Element | null)[] = null,
 ): void {
   const doc = anchor?.ownerDocument;
   if (!doc) return;
   const ids = postalCodeTestIds(prefix);
   const run = (): void => {
     const active = doc.activeElement;
-    const leftHere = [byTestId(doc, ids.input), byTestId(doc, ids.street), also];
+    const leftHere = [byTestId(doc, ids.input), byTestId(doc, ids.street), ...(Array.isArray(also) ? also : [also])];
     if (active !== null && active !== doc.body && !leftHere.some((el) => el?.contains(active))) return;
     if (focusNumber) {
       focusNumber();
@@ -135,6 +135,24 @@ interface PostalCodeViewExtras {
   readonly statusSlot?: (status: PostalCodeStatus, anchorRef: React.RefObject<HTMLElement | null>) => ReactNode;
   /** Moves the cursor to the number, in place of `config.focusNumber`. */
   readonly onFocusNumber?: () => void;
+  /** Drawn at the end of the input's box (the search step's trigger). */
+  readonly endAdornment?: ReactNode;
+}
+
+/** The input's change handler: masks the text and tells the fill the user typed. */
+function useTyped(
+  format: ResolvedPostalCodeConfig['format'],
+  fill: ReturnType<typeof useFill>,
+  onAddressChange: PostalCodeFieldProps['onAddressChange'],
+): (event: React.ChangeEvent<HTMLInputElement>) => void {
+  return useCallback(
+    (event) => {
+      const masked = format.mask(event.target.value);
+      fill.typed(masked);
+      onAddressChange({ postalCode: masked }, 'typed');
+    },
+    [fill, format, onAddressChange],
+  );
 }
 
 /** The field, with a checked configuration. `createWebPostalCode` and the storefront entry bind it. */
@@ -153,6 +171,7 @@ export function PostalCodeFieldView({
   below,
   statusSlot,
   onFocusNumber,
+  endAdornment,
 }: PostalCodeFieldProps & PostalCodeViewExtras): React.ReactElement {
   const { format, words, testIdPrefix } = config;
   const focusNumber = onFocusNumber ?? config.focusNumber;
@@ -173,14 +192,7 @@ export function PostalCodeFieldView({
     onAsk: fill.asked,
   });
 
-  const handleChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const masked = format.mask(event.target.value);
-      fill.typed(masked);
-      onAddressChange({ postalCode: masked }, 'typed');
-    },
-    [fill, format, onAddressChange],
-  );
+  const handleChange = useTyped(format, fill, onAddressChange);
 
   return (
     <FormControl fullWidth>
@@ -198,6 +210,7 @@ export function PostalCodeFieldView({
         tone={tone}
         disabled={disabled}
         loading={status === 'loading'}
+        endAdornment={endAdornment}
         onChange={handleChange}
         data-testid={ids.input}
         aria-describedby={ids.status}

@@ -10,7 +10,7 @@ import type { PostalCodeConfig } from '../config';
 import { resolvePostalCodeConfig } from '../config';
 import { createWebPostalCode } from '../create-web-postal-code';
 import { EMPTY, PREFIX, WORDS } from './harness';
-import { STAFF } from './staff-harness';
+import { STAFF, STEP } from './staff-harness';
 
 const BASE: PostalCodeConfig = {
   country: 'BR',
@@ -32,7 +32,7 @@ const broken = (patch: Record<string, unknown>) => ({ ...SEARCH, ...patch }) as 
 describe('the staff keys', () => {
   it('defaults the street search to auto', () => {
     expect(resolvePostalCodeConfig(SEARCH).streetSearch).toBe('auto');
-    expect(resolvePostalCodeConfig({ ...SEARCH, streetSearch: 'onRequest' }).streetSearch).toBe('onRequest');
+    expect(resolvePostalCodeConfig({ ...SEARCH, streetSearch: 'onRequest', staffWords: { ...STAFF, ...STEP } }).streetSearch).toBe('onRequest');
   });
 
   it('takes a config with no staff key at all', () => {
@@ -43,6 +43,8 @@ describe('the staff keys', () => {
     ['a search that is not a function', { searchByStreet: 'yes' }, /config\.searchByStreet must be a function/],
     ['a search with no report', { report: undefined }, /config\.report is required with config\.searchByStreet/],
     ['a search with no staff words', { staffWords: undefined }, /config\.staffWords is required with config\.searchByStreet/],
+    ['on request with no step word', { streetSearch: 'onRequest' }, /config\.staffWords\.dontKnowPostalCode is required with config\.streetSearch 'onRequest'/],
+    ['on request with a blank step word', { streetSearch: 'onRequest', staffWords: { ...STAFF, ...STEP, close: ' ' } }, /config\.staffWords\.close is required with/],
     ['an unknown mode', { streetSearch: 'never' }, /config\.streetSearch must be 'auto' or 'onRequest'/],
     ['a blank staff word', { staffWords: { ...STAFF, limited: ' ' } }, /config\.staffWords\.limited is required/],
     ['staff words that are not an object', { staffWords: 'words' }, /config\.staffWords must be an object/],

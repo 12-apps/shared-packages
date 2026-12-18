@@ -14,7 +14,7 @@ import { FormMessage } from '@12-apps/ui/form/Form';
 import { Box } from '@12-apps/ui/layout/Box';
 import type React from 'react';
 
-import type { PostalCodeStaffWords, ResolvedPostalCodeConfig } from './config';
+import type { PostalCodeSearchStepWords, PostalCodeStaffWords, ResolvedPostalCodeConfig } from './config';
 import { postalCodeTestIds } from './postal-code-field';
 import { requiredBlockTestIds, requiredLine } from './required-block';
 import type { PostalCodeStatus } from './types';
@@ -66,8 +66,13 @@ function StatusSlot({
 const LOOKUP_LINES = ['loading', 'found', 'notFound', 'failed'] as const;
 
 /** Every line the staff slot can show, each once. */
-function ghostsOf(config: ResolvedPostalCodeConfig, words: PostalCodeStaffWords): readonly string[] {
+function ghostsOf(
+  config: ResolvedPostalCodeConfig,
+  words: PostalCodeStaffWords,
+  step: PostalCodeSearchStepWords | undefined,
+): readonly string[] {
   const all = [
+    ...(step ? [step.filledFromStreet, step.noPostalCodeOn] : []),
     ...LOOKUP_LINES.map((status) => config.words[status]),
     words.help,
     words.searching,
@@ -76,6 +81,25 @@ function ghostsOf(config: ResolvedPostalCodeConfig, words: PostalCodeStaffWords)
     words.limited,
   ];
   return [...new Set(all)];
+}
+
+/** The block's line: the on-request step's own (nothing is searched by itself), else the required block's. */
+function blockLine(input: {
+  readonly state: StreetSearchState;
+  readonly postalCode: string;
+  readonly words: PostalCodeStaffWords;
+  readonly ticked: boolean;
+  readonly marked: boolean;
+  readonly step: PostalCodeSearchStepWords | undefined;
+  readonly filled: boolean;
+  readonly required: boolean;
+}): string | null {
+  const { state, postalCode, words, ticked, marked, step, filled, required } = input;
+  if (step === undefined) return requiredLine(state, postalCode, words, { ticked, marked });
+  if (ticked) return step.noPostalCodeOn;
+  if (filled) return step.filledFromStreet;
+  if (!required || marked) return null;
+  return postalCode.trim() === '' ? words.help : null;
 }
 
 /**
@@ -92,6 +116,9 @@ export function StaffStatusSlot({
   postalCode,
   ticked,
   marked,
+  step,
+  filled = false,
+  required = true,
 }: {
   readonly config: ResolvedPostalCodeConfig;
   readonly words: PostalCodeStaffWords;
@@ -102,14 +129,20 @@ export function StaffStatusSlot({
   readonly postalCode: string;
   readonly ticked: boolean;
   readonly marked: boolean;
+  /** The on-request step's words: its two lines are this slot's too. */
+  readonly step?: PostalCodeSearchStepWords;
+  /** On request: the code in the field is the one the step put there. */
+  readonly filled?: boolean;
+  /** On request the code may be optional: no help line then. */
+  readonly required?: boolean;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
-  const block = requiredLine(state, postalCode, words, { ticked, marked });
+  const block = blockLine({ state, postalCode, words, ticked, marked, step, filled, required });
   let current: SlotLine | null = null;
   if (block !== null) {
     current = { text: block, error: state.kind === 'failed', testId: requiredBlockTestIds(config.testIdPrefix).line };
   } else if (status !== 'idle') {
     current = { text: config.words[status], error: status === 'notFound', testId: ids.line(status) };
   }
-  return <StatusSlot id={ids.status} ghosts={ghostsOf(config, words)} current={current} anchorRef={anchorRef} />;
+  return <StatusSlot id={ids.status} ghosts={ghostsOf(config, words, step)} current={current} anchorRef={anchorRef} />;
 }
