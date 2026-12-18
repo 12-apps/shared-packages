@@ -94,8 +94,9 @@ describe('the adoption', () => {
     const claimed = marketplace.routes.map((r) => `${r.route.method} ${r.mountPath}${r.route.path}`);
     expect(unclaimedRoutes(marketplace.routes, claimed), renderWiringReport(marketplace.report)).toEqual([]);
     // 7 before FUT-5613, plus its five link routes and the app-level webhook,
-    // plus the centralized app's check and cancel (FUT-5798).
-    expect(marketplace.routes).toHaveLength(15);
+    // plus the centralized app's check and cancel (FUT-5798), plus the store
+    // card's pauses read and bulk write (FUT-7393).
+    expect(marketplace.routes).toHaveLength(17);
     // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs;
     // FUT-7392 (ADOPTING §12.5): the events poll.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
