@@ -594,7 +594,8 @@ model MarketplaceDispute {
 /// it sends, and the read-back is a live read of the marketplace.
 /// `state` is SENDING | SENT | FAILED | EMPTY (EMPTY: the store had no week,
 /// so nothing was sent); `failureCode` a machine code (NOT_CONNECTED |
-/// REFUSED | UNANSWERED) and `failureDetail` the marketplace's own words.
+/// REFUSED | UNANSWERED | WEEK_ALL_CLOSED) and `failureDetail` the
+/// marketplace's own words.
 /// `requestedAt` is the last ask: a run for an older one writes nothing.
 /// CHECKs in the migration. By-value `clientId`, no foreign key.
 model MarketplaceOpeningHours {

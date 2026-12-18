@@ -34,7 +34,7 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
     ALTER TABLE "marketplace_opening_hours" ADD CONSTRAINT "marketplace_opening_hours_failure_code_check"
-        CHECK ("failure_code" IS NULL OR "failure_code" IN ('NOT_CONNECTED', 'REFUSED', 'UNANSWERED'));
+        CHECK ("failure_code" IS NULL OR "failure_code" IN ('NOT_CONNECTED', 'REFUSED', 'UNANSWERED', 'WEEK_ALL_CLOSED'));
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS "marketplace_opening_hours_client_id_provider_key"
