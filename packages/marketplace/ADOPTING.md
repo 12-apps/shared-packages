@@ -1114,7 +1114,11 @@ const quote = await shipping.quoteForAddress({ latitude, longitude });
   idempotencyKey, options?)` (`input.callKey`; `options.replay` is
   deprecated, see "A lost create is never sent again" above),
   `cancel(orderId, { code, reason }, idempotencyKey)`,
-  `cancellationReasons(orderId)`, `orderDetails(orderId)`,
+  `cancellationReasons(orderId)`, `orderDetails(orderId)` (its
+  `pickupCode` is `delivery.pickupCode`, or null while iFood serves none,
+  FUT-7398), `validatePickupCode(orderId, code)` (the courier port's check:
+  `answered` with iFood's verdict, or a refusal; a 412 with an empty body is
+  iFood's answer while no courier is assigned yet),
   `confirmAddress(orderId, key)`,
   `requestAddressChange(orderId, address, key, original?)`,
   `acceptAddressChange(orderId, key)`, `denyAddressChange(orderId, key)`,

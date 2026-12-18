@@ -48,6 +48,11 @@ export interface IfoodShippingOrderDetails {
   items: IfoodShippingOrderDetailsItem[];
   /** `salesChannel` as iFood names it (`POS` off the platform), or null. */
   salesChannel: string | null;
+  /**
+   * `delivery.pickupCode`, the code the courier says at the counter (FUT-7398), or null while
+   * iFood serves none. Never sent anywhere by the engine: the host keeps it to check the hand-over.
+   */
+  pickupCode: string | null;
 }
 
 export type IfoodShippingOrderDetailsResult = { kind: "order"; order: IfoodShippingOrderDetails } | IfoodOrderReadFailure;
@@ -81,6 +86,7 @@ export async function ifoodShippingOrderDetails(ctx: AdapterCallContext, orderId
       callKey: firstString(metadataObject(metadata), [[IFOOD_SHIPPING_CALL_KEY_FIELD]]),
       items: itemsOf(answer.parsed),
       salesChannel: firstString(answer.parsed, [["salesChannel"]]),
+      pickupCode: firstString(answer.parsed, [["delivery", "pickupCode"]]),
     },
   };
 }
