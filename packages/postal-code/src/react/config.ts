@@ -216,16 +216,18 @@ function checkStaffWords(words: PostalCodeStaffWords): void {
 
 /** Throws unless the doubt's words are all there, and its mode is one of the two. */
 function checkDoubt({ doubtCheck, checkWords: given }: PostalCodeConfig): void {
-  if (doubtCheck !== undefined && doubtCheck !== 'live' && doubtCheck !== 'onSave') {
-    fail("config.doubtCheck must be 'live' or 'onSave'");
-  }
+  if (![undefined, 'live', 'onSave'].includes(doubtCheck)) fail("config.doubtCheck must be 'live' or 'onSave'");
   if (given === undefined) return;
   if (typeof given !== 'object' || given === null) fail('config.checkWords must be an object');
   for (const key of CHECK_WORD_KEYS) {
-    const word = given[key];
-    const ok = key === 'mismatch' || key === 'saveDoubt' ? typeof word === 'function' : typeof word === 'string' && word.trim() !== '';
-    if (!ok) fail(`config.checkWords.${key} is required`);
+    if (!checkWordIsSet(key, given[key])) fail(`config.checkWords.${key} is required`);
   }
+}
+
+/** The two sentences are functions of the place; every other word is a non-blank string. */
+function checkWordIsSet(key: string, word: unknown): boolean {
+  if (key === 'mismatch' || key === 'saveDoubt') return typeof word === 'function';
+  return typeof word === 'string' && word.trim() !== '';
 }
 
 /** Throws unless the staff keys hang together: a street search needs its report port and its words. */

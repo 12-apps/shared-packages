@@ -191,10 +191,20 @@ export interface PlaceParts {
  * raises a doubt. The number and the neighbourhood are not compared.
  */
 export function postalCodeFitsPlace(code: PlaceParts, typed: PlaceParts): boolean {
-  const typedStreet = typed.street?.trim() ?? '';
-  if (code.street && doubtKey(typedStreet) !== '' && !sameName(doubtKey(code.street), doubtKey(typedStreet))) return false;
-  const typedCity = typed.city?.trim() ?? '';
-  if (code.city && typedCity !== '' && townKey(code.city) !== townKey(typedCity)) return false;
-  const typedState = typed.state?.trim() ?? '';
-  return !(code.state && typedState !== '' && code.state.toUpperCase() !== typedState.toUpperCase());
+  return streetFits(code.street, typed.street) && townFits(code.city, typed.city) && stateFits(code.state, typed.state);
+}
+
+function streetFits(code: string | null, typed: string | null): boolean {
+  const key = doubtKey(typed?.trim() ?? '');
+  return !code || key === '' || sameName(doubtKey(code), key);
+}
+
+function townFits(code: string | null, typed: string | null): boolean {
+  const name = typed?.trim() ?? '';
+  return !code || name === '' || townKey(code) === townKey(name);
+}
+
+function stateFits(code: string | null, typed: string | null): boolean {
+  const name = typed?.trim() ?? '';
+  return !code || name === '' || code.toUpperCase() === name.toUpperCase();
 }

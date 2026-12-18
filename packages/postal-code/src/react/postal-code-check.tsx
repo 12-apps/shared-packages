@@ -24,7 +24,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { PostalCodeCandidate } from '../core/types';
 import type { ResolvedPostalCodeConfig } from './config';
-import type { PostalCodeDoubt } from './use-postal-code-doubt';
+import type { PostalCodeDoubt, PostalCodeNamed } from './use-postal-code-doubt';
 import { CandidateRow, revealList, type PostalCodeMarks } from './required-block';
 import { candidateLine, candidatePatch, foundOf, splitByStreet, type StreetSearchFound } from './street-candidates';
 import type { PostalCodeAddress, PostalCodeEditSource, PostalCodeAddressPatch } from './types';
@@ -94,9 +94,8 @@ export function PostalCodeCheckView({
   doubt,
   bottomInset = NO_INSET,
 }: PostalCodeCheckProps & { readonly config: ResolvedPostalCodeConfig }): React.ReactElement | null {
-  const { checkWords, staffWords, testIdPrefix, country } = config;
+  const { checkWords, testIdPrefix } = config;
   const ids = postalCodeCheckTestIds(testIdPrefix);
-  const [answer, setAnswer] = useState<{ readonly question: string; readonly found: Found } | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const insetRef = useRef(bottomInset);
   insetRef.current = bottomInset;
@@ -106,35 +105,81 @@ export function PostalCodeCheckView({
     if (named !== null) revealList(boxRef.current, insetRef.current);
   }, [named]);
   if (doubt === undefined || named === null) return null;
-  if (checkWords === undefined || staffWords === undefined || config.searchByStreet === undefined) {
-    throw new Error('@12-apps/postal-code: the doubt needs config.checkWords, config.staffWords and config.searchByStreet');
-  }
+  assertDoubtConfig(config);
 
   if (doubt.mode === 'onSave') {
     return (
       <Box ref={boxRef}>
         <Alert variant="warning" announce="polite" data-testid={ids.saveDoubt}>
-          {checkWords.saveDoubt(named.postalCode, named.street)}
+          {checkWords?.saveDoubt(named.postalCode, named.street)}
         </Alert>
       </Box>
     );
   }
+  return (
+    <LiveDoubt
+      config={config}
+      address={address}
+      onAddressChange={onAddressChange}
+      named={named}
+      bottomInset={bottomInset}
+      boxRef={boxRef}
+    />
+  );
+}
 
+function assertDoubtConfig(config: ResolvedPostalCodeConfig): void {
+  const { checkWords, staffWords, searchByStreet } = config;
+  if (checkWords === undefined || staffWords === undefined || searchByStreet === undefined) {
+    throw new Error('@12-apps/postal-code: the doubt needs config.checkWords, config.staffWords and config.searchByStreet');
+  }
+}
+
+type Answer = { readonly question: string; readonly found: Found } | null;
+
+/** Asks the street search for the doubt, and either takes its one code or keeps what it answered. */
+async function runSearch(
+  config: ResolvedPostalCodeConfig,
+  address: PostalCodeAddress,
+  question: string,
+  setAnswer: (answer: Answer) => void,
+  take: (candidate: PostalCodeCandidate) => void,
+): Promise<void> {
+  setAnswer({ question, found: { kind: 'searching' } });
+  const reply = await askSearch(config, address);
+  const next = foundOf(reply, address.street, address.neighborhood);
+  if ('take' in next) return take(next.take);
+  if (next.kind === 'failed' && !(typeof reply === 'object' && reply !== null && 'threw' in reply)) {
+    reportFailure(config.report, { reason: next.reason });
+  }
+  setAnswer({ question, found: next.kind === 'failed' ? { kind: 'failed', reason: next.reason } : next });
+}
+
+/** The live doubt: the mismatch line, its two ways out and what the search answered. */
+function LiveDoubt({
+  config,
+  address,
+  onAddressChange,
+  named,
+  bottomInset,
+  boxRef,
+}: {
+  readonly config: ResolvedPostalCodeConfig;
+  readonly address: PostalCodeAddress;
+  readonly onAddressChange: PostalCodeCheckProps['onAddressChange'];
+  readonly named: PostalCodeNamed;
+  readonly bottomInset: () => number;
+  readonly boxRef: React.RefObject<HTMLDivElement | null>;
+}): React.ReactElement | null {
+  const { checkWords, country, testIdPrefix } = config;
+  const ids = postalCodeCheckTestIds(testIdPrefix);
+  const [answer, setAnswer] = useState<Answer>(null);
+  if (checkWords === undefined) return null;
   const question = questionOf(address);
   // A search answers for the address it was asked: a changed code, street or town drops it.
   const found: Found = answer?.question === question ? answer.found : { kind: 'idle' };
   const take = (candidate: PostalCodeCandidate): void => {
     onAddressChange(candidatePatch(candidate, address, country), 'street-search');
-  };
-  const find = async (): Promise<void> => {
-    setAnswer({ question, found: { kind: 'searching' } });
-    const reply = await askSearch(config, address);
-    const next = foundOf(reply, address.street, address.neighborhood);
-    if ('take' in next) return take(next.take);
-    if (next.kind === 'failed' && !(typeof reply === 'object' && reply !== null && 'threw' in reply)) {
-      reportFailure(config.report, { reason: next.reason });
-    }
-    setAnswer({ question, found: next.kind === 'failed' ? { kind: 'failed', reason: next.reason } : next });
   };
   const clear = (): void => onAddressChange({ postalCode: '' }, 'cleared');
 
@@ -144,7 +189,12 @@ export function PostalCodeCheckView({
         <Stack gap={1}>
           <Text size="sm">{checkWords.mismatch(named.postalCode, named.street, named.town)}</Text>
           <Stack direction="row" gap={1} wrap>
-            <Button size="sm" onClick={() => void find()} disabled={found.kind === 'searching'} dataTestId={ids.find}>
+            <Button
+              size="sm"
+              onClick={() => void runSearch(config, address, question, setAnswer, take)}
+              disabled={found.kind === 'searching'}
+              dataTestId={ids.find}
+            >
               {checkWords.findPostalCode}
             </Button>
             <Button size="sm" variant="outline" onClick={clear} dataTestId={ids.clear}>
