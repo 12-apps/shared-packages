@@ -43,14 +43,14 @@ describe.each([
     render(<Field data-testid="f" label="CEP" tone="warning" helperText="In doubt" />);
     const input = screen.getByTestId('f');
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
-    expect(rootOf(input).querySelector('.Mui-error')).toBeNull();
+    expect(rootOf(input).querySelectorAll('.Mui-error')).toHaveLength(0);
   });
 
   it('lets error win when both are set', () => {
     render(<Field data-testid="f" label="CEP" tone="warning" error helperText="Bad" />);
     const input = screen.getByTestId('f');
     expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(rootOf(input).querySelector('.Mui-error')).not.toBeNull();
+    expect(rootOf(input).querySelectorAll('.Mui-error').length).toBeGreaterThan(0);
   });
 
   it('does not put tone on the DOM', () => {

@@ -147,6 +147,10 @@ function readOnlyOf(readOnly: InputProps['readOnly']): Pick<InputProps, 'readOnl
   return readOnly === undefined ? {} : { readOnly };
 }
 
+/** The warning tone shows only while `error` is not set: error wins. */
+const isWarning = (tone: InputProps['tone'], error: InputProps['error']): boolean =>
+  tone === 'warning' && !error;
+
 /** The render function `createInput` hands `forwardRef`, over a given styled field. */
 function inputRenderer(
   StyledTextField: ReturnType<typeof styledField>,
@@ -166,9 +170,7 @@ function inputRenderer(
       glow = false,
       pulse = false,
       loading = false,
-      onClick,
-      onFocus,
-      onBlur,
+      onClick, onFocus, onBlur,
       'aria-label': ariaLabel,
       'aria-describedby': ariaDescribedBy,
       'aria-busy': ariaBusy,
@@ -193,7 +195,7 @@ function inputRenderer(
         loading={loading}
         label={label}
         error={error}
-        warning={tone === 'warning' && !error}
+        warning={isWarning(tone, error)}
         helperText={helperText}
         fullWidth={fullWidth}
         {...interactionProps(loading, onClick, props.disabled)}
