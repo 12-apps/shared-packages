@@ -2,6 +2,7 @@ import type { BulkProblemCode } from "../core/bulk";
 import type { DecisionProblemCode } from "../core/cancellation";
 import type { LinkRefusalCode } from "../core/linking";
 import type { StoreMerchantUnavailableCode, StorePauseProblemCode } from "../core/merchant";
+import type { OpeningHoursFailureCode } from "../core/opening-hours";
 
 /**
  * Every problem code a route words from `problems`, decisions and bulk writes
@@ -54,6 +55,8 @@ export interface MarketplaceOpeningHoursCopy {
   refused: string;
   /** The marketplace did not answer (a timeout, a 5xx, a rate limit). */
   tryAgain: string;
+  /** One sentence per reason a send is recorded FAILED, for a host that words the record. */
+  failures: Readonly<Record<OpeningHoursFailureCode, string>>;
 }
 
 /** What the store-card routes say. */

@@ -137,3 +137,17 @@ export function sameShifts(a: readonly OpeningShift[], b: readonly OpeningShift[
   const right = b.map(key).sort();
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
+
+/** The host's `marketplace_opening_hours` delegate (migration `20261218180000_marketplace_opening_hours`). */
+export interface MarketplaceOpeningHoursDelegate {
+  findFirst(args: unknown): Promise<unknown>;
+  findMany(args: unknown): Promise<unknown[]>;
+  upsert(args: unknown): Promise<unknown>;
+  updateMany(args: unknown): Promise<{ count: number }>;
+}
+
+/** The host's half of the store's week on its marketplaces, part of `MarketplacePorts`. */
+export interface MarketplaceOpeningHoursPorts {
+  /** OPTIONAL (FUT-7394): the store's week, read when the job sends it. Absent: nothing is sent. */
+  openingHours?: MarketplaceOpeningHoursPort;
+}

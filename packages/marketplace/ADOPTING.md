@@ -1258,8 +1258,11 @@ Merchant API `merchant/v1.0/merchants/{id}/opening-hours`) takes the store's wee
   `marketplace.opening-hours` (3 attempts, exponential backoff). Call it after
   every save of the week and after a store is linked. A queue that refuses is
   recorded `FAILED UNANSWERED` at once. The job ends `SENT`, `EMPTY` (no week),
-  or `FAILED` with `REFUSED` (and the marketplace's words), `UNANSWERED` or
-  `NOT_CONNECTED`; a newer ask makes an older run skip. Each change publishes
+  or `FAILED` with `REFUSED` (and the marketplace's words), `UNANSWERED` (also
+  when the last attempt throws), `NOT_CONNECTED` or `WEEK_ALL_CLOSED` (the week
+  is closed all seven days: nothing is sent, because a marketplace refuses an
+  empty week and keeps its previous hours; the host says so and points to the
+  pause); a newer ask makes an older run skip. Each change publishes
   the realtime hint. The local save never depends on it: when the marketplace
   refuses, it keeps the previous week.
 - **The reads.** `engine.openingHoursState(clientId)` is the recorded state;

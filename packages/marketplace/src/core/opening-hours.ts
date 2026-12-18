@@ -1,5 +1,6 @@
 import type { OutboundResult } from "./adapter";
 import { connectedCall, type StoreMerchantUnavailable } from "./merchant";
+import type { LinkResult } from "./linking-port";
 import type { OutboundAttempt } from "./outbound";
 import {
   openingShiftsOf,
@@ -19,7 +20,9 @@ import type { MarketplaceProvider } from "./types";
  * The owner's rules (FUT-7394, 2026-12-17), as the engine keeps them:
  * - the local save always stands; a marketplace that refuses leaves the
  *   record FAILED with its own words, and the host offers to send again;
- * - a store with no week (or one closed every day) sends nothing: `EMPTY`;
+ * - a store with no week sends nothing: `EMPTY`;
+ * - a week closed every day sends nothing either (a marketplace refuses an
+ *   empty week and keeps the old one): `FAILED` `WEEK_ALL_CLOSED` (2026-12-18);
  * - the read-back is a live read of the marketplace, never the record.
  *
  * One row per (store, marketplace): `state` SENDING → SENT | FAILED | EMPTY.
@@ -35,9 +38,12 @@ export type OpeningHoursState = "SENDING" | "SENT" | "FAILED" | "EMPTY";
  * them, and the marketplace's own words travel in `failureDetail`.
  * - `NOT_CONNECTED`: no credentials or no merchant id on the connection by the time the job ran.
  * - `REFUSED`: the marketplace said no (a final 4xx).
- * - `UNANSWERED`: every attempt failed without an answer, or the queue refused the job.
+ * - `UNANSWERED`: every attempt failed without an answer or threw, or the queue refused the job.
+ * - `WEEK_ALL_CLOSED`: the store's week is closed on all seven days. Nothing is
+ *   sent: a marketplace refuses an empty week and keeps its previous hours, so
+ *   the host says so and points to the pause (owner, 2026-12-18).
  */
-export type OpeningHoursFailureCode = "NOT_CONNECTED" | "REFUSED" | "UNANSWERED";
+export type OpeningHoursFailureCode = "NOT_CONNECTED" | "REFUSED" | "UNANSWERED" | "WEEK_ALL_CLOSED";
 
 export interface OpeningHoursRow {
   id: string;
@@ -192,41 +198,80 @@ async function sendOpeningHours(ctx: EngineContext, input: { clientId: string; p
   return { marketplaces };
 }
 
-async function runOpeningHours(ctx: EngineContext, payload: OpeningHoursJobPayload, attempt: OutboundAttempt): Promise<OpeningHoursRunOutcome> {
+/** Why this run owes no send, or null when it does: no model or port, a newer ask, or an ask already settled. */
+async function staleReason(ctx: EngineContext, payload: OpeningHoursJobPayload): Promise<string | null> {
   const rows = table(await ctx.ports.db());
-  const port = ctx.ports.openingHours;
-  if (!rows || !port) return { kind: "skipped", reason: "the host has no opening-hours model or port" };
+  if (!rows || !ctx.ports.openingHours) return "the host has no opening-hours model or port";
   const row = (await rows.findFirst({ where: { clientId: payload.clientId, provider: payload.provider } })) as OpeningHoursRow | null;
-  if (!row || row.requestedAt.getTime() !== Date.parse(payload.requestedAt)) return { kind: "skipped", reason: "a newer ask replaced this one" };
-  if (row.state !== "SENDING") return { kind: "skipped", reason: `already ${row.state}` };
-  const api = capability(ctx, payload.provider);
-  const target = await connectedCall(ctx, payload.clientId, payload.provider);
+  if (!row || row.requestedAt.getTime() !== Date.parse(payload.requestedAt)) return "a newer ask replaced this one";
+  return row.state === "SENDING" ? null : `already ${row.state}`;
+}
+
+/** Record the marketplace's answer to the send: taken, refused, or (on the last attempt) unanswered. */
+async function settleAnswer(
+  ctx: EngineContext,
+  payload: OpeningHoursJobPayload,
+  attempt: OutboundAttempt,
+  result: LinkResult<void>,
+): Promise<OpeningHoursRunOutcome> {
   const now = ctx.ports.clock.now();
-  if (!api || "kind" in target) {
-    await settle(ctx, payload, failed("NOT_CONNECTED", null, now));
-    return { kind: "failed", code: "NOT_CONNECTED" };
-  }
-  const shifts = openingShiftsOf((await port.week(payload.clientId)) ?? []);
-  if (shifts.length === 0) {
-    await settle(ctx, payload, { state: "EMPTY" });
-    return { kind: "done", state: "EMPTY" };
-  }
-  const result = await api.replace(target.call, target.merchantId, shifts);
+  const who = `${payload.provider} for ${payload.clientId}`;
   if (result.kind === "ok") {
     await settle(ctx, payload, { state: "SENT", sentAt: now, failureCode: null, failureDetail: null, failedAt: null });
     return { kind: "done", state: "SENT" };
   }
   if (result.kind === "refused") {
-    ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${payload.provider} for ${payload.clientId} refused ${result.status}: ${result.message}`);
+    ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${who} refused ${result.status}: ${result.message}`);
     await settle(ctx, payload, failed("REFUSED", result.message, now));
     return { kind: "failed", code: "REFUSED" };
   }
-  if (attempt.attempt < attempt.maxAttempts) {
-    throw new OpeningHoursRetryError(`${payload.provider} for ${payload.clientId}: ${result.reason}`);
-  }
-  ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${payload.provider} for ${payload.clientId} unanswered: ${result.reason}`);
+  if (attempt.attempt < attempt.maxAttempts) throw new OpeningHoursRetryError(`${who}: ${result.reason}`);
+  ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${who} unanswered: ${result.reason}`);
   await settle(ctx, payload, failed("UNANSWERED", null, now));
   return { kind: "failed", code: "UNANSWERED" };
+}
+
+/** Read the week and send it: not connected, no week (EMPTY), closed all week, or the marketplace's answer. */
+async function sendWeek(ctx: EngineContext, payload: OpeningHoursJobPayload, attempt: OutboundAttempt): Promise<OpeningHoursRunOutcome> {
+  const api = capability(ctx, payload.provider);
+  const target = await connectedCall(ctx, payload.clientId, payload.provider);
+  if (!api || "kind" in target) {
+    await settle(ctx, payload, failed("NOT_CONNECTED", null, ctx.ports.clock.now()));
+    return { kind: "failed", code: "NOT_CONNECTED" };
+  }
+  const week = await ctx.ports.openingHours?.week(payload.clientId);
+  if (!week) {
+    await settle(ctx, payload, { state: "EMPTY" });
+    return { kind: "done", state: "EMPTY" };
+  }
+  const shifts = openingShiftsOf(week);
+  if (shifts.length === 0) {
+    await settle(ctx, payload, failed("WEEK_ALL_CLOSED", null, ctx.ports.clock.now()));
+    return { kind: "failed", code: "WEEK_ALL_CLOSED" };
+  }
+  return settleAnswer(ctx, payload, attempt, await api.replace(target.call, target.merchantId, shifts));
+}
+
+/** On the last attempt a throw (the host's read, the lookup, a write) would leave the ask SENDING for good: record it unanswered first. */
+async function settleThrown(ctx: EngineContext, payload: OpeningHoursJobPayload, error: unknown): Promise<void> {
+  ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${payload.provider} for ${payload.clientId} threw: ${String(error)}`);
+  try {
+    await settle(ctx, payload, failed("UNANSWERED", null, ctx.ports.clock.now()));
+  } catch (settleError) {
+    ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: could not record it unanswered: ${String(settleError)}`);
+  }
+}
+
+async function runOpeningHours(ctx: EngineContext, payload: OpeningHoursJobPayload, attempt: OutboundAttempt): Promise<OpeningHoursRunOutcome> {
+  try {
+    const stale = await staleReason(ctx, payload);
+    if (stale !== null) return { kind: "skipped", reason: stale };
+    return await sendWeek(ctx, payload, attempt);
+  } catch (error) {
+    const last = attempt.attempt >= attempt.maxAttempts;
+    if (last && !(error instanceof OpeningHoursRetryError)) await settleThrown(ctx, payload, error);
+    throw error;
+  }
 }
 
 async function openingHoursState(ctx: EngineContext, clientId: string): Promise<OpeningHoursView[]> {

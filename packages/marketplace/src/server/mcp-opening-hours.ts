@@ -23,7 +23,7 @@ const instant = z.string().nullable();
 const viewSchema = z.object({
   provider: z.string(),
   state: z.enum(["SENDING", "SENT", "FAILED", "EMPTY"]),
-  failureCode: z.enum(["NOT_CONNECTED", "REFUSED", "UNANSWERED"]).nullable(),
+  failureCode: z.enum(["NOT_CONNECTED", "REFUSED", "UNANSWERED", "WEEK_ALL_CLOSED"]).nullable(),
   failureDetail: z.string().nullable(),
   requestedAt: instant,
   sentAt: instant,
@@ -51,7 +51,7 @@ export function marketplaceOpeningHoursTools<P extends z.ZodType>(params: P) {
       method: "GET",
       path: PATH,
       summary:
-        "List where the store's opening hours stand on each marketplace, as last recorded (no call goes out): `SENDING` (on its way), `SENT` (the marketplace took it, at `sentAt`), `FAILED` (`failureCode` `REFUSED` with the marketplace's words in `failureDetail`, `UNANSWERED`, or `NOT_CONNECTED`; the marketplace keeps its previous hours) or `EMPTY` (the store has no delivery hours, so nothing was sent). A marketplace never sent to is absent.",
+        "List where the store's opening hours stand on each marketplace, as last recorded (no call goes out): `SENDING` (on its way), `SENT` (the marketplace took it, at `sentAt`), `FAILED` (`failureCode` `REFUSED` with the marketplace's words in `failureDetail`, `UNANSWERED`, `NOT_CONNECTED`, or `WEEK_ALL_CLOSED` when the week is closed every day and nothing was sent; the marketplace keeps its previous hours) or `EMPTY` (the store has no delivery hours, so nothing was sent). A marketplace never sent to is absent.",
       tags: ["marketplace"],
       params,
       response: z.object({ data: z.object({ marketplaces: z.array(viewSchema) }) }),

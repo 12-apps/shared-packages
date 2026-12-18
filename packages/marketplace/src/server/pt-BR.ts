@@ -56,5 +56,12 @@ export const MARKETPLACE_SERVER_COPY_PT_BR = {
     forbidden: "O marketplace não liberou o acesso à loja para o aplicativo.",
     refused: "O marketplace recusou a leitura do horário.",
     tryAgain: "O marketplace não respondeu. Tente de novo em instantes.",
+    failures: {
+      NOT_CONNECTED: "A loja não está conectada a este marketplace.",
+      REFUSED: "O marketplace recusou o horário. Ele continua com o horário anterior.",
+      UNANSWERED: "O marketplace não respondeu. Ele continua com o horário anterior.",
+      WEEK_ALL_CLOSED:
+        "A entrega está fechada todos os dias, e o marketplace não aceita uma semana vazia: ele continua com o horário anterior. Para fechar a loja nele, pause a loja no marketplace.",
+    },
   },
 } as const satisfies MarketplaceServerCopy;

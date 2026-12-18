@@ -8,7 +8,7 @@ import type {
   StorePauseView,
 } from "../core/merchant";
 import { MARKETPLACE_MANAGE } from "./contribution";
-import { iso, ok, parse, refuse, type MarketplaceActor, type MarketplaceApiConfig } from "./http";
+import { iso, marketplaceRefused, ok, parse, refuse, type MarketplaceActor, type MarketplaceApiConfig } from "./http";
 import { listMarketplacePausesQuery, upsertMarketplacePausesBody } from "./mcp-pauses";
 
 /**
@@ -37,13 +37,6 @@ function unavailable(config: MarketplaceApiConfig, result: StoreMerchantUnavaila
   return refuse(409, config.copy.pauses?.unavailable[result.code] ?? result.code, { code: result.code });
 }
 
-/** A marketplace refusal: its 403 is the app without access to the store, anything else a refusal. */
-function refused(config: MarketplaceApiConfig, failure: { status: number; message: string }, extra: Record<string, unknown>): WireResponse {
-  const code = failure.status === 403 ? "MARKETPLACE_FORBIDDEN" : "MARKETPLACE_REFUSED";
-  const sentence = code === "MARKETPLACE_FORBIDDEN" ? config.copy.pauses?.forbidden : config.copy.pauses?.refused;
-  return refuse(502, sentence ?? code, { code, marketplaceStatus: failure.status, marketplaceMessage: failure.message, ...extra });
-}
-
 /** The marketplace's answer as the routes word it, with anything extra beside it. */
 function failed(config: MarketplaceApiConfig, failure: StorePauseFailure, extra: Record<string, unknown> = {}): WireResponse {
   const words = config.copy.pauses;
@@ -51,7 +44,7 @@ function failed(config: MarketplaceApiConfig, failure: StorePauseFailure, extra:
   if (failure.kind === "retry") {
     return refuse(503, words?.tryAgain ?? "MARKETPLACE_UNREACHABLE", { code: "MARKETPLACE_UNREACHABLE", ...extra });
   }
-  return refused(config, failure, extra);
+  return marketplaceRefused(words, failure, extra);
 }
 
 function invalid(config: MarketplaceApiConfig, problems: readonly StorePauseProblem[]): WireResponse {

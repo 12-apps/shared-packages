@@ -4,6 +4,7 @@ import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpRespons
 import type { MarketplaceOpeningHoursApi, OpeningShift } from "../../core/opening-hours-port";
 import { createIfoodAdapter } from "..";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../en-US";
+import { ifoodOpeningHoursBody, ifoodShiftsOf } from "../opening-hours";
 
 /**
  * iFood's opening hours (FUT-7394), read off the requests sent to a fake HTTP
@@ -125,5 +126,35 @@ describe("iFood opening hours: read", () => {
     expect(shape.kind).toBe("refused");
     const forbidden = await ifoodHours().read(context(() => json(403, { message: "Forbidden" })).ctx, "merchant-1");
     expect(forbidden).toMatchObject({ kind: "refused", status: 403 });
+  });
+});
+
+describe("the iFood opening-hours mappers", () => {
+  it("writes the PUT body: the store id, each shift's day, an HH:MM:SS start and its minutes", () => {
+    expect(ifoodOpeningHoursBody("merchant-1", [{ day: "MONDAY", start: "08:00", minutes: 240 }])).toEqual({
+      storeId: "merchant-1",
+      shifts: [{ dayOfWeek: "MONDAY", start: "08:00:00", duration: 240 }],
+    });
+    expect(ifoodOpeningHoursBody("merchant-1", [])).toEqual({ storeId: "merchant-1", shifts: [] });
+  });
+
+  it("reads a week Monday first and by start, drops what is not a shift, and says null with no shift list", () => {
+    const body = {
+      shifts: [
+        { dayOfWeek: "TUESDAY", start: "18:00:00", duration: 300 },
+        { dayOfWeek: "MONDAY", start: "18:00:00", duration: 300 },
+        { dayOfWeek: "MONDAY", start: "08:00:00", duration: 240 },
+        { dayOfWeek: "FUNDAY", start: "08:00:00", duration: 60 },
+        { dayOfWeek: "MONDAY", start: "late", duration: 60 },
+        { dayOfWeek: "MONDAY", start: "09:00:00", duration: 0 },
+      ],
+    };
+    expect(ifoodShiftsOf(body)).toEqual([
+      { day: "MONDAY", start: "08:00", minutes: 240 },
+      { day: "MONDAY", start: "18:00", minutes: 300 },
+      { day: "TUESDAY", start: "18:00", minutes: 300 },
+    ]);
+    expect(ifoodShiftsOf({})).toBeNull();
+    expect(ifoodShiftsOf(null)).toBeNull();
   });
 });

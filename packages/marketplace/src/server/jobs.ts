@@ -10,7 +10,7 @@ import type { OutboundJobPayload } from "../core/outbound-queue";
 import { AvailabilityRetryError } from "../core/pause-job";
 import { DisputeAnswerRetryError, type DisputeAnswerJobPayload } from "../core/dispute-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
-import { OpeningHoursRetryError, type OpeningHoursJobPayload } from "../core/opening-hours";
+import { openingHours } from "./jobs-opening-hours";
 
 /**
  * The engine's jobs, declared here because every number in them is the
@@ -364,27 +364,6 @@ const disputeAnswer: WireJobBlueprint<DisputeAnswerJobPayload, MarketplaceJobDep
       if (outcome.kind === "skipped") context.logger.info(`marketplace.dispute-answer: ${payload.disputeId} skipped: ${outcome.reason}`);
     } catch (error) {
       if (error instanceof DisputeAnswerRetryError) context.logger.warn(`marketplace.dispute-answer: ${error.message}`);
-      throw error;
-    }
-  },
-};
-
-/** The opening-hours job's attempts: the last one stamps FAILED. */
-export const MARKETPLACE_OPENING_HOURS_ATTEMPTS = 3;
-
-const openingHours: WireJobBlueprint<OpeningHoursJobPayload, MarketplaceJobDeps> = {
-  name: "opening-hours",
-  attempts: MARKETPLACE_OPENING_HOURS_ATTEMPTS,
-  // Short: the owner waits on the Horários screen for the line to say it went.
-  backoff: { type: "exponential", delayMs: 10_000 },
-  handle: async (payload, deps, context) => {
-    try {
-      const outcome = await deps.engine.runOpeningHours(payload, { attempt: context.attempt, maxAttempts: context.maxAttempts });
-      if (outcome.kind === "skipped") {
-        context.logger.info(`marketplace.opening-hours: ${payload.provider} ${payload.clientId} skipped: ${outcome.reason}`);
-      }
-    } catch (error) {
-      if (error instanceof OpeningHoursRetryError) context.logger.warn(`marketplace.opening-hours: ${error.message}`);
       throw error;
     }
   },

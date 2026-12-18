@@ -5,7 +5,7 @@ import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValid
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
 import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
-import type { MarketplaceOpeningHoursPort } from "./opening-hours-port";
+import type { MarketplaceOpeningHoursDelegate, MarketplaceOpeningHoursPorts } from "./opening-hours-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type { ShippingPorts } from "./shipping";
@@ -118,13 +118,7 @@ export interface MarketplaceDb {
     /** OPTIONAL (FUT-6166): a Logistics run lets go of its claims when the order has no courier now. */
     deleteMany?(args: unknown): Promise<{ count: number }>;
   };
-  /** OPTIONAL (FUT-7394): the store's week on each marketplace, migration `20261218180000_marketplace_opening_hours`. */
-  marketplaceOpeningHours?: {
-    findFirst(args: unknown): Promise<unknown>;
-    findMany(args: unknown): Promise<unknown[]>;
-    upsert(args: unknown): Promise<unknown>;
-    updateMany(args: unknown): Promise<{ count: number }>;
-  };
+  marketplaceOpeningHours?: MarketplaceOpeningHoursDelegate; // OPTIONAL (FUT-7394): the week's send state per marketplace.
   marketplaceLinkAttempt?: MarketplaceLinkAttemptDelegate; // OPTIONAL, as above; absent: no linking (FUT-5613).
   /** OPTIONAL (FUT-6099): the buyer's disputes, migration `20261203190000_marketplace_disputes`. */
   marketplaceDispute?: MarketplaceDisputeDelegate;
@@ -342,7 +336,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts extends LogisticsPorts, ShippingPorts {
+export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client
@@ -383,11 +377,6 @@ export interface MarketplacePorts extends LogisticsPorts, ShippingPorts {
    * catalogue. Absent: every catalogue call answers `UNSUPPORTED`.
    */
   catalogue?: MarketplaceCataloguePort;
-  /**
-   * OPTIONAL. The store's week, read when the job sends it (FUT-7394).
-   * Absent: `sendOpeningHours` queues nothing.
-   */
-  openingHours?: MarketplaceOpeningHoursPort;
   appCredentials?: MarketplaceAppCredentialsPort; // OPTIONAL. The software's own app, to link a store (FUT-5613).
   /** The acceptance window a connection gets when it does not state its own. */
   defaultAckSlaSeconds: number;

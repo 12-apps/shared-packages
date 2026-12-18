@@ -2,7 +2,7 @@ import type { WireResponse, WireRoute } from "@12-apps/wiring";
 
 import type { OpeningHoursView, ReadOpeningHoursResult } from "../core/opening-hours";
 import { MARKETPLACE_MANAGE } from "./contribution";
-import { iso, ok, parse, refuse, type MarketplaceActor, type MarketplaceApiConfig } from "./http";
+import { iso, marketplaceRefused, ok, parse, refuse, type MarketplaceActor, type MarketplaceApiConfig } from "./http";
 import { readOpeningHoursQuery, sendOpeningHoursBody } from "./mcp-opening-hours";
 
 /**
@@ -34,9 +34,7 @@ function failed(config: MarketplaceApiConfig, result: Exclude<ReadOpeningHoursRe
   const words = config.copy.openingHours;
   if (result.kind === "unavailable") return refuse(409, words?.unavailable[result.code] ?? result.code, { code: result.code });
   if (result.kind === "retry") return refuse(503, words?.tryAgain ?? "MARKETPLACE_UNREACHABLE", { code: "MARKETPLACE_UNREACHABLE" });
-  const code = result.status === 403 ? "MARKETPLACE_FORBIDDEN" : "MARKETPLACE_REFUSED";
-  const sentence = code === "MARKETPLACE_FORBIDDEN" ? words?.forbidden : words?.refused;
-  return refuse(502, sentence ?? code, { code, marketplaceStatus: result.status, marketplaceMessage: result.message });
+  return marketplaceRefused(words, result);
 }
 
 function unknown(config: MarketplaceApiConfig, id: string | undefined): WireResponse | null {

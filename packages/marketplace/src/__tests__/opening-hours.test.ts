@@ -40,12 +40,14 @@ const TICKET_WEEK: OpeningWeek = [
   ],
 ];
 
-const TICKET_SHIFTS: OpeningShift[] = [
+/** The ticket's week as shifts, a fresh list per call. */
+const ticketShifts = (): OpeningShift[] => [
   { day: "SATURDAY", start: "10:00", minutes: 540 },
   { day: "SUNDAY", start: "09:00", minutes: 180 },
   { day: "SUNDAY", start: "13:00", minutes: 180 },
   { day: "SUNDAY", start: "17:00", minutes: 360 },
 ];
+const TICKET_SHIFTS: readonly OpeningShift[] = ticketShifts();
 
 describe("openingShiftsOf: the host's week as a marketplace's shifts", () => {
   it("maps the ticket's week: split shifts kept, closed days absent", () => {
@@ -99,8 +101,8 @@ describe("openingShiftsOf: the host's week as a marketplace's shifts", () => {
   });
 
   it("compares two weeks whatever their order", () => {
-    expect(sameShifts([...TICKET_SHIFTS].reverse(), TICKET_SHIFTS)).toBe(true);
-    expect(sameShifts(TICKET_SHIFTS.slice(1), TICKET_SHIFTS)).toBe(false);
+    expect(sameShifts(ticketShifts().reverse(), ticketShifts())).toBe(true);
+    expect(sameShifts(ticketShifts().slice(1), ticketShifts())).toBe(false);
   });
 });
 
@@ -145,20 +147,25 @@ function adapter(provider: string, openingHours?: MarketplaceOpeningHoursAdapter
 }
 
 /** A fresh harness, ACME (takes a week) and PLAIN (does not) connected; the host's week is `week.current`. */
-async function setup(options: { queueDown?: true } = {}) {
+async function setup(options: { queueDown?: true; weekThrows?: true } = {}) {
   const acme = hoursMarketplace();
-  const week: { current: OpeningWeek | null } = { current: TICKET_WEEK };
-  const h = createHarness({
+  const hostWeek: { current: OpeningWeek | null } = { current: TICKET_WEEK };
+  const harness = createHarness({
     adapters: [adapter(ACME, acme.openingHours), adapter(PLAIN)],
-    openingHours: { week: async () => week.current },
+    openingHours: {
+      week: async () => {
+        if (options.weekThrows) throw new Error("host database down");
+        return hostWeek.current;
+      },
+    },
     ...(options.queueDown ? { queueDown: true } : {}),
   });
-  await h.connect(ACME);
-  await h.connect(PLAIN);
-  const jobs = () => h.enqueued.filter((entry) => entry.name === MARKETPLACE_OPENING_HOURS_JOB);
+  await harness.connect(ACME);
+  await harness.connect(PLAIN);
+  const jobs = () => harness.enqueued.filter((entry) => entry.name === MARKETPLACE_OPENING_HOURS_JOB);
   const lastPayload = () => jobs().at(-1)?.payload as unknown as OpeningHoursJobPayload;
-  const state = async () => (await h.engine.openingHoursState(TENANT)).find((view) => view.provider === ACME);
-  return { h, acme, week, jobs, lastPayload, state };
+  const state = async () => (await harness.engine.openingHoursState(TENANT)).find((view) => view.provider === ACME);
+  return { h: harness, acme, week: hostWeek, jobs, lastPayload, state };
 }
 
 const ONLY = { attempt: 1, maxAttempts: 1 };
@@ -205,6 +212,25 @@ describe("runOpeningHours: the send", () => {
     expect((await state())?.state).toBe("EMPTY");
   });
 
+  it("sends nothing for a week closed all seven days, and fails it WEEK_ALL_CLOSED (the marketplace would keep its old week)", async () => {
+    const { h, acme, week, lastPayload, state } = await setup();
+    week.current = [[], [], [], [], [], [], []];
+    await h.engine.sendOpeningHours({ clientId: TENANT });
+    expect(await h.engine.runOpeningHours(lastPayload(), ONLY)).toEqual({ kind: "failed", code: "WEEK_ALL_CLOSED" });
+    expect(acme.sent).toEqual([]);
+    expect(await state()).toMatchObject({ state: "FAILED", failureCode: "WEEK_ALL_CLOSED", failureDetail: null });
+  });
+
+  it("records a run that throws on its last attempt UNANSWERED, never leaving it SENDING", async () => {
+    const { h, acme, lastPayload, state } = await setup({ weekThrows: true });
+    await h.engine.sendOpeningHours({ clientId: TENANT });
+    await expect(h.engine.runOpeningHours(lastPayload(), { attempt: 1, maxAttempts: 2 })).rejects.toThrow("host database down");
+    expect((await state())?.state).toBe("SENDING");
+    await expect(h.engine.runOpeningHours(lastPayload(), { attempt: 2, maxAttempts: 2 })).rejects.toThrow("host database down");
+    expect(acme.sent).toEqual([]);
+    expect(await state()).toMatchObject({ state: "FAILED", failureCode: "UNANSWERED" });
+  });
+
   it("fails a refusal at once with the marketplace's words", async () => {
     const { h, acme, lastPayload, state } = await setup();
     acme.answers.push({ kind: "refused", status: 400, message: "InvalidOpeningHours" });
@@ -239,7 +265,7 @@ describe("runOpeningHours: the send", () => {
 describe("readOpeningHours: the live read-back", () => {
   it("reads the week the marketplace holds now", async () => {
     const { h, acme } = await setup();
-    acme.held.shifts = TICKET_SHIFTS;
+    acme.held.shifts = ticketShifts();
     const result = await h.engine.readOpeningHours({ clientId: TENANT, provider: ACME });
     expect(result).toMatchObject({ kind: "ok", value: { provider: ACME, shifts: TICKET_SHIFTS } });
   });

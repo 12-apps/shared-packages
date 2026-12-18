@@ -120,9 +120,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     orderCancellationReasons: ifoodOrderCancellationReasons,
     // The Merchant API's interruptions: an id and an end per closure (FUT-4851).
     availability: IFOOD_AVAILABILITY,
-    // The store's details, status and the closures a person sets by hand (FUT-7393).
+    // The store's details, status and hand-set closures (FUT-7393); its week, replaced whole on each save (FUT-7394).
     merchant: IFOOD_MERCHANT,
-    // The store's week on iFood, replaced whole when the host saves it (FUT-7394).
     openingHours: IFOOD_OPENING_HOURS,
     // The CENTRALIZED app (FUT-5798): a store authorizes the software's app on the portal and picks
     // its store from the app's list; iFood's webhook serves centralized apps only. It wins at every
