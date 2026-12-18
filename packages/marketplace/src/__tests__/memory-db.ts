@@ -261,6 +261,7 @@ export function createMemoryDb() {
         externalId: null,
         imageRef: null,
         imageSourceUrl: null,
+        sentOptions: null,
         warningCode: null,
         failedAction: null,
         failureCode: null,
