@@ -204,13 +204,15 @@ async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: Ru
   });
 }
 
+/** The photo a publish held, or nothing when the publish touched no photo. */
+function publishedImage(image: Extract<RunResult, { kind: "published" }>["image"]): Record<string, unknown> {
+  return image === undefined ? {} : { imageRef: image?.ref ?? null, imageSourceUrl: image?.sourceUrl ?? null };
+}
+
 /** What a successful publish leaves on the row beyond its state: the item's id, the photo held, what each option went out as, the warning. */
 function publishedExtras(result: RunResult): Record<string, unknown> {
   if (result.kind !== "published") return { warningCode: null };
-  const image =
-    result.image === undefined
-      ? {}
-      : { imageRef: result.image?.ref ?? null, imageSourceUrl: result.image?.sourceUrl ?? null };
+  const image = publishedImage(result.image);
   const options = result.options === undefined ? {} : { sentOptions: result.options };
   // A publish that touched no photo (a price or availability change sent as a
   // partial update, FUT-7396) leaves what the last one said about the photos.

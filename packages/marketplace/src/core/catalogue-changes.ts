@@ -101,16 +101,15 @@ function shapeChanges(sent: CatalogueSentItem, current: CatalogueSentItem): Cata
 /** Each option's price and availability against what was sent for it; an option never sent is not compared. */
 function optionStateChanges(sent: CatalogueSentOptions, item: CatalogueItem): CatalogueChange[] {
   const out: CatalogueChange[] = [];
-  for (const group of item.optionGroups ?? []) {
-    for (const option of group.options) {
-      const was = sent[option.ref];
-      if (!was) continue;
-      if (was.priceCents !== option.priceCents) {
-        out.push({ kind: "optionPrice", optionRef: option.ref, optionName: option.name, from: was.priceCents, to: option.priceCents });
-      }
-      if (was.available !== option.available) {
-        out.push({ kind: "optionAvailable", optionRef: option.ref, optionName: option.name, from: was.available, to: option.available });
-      }
+  const options = (item.optionGroups ?? []).flatMap((group) => group.options);
+  for (const option of options) {
+    const was = sent[option.ref];
+    if (!was) continue;
+    if (was.priceCents !== option.priceCents) {
+      out.push({ kind: "optionPrice", optionRef: option.ref, optionName: option.name, from: was.priceCents, to: option.priceCents });
+    }
+    if (was.available !== option.available) {
+      out.push({ kind: "optionAvailable", optionRef: option.ref, optionName: option.name, from: was.available, to: option.available });
     }
   }
   return out;
