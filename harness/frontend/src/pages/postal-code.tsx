@@ -103,7 +103,7 @@ const CHECK_WORDS: PostalCodeCheckWords = {
   findPostalCode: 'Find this street’s code',
   clearPostalCode: 'Erase the code',
   otherStreets: 'Another street, same name:',
-  notFound: 'No postal code found for this street.',
+  notFound: 'No postal code found.',
 };
 
 const ANSWER_DELAY_MS = 600;
@@ -116,8 +116,8 @@ const STAFF_WORDS: PostalCodeStaffWords = {
   pickPostalCode: 'Which postal code is the door on?',
   noPostalCode: 'Save without a postal code',
   noPostalCodeWarning: 'Without a postal code, the courier will not carry this order.',
-  searchFailed: 'Could not look the postal code up now: type it.',
-  limited: 'Too many lookups for now: type the postal code.',
+  searchFailed: 'Lookup failed: type the code.',
+  limited: 'Too many lookups: type the code.',
 };
 
 const row = (postalCode: string, street: string, stretch: string | null, neighborhood: string): PostalCodeCandidate => ({

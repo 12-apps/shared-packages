@@ -193,14 +193,14 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('limited: says so and reports nothing', async ({ page }) => {
       await openStaff(page, mode, 'Rua Limite');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups: type the code.');
       await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 0');
       await shoot(page, 'staff-limited', mode);
     });
 
     test('failed: says so and reports once', async ({ page }) => {
       await openStaff(page, mode, 'Rua Falha');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Lookup failed: type the code.');
       await expect(page.getByTestId('postal-code-reports')).toHaveText('Reports sent: 1');
       await shoot(page, 'staff-failed', mode);
     });
@@ -341,10 +341,10 @@ for (const { width, height } of STAY_PUT) {
       );
       await steady(page, help);
       await reopenStaff(page, 'Rua Limite');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Too many lookups: type the code.');
       await steady(page, help);
       await reopenStaff(page, 'Rua Falha');
-      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId(STAFF_LINE)).toHaveText('Lookup failed: type the code.');
       await steady(page, help);
     });
 
@@ -416,7 +416,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('nothing found: its own line, the doubt stays', async ({ page }) => {
       await openDoubt(page, mode, { street: 'Rua Nenhuma' });
       await page.getByTestId('place-cep-find').click();
-      await expect(page.getByTestId('place-cep-found-none')).toHaveText('No postal code found for this street.');
+      await expect(page.getByTestId('place-cep-found-none')).toHaveText('No postal code found.');
       await expect(page.getByTestId(DOUBT)).toBeVisible();
       await expect(reportsSent(page)).toHaveText('Reports sent: 0');
       await shoot(page, 'doubt-none', mode);
@@ -425,7 +425,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('limited: says so and reports nothing', async ({ page }) => {
       await openDoubt(page, mode, { street: 'Rua Limite' });
       await page.getByTestId('place-cep-find').click();
-      await expect(page.getByTestId('place-cep-found-limited')).toHaveText('Too many lookups for now: type the postal code.');
+      await expect(page.getByTestId('place-cep-found-limited')).toHaveText('Too many lookups: type the code.');
       await expect(reportsSent(page)).toHaveText('Reports sent: 0');
       await shoot(page, 'doubt-limited', mode);
     });
@@ -433,10 +433,10 @@ for (const mode of ['light', 'dark'] as const) {
     test('failed: the failure line, reported once, the code kept and the doubt stays', async ({ page }) => {
       await openDoubt(page, mode, { street: 'Rua Falha' });
       await page.getByTestId('place-cep-find').click();
-      await expect(page.getByTestId('place-cep-found-failed')).toHaveText('Could not look the postal code up now: type it.');
+      await expect(page.getByTestId('place-cep-found-failed')).toHaveText('Lookup failed: type the code.');
       await expect(page.getByTestId('place-cep-found-none')).toHaveCount(0);
       await expect(reportsSent(page)).toHaveText('Reports sent: 1');
-      await expect(page.getByTestId('place-postal-code')).toHaveValue('01310-100');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('01310100');
       await expect(page.getByTestId(DOUBT)).toBeVisible();
       await shoot(page, 'doubt-failed', mode);
       // The failure is for that question: a street typed drops it.
@@ -469,7 +469,7 @@ for (const mode of ['light', 'dark'] as const) {
 
       await page.getByTestId('doubt-save').click();
       await expect(page.getByTestId('doubt-verdict')).toHaveText('Saved');
-      await expect(page.getByTestId('place-postal-code')).toHaveValue('01310-100');
+      await expect(page.getByTestId('place-postal-code')).toHaveValue('01310100');
       await expect(reportsSent(page)).toHaveText('Reports sent: 0');
     });
 
