@@ -10,6 +10,7 @@ import { AccessibilityInfo, View, type ViewStyle } from 'react-native';
 
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
 import type { InlineConfirmFocusTarget, InlineConfirmProps } from './InlineConfirm.types.native';
+import { webKeyDown, type WebKeyEvent } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -149,6 +150,10 @@ export function InlineConfirm({
       role="group"
       aria-labelledby={titleId}
       onLayout={onLayout}
+      // Escape backs out where there is a keyboard to press it (react-native-web); a device has none.
+      {...webKeyDown((event: WebKeyEvent) => {
+        if (event.key === 'Escape') cancel();
+      })}
       style={{ width: '100%', borderTopWidth: 1, borderTopColor: theme.palette.divider }}
     >
       <View nativeID={titleId} style={{ marginTop: theme.spacing(1.5) }}>

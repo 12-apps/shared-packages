@@ -157,4 +157,12 @@ describe('InlineConfirm (native)', () => {
     layOut(root, 288);
     await waitFor(() => expect(drawnOrder().direction).toBe('row-reverse'));
   });
+
+  it('backs out on Escape where a keyboard exists, handing focus back', () => {
+    const onCancel = vi.fn();
+    render(<Row onConfirm={vi.fn()} onCancel={onCancel} />);
+    fireEvent.keyDown(screen.getByTestId('ic-cancel'), { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('trigger')).toHaveFocus();
+  });
 });
