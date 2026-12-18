@@ -113,6 +113,16 @@ describe('InlineConfirm (native)', () => {
     await waitFor(() => expect(screen.getByTestId('ic-cancel')).toHaveAttribute('aria-disabled', 'true'));
   });
 
+  it('holds the focus on its own busy row while the write is out', async () => {
+    render(<Row onConfirm={() => new Promise<void>(() => undefined)} />);
+    fireEvent.click(screen.getByTestId('ic-confirm'));
+    const row = screen.getByTestId('ic');
+    await waitFor(() => expect(row).toHaveFocus());
+    expect(row).toHaveAttribute('aria-busy', 'true');
+    expect(row).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('group', { name: 'Remover a tela?' })).toBe(row);
+  });
+
   it('runs the act again once a write has settled', async () => {
     const onConfirm = vi.fn(() => Promise.reject(new Error('Falhou.')));
     render(<Row onConfirm={onConfirm} />);
@@ -179,7 +189,7 @@ describe('InlineConfirm (native)', () => {
     await waitFor(() => expect(screen.getByTestId('trigger')).toHaveFocus());
   });
 
-  it('backs out of itself on Escape, never out of the dialog around it', () => {
+  it('backs out of itself on Escape, never out of the dialog around it', async () => {
     // react-native-web's Modal closes on a document `keyup` Escape, so the
     // keyup that follows the confirmation's own keydown must stop there.
     const onCancel = vi.fn();
@@ -192,11 +202,32 @@ describe('InlineConfirm (native)', () => {
       </Dialog>,
     );
     const cancel = screen.getByTestId('ic-cancel');
-    act(() => cancel.focus());
+    // The confirmation puts focus on its cancel when it opens.
+    await waitFor(() => expect(cancel).toHaveFocus());
     fireEvent.keyDown(cancel, { key: 'Escape', code: 'Escape' });
     // A browser sends the keyup to whatever holds the focus once the keydown is handled.
     fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog around it open on Escape while the write is out, and stays itself', async () => {
+    // The pressed verb is natively disabled while loading; the row holds the focus, so the keyup starts inside it.
+    const onCancel = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} dataTestId="dialog">
+        <DialogContent>
+          <Row onConfirm={() => new Promise<void>(() => undefined)} onCancel={onCancel} />
+        </DialogContent>
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByTestId('ic-confirm'));
+    await waitFor(() => expect(screen.getByTestId('ic')).toHaveFocus());
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' });
+    fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' });
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ic')).toBeInTheDocument();
   });
 });

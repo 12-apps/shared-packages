@@ -135,14 +135,17 @@ that closes it. `returnFocusTo` returns a native element there (a `View` or
 width from its first layout pass (`onLayout`), not a container query, so the
 buttons stack one frame after the first paint. Under react-native-web Escape
 backs out on `keyup` and stops there, so a native `Dialog` around it stays
-open. The gaps are listed in `NATIVE-NOTES.md`.
+open. While the write is out the focus rests on the confirmation's row
+(`aria-busy`), where the web keeps it on the verb: the native `Button` has no
+busy mode that stays focusable. The gaps are listed in `NATIVE-NOTES.md`.
 
 ## Accessibility
 
 - `role="group"` named by the title, so a screen reader announces the question
   when focus lands on the cancel.
 - The failure is `role="alert"`.
-- Focus: the cancel on open; the verb after a failed write; back to
+- Focus: the cancel on open; while the write is out, the verb on the web and
+  the confirmation's row (`aria-busy`) on native; the verb after a failed write; back to
   `returnFocusTo()` (or the element focused before opening) on the commit
   that closes it after a cancel or Escape.
 
