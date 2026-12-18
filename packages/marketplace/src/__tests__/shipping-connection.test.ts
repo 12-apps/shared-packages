@@ -141,7 +141,7 @@ describe("engine.shipping: the calls on a valid connection", () => {
 
     expect(await (await opened(h)).orderDetails("ship-1")).toEqual({
       kind: "order",
-      order: { id: "ship-1", metadata: { callKey: "run-1:1" }, callKey: "run-1:1", items: [], salesChannel: "POS" },
+      order: { id: "ship-1", metadata: { callKey: "run-1:1" }, callKey: "run-1:1", items: [], salesChannel: "POS", pickupCode: null },
     });
     const sent = http.requests.find((r) => !r.url.endsWith("/oauth/token"));
     expect(sent?.url).toBe("https://merchant-api.ifood.com.br/order/v1.0/orders/ship-1");
