@@ -542,7 +542,7 @@ for (const { width, height } of STAY_PUT) {
       await openDoubt(page, 'light', { street: 'Rua Sete' });
       await expect(page.getByTestId(DOUBT)).toBeVisible();
       await expectWarningOutline(page);
-      await page.screenshot({ path: join(SHOTS, 'postal-code-field--doubt-warning-tone', `light-${width}x${height}.png`) });
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, 'postal-code-field--doubt-warning-tone', `light-${width}x${height}.png`) });
     });
   });
 }
