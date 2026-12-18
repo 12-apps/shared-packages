@@ -17,7 +17,7 @@ import { CHECK_WORDS, CheckHost, PAULISTA, RETYPED, lookupPaulista } from './che
 import { PREFIX, type, value } from './harness';
 import { STAFF, candidate, deferred, flush, settle, type Search } from './staff-harness';
 
-const ids = postalCodeCheckTestIds(PREFIX);
+const ids = () => postalCodeCheckTestIds(PREFIX);
 const text = (id: string): string | null => screen.queryByTestId(id)?.textContent ?? null;
 const cep = (): string | null => text('cep');
 
@@ -44,7 +44,7 @@ const answering = (answer: StreetSearchResult): Search => vi.fn(async () => answ
 async function raise(search: Search = answering(guarulhos([])), report?: PostalCodeReport): Promise<void> {
   render(<CheckHost initial={RETYPED} search={search} {...(report ? { report } : {})} />);
   await settle();
-  expect(screen.getByTestId(ids.doubt)).toBeTruthy();
+  expect(screen.getByTestId(ids().doubt)).toBeTruthy();
 }
 
 const press = async (id: string): Promise<void> => {
@@ -55,7 +55,7 @@ const press = async (id: string): Promise<void> => {
 describe('whether a code still fits the street typed', () => {
   it('raises the warning, naming the code’s own street and town, and changes nothing', async () => {
     await raise();
-    expect(text(ids.doubt)).toContain(CHECK_WORDS.mismatch('01310-100', 'Avenida Paulista', 'São Paulo/SP'));
+    expect(text(ids().doubt)).toContain(CHECK_WORDS.mismatch('01310-100', 'Avenida Paulista', 'São Paulo/SP'));
     expect(cep()).toBe('01310-100');
   });
 
@@ -64,7 +64,7 @@ describe('whether a code still fits the street typed', () => {
     render(<CheckHost initial={{ ...RETYPED, street: 'Av. Paulista', city: 'São Paulo' }} lookup={lookup} />);
     await settle();
     expect(lookup).toHaveBeenCalledWith('01310100');
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it('raises nothing for a street of another kind with the same name (the owner, 2026-11-14)', async () => {
@@ -72,7 +72,7 @@ describe('whether a code still fits the street typed', () => {
     render(<CheckHost initial={RETYPED} lookup={lookup} />);
     await settle();
     expect(lookup).toHaveBeenCalled();
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it('asks nothing before a street or bairro was typed on the door', async () => {
@@ -92,7 +92,7 @@ describe('whether a code still fits the street typed', () => {
     await settle();
     expect(lookup).not.toHaveBeenCalled();
     expect(cep()).toBe(postalCode);
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it('answers a lookup that throws as no doubt', async () => {
@@ -100,7 +100,7 @@ describe('whether a code still fits the street typed', () => {
     expect(screen.getByTestId('pending').textContent).toBe('true');
     await settle();
     expect(screen.getByTestId('pending').textContent).toBe('false');
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it('draws nothing and asks nothing without the doubt', async () => {
@@ -108,7 +108,7 @@ describe('whether a code still fits the street typed', () => {
     const search = answering(guarulhos([]));
     render(<CheckHost initial={RETYPED} lookup={lookup} search={search} withDoubt={false} />);
     await settle();
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
     expect(search).not.toHaveBeenCalled();
   });
 
@@ -124,7 +124,9 @@ describe('whether a code still fits the street typed', () => {
     await act(async () => asked.at(-1)?.({ status: 'found', address: PAULISTA }));
     expect(screen.getByTestId('pending').textContent).toBe('false');
 
-    type('street', 'Rua Dom Pedro II');
+    await act(async () => {
+      type('street', 'Rua Dom Pedro II');
+    });
     expect(screen.getByTestId('pending').textContent).toBe('true');
     await act(async () => {
       vi.advanceTimersByTime(599);
@@ -137,7 +139,7 @@ describe('whether a code still fits the street typed', () => {
     expect(screen.getByTestId('pending').textContent).toBe('true');
     await act(async () => asked.at(-1)?.({ status: 'found', address: PAULISTA }));
     expect(screen.getByTestId('pending').textContent).toBe('false');
-    expect(screen.getByTestId(ids.doubt)).toBeTruthy();
+    expect(screen.getByTestId(ids().doubt)).toBeTruthy();
   });
 });
 
@@ -148,11 +150,11 @@ describe('the warning’s two answers', () => {
     const lookup = vi.fn(async (code: string) => ({ status: 'found', address: code === '07010000' ? own : PAULISTA }) as const);
     render(<CheckHost initial={RETYPED} lookup={lookup} search={search} />);
     await settle();
-    await press(ids.find);
+    await press(ids().find);
     await settle();
     expect(cep()).toBe('07010-000');
     expect(search).toHaveBeenCalledWith({ street: 'Rua Dom Pedro II', city: 'Guarulhos', state: 'SP' });
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it.each([
@@ -160,8 +162,8 @@ describe('the warning’s two answers', () => {
     ['the street in another bairro', { ...dom('07010000'), neighborhood: 'Vila Jacuí' }],
   ])('lists, and never takes, a lone code of %s', async (_case, lone) => {
     await raise(answering(guarulhos([lone])));
-    await press(ids.find);
-    expect(screen.getByTestId(ids.pick('07010000'))).toBeTruthy();
+    await press(ids().find);
+    expect(screen.getByTestId(ids().pick('07010000'))).toBeTruthy();
     expect(cep()).toBe('01310-100');
   });
 
@@ -169,41 +171,40 @@ describe('the warning’s two answers', () => {
     const search = answering(guarulhos([dom('07010000')]));
     render(<CheckHost initial={{ ...RETYPED, city: '', state: '' }} search={search} />);
     await settle();
-    await press(ids.find);
+    await press(ids().find);
     expect(search).toHaveBeenCalledWith({ street: 'Rua Dom Pedro II' });
     expect(value('city')).toBe('Guarulhos');
   });
 
   it('lists several codes one line each, and takes the one picked', async () => {
     await raise(answering(guarulhos([dom('07010000', 'até 300'), dom('07010100', 'de 302 ao fim')])));
-    await press(ids.find);
-    const second = screen.getByTestId(ids.pick('07010100'));
-    expect(second.textContent).toContain('07010-100 · Rua Dom Pedro II (de 302 ao fim) · Centro · Guarulhos/SP');
+    await press(ids().find);
+    expect(screen.getByTestId(ids().pick('07010100')).textContent).toContain('07010-100 · Rua Dom Pedro II (de 302 ao fim) · Centro · Guarulhos/SP');
     expect(cep()).toBe('01310-100');
-    fireEvent.click(second);
+    fireEvent.click(screen.getByTestId(ids().pick('07010100')));
     expect(cep()).toBe('07010-100');
   });
 
   it('says when the street has no code to find, and keeps the code', async () => {
     await raise(answering(guarulhos([])));
-    await press(ids.find);
-    expect(text(ids.found('none'))).toBe(CHECK_WORDS.notFound);
+    await press(ids().find);
+    expect(screen.getByTestId(ids().found('none')).textContent).toBe(CHECK_WORDS.notFound);
     expect(cep()).toBe('01310-100');
-    expect(screen.getByTestId(ids.doubt)).toBeTruthy();
+    expect(screen.getByTestId(ids().doubt)).toBeTruthy();
   });
 
   it('takes the picked code’s bairro when it names another one (FUT-7203)', async () => {
     await raise(answering(guarulhos([dom('07010000', 'até 300'), { ...dom('07010100', 'de 302 ao fim'), neighborhood: 'Vila Galvão' }])));
-    await press(ids.find);
-    fireEvent.click(screen.getByTestId(ids.pick('07010100')));
+    await press(ids().find);
+    fireEvent.click(screen.getByTestId(ids().pick('07010100')));
     expect(cep()).toBe('07010-100');
     expect(text('bairro')).toBe('Vila Galvão');
   });
 
   it('leaves the typed bairro when the picked candidate names none', async () => {
     await raise(answering(guarulhos([dom('07010000', 'até 300'), { ...dom('07010100', 'de 302 ao fim'), neighborhood: null }])));
-    await press(ids.find);
-    fireEvent.click(screen.getByTestId(ids.pick('07010100')));
+    await press(ids().find);
+    fireEvent.click(screen.getByTestId(ids().pick('07010100')));
     expect(cep()).toBe('07010-100');
     expect(text('bairro')).toBe('Centro');
   });
@@ -211,28 +212,28 @@ describe('the warning’s two answers', () => {
   it('says when the searches are spent, and reports nothing (limited)', async () => {
     const report = vi.fn();
     await raise(answering(refusal('limited')), report);
-    await press(ids.find);
-    expect(text(ids.found('limited'))).toBe(STAFF.limited);
-    expect(screen.queryByTestId(ids.found('failed'))).toBeNull();
+    await press(ids().find);
+    expect(text(ids().found('limited'))).toBe(STAFF.limited);
+    expect(screen.queryAllByTestId(ids().found('failed'))).toHaveLength(0);
     expect(report).not.toHaveBeenCalled();
   });
 
   it('erases only the code on "erase the code"', async () => {
     await raise();
-    await press(ids.clear);
+    await press(ids().clear);
     expect(cep()).toBe('');
     expect(text('bairro')).toBe('Centro');
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it('says searching while the search is out, and the button waits', async () => {
     const reply = deferred();
     await raise(vi.fn(() => reply.promise));
-    await press(ids.find);
-    expect(text(ids.found('searching'))).toBe(STAFF.searching);
-    expect((screen.getByTestId(ids.find) as HTMLButtonElement).disabled).toBe(true);
+    await press(ids().find);
+    expect(text(ids().found('searching'))).toBe(STAFF.searching);
+    expect((screen.getByTestId(ids().find) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => reply.resolve(guarulhos([])));
-    expect(text(ids.found('none'))).toBe(CHECK_WORDS.notFound);
+    expect(text(ids().found('none'))).toBe(CHECK_WORDS.notFound);
   });
 });
 
@@ -245,12 +246,12 @@ describe('a failed search (FUT-7206)', () => {
   ])('reads %s as failed, never as nothing found, and reports it once', async (_case, search, context) => {
     const report = vi.fn();
     await raise(search, report);
-    await press(ids.find);
+    await press(ids().find);
     await settle();
-    expect(text(ids.found('failed'))).toBe(STAFF.searchFailed);
-    expect(screen.queryByTestId(ids.found('none'))).toBeNull();
+    expect(text(ids().found('failed'))).toBe(STAFF.searchFailed);
+    expect(screen.queryAllByTestId(ids().found('none'))).toHaveLength(0);
     expect(cep()).toBe('01310-100');
-    expect(screen.getByTestId(ids.doubt)).toBeTruthy();
+    expect(screen.getByTestId(ids().doubt)).toBeTruthy();
     expect(report).toHaveBeenCalledTimes(1);
     expect(report.mock.calls[0]?.[1]).toEqual({ level: 'error', operation: 'searchByStreet', ...context });
   });
@@ -258,47 +259,47 @@ describe('a failed search (FUT-7206)', () => {
   it('never carries the address in the report', async () => {
     const report = vi.fn();
     await raise(answering(refusal('timeout')), report);
-    await press(ids.find);
+    await press(ids().find);
     const [error, context] = report.mock.calls[0] ?? [];
     expect(JSON.stringify([String(error), context])).not.toMatch(/Dom Pedro|Guarulhos|01310/);
   });
 
   it('fills nothing and lists nothing', async () => {
     await raise(answering(refusal('network')));
-    await press(ids.find);
-    expect(screen.queryByTestId(ids.candidates)).toBeNull();
+    await press(ids().find);
+    expect(screen.queryAllByTestId(ids().candidates)).toHaveLength(0);
     expect(screen.queryAllByTestId(new RegExp(`^${PREFIX}-cep-pick-`))).toHaveLength(0);
     expect(cep()).toBe('01310-100');
   });
 
   it('goes away once the address changes, and once a code is typed', async () => {
     await raise(answering(refusal('network')));
-    await press(ids.find);
-    expect(screen.getByTestId(ids.found('failed'))).toBeTruthy();
+    await press(ids().find);
+    expect(screen.getByTestId(ids().found('failed'))).toBeTruthy();
     type('street', 'Rua Dom Pedro III');
     await settle();
-    expect(screen.queryByTestId(ids.found('failed'))).toBeNull();
+    expect(screen.queryAllByTestId(ids().found('failed'))).toHaveLength(0);
 
-    await press(ids.find);
-    expect(screen.getByTestId(ids.found('failed'))).toBeTruthy();
+    await press(ids().find);
+    expect(screen.getByTestId(ids().found('failed'))).toBeTruthy();
     type('postal-code', '01310-101');
     await settle();
-    expect(screen.queryByTestId(ids.found('failed'))).toBeNull();
+    expect(screen.queryAllByTestId(ids().found('failed'))).toHaveLength(0);
   });
 
   it('keeps the failure for its own question: asking again reports again', async () => {
     const report = vi.fn();
     await raise(answering(refusal('http')), report);
-    await press(ids.find);
-    await press(ids.find);
+    await press(ids().find);
+    await press(ids().find);
     expect(report).toHaveBeenCalledTimes(2);
   });
 
   it('keeps "nothing found" as its own line, with its own wording', async () => {
     await raise(answering(guarulhos([])));
-    await press(ids.find);
-    expect(text(ids.found('none'))).toBe(CHECK_WORDS.notFound);
-    expect(text(ids.found('none'))).not.toBe(STAFF.searchFailed);
+    await press(ids().find);
+    expect(text(ids().found('none'))).toBe(CHECK_WORDS.notFound);
+    expect(text(ids().found('none'))).not.toBe(STAFF.searchFailed);
   });
 });
 
@@ -308,11 +309,11 @@ describe('a same-named street of another kind', () => {
 
   it('offers the typed street’s own code first, and the Parque and Travessa apart', async () => {
     await raise(answering(sameName()));
-    await press(ids.find);
-    const list = screen.getByTestId(ids.candidates);
+    await press(ids().find);
+    const list = screen.getByTestId(ids().candidates);
     const order = Array.from(list.querySelectorAll('[data-testid]')).map((node) => node.getAttribute('data-testid'));
-    expect(order).toEqual([ids.pick('07010000'), ids.otherStreets, ids.pick('01015070'), ids.pick('04407140')]);
-    expect(text(ids.otherStreets)).toBe(CHECK_WORDS.otherStreets);
+    expect(order).toEqual([ids().pick('07010000'), ids().otherStreets, ids().pick('01015070'), ids().pick('04407140')]);
+    expect(text(ids().otherStreets)).toBe(CHECK_WORDS.otherStreets);
     expect(cep()).toBe('01310-100');
   });
 
@@ -321,19 +322,19 @@ describe('a same-named street of another kind', () => {
     const lookup = vi.fn(async (code: string) => ({ status: 'found', address: code === '04407140' ? travessa : PAULISTA }) as const);
     render(<CheckHost initial={RETYPED} lookup={lookup} search={answering(sameName())} />);
     await settle();
-    await press(ids.find);
-    fireEvent.click(screen.getByTestId(ids.pick('04407140')));
+    await press(ids().find);
+    fireEvent.click(screen.getByTestId(ids().pick('04407140')));
     await settle();
     expect(lookup).toHaveBeenCalledWith('04407140');
     expect(cep()).toBe('04407-140');
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids().doubt)).toHaveLength(0);
   });
 
   it('takes no lone code of another street by itself: it is listed, under the not-found label', async () => {
     await raise(answering(guarulhos([dom('04407140', null, 'Travessa Dom Pedro II')])));
-    await press(ids.find);
-    expect(screen.getByTestId(ids.pick('04407140'))).toBeTruthy();
-    expect(text(ids.candidates)).toContain(CHECK_WORDS.notFound);
+    await press(ids().find);
+    expect(screen.getByTestId(ids().pick('04407140'))).toBeTruthy();
+    expect(text(ids().candidates)).toContain(CHECK_WORDS.notFound);
     expect(cep()).toBe('01310-100');
   });
 });
@@ -341,7 +342,7 @@ describe('a same-named street of another kind', () => {
 describe('the config', () => {
   it('treats a config with no doubtCheck as live', async () => {
     await raise();
-    expect(screen.getByTestId(ids.doubt)).toBeTruthy();
-    expect(screen.queryByTestId(ids.saveDoubt)).toBeNull();
+    expect(screen.getByTestId(ids().doubt)).toBeTruthy();
+    expect(screen.queryAllByTestId(ids().saveDoubt)).toHaveLength(0);
   });
 });

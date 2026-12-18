@@ -40,7 +40,7 @@ describe('while the form is filled', () => {
     render(<CheckHost initial={RETYPED} lookup={lookup} mode="onSave" />);
     await settle();
     expect(lookup).not.toHaveBeenCalled();
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
+    expect(screen.queryAllByTestId(ids.doubt)).toHaveLength(0);
     expect(warn()).toBeNull();
     expect(screen.getByTestId('pending').textContent).toBe('false');
   });
@@ -58,10 +58,10 @@ describe('the first save, then the second', () => {
     expect(saved).not.toHaveBeenCalled();
     expect(warn()?.textContent).toBe(CHECK_WORDS.saveDoubt('01310-100', 'Avenida Paulista'));
     // No answers on the held save, no error alert.
-    expect(screen.queryByTestId(ids.find)).toBeNull();
-    expect(screen.queryByTestId(ids.clear)).toBeNull();
-    expect(screen.queryByTestId(ids.doubt)).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryAllByTestId(ids.find)).toHaveLength(0);
+    expect(screen.queryAllByTestId(ids.clear)).toHaveLength(0);
+    expect(screen.queryAllByTestId(ids.doubt)).toHaveLength(0);
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
 
     await save();
     expect(verdict()).toBe('go');

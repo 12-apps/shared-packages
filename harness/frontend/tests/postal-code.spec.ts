@@ -513,10 +513,9 @@ for (const { width, height } of STAY_PUT) {
       ] as const) {
         await openDoubt(page, 'light', { street });
         await page.getByTestId('place-cep-find').click();
-        const said = page.getByTestId(line);
-        await expect(said).toBeVisible();
-        const box = await said.boundingBox();
-        const lineHeight = await said.evaluate((node) => Number.parseFloat(getComputedStyle(node).lineHeight));
+        await expect(page.getByTestId(line)).toBeVisible();
+        const box = await page.getByTestId(line).boundingBox();
+        const lineHeight = await page.getByTestId(line).evaluate((node) => Number.parseFloat(getComputedStyle(node).lineHeight));
         expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
         tops.push((await page.getByTestId('place-street').boundingBox())?.y ?? -1);
       }
