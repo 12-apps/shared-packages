@@ -16,6 +16,7 @@ import {
   outlinedStyles,
   pulseStyles,
   SIZE_MAP,
+  warningStyles,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
 import { splitTestId } from '../../../platform/test-id';
@@ -35,7 +36,7 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 function styledField(TextField: TextFieldSlimComponent) {
   return styled(TextField, {
     shouldForwardProp: (prop) =>
-      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading'].includes(prop as string),
+      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning'].includes(prop as string),
   })<{
     customVariant?: InputProps['variant'];
     fieldSize: SizeValue;
@@ -43,7 +44,8 @@ function styledField(TextField: TextFieldSlimComponent) {
     glow?: boolean;
     pulse?: boolean;
     loading?: boolean;
-  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading }) => ({
+    warning?: boolean;
+  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning }) => ({
     position: 'relative',
     // The theme's field height for this size (outlined family, one line).
     ...fieldControlStyles(theme, fieldSize),
@@ -61,6 +63,7 @@ function styledField(TextField: TextFieldSlimComponent) {
 
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
+    ...(warning ? warningStyles(theme) : {}),
   }));
 }
 
@@ -154,6 +157,7 @@ function inputRenderer(
       size = 'md',
       label,
       error,
+      tone,
       helperText,
       startAdornment,
       endAdornment,
@@ -189,6 +193,7 @@ function inputRenderer(
         loading={loading}
         label={label}
         error={error}
+        warning={tone === 'warning' && !error}
         helperText={helperText}
         fullWidth={fullWidth}
         {...interactionProps(loading, onClick, props.disabled)}
