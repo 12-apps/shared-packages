@@ -224,7 +224,7 @@ describe.each([
     await open();
     await ask();
     expect(stepLine()).toBe(STAFF.searchFailed);
-    expect(stepLine()).not.toBe(WORDS.failed);
+    expect(stepLine()).not.toBe(STAFF.searching);
   });
 
   it('"no postal code" clears and disables the code, closes, and the button gives it back empty with the cursor on it', async () => {

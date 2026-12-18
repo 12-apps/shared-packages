@@ -58,7 +58,7 @@ function lineOf(state: RequestSearchState, words: PostalCodeStaffWords & PostalC
   return null;
 }
 
-export interface SearchStepProps {
+interface SearchStepProps {
   readonly prefix: string;
   readonly words: PostalCodeStaffWords & PostalCodeSearchStepWords;
   /** The host says which shape: a bottom sheet on a phone, an inline panel otherwise. */

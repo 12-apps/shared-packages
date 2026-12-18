@@ -10,7 +10,9 @@ export {
   type PostalCodeConfig,
   type PostalCodeReport,
   type PostalCodeReportContext,
+  type PostalCodeSearchStepWords,
   type PostalCodeStaffWords,
+  type PostalCodeStaffWordsInput,
   type PostalCodeStreetQuery,
   type PostalCodeWords,
   type StreetSearchMode,
@@ -33,6 +35,7 @@ export {
   type PostalCodeProblem,
   type PostalCodeRule,
 } from './required';
+export { searchStepTestIds } from './search-step';
 export { requiredBlockTestIds, type PostalCodeMarks } from './required-block';
 export type { PostalCodeStaffFieldProps, WebPostalCodeFieldProps } from './staff-field';
 export { candidateLine, candidatePatch, type StreetSearchFound } from './street-candidates';

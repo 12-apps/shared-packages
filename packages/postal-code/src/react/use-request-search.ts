@@ -20,7 +20,7 @@ import { reportFailure, statusOf } from './use-street-search';
 import type { PostalCodeAddress, PostalCodeAddressPatch } from './types';
 
 /** The route refuses a street under three characters: never asked. */
-export const MIN_STREET_CHARS = 3;
+const MIN_STREET_CHARS = 3;
 
 /** What the step shows under its inputs. */
 export type RequestSearchState =
@@ -38,7 +38,7 @@ function queryOf(street: string, town: string, state: string): PostalCodeStreetQ
   return { street: street.trim(), ...(city && uf ? { city, state: uf } : {}) };
 }
 
-export interface RequestSearch {
+interface RequestSearch {
   readonly open: boolean;
   readonly street: string;
   readonly town: string;
