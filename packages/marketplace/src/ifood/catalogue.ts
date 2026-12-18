@@ -16,6 +16,7 @@ import type {
   PushCatalogue,
 } from "../core/catalogue-port";
 import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
+import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /**
@@ -37,10 +38,25 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  *    2026-12-03, FUT-6146);
  * 2. the photo, when the item has one: the `imagePath` iFood already holds
  *    for the same photo URL, else `POST /image/upload` with a base64 data URL
- *    of the bytes the host's loader reads, which answers `imagePath`;
+ *    of the bytes the host's loader reads, which answers `imagePath`; then
+ *    each option's photo the same way (FUT-7395);
  * 3. the item: `PUT /items` (merchant-level, like the photo and the status) with `item`, `products`, `optionGroups`,
  *    `options` — idempotent, it replaces the whole item, and the item appears
  *    at once (synchronous).
+ *
+ * Options (FUT-7395), CONFIRMED live against iFood's sandbox 2026-12-17/18: the
+ * item's product lists its groups (`products[].optionGroups`, `{ id, min,
+ * max, index }`); each group lists its options (`optionIds`); each option is
+ * a price and a status over a PRODUCT of its own (name, photo), sent in the
+ * same `products`. An option's `status` UNAVAILABLE is kept, and its
+ * `contextModifiers` status must say the same (iFood otherwise keeps the
+ * context AVAILABLE). iFood ADOPTS a product by `externalCode` across the whole
+ * merchant: a PUT naming a new product id with a known external code answers
+ * the old id. So an option's product has a namespace of its own
+ * (`<option ref>-option`), never an item's (`<product id>-product`), and one
+ * extra offered by many items is one product on iFood. The option's own code
+ * is `<option ref>-choice`, never an item's bare product id: an extra is often
+ * a product sold alone too, and iFood takes the clash without a word.
  *
  * iFood wants item and product ids the software generates, UUID v4 (any other
  * shape answers 404), so they are derived from the engine's publication
@@ -61,9 +77,6 @@ export const ifoodItemId = (ref: string): string => stableUuid(`${ref}:item`);
 export const ifoodProductId = (ref: string): string => stableUuid(`${ref}:product`);
 
 type Failure = Exclude<OutboundResult, { kind: "accepted" }>;
-
-/** iFood's price object: a decimal of the currency's major unit. */
-const priceOf = (cents: number): { value: number } => ({ value: Math.round(cents) / 100 });
 
 /** One authenticated call to the catalogue: the raw answer, or the failure that ends it. */
 async function call(
@@ -181,12 +194,36 @@ interface PhotoOutcome {
  * - an upload iFood refuses (413 over 5 MB, another final 4xx) publishes
  *   without a photo and says why as a warning, rather than failing the item.
  */
-async function photoFor(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<PhotoOutcome | Failure> {
+async function photoFor(
+  ctx: CatalogueCallContext,
+  item: Pick<CatalogueItemOut, "imageUrl" | "storedImage">,
+): Promise<PhotoOutcome | Failure> {
   const stored = item.storedImage;
   if (item.imageUrl === null) return { image: null };
   if (stored && stored.sourceUrl === item.imageUrl) return { image: stored };
   const bytes = await ctx.loadImage(item.imageUrl);
   return bytes ? upload(ctx, bytes, item.imageUrl) : { image: stored };
+}
+
+/**
+ * Each option's photo, by the item's photo rules, one upload at a time: the
+ * photo iFood holds for the option (`sentOptions`) while it was made from the
+ * same URL, else an upload; a refused upload sends the option without a photo
+ * and says why, a retry ends the publish.
+ */
+async function optionPhotosFor(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<OptionPhotos | Failure> {
+  const images = new Map<string, CatalogueStoredImage | null>();
+  let warning: CatalogueWarningCode | undefined;
+  for (const option of groupsOf(item).flatMap((group) => group.options)) {
+    if (images.has(option.ref)) continue;
+    const sent = item.sentOptions?.[option.ref];
+    const stored = sent?.imageRef && sent.imageSourceUrl ? { ref: sent.imageRef, sourceUrl: sent.imageSourceUrl } : null;
+    const photo = await photoFor(ctx, { imageUrl: option.imageUrl, storedImage: stored });
+    if ("kind" in photo) return photo;
+    images.set(option.ref, photo.image);
+    warning ??= photo.warning;
+  }
+  return warning ? { images, warning } : { images };
 }
 
 /** `POST /image/upload`: the new photo, a warning for a refused one, or the failure to retry. */
@@ -203,10 +240,16 @@ async function upload(ctx: CatalogueCallContext, bytes: CatalogueImage, sourceUr
   return { image: { ref: path, sourceUrl } };
 }
 
-/** The `PUT /items` body for one simple item with no add-ons. */
-export function ifoodItemBody(item: CatalogueItemOut, category: string, image: string | null): unknown {
+/** The `PUT /items` body for one item, with its option groups when it has any. */
+export function ifoodItemBody(
+  item: CatalogueItemOut,
+  category: string,
+  image: string | null,
+  optionImages: ReadonlyMap<string, string | null> = new Map(),
+): unknown {
   const itemId = ifoodItemId(item.ref);
   const productId = ifoodProductId(item.ref);
+  const extra = optionsBody(item, optionImages);
   return {
     item: {
       id: itemId,
@@ -227,10 +270,12 @@ export function ifoodItemBody(item: CatalogueItemOut, category: string, image: s
         externalCode: `${item.productId}-product`,
         // ESTIMATED field name: the Errors page names `imagePath` as what the upload returns and the item carries.
         ...(image === null ? {} : { imagePath: image }),
+        ...(extra.productGroups.length === 0 ? {} : { optionGroups: extra.productGroups }),
       },
+      ...extra.optionProducts,
     ],
-    optionGroups: [],
-    options: [],
+    optionGroups: extra.optionGroups,
+    options: extra.options,
   };
 }
 
@@ -256,28 +301,44 @@ async function categoryWentStale(
 }
 
 /** `PUT /items`, once more with the category found or created again when the stored one went stale. */
-async function putItem(ctx: CatalogueCallContext, item: CatalogueItemOut, image: string | null): Promise<MarketplaceHttpResponse | Failure> {
+async function putItem(
+  ctx: CatalogueCallContext,
+  item: CatalogueItemOut,
+  image: string | null,
+  optionImages: ReadonlyMap<string, string | null>,
+): Promise<MarketplaceHttpResponse | Failure> {
   const category = await categoryId(ctx, item.categoryName);
   if ("kind" in category) return category;
-  const put = await call(ctx, "PUT", "items", ifoodItemBody(item, category.id, image));
+  const put = await call(ctx, "PUT", "items", ifoodItemBody(item, category.id, image, optionImages));
   if ("kind" in put || ok(put)) return put;
   const stale = await categoryWentStale(ctx, put, item.categoryName, category.id);
   if (stale === null) return put;
   await ctx.forgetCategory(item.categoryName);
   const again = await categoryId(ctx, item.categoryName, stale.catalogId);
   if ("kind" in again) return again;
-  return call(ctx, "PUT", "items", ifoodItemBody(item, again.id, image));
+  return call(ctx, "PUT", "items", ifoodItemBody(item, again.id, image, optionImages));
 }
 
 async function publish(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult> {
   const photo = await photoFor(ctx, item);
   if ("kind" in photo) return photo;
-  const put = await putItem(ctx, item, photo.image?.ref ?? null);
+  const optionPhotos = await optionPhotosFor(ctx, item);
+  if ("kind" in optionPhotos) return optionPhotos;
+  const optionImages = new Map([...optionPhotos.images].map(([ref, image]) => [ref, image?.ref ?? null]));
+  const put = await putItem(ctx, item, photo.image?.ref ?? null, optionImages);
   if ("kind" in put) return put;
   if (!ok(put)) return failureOf(put);
   // iFood's orders carry the item's `externalCode` as the line's SKU (the order normalizer reads it).
-  const published = { kind: "published" as const, externalId: ifoodItemId(item.ref), sku: item.productId, image: photo.image };
-  return photo.warning ? { ...published, warning: photo.warning } : published;
+  const published = {
+    kind: "published" as const,
+    externalId: ifoodItemId(item.ref),
+    sku: item.productId,
+    image: photo.image,
+    // A host that states no option groups (one before FUT-7395) leaves the stored state as it is.
+    ...(item.optionGroups === undefined ? {} : { options: sentOptionsOf(item, optionPhotos) }),
+  };
+  const warning = photo.warning ?? optionPhotos.warning;
+  return warning ? { ...published, warning } : published;
 }
 
 async function withdraw(ctx: CatalogueCallContext, item: CatalogueItemRef): Promise<OutboundResult> {

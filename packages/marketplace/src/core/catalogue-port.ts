@@ -22,6 +22,16 @@ import type { AdapterCallContext, OutboundResult } from "./adapter";
  * marketplace.
  */
 
+/**
+ * What a catalogue read asks the host for beyond the product and its price
+ * (FUT-7395). Only the publish job sets `optionGroups`: a publish's check and a
+ * pulled menu leave it off, so a host skips the complement reads there.
+ */
+export interface CatalogueItemsOptions {
+  /** Read each product's complement groups and their options too. */
+  optionGroups?: boolean;
+}
+
 /** One product as it goes out to a marketplace. The host maps its product into this shape. */
 export interface CatalogueItem {
   name: string;
@@ -37,7 +47,58 @@ export interface CatalogueItem {
   categoryName: string;
   /** The store's own price, in the smallest currency unit. */
   priceCents: number;
+  /**
+   * OPTIONAL. The groups of options a customer picks from with the item
+   * (FUT-7395): paid extras, free choices. Absent or empty: a simple item. An
+   * adapter whose marketplace takes no options ignores them.
+   */
+  optionGroups?: readonly CatalogueOptionGroup[];
 }
+
+/** A group of options offered with an item: the customer picks between `min` and `max` of them. */
+export interface CatalogueOptionGroup {
+  /** The host's stable id for the group, unique within the item. */
+  ref: string;
+  name: string;
+  /** The fewest the customer must pick (0: optional). */
+  min: number;
+  /** The most the customer may pick; at least `min` and at least 1. */
+  max: number;
+  options: readonly CatalogueOption[];
+}
+
+/** One option of a group. */
+export interface CatalogueOption {
+  /**
+   * The host's stable id for the option, unique within the item (it keys the
+   * state the engine keeps per option). A marketplace's orders carry it back as
+   * the option's external code.
+   */
+  ref: string;
+  name: string;
+  /** What the option adds to the item's price, in the smallest currency unit; 0 for a free choice. */
+  priceCents: number;
+  /** False sends the option out of sale (shown, not orderable) rather than leaving it out. */
+  available: boolean;
+  /** As the item's `imageUrl`: absolute, versioned, or null. */
+  imageUrl: string | null;
+}
+
+/**
+ * What the last successful publish sent for one option, kept on the
+ * publication by option `ref` (`sentOptions`): the photo the marketplace holds
+ * for it (reused while `imageSourceUrl` is the option's `imageUrl`), its
+ * price, and whether it went out available.
+ */
+export interface CatalogueSentOption {
+  imageRef: string | null;
+  imageSourceUrl: string | null;
+  priceCents: number;
+  available: boolean;
+}
+
+/** The sent state of every option of an item, by option `ref`. */
+export type CatalogueSentOptions = Readonly<Record<string, CatalogueSentOption>>;
 
 /**
  * What the adapter is handed to publish: the host's item with `priceCents`
@@ -63,6 +124,12 @@ export interface CatalogueItemOut extends CatalogueItem {
    * item's `imageUrl` rather than uploading again; null when none is held.
    */
   storedImage: CatalogueStoredImage | null;
+  /**
+   * OPTIONAL. What the last successful publish sent for each option, by
+   * option `ref` (its photo is reused as `storedImage` is); absent or empty
+   * before the first publish with options.
+   */
+  sentOptions?: CatalogueSentOptions;
 }
 
 /** A photo a marketplace holds: the adapter's reference to it, and the URL it was made from. */
@@ -127,7 +194,12 @@ export type CataloguePublishResult =
        * publish to reuse), null when it holds none; absent leaves the stored one.
        */
       image?: CatalogueStoredImage | null;
-      /** OPTIONAL. What the publish could not do although it succeeded. */
+      /**
+       * OPTIONAL. What was sent for each option, by option `ref` (stored as
+       * the publication's `sentOptions`, replacing it); absent leaves the stored state.
+       */
+      options?: CatalogueSentOptions;
+      /** OPTIONAL. What the publish could not do although it succeeded (the item's photo or an option's). */
       warning?: CatalogueWarningCode;
     }
   | CatalogueFailure;

@@ -1,5 +1,5 @@
 import { forgetCategory, resolveCategory, type CategoryRunState } from "./catalogue-category";
-import type { CatalogueCallContext, CatalogueWarningCode } from "./catalogue-port";
+import type { CatalogueCallContext, CatalogueSentOptions, CatalogueWarningCode } from "./catalogue-port";
 import { connectionMerchantId, readOutboundConnection } from "./integration";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -72,6 +72,12 @@ export interface CatalogueRow extends CataloguePublicationView {
   clientId: string;
   imageRef: string | null;
   imageSourceUrl: string | null;
+  /**
+   * What the last successful publish sent for each option, by option ref
+   * (FUT-7395): its photo, price and availability. Null before the first
+   * publish with options. Read by the engine only; a host never needs it.
+   */
+  sentOptions: CatalogueSentOptions | null;
 }
 
 export const CATALOGUE_ROW_SELECT = {
@@ -85,6 +91,7 @@ export const CATALOGUE_ROW_SELECT = {
   externalId: true,
   imageRef: true,
   imageSourceUrl: true,
+  sentOptions: true,
   warningCode: true,
   failedAction: true,
   failureCode: true,

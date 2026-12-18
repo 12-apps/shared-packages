@@ -1,5 +1,5 @@
 import type { OutboundResult } from "./adapter";
-import type { CatalogueCallContext, CatalogueFailure, CataloguePublishResult, MarketplaceCatalogue } from "./catalogue-port";
+import type { CatalogueCallContext, CatalogueFailure, CatalogueItem, CatalogueItemOut, CataloguePublishResult, MarketplaceCatalogue } from "./catalogue-port";
 import {
   CATALOGUE_ROW_SELECT,
   NO_FAILURE,
@@ -99,15 +99,29 @@ async function callFor(
     const ref = { ref: row.id, productId: row.productId, externalId: row.externalId };
     return { result: await catalogue.withdrawItem(call, ref), sentPriceCents: null };
   }
-  const item = (await ctx.ports.catalogue?.items(row.clientId, [row.productId]))?.get(row.productId);
+  // Only a pushed item carries its complements; a pull job just says the menu changed.
+  const options = { optionGroups: catalogue.mode === "push" };
+  const item = (await ctx.ports.catalogue?.items(row.clientId, [row.productId], options))?.get(row.productId);
   if (!item) return { code: "PRODUCT_GONE" };
   const priceCents = row.priceCents ?? item.priceCents;
   if (catalogue.mode === "pull") {
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
+  return { result: await catalogue.publishItem(call, publishOf(row, item, priceCents)), sentPriceCents: priceCents, name: item.name };
+}
+
+/** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options). */
+function publishOf(row: CatalogueRow, item: CatalogueItem, priceCents: number): CatalogueItemOut {
   const storedImage = row.imageRef && row.imageSourceUrl ? { ref: row.imageRef, sourceUrl: row.imageSourceUrl } : null;
-  const out = { ...item, priceCents, ref: row.id, productId: row.productId, externalId: row.externalId, storedImage };
-  return { result: await catalogue.publishItem(call, out), sentPriceCents: priceCents, name: item.name };
+  return {
+    ...item,
+    priceCents,
+    ref: row.id,
+    productId: row.productId,
+    externalId: row.externalId,
+    storedImage,
+    sentOptions: row.sentOptions ?? {},
+  };
 }
 
 /** The predicate a stamp holds to: the row still asks for this action, at the instant this run read. */
@@ -176,14 +190,15 @@ async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: Ru
   });
 }
 
-/** What a successful publish leaves on the row beyond its state: the item's id, the photo held, the warning. */
+/** What a successful publish leaves on the row beyond its state: the item's id, the photo held, what each option went out as, the warning. */
 function publishedExtras(result: RunResult): Record<string, unknown> {
   if (result.kind !== "published") return { warningCode: null };
   const image =
     result.image === undefined
       ? {}
       : { imageRef: result.image?.ref ?? null, imageSourceUrl: result.image?.sourceUrl ?? null };
-  return { externalId: result.externalId, warningCode: result.warning ?? null, ...image };
+  const options = result.options === undefined ? {} : { sentOptions: result.options };
+  return { externalId: result.externalId, warningCode: result.warning ?? null, ...image, ...options };
 }
 
 async function stampSuccess(
