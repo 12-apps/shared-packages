@@ -8,7 +8,6 @@
 
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
-import { Text } from '@12-apps/ui/typography/Text';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
@@ -270,24 +269,26 @@ function StepTrigger({
   config,
   words,
   request,
+  disabled,
 }: {
   readonly config: ResolvedPostalCodeConfig;
   readonly words: PostalCodeSearchStepWords;
   readonly request: ReturnType<typeof useOnRequest>;
+  readonly disabled: boolean;
 }): React.ReactElement {
   const { ticked, typeCode, search } = request;
-  // A long word never grows over the label: the trigger takes at most 72 px (a percentage of an adornment of auto width resolves to nothing) and cuts the rest with an ellipsis.
+  // The button sits on its own line under the field, at its word's full width: inside the field's end it had to fit beside the label, which cut the host's words at 320 px.
   return (
-    <Box maxWidth={72} minWidth={0} overflow="hidden">
+    <Box alignSelf="start">
       <Button
         type="button"
         variant="text"
         size="sm"
-        fullWidth
+        disabled={disabled}
         onClick={ticked ? typeCode : search.openStep}
         dataTestId={searchStepTestIds(config.testIdPrefix).trigger}
       >
-        <Text as="span" truncate>{ticked ? words.typePostalCode : words.dontKnowPostalCode}</Text>
+        {ticked ? words.typePostalCode : words.dontKnowPostalCode}
       </Button>
     </Box>
   );
@@ -311,7 +312,6 @@ function OnRequestField({
   const { disabled = false, error } = field;
   const { testIdPrefix, country } = config;
   const lineOf = useMemo(() => (candidate: PostalCodeCandidate) => candidateLine(candidate, country), [country]);
-  const showTrigger = !disabled && (!ticked || allowNoPostalCode);
   return (
     <PostalCodeFieldView
       {...field}
@@ -320,7 +320,6 @@ function OnRequestField({
       disabled={disabled || ticked}
       error={ticked ? undefined : error}
       onFocusNumber={onFocusNumber}
-      endAdornment={showTrigger ? <StepTrigger config={config} words={words} request={request} /> : undefined}
       statusSlot={(status, anchorHold) => {
         anchorRef.current = anchorHold.current;
         return (
@@ -340,6 +339,8 @@ function OnRequestField({
         );
       }}
       below={
+        <>
+        <StepTrigger config={config} words={words} request={request} disabled={disabled} />
         <SearchStep
           prefix={testIdPrefix}
           words={words}
@@ -361,6 +362,7 @@ function OnRequestField({
           bottomInset={bottomInset}
           contentRef={contentRef}
         />
+        </>
       }
     />
   );

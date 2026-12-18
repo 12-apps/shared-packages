@@ -195,8 +195,12 @@ function lookup(code: string): Promise<LookupResult> {
  */
 const ON_REQUEST = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('search') === 'onRequest';
 
-/** `&words=long`: the trigger's words as long as a host's real ones (the label must stay clear of them). */
-const LONG_WORDS = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('words') === 'long';
+/** `&words=long` / `&words=admin`: the trigger's words as long as a host's real ones (the button must show them whole, clear of the label). */
+const WORDS_KIND = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('words');
+const TRIGGER_WORDS: Record<string, { readonly dontKnowPostalCode: string; readonly typePostalCode: string }> = {
+  long: { dontKnowPostalCode: 'I do not know the postal code', typePostalCode: 'Type the postal code instead' },
+  admin: { dontKnowPostalCode: 'Não sei o CEP', typePostalCode: 'Digitar o CEP' },
+};
 
 const { surface } = webWiringHost.adoptWeb({
   manifest: postalCodeManifest,
@@ -211,13 +215,7 @@ const { surface } = webWiringHost.adoptWeb({
         searchByStreet,
         report,
         ...(ON_REQUEST ? { streetSearch: 'onRequest' as const } : {}),
-        staffWords: LONG_WORDS
-          ? {
-              ...STAFF_WORDS,
-              dontKnowPostalCode: 'I do not know the postal code',
-              typePostalCode: 'Type the postal code instead',
-            }
-          : STAFF_WORDS,
+        staffWords: { ...STAFF_WORDS, ...(TRIGGER_WORDS[WORDS_KIND ?? ''] ?? {}) },
         checkWords: CHECK_WORDS,
         doubtCheck: DOUBT_CHECK,
       },

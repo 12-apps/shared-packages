@@ -406,6 +406,35 @@ async function openRequest(page: Page, mode: Mode, street: string, extra: Record
 }
 
 /**
+ * The trigger's word shows whole and clear of the label, with the host's real
+ * words (FUT-7366 round 2): the button sits on its own line under the field,
+ * so no word is cut at 320 or any other width.
+ */
+for (const mode of ['light', 'dark'] as const) {
+  for (const { width, height } of WIDTHS) {
+    for (const words of ['admin', 'long'] as const) {
+      test(`the trigger shows the ${words} words whole, clear of the label (${mode}, ${width})`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await openRequest(page, mode, 'Rua Sete', { words });
+        const trigger = page.getByTestId(STEP.trigger);
+        const label = await page.locator('label[for="place-postal-code"]').boundingBox();
+        const box = await trigger.boundingBox();
+        expect(label && box).toBeTruthy();
+        if (!label || !box) return;
+        expect(box.y).toBeGreaterThanOrEqual(label.y + label.height);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: the word is cut when its box is narrower than its text, at the width under test.
+        const cut = await trigger.evaluate((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+        expect(cut).toBe(false);
+        const text = await trigger.innerText();
+        expect(text).toBe(words === 'admin' ? 'Não sei o CEP' : 'I do not know the postal code');
+        await shoot(page, `request-${words}-word`, mode, [width]);
+      });
+    }
+  }
+}
+
+/**
  * FUT-7349's CEP doubt (`?form=doubt`): a code that names another street than
  * the typed one. `01310100` is Avenida Paulista in São Paulo, the form holds a
  * street of Belo Horizonte, so it is in doubt; `99999999` found nothing and
@@ -494,6 +523,45 @@ for (const mode of ['light', 'dark'] as const) {
         await shoot(page, 'request-failed', mode, width === 1280 ? [1280, 1920] : [width]);
       });
 
+      test('the failed line reads at 4.5:1 on its own ground, on the sheet and on the panel', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Falha');
+        await page.getByTestId(STEP.trigger).click();
+        await page.getByTestId(STEP.go).click();
+        const line = page.getByTestId(STEP.line);
+        await expect(line).toHaveText('Lookup failed: type the code.');
+        // Polled: the sheet and the alert fade in, so the first reading is a colour on its way.
+        const measure = (): Promise<number> => line.evaluate((el) => {
+          const rgb = (value: string): number[] => {
+            const parts = (value.match(/[\d.]+/g) ?? []).map(Number);
+            return value.startsWith('color(srgb') ? parts.map((c, i) => (i < 3 ? c * 255 : c)) : parts;
+          };
+          const lum = ([r, g, b]: number[]): number => {
+            const [x, y, z] = [r, g, b].map((c) => ((c / 255) <= 0.03928 ? c / 255 / 12.92 : (((c / 255) + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+          };
+          // The ground: every ancestor's background composited, nearest on top, over the page's canvas.
+          const ground = (node: Element | null): number[] => {
+            const layers: number[][] = [];
+            for (let cur = node; cur; cur = cur.parentElement) {
+              const color = rgb(getComputedStyle(cur).backgroundColor);
+              if (color.length >= 3 && (color[3] ?? 1) > 0) layers.push([color[0] ?? 0, color[1] ?? 0, color[2] ?? 0, color[3] ?? 1]);
+            }
+            return layers.reduceRight<number[]>(
+              (below, [r = 0, g = 0, b = 0, a = 1]) => [r * a + (below[0] ?? 0) * (1 - a), g * a + (below[1] ?? 0) * (1 - a), b * a + (below[2] ?? 0) * (1 - a)],
+              [255, 255, 255],
+            );
+          };
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          let text: Element = el;
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if ((node.textContent ?? '').includes('Lookup failed') && node.parentElement) text = node.parentElement;
+          }
+          const [hi, lo] = [lum(rgb(getComputedStyle(text).color)), lum(ground(text))].sort((a, b) => b - a);
+          return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+        });
+        await expect.poll(measure).toBeGreaterThanOrEqual(4.5);
+      });
+
       test('"Registrar sem CEP" disables the code; the button gives it back, empty and focused', async ({ page }) => {
         await openRequest(page, mode, 'Rua Sete');
         await page.getByTestId(STEP.trigger).click();
@@ -508,18 +576,6 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(page.getByTestId('place-postal-code')).toHaveValue('');
         // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
         await expect(page.getByTestId('place-postal-code')).toBeFocused();
-      });
-
-      test('a long trigger word stays clear of the label and inside the field', async ({ page }) => {
-        await openRequest(page, mode, 'Rua Sete', { words: 'long' });
-        const label = await page.locator('label[for="place-postal-code"]').boundingBox();
-        const trigger = await page.getByTestId(STEP.trigger).boundingBox();
-        expect(label && trigger).toBeTruthy();
-        if (!label || !trigger) return;
-        expect(trigger.x).toBeGreaterThanOrEqual(label.x + label.width);
-        expect(trigger.x + trigger.width).toBeLessThanOrEqual(width);
-        expect(trigger.width).toBeLessThanOrEqual(72);
-        await shoot(page, 'request-long-word', mode, [width]);
       });
 
       test('the form does not move when a status line changes (the step closed)', async ({ page }) => {

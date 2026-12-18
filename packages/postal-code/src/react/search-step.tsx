@@ -10,6 +10,7 @@
  * entry's graph.
  */
 
+import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Sheet } from '@12-apps/ui/data-display/Sheet';
 import { Button } from '@12-apps/ui/form/Button';
 import { FormControl, FormMessage } from '@12-apps/ui/form/Form';
@@ -144,6 +145,18 @@ function useKeepCursor(contentRef: React.RefObject<HTMLDivElement | null>, stree
   }, [contentRef, streetId, searching]);
 }
 
+/** The step's status line: a failure is an Alert (its ink holds 4.5:1 on a dark sheet, which the plain error colour does not), the rest a form message. */
+function StepLine({ line, failed, testId }: { readonly line: string | null; readonly failed: boolean; readonly testId: string }): React.ReactElement | null {
+  if (line === null) return null;
+  if (!failed) return <FormMessage dataTestId={testId}>{line}</FormMessage>;
+  // `role="none"` and no live setting: the polite region around it speaks the line once; no tab stop of its own.
+  return (
+    <Alert variant="danger" role="none" aria-live="off" tabIndex={-1} data-testid={testId}>
+      {line}
+    </Alert>
+  );
+}
+
 function StepContent({
   prefix,
   words,
@@ -178,7 +191,11 @@ function StepContent({
   };
   // The phone's Sheet closes itself on Escape; the inline panel has no dialog around it.
   const escape = (event: React.KeyboardEvent<HTMLElement>): void => {
-    if (event.key === 'Escape') onClose();
+    if (event.key !== 'Escape') return;
+    // The panel is not the host's dialog: the key ends the panel only, so a Dialog around the form keeps what was typed.
+    event.stopPropagation();
+    event.preventDefault();
+    onClose();
   };
   return (
     <Box ref={contentRef} dataTestId={ids.step} onKeyDown={header ? escape : undefined}>
@@ -190,11 +207,7 @@ function StepContent({
           {words.search}
         </Button>
         <Box role="status" aria-live="polite">
-          {line !== null && (
-            <FormMessage error={state.kind === 'failed'} dataTestId={ids.line}>
-              {line}
-            </FormMessage>
-          )}
+          <StepLine line={line} failed={state.kind === 'failed'} testId={ids.line} />
         </Box>
         {state.kind === 'many' && (
           <Candidates
