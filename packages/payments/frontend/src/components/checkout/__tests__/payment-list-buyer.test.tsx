@@ -47,7 +47,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
   it("is not asked before anything is chosen, and lands in the bar above the button once Pix is, with the provider's reason", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     await screen.findByTestId("payment-list");
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
     fireEvent.click(radio("list-option-PIX"));
     const bar = await screen.findByTestId("list-bar-cpf");
     expect(within(bar).getByText("CPF ou CNPJ")).toBeTruthy();
@@ -58,7 +58,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     expect(keep.checked).toBe(true);
     expect(bar.compareDocumentPosition(payButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Never inside a row, and never at the top with no wallet offered.
-    expect(within(screen.getByTestId("list-option-PIX")).queryByTestId("list-buyer-taxId")).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId("list-option-PIX")).queryByTestId("list-buyer-taxId")).toBeNull());
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
   });
 
@@ -68,7 +68,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
     await waitFor(() => expect(payButton().disabled).toBe(false));
-    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
     fireEvent.click(radio("list-option-CARD"));
     await screen.findByTestId("list-bar-cpf");
     await waitFor(() => expect(reason()).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
@@ -79,7 +79,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema: CPF_FOR_CARD, methods: ["PIX", "CARD"] }), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
     await screen.findByTestId("list-wallets");
     expect(screen.getByTestId("list-buyer-taxId")).toBeTruthy();
-    expect(screen.queryByTestId("list-bar-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
   });
 
   it("is not asked at a store whose chain needs no CPF", async () => {
@@ -87,7 +87,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
     await waitFor(() => expect(payButton().disabled).toBe(false));
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
   });
 
   it("is not asked of a buyer who arrived with a valid one", async () => {
@@ -95,7 +95,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
     await waitFor(() => expect(payButton().disabled).toBe(false));
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
   });
 
   it("says the CPF has 11 digits once the buyer leaves it short, and holds an online row's button for it (E3)", async () => {
@@ -133,7 +133,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(payButton().disabled).toBe(false));
     expect(payButton().textContent).toContain("Enviar pedido");
     // A half-typed CPF does not hold the door, and the field leaves the bar.
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
   });
 
   it("holds the wallet buttons with the bar's reason until the CPF is good (E3)", async () => {

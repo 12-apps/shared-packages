@@ -65,25 +65,29 @@ function focusCardNumber(list: HTMLElement | null): void {
  * with one on file, whose "Alterar" opens the block here, in its place.
  */
 export function BarPayer({ props, list }: { props: ListFaceProps; list: RefObject<HTMLElement | null> }): JSX.Element | null {
-  const { c, state } = props;
-  if (barCpfShown(props) && state.top) {
-    const typingCard = state.choice?.kind === "online" && state.choice.method === "CARD";
-    return (
-      <Box data-testid="list-bar-cpf">
-        <CpfTop
-          field={state.top}
-          buyer={c.buyer}
-          onBuyerChange={c.setBuyer}
-          copy={props.list.copy.buyer}
-          provider={cpfProvider(props.config?.chain, state.methods)}
-          onComplete={typingCard ? () => focusCardNumber(list.current) : undefined}
-          focusOnMount={props.revealed}
-          onKeepSaved={props.revealed ? props.onKeepSavedCpf : undefined}
-        />
-      </Box>
-    );
-  }
-  const name = c.buyer.name?.trim();
+  if (barCpfShown(props) && props.state.top) return <BarCpf props={props} list={list} />;
+  const name = props.c.buyer.name?.trim();
   if (!props.taxIdOnFile || !name || props.revealed || !payingHere(props)) return null;
-  return <PayerLine copy={props.list.copy} name={name} document={taxIdKind(c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={props.onRevealCpf} />;
+  return <PayerLine copy={props.list.copy} name={name} document={taxIdKind(props.c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={props.onRevealCpf} />;
+}
+
+/** The CPF block itself, in the bar; a complete CPF moves on to the card number when a new card is chosen. */
+function BarCpf({ props, list }: { props: ListFaceProps; list: RefObject<HTMLElement | null> }): JSX.Element | null {
+  const { c, state, revealed } = props;
+  if (!state.top) return null;
+  const typingCard = state.choice?.kind === "online" && state.choice.method === "CARD";
+  return (
+    <Box data-testid="list-bar-cpf">
+      <CpfTop
+        field={state.top}
+        buyer={c.buyer}
+        onBuyerChange={c.setBuyer}
+        copy={props.list.copy.buyer}
+        provider={cpfProvider(props.config?.chain, state.methods)}
+        onComplete={typingCard ? () => focusCardNumber(list.current) : undefined}
+        focusOnMount={revealed}
+        onKeepSaved={revealed ? props.onKeepSavedCpf : undefined}
+      />
+    </Box>
+  );
 }

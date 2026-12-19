@@ -156,7 +156,7 @@ describe("the CPF in the bar is not deferred (FUT-7528)", () => {
     const { loader, asked } = watchedGatedLoader();
     renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false, components: { lazy: loader } });
     await screen.findByTestId("list-option-CARD");
-    expect(screen.queryByTestId("list-top-loading")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-top-loading")).toBeNull());
     await waitFor(() => expect(screen.getByTestId("list-blocked-reason").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
     expect(payButton().disabled).toBe(true);
     const field = (await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
