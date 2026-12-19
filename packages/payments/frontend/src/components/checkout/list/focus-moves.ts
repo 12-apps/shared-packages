@@ -1,0 +1,70 @@
+import { flushSync } from "react-dom";
+
+import { NEW_CARD } from "../../../card";
+
+import type { ListCard } from "./use-list-state";
+
+/** The CPF block, wherever the list draws it. */
+const CPF_BLOCK = '[data-testid="list-cpf"]';
+
+/**
+ * Put the buyer in the CPF the choice they just made asks for (FUT-3995,
+ * FUT-7528): the field the choice opens in the bar — drawn now, still inside
+ * the tap's own handler, so a phone opens its keyboard — or the one a wallet
+ * pressed without it opened there (FUT-7559). The block, words included, is scrolled into view only
+ * when it is not already. The bar is the host's (or the computer's column), so
+ * the field is looked for in the list first, then in its document.
+ */
+export function focusCpf(list: HTMLElement | null): void {
+  if (!list) return;
+  flushSync(() => undefined);
+  const block = list.querySelector<HTMLElement>(CPF_BLOCK) ?? list.ownerDocument.querySelector<HTMLElement>(CPF_BLOCK);
+  const input = block?.querySelector<HTMLInputElement>("input");
+  if (!block || !input) return;
+  input.focus({ preventScroll: true });
+  // Absent where there is no layout (jsdom, a host's own tests): the focus alone.
+  if (typeof block.scrollIntoView === "function") block.scrollIntoView({ block: "nearest" });
+}
+
+/**
+ * Whether choosing this card row opens the fields of a new card to type
+ * (FUT-7560): the debit row always does; the credit row does when there is no
+ * saved card to open on — or, chosen again, while it shows the fields. The
+ * card fields come first then, and the CPF in the bar last: the choice leaves
+ * the focus where it was, and the CVV completed takes the buyer on
+ * ({@link focusAfterCard}). A saved card, or a card the host's balance covers,
+ * types nothing here, so the choice still goes to the CPF.
+ */
+export function typesNewCard(
+  row: { method: string; funding?: "DEBIT" },
+  card: Pick<ListCard, "saved" | "selection">,
+  again: boolean,
+  covered: boolean,
+): boolean {
+  if (row.method !== "CARD" || covered) return false;
+  if (row.funding === "DEBIT") return true;
+  return again ? card.selection === NEW_CARD : card.saved.length === 0;
+}
+
+/** The billing address a debit card still asks for (FUT-3754): its first empty field. */
+function emptyAddressField(scope: HTMLElement): HTMLInputElement | undefined {
+  const fields = scope.querySelectorAll<HTMLInputElement>('input[data-testid^="debit-address-"]');
+  return Array.from(fields).find((field) => !field.disabled && field.value.trim() === "");
+}
+
+/**
+ * Where the focus goes once the card's last field, the CVV, is complete
+ * (FUT-7560, owner's pick q3 A): the debit card's billing address while a
+ * field of it is empty — it is still the card's — else the CPF in the bar when
+ * the payment still needs it typed. With nothing left to type, the focus stays
+ * on the CVV.
+ */
+export function focusAfterCard(scope: HTMLElement | null, cpfPending: boolean): void {
+  if (!scope) return;
+  const address = emptyAddressField(scope);
+  if (address) {
+    address.focus();
+    return;
+  }
+  if (cpfPending) focusCpf(scope);
+}

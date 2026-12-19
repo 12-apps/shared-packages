@@ -151,22 +151,36 @@ function CardNumberInput({
   );
 }
 
-/** The side-by-side expiry + CVV fields. */
+/** Whether the number, the holder and the expiry are all valid — the card but its CVV. */
+function cardValid(card: CardDetails, copy: CardFieldCopy): boolean {
+  return !validateCardNumber(card.number, copy) && !validateHolder(card.holder, copy) && !validateExpiry(card.expiry, copy);
+}
+
+/** The side-by-side expiry + CVV fields; `onComplete` hears the CVV that completes the card. */
 function ExpiryCvvFields({
   card,
   fieldErrors,
   brand,
   setCard,
   setFieldErrors,
+  onComplete,
 }: {
   card: CardDetails;
   fieldErrors: CardFieldErrors;
   brand: CardBrand;
   setCard: SetCard;
   setFieldErrors: SetErrors;
+  onComplete?: () => void;
 }): JSX.Element {
   const { Input } = useCheckoutComponents();
   const copy = useCheckoutCopy().card.fields;
+  const onCvv = (value: string): void => {
+    const cvv = formatCvv(value);
+    setCard((prev) => ({ ...prev, cvv }));
+    // The CVV's last digit, typed just now on a card otherwise valid: the card is done.
+    const done = cvv.length === cvvLength(brand) && card.cvv.length < cvv.length && cardValid(card, copy);
+    if (done) onComplete?.();
+  };
   return (
     // Side by side while "Validade (MM/AA)" fits whole; stacked below that
     // (a phone's Pagamento card, FUT-3525) rather than cut to "Validade (MM/…".
@@ -199,7 +213,7 @@ function ExpiryCvvFields({
         value={card.cvv}
         error={Boolean(fieldErrors.cvv)}
         helperText={fieldErrors.cvv}
-        onChange={(event) => setCard((prev) => ({ ...prev, cvv: formatCvv(event.target.value) }))}
+        onChange={(event) => onCvv(event.target.value)}
         onBlur={() => setFieldErrors((prev) => ({ ...prev, cvv: validateCvv(card.cvv, copy, brand) }))}
         data-testid="card-cvv"
       />
@@ -223,6 +237,7 @@ export function NewCardForm({
   setCard,
   setFieldErrors,
   onSaveCardChange,
+  onComplete,
 }: {
   card: CardDetails;
   fieldErrors: CardFieldErrors;
@@ -231,6 +246,8 @@ export function NewCardForm({
   setCard: SetCard;
   setFieldErrors: SetErrors;
   onSaveCardChange?: (checked: boolean) => void;
+  /** The CVV's last digit completed a card otherwise valid: the caller moves the buyer on (FUT-7560). */
+  onComplete?: () => void;
 }): JSX.Element {
   const { Input, Checkbox } = useCheckoutComponents();
   const copy = useCheckoutCopy().card.fields;
@@ -269,6 +286,7 @@ export function NewCardForm({
         brand={brand}
         setCard={setCard}
         setFieldErrors={setFieldErrors}
+        onComplete={onComplete}
       />
       {onSaveCardChange ? (
         <Checkbox
