@@ -197,3 +197,22 @@ function base(over: Partial<Parameters<typeof textStyle>[1]>): Parameters<typeof
     ...over,
   };
 }
+
+describe('Text (native): the ink on a role\'s fill (FUT-7441)', () => {
+
+  it('draws the role\'s contrastText in both modes', () => {
+    for (const mode of [createUiTheme(), createUiTheme({ mode: 'dark' })]) {
+      expect(textStyle(mode, base({ color: 'primary', ink: 'onFill' })).color).toBe(mode.palette.primary.contrastText);
+      expect(textStyle(mode, base({ color: 'warning', ink: 'onFill' })).color).toBe(mode.palette.warning.contrastText);
+      expect(textStyle(mode, base({ color: 'neutral', ink: 'onFill' })).color).toBe(mode.palette.text.primary);
+    }
+  });
+
+  it('draws dark ink on a yellow brand fill, at 4.5:1 or more', () => {
+    const yellow = createUiTheme({ palette: { primary: '#ffd600' } });
+    const ink = String(textStyle(yellow, base({ color: 'primary', ink: 'onFill' })).color);
+    expect(ink).toBe(yellow.palette.primary.contrastText);
+    expect(getContrastRatio(ink, yellow.palette.primary.main)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(ink, '#fff')).toBeGreaterThan(4.5);
+  });
+});

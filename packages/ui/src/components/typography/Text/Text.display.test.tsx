@@ -1,3 +1,4 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
@@ -5,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Text } from './Text';
 import { inkOf } from './Text.ink';
 import { TEXT_NUMERIC_LINE_HEIGHT, textStepOf } from './Text.metrics';
+import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -135,3 +137,34 @@ describe('Text (web): a fixed step of a role (FUT-7083)', () => {
   });
 });
 
+
+describe('Text (web): the ink on a role\'s fill (FUT-7441)', () => {
+  it('draws the role\'s contrastText in both modes, and the text inks as they are', () => {
+    for (const theme of [createUiTheme(), createUiTheme({ mode: 'dark' })]) {
+      const source = {
+        mode: theme.palette.mode,
+        text: theme.palette.text,
+        paper: theme.palette.background.paper,
+        page: theme.palette.background.default,
+        role: theme.palette.primary,
+      };
+      expect(inkOf('primary', 'onFill', source)).toBe(theme.palette.primary.contrastText);
+      expect(inkOf('danger', 'onFill', { ...source, role: theme.palette.danger })).toBe(theme.palette.danger.contrastText);
+      expect(inkOf('neutral', 'onFill', source)).toBe(theme.palette.text.primary);
+      expect(inkOf('secondary', 'onFill', source)).toBe(theme.palette.text.secondary);
+    }
+  });
+
+  it('draws dark ink on a yellow brand fill, at 4.5:1 or more', () => {
+    const yellow = '#ffd600';
+    const mui = createTheme({ palette: { primary: { main: yellow } } });
+    render(
+      <ThemeProvider theme={mui}>
+        <Text color="primary" ink="onFill" dataTestId="on-yellow">cartão</Text>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('on-yellow')).toHaveStyle({ color: mui.palette.primary.contrastText });
+    expect(getContrastRatio(mui.palette.primary.contrastText, yellow)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(mui.palette.primary.contrastText, '#fff')).toBeGreaterThan(4.5);
+  });
+});

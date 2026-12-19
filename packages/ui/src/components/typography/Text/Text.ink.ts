@@ -20,6 +20,11 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * the box it sits in (no context carries a tint on either renderer), so an
  * `onTint` that guessed would change every tinted text the hosts already draw.
  *
+ * `onFill` is the role's `contrastText`: text on a `Box` filled with the
+ * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
+ * dark where `inverse` would draw it near-white (FUT-7441). The theme solves
+ * `contrastText` against the role's `main`, which is what `bg` fills with.
+ *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
  */
@@ -27,11 +32,12 @@ import type { ColorValue } from '../../../tokens/vocabulary';
 /** How far the muted ink moves toward the body ink on a tint, 0 to 1. */
 export const QUIET_INK_SHARE = 0.3;
 
-/** A palette role's three steps, as both renderers' palettes name them. */
+/** A palette role's three steps and the ink on its fill, as both renderers' palettes name them. */
 export interface InkRole {
   main: string;
   light: string;
   dark: string;
+  contrastText: string;
 }
 
 export interface InkSource {
@@ -56,9 +62,10 @@ export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): strin
   return source.role === undefined ? source.text.primary : roleInk(source.role, ink, source.mode);
 }
 
-/** A role's step: `main`, a fixed `light`/`dark` in both modes, or `onTint`'s dark by day and light by night. */
+/** A role's step: `main`, a fixed `light`/`dark` in both modes, the ink on its fill, or `onTint`'s dark by day and light by night. */
 function roleInk(role: InkRole, ink: TextInk, mode: InkSource['mode']): string {
   if (ink === 'main') return role.main;
+  if (ink === 'onFill') return role.contrastText;
   if (ink === 'light' || ink === 'dark') return role[ink];
   return mode === 'dark' ? role.light : role.dark;
 }
