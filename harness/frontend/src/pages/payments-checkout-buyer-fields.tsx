@@ -9,7 +9,7 @@
  * never an input for.
  *
  * Three stores here declare three different things, and the checkout — the
- * ONE list (FUT-4028) — has to follow each: the CPF at the top of Pagamento,
+ * ONE list (FUT-4028) — has to follow each: the CPF in the bar for the way to pay chosen (FUT-7528),
  * a mobile inside the chosen row, or nothing required. The fourth case is the
  * refusal itself, taken off the REAL wire: a charge raised with no CPF answers
  * 400 `MISSING_BUYER_FIELD` naming `cpf` — the server's own guard behind the

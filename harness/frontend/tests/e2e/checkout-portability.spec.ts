@@ -35,11 +35,11 @@ test('the same flow renders through a foreign design system, with the same test 
   await expect(mui.getByTestId('list-pay')).not.toHaveAttribute('data-ds', 'foreign');
 
   // The flow WORKS through the foreign table, not merely renders: the buyer
-  // types the CPF into a foreign input, and the rows and the card row's form
-  // are there to pay with.
-  await foreign.getByTestId('list-buyer-taxId').fill('529.982.247-25');
+  // chooses the card, types the CPF the bar asks for it (FUT-7528) into a
+  // foreign input, and the card row's form is there to pay with.
   await expect(foreign.getByTestId('list-option-PIX')).toBeVisible();
   await foreign.getByTestId('list-option-CARD-radio').check();
+  await foreign.getByTestId('list-buyer-taxId').fill('529.982.247-25');
   await expect(foreign.getByTestId('card-number')).toBeVisible();
 });
 
