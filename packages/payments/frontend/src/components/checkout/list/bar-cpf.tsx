@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { JSX, RefObject } from "react";
+import { useLayoutEffect, type JSX, type RefObject } from "react";
 
 import { taxIdKind } from "../../../card";
 import type { PaymentMethod } from "../types";
@@ -8,7 +8,7 @@ import { raisedMethod } from "./choice";
 import { CpfTop } from "./cpf-top";
 import type { ListFaceProps } from "./face-facts";
 import { PayerLine } from "./payer-line";
-import { cpfInBar, cpfProvider, walletsInPlay } from "./top-cpf";
+import { cpfAtTop, cpfInBar, cpfProvider } from "./top-cpf";
 
 // The CPF in the bar (FUT-7528) is imported, not deferred like the top
 // (FUT-3711): a tap on Pix or a card mounts it and moves the focus into it in
@@ -34,7 +34,7 @@ export function raisedOf(props: ListFaceProps): PaymentMethod | null {
 }
 
 /** Whether the CPF block is drawn in the bar now (FUT-7528, {@link cpfInBar}). */
-export function barCpfShown(props: ListFaceProps): boolean {
+function barCpfShown(props: ListFaceProps): boolean {
   return cpfInBar({
     top: props.state.top,
     buyer: props.c.buyer,
@@ -42,13 +42,13 @@ export function barCpfShown(props: ListFaceProps): boolean {
     method: raisedOf(props),
     door: props.state.choice?.kind === "door",
     revealed: props.revealed,
-    walletsOffered: walletsInPlay(props.cap.wallets.length, props.config),
+    walletsOffered: cpfAtTop(props.cap.wallets.length, props.cpfPinnedInBar),
   });
 }
 
 /** Whether the CPF block — with "Salvar meus dados" — is on screen, in the bar or at the top beside the wallets. */
 export function cpfBlockShown(props: ListFaceProps): boolean {
-  return barCpfShown(props) || (props.state.top !== null && walletsInPlay(props.cap.wallets.length, props.config));
+  return barCpfShown(props) || (props.state.top !== null && cpfAtTop(props.cap.wallets.length, props.cpfPinnedInBar));
 }
 
 /** Move the focus to "Número do cartão" — the next thing to type once the CPF is complete. */
@@ -73,7 +73,9 @@ export function BarPayer({ props, list }: { props: ListFaceProps; list: RefObjec
 
 /** The CPF block itself, in the bar; a complete CPF moves on to the card number when a new card is chosen. */
 function BarCpf({ props, list }: { props: ListFaceProps; list: RefObject<HTMLElement | null> }): JSX.Element | null {
-  const { c, state, revealed } = props;
+  const { c, state, revealed, onBarCpf } = props;
+  // Drawn here once, the block stays here: a wallet turning ready later does not move it (FUT-7528).
+  useLayoutEffect(() => onBarCpf(), [onBarCpf]);
   if (!state.top) return null;
   const typingCard = state.choice?.kind === "online" && state.choice.method === "CARD";
   return (

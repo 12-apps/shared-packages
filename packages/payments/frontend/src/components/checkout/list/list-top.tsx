@@ -6,7 +6,7 @@ import type { BuyerInfo, CheckoutCustomerField, CheckoutProviderConfig, PaymentM
 import type { ListChargeFailure } from "./charge-runners";
 import { raisedMethod } from "./choice";
 import { PartBoundary, deferredPart } from "./lazy-body";
-import { cpfHolds, walletsInPlay } from "./top-cpf";
+import { cpfHolds } from "./top-cpf";
 import type { CheckoutOnlineChoice, CheckoutPaymentList } from "./types";
 import type { ListCapability } from "./use-capability";
 import type { ListState } from "./use-list-state";
@@ -72,6 +72,8 @@ export interface ListTopFacts {
   revealed: boolean;
   /** Close a CPF opened over the one on file, keeping that one. */
   onKeepSavedCpf: () => void;
+  /** The bar holds the CPF block: the top draws only the wallets (FUT-7528). */
+  cpfPinnedInBar: boolean;
 }
 
 /** What the top of the list is handed by the face. */
@@ -107,10 +109,9 @@ export const TopPart = deferredPart<ListTopInput>(async () => (await import("./l
  * force whether or not the field is on screen.
  */
 export function ListTop(input: ListTopInput): JSX.Element | null {
-  // A top holds a ready wallet, or the CPF while a wallet is ready or declared (FUT-7528,
-  // `cpfInBar`): with none, the CPF is the bar's and there is no top.
-  const { cap, config, state } = input.props;
-  if (cap.wallets.length === 0 && !(state.top !== null && walletsInPlay(0, config))) return null;
+  // A top holds the ready wallets, and the CPF beside them unless the bar holds it (FUT-7528,
+  // `cpfAtTop`): with no wallet ready, the CPF is the bar's and there is no top.
+  if (input.props.cap.wallets.length === 0) return null;
   return <TopWithRetry {...input} />;
 }
 

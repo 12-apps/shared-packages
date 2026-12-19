@@ -141,9 +141,27 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await act(async () => latch.open({ result: true }));
     await screen.findByTestId("list-wallets");
     expect(screen.getByTestId("list-buyer-taxId")).toBe(field);
+    // Drawn in the bar, it stays in the bar: the top holds only the wallet.
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect(field.value).toBe("529.982");
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+  });
+
+  it("asks it in the bar, focused, on a store that declares a wallet this device never offers (FUT-7528 round 2)", async () => {
+    const google = installGoogle();
+    google.isReadyToPay.mockResolvedValue({ result: false });
+    renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    await screen.findByTestId("payment-list");
+    await waitFor(() => expect(google.isReadyToPay).toHaveBeenCalled());
+    // Nothing chosen and no wallet offered: no top, no field.
+    await waitFor(() => expect(screen.queryByTestId("list-top")).toBeNull());
+    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
+    fireEvent.click(radio("list-option-PIX"));
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByTestId("list-top")).toBeNull());
   });
 
   it("is never asked for a door row (R3)", async () => {
@@ -187,6 +205,20 @@ describe("a CPF on file (E2)", () => {
     expect(screen.getByTestId("payment-list")).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId("checkout-continue")).toBeNull());
     await waitFor(() => expect(screen.queryByTestId("buyer-cpf")).toBeNull());
+  });
+
+  it("'Alterar' opens the CPF in the bar on a store that declares a wallet this device never offers (FUT-7528 round 2)", async () => {
+    const google = installGoogle();
+    google.isReadyToPay.mockResolvedValue({ result: false });
+    renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" } });
+    await screen.findByTestId("payment-list");
+    await waitFor(() => expect(google.isReadyToPay).toHaveBeenCalled());
+    fireEvent.click(radio("list-option-PIX"));
+    fireEvent.click(await screen.findByTestId("list-payer-change"));
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByTestId("list-top")).toBeNull());
   });
 
   it("opens holding the CPF the host passed, masked; a new one must be valid (K6, U3)", async () => {

@@ -119,6 +119,17 @@ function useReveal(c: Controller, arrivedWith: BuyerInfo | undefined) {
   return useMemo(() => ({ revealed, onRevealCpf: () => setRevealed(true), onKeepSavedCpf }), [revealed, onKeepSavedCpf]);
 }
 
+/**
+ * Whether the CPF block has been drawn in the bar (FUT-7528): once it has, it
+ * stays there for the visit, so a wallet that turns ready while the buyer types
+ * does not move the field, its value or the focus to the top.
+ */
+function useCpfPin(): { cpfPinnedInBar: boolean; onBarCpf: () => void } {
+  const [cpfPinnedInBar, setPinned] = useState(false);
+  const onBarCpf = useCallback(() => setPinned(true), []);
+  return useMemo(() => ({ cpfPinnedInBar, onBarCpf }), [cpfPinnedInBar, onBarCpf]);
+}
+
 /** The list face, with what the step gathered for it. */
 function ListFaceFor({ props, state, charge, cap, onHandOff, reveal }: {
   props: PaymentListStepProps;
@@ -129,6 +140,7 @@ function ListFaceFor({ props, state, charge, cap, onHandOff, reveal }: {
   reveal: { revealed: boolean; onRevealCpf: () => void; onKeepSavedCpf: () => void };
 }): JSX.Element {
   const { c, cart, totalOverride } = props;
+  const pin = useCpfPin();
   const config = props.providerConfig ?? null;
   return (
     <ListFace
@@ -150,6 +162,8 @@ function ListFaceFor({ props, state, charge, cap, onHandOff, reveal }: {
       revealed={reveal.revealed}
       onRevealCpf={reveal.onRevealCpf}
       onKeepSavedCpf={reveal.onKeepSavedCpf}
+      cpfPinnedInBar={pin.cpfPinnedInBar}
+      onBarCpf={pin.onBarCpf}
     />
   );
 }

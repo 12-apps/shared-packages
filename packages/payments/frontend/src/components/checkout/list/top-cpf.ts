@@ -64,14 +64,25 @@ export function topCpfField(input: {
 }
 
 /**
- * Whether the list offers a wallet: one ready, or one the chain head DECLARES
- * (readiness — pay.js, the device, the host's price — arrives after the first
- * render). The CPF block is placed by this, never by the ready wallets alone,
- * so a wallet turning ready after a way to pay was chosen does not move the
- * field from the bar to the top under the buyer's finger (FUT-7528 round 1).
+ * Whether the list MAY draw a top: a wallet ready, or one the chain head
+ * DECLARES (readiness — pay.js, the device, the host's price — arrives after
+ * the first render). Only for preloading the top's chunk: the CPF block is
+ * placed by the READY wallets ({@link cpfAtTop}), since a declared wallet that
+ * never turns ready is not offered (FUT-7528 round 2).
  */
 export function walletsInPlay(readyWallets: number, config: CheckoutProviderConfig | null): boolean {
   return readyWallets > 0 || (cardHead(config)?.wallets?.length ?? 0) > 0;
+}
+
+/**
+ * Whether the CPF block sits at the top, beside the wallets: only while a
+ * wallet is READY, and never once the block has been drawn in the bar
+ * (`pinnedInBar`) — a wallet turning ready after a way to pay was chosen does
+ * not move the field, its value or the focus from the bar to the top under the
+ * buyer's finger (FUT-7528 rounds 1 and 2).
+ */
+export function cpfAtTop(readyWallets: number, pinnedInBar: boolean): boolean {
+  return readyWallets > 0 && !pinnedInBar;
 }
 
 /**
