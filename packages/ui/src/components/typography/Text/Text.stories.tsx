@@ -514,6 +514,20 @@ export const InverseInk: Story = {
   ),
 };
 
+/** `ink="onFill"`: a role's `contrastText`, on a `Box` filled with that role (`bg="primary"`): dark on a light brand colour, white on a deep one. */
+export const OnFillInk: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={1}>
+      {(['primary', 'success', 'warning', 'info', 'danger'] as const).map((role) => (
+        <LayoutBox key={role} bg={role} radius="md" p={2} gap={0.5}>
+          <Text size={20} weight="black" color={role} ink="onFill" dataTestId={`on-fill-${role}`}>12</Text>
+          <Text color={role} ink="onFill">cartão</Text>
+        </LayoutBox>
+      ))}
+    </LayoutBox>
+  ),
+};
+
 /** `ink="light"` / `"dark"`: a role's fixed step, the same in both modes (next to `main` and `onTint`, which follows the mode). */
 export const InkSteps: Story = {
   render: () => (

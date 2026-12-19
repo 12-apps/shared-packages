@@ -35,8 +35,12 @@ export type TextSize = SizeValue | number;
  *   for text on an ink ground (a `Box` with `bg="inverse"`): `inverse` the
  *   surface (`background.paper`), `inverseDefault` the page ground
  *   (`background.default`), for a host whose two differ.
+ * - `onFill`: the role's `contrastText`, for text on a `Box` filled with that
+ *   colour (`bg="primary"`): the ink the theme solves to read on the role's
+ *   `main` whatever the brand colour (dark on a yellow, white on a navy). The
+ *   text inks (`neutral`, `secondary`) have no fill and draw as `main`.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for
