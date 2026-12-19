@@ -7,8 +7,9 @@
  * the current width (a line that wraps on a phone included). Only the current
  * line is drawn over them. So the fields below never move as the lines come
  * and go, and no blank line sits above or below the one shown. With
- * `statusReserveLines`, the slot holds that many blank lines instead, and a
- * longer line grows it. Staff only:
+ * `statusReserveLines`, the slot holds that many blank lines instead, plus the
+ * help line of a field that asks for its code (so the slot never shrinks
+ * under it), and a longer line grows it. Staff only:
  * nothing here is on the storefront entry's graph.
  */
 
@@ -157,6 +158,10 @@ export function StaffStatusSlot({
   } else if (status !== 'idle') {
     current = { text: config.words[status], error: status === 'notFound', testId: ids.line(status) };
   }
-  const ghosts = reserveLines === undefined ? ghostsOf(config, words, step) : [];
+  // A set count still holds the help line a field that asks for its code shows while empty: it may wrap
+  // past the count, and the slot must not shrink when a shorter lookup line takes its place.
+  const asksForCode = step === undefined || required;
+  const held = asksForCode ? [words.help] : [];
+  const ghosts = reserveLines === undefined ? ghostsOf(config, words, step) : held;
   return <StatusSlot id={ids.status} ghosts={ghosts} current={current} anchorRef={anchorRef} reserveLines={reserveLines} />;
 }

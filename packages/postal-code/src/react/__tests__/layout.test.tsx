@@ -164,9 +164,11 @@ describe('statusReserveLines on a staff field', () => {
 
   it('with 1, holds one blank line in place of the tallest, and the shown line shares its cell', () => {
     render(<StaffForm initial={DOOR} search={vi.fn(async () => found([]))} layout={{ statusReserveLines: 1 }} />);
-    const [room, ...rest] = ghosts();
+    const [help, room, ...rest] = ghosts();
 
     expect(rest).toEqual([]);
+    // A required field asks for its code: its help line's height is held too, as it may wrap past the count.
+    expect(help?.textContent).toBe(STAFF.help);
     expect(room?.dataset.testid).toBe(`${ids().status}-room`);
     expect(heldLines(room as HTMLElement)).toBe(1);
     const shown = shownCell();
@@ -208,5 +210,35 @@ describe('statusReserveLines on a staff field', () => {
     expect(shown.textContent).toBe(WORDS[status]);
     expect(getComputedStyle(shown).gridArea).toBe(getComputedStyle(ghosts()[0] as HTMLElement).gridArea);
     expect(labelsOf(input()).map((label) => label.textContent)).toEqual([WORDS.label]);
+  });
+
+  it.each([
+    ['loading', new Promise<LookupResult>(() => undefined)],
+    ['found', Promise.resolve<LookupResult>({ status: 'found', address: { postalCode: '99999999', street: 'Rua Sete', neighborhood: 'Jardim Novo', city: 'São Paulo', state: 'SP' } })],
+  ] as const)('with 1, a help line taller than the room still holds the slot once %s', async (_step, answer) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+    render(
+      <StaffForm
+        initial={{ ...DOOR, postalCode: '' }}
+        search={vi.fn(async () => found([]))}
+        lookup={() => answer}
+        layout={{ statusReserveLines: 1, labelPlacement: 'above' }}
+      />,
+    );
+    const cells = (): (string | undefined)[] => ghosts().map((cell) => cell.dataset.testid ?? cell.textContent ?? undefined);
+    const held = [STAFF.help, `${ids().status}-room`];
+    expect(cells()).toEqual(held);
+    expect(shownCell()?.textContent).toBe(STAFF.help);
+
+    type('postal-code', '99999-999');
+    await act(async () => {
+      vi.advanceTimersByTime(10);
+    });
+    await settle();
+
+    // The help ghost stays in the shared cell, so the slot never drops to the one-line room.
+    expect(cells()).toEqual(held);
+    expect(shownCell()?.textContent).not.toBe(STAFF.help);
+    expect(getComputedStyle(ghosts()[0] as HTMLElement).gridArea).toBe(getComputedStyle(ghosts()[1] as HTMLElement).gridArea);
   });
 });
