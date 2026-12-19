@@ -20,7 +20,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 
 import type { CheckoutDoorOption } from "../list/types";
 import type { CheckoutCustomerField, CreateOrderRequest, CreateOrderResult } from "../types";
-import { SAVED_VISA, handOffStore, installApple, installGoogle, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
+import { SAVED_VISA, handOffStore, installApple, installGoogle, listFlow, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
 
 // A raised order is parked in `sessionStorage` (FUT-1140); one test's must not resume in the next.
 beforeEach(() => window.sessionStorage.clear());
@@ -271,6 +271,24 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(screen.queryByTestId("list-wallets-waiting")).toBeNull());
     expect(loadPaymentData).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("google-pay-native"));
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the bar's wallet button while the host re-prices, and lets it pay once the price is back (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
+    const host = { config: walletStore(), client: stubClient([]), taxIdOnFile: false };
+    const { rerender } = renderList({ ...host, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982.247-25");
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    rerender(listFlow({ ...host, list: {} }));
+    await waitFor(() => expect(reason()).toBe("Atualizando o valor…"));
+    expect(payButton().textContent).toContain("Pagar com Google Pay");
+    expect(payButton().disabled).toBe(true);
+    rerender(listFlow({ ...host, list: { totalCents: 2500 } }));
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    fireEvent.click(payButton());
     expect(loadPaymentData).toHaveBeenCalledTimes(1);
   });
 

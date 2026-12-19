@@ -217,7 +217,8 @@ function RaiseError({ c, owned, onRetry }: { c: Controller; owned: readonly stri
  */
 function reasonOf(props: ListFaceProps, door: CheckoutDoorOption | undefined, debit: DebitAddress | null, refusal?: ListChargeFailure["refusal"]): string | null {
   const wallet = barWallet(props);
-  if (wallet) return props.list.hold?.reason ?? walletCpfReason(props, wallet);
+  // The wallets' own hold last: the host re-pricing leaves no price for the sheet (F3, FUT-7559).
+  if (wallet) return props.list.hold?.reason ?? walletCpfReason(props, wallet) ?? walletsHeld({ list: props.list, cap: props.cap });
   return rowReason(props, door, debit, refusal);
 }
 

@@ -8,10 +8,13 @@ import { Given, Then, When } from './fixtures.js';
 /**
  * PAYING WITH A DIGITAL WALLET (FUT-471, FUT-472, FUT-3685).
  *
- * A wallet store opens on the ONE list (`paymentList`): the CPF asked once at
- * the top, then "PAGAMENTO RÁPIDO" — the wallet buttons — above the rows. The
- * wallet is not a fourth method: its press opens the sheet and raises a CARD
- * order behind it, and never changes the chosen row. The steps that assert an
+ * A wallet store opens on the ONE list (`paymentList`): "PAGAMENTO RÁPIDO" —
+ * the wallet buttons — above the rows, with no CPF beside them. The wallet is
+ * not a fourth method: its press opens the sheet and raises a CARD order
+ * behind it, and never changes the chosen row. A press without the CPF the
+ * provider needs opens no sheet: the CPF field opens in the bar, focused, and
+ * the buyer presses again once it is typed — a sheet needs a fresh tap, so
+ * nothing resumes by itself (FUT-7559). The steps that assert an
  * absence look for both the list's slot and the shipped button's container.
  *
  * The button element itself is rendered by the wallet's own script (brand
@@ -40,12 +43,9 @@ Given(
   },
 );
 
-When('ela informa o CPF no topo do pagamento', async ({ page }) => {
-  // Asked once, above the wallets — never a Dados step first (FUT-3685).
-  await expect(page.getByTestId('payment-list')).toBeVisible();
-  await topSettled(page);
-  const cpf = page.getByTestId('list-buyer-taxId');
-  if ((await cpf.count()) > 0) await cpf.fill(VALID_CPF);
+When('ela informa o CPF na barra', async ({ page }) => {
+  // The field the wallet's press opened, above the button (FUT-7559).
+  await page.getByTestId('list-bar-cpf').getByTestId('list-buyer-taxId').fill(VALID_CPF);
 });
 
 When('ela paga com o Google Pay em pagamento rápido', async ({ page }) => {
@@ -59,19 +59,22 @@ When('ela paga com o Apple Pay em pagamento rápido', async ({ page }) => {
 
 When('ela paga com um cartão novo pela lista', async ({ page }) => {
   await page.getByTestId('list-option-CARD-radio').check();
+  // The card's chain asks the CPF in the bar, once the row is chosen.
+  const cpf = page.getByTestId('list-bar-cpf').getByTestId('list-buyer-taxId');
+  if ((await cpf.count()) > 0 && (await cpf.inputValue()) === '') await cpf.fill(VALID_CPF);
   await fillCard(page);
   // "Pagar" turns into the five-second bar; nothing is sent until it fills.
   await page.getByTestId('list-pay').click();
   await expect(page.getByTestId('list-charge-bar')).toBeVisible();
 });
 
-Then('a carteira espera o CPF', async ({ page }) => {
-  // Held, with the bar's own reason under the buttons — the sheet cannot ask for it.
-  // Each button stays reachable, disabled and described by that reason.
-  await expect(page.getByTestId('list-wallets-held')).toBeVisible();
-  for (const button of await page.getByTestId('list-wallet-buttons').getByRole('button').all()) {
-    await expect(button).toBeDisabled();
-  }
+Then('a carteira espera o CPF na barra', async ({ page }) => {
+  // No sheet: the CPF opens in the bar, focused, and the line under the
+  // wallets says why. The bar's button pays with the wallet, held until the
+  // CPF is good — nothing is charged by itself.
+  await expect(page.getByTestId('list-wallets-waiting')).toBeVisible();
+  await expect(page.getByTestId('list-bar-cpf').getByTestId('list-buyer-taxId')).toBeFocused();
+  await expect(page.getByTestId('list-pay')).toBeDisabled();
 });
 
 Then('ela vê o botão do Google Pay em pagamento rápido', async ({ page }) => {

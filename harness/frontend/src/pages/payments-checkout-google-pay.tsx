@@ -11,8 +11,9 @@
  * installed global is used without a network request).
  *
  * The store opens on the ONE list (FUT-3685), dressed as the origin host's
- * storefront: the button is in "PAGAMENTO RÁPIDO", above the rows, and the
- * buyer's CPF is asked once at the top because the sheet cannot supply it.
+ * storefront: the button is in "PAGAMENTO RÁPIDO", above the rows. The sheet
+ * cannot supply the CPF, so a press without it opens the field in the bar
+ * instead of the sheet (FUT-7559).
  *
  * The journey's load-bearing assertion is the probe's provider-charge line:
  * `wallet:GOOGLE_PAY` proves the sheet's token crossed the flat `/charge`
@@ -38,8 +39,8 @@ export function PaymentsCheckoutGooglePayPage(): JSX.Element {
     <>
       <PageIntro title="Checkout · Google Pay (wallet)">
         One provider declaring CARD plus the <code>GOOGLE_PAY</code> wallet, with the
-        PAYMENT_GATEWAY parameters published on the chain head, on the ONE list: the CPF at the
-        top, the button in &quot;Pagamento rápido&quot;. The stubbed sheet&apos;s token crosses the
+        PAYMENT_GATEWAY parameters published on the chain head, on the ONE list: the button in
+        &quot;Pagamento rápido&quot;, the CPF in the bar. The stubbed sheet&apos;s token crosses the
         flat <code>/charge</code> wire as <code>wallet: {'{ type, key }'}</code> and the probe
         prints the instrument the provider actually received.
       </PageIntro>
