@@ -392,6 +392,8 @@ const STEP = {
   trigger: 'place-cep-search-open',
   street: 'place-cep-search-street',
   town: 'place-cep-search-town',
+  stateCode: 'place-cep-search-state',
+  stateNeeded: 'place-cep-search-state-needed',
   go: 'place-cep-search-go',
   line: 'place-cep-search-line',
   none: 'place-cep-search-none',
@@ -481,6 +483,35 @@ for (const mode of ['light', 'dark'] as const) {
         await page.getByTestId(STEP.street).press('Enter');
         await expect(page.getByTestId('place-cep-candidates')).toBeVisible();
         await shoot(page, 'request-results', mode, width === 1280 ? [1280, 1920] : [width]);
+      });
+
+      test('Cidade and UF share one row; a town without UF searches the street and asks for the UF', async ({ page }) => {
+        await openRequest(page, mode, 'Rua Sete');
+        await page.getByTestId(STEP.trigger).click();
+        const town = page.getByTestId(STEP.town);
+        const uf = page.getByTestId(STEP.stateCode);
+        await expect(uf).toHaveValue('MG');
+        const townBox = await town.boundingBox();
+        const ufBox = await uf.boundingBox();
+        expect(townBox && ufBox).toBeTruthy();
+        if (!townBox || !ufBox) return;
+        expect(Math.abs(ufBox.y - townBox.y)).toBeLessThan(2);
+        expect(ufBox.x).toBeGreaterThan(townBox.x + townBox.width);
+        expect(ufBox.width).toBeLessThan(townBox.width);
+        expect(ufBox.x + ufBox.width).toBeLessThanOrEqual(width);
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: no part of the step overflows the width under test.
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+        expect(overflow).toBe(false);
+        await shoot(page, 'request-state', mode, [width]);
+        await uf.fill('');
+        await page.getByTestId(STEP.go).click();
+        const hint = page.getByTestId(STEP.stateNeeded);
+        await expect(hint).toHaveText('Preencha a UF para buscar nesta cidade.');
+        await expect(page.getByTestId('place-cep-candidates')).toBeVisible();
+        const hintBox = await hint.boundingBox();
+        expect(hintBox).toBeTruthy();
+        if (hintBox) expect(hintBox.x + hintBox.width).toBeLessThanOrEqual(width);
+        await shoot(page, 'request-state-needed', mode, [width]);
       });
 
       test('a pick fills the address, closes the step and moves to the number', async ({ page }) => {
