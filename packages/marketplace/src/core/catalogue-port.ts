@@ -101,6 +101,31 @@ export interface CatalogueSentOption {
 export type CatalogueSentOptions = Readonly<Record<string, CatalogueSentOption>>;
 
 /**
+ * What the last successful publish sent for the item beyond its price and its
+ * options' prices, availability and held photos (FUT-7396): what a marketplace
+ * can only change by sending the whole item again. The engine keeps it on the
+ * publication (`sentItem`) and compares the item with it, so a change of price
+ * or availability alone goes out as the marketplace's cheaper partial update.
+ * `imageUrl` is the URL the publish was made from, held or not.
+ */
+export interface CatalogueSentItem {
+  name: string;
+  description: string | null;
+  categoryName: string;
+  imageUrl: string | null;
+  groups: readonly CatalogueSentGroup[];
+}
+
+/** A group as it was sent: its shape, and each option's name and photo URL. */
+export interface CatalogueSentGroup {
+  ref: string;
+  name: string;
+  min: number;
+  max: number;
+  options: readonly { ref: string; name: string; imageUrl: string | null }[];
+}
+
+/**
  * What the adapter is handed to publish: the host's item with `priceCents`
  * already the price for THIS marketplace (the connection's own price when the
  * store set one, else the store's), and the engine's stable reference.
@@ -130,6 +155,21 @@ export interface CatalogueItemOut extends CatalogueItem {
    * before the first publish with options.
    */
   sentOptions?: CatalogueSentOptions;
+  /**
+   * OPTIONAL (FUT-7396). What the last successful publish sent for the item
+   * (`CatalogueSentItem`), null before the first publish that kept it. With
+   * `sentPriceCents` it is what `catalogueChanges` compares the item with: an
+   * adapter whose marketplace takes a partial update sends only what changed.
+   */
+  sentItem?: CatalogueSentItem | null;
+  /** OPTIONAL (FUT-7396). The price the last successful publish sent, null before the first. */
+  sentPriceCents?: number | null;
+  /**
+   * OPTIONAL (FUT-7396). The item is in the marketplace's catalogue for sale
+   * now: published, and not withdrawn since. False after a withdraw: a
+   * re-publish makes it available again.
+   */
+  live?: boolean;
 }
 
 /** A photo a marketplace holds: the adapter's reference to it, and the URL it was made from. */
@@ -191,7 +231,9 @@ export type CataloguePublishResult =
       sku?: string;
       /**
        * OPTIONAL. The photo the marketplace now holds (stored for the next
-       * publish to reuse), null when it holds none; absent leaves the stored one.
+       * publish to reuse), null when it holds none; absent leaves the stored
+       * one, and with `warning` absent too, the stored warning (a publish that
+       * touched no photo, FUT-7396).
        */
       image?: CatalogueStoredImage | null;
       /**
@@ -202,7 +244,26 @@ export type CataloguePublishResult =
       /** OPTIONAL. What the publish could not do although it succeeded (the item's photo or an option's). */
       warning?: CatalogueWarningCode;
     }
-  | CatalogueFailure;
+  | (CatalogueFailure & {
+      /**
+       * OPTIONAL. What reached the marketplace before a later call of the
+       * same publish failed (FUT-7396): the engine keeps it as what was last
+       * sent, so the next diff lists only what is still missing and the host
+       * can tell a send that changed something from one that changed nothing.
+       */
+      partial?: CataloguePartialSend;
+    });
+
+/** What part of a failed publish went through (FUT-7396): the same fields a `published` answer stamps. */
+export interface CataloguePartialSend {
+  externalId: string;
+  /** The item's price the marketplace now has. */
+  sentPriceCents: number;
+  /** Absent: the options' stored state stays. */
+  options?: CatalogueSentOptions;
+  /** Absent: no photo was touched. */
+  image?: CatalogueStoredImage | null;
+}
 
 /** A marketplace the store's software writes to. */
 export interface PushCatalogue {

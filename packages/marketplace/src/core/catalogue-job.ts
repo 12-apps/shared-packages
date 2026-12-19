@@ -1,10 +1,21 @@
 import type { OutboundResult } from "./adapter";
-import type { CatalogueCallContext, CatalogueFailure, CatalogueItem, CatalogueItemOut, CataloguePublishResult, MarketplaceCatalogue } from "./catalogue-port";
+import { sentItemOf } from "./catalogue-changes";
+import type {
+  CatalogueCallContext,
+  CatalogueFailure,
+  CatalogueItem,
+  CatalogueItemOut,
+  CataloguePartialSend,
+  CataloguePublishResult,
+  CatalogueSentItem,
+  MarketplaceCatalogue,
+} from "./catalogue-port";
 import {
   CATALOGUE_ROW_SELECT,
   NO_FAILURE,
   catalogueConnection,
   catalogueTable,
+  isLive,
   truncateReason,
   type CatalogueFailureCode,
   type CatalogueRow,
@@ -83,7 +94,7 @@ type RunResult = CataloguePublishResult | OutboundResult;
 
 /** What a run did instead of a call: an engine-side reason it cannot be made. */
 type Run =
-  | { result: RunResult; sentPriceCents: number | null; name?: string; waited?: boolean }
+  | { result: RunResult; sentPriceCents: number | null; sentItem?: CatalogueSentItem; name?: string; waited?: boolean }
   | { code: CatalogueFailureCode };
 
 /** The call this run makes, or the code that stands in for it. */
@@ -107,10 +118,11 @@ async function callFor(
   if (catalogue.mode === "pull") {
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
-  return { result: await catalogue.publishItem(call, publishOf(row, item, priceCents)), sentPriceCents: priceCents, name: item.name };
+  const result = await catalogue.publishItem(call, publishOf(row, item, priceCents));
+  return { result, sentPriceCents: priceCents, sentItem: sentItemOf(item), name: item.name };
 }
 
-/** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options). */
+/** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options, its words). */
 function publishOf(row: CatalogueRow, item: CatalogueItem, priceCents: number): CatalogueItemOut {
   const storedImage = row.imageRef && row.imageSourceUrl ? { ref: row.imageRef, sourceUrl: row.imageSourceUrl } : null;
   return {
@@ -121,6 +133,9 @@ function publishOf(row: CatalogueRow, item: CatalogueItem, priceCents: number): 
     externalId: row.externalId,
     storedImage,
     sentOptions: row.sentOptions ?? {},
+    sentItem: row.sentItem,
+    sentPriceCents: row.sentPriceCents,
+    live: isLive(row),
   };
 }
 
@@ -190,15 +205,20 @@ async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: Ru
   });
 }
 
+/** The photo a publish held, or nothing when the publish touched no photo. */
+function publishedImage(image: Extract<RunResult, { kind: "published" }>["image"]): Record<string, unknown> {
+  return image === undefined ? {} : { imageRef: image?.ref ?? null, imageSourceUrl: image?.sourceUrl ?? null };
+}
+
 /** What a successful publish leaves on the row beyond its state: the item's id, the photo held, what each option went out as, the warning. */
 function publishedExtras(result: RunResult): Record<string, unknown> {
   if (result.kind !== "published") return { warningCode: null };
-  const image =
-    result.image === undefined
-      ? {}
-      : { imageRef: result.image?.ref ?? null, imageSourceUrl: result.image?.sourceUrl ?? null };
+  const image = publishedImage(result.image);
   const options = result.options === undefined ? {} : { sentOptions: result.options };
-  return { externalId: result.externalId, warningCode: result.warning ?? null, ...image, ...options };
+  // A publish that touched no photo (a price or availability change sent as a
+  // partial update, FUT-7396) leaves what the last one said about the photos.
+  const warning = result.image === undefined && result.warning === undefined ? {} : { warningCode: result.warning ?? null };
+  return { externalId: result.externalId, ...warning, ...image, ...options };
 }
 
 async function stampSuccess(
@@ -207,13 +227,14 @@ async function stampSuccess(
   row: CatalogueRow,
   action: CatalogueAction,
   result: RunResult,
-  sentPriceCents: number | null,
+  sent: { sentPriceCents: number | null; sentItem?: CatalogueSentItem },
 ): Promise<void> {
   const now = ctx.ports.clock.now();
   const externalId = result.kind === "published" ? result.externalId : null;
+  const kept = sent.sentItem === undefined ? {} : { sentItem: sent.sentItem };
   const data =
     action === "publish"
-      ? { status: "PUBLISHED", publishedAt: now, sentPriceCents, ...publishedExtras(result), ...NO_FAILURE }
+      ? { status: "PUBLISHED", publishedAt: now, sentPriceCents: sent.sentPriceCents, ...kept, ...publishedExtras(result), ...NO_FAILURE }
       : { status: "WITHDRAWN", withdrawnAt: now, ...NO_FAILURE };
   const moved = await table.updateMany({ where: stillAsked(row, action), data });
   if (moved.count > 0) return;
@@ -227,10 +248,11 @@ interface Failure {
   reason: string | null;
 }
 
-async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, now: Date): Promise<void> {
+async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, now: Date, landed = {}): Promise<void> {
   await table.updateMany({
     where: stillAsked(row, action),
     data: {
+      ...landed,
       status: "FAILED",
       failedAction: action === "publish" ? "PUBLISH" : "WITHDRAW",
       failureCode: failure.code,
@@ -272,8 +294,27 @@ function waitedOut(ctx: EngineContext, row: CatalogueRow, action: CatalogueActio
   return { kind: "skipped", reason: detail };
 }
 
-async function fail(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, detail: string) {
-  await stampFailure(table, row, action, failure, ctx.ports.clock.now());
+/** What part of a failed publish landed (FUT-7396), kept as last sent with `publishedAt` now: the host reads that this send changed something. */
+function landedOf(partial: CataloguePartialSend | undefined, run: { sentItem?: CatalogueSentItem }, now: Date): Record<string, unknown> {
+  if (partial === undefined) return {};
+  const options = partial.options === undefined ? {} : { sentOptions: partial.options };
+  const item = run.sentItem === undefined ? {} : { sentItem: run.sentItem };
+  return { externalId: partial.externalId, sentPriceCents: partial.sentPriceCents, publishedAt: now, ...item, ...options, ...publishedImage(partial.image) };
+}
+
+/** The part of a failed call that landed, when the adapter says one did. */
+const partialOf = (result: RunResult): CataloguePartialSend | undefined => ("partial" in result ? result.partial : undefined);
+
+async function fail(
+  ctx: EngineContext,
+  table: CatalogueTable,
+  row: CatalogueRow,
+  action: CatalogueAction,
+  failure: Failure,
+  detail: string,
+  landed: Record<string, unknown> = {},
+) {
+  await stampFailure(table, row, action, failure, ctx.ports.clock.now(), landed);
   ctx.ports.logger.error(`${MARKETPLACE_CATALOGUE_JOB}: ${action} of ${row.productId} on ${row.provider} failed (${failure.code}): ${detail}`);
   ctx.ports.publishChanged(row.clientId);
   return { kind: "failed" as const, action, reason: failure.code };
@@ -305,17 +346,19 @@ async function settle(
 ): Promise<CatalogueOutcome> {
   const { result } = run;
   if (result.kind === "accepted" || result.kind === "published") {
-    await stampSuccess(ctx, table, row, action, result, run.sentPriceCents);
+    await stampSuccess(ctx, table, row, action, result, run);
     if (action === "publish") await mapPublishedSku(ctx, row, result, run.name);
     ctx.ports.publishChanged(row.clientId);
     return { kind: "done", action };
   }
   const detail = result.kind === "retry" ? result.reason : `refused ${result.status}: ${result.message}`;
+  const landed = landedOf(partialOf(result), run, ctx.ports.clock.now());
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
+    if (Object.keys(landed).length > 0) await table.updateMany({ where: stillAsked(row, action), data: landed });
     throw new CatalogueRetryError(`${action} of ${row.productId} on ${row.provider}: ${detail}`);
   }
   if (result.kind === "retry" && run.waited) return waitedOut(ctx, row, action, detail);
-  return fail(ctx, table, row, action, failureOf(result), detail);
+  return fail(ctx, table, row, action, failureOf(result), detail, landed);
 }
 
 function readRow(table: CatalogueTable, payload: CatalogueJobPayload): Promise<CatalogueRow | null> {

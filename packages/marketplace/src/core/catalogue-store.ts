@@ -1,5 +1,5 @@
 import { forgetCategory, resolveCategory, type CategoryRunState } from "./catalogue-category";
-import type { CatalogueCallContext, CatalogueSentOptions, CatalogueWarningCode } from "./catalogue-port";
+import type { CatalogueCallContext, CatalogueSentItem, CatalogueSentOptions, CatalogueWarningCode } from "./catalogue-port";
 import { connectionMerchantId, readOutboundConnection } from "./integration";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -78,6 +78,12 @@ export interface CatalogueRow extends CataloguePublicationView {
    * publish with options. Read by the engine only; a host never needs it.
    */
   sentOptions: CatalogueSentOptions | null;
+  /**
+   * What the last successful push publish sent for the item beyond its prices
+   * (FUT-7396): its words, category, photo URL and option groups. Null before
+   * the first publish that kept it. Read by the engine only.
+   */
+  sentItem: CatalogueSentItem | null;
 }
 
 export const CATALOGUE_ROW_SELECT = {
@@ -92,6 +98,7 @@ export const CATALOGUE_ROW_SELECT = {
   imageRef: true,
   imageSourceUrl: true,
   sentOptions: true,
+  sentItem: true,
   warningCode: true,
   failedAction: true,
   failureCode: true,
@@ -108,6 +115,10 @@ export type CatalogueTable = NonNullable<MarketplaceDb["marketplaceCataloguePubl
 export async function catalogueTable(ctx: EngineContext): Promise<CatalogueTable | null> {
   return (await ctx.ports.db()).marketplaceCataloguePublication ?? null;
 }
+
+/** In the marketplace's catalogue for sale now: published, and not withdrawn since. */
+export const isLive = (row: Pick<CatalogueRow, "publishedAt" | "withdrawnAt">): boolean =>
+  row.publishedAt !== null && (row.withdrawnAt === null || row.withdrawnAt < row.publishedAt);
 
 /** A row without the engine's own columns. */
 export function viewOf(row: CatalogueRow): CataloguePublicationView {

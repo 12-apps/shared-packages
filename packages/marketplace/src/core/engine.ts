@@ -36,6 +36,11 @@ import {
 import { runCatalogue, type CatalogueJobPayload, type CatalogueOutcome } from "./catalogue-job";
 import type { CatalogueMenuOptions } from "./catalogue-port";
 import { readMarketplaceCatalogue } from "./catalogue-read";
+import {
+  readCatalogueChanges,
+  type CatalogueChangesInput,
+  type CataloguePendingChanges,
+} from "./catalogue-resend";
 import type { CatalogueReadResult } from "./catalogue-read-port";
 import type { CataloguePublicationView } from "./catalogue-store";
 import { courierEngine } from "./courier";
@@ -255,6 +260,12 @@ export interface MarketplaceEngine
     productIds: readonly string[];
     providers?: readonly string[];
   }): Promise<CataloguePublicationView[]>;
+  /**
+   * What these products have that their publication on a push marketplace
+   * does not (FUT-7396): one entry per publication in its catalogue now, its
+   * changes empty when the marketplace shows it as it is here. Two reads.
+   */
+  catalogueChanges(input: CatalogueChangesInput): Promise<CataloguePendingChanges[]>;
   /** The menu part of the document a PULL marketplace reads, for the host to serve. */
   catalogueDocument(input: {
     clientId: string;
@@ -364,6 +375,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     publish: (input) => publishToCatalogue(ctx, input),
     withdraw: (input) => withdrawFromCatalogue(ctx, input),
     catalogueState: (input) => readCatalogueState(ctx, input),
+    catalogueChanges: (input) => readCatalogueChanges(ctx, input),
     catalogueDocument: (input) => readCatalogueDocument(ctx, input),
     runCatalogue: (payload, attempt) => runCatalogue(ctx, payload, attempt),
     readCatalogue: (input) => readMarketplaceCatalogue(ctx, input),

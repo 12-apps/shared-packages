@@ -1277,3 +1277,34 @@ Merchant API `merchant/v1.0/merchants/{id}/opening-hours`) takes the store's wee
   `marketplace_opening_hours`, one row per store and marketplace. Take it in with
   `prisma:sync-partials` before the bump's code runs, and register the
   `opening-hours` blueprint with the other jobs.
+
+## 21. Catalogue publishing: a change sent as only what changed (FUT-7396)
+
+A push publication now keeps what its last publish sent for the item beyond
+the prices (`sent_item`: name, description, category, photo URL and option
+groups), so the engine can tell what changed since, and iFood takes a price or
+an availability change as its PATCH (`/items/price`, `/options/price`,
+`/options/status`), a name, photo or option-shape change through `PUT /items`
+at the prices last sent and then the PATCHes.
+
+- **The migration.** `20261219090000_marketplace_catalogue_sent_item` adds one
+  nullable JSONB column, additive and replay-safe. Take it in with
+  `prisma:sync-partials` before the bump's code runs. A row from before it
+  compares only its price and options until its next publish keeps the rest.
+- **The reads.** `engine.catalogueChanges({ clientId, productIds, providers? })`
+  answers, per publication in a push marketplace's catalogue now, the
+  `CatalogueChange`s the marketplace does not have yet (vocabulary: `price`,
+  `name`, `description`, `category`, `photo`, `optionPrice`, `optionAvailable`,
+  `optionName`, `optionPhoto`, `optionAdded`, `optionRemoved`, `groups`; the host
+  words them). It reads the rows once and the host's items once, with their
+  option groups. Each entry carries the publication's `status`
+  (`PUBLISHING`, `PUBLISHED`, `FAILED`), so a host shows a send in flight. Empty:
+  the marketplace shows the product as it is here.
+- **The send.** `engine.publish` again on each publication that has a change
+  (the host's own publish path, one batch): a product's page sends its own; an
+  extra's page sends every product that offers it, so one tap updates the
+  extra in all of them. Nothing is sent on a product's save: only `publish`
+  sends, and on a live item the job sends only what changed.
+- **The adapter.** `CatalogueItemOut` carries `sentItem`, `sentPriceCents` and
+  `live` (all optional). A published result with no `image` and no `warning`
+  touched no photo, and the stored warning stays.

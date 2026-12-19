@@ -325,6 +325,12 @@ model MarketplaceCataloguePublication {
   /// like `imageRef`), and the state a later change is compared with. NULL
   /// before the first publish with options.
   sentOptions    Json?   @map("sent_options")
+  /// What the last successful publish sent for the item beyond its price and
+  /// its options' prices and photos (FUT-7396): `{ name, description,
+  /// categoryName, imageUrl, groups: [{ ref, name, min, max, options: [{ ref,
+  /// name, imageUrl }] }] }`. A re-send compares the item with it and sends a
+  /// price or status change as a PATCH; NULL before the first such publish.
+  sentItem       Json?   @map("sent_item")
   /// What the last successful publish could not do: IMAGE_TOO_LARGE |
   /// IMAGE_REFUSED (CHECK); NULL when it did everything.
   warningCode    String? @map("warning_code")

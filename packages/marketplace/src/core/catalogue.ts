@@ -5,6 +5,7 @@ import {
   NO_FAILURE,
   catalogueConnection,
   catalogueTable,
+  isLive,
   viewOf,
   type CataloguePublicationView,
   type CatalogueRow,
@@ -189,8 +190,7 @@ function menuPrice(row: CatalogueRow, storePrice: number): number | null {
   if (row.status !== "FAILED") return row.priceCents ?? storePrice;
   // Published, and not withdrawn since: a withdraw → re-publish that FAILED is
   // not on the marketplace's menu, so it is not listed at an old price.
-  const live = row.publishedAt !== null && (row.withdrawnAt === null || row.withdrawnAt < row.publishedAt);
-  const republishFailed = row.failedAction === "PUBLISH" && live;
+  const republishFailed = row.failedAction === "PUBLISH" && isLive(row);
   return republishFailed ? (row.sentPriceCents ?? row.priceCents ?? storePrice) : null;
 }
 
