@@ -5,6 +5,7 @@ import { toast } from '@12-apps/notifications/toast';
 import { Toast, ToastHost } from '@12-apps/notifications/toast/react';
 import { notificationsManifest } from '@12-apps/notifications/manifest';
 import { notificationsWebManifest } from '@12-apps/notifications/manifest/web';
+import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 import { webWiringHost } from '../wiring-web';
 
 import {
@@ -177,16 +178,34 @@ function AttentionSection(): JSX.Element {
   );
 }
 
+/** `?mode=dark` draws the toasts on the dark palette, so a run gate shoots both. */
+function DarkWhenAsked({ children }: { children: JSX.Element }): JSX.Element {
+  const dark = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('mode') === 'dark';
+  const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);
+  return theme ? <ThemeProvider theme={theme}>{children}</ThemeProvider> : children;
+}
+
 /**
  * The toast column, mounted as a host mounts it: ONE `ToastHost` with the
  * host's two sentences, a queued toast raised from outside React (`toast(…)`)
  * and a declarative one whose live state the host owns (`<Toast>`). Both land
- * in the same column at the top of the screen.
+ * in the same column at the top of the screen. A "copied" receipt raised with
+ * `placement: 'bottom'` is docked above the page's bottom bar instead, which
+ * publishes its height the way a host's bar does.
  */
 function ToastSection(): JSX.Element {
   const [held, setHeld] = useState(false);
+  const [bar, setBar] = useState(false);
+  useEffect(() => {
+    // What a host's bottom bar does: publish its height for the bottom lane.
+    document.documentElement.style.setProperty('--harness-bottom-bar-height', bar ? '72px' : '0px');
+  }, [bar]);
   return (
-    <ToastHost dismissLabel="Fechar aviso" moreLabel={(count) => `+${count} avisos`}>
+    <ToastHost
+      dismissLabel="Fechar aviso"
+      moreLabel={(count) => `+${count} avisos`}
+      bottomOffset="var(--harness-bottom-bar-height, 0px)"
+    >
       <button
         type="button"
         data-testid="host-toast-raise"
@@ -202,6 +221,25 @@ function ToastSection(): JSX.Element {
       <button type="button" data-testid="host-toast-hold" onClick={() => setHeld(true)}>
         Aviso fixo
       </button>
+      <button
+        type="button"
+        data-testid="host-toast-copy"
+        onClick={() =>
+          toast.success('Código copiado', { id: 'host-toast-copied', testId: 'host-toast-copied', placement: 'bottom' })
+        }
+      >
+        Copiar código
+      </button>
+      <button type="button" data-testid="host-toast-bar" onClick={() => setBar((shown) => !shown)}>
+        Barra embaixo
+      </button>
+      {bar && (
+        <div
+          data-testid="host-bottom-bar"
+          // Takes no taps: the page's buttons may sit under it on a short screen.
+          style={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: 72, background: '#eee', pointerEvents: 'none' }}
+        />
+      )}
       <Toast
         open={held}
         severity="error"
@@ -238,7 +276,9 @@ export function NotificationsCenterPage(): JSX.Element {
       <AttentionSection />
 
       <h2>Toasts (pacote)</h2>
-      <ToastSection />
+      <DarkWhenAsked>
+        <ToastSection />
+      </DarkWhenAsked>
     </div>
   );
 }

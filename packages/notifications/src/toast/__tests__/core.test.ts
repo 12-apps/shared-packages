@@ -45,6 +45,25 @@ describe('toast store', () => {
     expect(onFirst).toHaveBeenCalledWith('replaced');
   });
 
+  it('draws a toast at the top unless it asks for the bottom', () => {
+    const store = createToastStore();
+    store.show('Salvo');
+    store.show('Código copiado', { placement: 'bottom' });
+    expect(store.getSnapshot().map((item) => item.placement)).toEqual(['top', 'bottom']);
+  });
+
+  it('moves a toast raised again with the same id to its new placement, once', () => {
+    const store = createToastStore();
+    store.show('Código copiado', { id: 'copied', placement: 'bottom' });
+    store.show('Código copiado de novo', { id: 'copied' });
+    expect(store.getSnapshot()).toHaveLength(1);
+    expect(store.getSnapshot()[0]).toMatchObject({ message: 'Código copiado de novo', placement: 'top' });
+    store.update('copied', { placement: 'bottom' });
+    expect(store.getSnapshot()[0]?.placement).toBe('bottom');
+    store.update('copied', { message: 'Outra frase' });
+    expect(store.getSnapshot()[0]?.placement).toBe('bottom');
+  });
+
   it('updates a toast in place, and a severity change takes the new severity lifetime', () => {
     const store = createToastStore();
     const id = store.show('Enviando…', { severity: 'loading', dismissible: false });
