@@ -90,7 +90,7 @@ export function revealNumber(
 const BLANK_LINE = String.fromCharCode(0xa0);
 
 /** Refuses a `statusReserveLines` the slot cannot hold: it is a count of lines. */
-export function checkReserveLines(lines: number | undefined): void {
+function checkReserveLines(lines: number | undefined): void {
   if (lines === undefined || (Number.isInteger(lines) && lines >= 0)) return;
   throw new Error(`@12-apps/postal-code: statusReserveLines must be a whole number, 0 or more (got ${String(lines)})`);
 }
