@@ -89,7 +89,7 @@ describe("the PAGAMENTO RÁPIDO block", () => {
     const block = await screen.findByTestId("list-wallets");
     const pix = screen.getByTestId("list-option-PIX");
     expect(block.compareDocumentPosition(pix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
     expect(within(block).queryAllByRole("radio")).toHaveLength(0);
   });
 

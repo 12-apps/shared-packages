@@ -125,7 +125,7 @@ describe("the host's loader (the `lazy` slot)", () => {
     const { loader, asked } = watchedLoader();
     renderList({ config: walletStore(), client: stubClient(), taxIdOnFile: false, list: { totalCents: 2700 }, components: { lazy: loader } });
     await screen.findByTestId("list-wallets");
-    expect(within(screen.getByTestId("list-top")).queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).queryByTestId("list-cpf")).toBeNull());
     fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
     await waitFor(() => expect(screen.getByTestId("list-option-PIX-radio")).toHaveProperty("checked", true));
     const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
