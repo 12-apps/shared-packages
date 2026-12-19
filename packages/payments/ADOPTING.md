@@ -832,7 +832,7 @@ any design system satisfies them with a thin — often identity — mapping):
 | `LoadingState` | spinner + `message` |
 | `Stepper` | `steps[{id,label}]`, `activeId`, `completed` |
 | `RadioGroup` | `options[{value,label,description}]` (the saved-cards list) |
-| `ActionBar` | the bottom CTA bar — host chrome (this repo's storefront passes its `StickyActionBar`) |
+| `ActionBar` | the bottom CTA bar — host chrome (this repo's storefront passes its `StickyActionBar`). `stuck` false: the bar is taller than 80% of the visible screen, so draw it in the page flow, neither fixed nor sticky, and drop any end-of-page spacer (FUT-7560) |
 | `lazy` | not a primitive: the loader for the parts of a screen deferred to a chunk of their own, React's `lazy` signature — see "Deferred parts" under the one list. Absent ⇒ React's `lazy` |
 
 Layout stays raw MUI `Box` INSIDE the package (MUI is already a peer), so
