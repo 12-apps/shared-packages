@@ -745,3 +745,114 @@ for (const { width, height } of STAY_PUT) {
     });
   });
 }
+
+/**
+ * FUT-7554: `&layout=above` draws the code with its label above the box and
+ * ONE reserved status line, in a 240 px column beside a plain field whose
+ * label sits above its box too. The two boxes' tops line up; the idle slot is
+ * one line high, not a blank gap; and a line that wraps in the narrow column
+ * grows the slot by exactly its extra height, so the fields below move only
+ * by that much and only while it shows.
+ */
+const LAYOUT_VIEW = { width: 1280, height: 800 } as const;
+const ROOM = 'place-postal-code-status-room';
+const WORDS_NOT_FOUND = 'No address for this postal code: type it below';
+
+/** The slot: the grid the reserved room and the shown line share. */
+const slotOf = async (page: Page): Promise<number> => (await page.getByTestId(ROOM).locator('..').boundingBox())?.height ?? Number.NaN;
+const heightOf = async (page: Page, id: string): Promise<number> => (await page.getByTestId(id).boundingBox())?.height ?? Number.NaN;
+
+async function expectBoxesAligned(page: Page): Promise<void> {
+  const [code, neighbour] = await Promise.all([
+    page.getByTestId('place-postal-code').boundingBox(),
+    page.getByTestId('place-neighbour').boundingBox(),
+  ]);
+  expect(Math.abs((code?.y ?? Number.NaN) - (neighbour?.y ?? Number.NaN))).toBeLessThanOrEqual(1);
+  expect(Math.abs((code?.height ?? Number.NaN) - (neighbour?.height ?? Number.NaN))).toBeLessThanOrEqual(1);
+}
+
+/** The label above the box: the form's own label, pointing at the input. */
+async function expectLabelAbove(page: Page, text: string): Promise<void> {
+  const label = page.locator('label[for="place-postal-code"]');
+  await expect(label).toHaveText(text);
+  const [said, box] = await Promise.all([label.boundingBox(), page.getByTestId('place-postal-code').boundingBox()]);
+  expect((said?.y ?? Number.NaN) + (said?.height ?? Number.NaN)).toBeLessThanOrEqual(box?.y ?? Number.NaN);
+}
+
+const LAYOUT_SHOPPER = '/#/postal-code?layout=above';
+const layoutStaff = (street: string): string =>
+  `/#/postal-code?${new URLSearchParams({ form: 'staff', layout: 'above', street }).toString()}`;
+
+test.describe('postal-code field: label above, one reserved line, narrow column', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(LAYOUT_VIEW);
+  });
+
+  test('shopper: the box lines up with its neighbour, and the idle slot is one line', async ({ page }) => {
+    await page.goto(LAYOUT_SHOPPER);
+    await expect(page.getByTestId('postal-code-page')).toBeVisible();
+    await expectLabelAbove(page, 'Postal code');
+    await expectBoxesAligned(page);
+    const room = await heightOf(page, ROOM);
+    const idleSlot = await slotOf(page);
+    const idleStreet = (await streetY(page)) ?? Number.NaN;
+    expect(Math.abs(idleSlot - room)).toBeLessThanOrEqual(1);
+
+    // A one-line status fits the room: neither the slot nor the street moves.
+    await typeCode(page, '22222222');
+    await expect(page.getByTestId('place-postal-code-loading')).toBeVisible();
+    expect(Math.abs((await heightOf(page, 'place-postal-code-status')) - room)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await slotOf(page)) - idleSlot)).toBeLessThanOrEqual(1);
+    expect(Math.abs(((await streetY(page)) ?? Number.NaN) - idleStreet)).toBeLessThanOrEqual(1);
+  });
+
+  test('shopper: a failed line that fits one line keeps the slot, and the fields below stay put', async ({ page }) => {
+    await page.goto(LAYOUT_SHOPPER);
+    await expect(page.getByTestId('postal-code-page')).toBeVisible();
+    const idleSlot = await slotOf(page);
+    const idleStreet = (await streetY(page)) ?? Number.NaN;
+    await typeCode(page, '00000000');
+    await expect(page.getByTestId('place-postal-code-failed')).toBeVisible();
+    expect(Math.abs((await slotOf(page)) - idleSlot)).toBeLessThanOrEqual(1);
+    expect(Math.abs(((await streetY(page)) ?? Number.NaN) - idleStreet)).toBeLessThanOrEqual(1);
+  });
+
+  test('shopper: a notFound line that wraps grows the slot by its extra height', async ({ page }) => {
+    await page.goto(LAYOUT_SHOPPER);
+    await expect(page.getByTestId('postal-code-page')).toBeVisible();
+    const idleSlot = await slotOf(page);
+    const idleStreet = (await streetY(page)) ?? Number.NaN;
+    await typeCode(page, '99999999');
+    await expect(page.getByTestId('place-postal-code-notFound')).toBeVisible();
+    const shown = await heightOf(page, 'place-postal-code-status');
+    // It wraps in 240 px: two lines or more, over the one-line room.
+    expect(shown).toBeGreaterThan(idleSlot * 1.5);
+    const grownSlot = await slotOf(page);
+    expect(Math.abs(grownSlot - shown)).toBeLessThanOrEqual(1);
+    expect(Math.abs(((await streetY(page)) ?? Number.NaN) - idleStreet - (grownSlot - idleSlot))).toBeLessThanOrEqual(1);
+    await expectBoxesAligned(page);
+  });
+
+  test('staff: the box lines up with its neighbour, the slot keeps one line, and a wrapped line grows it', async ({ page }) => {
+    // A one-line line (the search running): the slot is the one reserved line, not the tallest ghost.
+    await page.goto(layoutStaff('Rua Lenta'));
+    await expect(page.getByTestId(STAFF_LINE)).toHaveText('Looking up the code…');
+    await expectLabelAbove(page, 'Postal code (required)');
+    await expectBoxesAligned(page);
+    const room = await heightOf(page, ROOM);
+    const oneLineSlot = await slotOf(page);
+    expect(Math.abs(oneLineSlot - room)).toBeLessThanOrEqual(1);
+    const oneLineStreet = (await streetY(page)) ?? Number.NaN;
+
+    // The notFound line wraps in 240 px: the slot grows to it, and the street by the difference.
+    await page.goto('about:blank');
+    await page.goto(layoutStaff(''));
+    await expect(page.getByTestId('postal-code-page')).toBeVisible();
+    await typeCode(page, '99999999');
+    await expect(page.getByText(WORDS_NOT_FOUND)).toBeVisible();
+    const grownSlot = await slotOf(page);
+    expect(grownSlot).toBeGreaterThan(room * 1.5);
+    expect(Math.abs(((await streetY(page)) ?? Number.NaN) - oneLineStreet - (grownSlot - oneLineSlot))).toBeLessThanOrEqual(1);
+    await expectBoxesAligned(page);
+  });
+});
