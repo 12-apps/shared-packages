@@ -83,9 +83,8 @@ for (const viewport of [
 }
 
 /**
- * Hosts move the TOP column with a `[data-ui-toast-column]` rule: the storefront
- * under its notice (future-pay `apps/client/src/shell/toast-column.tsx`), the
- * register to its md+ corner (`apps/caixa-desktop/src/renderer/theme-root.tsx`).
+ * Hosts move the TOP column with a global `[data-ui-toast-column]` rule: a
+ * storefront pushes it under its notice, a register parks it in its md+ corner.
  * Injected verbatim in shape, they must never pull the bottom lane off the bar.
  */
 for (const host of [

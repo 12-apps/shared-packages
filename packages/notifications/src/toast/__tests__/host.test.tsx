@@ -248,9 +248,8 @@ describe('the bottom lane', () => {
   });
 
   it("stays docked when a host moves the top column with a [data-ui-toast-column] rule", () => {
-    // Verbatim shapes of the hosts' rules: the storefront's notice offset
-    // (apps/client/src/shell/toast-column.tsx) and the register's md+ corner
-    // (apps/caixa-desktop/src/renderer/theme-root.tsx).
+    // The shapes of two hosts' global column rules: a storefront's notice
+    // offset and a register's md+ corner.
     const hostRules = document.createElement('style');
     hostRules.textContent =
       'body [data-ui-toast-column] { top: 80px; }\n' +
