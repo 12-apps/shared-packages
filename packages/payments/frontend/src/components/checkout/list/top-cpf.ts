@@ -1,15 +1,16 @@
 /**
  * The CPF asked ONCE in the Pagamento step (FUT-3685, contract E1, E2, E3, R2,
- * R3) — in the bar, next to the button it holds, for the chosen way to pay
- * (FUT-7528, {@link cpfInBar}); at the top only while a wallet is offered.
+ * R3) — ONLY in the bar, next to the button it holds (FUT-7528, FUT-7559,
+ * {@link cpfInBar}): for the chosen way to pay, or for a wallet that waits
+ * for it. Nothing is asked at the top of Pagamento.
  *
  * PagBank charges a wallet as a card and requires the buyer's tax id on every
- * order, and neither wallet's sheet can supply one. So the CPF cannot wait
- * inside the chosen row any more: a wallet button is pressed with no row
- * chosen at all. It is asked above the wallets, when ANY way to pay the list
- * offers online needs it under the chain rule (FUT-526) — the union over the
- * offered methods, never the chosen row (R2) — and it gates the online ways to
- * pay only: a door row never needs it (R3).
+ * order, and neither wallet's sheet can supply one. A wallet button is pressed
+ * with no row chosen at all, so the field the list may ask is decided over
+ * EVERY way to pay the list offers online under the chain rule (FUT-526) — the
+ * union over the offered methods (R2) — while what it holds is decided per
+ * method ({@link cpfHolds}): a door row never needs it (R3), and a wallet
+ * pressed without it waits, with the field opened in the bar (owner's pick q2 A).
  *
  * Every other field a method asks for (the hand-off provider's mobile, K4)
  * stays inside its own row.
@@ -64,35 +65,23 @@ export function topCpfField(input: {
 }
 
 /**
- * Whether the list MAY draw a top: a wallet ready, or one the chain head
- * DECLARES (readiness — pay.js, the device, the host's price — arrives after
- * the first render). Only for preloading the top's chunk: the CPF block is
- * placed by the READY wallets ({@link cpfAtTop}), since a declared wallet that
- * never turns ready is not offered (FUT-7528 round 2).
+ * Whether the list MAY draw a top — the wallets: a wallet ready, or one the
+ * chain head DECLARES (readiness — pay.js, the device, the host's price —
+ * arrives after the first render). Only for preloading the top's chunk.
  */
 export function walletsInPlay(readyWallets: number, config: CheckoutProviderConfig | null): boolean {
   return readyWallets > 0 || (cardHead(config)?.wallets?.length ?? 0) > 0;
 }
 
 /**
- * Whether the CPF block sits at the top, beside the wallets: only while a
- * wallet is READY, and never while the bar draws the block (`pinnedInBar`) —
- * a wallet turning ready after a way to pay was chosen does not move the field,
- * its value or the focus from the bar to the top under the buyer's finger
- * (FUT-7528 rounds 1 and 2). Once the bar stops drawing it, the top does
- * again (round 3).
- */
-export function cpfAtTop(readyWallets: number, pinnedInBar: boolean): boolean {
-  return readyWallets > 0 && !pinnedInBar;
-}
-
-/**
  * Whether the CPF block is drawn in the bar, right above the button it holds
  * (FUT-7528, owner's pick q1 A), rather than at the top of Pagamento.
  *
- *  - While a wallet is offered the block stays at the top, above the wallets
- *    it holds too (interim: FUT-7559 moves the wallets' CPF to the bar).
- *  - A door choice never asks for it (R3).
+ *  - A wallet pressed without the CPF it needs waits for it (FUT-7559): the
+ *    block opens here, whatever row is chosen — a door row included, since a
+ *    wallet pays with no row — and stays while the wallet waits, so a CPF
+ *    completing does not take the field away under the buyer's thumb.
+ *  - Otherwise a door choice never asks for it (R3).
  *  - Opened by "Alterar" on the payer line, it takes the payer line's place.
  *  - Otherwise only for the CHOSEN online method whose chain requires it — or
  *    once the buyer typed one, which goes out with any online payment and so
@@ -106,9 +95,12 @@ export function cpfInBar(input: {
   method: PaymentMethod | null;
   door: boolean;
   revealed: boolean;
-  walletsOffered: boolean;
+  /** A wallet was pressed without the CPF and waits for it (FUT-7559). */
+  walletWaits: boolean;
 }): boolean {
-  if (!input.top || input.walletsOffered || input.door) return false;
+  if (!input.top) return false;
+  if (input.walletWaits) return true;
+  if (input.door) return false;
   if (input.revealed) return true;
   if (input.method === null) return false;
   const typed = (input.buyer.taxId ?? "").trim() !== "";

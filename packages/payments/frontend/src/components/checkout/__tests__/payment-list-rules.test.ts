@@ -217,7 +217,9 @@ describe("the CPF at the top (FUT-3685)", () => {
 
 describe("the list's words (FUT-3685, T5–T8)", () => {
   it("are the contract's, word for word", () => {
-    expect(COPY.wallets).toEqual({ heading: "Pagamento rápido", googlePay: "Pagar com Google Pay", applePay: "Pagar com Apple Pay", or: "ou escolha como pagar" });
+    expect(COPY.wallets).toEqual({ heading: "Pagamento rápido", googlePay: "Pagar com Google Pay", applePay: "Pagar com Apple Pay", or: "ou escolha como pagar", waitsForCpf: expect.any(Function) });
+    expect(COPY.wallets.waitsForCpf?.("Google Pay")).toBe("O Google Pay espera o seu CPF ou CNPJ, logo abaixo.");
+    expect(COPY.reasons.walletCpf?.("Apple Pay")).toBe("Digite seu CPF ou CNPJ para pagar com Apple Pay.");
     expect(COPY.onlineHeading).toBe("Pagar agora, pelo app");
     expect(COPY.pix).toEqual({ label: "Pix", hint: "Gera o código para copiar e colar" });
     expect(COPY.card.label).toBe("Cartão de crédito");
@@ -230,11 +232,11 @@ describe("the list's words (FUT-3685, T5–T8)", () => {
   });
 });
 
-describe("the CPF in the bar (FUT-7528)", () => {
+describe("the CPF in the bar (FUT-7528, FUT-7559)", () => {
   const cardOnly: CheckoutCustomerField[] = [{ key: "taxId", type: "CPF", required: true, methods: ["CARD"] }];
   const chain = [link("PagBank", cardOnly)];
   const top = topCpfField({ arrivedWith: undefined, taxIdOnFile: false, revealed: false, chain, methods: ["PIX", "CARD"] });
-  const bar = { top, buyer: {}, chain, method: "CARD" as const, door: false, revealed: false, walletsOffered: false };
+  const bar = { top, buyer: {}, chain, method: "CARD" as const, door: false, revealed: false, walletWaits: false };
 
   it("shows for the chosen method whose chain needs it, and not for one that does not", () => {
     expect(cpfInBar(bar)).toBe(true);
@@ -254,8 +256,15 @@ describe("the CPF in the bar (FUT-7528)", () => {
     expect(cpfInBar({ ...bar, method: null, revealed: true })).toBe(true);
   });
 
-  it("leaves the CPF at the top while a wallet is offered, and shows nothing when none is asked", () => {
-    expect(cpfInBar({ ...bar, walletsOffered: true })).toBe(false);
+  it("stays in the bar while a wallet is offered, and shows nothing when none is asked", () => {
+    expect(cpfInBar(bar)).toBe(true);
     expect(cpfInBar({ ...bar, top: null })).toBe(false);
+    expect(cpfInBar({ ...bar, top: null, walletWaits: true })).toBe(false);
+  });
+
+  it("opens for a wallet waiting for it with no row chosen, over a door row, and once complete (FUT-7559)", () => {
+    expect(cpfInBar({ ...bar, method: null, walletWaits: true })).toBe(true);
+    expect(cpfInBar({ ...bar, method: null, door: true, walletWaits: true })).toBe(true);
+    expect(cpfInBar({ ...bar, method: null, walletWaits: true, buyer: { taxId: "52998224725" } })).toBe(true);
   });
 });

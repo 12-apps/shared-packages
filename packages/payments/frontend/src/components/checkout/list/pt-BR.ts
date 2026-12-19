@@ -48,6 +48,7 @@ export const PT_BR_PAYMENT_LIST_COPY: PaymentListCopy = {
     googlePay: "Pagar com Google Pay",
     applePay: "Pagar com Apple Pay",
     or: "ou escolha como pagar",
+    waitsForCpf: (wallet) => `O ${wallet} espera o seu CPF ou CNPJ, logo abaixo.`,
   },
   handOff: {
     label: "Pix ou cartão",
@@ -79,6 +80,7 @@ export const PT_BR_PAYMENT_LIST_COPY: PaymentListCopy = {
     cardDetails: "Preencha os dados do cartão.",
     anotherCard: (pix) => (pix ? "Escolha outro cartão ou Pix." : "Escolha outro cartão."),
     repricing: "Atualizando o valor…",
+    walletCpf: (wallet) => `Digite seu CPF ou CNPJ para pagar com ${wallet}.`,
   },
   actions: {
     choose: "Escolha como pagar",

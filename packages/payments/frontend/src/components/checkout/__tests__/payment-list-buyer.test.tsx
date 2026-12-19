@@ -5,8 +5,8 @@
  *
  *  - It shows when the CHOSEN online method needs it under the chain rule and
  *    the buyer arrived without one (E1). Its hint names the provider that asks.
- *    While a wallet is offered it stays at the top, above the wallets (P2,
- *    FUT-7559, moves that one too).
+ *    A wallet never asks it at the top: tapped without the CPF its provider
+ *    needs, it opens the field in the bar, focused, and no sheet (FUT-7559).
  *  - It holds the online rows' button and the wallet buttons with the bar's
  *    reason (E3); a door row is never held by it (R3).
  *  - With a CPF on file there is no field but a payer line whose "Alterar"
@@ -19,8 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import type { CheckoutDoorOption } from "../list/types";
-import type { CheckoutCustomerField } from "../types";
-import { handOffStore, installGoogle, onPageStore, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
+import type { CheckoutCustomerField, CreateOrderRequest, CreateOrderResult } from "../types";
+import { SAVED_VISA, handOffStore, installApple, installGoogle, listFlow, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
 
 // A raised order is parked in `sessionStorage` (FUT-1140); one test's must not resume in the next.
 beforeEach(() => window.sessionStorage.clear());
@@ -83,11 +83,12 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(reason()).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
   });
 
-  it("stays at the top while a wallet is offered: a store whose only CPF-needing way to pay is the card behind Google Pay", async () => {
+  it("is never at the top while a wallet is offered: a store whose only CPF-needing way to pay is the card behind Google Pay (FUT-7559)", async () => {
     installGoogle();
     renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema: CPF_FOR_CARD, methods: ["PIX", "CARD"] }), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
     await screen.findByTestId("list-wallets");
-    expect(screen.getByTestId("list-buyer-taxId")).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).queryByTestId("list-buyer-taxId")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
     await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
   });
 
@@ -168,7 +169,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(screen.queryByTestId("list-top")).toBeNull());
   });
 
-  it("goes back to the top beside the wallets it holds once the bar stops drawing it: wallet ready late, then a door row (FUT-7528 round 3)", async () => {
+  it("leaves the bar for a door row and comes back with its value, never at the top: wallet ready late (FUT-7559)", async () => {
     const wallet = lateGoogle();
     renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700, door: [door()] } });
     await screen.findByTestId("payment-list");
@@ -177,22 +178,15 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     type("list-buyer-taxId", "529.982");
     await act(async () => wallet.open({ result: true }));
     await screen.findByTestId("list-wallets");
-    // Held while the bar draws the field.
-    await waitFor(() => expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
-    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBeTruthy();
+    // A wallet is never held for the CPF: its tap is what asks for it.
+    await waitFor(() => expect(screen.queryByTestId("list-wallets-held")).toBeNull());
     fireEvent.click(radio("list-door-cash"));
     await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
-    // The bar no longer draws it: the top does, with what was typed, and the wallet stays held beside it.
-    const field = (await within(screen.getByTestId("list-top")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
+    fireEvent.click(radio("list-option-PIX"));
+    const field = (await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
     expect(field.value).toBe("529.982");
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
-    expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app.");
-    // Pix again with a wallet ready: the CPF stays at the top, beside the wallet (no move back under the finger).
-    fireEvent.click(radio("list-option-PIX"));
-    await waitFor(() => expect(payButton().textContent).not.toContain("Enviar pedido"));
-    expect(within(screen.getByTestId("list-top")).getByTestId("list-buyer-taxId")).toBe(field);
-    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
-    expect(field.value).toBe("529.982");
   });
 
   it("stays in the bar, with its value, through another way to pay and back to Pix once a wallet turned ready (FUT-7528 round 3)", async () => {
@@ -212,10 +206,10 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
     expect(field.value).toBe("529.982");
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
-    expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app.");
+    await waitFor(() => expect(screen.queryByTestId("list-wallets-held")).toBeNull());
   });
 
-  it("stays in the bar when a CPF row was preselected before a wallet turned ready, the wallet held beside a field on screen (FUT-7528 round 3)", async () => {
+  it("stays in the bar when a CPF row was preselected before a wallet turned ready, the wallet left live (FUT-7528 round 3, FUT-7559)", async () => {
     const wallet = lateGoogle();
     renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700, lastMethod: "PIX" } });
     await screen.findByTestId("payment-list");
@@ -223,7 +217,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
     await act(async () => wallet.open({ result: true }));
     await screen.findByTestId("list-wallets");
-    await waitFor(() => expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
+    await waitFor(() => expect(screen.queryByTestId("list-wallets-held")).toBeNull());
     expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
     await waitFor(() => expect(within(screen.getByTestId("list-top")).queryByTestId("list-buyer-taxId")).toBeNull());
@@ -242,15 +236,81 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
   });
 
-  it("holds the wallet buttons with the bar's reason until the CPF is good (E3)", async () => {
-    installGoogle();
+  it("opens the CPF in the bar, focused, for a wallet tapped without it, and no sheet; the bar's button pays with the wallet once it is good, never by itself (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
     renderList({ config: walletStore(), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
     const native = await screen.findByTestId("google-pay-native");
-    await waitFor(() => expect(native.getAttribute("aria-disabled")).toBe("true"));
-    expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app.");
+    expect(native.getAttribute("aria-disabled")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
+    fireEvent.click(native);
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getByTestId("list-wallets-waiting").textContent).toBe("O Google Pay espera o seu CPF ou CNPJ, logo abaixo.");
+    expect(payButton().textContent).toContain("Pagar com Google Pay");
+    expect(payButton().disabled).toBe(true);
+    expect(reason()).toBe("Digite seu CPF ou CNPJ para pagar com Google Pay.");
+    // A second tap while it is still missing opens nothing either.
+    fireEvent.click(screen.getByTestId("google-pay-native"));
+    expect(loadPaymentData).not.toHaveBeenCalled();
     type("list-buyer-taxId", "529.982.247-25");
-    await waitFor(() => expect(screen.getByTestId("google-pay-native").getAttribute("aria-disabled")).toBeNull());
-    await waitFor(() => expect(screen.queryByTestId("list-wallets-held")).toBeNull());
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    await waitFor(() => expect(screen.queryByTestId("list-wallets-waiting")).toBeNull());
+    // No auto-resume: a wallet's sheet needs a fresh gesture.
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    fireEvent.click(payButton());
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the sheet when the wallet itself is tapped again once the CPF is good (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
+    renderList({ config: walletStore(), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982.247-25");
+    await waitFor(() => expect(screen.queryByTestId("list-wallets-waiting")).toBeNull());
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("google-pay-native"));
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the bar's wallet button while the host re-prices, and lets it pay once the price is back (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
+    const host = { config: walletStore(), client: stubClient([]), taxIdOnFile: false };
+    const { rerender } = renderList({ ...host, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982.247-25");
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    rerender(listFlow({ ...host, list: {} }));
+    await waitFor(() => expect(reason()).toBe("Atualizando o valor…"));
+    expect(payButton().textContent).toContain("Pagar com Google Pay");
+    expect(payButton().disabled).toBe(true);
+    rerender(listFlow({ ...host, list: { totalCents: 2500 } }));
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    fireEvent.click(payButton());
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks nothing of a wallet whose chain needs no CPF: the sheet opens at once (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
+    renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema: [] }), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
+  });
+
+  it("opens the field over a door row without taking the door's button (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
+    renderList({ config: walletStore(), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700, door: [door()] } });
+    await screen.findByTestId("google-pay-native");
+    fireEvent.click(radio("list-door-cash"));
+    fireEvent.click(screen.getByTestId("google-pay-native"));
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(payButton().textContent).toContain("Enviar pedido");
+    expect(radio("list-door-cash").checked).toBe(true);
   });
 });
 
@@ -334,6 +394,74 @@ describe("a CPF on file (E2)", () => {
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-door-cash"));
     await waitFor(() => expect(screen.queryByTestId("list-payer")).toBeNull());
+  });
+});
+
+describe("a wallet waiting for the CPF (FUT-7559)", () => {
+  const createOrder = () => vi.fn(async (input: CreateOrderRequest): Promise<CreateOrderResult> => ({ ok: true, data: orderFor(input.method) }));
+
+  it("opens the sheet at once for a buyer with a CPF on file", async () => {
+    const { loadPaymentData } = installGoogle();
+    renderList({ config: walletStore(), client: stubClient([]), taxIdOnFile: true, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
+  });
+
+  it("waits, with no sheet, for a CPF on file the buyer is changing to one not yet valid", async () => {
+    const { loadPaymentData } = installGoogle();
+    renderList({ config: walletStore(), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" }, list: { totalCents: 2700 } });
+    await screen.findByTestId("google-pay-native");
+    fireEvent.click(screen.getByTestId("list-payer-change"));
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982");
+    await act(async () => HTMLElement.prototype.blur.call(field));
+    fireEvent.click(screen.getByTestId("google-pay-native"));
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getByTestId("list-wallets-waiting").textContent).toBe("O Google Pay espera o seu CPF ou CNPJ, logo abaixo.");
+  });
+
+  it("keeps the CPF in the bar, with its value, when the provider refuses the wallet's charge", async () => {
+    const { sessions } = installApple();
+    const client = stubClient();
+    client.chargeWallet.mockResolvedValue({ ok: false, error: "Cartão recusado.", code: "DECLINED" });
+    renderList({ config: walletStore(["APPLE_PAY"]), client, createOrder: createOrder(), taxIdOnFile: false, list: { totalCents: 2700 }, validateApplePayMerchant: vi.fn(async () => ({ merchantSession: "ok" })) });
+    fireEvent.click(await screen.findByRole("button", { name: "Pagar com Apple Pay" }));
+    expect(sessions).toHaveLength(0);
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    expect(reason()).toBe("Digite seu CPF ou CNPJ para pagar com Apple Pay.");
+    type("list-buyer-taxId", "529.982.247-25");
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    expect(sessions).toHaveLength(0);
+    fireEvent.click(payButton());
+    expect(sessions).toHaveLength(1);
+    await act(async () => sessions[0]?.onpaymentauthorized?.({ payment: { token: { paymentData: {} } } }));
+    await screen.findByText("Cartão recusado.");
+    // Hidden while the charge ran, it is back in the bar with what was typed.
+    const back = (await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
+    expect(back.value).toBe("529.982.247-25");
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+  });
+
+  it("brings the field back into the bar after Cancelar: card, wallet ready late, Pagar, Cancelar (R4-1, UI4-1)", async () => {
+    const wallet = lateGoogle();
+    const raise = createOrder();
+    renderList({ config: walletStore(), client: stubClient([SAVED_VISA]), createOrder: raise, taxIdOnFile: false, list: { totalCents: 2700 } });
+    await waitFor(() => expect(radio("list-option-CARD").checked).toBe(true));
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982.247-25");
+    await act(async () => wallet.open({ result: true }));
+    await screen.findByTestId("list-wallets");
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    fireEvent.click(payButton());
+    fireEvent.click(await screen.findByTestId("list-charge-cancel"));
+    await waitFor(() => expect(screen.queryByTestId("list-charge-bar")).toBeNull());
+    const field = (await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
+    expect(field.value).toBe("529.982.247-25");
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).queryByTestId("list-buyer-taxId")).toBeNull());
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+    expect(raise).not.toHaveBeenCalled();
   });
 });
 

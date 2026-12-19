@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
  * The one list's deferred parts and its store-credit rows, in a real browser
  * against the published tarball (FUT-3711).
  *
- * - The CPF/wallet top is a chunk of its own, started at list mount; the top
+ * - The wallet top is a chunk of its own, started at list mount; the top
  *   and the rows land TOGETHER, so the first row is never drawn and then
  *   pushed down under a finger.
  * - On a computer, "Resumo do pedido" draws the credit and "A pagar" only
@@ -27,8 +27,9 @@ test.describe('the top and the rows', () => {
     // The top is already there when the first row is.
     await expect(page.getByTestId('list-top')).toBeVisible();
     const first = await row.boundingBox();
-    await expect(page.getByTestId('list-buyer-taxId')).toBeVisible();
     await expect(page.getByTestId('list-wallets')).toBeVisible();
+    // The top holds only the wallets: the CPF is asked in the bar (FUT-7559).
+    await expect(page.getByTestId('list-top').getByTestId('list-buyer-taxId')).toHaveCount(0);
     await expect.poll(async () => (await row.boundingBox())?.y).toBe(first?.y);
   });
 });

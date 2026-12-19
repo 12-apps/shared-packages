@@ -7,9 +7,9 @@ import type { BuyerContact, CheckoutProviderConfig } from "../types";
 import type { useCheckoutController } from "../use-checkout-controller";
 
 import { actionLabel } from "./choice";
-import { chosenPrice, priceText } from "./choice-price";
+import { chosenPrice, priceText, walletTotal } from "./choice-price";
 import { pixBankLabel } from "./list-memory";
-import type { ListCapability } from "./use-capability";
+import type { ListCapability, ListWallet } from "./use-capability";
 import type { ListCharge } from "./use-list-charge";
 import type { ListState } from "./use-list-state";
 import type { CheckoutDoorOption, CheckoutPaymentList } from "./types";
@@ -36,15 +36,19 @@ export interface ListFaceProps {
   saveBuyerContact?: (contact: BuyerContact) => void;
   /** The hand-off was started: the step shows where the buyer is going. */
   onHandOff: () => void;
-  /** "Alterar" on the payer line opened the document (CPF or CNPJ) at the top (E2 → E1). */
+  /** "Alterar" on the payer line opened the document (CPF or CNPJ) in the bar (E2 → E1). */
   revealed: boolean;
   onRevealCpf: () => void;
   /** "Manter o documento salvo": close the revealed field, keeping the document on file. */
   onKeepSavedCpf: () => void;
-  /** The bar draws the CPF block now: it stays there while it does, even once a wallet turns ready (FUT-7528). */
-  cpfPinnedInBar: boolean;
-  /** The bar started (`true`) or stopped (`false`) drawing the CPF block. */
-  onBarCpf: (drawn: boolean) => void;
+  /**
+   * The wallet pressed without the CPF it needs, waiting for it in the bar
+   * (FUT-7559), or `null`. It never opens by itself once the CPF is complete:
+   * Apple Pay starts only inside a fresh tap.
+   */
+  walletWait: ListWallet | null;
+  /** A wallet started (`wallet`) or stopped (`null`) waiting for the CPF. */
+  onWalletWait: (wallet: ListWallet | null) => void;
 }
 
 export function chosenDoor(props: ListFaceProps): CheckoutDoorOption | undefined {
@@ -69,6 +73,23 @@ export function onlineTotal(props: ListFaceProps): string {
   return price ? priceText(props.list.copy, price) : unpricedTotal(props);
 }
 
+/**
+ * The wallet the bar's button pays with, or `null`: one pressed without the
+ * CPF waits for it while no row is chosen (FUT-7559, owner's pick q2 A) — the
+ * button names it, held until the CPF is valid, and a press on it is a fresh
+ * tap that opens its sheet (never by itself: Apple Pay needs the tap).
+ */
+export function barWallet(props: Pick<ListFaceProps, "walletWait" | "state" | "cap">): ListWallet | null {
+  const wallet = props.walletWait;
+  if (!wallet || props.state.choice !== null || !props.cap.wallets.includes(wallet)) return null;
+  return wallet;
+}
+
+/** The wallet's name the copy reads ("Google Pay"): a brand, the same in every language. */
+export function walletName(wallet: ListWallet): string {
+  return wallet === "GOOGLE_PAY" ? "Google Pay" : "Apple Pay";
+}
+
 /** What an online payment names with no price of its own — the wallets' fallback. */
 export function unpricedTotal(props: ListFaceProps): string {
   return props.list.amountDueLabel ?? props.total;
@@ -87,6 +108,11 @@ export function coveredByHost(list: CheckoutPaymentList): boolean {
 /** The verb, the amount (none while nothing is chosen) and the busy state of the button, for what is chosen. */
 export function buttonFacts(props: ListFaceProps): { label: string; total: string | null; busy: boolean } {
   const { list, state } = props;
+  const wallet = barWallet(props);
+  if (wallet && !list.hold) {
+    // A wallet waits for the CPF with no row chosen: the bar's button is that wallet's, a fresh tap (FUT-7559).
+    return { label: wallet === "GOOGLE_PAY" ? list.copy.wallets.googlePay : list.copy.wallets.applePay, total: walletTotal(list, unpricedTotal(props)), busy: inFlight(props) };
+  }
   const door = chosenDoor(props);
   const online = state.choice?.kind === "online";
   return {

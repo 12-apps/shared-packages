@@ -79,7 +79,7 @@ export type ListMethod = 'PIX' | 'CARD' | 'HAND_OFF';
 /**
  * Type the CPF the list asks for, when it asks and the field is still empty.
  * The list asks it in its bar, above the button, for the way to pay chosen
- * (FUT-7528) — at its top only while a wallet is offered. Looked up on the
+ * (FUT-7528), and never at its top (FUT-7559). Looked up on the
  * page, not inside `payment-list`: on a computer the bar is drawn in the
  * summary column, outside the list.
  */

@@ -884,16 +884,20 @@ What changes for the buyer:
   `SavedCard.lastUsedAt` is latest, or the head of your list when no card says.
   Answer `lastUsedAt` on `/cards` (stamp it when a charge with the card goes
   through).
-- **The CPF is asked once, at the top of Pagamento** (FUT-3685), above the
-  wallets: it shows when ANY online method or
-  wallet the list offers needs it under the chain rule (the union, never the
-  chosen row), with "o PagBank pede para pagar pelo app" under it — the
-  provider named is the chain member that asks. The field is ~280px once the
-  list itself is at least 560px wide — read off the list's own container, so
-  it stops in your own ~680px left column too — and full width under that. Until it is valid, the wallet
-  buttons and the online rows' button are held with `copy.reasons.cpf`; a door
-  row never is. A buyer with one on file sees no field but the payer line, and
-  its "Alterar" reveals the field at the top. The hand-off provider's mobile is still asked inside its own row.
+- **The CPF is asked once, in the bar above the button** (FUT-3685,
+  FUT-7528, FUT-7559): it shows when the CHOSEN online way to pay needs it
+  under the chain rule, with "o PagBank pede para pagar pelo app" under it —
+  the provider named is the chain member that asks. Until it is valid the
+  online rows' button is held with `copy.reasons.cpf`; a door row never is.
+  It is never at the top beside the wallets: a wallet tapped while the CPF
+  its provider needs is missing or not valid opens no sheet, opens the field
+  in the bar, focused, says `copy.wallets.waitsForCpf` under the wallets, and
+  — with no row chosen — turns the bar's button into the wallet's own,
+  held with `copy.reasons.walletCpf` until the CPF is good. Its press is then
+  a fresh tap that opens the sheet: a wallet never opens one by itself (Apple
+  Pay needs the gesture). A buyer with one on file sees no field but the payer
+  line, and its "Alterar" reveals the field in the bar. The hand-off
+  provider's mobile is still asked inside its own row.
 - **The field takes a CPF or a CNPJ** (FUT-4080), "CPF ou CNPJ": a buyer
   paying with a company card gives its CNPJ. It is masked `000.000.000-00` up
   to 11 digits and `00.000.000/0000-00` from the 12th, accepts either pasted
@@ -932,7 +936,7 @@ What changes for the buyer:
   fetched on the first tap (FUT-589). The bar stays usable under it; Escape,
   the ✕, the scrim and the line close it, and any charge the bar starts (the
   card's 5-second bar, a wallet) closes it, as does the payer line's
-  "Alterar", which opens the CPF at the top. Only the list face has it: the Pix
+  "Alterar", which opens the CPF in the bar. Only the list face has it: the Pix
   screen and the hand-off keep their plain line. Your money rows are drawn
   there READ-ONLY: a control among them reads `useInSummarySheet()` (exported
   from the package root) to leave itself out, as it does in your own column.
@@ -1006,10 +1010,10 @@ import { lazyRoute } from "@12-apps/app-shell/react";
   render re-suspends both parts on every render.
 - **The top and the rows land together.** The top's chunk starts when the
   list mounts; until it lands neither the top nor the rows are drawn (the bar
-  is), so no row is drawn and then pushed down under a finger. A top opened
-  later ("Alterar") is already in hand and hides nothing. What the CPF holds is
-  decided outside the chunk: the online rows' button and the wallets are held
-  with `copy.reasons.cpf` before the field is on screen. A test can wait for
+  is), so no row is drawn and then pushed down under a finger. The top holds
+  only the ready wallets; the CPF is in the bar and needs no chunk. What the
+  CPF holds is decided outside the chunk: the online rows' button is held with
+  `copy.reasons.cpf` before the field is on screen. A test can wait for
   `list-top-loading` to be gone before asking what the top shows.
 - **The column's frame, heading and pay-button slot are drawn at once** (in
   your `summaryTarget` when you pass one), with the bar's content in that one
@@ -1049,6 +1053,7 @@ tell it the amount due, and your server tells it what each raised order owes:
 | the wallet charge | your `/charge` route must check the wallet amount against the order's CURRENT amount due, not its total — the sheet was priced with the amount due |
 | everything covered (`totalCents: 0`) | the card option asks for no card, and the bar says `copy.chargingCovered`. The order the button raises must come back SETTLED — paid from the balance with no provider call, status not `AWAITING_PAYMENT` — so the list goes to its paid screen. An order that comes back awaiting with `amountDueCents: 0` is never charged; the list gives its rows back |
 | `copy.chargingCovered?`, `copy.reasons.repricing?`, `copy.amountDue?` | the bar's sentence for a covered order; the reason under the wallets held while you re-price; "A pagar", the column's row under your `credit` (absent ⇒ neither row is drawn). The packs carry all three | `usePaymentList` on `createPaymentFlows` is the same
+| `copy.wallets.waitsForCpf?`, `copy.reasons.walletCpf?` | the line under the wallets while a tapped one waits for the CPF in the bar, and the bar's reason while its button pays with that wallet, each given the wallet's name (absent ⇒ `copy.reasons.cpf` for both). The packs carry both (FUT-7559) |
 thing for the mounted flow, read as a hook.
 
 **Known limitation.** The rows' radios are MUI's own `Radio`, not a checkout

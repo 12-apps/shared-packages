@@ -3,14 +3,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CART_CENTS, ON_FILE, ON_PAGE, SAVED, scene } from "./payment-list-scene";
 
 /**
- * THE WALLETS AND THE CPF AT THE TOP OF THE ONE LIST (FUT-3685, option B).
+ * THE WALLETS AT THE TOP OF THE ONE LIST (FUT-3685, option B; FUT-7559).
  *
- * Above the rows: the CPF, asked once for every online way to pay (E1), then
- * "PAGAMENTO RÁPIDO" — the ready wallets' buttons — and "ou escolha como
- * pagar" (C5, C6). No wallet ready, no block (E4); one ready, its button alone
- * (E5). A missing CPF holds the wallets and the online rows with the bar's
- * reason, never a door row (E3, R3). On a computer, "Resumo do pedido" sits
- * beside the step with the pay button (L4).
+ * Above the rows: "PAGAMENTO RÁPIDO" — the ready wallets' buttons — and "ou
+ * escolha como pagar" (C5, C6). No wallet ready, no block (E4); one ready, its
+ * button alone (E5). The CPF is never at the top: a wallet tapped without the
+ * CPF its provider needs opens the field in the bar, focused, says why, and
+ * opens no sheet (FUT-7559); a door row is never held by it (R3). On a
+ * computer, "Resumo do pedido" sits beside the step with the pay button (L4).
  *
  * Google's `pay.js` and Safari's `ApplePaySession` are faked per scene — a
  * real browser here has neither — so the buttons are stand-ins for the ones
@@ -39,9 +39,9 @@ export const BothWallets: StoryObj = scene(
 );
 
 /**
- * A new buyer: the CPF at the top, the provider's reason under it; the wallets and
- * the online rows' button held with "Digite seu CPF ou CNPJ para pagar pelo app." —
- * a door row still sends (E1, E3, R3).
+ * A new buyer, no CPF: the wallets live and nothing at the top asks for it. A tap
+ * opens the CPF in the bar, focused, with "O Google Pay espera o seu CPF ou CNPJ,
+ * logo abaixo." under the wallets and no sheet (FUT-7559).
  */
 export const CpfMissing: StoryObj = scene(
   { chain: [BOTH], amountCents: CART_CENTS.before },
@@ -49,7 +49,7 @@ export const CpfMissing: StoryObj = scene(
   { ...PRICED, googlePay: true, applePay: true },
 );
 
-/** A CPF on file: no field, the payer line — "Alterar" opens the CPF at the top (E2). */
+/** A CPF on file: no field, the payer line — "Alterar" opens the CPF in the bar (E2). */
 export const CpfOnFile: StoryObj = scene(
   { chain: [BOTH], instruments: SAVED, amountCents: CART_CENTS.before },
   RETURNING,
@@ -63,7 +63,7 @@ export const StoreCredit: StoryObj = scene(
   { totalCents: 2200, amountDueLabel: "R$ 22,00", googlePay: true, applePay: true },
 );
 
-/** The computer: wallets side by side (L5), the CPF field narrow (L7), "Resumo do pedido" with the button (L4). */
+/** The computer: wallets side by side (L5), no CPF at the top, "Resumo do pedido" with the button (L4). */
 export const Desktop: StoryObj = scene(
   { chain: [BOTH], amountCents: CART_CENTS.before },
   NEW_BUYER,

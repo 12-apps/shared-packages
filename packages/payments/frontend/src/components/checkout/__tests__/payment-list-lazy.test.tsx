@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * FUT-3711 — the list's CPF/wallet top and the computer's "Resumo do pedido"
+ * FUT-3711 — the list's wallet top (the CPF left it, FUT-7559) and the computer's "Resumo do pedido"
  * body are chunks of their own, loaded through the host's `lazy` slot (its
  * stale-chunk-safe loader), so a checkout that never draws them never parses
  * them.
@@ -120,15 +120,16 @@ function installGoogleLate(): { ready: () => void } {
 }
 
 describe("the host's loader (the `lazy` slot)", () => {
-  it("builds the CPF/wallet top through it, once, however often the list renders", async () => {
+  it("builds the wallet top through it, once, however often the list renders", async () => {
     installGoogle();
     const { loader, asked } = watchedLoader();
     renderList({ config: walletStore(), client: stubClient(), taxIdOnFile: false, list: { totalCents: 2700 }, components: { lazy: loader } });
-    const field = await screen.findByTestId("list-buyer-taxId");
-    expect(within(screen.getByTestId("list-top")).getByTestId("list-cpf")).toBeTruthy();
-    fireEvent.change(field, { target: { value: "529" } });
+    await screen.findByTestId("list-wallets");
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).queryByTestId("list-cpf")).toBeNull());
     fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
     await waitFor(() => expect(screen.getByTestId("list-option-PIX-radio")).toHaveProperty("checked", true));
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    fireEvent.change(field, { target: { value: "529" } });
     expect(asked).toHaveLength(1);
   });
 
@@ -237,7 +238,7 @@ describe("a part whose chunk fails to load", () => {
     expect(attempts()).toBe(2);
   });
 
-  it("keeps the rows and the CPF's hold without the top, then imports the top again", async () => {
+  it("keeps the rows and the CPF's hold in the bar without the top, then imports the top again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     installGoogle();
     const { loader, attempts } = failingLoader(1);
@@ -246,7 +247,8 @@ describe("a part whose chunk fails to load", () => {
     await screen.findByTestId("list-option-CARD");
     await waitFor(() => expect(screen.getByTestId("list-blocked-reason").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
     expect(payButton().disabled).toBe(true);
-    await waitFor(() => expect(within(screen.getByTestId("list-top")).getByTestId("list-buyer-taxId")).toBeTruthy(), { timeout: PART_RETRY_MS * 5 });
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).getByTestId("list-wallets")).toBeTruthy(), { timeout: PART_RETRY_MS * 5 });
     expect(attempts()).toBe(2);
   });
   it("keeps the rows drawn while the failed top imports again", async () => {
@@ -261,7 +263,7 @@ describe("a part whose chunk fails to load", () => {
     expect(row.closest('[style*="display: none"]')).toBeNull();
     expect(payButton().disabled).toBe(true);
     await act(async () => open());
-    await waitFor(() => expect(within(screen.getByTestId("list-top")).getByTestId("list-buyer-taxId")).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).getByTestId("list-wallets")).toBeTruthy());
     expect(screen.getByTestId("list-option-CARD")).toBe(row);
   });
 });

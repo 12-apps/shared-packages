@@ -9,11 +9,10 @@
  * R$ 27,00), the `@12-apps/ui` slots and the sticky bar — see
  * `../payments/storefront-look`. Each case is a store and a buyer:
  *
- *   - `both` (first): a new buyer, Google Pay and Apple Pay ready — the CPF at
- *     the top holds the wallets and the online rows, never the door;
+ *   - `both` (first): a new buyer, Google Pay and Apple Pay ready — no CPF at
+ *     the top; a wallet pressed without it opens it in the bar (FUT-7559);
  *   - `cpf-on-file`: a returning buyer, both wallets ready — the payer line,
- *     whose "Alterar" opens the CPF at the top beside the wallets (in the bar
- *     where no wallet is ready);
+ *     whose "Alterar" opens the CPF in the bar;
  *   - `google-only`: one wallet, full width;
  *   - `no-wallet`: a store that declares none — no block at all, the CPF in the bar;
  *   - `credit`: a returning buyer holding R$ 5,00 of store credit — the bar's
@@ -93,7 +92,7 @@ export function PaymentsCheckoutListPage(): JSX.Element {
   return (
     <>
       <PageIntro title="Checkout · Pagamento as one list">
-        The one list as the origin host&apos;s storefront mounts it: the CPF at the top beside the wallets (in the bar with none), the wallets in
+        The one list as the origin host&apos;s storefront mounts it: the CPF in the bar, the wallets in
         &quot;Pagamento rápido&quot;, the online rows and the door group, over the sticky bar — or
         beside &quot;Resumo do pedido&quot; on a computer.
       </PageIntro>

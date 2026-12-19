@@ -45,43 +45,43 @@ export function cpfAskedBy(
 
 /**
  * Why the wallet buttons cannot act yet, or `null`: the host's hold (a step
- * before this one is open), the CPF the provider needs (E3 — a wallet raises a
- * card order), the host re-pricing the sheet. A wallet held for the CPF always
- * has its field on screen: at the top beside it, or in the bar while the bar
- * draws it — the pin lasts only that long (`cpfAtTop`, FUT-7528 round 3).
+ * before this one is open), the host re-pricing the sheet. The CPF the
+ * provider needs (E3) does not hold them: a press without it waits for it in
+ * the bar ({@link walletNeedsCpf}, FUT-7559).
  */
-export function walletsHeld(input: {
-  state: Pick<ListState, "top">;
-  buyer: BuyerInfo;
-  list: CheckoutPaymentList;
-  cap: ListCapability;
-  config: CheckoutProviderConfig | null;
-}): string | null {
+export function walletsHeld(input: { list: CheckoutPaymentList; cap: ListCapability }): string | null {
   const { list, cap } = input;
   if (list.hold) return list.hold.reason;
-  if (cpfHolds(input.state.top, input.buyer, input.config?.chain, "CARD")) return list.copy.reasons.cpf;
   const priced = cap.wallets.every((wallet) => (wallet === "GOOGLE_PAY" ? cap.googlePay : cap.applePay) !== null);
   return priced ? null : (list.copy.reasons.repricing ?? list.copy.reasons.choose);
+}
+
+/**
+ * Whether a wallet's press would raise a card order the chain cannot take yet
+ * (E3, FUT-7559): PagBank asks the CPF on every wallet order, and the buyer has
+ * not given one, or typed one that is not valid. The press then opens no sheet:
+ * the wallet waits, with the field opened in the bar.
+ */
+export function walletNeedsCpf(
+  state: Pick<ListState, "top">,
+  buyer: BuyerInfo,
+  config: CheckoutProviderConfig | null,
+): boolean {
+  return cpfHolds(state.top, buyer, config?.chain, "CARD");
 }
 
 /** What the top of the list reads, gathered by the face. */
 export interface ListTopFacts {
   list: CheckoutPaymentList;
-  state: ListState;
   cap: ListCapability;
-  config: CheckoutProviderConfig | null;
-  c: { buyer: BuyerInfo; setBuyer: (buyer: BuyerInfo) => void };
-  revealed: boolean;
-  /** Close a CPF opened over the one on file, keeping that one. */
-  onKeepSavedCpf: () => void;
-  /** The bar draws the CPF block now: the top draws only the wallets (FUT-7528). */
-  cpfPinnedInBar: boolean;
 }
 
 /** What the top of the list is handed by the face. */
 export interface ListTopInput {
   props: ListTopFacts;
   held: string | null;
+  /** A wallet waits for the CPF in the bar: the line said under the buttons (FUT-7559). */
+  waiting: string | null;
   /** The last wallet charge's refusal, said under the buttons. */
   failure: ListChargeFailure | null;
   onGoogle: () => void;
@@ -95,24 +95,22 @@ export const TopPart = deferredPart<ListTopInput>(async () => (await import("./l
 
 /**
  * The top of Pagamento (FUT-3685): the "PAGAMENTO RÁPIDO" block (C5, C6) above
- * the rows — and, above it, the CPF the wallets need, asked once (E1, L7). A
- * list that offers no wallet has no top: its CPF is in the bar (FUT-7528).
+ * the rows. The CPF the wallets need is asked in the bar (FUT-7559); a list that
+ * offers no wallet ready has no top.
  *
  * Only the decision to draw it is here; what it draws is a chunk of its own
- * (FUT-3711), so a checkout with neither a CPF to ask nor a wallet ready never
- * parses it. The step starts that chunk as soon as it mounts
+ * (FUT-3711), so a checkout with no wallet ready never parses it. The step starts that chunk as soon as it mounts
  * (`TopPart.Preload`). A top drawn with the list's first rows SUSPENDS to the
  * boundary the face puts around the top AND the rows (`ChoiceList`): the two
  * land together, so no row is pushed down under a finger. A top that appears
  * once the rows are drawn suspends on its own and never hides them. A chunk that
  * fails is caught here — the rows stay, nothing is drawn in the top's place,
- * and it is tried once more. What the CPF holds — the pay button, the wallets
- * — is decided in this file (`gateFields`, `walletsHeld`), so the hold is in
- * force whether or not the field is on screen.
+ * and it is tried once more. What the CPF holds — the pay button, the wallets'
+ * press — is decided in this file (`gateFields`, `walletNeedsCpf`), so the hold
+ * is in force whether or not the field is on screen.
  */
 export function ListTop(input: ListTopInput): JSX.Element | null {
-  // A top holds the ready wallets, and the CPF beside them unless the bar holds it (FUT-7528,
-  // `cpfAtTop`): with no wallet ready, the CPF is the bar's and there is no top.
+  // A top holds the ready wallets only; with none ready there is no top.
   if (input.props.cap.wallets.length === 0) return null;
   return <TopWithRetry {...input} />;
 }
@@ -120,7 +118,7 @@ export function ListTop(input: ListTopInput): JSX.Element | null {
 /**
  * The top behind its own boundary: a failed chunk draws nothing there, then is
  * tried once more. A top that first appears AFTER the rows are on screen — a
- * wallet that turned ready, a CPF opened by "Alterar" — also suspends on its
+ * wallet that turned ready — also suspends on its
  * own (nothing drawn while it loads), so it can never hide rows already drawn.
  * Decided once, when the top mounts: a boundary that came and went would
  * remount what is under it.
