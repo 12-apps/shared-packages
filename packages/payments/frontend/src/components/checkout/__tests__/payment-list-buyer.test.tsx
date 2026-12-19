@@ -123,14 +123,16 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(payButton().disabled).toBe(false));
   });
 
-  it("moves the focus to the card number when the CPF is complete and a new card is chosen", async () => {
+  it("keeps the focus in a complete CPF when a new card is chosen — the card is typed first (FUT-7560)", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-CARD"));
     await screen.findByTestId("list-bar-cpf");
+    const field = screen.getByTestId("list-buyer-taxId") as HTMLInputElement;
+    await act(async () => HTMLElement.prototype.focus.call(field));
     type("list-buyer-taxId", "529.982.247-25");
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("card-number")));
-    expect(reason()).toBe("Preencha os dados do cartão.");
+    await waitFor(() => expect(reason()).toBe("Preencha os dados do cartão."));
+    expect(document.activeElement).toBe(field);
   });
 
   it("does not move when a declared wallet turns ready after a way to pay was chosen: the field, its value and the focus stay (FUT-7528 round 1)", async () => {
