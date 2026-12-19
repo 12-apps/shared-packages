@@ -49,8 +49,8 @@ const CPF_BLOCK = '[data-testid="list-cpf"]';
 /**
  * Put the buyer in the CPF the choice they just made asks for (FUT-3995,
  * FUT-7528): the field the choice opens in the bar — drawn now, still inside
- * the tap's own handler, so a phone opens its keyboard — or the one at the top
- * beside the wallets. The block, words included, is scrolled into view only
+ * the tap's own handler, so a phone opens its keyboard — or the one a wallet
+ * pressed without it opened there (FUT-7559). The block, words included, is scrolled into view only
  * when it is not already. The bar is the host's (or the computer's column), so
  * the field is looked for in the list first, then in its document.
  */

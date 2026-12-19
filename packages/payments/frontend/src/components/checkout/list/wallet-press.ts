@@ -13,7 +13,7 @@ import { useCheckoutCopy } from "../copy-context";
 import { paymentDataRequest, sheetDismissed } from "../google-pay-button";
 
 import type { ListChargeFailure, WalletSheet } from "./charge-runners";
-import type { ListCapability } from "./use-capability";
+import type { ListCapability, ListWallet } from "./use-capability";
 import type { ListCharge } from "./use-list-charge";
 
 /** What a press needs from the list face. */
@@ -26,6 +26,14 @@ export interface WalletPressInput {
   total: string;
   /** Something stops a press: a reason the block shows, or a charge already under way. */
   blocked: boolean;
+  /**
+   * The chain needs a CPF the buyer has not given (E3): the press opens no
+   * sheet and starts no charge — the wallet waits, with the field opened in the
+   * bar (`onWait`, FUT-7559). Once the CPF is valid the buyer taps again: a
+   * sheet never opens by itself (Apple Pay starts only inside a tap).
+   */
+  waitsForCpf: boolean;
+  onWait: (wallet: ListWallet) => void;
   /** Before the sheet opens: clear the last refusal, keep the asked details. */
   before: () => void;
   /** A sheet that could not open, in the wallet's own words. */
@@ -61,6 +69,7 @@ export function useGooglePayPress(input: WalletPressInput, sheet: MutableRefObje
     const google = input.cap.googlePay;
     const cents = input.cents;
     if (!google || cents === undefined || input.blocked || input.pressed.current) return;
+    if (input.waitsForCpf) return input.onWait("GOOGLE_PAY");
     input.pressed.current = true;
     input.before();
     const loading = openSheet(input, () => google.client.loadPaymentData(paymentDataRequest(google.params, { totalCents: cents })), cannotStart);
@@ -89,6 +98,7 @@ export function useApplePayPress(input: WalletPressInput, sheet: MutableRefObjec
     const apple = input.cap.applePay;
     const cents = input.cents;
     if (!apple || cents === undefined || input.blocked || input.pressed.current) return;
+    if (input.waitsForCpf) return input.onWait("APPLE_PAY");
     input.pressed.current = true;
     input.before();
     const started = openSheet(

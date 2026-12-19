@@ -280,6 +280,12 @@ export interface PaymentListCopy extends PaymentListCreditCopy, PaymentListAmoun
     applePay: string;
     /** "ou escolha como pagar" — the divider between the wallets and the rows. */
     or: string;
+    /**
+     * Under the wallets, once one was pressed without the CPF it needs (FUT-7559):
+     * "O Google Pay espera o seu CPF ou CNPJ, logo abaixo." `wallet` is the
+     * wallet's name ("Google Pay"). Absent ⇒ `reasons.cpf`.
+     */
+    waitsForCpf?: (wallet: string) => string;
   };
   handOff: {
     label: string;
@@ -326,6 +332,12 @@ export interface PaymentListCopy extends PaymentListCreditCopy, PaymentListAmoun
     anotherCard?: (pixOffered: boolean) => string;
     /** Google Pay is chosen while the host re-prices (`totalCents` briefly absent). Absent ⇒ no sentence. */
     repricing?: string;
+    /**
+     * Under the bar's button while a wallet waits for the CPF and no row is
+     * chosen (FUT-7559): "Digite seu CPF ou CNPJ para pagar com Google Pay."
+     * Absent ⇒ `cpf`.
+     */
+    walletCpf?: (wallet: string) => string;
   };
   /** The button's verb, beside the total. */
   actions: {

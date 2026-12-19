@@ -83,14 +83,13 @@ describe("the PAGAMENTO RÁPIDO block", () => {
     expect(within(buttons).getByTestId("list-google-pay").compareDocumentPosition(apple) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("sits above the rows, under the CPF, and outside their radio group (R1)", async () => {
+  it("sits above the rows, with no CPF beside it, and outside their radio group (R1, FUT-7559)", async () => {
     installGoogle();
     renderList({ config: walletStore(), client: stubClient(), taxIdOnFile: false, list: { totalCents: 2700 } });
     const block = await screen.findByTestId("list-wallets");
-    const cpf = screen.getByTestId("list-buyer-taxId");
     const pix = screen.getByTestId("list-option-PIX");
-    expect(cpf.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(block.compareDocumentPosition(pix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
     expect(within(block).queryAllByRole("radio")).toHaveLength(0);
   });
 
@@ -333,11 +332,12 @@ describe("a press, whatever is chosen (FUT-3685 review)", () => {
 
   it("keeps held buttons in the accessibility tree: disabled, described by the reason (C8)", async () => {
     installApple();
-    renderList({ config: walletStore(["APPLE_PAY"]), client: stubClient(), taxIdOnFile: false, list: { totalCents: 2700 }, validateApplePayMerchant: validate() });
+    const hold = { action: "Escolha o horário", reason: "Escolha o horário no passo 2." };
+    renderList({ config: walletStore(["APPLE_PAY"]), client: stubClient(), list: { totalCents: 2700, hold }, validateApplePayMerchant: validate() });
     const apple = (await screen.findByRole("button", { name: "Pagar com Apple Pay" })) as HTMLButtonElement;
     expect(apple.disabled).toBe(true);
     const reasonId = apple.getAttribute("aria-describedby");
-    expect(reasonId && document.getElementById(reasonId)?.textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app.");
+    expect(reasonId && document.getElementById(reasonId)?.textContent).toBe("Escolha o horário no passo 2.");
     expect(screen.getByTestId("list-wallet-buttons").closest("[inert]")).toBeNull();
   });
 });

@@ -203,12 +203,16 @@ function HeldWalletButton({ label, held }: { label: string; held: Held }): JSX.E
  *
  * The buttons are not part of the list's radio group (R1): pressing one opens
  * its sheet and never changes the chosen row. `held` is why they cannot act
- * yet — the CPF the provider needs (E3), the host re-pricing — said under them.
+ * yet — the host's hold, the host re-pricing — said under them. The CPF the
+ * provider needs (E3) does not dim them: a press without it opens the field in
+ * the bar, and `waiting` says so under them (FUT-7559, owner's pick q2 A).
  */
-export function WalletBlock({ cap, copy, held, failure, onGoogle, onApple }: {
+export function WalletBlock({ cap, copy, held, waiting = null, failure, onGoogle, onApple }: {
   cap: ListCapability;
   copy: PaymentListCopy;
   held: string | null;
+  /** A wallet pressed without the CPF waits for it in the bar: "O Google Pay espera o seu CPF…". */
+  waiting?: string | null;
   /** The last wallet charge's refusal; an UNRESOLVED one removes the buttons (FUT-563). */
   failure: ListChargeFailure | null;
   onGoogle: () => void;
@@ -245,6 +249,13 @@ export function WalletBlock({ cap, copy, held, failure, onGoogle, onApple }: {
           <Box id={reasonId} data-testid="list-wallets-held">
             <Text variant="body" size="sm" color="secondary" as="p" style={{ margin: 0 }}>
               {held}
+            </Text>
+          </Box>
+        ) : null}
+        {waiting && !held ? (
+          <Box data-testid="list-wallets-waiting">
+            <Text variant="body" size="sm" color="secondary" as="p" style={{ margin: 0 }}>
+              {waiting}
             </Text>
           </Box>
         ) : null}

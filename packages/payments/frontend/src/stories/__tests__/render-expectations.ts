@@ -765,7 +765,7 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     text: ["Maria Aparecida dos Santos"],
   },
   // ------------------------------------------- PaymentListWallets (FUT-3685)
-  // The wallet block and the CPF at the top; the visual gate plays the presses.
+  // The wallet block; the CPF is only ever in the bar (FUT-7559). The visual gate plays the presses.
   "PaymentListWallets/NoWallet": {
     testIds: ["payment-list", "list-card-vault_1"],
     absentTestIds: ["list-wallets", "list-cpf"],
@@ -780,8 +780,8 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     testIds: ["list-wallets", "list-google-pay", "list-apple-pay"],
   },
   "PaymentListWallets/CpfMissing": {
-    testIds: ["list-cpf", "list-buyer-taxId", "list-save-profile", "list-wallets", "list-wallets-held"],
-    text: ["CPF", "a aurora pede para pagar pelo app", "Digite seu CPF ou CNPJ para pagar pelo app."],
+    testIds: ["list-wallets", "list-google-pay", "list-apple-pay"],
+    absentTestIds: ["list-cpf", "list-buyer-taxId", "list-wallets-held", "list-wallets-waiting"],
   },
   "PaymentListWallets/CpfOnFile": {
     testIds: ["list-wallets", "list-payer", "list-payer-change"],
@@ -792,7 +792,8 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     text: ["R$ 22,00"],
   },
   "PaymentListWallets/Desktop": {
-    testIds: ["list-cpf", "list-wallets"],
+    testIds: ["list-wallets", "list-google-pay", "list-apple-pay"],
+    absentTestIds: ["list-cpf"],
   },
   "PaymentListWallets/DesktopReturning": {
     testIds: ["list-wallets", "list-card-vault_1"],

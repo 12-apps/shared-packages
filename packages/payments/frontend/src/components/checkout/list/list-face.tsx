@@ -10,7 +10,7 @@ import type { useCheckoutController } from "../use-checkout-controller";
 import { BarPayer, cpfBlockShown, payingHere, raisedOf } from "./bar-cpf";
 import { blockedReason, cardName } from "./choice";
 import { chosenPrice, columnPrice, raisedAs, shownNudges, walletCents, walletTotal } from "./choice-price";
-import { buttonFacts, chosenDoor, coveredByHost, inFlight, onlineTotal, unpricedTotal, type ListFaceProps } from "./face-facts";
+import { barWallet, buttonFacts, chosenDoor, coveredByHost, inFlight, onlineTotal, unpricedTotal, walletName, type ListFaceProps } from "./face-facts";
 import { usePaymentListMode, type PaymentListMode } from "./context";
 import { armPixCopy, armedReady, otherBankShown, useArmedCharge, useDropRefusedCopy } from "./list-memory";
 import { ListNudges } from "./list-nudges";
@@ -20,7 +20,8 @@ import { debitAddressReason, useDebitAddress, useDebitRun, type DebitAddress } f
 import { CardRun, WalletRun, type ListChargeFailure, type WalletSheet } from "./charge-runners";
 import { useCvvFirst } from "./cvv-first";
 import { ActionButton, ChargeBar, ListBar, holdToneOf } from "./list-bar";
-import { ListTop, TopAndRows, cpfAskedBy, gateFields, walletsHeld } from "./list-top";
+import { ListTop, TopAndRows, cpfAskedBy, gateFields, walletNeedsCpf, walletsHeld } from "./list-top";
+import type { ListWallet } from "./use-capability";
 import type { ListCharge } from "./use-list-charge";
 import { useApplePayPress, useCloseOrphanSheet, useGooglePayPress, type WalletPressInput } from "./wallet-press";
 import type { CheckoutDoorOption, CheckoutOnlineChoice } from "./types";
@@ -74,9 +75,16 @@ function walletInput(
   clearFailures: () => void,
   onFailed: (failure: ListChargeFailure) => void,
   pressed: WalletPressInput["pressed"],
+  root: RefObject<HTMLElement | null>,
 ): WalletPressInput {
   return {
     pressed,
+    waitsForCpf: walletNeedsCpf(props.state, props.c.buyer, props.config),
+    // The wallet waits: its field opens in the bar and takes the focus, inside the tap (FUT-7559).
+    onWait: (wallet) => {
+      props.onWalletWait(wallet);
+      focusCpf(root.current);
+    },
     cap: props.cap,
     charge: props.charge,
     // The wallets' own price (FUT-4416), else what an unpriced online payment asks.
@@ -209,6 +217,8 @@ function RaiseError({ c, owned, onRetry }: { c: Controller; owned: readonly stri
  */
 function reasonOf(props: ListFaceProps, door: CheckoutDoorOption | undefined, debit: DebitAddress | null, refusal?: ListChargeFailure["refusal"]): string | null {
   const { c, list, state, config } = props;
+  const wallet = barWallet(props);
+  if (wallet) return list.hold?.reason ?? walletCpfReason(props, wallet);
   const refused = refusal ? { decline: refusal.decline, cvvOnly: state.card.cvvOnly === true, pixOffered: state.methods.includes("PIX") } : null;
   const debitChosen = state.choice?.kind === "online" && state.choice.funding === "DEBIT";
   return blockedReason({
@@ -216,6 +226,21 @@ function reasonOf(props: ListFaceProps, door: CheckoutDoorOption | undefined, de
     asked: gateFields(state, c.buyer, config, raisedOf(props)),
     buyer: c.buyer, selection: state.card.selection, cardIsComplete: state.card.complete, covered: coveredByHost(list), refused,
   }) ?? (debitChosen ? debitAddressReason(debit, list.copy.debit) : null);
+}
+
+/** Why a wallet waiting for the CPF cannot pay yet, or `null` once the CPF is valid (FUT-7559). */
+function walletCpfReason(props: ListFaceProps, wallet: ListWallet): string | null {
+  if (!walletNeedsCpf(props.state, props.c.buyer, props.config)) return null;
+  const { reasons } = props.list.copy;
+  return reasons.walletCpf?.(walletName(wallet)) ?? reasons.cpf;
+}
+
+/** The line under the wallets while one waits for the CPF in the bar (FUT-7559). */
+function walletWaiting(props: ListFaceProps): string | null {
+  const wallet = props.walletWait;
+  if (!wallet || !walletNeedsCpf(props.state, props.c.buyer, props.config)) return null;
+  const { copy } = props.list;
+  return copy.wallets.waitsForCpf?.(walletName(wallet)) ?? copy.reasons.cpf;
 }
 
 /**
@@ -282,22 +307,23 @@ function useCancelWithFocus(charge: ListCharge): { returnFocus: boolean; onCance
  * (or a sheet that could not open) is said under the wallet buttons; a closed
  * sheet (`null`) never clears one the wallet already gave.
  */
-function useWallets(props: ListFaceProps, clearFailure: () => void) {
+function useWallets(props: ListFaceProps, clearFailure: () => void, root: RefObject<HTMLElement | null>) {
   const sheet = useRef<WalletSheet | null>(null);
   const [failure, setFailure] = useState<ListChargeFailure | null>(null);
   const { settle } = props.charge;
   const onFailed = useCallback((next: ListChargeFailure | null) => { setFailure((previous) => next ?? previous); settle(); }, [settle]);
-  const held = walletsHeld({ state: props.state, buyer: props.c.buyer, list: props.list, cap: props.cap, config: props.config });
+  const held = walletsHeld({ list: props.list, cap: props.cap });
   const before = () => {
     setFailure(null);
     clearFailure();
   };
   const pressed = useRef(false);
-  const input = walletInput(props, held, before, onFailed, pressed);
+  const input = walletInput(props, held, before, onFailed, pressed, root);
   const onGoogle = useGooglePayPress(input, sheet);
   const onApple = useApplePayPress(input, sheet);
   useCloseOrphanSheet(props.charge.phase, sheet, pressed);
-  return { sheet, held, failure, onFailed, clearWalletFailure: () => setFailure(null), onGoogle, onApple };
+  const press = (wallet: ListWallet): void => (wallet === "GOOGLE_PAY" ? onGoogle() : onApple());
+  return { sheet, held, waiting: walletWaiting(props), failure, onFailed, clearWalletFailure: () => setFailure(null), onGoogle, onApple, press };
 }
 
 /** The list, the charge under way, and the bar. */
@@ -309,12 +335,16 @@ export function ListFace(props: ListFaceProps): JSX.Element {
   const { dropOrder } = c;
   // A refusal that closed the order sends the next press to a fresh one (FUT-4401).
   const onFailed = useCallback((next: ListChargeFailure | null) => { setFailure(next); if (next?.refusal?.orderClosed) dropOrder(); settle(); }, [settle, dropOrder]);
-  const wallets = useWallets(props, clearFailure);
+  const root = useRef<HTMLDivElement | null>(null);
+  const wallets = useWallets(props, clearFailure, root);
   const { clearWalletFailure } = wallets;
-  const act = useAct(props, () => {
+  const actChosen = useAct(props, () => {
     clearFailure();
     clearWalletFailure();
   });
+  // A wallet waiting for the CPF with no row chosen: the bar's button is that wallet's press, a fresh tap (FUT-7559).
+  const waitingWallet = barWallet(props);
+  const act = (pick = false): void => (waitingWallet ? wallets.press(waitingWallet) : actChosen(pick));
   const door = chosenDoor(props);
   const reason = reasonOf(props, door, useDebitAddress(), failure?.refusal);
   useChargeGuard(props, reason);
@@ -325,8 +355,7 @@ export function ListFace(props: ListFaceProps): JSX.Element {
   const shown = charge.phase !== "waiting";
   const facts = barFacts(props, door, reason);
   const rowsShown = useRef(false);
-  const root = useRef<HTMLDivElement | null>(null);
-  const top = <ListTop props={props} held={wallets.held} failure={wallets.failure} onGoogle={wallets.onGoogle} onApple={wallets.onApple} rowsShown={rowsShown} />;
+  const top = <ListTop props={props} held={wallets.held} waiting={wallets.waiting} failure={wallets.failure} onGoogle={wallets.onGoogle} onApple={wallets.onApple} rowsShown={rowsShown} />;
   return (
     <Box ref={root} data-testid="payment-list-step" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {shown ? (
