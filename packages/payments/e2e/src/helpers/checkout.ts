@@ -39,8 +39,8 @@ export const CARD_EXPIRY_SHOWN = '12/2031';
 
 /**
  * Fill a card form's own CPF (`buyer-cpf`) — the activation step's, which asks
- * it beside the card. The checkout's list asks it at its top instead
- * (`list-buyer-taxId`, see {@link reachPayment}).
+ * it beside the card. The checkout's list asks it in its bar instead, once a
+ * way to pay is chosen (`list-buyer-taxId`, see {@link chooseListOption}).
  */
 export async function fillCpf(page: Page, cpf: string = VALID_CPF): Promise<void> {
   await page.getByTestId('buyer-cpf').fill(cpf);
@@ -76,9 +76,25 @@ export async function listTopSettled(page: Page): Promise<void> {
  */
 export type ListMethod = 'PIX' | 'CARD' | 'HAND_OFF';
 
-/** Choose an online row of the list (a no-op when it is already the chosen one). */
+/**
+ * Type the CPF the list asks for, when it asks and the field is still empty.
+ * The list asks it in its bar, above the button, for the way to pay chosen
+ * (FUT-7528) — at its top only while a wallet is offered. Looked up on the
+ * page, not inside `payment-list`: on a computer the bar is drawn in the
+ * summary column, outside the list.
+ */
+async function fillListCpf(page: Page): Promise<void> {
+  const cpf = page.getByTestId('list-buyer-taxId');
+  if ((await cpf.count()) > 0 && (await cpf.inputValue()) === '') await cpf.fill(VALID_CPF);
+}
+
+/**
+ * Choose an online row of the list (a no-op when it is already the chosen
+ * one), and type the CPF the row's way to pay asks in the bar, if any.
+ */
 export async function chooseListOption(page: Page, method: ListMethod): Promise<void> {
   await page.getByTestId(`list-option-${method}-radio`).check();
+  await fillListCpf(page);
 }
 
 /** Pick the card row on a store that offers it, and wait for its form. */
@@ -173,11 +189,13 @@ async function listIsPixOnly(page: Page): Promise<boolean> {
  * Land on Pagamento — the ONE list (FUT-4028) — with what the buyer has to give
  * typed in.
  *
- * The CPF is asked once, at the top of Pagamento (`list-buyer-taxId`), and only
- * when the store needs one the buyer has not got on file: a chain whose
- * providers need no tax id — InfinitePay's hosted checkout is one — asks none
- * (FUT-3627). A store that takes Pix and nothing else online raises the Pix on
- * the bar's one tap, "Gerar Pix", so that tap is made here — the buyer has no
+ * The CPF is asked once (`list-buyer-taxId`), and only when the store needs one
+ * the buyer has not got on file: a chain whose providers need no tax id —
+ * InfinitePay's hosted checkout is one — asks none (FUT-3627). It is asked in
+ * the bar once a way to pay is chosen (FUT-7528), so {@link chooseListOption}
+ * types it; while a wallet is offered it is at the top, and it is typed here.
+ * A store that takes Pix and nothing else online raises the Pix on the bar's
+ * one tap, "Gerar Pix", so that tap is made here — the buyer has no
  * other gesture to make, and the scenario's next line is about the code.
  *
  * Whatever ELSE a row asks for is the host's to have filled in `open`: which
@@ -186,8 +204,7 @@ async function listIsPixOnly(page: Page): Promise<boolean> {
 export async function reachPayment(page: Page): Promise<void> {
   await onTheList(page);
   await listTopSettled(page);
-  const cpf = page.getByTestId('list-buyer-taxId');
-  if ((await cpf.count()) > 0) await cpf.fill(VALID_CPF);
+  await fillListCpf(page);
   if (await listIsPixOnly(page)) {
     await chooseListOption(page, 'PIX');
     await page.getByTestId('list-pay').click();
