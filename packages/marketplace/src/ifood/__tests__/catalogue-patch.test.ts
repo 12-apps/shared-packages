@@ -150,13 +150,22 @@ describe("iFood catalogue, a change to an item already published (FUT-7396)", ()
     expect(result.options?.c2).toEqual({ imageRef: "m-1/b2.png", imageSourceUrl: "https://img.test/b2.png", priceCents: 450, available: false });
   });
 
-  it("puts a withdrawn item back on sale with PATCH items/status, then its new price", async () => {
+  it("puts a withdrawn item back on sale through the PUT (iFood answers 200 to a PATCH for an item it lost), then items/status and its new price", async () => {
     const { ctx, requests } = context();
     await IFOOD_CATALOGUE.publishItem(ctx, changed({ live: false, priceCents: 2600 }));
-    expect(calls(requests)).toEqual([
+    const made = calls(requests);
+    expect(made.map(([what]) => what)).toEqual(["PUT items", "PATCH items/status", "PATCH items/price"]);
+    expect((made[0]?.[1] as Body).item.price).toEqual({ value: 25 });
+    expect(made.slice(1)).toEqual([
       ["PATCH items/status", { itemId: ITEM_ID, status: "AVAILABLE" }],
       ["PATCH items/price", { itemId: ITEM_ID, price: { value: 26 } }],
     ]);
+  });
+
+  it("puts a withdrawn item with no change back on sale through the PUT, then items/status", async () => {
+    const { ctx, requests } = context();
+    await IFOOD_CATALOGUE.publishItem(ctx, changed({ live: false }));
+    expect(calls(requests).map(([what]) => what)).toEqual(["PUT items", "PATCH items/status"]);
   });
 
   it("sends the whole item when nothing changed, and on a first publish", async () => {
@@ -173,5 +182,39 @@ describe("iFood catalogue, a change to an item already published (FUT-7396)", ()
     );
     const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({}, { available: false }));
     expect(result).toMatchObject({ kind: "refused", status: 400 });
+  });
+
+  it("a PATCH refused after another landed answers the refusal with what landed", async () => {
+    const { ctx } = context((request) =>
+      request.url.endsWith("options/status") ? { status: 400, body: JSON.stringify({ message: "bad status" }) } : ifood(request),
+    );
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({}, { priceCents: 450, available: false }));
+    expect(result).toMatchObject({ kind: "refused", status: 400 });
+    expect(result).toHaveProperty("partial", {
+      externalId: ITEM_ID,
+      sentPriceCents: 2500,
+      options: {
+        c1: { imageRef: null, imageSourceUrl: null, priceCents: 250, available: true },
+        c2: { imageRef: "m-1/b.png", imageSourceUrl: "https://img.test/b.png", priceCents: 450, available: true },
+      },
+    });
+  });
+
+  it("a PATCH refused after the PUT landed answers the refusal with the PUT's state, at the prices last sent", async () => {
+    const { ctx } = context((request) =>
+      request.url.endsWith("items/price") ? { status: 400, body: JSON.stringify({ message: "bad price" }) } : ifood(request),
+    );
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({ name: "Produto Teste 2", priceCents: 2790 }, { imageUrl: "https://img.test/b2.png" }));
+    expect(result).toMatchObject({
+      kind: "refused",
+      partial: { externalId: ITEM_ID, sentPriceCents: 2500, options: { c2: { imageRef: "m-1/b2.png", priceCents: 400, available: true } } },
+    });
+  });
+
+  it("a refused PUT answers no part as landed", async () => {
+    const { ctx } = context((request) => (request.method === "PUT" ? { status: 400, body: JSON.stringify({ message: "bad item" }) } : ifood(request)));
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({ name: "Produto Teste 2", priceCents: 2790 }));
+    expect(result).toMatchObject({ kind: "refused", status: 400 });
+    expect(result).not.toHaveProperty("partial");
   });
 });

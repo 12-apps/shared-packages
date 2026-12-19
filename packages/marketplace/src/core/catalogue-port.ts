@@ -244,7 +244,26 @@ export type CataloguePublishResult =
       /** OPTIONAL. What the publish could not do although it succeeded (the item's photo or an option's). */
       warning?: CatalogueWarningCode;
     }
-  | CatalogueFailure;
+  | (CatalogueFailure & {
+      /**
+       * OPTIONAL. What reached the marketplace before a later call of the
+       * same publish failed (FUT-7396): the engine keeps it as what was last
+       * sent, so the next diff lists only what is still missing and the host
+       * can tell a send that changed something from one that changed nothing.
+       */
+      partial?: CataloguePartialSend;
+    });
+
+/** What part of a failed publish went through (FUT-7396): the same fields a `published` answer stamps. */
+export interface CataloguePartialSend {
+  externalId: string;
+  /** The item's price the marketplace now has. */
+  sentPriceCents: number;
+  /** Absent: the options' stored state stays. */
+  options?: CatalogueSentOptions;
+  /** Absent: no photo was touched. */
+  image?: CatalogueStoredImage | null;
+}
 
 /** A marketplace the store's software writes to. */
 export interface PushCatalogue {

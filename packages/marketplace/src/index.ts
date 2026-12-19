@@ -251,6 +251,7 @@ export type {
   CatalogueSentOptions,
   CatalogueStoredImage,
   CatalogueWarningCode,
+  CataloguePartialSend,
   CataloguePublishResult,
   MarketplaceCatalogue,
   PullCatalogue,

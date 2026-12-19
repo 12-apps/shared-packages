@@ -17,7 +17,7 @@ import type {
 } from "../core/catalogue-port";
 import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
 import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
-import { atSentState, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
+import { afterApplied, atSentState, partly, patchOnly, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /**
@@ -330,16 +330,16 @@ async function publish(ctx: CatalogueCallContext, item: CatalogueItemOut): Promi
   if (plan.kind === "whole") return putWhole(ctx, item);
   const itemId = item.externalId ?? ifoodItemId(item.ref);
   const patch: PatchCall = (path, body) => call(ctx, "PATCH", path, body);
-  if (plan.kind === "patch") {
-    const failed = await sendPatches(patch, item, itemId, plan.changes, item.live === false, failureOf);
-    if (failed) return failed;
-    const options = item.optionGroups === undefined ? {} : { options: sentOptionsNow(item) };
-    return { kind: "published", externalId: itemId, sku: item.productId, ...options };
-  }
-  const put = await putWhole(ctx, atSentState(item));
+  if (plan.kind === "patch") return patchOnly(patch, item, itemId, plan.changes, failureOf);
+  const atSent = atSentState(item);
+  const put = await putWhole(ctx, atSent);
   if (put.kind !== "published") return put;
-  const failed = await sendPatches(patch, item, itemId, plan.changes, false, failureOf);
-  if (failed) return failed;
+  const sent = await sendPatches(patch, item, itemId, plan.changes, item.live === false, failureOf);
+  // The PUT landed (the item's words and photo, at the last-sent prices): it and the PATCHes before the failure stay sent.
+  if (sent.failure) {
+    const image = put.image === undefined ? {} : { image: put.image };
+    return partly(sent.failure, { externalId: put.externalId, ...image, ...afterApplied(atSent.priceCents, put.options, sent.applied) });
+  }
   if (put.options === undefined) return put;
   // The PUT kept the last price and availability of each option; the PATCHes moved them to now.
   const now = sentOptionsNow(item);

@@ -653,6 +653,53 @@ describe("failure codes", () => {
   });
 });
 
+describe("a publish that failed part way (FUT-7396)", () => {
+  /** A push catalogue whose first publish lands, and every later one lands part way and then fails with `failure`. */
+  function partway(failure: { kind: "refused"; status: number; message: string } | { kind: "retry"; reason: string }): PushCatalogue {
+    let calls = 0;
+    return {
+      ...pushCatalogue,
+      publishItem: async () => {
+        calls += 1;
+        if (calls === 1) return { kind: "published", externalId: "px-p-1" };
+        return { ...failure, partial: { externalId: "px-p-1", sentPriceCents: 1234 } };
+      },
+    };
+  }
+
+  async function publishedThenSentAgain(catalogue: PushCatalogue) {
+    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, catalogue)], catalogue: hostCatalogue() });
+    await h.connect(PUSHY);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    return h;
+  }
+
+  it("keeps what landed as last sent, with publishedAt at this send, and ends FAILED with the refusal", async () => {
+    const h = await publishedThenSentAgain(partway({ kind: "refused", status: 400, message: "bad status" }));
+    expect(await runLatest(h)).toMatchObject({ kind: "failed", reason: "REFUSED" });
+    const row = await stateOf(h);
+    expect(row).toMatchObject({ status: "FAILED", failureCode: "REFUSED", sentPriceCents: 1234, externalId: "px-p-1" });
+    expect(row?.publishedAt?.getTime()).toBeGreaterThanOrEqual(row?.requestedAt.getTime() ?? Infinity);
+  });
+
+  it("keeps what landed before a retry, the row still PUBLISHING", async () => {
+    const h = await publishedThenSentAgain(partway({ kind: "retry", reason: "busy" }));
+    await expect(runLatest(h, FIRST)).rejects.toBeInstanceOf(CatalogueRetryError);
+    expect(await stateOf(h)).toMatchObject({ status: "PUBLISHING", sentPriceCents: 1234 });
+  });
+
+  it("a refusal with nothing landed stamps no send", async () => {
+    const refusing: PushCatalogue = { ...pushCatalogue, publishItem: async () => ({ kind: "refused", status: 400, message: "bad" }) };
+    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, refusing)], catalogue: hostCatalogue() });
+    await h.connect(PUSHY);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+    expect(await stateOf(h)).toMatchObject({ status: "FAILED", sentPriceCents: null, publishedAt: null });
+  });
+});
+
 describe("the photo, on the row", () => {
   it("uploads a photo once, reuses it on the next publish, and keeps a warning on the row", async () => {
     let uploadStatus = 200;

@@ -1,6 +1,12 @@
 import type { MarketplaceHttpResponse, OutboundResult } from "../core/adapter";
-import { catalogueChanges, needsWholeItem, type CatalogueChange } from "../core/catalogue-changes";
-import type { CatalogueItemOut, CatalogueOptionGroup, CatalogueSentOption } from "../core/catalogue-port";
+import { catalogueChanges, needsWholeItem, type CatalogueChange, type CatalogueSent } from "../core/catalogue-changes";
+import type {
+  CatalogueItemOut,
+  CatalogueOptionGroup,
+  CataloguePartialSend,
+  CataloguePublishResult,
+  CatalogueSentOption,
+} from "../core/catalogue-port";
 import { groupsOf, ifoodOptionId, priceOf } from "./catalogue-options";
 
 /**
@@ -28,12 +34,12 @@ type Failure = Exclude<OutboundResult, { kind: "accepted" }>;
 export type PatchCall = (path: string, body: unknown) => Promise<MarketplaceHttpResponse | Failure>;
 
 /** How this publish goes out. */
-export type PublishPlan =
+type PublishPlan =
   /** The whole item at its current state: a first publish, one from before FUT-7396, or nothing changed. */
   | { kind: "whole" }
   /** The whole item at what was last sent for prices and availability, then the PATCHes. */
   | { kind: "wholeThenPatch"; changes: readonly CatalogueChange[] }
-  /** Only PATCHes: the item back on sale when it was withdrawn, then each price and availability. */
+  /** Only PATCHes: each price and availability of an item on sale there. */
   | { kind: "patch"; changes: readonly CatalogueChange[] };
 
 /** Whether every option of the item was sent before, so its photo and state are known. */
@@ -41,15 +47,22 @@ const everyOptionSent = (item: CatalogueItemOut): boolean =>
   groupsOf(item).every((group) => group.options.every((option) => item.sentOptions?.[option.ref] !== undefined));
 
 /** How to send `item`, from what changed since its last successful publish. */
+/** What the last publish sent, or null when it is not known well enough to send only a part (a first publish, one from before FUT-7396). */
+function sentOf(item: CatalogueItemOut): CatalogueSent | null {
+  const known = item.sentItem && item.externalId !== null && typeof item.sentPriceCents === "number";
+  return known ? { priceCents: item.sentPriceCents as number, item: item.sentItem ?? null, options: item.sentOptions ?? null } : null;
+}
+
 export function planOf(item: CatalogueItemOut): PublishPlan {
-  if (!item.sentItem || item.externalId === null || item.sentPriceCents === undefined || item.sentPriceCents === null) {
-    return { kind: "whole" };
-  }
-  const sent = { priceCents: item.sentPriceCents, item: item.sentItem, options: item.sentOptions ?? null };
+  const sent = sentOf(item);
+  if (sent === null) return { kind: "whole" };
   const changes = catalogueChanges(sent, item);
   // Nothing changed: sent again whole, as before FUT-7396 (a "try again" re-sends what is there).
   if (changes.length === 0 && item.live !== false) return { kind: "whole" };
-  if (needsWholeItem(changes)) return { kind: "wholeThenPatch", changes };
+  // iFood answers 200 to a PATCH for an item it no longer has, so an item put
+  // back on sale goes out whole first (one tidied away on the portal comes
+  // back), then `items/status AVAILABLE` and the PATCHes.
+  if (needsWholeItem(changes) || item.live === false) return { kind: "wholeThenPatch", changes };
   return everyOptionSent(item) ? { kind: "patch", changes } : { kind: "wholeThenPatch", changes };
 }
 
@@ -90,29 +103,6 @@ function patchOf(item: CatalogueItemOut, itemId: string, change: CatalogueChange
 
 const ok = (response: MarketplaceHttpResponse): boolean => response.status >= 200 && response.status < 300;
 
-/**
- * Every PATCH the changes need, in order (the item's price first), one at a
- * time; `back` first puts a withdrawn item back on sale. The first answer that
- * is not a success ends it: `failed` makes it the publish's failure.
- */
-export async function sendPatches(
-  patch: PatchCall,
-  item: CatalogueItemOut,
-  itemId: string,
-  changes: readonly CatalogueChange[],
-  back: boolean,
-  failed: (response: MarketplaceHttpResponse) => Failure,
-): Promise<Failure | null> {
-  const calls = changes.map((change) => patchOf(item, itemId, change)).filter((call) => call !== null);
-  const all = back ? [{ path: "items/status", body: { itemId, status: "AVAILABLE" } }, ...calls] : calls;
-  for (const { path, body } of all) {
-    const answer = await patch(path, body);
-    if ("kind" in answer) return answer;
-    if (!ok(answer)) return failed(answer);
-  }
-  return null;
-}
-
 /** What each option is now, over what the last publish kept of its photo: the state a PATCH-only publish leaves. */
 export function sentOptionsNow(item: CatalogueItemOut): Record<string, CatalogueSentOption> {
   const out: Record<string, CatalogueSentOption> = {};
@@ -126,4 +116,79 @@ export function sentOptionsNow(item: CatalogueItemOut): Record<string, Catalogue
     };
   }
   return out;
+}
+
+/** How the PATCHes went: the failure that ended them (null when all landed) and the changes that landed before it. */
+interface PatchesSent {
+  failure: Failure | null;
+  applied: CatalogueChange[];
+}
+
+/**
+ * Every PATCH the changes need, in order (the item's price first), one at a
+ * time; `back` first puts a withdrawn item back on sale. The first answer that
+ * is not a success ends it: `failed` makes it the publish's failure.
+ */
+export async function sendPatches(
+  patch: PatchCall,
+  item: CatalogueItemOut,
+  itemId: string,
+  changes: readonly CatalogueChange[],
+  back: boolean,
+  failed: (response: MarketplaceHttpResponse) => Failure,
+): Promise<PatchesSent> {
+  const calls = changes.flatMap((change) => {
+    const call = patchOf(item, itemId, change);
+    return call === null ? [] : [{ ...call, change }];
+  });
+  const all = back ? [{ path: "items/status", body: { itemId, status: "AVAILABLE" }, change: null }, ...calls] : calls;
+  const applied: CatalogueChange[] = [];
+  for (const { path, body, change } of all) {
+    const answer = await patch(path, body);
+    if ("kind" in answer) return { failure: answer, applied };
+    if (!ok(answer)) return { failure: failed(answer), applied };
+    if (change !== null) applied.push(change);
+  }
+  return { failure: null, applied };
+}
+
+/** One option's sent state once `change` landed on it. */
+function optionAfter(option: CatalogueSentOption, change: CatalogueChange): CatalogueSentOption {
+  if (change.kind === "optionPrice") return { ...option, priceCents: change.to };
+  if (change.kind === "optionAvailable") return { ...option, available: change.to };
+  return option;
+}
+
+/** The sent state after `applied` landed on top of `price` and `options`: what a publish failing part way stamps. */
+export function afterApplied(
+  price: number,
+  options: Readonly<Record<string, CatalogueSentOption>> | undefined,
+  applied: readonly CatalogueChange[],
+): { sentPriceCents: number; options?: Record<string, CatalogueSentOption> } {
+  const sentPriceCents = applied.reduce((cents, change) => (change.kind === "price" ? change.to : cents), price);
+  if (options === undefined) return { sentPriceCents };
+  const next = { ...options };
+  for (const change of applied) {
+    const option = "optionRef" in change ? next[change.optionRef] : undefined;
+    if (option !== undefined && "optionRef" in change) next[change.optionRef] = optionAfter(option, change);
+  }
+  return { sentPriceCents, options: next };
+}
+
+/** A failure after part of the publish landed, with what landed (FUT-7396). */
+export const partly = (failure: Failure, partial: CataloguePartialSend): CataloguePublishResult => ({ ...failure, partial });
+
+/** A PATCH-only publish: what it sent, or its failure with what landed before it. */
+export async function patchOnly(
+  patch: PatchCall,
+  item: CatalogueItemOut,
+  itemId: string,
+  changes: readonly CatalogueChange[],
+  failed: (response: MarketplaceHttpResponse) => Failure,
+): Promise<CataloguePublishResult> {
+  const sent = await sendPatches(patch, item, itemId, changes, false, failed);
+  const price = item.sentPriceCents ?? item.priceCents;
+  if (sent.failure) return partly(sent.failure, { externalId: itemId, ...afterApplied(price, item.sentOptions ?? undefined, sent.applied) });
+  const options = item.optionGroups === undefined ? {} : { options: sentOptionsNow(item) };
+  return { kind: "published", externalId: itemId, sku: item.productId, ...options };
 }

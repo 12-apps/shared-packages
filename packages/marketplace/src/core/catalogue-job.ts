@@ -5,6 +5,7 @@ import type {
   CatalogueFailure,
   CatalogueItem,
   CatalogueItemOut,
+  CataloguePartialSend,
   CataloguePublishResult,
   CatalogueSentItem,
   MarketplaceCatalogue,
@@ -247,10 +248,11 @@ interface Failure {
   reason: string | null;
 }
 
-async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, now: Date): Promise<void> {
+async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, now: Date, landed = {}): Promise<void> {
   await table.updateMany({
     where: stillAsked(row, action),
     data: {
+      ...landed,
       status: "FAILED",
       failedAction: action === "publish" ? "PUBLISH" : "WITHDRAW",
       failureCode: failure.code,
@@ -292,8 +294,27 @@ function waitedOut(ctx: EngineContext, row: CatalogueRow, action: CatalogueActio
   return { kind: "skipped", reason: detail };
 }
 
-async function fail(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, detail: string) {
-  await stampFailure(table, row, action, failure, ctx.ports.clock.now());
+/** What part of a failed publish landed (FUT-7396), kept as last sent with `publishedAt` now: the host reads that this send changed something. */
+function landedOf(partial: CataloguePartialSend | undefined, run: { sentItem?: CatalogueSentItem }, now: Date): Record<string, unknown> {
+  if (partial === undefined) return {};
+  const options = partial.options === undefined ? {} : { sentOptions: partial.options };
+  const item = run.sentItem === undefined ? {} : { sentItem: run.sentItem };
+  return { externalId: partial.externalId, sentPriceCents: partial.sentPriceCents, publishedAt: now, ...item, ...options, ...publishedImage(partial.image) };
+}
+
+/** The part of a failed call that landed, when the adapter says one did. */
+const partialOf = (result: RunResult): CataloguePartialSend | undefined => ("partial" in result ? result.partial : undefined);
+
+async function fail(
+  ctx: EngineContext,
+  table: CatalogueTable,
+  row: CatalogueRow,
+  action: CatalogueAction,
+  failure: Failure,
+  detail: string,
+  landed: Record<string, unknown> = {},
+) {
+  await stampFailure(table, row, action, failure, ctx.ports.clock.now(), landed);
   ctx.ports.logger.error(`${MARKETPLACE_CATALOGUE_JOB}: ${action} of ${row.productId} on ${row.provider} failed (${failure.code}): ${detail}`);
   ctx.ports.publishChanged(row.clientId);
   return { kind: "failed" as const, action, reason: failure.code };
@@ -331,11 +352,13 @@ async function settle(
     return { kind: "done", action };
   }
   const detail = result.kind === "retry" ? result.reason : `refused ${result.status}: ${result.message}`;
+  const landed = landedOf(partialOf(result), run, ctx.ports.clock.now());
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
+    if (Object.keys(landed).length > 0) await table.updateMany({ where: stillAsked(row, action), data: landed });
     throw new CatalogueRetryError(`${action} of ${row.productId} on ${row.provider}: ${detail}`);
   }
   if (result.kind === "retry" && run.waited) return waitedOut(ctx, row, action, detail);
-  return fail(ctx, table, row, action, failureOf(result), detail);
+  return fail(ctx, table, row, action, failureOf(result), detail, landed);
 }
 
 function readRow(table: CatalogueTable, payload: CatalogueJobPayload): Promise<CatalogueRow | null> {
