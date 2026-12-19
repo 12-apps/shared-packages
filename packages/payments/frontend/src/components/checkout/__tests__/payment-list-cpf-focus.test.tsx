@@ -361,6 +361,53 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
   });
 
+  it("stays on the CVV while Pagar is held — the focus never lands on a disabled button", async () => {
+    renderList({
+      config: onPageStore(),
+      client: stubClient([]),
+      taxIdOnFile: true,
+      buyer: { name: "Ana Teste" },
+      list: { hold: { action: "Escolha o horário", reason: "Escolha o horário no passo 2." } },
+    });
+    await screen.findByTestId("payment-list");
+    tap(radio("list-option-CARD"));
+    await screen.findByTestId("card-number");
+    await focusField("card-cvv");
+    typeCard();
+    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
+    expect((screen.getByTestId("list-pay") as HTMLButtonElement).disabled).toBe(true);
+    expect(scrolled.mock.contexts).not.toContain(screen.getByTestId("list-pay"));
+  });
+
+  it("keeps the focus where it was when the credit row showing a new card's fields is tapped again", async () => {
+    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    const card = radio("list-option-CARD");
+    tap(card);
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+    fireEvent.click(screen.getByTestId("list-card-new"));
+    await screen.findByTestId("card-number");
+    await act(async () => HTMLElement.prototype.blur.call(cpfInput()));
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    const scrollsBefore = scrolled.mock.calls.length;
+    tap(card);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    expect(card.checked).toBe(true);
+    expect(scrolled.mock.calls.length).toBe(scrollsBefore);
+  });
+
+  it("goes to the CPF when the credit row showing a saved card is tapped again — nothing to type there", async () => {
+    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    const card = radio("list-option-CARD");
+    tap(card);
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+    await act(async () => HTMLElement.prototype.blur.call(cpfInput()));
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    tap(card);
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+  });
+
   it("keeps the focus in a complete CPF — no jump back to the card number", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     await screen.findByTestId("payment-list");

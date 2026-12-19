@@ -58,15 +58,16 @@ function StorefrontRadioGroup(props: CheckoutRadioGroupProps): JSX.Element {
  * a hairline and a soft shadow above it — where every commerce CTA of that
  * host sits.
  */
-function StickyActionBar({ children, dataTestId }: CheckoutActionBarProps): JSX.Element {
+function StickyActionBar({ children, dataTestId, stuck = true }: CheckoutActionBarProps): JSX.Element {
   return (
     <>
-      {/* Room at the end of the page, so the last row scrolls out from under the bar. */}
-      <Box aria-hidden sx={{ height: (t: Theme) => t.spacing(18) }} />
+      {/* Room at the end of the page, so the last row scrolls out from under the bar — none for a bar in the flow. */}
+      {stuck ? <Box aria-hidden sx={{ height: (t: Theme) => t.spacing(18) }} /> : null}
       <Box
         data-testid={dataTestId}
         sx={{
-          position: 'fixed',
+          // A bar taller than the screen allows scrolls with the page (FUT-7560).
+          position: stuck ? 'fixed' : 'static',
           left: 0,
           right: 0,
           bottom: 0,

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
-import { NEW_CARD, type CardDetails, type CardFieldErrors, type SavedCard } from "../../../card";
+import { NEW_CARD, cardCompleteButCvv, type CardDetails, type CardFieldErrors, type SavedCard } from "../../../card";
 import { useSavedCardList } from "../card-sources";
 import { useCheckoutCopy } from "../copy-context";
 import type { BuyerInfo, CheckoutCustomerField, CheckoutProviderConfig, PaymentMethod } from "../types";
 
-import { askedFields, cardComplete, cardCompleteButCvv, lastUsedCard, onlineRows, preselection, raisedMethod, soleOption, type OnlineCapability, type OnlineRow } from "./choice";
+import { askedFields, cardComplete, lastUsedCard, onlineRows, preselection, raisedMethod, soleOption, type OnlineCapability, type OnlineRow } from "./choice";
 import { useChoiceUpkeep, useStableIds } from "./choice-upkeep";
 import { isTaxId, topCpfField } from "./top-cpf";
 import type { CheckoutListChoice } from "./types";

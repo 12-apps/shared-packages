@@ -147,6 +147,13 @@ export interface CheckoutRadioGroupProps {
 export interface CheckoutActionBarProps {
   children: ReactNode;
   dataTestId?: string;
+  /**
+   * `false` when the bar is taller than the visible screen allows (FUT-7560:
+   * the CPF block in it, a phone's keyboard open): draw it in the page's flow,
+   * neither fixed nor sticky, and drop any end-of-page spacer kept for it, so
+   * the fields above it can be scrolled to. Absent or `true`: pin it as before.
+   */
+  stuck?: boolean;
 }
 
 /**

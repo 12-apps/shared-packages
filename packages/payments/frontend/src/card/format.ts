@@ -1,4 +1,5 @@
 import type { CardBrand, CardFieldCopy } from "./copy";
+import type { CardDetails } from "./types";
 
 /**
  * Client-side card formatting + validation (FUT-58).
@@ -124,4 +125,12 @@ export function validateCvv(
   if (!digits) return copy.cvvRequired;
   const len = cvvLength(brand);
   return digits.length === len ? undefined : copy.cvvDigits(len);
+}
+
+/**
+ * The number, holder and expiry are valid — the card but its CVV: all a refused
+ * card needs typed again (FUT-4401), and what the CVV's last digit completes (FUT-7560).
+ */
+export function cardCompleteButCvv(card: CardDetails, copy: CardFieldCopy): boolean {
+  return !validateCardNumber(card.number, copy) && !validateHolder(card.holder, copy) && !validateExpiry(card.expiry, copy);
 }

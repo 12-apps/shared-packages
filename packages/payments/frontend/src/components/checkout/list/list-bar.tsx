@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useCheckoutCopy } from "../copy-context";
 import { useCheckoutComponents } from "../ui";
 
+import { useBarStuck } from "./bar-fit";
 import { PriceDiscountLine } from "./list-nudges";
 import { useSummaryColumnTarget } from "./summary-column";
 import { SummaryToggleLine } from "./summary-sheet";
@@ -148,7 +149,9 @@ function BarLines({ discount, extras }: { discount?: { label: string; amountLabe
  * is paying, the ONE action — or what replaced it — and why it is held.
  *
  * Drawn through the host's `ActionBar` slot, which is what pins it to the
- * bottom of the screen: the storefront passes its sticky action bar. On a
+ * bottom of the screen: the storefront passes its sticky action bar. A bar
+ * taller than the visible screen allows is passed `stuck={false}` and scrolls
+ * with the page instead (FUT-7560, {@link useBarStuck}). On a
  * computer (FUT-3685, L4) the same content goes into the "Resumo do pedido"
  * column instead, and there is no bar at the bottom.
  *
@@ -200,9 +203,11 @@ export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, pa
   const { ActionBar } = useCheckoutComponents();
   const column = useSummaryColumnTarget();
   const [labelCut, setLabelCut] = useState(false);
+  const body = useRef<HTMLDivElement | null>(null);
+  const stuck = useBarStuck(body, "list-pay-bar", !column);
   const content = (
     <LabelCutContext.Provider value={setLabelCut}>
-    <Box data-testid={column ? "list-pay-bar" : undefined} sx={{ display: "flex", flexDirection: "column", gap: 1, width: "100%", minWidth: 0 }}>
+    <Box ref={body} data-testid={column ? "list-pay-bar" : undefined} sx={{ display: "flex", flexDirection: "column", gap: 1, width: "100%", minWidth: 0 }}>
       {/* The context line in the secondary ink in the column, as in the bar — the column inherits whatever the host's element is inked in. */}
       {summary && column ? <Box data-testid="list-bar-summary" sx={{ ...NO_EMPTY_ROW, color: "text.secondary" }}>{summary}</Box> : null}
       {/* On a phone the line opens the "Resumo do pedido" sheet when the layout has one to show (FUT-589). */}
@@ -217,7 +222,7 @@ export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, pa
     </LabelCutContext.Provider>
   );
   if (column) return column.element ? createPortal(content, column.element) : null;
-  return <ActionBar dataTestId="list-pay-bar">{content}</ActionBar>;
+  return <ActionBar dataTestId="list-pay-bar" stuck={stuck}>{content}</ActionBar>;
 }
 
 /** "Pagar" on the left, "R$ 22,00" on the right — the prototype's 52px bar of a button. */

@@ -9,6 +9,7 @@ import {
 } from "../components/checkout/payment-step-layout";
 
 import {
+  cardCompleteButCvv,
   cvvLength,
   formatCardNumber,
   formatCvv,
@@ -151,11 +152,6 @@ function CardNumberInput({
   );
 }
 
-/** Whether the number, the holder and the expiry are all valid — the card but its CVV. */
-function cardValid(card: CardDetails, copy: CardFieldCopy): boolean {
-  return !validateCardNumber(card.number, copy) && !validateHolder(card.holder, copy) && !validateExpiry(card.expiry, copy);
-}
-
 /** The side-by-side expiry + CVV fields; `onComplete` hears the CVV that completes the card. */
 function ExpiryCvvFields({
   card,
@@ -178,7 +174,7 @@ function ExpiryCvvFields({
     const cvv = formatCvv(value);
     setCard((prev) => ({ ...prev, cvv }));
     // The CVV's last digit, typed just now on a card otherwise valid: the card is done.
-    const done = cvv.length === cvvLength(brand) && card.cvv.length < cvv.length && cardValid(card, copy);
+    const done = cvv.length === cvvLength(brand) && card.cvv.length < cvv.length && cardCompleteButCvv(card, copy);
     if (done) onComplete?.();
   };
   return (

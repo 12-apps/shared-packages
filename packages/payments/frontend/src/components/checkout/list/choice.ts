@@ -7,10 +7,8 @@
  */
 import {
   NEW_CARD,
-  validateCardNumber,
+  cardCompleteButCvv,
   validateCvv,
-  validateExpiry,
-  validateHolder,
   detectBrand,
   onlyDigits,
   type CardDetails,
@@ -166,11 +164,6 @@ export function askedFields(input: {
       !(field.key === "taxId" && input.taxIdOnFile) &&
       !fieldSatisfied(field, input.arrivedWith?.[field.key]),
   );
-}
-
-/** The number, holder and expiry are valid — all a refused card needs but its CVV (FUT-4401). */
-export function cardCompleteButCvv(card: CardDetails, copy: CardFieldCopy): boolean {
-  return !validateCardNumber(card.number, copy) && !validateHolder(card.holder, copy) && !validateExpiry(card.expiry, copy);
 }
 
 /** Every one of the four card fields is valid — the button's question. */

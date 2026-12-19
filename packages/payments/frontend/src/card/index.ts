@@ -14,6 +14,7 @@
  */
 
 export {
+  cardCompleteButCvv,
   cvvLength,
   detectBrand,
   formatCardNumber,
