@@ -216,9 +216,14 @@ function RaiseError({ c, owned, onRetry }: { c: Controller; owned: readonly stri
  * last, as it sits below the card's fields (FUT-4109).
  */
 function reasonOf(props: ListFaceProps, door: CheckoutDoorOption | undefined, debit: DebitAddress | null, refusal?: ListChargeFailure["refusal"]): string | null {
-  const { c, list, state, config } = props;
   const wallet = barWallet(props);
-  if (wallet) return list.hold?.reason ?? walletCpfReason(props, wallet);
+  if (wallet) return props.list.hold?.reason ?? walletCpfReason(props, wallet);
+  return rowReason(props, door, debit, refusal);
+}
+
+/** Why the chosen row cannot pay yet: the host's hold, the asked fields, the card, a refusal, the debit address. */
+function rowReason(props: ListFaceProps, door: CheckoutDoorOption | undefined, debit: DebitAddress | null, refusal?: ListChargeFailure["refusal"]): string | null {
+  const { c, list, state, config } = props;
   const refused = refusal ? { decline: refusal.decline, cvvOnly: state.card.cvvOnly === true, pixOffered: state.methods.includes("PIX") } : null;
   const debitChosen = state.choice?.kind === "online" && state.choice.funding === "DEBIT";
   return blockedReason({

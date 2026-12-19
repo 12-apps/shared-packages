@@ -195,6 +195,24 @@ function HeldWalletButton({ label, held }: { label: string; held: Held }): JSX.E
 }
 
 /**
+ * The line under the wallets: why they are held (the buttons point at it), or
+ * else which wallet waits for the CPF in the bar (FUT-7559).
+ */
+function WalletNote({ held, waiting, reasonId }: { held: string | null; waiting: string | null; reasonId: string }): JSX.Element | null {
+  const { Text } = useCheckoutComponents();
+  const line = held ?? waiting;
+  if (!line) return null;
+  return (
+    // The Text slot takes no id; the reason's own box carries the one the buttons point at.
+    <Box id={held ? reasonId : undefined} data-testid={held ? "list-wallets-held" : "list-wallets-waiting"}>
+      <Text variant="body" size="sm" color="secondary" as="p" style={{ margin: 0 }}>
+        {line}
+      </Text>
+    </Box>
+  );
+}
+
+/**
  * "PAGAMENTO RÁPIDO" (FUT-3685, C5, C6, E4, E5, L3, L5): the ready wallets'
  * buttons above the list, then "ou escolha como pagar". Nothing at all — no
  * heading, no buttons, no divider — when no wallet is ready (E4); one wallet
@@ -244,21 +262,7 @@ export function WalletBlock({ cap, copy, held, waiting = null, failure, onGoogle
           ))}
         </Box>
         )}
-        {held ? (
-          // The Text slot takes no id; the reason's own box carries the one the buttons point at.
-          <Box id={reasonId} data-testid="list-wallets-held">
-            <Text variant="body" size="sm" color="secondary" as="p" style={{ margin: 0 }}>
-              {held}
-            </Text>
-          </Box>
-        ) : null}
-        {waiting && !held ? (
-          <Box data-testid="list-wallets-waiting">
-            <Text variant="body" size="sm" color="secondary" as="p" style={{ margin: 0 }}>
-              {waiting}
-            </Text>
-          </Box>
-        ) : null}
+        <WalletNote held={held} waiting={waiting} reasonId={reasonId} />
         {failure ? <ChargeFailure message={failure.message} unresolved={unresolved} /> : null}
       </Box>
       <Divider data-testid="list-wallets-or">
