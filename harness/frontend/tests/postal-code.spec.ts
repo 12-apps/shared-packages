@@ -703,6 +703,9 @@ for (const mode of ['light', 'dark'] as const) {
  * The doubt never moves the form when its own line changes (PROT-555): the
  * answer line holds the tallest answer's height at every width, so searching,
  * none, limited and failed leave the Street field where the first answer put it.
+ * The Street field is measured against the page, not the viewport: an answer
+ * scrolls itself into view, and how far the shell has scrolled at the reading
+ * depends on timing, not on layout.
  */
 for (const { width, height } of STAY_PUT) {
   test.describe(`postal-code doubt stays put at ${width}`, () => {
@@ -721,7 +724,14 @@ for (const { width, height } of STAY_PUT) {
         const box = await page.getByTestId(line).boundingBox();
         const lineHeight = await page.getByTestId(line).evaluate((node) => Number.parseFloat(getComputedStyle(node).lineHeight));
         expect(Math.round((box?.height ?? 0) / lineHeight)).toBe(1);
-        tops.push((await page.getByTestId('place-street').boundingBox())?.y ?? -1);
+        // The Street field's top against the page's own top, read in one frame:
+        // the reveal scrolls the shell, so a viewport y would measure that scroll.
+        tops.push(
+          await page.evaluate(() => {
+            const top = (id: string): number => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? Number.NaN;
+            return top('place-street') - top('postal-code-page');
+          }),
+        );
       }
       expect(new Set(tops).size).toBe(1);
     });
