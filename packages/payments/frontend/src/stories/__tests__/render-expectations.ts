@@ -679,6 +679,12 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     text: ["Preencha os dados do cartão."],
     absentText: ["Escolha como pagar."],
   },
+  // A new buyer on a computer, nothing chosen: no CPF until a way to pay is
+  // (FUT-7528); the column itself is the visual gate's (jsdom measures no width).
+  "PaymentList/NewBuyerDesktop": {
+    testIds: ["payment-list", "list-option-PIX", "list-option-CARD"],
+    absentTestIds: ["list-buyer-taxId"],
+  },
   "PaymentList/LastCardNotSavedDesktop": {
     testIds: ["payment-list", "card-number", "save-card"],
     text: ["Preencha os dados do cartão."],

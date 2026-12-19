@@ -45,5 +45,8 @@ export const AfterTotal: StoryObj = scene({ chain: [ON_PAGE], instruments: SAVED
 /** The same on a computer: the line under "Total" in the summary column. */
 export const AfterTotalDesktop: StoryObj = scene({ chain: [ON_PAGE], instruments: SAVED, amountCents: 2700 }, { taxIdOnFile: true, buyer: ON_FILE }, { afterTotal: true, desktop: true });
 
+/** A new buyer on a computer: Pix or a card chosen asks the CPF in the "Resumo do pedido" column, above the button (FUT-7528). */
+export const NewBuyerDesktop: StoryObj = scene({ chain: [ON_PAGE], amountCents: 2700 }, { taxIdOnFile: false, buyer: { name: "Ana Teste" } }, { desktop: true });
+
 /** The same buyer on a computer: the whole width, the summary column beside the step (FUT-4317). */
 export const LastCardNotSavedDesktop: StoryObj = scene({ chain: [ON_PAGE], amountCents: 2700 }, { taxIdOnFile: true, buyer: ON_FILE }, { lastMethod: "CARD", desktop: true });
