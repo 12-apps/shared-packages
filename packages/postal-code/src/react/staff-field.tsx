@@ -233,6 +233,7 @@ export function StaffPostalCodeField({
           postalCode={field.address.postalCode}
           ticked={ticked}
           marked={Boolean(error)}
+          reserveLines={field.statusReserveLines}
         />
       )}
       below={
@@ -335,6 +336,7 @@ function OnRequestField({
             step={words}
             filled={search.filled !== null && search.filled === field.address.postalCode}
             required={required}
+            reserveLines={field.statusReserveLines}
           />
         );
       }}

@@ -24,6 +24,7 @@ import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { webWiringHost } from '../wiring-web';
+import { NarrowRow } from './postal-code-narrow-row';
 
 /**
  * `@12-apps/postal-code`'s web field (FUT-7334), adopted through the wiring
@@ -71,6 +72,12 @@ import { webWiringHost } from '../wiring-web';
  * nothing, `00000000` failed, and neither is ever held. The page is a fresh
  * load per mode (the mode is read once, at module scope, as a host's config is).
  * The street search answers from the table above; "Save" asks the doubt.
+ *
+ * `&layout=above` (on the shopper form or `form=staff`) draws the code with its
+ * label above the box and one reserved status line (`labelPlacement="above"`,
+ * `statusReserveLines={1}`, FUT-7554), in a 240 px column beside a plain field
+ * whose label sits above its box too (`place-neighbour`): the two boxes' tops
+ * line up, and a line that wraps in the narrow column grows the slot.
  *
  * `?mode=dark` wraps the page in the dark palette, so a run gate shoots both.
  */
@@ -195,9 +202,10 @@ function lookup(code: string): Promise<LookupResult> {
  */
 const ON_REQUEST = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('search') === 'onRequest';
 
-/** `&words=long` / `&words=admin`: the trigger's words as long as a host's real ones (the button must show them whole, clear of the label). */
+/** `&words=long` / `&words=admin`: the trigger's words as long as a host's real ones; `&words=longhelp`: a staff help line that wraps in 240 px. */
 const WORDS_KIND = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('words');
-const TRIGGER_WORDS: Record<string, { readonly dontKnowPostalCode: string; readonly typePostalCode: string }> = {
+const TRIGGER_WORDS: Record<string, Partial<Pick<PostalCodeStaffWordsInput, 'dontKnowPostalCode' | 'typePostalCode' | 'help'>>> = {
+  longhelp: { help: 'The courier needs the postal code to carry this order: type it here, or find it by the street name.' },
   long: { dontKnowPostalCode: 'I do not know the postal code', typePostalCode: 'Type the postal code instead' },
   admin: { dontKnowPostalCode: 'Não sei o CEP', typePostalCode: 'Digitar o CEP' },
 };
@@ -252,13 +260,47 @@ function useReportCount(): number {
   return reported;
 }
 
+/** The code as the form places it: in the narrow label-above row with `layout`, else on its own. */
+function PlacedField({
+  layout,
+  staff,
+  address,
+  warn,
+  onAddressChange,
+  noPostalCode,
+  onNoPostalCodeChange,
+  isPhone,
+}: {
+  readonly layout: boolean;
+  readonly staff: boolean;
+  readonly address: PostalCodeAddress;
+  readonly warn: boolean;
+  readonly onAddressChange: WebPostalCodeFieldProps['onAddressChange'];
+  readonly noPostalCode: NoPostalCodeChoice | null;
+  readonly onNoPostalCodeChange: (choice: NoPostalCodeChoice | null) => void;
+  readonly isPhone: boolean;
+}): JSX.Element {
+  const field = (
+    <PostalCodeField
+      {...(layout ? { labelPlacement: 'above' as const, statusReserveLines: 1 } : {})}
+      address={address}
+      tone={warn ? 'warning' : undefined}
+      onAddressChange={onAddressChange}
+      {...(staff ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange, marks: MARKS, isPhone } : {})}
+    />
+  );
+  return layout ? <NarrowRow>{field}</NarrowRow> : field;
+}
+
 function AddressForm({
   staff,
   doubt: withDoubt,
   street,
   code,
   isPhone,
+  layout,
 }: {
+  readonly layout: boolean;
   readonly staff: boolean;
   readonly doubt: boolean;
   readonly street: string;
@@ -277,13 +319,15 @@ function AddressForm({
   return (
     <Box gap={2} p={2} maxWidth={560} dataTestId="postal-code-page">
       <Text variant="heading" size="lg">{staff ? 'Customer address' : 'Delivery address'}</Text>
-      <PostalCodeField
+      <PlacedField
+        layout={layout}
+        staff={staff}
         address={address}
-        tone={doubt.named === null ? undefined : 'warning'}
+        warn={doubt.named !== null}
         onAddressChange={(patch) => setAddress((current) => ({ ...current, ...patch }))}
-        {...(staff
-          ? { required: true, allowNoPostalCode: true, noPostalCode, onNoPostalCodeChange: setNoPostalCode, marks: MARKS, isPhone }
-          : {})}
+        noPostalCode={noPostalCode}
+        onNoPostalCodeChange={setNoPostalCode}
+        isPhone={isPhone}
       />
       {withDoubt ? (
         <PostalCodeCheck
@@ -339,6 +383,7 @@ export function PostalCodePage(): JSX.Element {
       street={query.get('street') ?? ''}
       code={query.get('code') ?? ''}
       isPhone={window.innerWidth < 600}
+      layout={query.get('layout') === 'above'}
     />
   );
   const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);

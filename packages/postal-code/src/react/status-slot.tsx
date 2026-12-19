@@ -6,7 +6,10 @@
  * hidden from screen readers, so the slot is as tall as its tallest line at
  * the current width (a line that wraps on a phone included). Only the current
  * line is drawn over them. So the fields below never move as the lines come
- * and go, and no blank line sits above or below the one shown. Staff only:
+ * and go, and no blank line sits above or below the one shown. With
+ * `statusReserveLines`, the slot holds that many blank lines instead, plus the
+ * help line of a field that asks for its code (so the slot never shrinks
+ * under it), and a longer line grows it. Staff only:
  * nothing here is on the storefront entry's graph.
  */
 
@@ -15,7 +18,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import type React from 'react';
 
 import type { PostalCodeSearchStepWords, PostalCodeStaffWords, ResolvedPostalCodeConfig } from './config';
-import { postalCodeTestIds } from './postal-code-field';
+import { BlankLines, postalCodeTestIds } from './postal-code-field';
 import { requiredBlockTestIds, requiredLine } from './required-block';
 import type { PostalCodeStatus } from './types';
 import type { StreetSearchState } from './use-street-search';
@@ -36,9 +39,12 @@ function StatusSlot({
   ghosts,
   current,
   anchorRef,
+  reserveLines,
 }: {
   readonly id: string;
   readonly ghosts: readonly string[];
+  /** Blank lines held in place of the ghosts (`statusReserveLines`). */
+  readonly reserveLines: number | undefined;
   readonly current: SlotLine | null;
   readonly anchorRef: React.RefObject<HTMLElement | null>;
 }): React.ReactElement {
@@ -52,6 +58,11 @@ function StatusSlot({
           <FormMessage>{text}</FormMessage>
         </Box>
       ))}
+      {reserveLines !== undefined && reserveLines > 0 && (
+        <Box area={ONE_CELL} opacity={0} aria-hidden="true" dataTestId={`${id}-room`}>
+          <BlankLines lines={reserveLines} />
+        </Box>
+      )}
       {current !== null && (
         <Box key={`${current.testId}:${current.text}`} area={ONE_CELL}>
           <FormMessage error={current.error} dataTestId={current.testId}>
@@ -119,6 +130,7 @@ export function StaffStatusSlot({
   step,
   filled = false,
   required = true,
+  reserveLines,
 }: {
   readonly config: ResolvedPostalCodeConfig;
   readonly words: PostalCodeStaffWords;
@@ -135,6 +147,8 @@ export function StaffStatusSlot({
   readonly filled?: boolean;
   /** On request the code may be optional: no help line then. */
   readonly required?: boolean;
+  /** The lines the slot holds (`statusReserveLines`); default the tallest line it can show. */
+  readonly reserveLines?: number | undefined;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
   const block = blockLine({ state, postalCode, words, ticked, marked, step, filled, required });
@@ -144,5 +158,10 @@ export function StaffStatusSlot({
   } else if (status !== 'idle') {
     current = { text: config.words[status], error: status === 'notFound', testId: ids.line(status) };
   }
-  return <StatusSlot id={ids.status} ghosts={ghostsOf(config, words, step)} current={current} anchorRef={anchorRef} />;
+  // A set count still holds the help line a field that asks for its code shows while empty: it may wrap
+  // past the count, and the slot must not shrink when a shorter lookup line takes its place.
+  const asksForCode = step === undefined || required;
+  const held = asksForCode ? [words.help] : [];
+  const ghosts = reserveLines === undefined ? ghostsOf(config, words, step) : held;
+  return <StatusSlot id={ids.status} ghosts={ghosts} current={current} anchorRef={anchorRef} reserveLines={reserveLines} />;
 }
