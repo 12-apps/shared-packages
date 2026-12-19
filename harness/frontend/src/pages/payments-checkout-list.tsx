@@ -11,8 +11,9 @@
  *
  *   - `both` (first): a new buyer, Google Pay and Apple Pay ready — the CPF at
  *     the top holds the wallets and the online rows, never the door;
- *   - `cpf-on-file`: a returning buyer — the payer line, whose "Alterar"
- *     opens the CPF in the bar;
+ *   - `cpf-on-file`: a returning buyer, both wallets ready — the payer line,
+ *     whose "Alterar" opens the CPF at the top beside the wallets (in the bar
+ *     where no wallet is ready);
  *   - `google-only`: one wallet, full width;
  *   - `no-wallet`: a store that declares none — no block at all, the CPF in the bar;
  *   - `credit`: a returning buyer holding R$ 5,00 of store credit — the bar's
