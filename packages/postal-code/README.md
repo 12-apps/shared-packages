@@ -254,7 +254,7 @@ const { PostalCodeField } = createWebPostalCode({
 
 | config key | what it is |
 |---|---|
-| `searchByStreet(query)` | optional: `{ street, city?, state? }` (the town only with its state) to a `StreetSearchResult`, usually the host's call to `/postal-code-search`. With it, `report` and `staffWords` are required. |
+| `searchByStreet(query)` | optional: `{ street, city?, state? }` (the town only with its state; on request, the step's Cidade and UF) to a `StreetSearchResult`, usually the host's call to `/postal-code-search`. With it, `report` and `staffWords` are required. |
 | `streetSearch` | `'auto'` (default): the search runs by itself. `'onRequest'`: it never runs by itself; the field draws the "A pedido" step instead (below) and the step's words become required. |
 | `report(error, context)` | the host's error port. Called once per failed search (a throw, a malformed answer, a `failed` answer), with a package-made `Error` and `{ level: 'error', operation: 'searchByStreet', reason, status? }`. The address is never in either. A `limited` refusal is not reported. A port that throws does not break the form. |
 | `staffWords` | every word the block shows: `requiredLabel`, `help`, `searching`, `filled`, `pickPostalCode`, `noPostalCode`, `noPostalCodeWarning`, `searchFailed`, `limited`. Required by a `required` field. With `streetSearch: 'onRequest'` the step's words are required too (below). |
@@ -275,15 +275,25 @@ const { PostalCodeField } = createWebPostalCode({
 button under the field (`staffWords.dontKnowPostalCode`) that opens the step:
 
 - a title (`searchTitle`) and a close button (`close`);
-- Rua and Cidade (`street`, `town`), prefilled from the form, focus on Rua;
-- Buscar (`search`; Enter in either field runs it), a street under 3
+- Rua, then Cidade and UF on one row (`street`, `town`, `state`, the UF
+  narrow and two characters long), all prefilled from the form, focus on Rua;
+- Buscar (`search`; Enter in any of the three runs it), a street under 3
   characters is not searched; the line below says `searching`, `none`,
   `searchFailed` or `limited`;
+- the query is the step's own Rua, Cidade and UF: `{ street, city, state }`.
+  The town goes only with a valid UF (the country's own state rule, the one
+  the search route checks, so `S` or `XX` is never sent). A Cidade with no
+  valid UF is left out, the street is searched alone, and under Cidade and UF
+  the step says `stateNeeded` (read with the UF field) until a valid UF is
+  typed or Cidade is emptied;
 - the codes found (`pick`, then one row each, the same row as above); a single
-  code is taken by itself;
+  code is taken by itself, unless the search left a typed Cidade out: then it
+  is listed, since it may be in another town, and the step stays open with
+  `stateNeeded`;
 - "Registrar sem CEP" (`noPostalCode`), with the host's `marks`.
 
-A pick fills the code, street, neighbourhood, town and state, closes the step,
+A pick fills the code, street, neighbourhood, town and state (the step's
+Cidade and UF when the code has none of its own), closes the step,
 shows `filledFromStreet` and moves the cursor to the number. "Registrar sem
 CEP" empties and disables the code and shows `noPostalCodeOn`; the
 button then reads `typePostalCode` and gives back an empty, editable code with
@@ -299,8 +309,12 @@ The status line keeps the one-slot rule: the form never moves. The step words
 are the optional keys of `staffWords` (`PostalCodeSearchStepWords`):
 `dontKnowPostalCode`, `searchTitle`, `close`, `street`, `town`, `search`,
 `pick`, `none`, `filledFromStreet`, `noPostalCodeOn`, `typePostalCode`. A
-config with the mode and any of them missing or blank is refused. Test ids:
-`searchStepTestIds(prefix)`.
+config with the mode and any of them missing or blank is refused. Two more
+may be left out, and default to pt-BR: `state` (the UF field's label, "UF")
+and `stateNeeded` (the hint for a town with no UF, "Preencha a UF para buscar
+nesta cidade."); given blank, they are refused too. Test ids:
+`searchStepTestIds(prefix)` (`stateCode` and `stateNeeded` for the UF field
+and its hint).
 
 What the search does with an answer:
 
