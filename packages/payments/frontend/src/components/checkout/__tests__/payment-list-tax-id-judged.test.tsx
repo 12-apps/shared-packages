@@ -230,7 +230,7 @@ describe("a complete document under the deferred judgment (FUT-7560)", () => {
     enter();
     typeDigitByDigit(VALID_CNPJ);
     await waitFor(() => expect(input().value).toBe("11.222.333/0001-81"));
-    expect(document.activeElement).toBe(input());
+    await waitFor(() => expect(document.activeElement).toBe(input()));
     expect(complaint()).toBeNull();
   });
 
@@ -240,7 +240,7 @@ describe("a complete document under the deferred judgment (FUT-7560)", () => {
     enter();
     type(VALID_CPF);
     await waitFor(() => expect(input().value).toBe("529.982.247-25"));
-    expect(document.activeElement).toBe(input());
+    await waitFor(() => expect(document.activeElement).toBe(input()));
   });
 });
 

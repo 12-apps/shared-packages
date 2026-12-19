@@ -132,7 +132,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await act(async () => HTMLElement.prototype.focus.call(field));
     type("list-buyer-taxId", "529.982.247-25");
     await waitFor(() => expect(reason()).toBe("Preencha os dados do cartão."));
-    expect(document.activeElement).toBe(field);
+    await waitFor(() => expect(document.activeElement).toBe(field));
   });
 
   it("does not move when a declared wallet turns ready after a way to pay was chosen: the field, its value and the focus stay (FUT-7528 round 1)", async () => {

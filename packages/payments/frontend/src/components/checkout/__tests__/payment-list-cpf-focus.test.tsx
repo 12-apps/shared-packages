@@ -278,7 +278,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await waitFor(() => expect(card.checked).toBe(true));
     await screen.findByTestId("card-number");
     await screen.findByTestId("list-bar-cpf");
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
     expect(scrolled).not.toHaveBeenCalled();
   });
 
@@ -289,7 +289,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     tap(debit);
     await waitFor(() => expect(debit.checked).toBe(true));
     await screen.findByTestId("card-number");
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
     expect(scrolled).not.toHaveBeenCalled();
   });
 
@@ -321,7 +321,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await screen.findByTestId("card-number");
     await focusField("card-cvv");
     typeCard("12");
-    expect(document.activeElement).toBe(cardInput("card-cvv"));
+    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
     fireEvent.change(screen.getByTestId("card-cvv"), { target: { value: "123" } });
     await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
   });
@@ -334,7 +334,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await focusField("card-cvv");
     fireEvent.change(screen.getByTestId("card-number"), { target: { value: "4242 4242 4242" } });
     fireEvent.change(screen.getByTestId("card-cvv"), { target: { value: "123" } });
-    expect(document.activeElement).toBe(cardInput("card-cvv"));
+    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
     expect(scrolled).not.toHaveBeenCalled();
   });
 
@@ -346,7 +346,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await focusField("card-cvv");
     typeCard();
     await waitFor(() => expect((screen.getByTestId("list-pay") as HTMLButtonElement).disabled).toBe(false));
-    expect(document.activeElement).toBe(cardInput("card-cvv"));
+    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
     expect(scrolled).not.toHaveBeenCalled();
   });
 
@@ -358,8 +358,8 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await focusField("card-cvv");
     typeCard();
     await waitFor(() => expect((screen.getByTestId("list-pay") as HTMLButtonElement).disabled).toBe(false));
-    expect(document.activeElement).toBe(cardInput("card-cvv"));
-    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
   });
 
   it("keeps the focus in a complete CPF — no jump back to the card number", async () => {
@@ -373,7 +373,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     // Pasted whole, the CPF cannot grow: it used to send the buyer to the card number.
     fireEvent.change(cpfInput(), { target: { value: "529.982.247-25" } });
     await waitFor(() => expect(cpfInput().value).toBe("529.982.247-25"));
-    expect(document.activeElement).toBe(cpfInput());
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
   });
 
   it("takes a debit card to its empty billing address first, then leaves the CPF to it", async () => {

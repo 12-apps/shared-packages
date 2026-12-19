@@ -103,7 +103,7 @@ export function placeholderOf(key: CheckoutCustomerField["key"], copy: Copy): st
 export const taxIdField = { shown: formatCpfOrCnpj, kept: taxIdInput } as const;
 
 /** Call `onComplete` once each time `complete` turns true — the focus moves on to what is next. */
-export function useOnComplete(complete: boolean, onComplete: (() => void) | undefined): void {
+function useOnComplete(complete: boolean, onComplete: (() => void) | undefined): void {
   const was = useRef(complete);
   const latest = useRef(onComplete);
   latest.current = onComplete;
