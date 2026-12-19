@@ -486,7 +486,8 @@ four looks.
 | `options.id` | the same id REPLACES the toast in place and restarts its clock — a "last move" receipt, a retry |
 | `options.actions` | buttons (`{ label, onClick, disabled?, keepOpen? }`); a tap runs it and the toast leaves unless `keepOpen` |
 | `options.duration` | ms, or `null` to stay until closed. Defaults: 5s, 8s for `error`, `null` for `loading` |
-| `ToastHost` (`@12-apps/notifications/toast/react`) | mount ONCE at the root with `dismissLabel` and `moreLabel(n)` — the only words it says. Draws the newest `max` (3) toasts; the rest wait with their clocks stopped |
+| `options.placement` | `'top'` (default) or `'bottom'`. A `'bottom'` toast is drawn in a second lane docked above the screen's bottom bar, next to the tap that raised it; it keeps its own clock, announcement and replace-by-id. Raised again by id with another placement, it moves lanes. Every other toast stays in the top column |
+| `ToastHost` (`@12-apps/notifications/toast/react`) | mount ONCE at the root with `dismissLabel` and `moreLabel(n)` — the only words it says. Draws the newest `max` (3) toasts; the rest wait with their clocks stopped. `max` and the "+N" line count each lane on its own. `bottomOffset` (any CSS length, default `0px`) is the height of the host's bottom bar: the bottom lane sits that far plus 12px above the bottom safe area. Pass a variable the bar publishes (`var(--bottom-bar-height, 0px)`) and the lane follows the bar as it grows or shrinks |
 | `<Toast open …>` | the packaged card for a toast whose state the HOST owns (an undo that greys out while its write is in flight) — live props, same column |
 | `<ToastPortal>` + `<ToastSurface>` | a body of the host's own (its own buttons, a scroller) in the same column and the same frame. The subtree reads the inverse palette (`InverseTheme`), so library components inside it need no overrides |
 
@@ -494,6 +495,13 @@ The column is portalled under `<body>`, sits over every stacked sheet, takes
 no room in the page and no taps outside its cards. A toast's clock stops under
 the pointer and while focus is inside it. Errors are announced assertively
 (`role="alert"`), everything else through the column's polite live region.
+
+Both lanes carry `data-ui-toast-column`, for a screen-review probe that tells a
+control a toast briefly covers from one a fixed bar covers for good: the top
+column with `""`, the bottom lane with `"bottom"`, on an element that draws no
+box (`display: contents`), so a host's column rule can neither move nor shrink
+it. A host that moves the top column (below a notice, into a corner) scopes its
+rule to it: `[data-ui-toast-column=""]`, never the bare attribute.
 
 A `<ToastPortal>` with no `ToastHost` above it stands in a column of its own in
 the same place, so a screen mounted alone (a test, a story) keeps its toasts

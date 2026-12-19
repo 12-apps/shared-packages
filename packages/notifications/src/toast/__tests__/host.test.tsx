@@ -262,9 +262,9 @@ describe('the bottom lane', () => {
       });
       const lane = screen.getByTestId('toast-viewport-bottom');
       const marked = within(lane).getByTestId('copied').closest<HTMLElement>('[data-ui-toast-column]');
-      // The rules reach the marker, a static box where `top` does nothing…
+      // The rules reach the marker, which draws no box, so neither `top` nor a margin does anything…
       expect(marked).not.toBeNull();
-      expect(getComputedStyle(marked as HTMLElement).position).toBe('static');
+      expect(getComputedStyle(marked as HTMLElement).display).toBe('contents');
       // …and never the fixed lane: no top edge to stretch it, and its bottom rule intact.
       expect(lane.matches('[data-ui-toast-column]')).toBe(false);
       expect(getComputedStyle(lane).position).toBe('fixed');

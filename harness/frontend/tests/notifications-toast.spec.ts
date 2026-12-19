@@ -93,11 +93,14 @@ for (const host of [
     viewport: { width: 390, height: 844 },
     css: 'body [data-ui-toast-column] { top: calc(env(safe-area-inset-top, 0px) + 12px + var(--impersonation-offset, 0px)); }',
   },
-  {
+  ...[
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ].map((viewport) => ({
     name: 'register md+ corner',
-    viewport: { width: 1280, height: 800 },
+    viewport,
     css: '[data-ui-toast-column] { top: auto !important; margin-left: 0 !important; margin-right: auto !important; }',
-  },
+  })),
 ]) {
   test(`keeps the bottom toast above the bar under the ${host.name} rule (${host.viewport.width}px)`, async ({ page }) => {
     await page.setViewportSize(host.viewport);
@@ -113,5 +116,10 @@ for (const host of [
         return (bar?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0));
       })
       .toBeCloseTo(12, 0);
+    // A host's margins never shrink or shift the card: it spans the whole lane.
+    const lane = await page.getByTestId('toast-viewport-bottom').boundingBox();
+    const card = await copied.boundingBox();
+    expect(card?.width ?? 0).toBeCloseTo(lane?.width ?? -1, 0);
+    expect(card?.x ?? 0).toBeCloseTo(lane?.x ?? -1, 0);
   });
 }
