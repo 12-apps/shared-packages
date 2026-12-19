@@ -126,6 +126,14 @@ describe('statusReserveLines on the shopper field', () => {
     expect(room.parentElement?.style.display).toBe('grid');
   });
 
+  it("holds no room while the host shows its own error, as the unset default does", () => {
+    render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} statusReserveLines={2} error="Required" />);
+
+    expect(screen.getByTestId(`${PREFIX}-postal-code-message`).textContent).toBe('Required');
+    expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
+    expect(screen.getByTestId(ids().status).textContent).toBe('');
+  });
+
   it('refuses a count that is not a whole number of 0 or more', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} statusReserveLines={1.5} />)).toThrow(/statusReserveLines/);
