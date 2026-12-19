@@ -145,8 +145,8 @@ when one is missing or empty, so a host finds out when it builds the field.
 `debounceMs` (default 500).
 
 A staff form that holds another person's address (an order taken for a
-customer, say) passes all three, so the browser never offers the attendant's own
-saved address in the customer's field:
+customer, say) passes all three, to cut down on the browser offering the
+attendant's own saved address in the customer's field:
 
 ```tsx
 <PostalCodeField
@@ -158,14 +158,16 @@ saved address in the customer's field:
 />
 ```
 
-`autoComplete="off"` alone is not enough: Chrome ignores it and classifies a
-field by its `name` and `id`, so `postalCode`, or any name holding an address
-word (`postal`, `zip`, `cep`, `street`…), still draws its suggestions. The name
-is an opaque slot with no address word in it, such as `third-party-a`. With a
-`name`, the input's id follows it (`<prefix>-<name>`) instead of
-`<prefix>-postal-code`; its test id stays `<prefix>-postal-code` and the label
-stays the person's to read. `passwordManagers="ignore"` covers what Chrome does
-not: it marks the input for LastPass, 1Password and Bitwarden.
+Chrome ignores `autoComplete="off"` and classifies a field from its `name`, its
+`id` and its label. The recipe removes the name and id signals: the name is an
+opaque slot with no address word in it (`postalCode`, or a name holding
+`postal`, `zip`, `cep` or `street`, reads as a postal code), and with a `name`
+the input's id follows it (`<prefix>-<name>`) instead of `<prefix>-postal-code`;
+its test id stays `<prefix>-postal-code`. `passwordManagers="ignore"` marks the
+input for LastPass, 1Password and Bitwarden. The label is the host's copy and
+stays as it is, so Chrome can still classify the field from it (a label such as
+"Postal code" still reads as one): the recipe reduces autofill on the field, it
+does not prevent it.
 
 `source` says where a change came from: `typed` (a keystroke; the patch holds
 `postalCode`, masked), `typed-lookup` (an answer for a code the person typed)
