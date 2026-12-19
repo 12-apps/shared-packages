@@ -58,6 +58,24 @@ describe('the input', () => {
     expect(input.getAttribute('data-bwignore')).toBe('true');
   });
 
+  it('is named postalCode, with the id <prefix>-postal-code, when the host names nothing', () => {
+    render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} />);
+    const input = screen.getByTestId(`${PREFIX}-postal-code`);
+
+    expect(input.getAttribute('name')).toBe('postalCode');
+    expect(input.id).toBe(`${PREFIX}-postal-code`);
+  });
+
+  it("takes the host's name, and its id follows it while the test id and the label stay", () => {
+    render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} name="third-party-a" autoComplete="off" passwordManagers="ignore" />);
+    const input = screen.getByTestId(`${PREFIX}-postal-code`);
+
+    expect(input.getAttribute('name')).toBe('third-party-a');
+    expect(input.id).toBe(`${PREFIX}-third-party-a`);
+    expect(screen.getByLabelText(WORDS.label)).toBe(input);
+    expect(input.getAttribute('autocomplete')).toBe('off');
+  });
+
   it('asks nothing while disabled', async () => {
     const lookup = vi.fn(fromAnswers);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

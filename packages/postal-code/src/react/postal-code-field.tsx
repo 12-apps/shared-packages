@@ -139,6 +139,23 @@ interface PostalCodeViewExtras {
   readonly endAdornment?: ReactNode;
 }
 
+/**
+ * The input's autofill attributes: its name (default `postalCode`), its id (`<prefix>-<name>` when
+ * the host names it, else the test id), its `autocomplete` and the password-manager marks.
+ */
+function inputAttributes(
+  testId: string,
+  testIdPrefix: string,
+  { name, autoComplete, passwordManagers }: Pick<PostalCodeFieldProps, 'name' | 'autoComplete' | 'passwordManagers'>,
+): { id: string; name: string; autoComplete: string; inputProps: typeof INPUT_PROPS | typeof INPUT_PROPS_NO_MANAGERS } {
+  return {
+    id: name === undefined ? testId : `${testIdPrefix}-${name}`,
+    name: name ?? 'postalCode',
+    autoComplete: autoComplete ?? 'postal-code',
+    inputProps: passwordManagers === 'ignore' ? INPUT_PROPS_NO_MANAGERS : INPUT_PROPS,
+  };
+}
+
 /** The input's change handler: masks the text and tells the fill the user typed. */
 function useTyped(
   format: ResolvedPostalCodeConfig['format'],
@@ -165,6 +182,7 @@ export function PostalCodeFieldView({
   error,
   tone,
   autoComplete,
+  name,
   passwordManagers,
   debounceMs = 500,
   label,
@@ -197,11 +215,8 @@ export function PostalCodeFieldView({
   return (
     <FormControl fullWidth>
       <Input
-        id={ids.input}
-        name="postalCode"
+        {...inputAttributes(ids.input, testIdPrefix, { name, autoComplete, passwordManagers })}
         type="text"
-        inputProps={passwordManagers === 'ignore' ? INPUT_PROPS_NO_MANAGERS : INPUT_PROPS}
-        autoComplete={autoComplete ?? 'postal-code'}
         size={size}
         label={label ?? words.label}
         placeholder={words.placeholder}

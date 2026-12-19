@@ -109,6 +109,41 @@ describe('the storefront entry', () => {
     expect(screen.getByTestId(`${PREFIX}-postal-code-found`).textContent).toBe(WORDS.found);
   });
 
+  it('renders the input as before when no name is given: postalCode, <prefix>-postal-code', () => {
+    render(
+      <storefront.PostalCodeField
+        country="BR"
+        lookup={fromAnswers}
+        words={WORDS}
+        testIdPrefix={PREFIX}
+        address={EMPTY}
+        onAddressChange={() => undefined}
+      />,
+    );
+    const input = screen.getByTestId(`${PREFIX}-postal-code`);
+
+    expect(input.getAttribute('name')).toBe('postalCode');
+    expect(input.id).toBe(`${PREFIX}-postal-code`);
+    expect(input.getAttribute('autocomplete')).toBe('postal-code');
+    expect(input.hasAttribute('data-lpignore')).toBe(false);
+  });
+
+  it('passes a given name to the input', () => {
+    render(
+      <storefront.PostalCodeField
+        country="BR"
+        lookup={fromAnswers}
+        words={WORDS}
+        testIdPrefix={PREFIX}
+        name="third-party-a"
+        address={EMPTY}
+        onAddressChange={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId(`${PREFIX}-postal-code`).getAttribute('name')).toBe('third-party-a');
+  });
+
   it('refuses an incomplete configuration', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {

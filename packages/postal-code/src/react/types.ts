@@ -54,6 +54,15 @@ export interface PostalCodeFieldProps {
   readonly tone?: 'warning';
   /** The input's `autocomplete`. Default `postal-code`; `off` when the form holds somebody else's address. */
   readonly autoComplete?: string;
+  /**
+   * The input's `name`. Default `postalCode`. A form that holds somebody else's address passes an
+   * opaque name with no address word in it (`third-party-a`), with `autoComplete="off"` and
+   * `passwordManagers="ignore"`: Chrome ignores `autocomplete="off"` and reads the name, the id and
+   * the label, so this removes the name and id signals and reduces autofill; the label can still
+   * classify the field. The input's id follows the name (`<prefix>-<name>`); its test id stays
+   * `<prefix>-postal-code`.
+   */
+  readonly name?: string;
   /** `ignore` marks the input for password managers to leave alone. Default `offer`. */
   readonly passwordManagers?: 'offer' | 'ignore';
   /** Milliseconds after the last keystroke before the lookup runs. Default 500. */
