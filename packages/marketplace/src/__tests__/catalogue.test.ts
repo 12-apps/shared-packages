@@ -656,24 +656,20 @@ describe("failure codes", () => {
 describe("a publish that failed part way (FUT-7396)", () => {
   /** A push catalogue whose first publish lands, and every later one lands part way and then fails with `failure`. */
   function partway(failure: { kind: "refused"; status: number; message: string } | { kind: "retry"; reason: string }): PushCatalogue {
-    let calls = 0;
     return {
       ...pushCatalogue,
-      publishItem: async () => {
-        calls += 1;
-        if (calls === 1) return { kind: "published", externalId: "px-p-1" };
-        return { ...failure, partial: { externalId: "px-p-1", sentPriceCents: 1234 } };
-      },
+      publishItem: async (_ctx, item) =>
+        item.externalId === null ? { kind: "published", externalId: "px-p-1" } : { ...failure, partial: { externalId: "px-p-1", sentPriceCents: 1234 } },
     };
   }
 
   async function publishedThenSentAgain(catalogue: PushCatalogue) {
-    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, catalogue)], catalogue: hostCatalogue() });
-    await h.connect(PUSHY);
-    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
-    await runLatest(h);
-    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
-    return h;
+    const sent = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, catalogue)], catalogue: hostCatalogue() });
+    await sent.connect(PUSHY);
+    await sent.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(sent);
+    await sent.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    return sent;
   }
 
   it("keeps what landed as last sent, with publishedAt at this send, and ends FAILED with the refusal", async () => {
@@ -692,11 +688,11 @@ describe("a publish that failed part way (FUT-7396)", () => {
 
   it("a refusal with nothing landed stamps no send", async () => {
     const refusing: PushCatalogue = { ...pushCatalogue, publishItem: async () => ({ kind: "refused", status: 400, message: "bad" }) };
-    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, refusing)], catalogue: hostCatalogue() });
-    await h.connect(PUSHY);
-    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
-    await runLatest(h);
-    expect(await stateOf(h)).toMatchObject({ status: "FAILED", sentPriceCents: null, publishedAt: null });
+    const harness = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, refusing)], catalogue: hostCatalogue() });
+    await harness.connect(PUSHY);
+    await harness.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(harness);
+    expect(await stateOf(harness)).toMatchObject({ status: "FAILED", sentPriceCents: null, publishedAt: null });
   });
 });
 

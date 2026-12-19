@@ -46,13 +46,13 @@ type PublishPlan =
 const everyOptionSent = (item: CatalogueItemOut): boolean =>
   groupsOf(item).every((group) => group.options.every((option) => item.sentOptions?.[option.ref] !== undefined));
 
-/** How to send `item`, from what changed since its last successful publish. */
 /** What the last publish sent, or null when it is not known well enough to send only a part (a first publish, one from before FUT-7396). */
 function sentOf(item: CatalogueItemOut): CatalogueSent | null {
   const known = item.sentItem && item.externalId !== null && typeof item.sentPriceCents === "number";
   return known ? { priceCents: item.sentPriceCents as number, item: item.sentItem ?? null, options: item.sentOptions ?? null } : null;
 }
 
+/** How to send `item`, from what changed since its last successful publish. */
 export function planOf(item: CatalogueItemOut): PublishPlan {
   const sent = sentOf(item);
   if (sent === null) return { kind: "whole" };
@@ -188,7 +188,13 @@ export async function patchOnly(
 ): Promise<CataloguePublishResult> {
   const sent = await sendPatches(patch, item, itemId, changes, false, failed);
   const price = item.sentPriceCents ?? item.priceCents;
-  if (sent.failure) return partly(sent.failure, { externalId: itemId, ...afterApplied(price, item.sentOptions ?? undefined, sent.applied) });
+  if (sent.failure === null) return publishedPatched(item, itemId);
+  if (sent.applied.length === 0) return sent.failure;
+  return partly(sent.failure, { externalId: itemId, ...afterApplied(price, item.sentOptions ?? undefined, sent.applied) });
+}
+
+/** A PATCH-only publish that all landed: the options as they are now. */
+function publishedPatched(item: CatalogueItemOut, itemId: string): CataloguePublishResult {
   const options = item.optionGroups === undefined ? {} : { options: sentOptionsNow(item) };
   return { kind: "published", externalId: itemId, sku: item.productId, ...options };
 }

@@ -182,6 +182,16 @@ describe("iFood catalogue, a change to an item already published (FUT-7396)", ()
     );
     const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({}, { available: false }));
     expect(result).toMatchObject({ kind: "refused", status: 400 });
+    expect(result).not.toHaveProperty("partial");
+  });
+
+  it("a first PATCH refused with nothing landed answers the bare refusal, so the row keeps its last send", async () => {
+    const { ctx } = context((request) =>
+      request.url.endsWith("options/price") ? { status: 400, body: JSON.stringify({ message: "bad price" }) } : ifood(request),
+    );
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({}, { priceCents: 450 }));
+    expect(result).toMatchObject({ kind: "refused", status: 400 });
+    expect(result).not.toHaveProperty("partial");
   });
 
   it("a PATCH refused after another landed answers the refusal with what landed", async () => {
