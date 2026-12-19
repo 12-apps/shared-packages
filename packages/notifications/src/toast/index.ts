@@ -18,6 +18,7 @@ export {
   type ToastItem,
   type ToastOptions,
   type ToastPatch,
+  type ToastPlacement,
   type ToastSeverity,
   type ToastStore,
   type Toaster,

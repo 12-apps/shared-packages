@@ -30,6 +30,14 @@ export const TOAST_SEVERITIES: readonly ToastSeverity[] = [
   'loading',
 ];
 
+/**
+ * Where a toast is drawn. `top` is the one column every toast lands in unless
+ * it says otherwise. `bottom` docks a single toast above the screen's bottom
+ * bar, next to the tap that raised it (a "copied" receipt under the thumb);
+ * the host says how tall that bar is (`ToastHost`'s `bottomOffset`).
+ */
+export type ToastPlacement = 'top' | 'bottom';
+
 /** Why a toast left. Handed to `onDismiss`, so a caller can tell a timeout from a tap. */
 export type ToastDismissReason = 'timeout' | 'close' | 'action' | 'replaced' | 'api';
 
@@ -73,6 +81,11 @@ export interface ToastOptions {
    * region unless it says so here.
    */
   assertive?: boolean;
+  /**
+   * Which column draws it. Default `'top'`. Raising the same id with another
+   * placement moves that one toast; it never draws twice.
+   */
+  placement?: ToastPlacement;
   testId?: string;
   onDismiss?: (reason: ToastDismissReason) => void;
 }
@@ -87,6 +100,7 @@ export interface ToastItem {
   duration: number | null;
   dismissible: boolean;
   assertive: boolean;
+  placement: ToastPlacement;
   testId?: string;
   onDismiss?: (reason: ToastDismissReason) => void;
   /** Bumped on every replace/update, so a view can restart its clock. */
@@ -132,6 +146,7 @@ function toItem(id: string, message: string, options: ToastOptions, revision: nu
     duration: options.duration === undefined ? defaultToastDuration(severity) : options.duration,
     dismissible: options.dismissible ?? true,
     assertive: options.assertive ?? false,
+    placement: options.placement ?? 'top',
     testId: options.testId,
     onDismiss: options.onDismiss,
     revision,
