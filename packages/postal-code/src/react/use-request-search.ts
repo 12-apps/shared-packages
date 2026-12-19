@@ -1,7 +1,9 @@
 /**
  * The street search on request (`streetSearch: 'onRequest'`): nothing runs
  * while the form is filled. The person opens a step from the code field,
- * types a street and a town, and asks (Buscar, or Enter).
+ * types a street, a town and its state (UF), and asks (Buscar, or Enter). A
+ * town goes into the search only with its state: a town with no state is
+ * left out, the street is searched alone, and the step asks for the state.
  *
  * - One code: taken, the step closes, the form says it was filled.
  * - Several: listed for one tap; nothing is filled until someone picks.
@@ -31,7 +33,7 @@ export type RequestSearchState =
 
 const IDLE: RequestSearchState = { kind: 'idle' };
 
-/** What a search asks: the trimmed street, and the town only with the form's state. */
+/** What a search asks: the trimmed street, and the step's town only with the step's state. */
 function queryOf(street: string, town: string, state: string): PostalCodeStreetQuery {
   const city = town.trim();
   const uf = state.trim().toUpperCase();
@@ -42,23 +44,66 @@ interface RequestSearch {
   readonly open: boolean;
   readonly street: string;
   readonly town: string;
+  /** The step's state (UF), prefilled from the form's. */
+  readonly stateCode: string;
+  /** The last search had a town and no state, and the step still does: the town was not used. */
+  readonly stateNeeded: boolean;
   readonly state: RequestSearchState;
   /** The code the search put in the field: the "filled" line while the field holds it. */
   readonly filled: string | null;
   readonly canSearch: boolean;
   readonly setStreet: (value: string) => void;
   readonly setTown: (value: string) => void;
+  readonly setStateCode: (value: string) => void;
   readonly openStep: () => void;
   readonly close: () => void;
   readonly search: () => void;
   readonly pick: (candidate: PostalCodeCandidate) => void;
 }
 
-/** The patch a taken candidate writes: its fields, the street and, with no town of its own, the step's Cidade. */
+/** The step's UF a taken candidate writes, when the candidate has no state of its own and the form holds another. */
+function stepState(candidate: PostalCodeCandidate, current: PostalCodeAddress, stateCode: string): string | null {
+  const uf = stateCode.trim().toUpperCase();
+  return !candidate.state?.trim() && uf !== '' && uf !== current.state ? uf : null;
+}
+
+/** What the person typed in the step: Rua, Cidade, UF, and whether the last search left the town out. */
+function useStepInputs(): {
+  readonly street: string;
+  readonly town: string;
+  readonly stateCode: string;
+  readonly stateNeeded: boolean;
+  readonly setStreet: (value: string) => void;
+  readonly setTown: (value: string) => void;
+  readonly setStateCode: (value: string) => void;
+  /** Rua, Cidade and UF from the form, as the step opens. */
+  readonly prefill: (address: PostalCodeAddress) => void;
+  /** A search is asked with this town: notes whether its query left it out. */
+  readonly asked: (town: string, query: PostalCodeStreetQuery) => void;
+} {
+  const [street, setStreet] = useState('');
+  const [town, setTown] = useState('');
+  const [stateCode, setStateCode] = useState('');
+  // Set by a search that left its town out for want of a state.
+  const [townLeftOut, setTownLeftOut] = useState(false);
+  const prefill = useCallback((address: PostalCodeAddress) => {
+    setStreet(address.street);
+    setTown(address.city);
+    setStateCode(address.state);
+    setTownLeftOut(false);
+  }, []);
+  const asked = useCallback((typedTown: string, query: PostalCodeStreetQuery) => {
+    setTownLeftOut(typedTown.trim() !== '' && query.city === undefined);
+  }, []);
+  const stateNeeded = townLeftOut && town.trim() !== '' && stateCode.trim() === '';
+  return { street, town, stateCode, stateNeeded, setStreet, setTown, setStateCode, prefill, asked };
+}
+
+/** The patch a taken candidate writes: its fields, the street and, with no town or state of its own, the step's Cidade and UF. */
 function takenPatch(
   candidate: PostalCodeCandidate,
   current: PostalCodeAddress,
-  typed: { readonly street: string; readonly town: string },
+  typed: { readonly street: string; readonly town: string; readonly stateCode: string },
   country: ResolvedPostalCodeConfig['country'],
 ): { -readonly [K in keyof PostalCodeAddressPatch]: PostalCodeAddressPatch[K] } {
   const patch: { -readonly [K in keyof PostalCodeAddressPatch]: PostalCodeAddressPatch[K] } = candidatePatch(
@@ -70,6 +115,8 @@ function takenPatch(
   if (street !== '' && street !== current.street) patch.street = street;
   const town = typed.town.trim();
   if (!candidate.city?.trim() && town !== '' && town !== current.city) patch.city = town;
+  const uf = stepState(candidate, current, typed.stateCode);
+  if (uf !== null) patch.state = uf;
   return patch;
 }
 
@@ -116,18 +163,18 @@ export function useRequestSearch(input: {
   const { address, config, change, onTaken } = input;
   const { searchByStreet, country } = config;
   const [open, setOpen] = useState(false);
-  const [street, setStreet] = useState('');
-  const [town, setTown] = useState('');
+  const inputs = useStepInputs();
+  const { street, town, stateCode, prefill, asked: noteAsked } = inputs;
   const [state, setState] = useState<RequestSearchState>(IDLE);
   const [filled, setFilled] = useState<string | null>(null);
   // Bumped by every search and every close: an answer for an older one is dropped.
   const turn = useTurn();
-  const latest = useRef({ address, change, onTaken, street, town });
-  latest.current = { address, change, onTaken, street, town };
+  const latest = useRef({ address, change, onTaken, street, town, stateCode });
+  latest.current = { address, change, onTaken, street, town, stateCode };
   const take = useCallback(
     (candidate: PostalCodeCandidate) => {
-      const { address: current, change: apply, onTaken: done, street: typed, town: typedTown } = latest.current;
-      const patch = takenPatch(candidate, current, { street: typed, town: typedTown }, country);
+      const { address: current, change: apply, onTaken: done, street: typed, town: typedTown, stateCode: typedState } = latest.current;
+      const patch = takenPatch(candidate, current, { street: typed, town: typedTown, stateCode: typedState }, country);
       turn.current += 1;
       setOpen(false);
       setState(IDLE);
@@ -146,23 +193,24 @@ export function useRequestSearch(input: {
 
   const openStep = useCallback(() => {
     turn.current += 1;
-    setStreet(latest.current.address.street);
-    setTown(latest.current.address.city);
+    prefill(latest.current.address);
     setState(IDLE);
     setOpen(true);
-  }, []);
+  }, [prefill]);
 
   const canSearch = searchByStreet !== undefined && street.trim().length >= MIN_STREET_CHARS && state.kind !== 'searching';
 
   const search = useCallback(() => {
-    const { street: typed, town: typedTown, address: current } = latest.current;
+    const { street: typed, town: typedTown, stateCode: typedState, address: current } = latest.current;
     if (!searchByStreet || typed.trim().length < MIN_STREET_CHARS) return;
     turn.current += 1;
     const mine = turn.current;
     const asked = current.postalCode;
+    const query = queryOf(typed, typedTown, typedState);
+    noteAsked(typedTown, query);
     setState({ kind: 'searching' });
     void Promise.resolve()
-      .then(() => searchByStreet(queryOf(typed, typedTown, current.state)))
+      .then(() => searchByStreet(query))
       .then(
         (answer): Outcome => ({ threw: false, answer }),
         (error: unknown): Outcome => ({ threw: true, error }),
@@ -178,7 +226,8 @@ export function useRequestSearch(input: {
         if (isCandidate(next)) take(next);
         else setState(next);
       });
-  }, [searchByStreet, config.report, take]);
+  }, [searchByStreet, config.report, take, noteAsked]);
 
-  return { open, street, town, state, filled, canSearch, setStreet, setTown, openStep, close, search, pick: take };
+  const { stateNeeded, setStreet, setTown, setStateCode } = inputs;
+  return { open, street, town, stateCode, stateNeeded, state, filled, canSearch, setStreet, setTown, setStateCode, openStep, close, search, pick: take };
 }

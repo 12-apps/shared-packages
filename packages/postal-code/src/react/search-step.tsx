@@ -1,6 +1,6 @@
 /**
  * The on-request street search step (`streetSearch: 'onRequest'`): the title,
- * Rua and Cidade, Buscar, what the search found, and "no postal code".
+ * Rua, Cidade and UF on one row, Buscar, what the search found, and "no postal code".
  *
  * The host says which shape through `isPhone`: a bottom `Sheet` on a phone, an
  * inline panel under the code on a computer. The package never reads the
@@ -22,7 +22,7 @@ import type React from 'react';
 import { useEffect, useRef } from 'react';
 
 import type { PostalCodeCandidate } from '../core/types';
-import type { PostalCodeSearchStepWords, PostalCodeStaffWords } from './config';
+import type { PostalCodeStaffWords, ResolvedSearchStepWords } from './config';
 import { Candidates, type PostalCodeMarks } from './required-block';
 import type { RequestSearchState } from './use-request-search';
 
@@ -31,6 +31,8 @@ export function searchStepTestIds(prefix: string): {
   readonly step: string;
   readonly street: string;
   readonly town: string;
+  readonly stateCode: string;
+  readonly stateNeeded: string;
   readonly search: string;
   readonly line: string;
   readonly noPostalCode: string;
@@ -40,6 +42,8 @@ export function searchStepTestIds(prefix: string): {
     step: `${prefix}-cep-search`,
     street: `${prefix}-cep-search-street`,
     town: `${prefix}-cep-search-town`,
+    stateCode: `${prefix}-cep-search-state`,
+    stateNeeded: `${prefix}-cep-search-state-needed`,
     search: `${prefix}-cep-search-go`,
     line: `${prefix}-cep-search-line`,
     noPostalCode: `${prefix}-cep-search-none`,
@@ -51,7 +55,7 @@ const NO_MARKS: PostalCodeMarks = {};
 const NO_INSET = (): number => 0;
 
 /** The one line under the buttons: what the search is doing or found. */
-function lineOf(state: RequestSearchState, words: PostalCodeStaffWords & PostalCodeSearchStepWords): string | null {
+function lineOf(state: RequestSearchState, words: PostalCodeStaffWords & ResolvedSearchStepWords): string | null {
   if (state.kind === 'searching') return words.searching;
   if (state.kind === 'none') return words.none;
   if (state.kind === 'failed') return words.searchFailed;
@@ -61,16 +65,21 @@ function lineOf(state: RequestSearchState, words: PostalCodeStaffWords & PostalC
 
 interface SearchStepProps {
   readonly prefix: string;
-  readonly words: PostalCodeStaffWords & PostalCodeSearchStepWords;
+  readonly words: PostalCodeStaffWords & ResolvedSearchStepWords;
   /** The host says which shape: a bottom sheet on a phone, an inline panel otherwise. */
   readonly isPhone: boolean;
   readonly open: boolean;
   readonly street: string;
   readonly town: string;
+  /** The step's state (UF). */
+  readonly stateCode: string;
+  /** Show the hint that the town was left out for want of a state. */
+  readonly stateNeeded: boolean;
   readonly state: RequestSearchState;
   readonly canSearch: boolean;
   readonly onStreet: (value: string) => void;
   readonly onTown: (value: string) => void;
+  readonly onStateCode: (value: string) => void;
   readonly onSearch: () => void;
   readonly onClose: () => void;
   readonly lineOfCandidate: (candidate: PostalCodeCandidate) => string;
@@ -111,12 +120,16 @@ function StepInput({
   value,
   onChange,
   onKeyDown,
+  maxLength,
+  describedBy,
 }: {
   readonly id: string;
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
+  readonly maxLength?: number;
+  readonly describedBy?: string;
 }): React.ReactElement {
   return (
     <FormControl fullWidth>
@@ -128,8 +141,56 @@ function StepInput({
         onKeyDown={onKeyDown}
         autoComplete="off"
         data-testid={id}
+        {...(maxLength === undefined ? {} : { inputProps: { maxLength } })}
+        {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
       />
     </FormControl>
+  );
+}
+
+/** A state is two letters: its box is narrow, so Cidade keeps the row on a 320 px phone. */
+const STATE_COLUMN_PX = 88;
+
+/** Cidade and UF on one row; under them, while a town was left out for want of a state, the line that says so, read with the UF. */
+function TownAndState({
+  ids,
+  words,
+  town,
+  stateCode,
+  stateNeeded,
+  onTown,
+  onStateCode,
+  enter,
+}: {
+  readonly ids: ReturnType<typeof searchStepTestIds>;
+  readonly words: ResolvedSearchStepWords;
+  readonly town: string;
+  readonly stateCode: string;
+  readonly stateNeeded: boolean;
+  readonly onTown: (value: string) => void;
+  readonly onStateCode: (value: string) => void;
+  readonly enter: (event: React.KeyboardEvent<HTMLElement>) => void;
+}): React.ReactElement {
+  return (
+    <Stack gap={0.5}>
+      <Box columns={[{ min: 0, max: '1fr' }, STATE_COLUMN_PX]} gap={1}>
+        <StepInput id={ids.town} label={words.town} value={town} onChange={onTown} onKeyDown={enter} />
+        <StepInput
+          id={ids.stateCode}
+          label={words.state}
+          value={stateCode}
+          onChange={onStateCode}
+          onKeyDown={enter}
+          maxLength={2}
+          {...(stateNeeded ? { describedBy: ids.stateNeeded } : {})}
+        />
+      </Box>
+      {stateNeeded && (
+        <FormMessage id={ids.stateNeeded} dataTestId={ids.stateNeeded}>
+          {words.stateNeeded}
+        </FormMessage>
+      )}
+    </Stack>
   );
 }
 
@@ -166,10 +227,13 @@ function StepContent({
   words,
   street,
   town,
+  stateCode,
+  stateNeeded,
   state,
   canSearch,
   onStreet,
   onTown,
+  onStateCode,
   onSearch,
   onClose,
   lineOfCandidate,
@@ -206,7 +270,7 @@ function StepContent({
       <Stack gap={1.5}>
         {header && <StepHeader title={words.searchTitle} close={words.close} onClose={onClose} />}
         <StepInput id={ids.street} label={words.street} value={street} onChange={onStreet} onKeyDown={enter} />
-        <StepInput id={ids.town} label={words.town} value={town} onChange={onTown} onKeyDown={enter} />
+        <TownAndState ids={ids} words={words} enter={enter} {...{ town, stateCode, stateNeeded, onTown, onStateCode }} />
         <Button type="button" variant="solid" onClick={onSearch} disabled={!canSearch} dataTestId={ids.search}>
           {words.search}
         </Button>

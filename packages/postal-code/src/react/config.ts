@@ -63,7 +63,9 @@ export interface PostalCodeStaffWords {
 /**
  * The words of the on-request street search step (`streetSearch: 'onRequest'`),
  * on top of {@link PostalCodeStaffWords}, whose `searching`, `searchFailed`,
- * `limited` and `noPostalCode` it reuses. All required with that mode.
+ * `limited` and `noPostalCode` it reuses. All required with that mode, but
+ * `state` and `stateNeeded`, which fall back to their pt-BR defaults
+ * ({@link SEARCH_STEP_WORD_DEFAULTS}).
  */
 export interface PostalCodeSearchStepWords {
   /** The button under the code field: opens the search step. */
@@ -76,6 +78,10 @@ export interface PostalCodeSearchStepWords {
   readonly street: string;
   /** The town input's label. */
   readonly town: string;
+  /** The state input's label, beside the town. Default "UF". */
+  readonly state?: string;
+  /** Under the town and state when a town was searched with no state, so the town was not used. Default "Preencha a UF para buscar nesta cidade.". */
+  readonly stateNeeded?: string;
   /** The search button. */
   readonly search: string;
   /** The question above the listed codes. */
@@ -89,6 +95,17 @@ export interface PostalCodeSearchStepWords {
   /** The button under the field while "no postal code" is on: gives the code field back. */
   readonly typePostalCode: string;
 }
+
+/** The step's words with the optional ones resolved to their defaults. */
+export type ResolvedSearchStepWords = Required<PostalCodeSearchStepWords>;
+
+/** The pt-BR words a host may leave out of the step. */
+const SEARCH_STEP_WORD_DEFAULTS: Pick<ResolvedSearchStepWords, 'state' | 'stateNeeded'> = {
+  state: 'UF',
+  stateNeeded: 'Preencha a UF para buscar nesta cidade.',
+};
+
+const OPTIONAL_STEP_WORD_KEYS = ['state', 'stateNeeded'] as const;
 
 /** The staff words as a host passes them: the step's are required only with `streetSearch: 'onRequest'`. */
 export type PostalCodeStaffWordsInput = PostalCodeStaffWords & Partial<PostalCodeSearchStepWords>;
@@ -306,15 +323,24 @@ function checkStepWords(words: PostalCodeStaffWordsInput): void {
     const word = words[key];
     if (typeof word !== 'string' || word.trim() === '') fail(`config.staffWords.${key} is required with config.streetSearch 'onRequest'`);
   }
+  for (const key of OPTIONAL_STEP_WORD_KEYS) {
+    const word: unknown = words[key];
+    if (word !== undefined && (typeof word !== 'string' || word.trim() === '')) fail(`config.staffWords.${key} must be a non-blank string when given`);
+  }
 }
 
 /** The staff words with the step's included, when the on-request step is configured (a street search and its mode). */
 export function searchStepOf(
   config: Pick<ResolvedPostalCodeConfig, 'searchByStreet' | 'streetSearch' | 'staffWords'>,
-): (PostalCodeStaffWords & PostalCodeSearchStepWords) | null {
+): (PostalCodeStaffWords & ResolvedSearchStepWords) | null {
   const { searchByStreet, streetSearch, staffWords } = config;
   if (!searchByStreet || streetSearch !== 'onRequest' || staffWords === undefined) return null;
-  return staffWords as PostalCodeStaffWords & PostalCodeSearchStepWords;
+  const words = staffWords as PostalCodeStaffWords & PostalCodeSearchStepWords;
+  return {
+    ...words,
+    state: words.state ?? SEARCH_STEP_WORD_DEFAULTS.state,
+    stateNeeded: words.stateNeeded ?? SEARCH_STEP_WORD_DEFAULTS.stateNeeded,
+  };
 }
 
 /**

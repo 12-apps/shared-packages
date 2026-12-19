@@ -21,7 +21,7 @@ import { SearchStep, searchStepTestIds } from './search-step';
 import { candidateLine } from './street-candidates';
 import { useRequestSearch } from './use-request-search';
 import type { PostalCodeAddressPatch, PostalCodeFieldProps } from './types';
-import type { PostalCodeSearchStepWords, PostalCodeStaffWords } from './config';
+import type { PostalCodeSearchStepWords, PostalCodeStaffWords, ResolvedSearchStepWords } from './config';
 import { useStreetSearch } from './use-street-search';
 
 /** The staff props, on top of the shopper field's. */
@@ -304,7 +304,7 @@ function OnRequestField({
   ...field
 }: PostalCodeFieldProps & {
   readonly config: ResolvedPostalCodeConfig;
-  readonly words: PostalCodeStaffWords & PostalCodeSearchStepWords;
+  readonly words: PostalCodeStaffWords & ResolvedSearchStepWords;
   readonly request: ReturnType<typeof useOnRequest>;
   readonly staff: OnRequestStaff;
 }): React.ReactElement {
@@ -350,10 +350,13 @@ function OnRequestField({
           open={search.open && !ticked}
           street={search.street}
           town={search.town}
+          stateCode={search.stateCode}
+          stateNeeded={search.stateNeeded}
           state={search.state}
           canSearch={search.canSearch}
           onStreet={search.setStreet}
           onTown={search.setTown}
+          onStateCode={search.setStateCode}
           onSearch={search.search}
           onClose={closeStep}
           lineOfCandidate={lineOf}
