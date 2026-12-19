@@ -217,6 +217,114 @@ describe('ToastHost', () => {
   });
 });
 
+describe('the bottom lane', () => {
+  function mountWithBar(bottomOffset?: string) {
+    const store = createToastStore();
+    render(<ToastHost {...WORDS} store={store} bottomOffset={bottomOffset} />);
+    return createToaster(store);
+  }
+
+  it('draws a bottom toast above the bar, and every other toast in the top column', () => {
+    const toaster = mountWithBar('var(--bar-height, 0px)');
+    act(() => {
+      toaster('Item added', { testId: 'added' });
+      toaster('Code copied', { testId: 'copied', placement: 'bottom' });
+    });
+    const top = screen.getByTestId('toast-viewport');
+    const bottom = screen.getByTestId('toast-viewport-bottom');
+    expect(within(top).getByTestId('added')).toBeTruthy();
+    expect(within(top).queryAllByTestId('copied')).toHaveLength(0);
+    expect(within(bottom).getByTestId('copied')).toBeTruthy();
+    expect(within(bottom).queryAllByTestId('added')).toHaveLength(0);
+    expect(bottom.parentElement).toBe(document.body);
+    expect(getComputedStyle(bottom).position).toBe('fixed');
+    expect(bottomRule(bottom)).toContain('+ var(--bar-height, 0px) + 12px');
+    // Its own height, so it covers nothing above the toast: no top edge.
+    expect(getComputedStyle(bottom).top).toBe('');
+    expect(bottom.hasAttribute('data-ui-toast-column')).toBe(true);
+  });
+
+  it('sits at the bottom edge gap when the host names no bar', () => {
+    mountWithBar();
+    expect(bottomRule(screen.getByTestId('toast-viewport-bottom'))).toContain('+ 0px + 12px');
+  });
+
+  it('keeps the default: with no placement, nothing is drawn in the bottom lane', () => {
+    const toaster = mountWithBar('64px');
+    act(() => {
+      toaster('Saved', { testId: 'saved' });
+    });
+    expect(within(screen.getByTestId('toast-viewport')).getByTestId('saved')).toBeTruthy();
+    expect(screen.getByTestId('toast-viewport-bottom').textContent).toBe('');
+  });
+
+  it('announces a bottom toast politely once, from a region mounted before it', () => {
+    const toaster = mountWithBar('64px');
+    const region = screen.getByTestId('toast-viewport-bottom').querySelector('[aria-live="polite"]');
+    expect(region).not.toBeNull();
+    act(() => {
+      toaster('Code copied', { testId: 'copied', placement: 'bottom' });
+    });
+    expect(region?.textContent).toContain('Code copied');
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    expect(screen.getByTestId('toast-viewport').textContent).not.toContain('Code copied');
+  });
+
+  it('leaves on its own clock, and a re-raise by id replaces it in place and restarts it', () => {
+    const toaster = mountWithBar('64px');
+    act(() => {
+      toaster('Code copied', { id: 'copied', testId: 'copied', placement: 'bottom' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(TOAST_DURATION_MS - 1_000);
+    });
+    act(() => {
+      toaster('Code copied again', { id: 'copied', testId: 'copied', placement: 'bottom' });
+    });
+    expect(screen.getAllByTestId('copied')).toHaveLength(1);
+    expect(screen.getByTestId('copied-message').textContent).toBe('Code copied again');
+    act(() => {
+      vi.advanceTimersByTime(TOAST_DURATION_MS - 1_000);
+    });
+    expect(screen.getAllByTestId('copied')).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(screen.queryAllByTestId('copied')).toHaveLength(0);
+  });
+
+  it('moves a toast between lanes when it is raised again by id with another placement', () => {
+    const toaster = mountWithBar('64px');
+    act(() => {
+      toaster('Code copied', { id: 'copied', testId: 'copied', placement: 'bottom' });
+    });
+    act(() => {
+      toaster('Code copied', { id: 'copied', testId: 'copied' });
+    });
+    expect(within(screen.getByTestId('toast-viewport')).getAllByTestId('copied')).toHaveLength(1);
+    expect(within(screen.getByTestId('toast-viewport-bottom')).queryAllByTestId('copied')).toHaveLength(0);
+  });
+
+  it('closes a bottom toast from its own button', () => {
+    const toaster = mountWithBar();
+    act(() => {
+      toaster('Code copied', { testId: 'copied', placement: 'bottom' });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close it' }));
+    expect(screen.queryAllByTestId('copied')).toHaveLength(0);
+  });
+
+  it('stays announced when a sheet marks the rest of the page aria-hidden', async () => {
+    mountWithBar();
+    const lane = screen.getByTestId('toast-viewport-bottom');
+    lane.setAttribute('aria-hidden', 'true');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(lane.hasAttribute('aria-hidden')).toBe(false);
+  });
+});
+
 describe('declarative toasts', () => {
   it('portals a host body into the same column, under the queue', () => {
     const store = createToastStore();
@@ -294,6 +402,20 @@ describe('declarative toasts', () => {
     expect(screen.queryAllByTestId('shut')).toHaveLength(0);
   });
 });
+
+/** The lane's `bottom` rule as written, offset included (jsdom does not resolve env() or var()):
+ * the emotion class the lane carries. */
+function bottomRule(node: HTMLElement): string {
+  for (const sheet of Array.from(document.styleSheets)) {
+    for (const rule of Array.from(sheet.cssRules)) {
+      const ownClass = rule instanceof CSSStyleRule && node.classList.contains(rule.selectorText.replace(/^\./, ''));
+      if (ownClass && rule.style.bottom !== '') {
+        return rule.style.bottom;
+      }
+    }
+  }
+  return getComputedStyle(node).bottom;
+}
 
 function hexToRgb(hex: string): string {
   const value = hex.replace('#', '');
