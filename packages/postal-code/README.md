@@ -132,7 +132,7 @@ when one is missing or empty, so a host finds out when it builds the field.
 | `country` | a registry country (`'BR'`): its mask, its complete-code rule and its normal form. |
 | `lookup(code)` | resolves a complete code, given in the country's normal form, to a `LookupResult`. A throw, a rejection or a malformed answer is read as `failed`. |
 | `words` | every word the field shows: `label`, `placeholder`, `loading`, `found`, `notFound`, `failed`. The package carries no copy. |
-| `testIdPrefix` | the form's test-id prefix. The input is `<prefix>-postal-code`; the field finds the form's street (`<prefix>-street`) and number (`<prefix>-number`) by it. |
+| `testIdPrefix` | the form's test-id prefix. The input is `<prefix>-postal-code` (its test id, and its id unless the host passes a `name`); the field finds the form's street (`<prefix>-street`) and number (`<prefix>-number`) by it. |
 | `focusNumber` | optional: moves the cursor to the number. Default: focus `[data-testid="<prefix>-number"]` and scroll it to the middle of the screen. |
 
 ### Field props
@@ -140,8 +140,32 @@ when one is missing or empty, so a host finds out when it builds the field.
 `address`, `onAddressChange(patch, source)` (required); `size`, `disabled`,
 `error` (the host's own message: the status line is silent while it shows),
 `autoComplete` (default `postal-code`; `off` for somebody else's address),
+`name` (the input's `name`, default `postalCode`),
 `passwordManagers` (`ignore` marks the input for password managers to skip) and
 `debounceMs` (default 500).
+
+A staff form that holds another person's address (an order taken for a
+customer, say) passes all three, so the browser never offers the attendant's own
+saved address in the customer's field:
+
+```tsx
+<PostalCodeField
+  address={address}
+  onAddressChange={onAddressChange}
+  name="third-party-a"
+  autoComplete="off"
+  passwordManagers="ignore"
+/>
+```
+
+`autoComplete="off"` alone is not enough: Chrome ignores it and classifies a
+field by its `name` and `id`, so `postalCode`, or any name holding an address
+word (`postal`, `zip`, `cep`, `street`…), still draws its suggestions. The name
+is an opaque slot with no address word in it, such as `third-party-a`. With a
+`name`, the input's id follows it (`<prefix>-<name>`) instead of
+`<prefix>-postal-code`; its test id stays `<prefix>-postal-code` and the label
+stays the person's to read. `passwordManagers="ignore"` covers what Chrome does
+not: it marks the input for LastPass, 1Password and Bitwarden.
 
 `source` says where a change came from: `typed` (a keystroke; the patch holds
 `postalCode`, masked), `typed-lookup` (an answer for a code the person typed)

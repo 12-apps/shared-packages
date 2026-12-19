@@ -165,6 +165,7 @@ export function PostalCodeFieldView({
   error,
   tone,
   autoComplete,
+  name,
   passwordManagers,
   debounceMs = 500,
   label,
@@ -197,8 +198,8 @@ export function PostalCodeFieldView({
   return (
     <FormControl fullWidth>
       <Input
-        id={ids.input}
-        name="postalCode"
+        id={name === undefined ? ids.input : `${testIdPrefix}-${name}`}
+        name={name ?? 'postalCode'}
         type="text"
         inputProps={passwordManagers === 'ignore' ? INPUT_PROPS_NO_MANAGERS : INPUT_PROPS}
         autoComplete={autoComplete ?? 'postal-code'}
