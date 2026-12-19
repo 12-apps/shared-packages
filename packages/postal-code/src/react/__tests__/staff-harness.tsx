@@ -13,7 +13,7 @@ import type { PostalCodeConfig, PostalCodeReport, PostalCodeStaffWords, PostalCo
 import { createWebPostalCode } from '../create-web-postal-code';
 import type { NoPostalCodeChoice } from '../required';
 import type { PostalCodeMarks } from '../required-block';
-import type { PostalCodeAddress } from '../types';
+import type { PostalCodeAddress, PostalCodeFieldProps } from '../types';
 import { SETTLE_MS } from '../use-street-search';
 import { EMPTY, PREFIX, WORDS } from './harness';
 
@@ -109,6 +109,8 @@ interface StaffFormProps {
   readonly lookup?: PostalCodeConfig['lookup'];
   /** Inputs the host's form does not have. */
   readonly omit?: readonly (typeof FIELDS)[number][];
+  /** Where the label goes and how many lines the status slot holds. */
+  readonly layout?: Pick<PostalCodeFieldProps, 'labelPlacement' | 'statusReserveLines'>;
 }
 
 const FIELDS = ['street', 'neighborhood', 'city', 'state', 'number', 'complement'] as const;
@@ -128,6 +130,7 @@ export function StaffForm({
   disabled,
   lookup = NOT_FOUND,
   omit = [],
+  layout = {},
 }: StaffFormProps): JSX.Element {
   const [draft, setDraft] = useState<PostalCodeAddress & { complement: string }>({ ...initial, complement: '' });
   const [choice, setChoice] = useState<NoPostalCodeChoice | null>(null);
@@ -157,6 +160,7 @@ export function StaffForm({
         {...(onFocusNumber === undefined ? {} : { onFocusNumber })}
         {...(isPhone === undefined ? {} : { isPhone })}
         {...(disabled === undefined ? {} : { disabled })}
+        {...layout}
       />
       {FIELDS.filter((name) => !omit.includes(name)).map((name) => (
         <input
