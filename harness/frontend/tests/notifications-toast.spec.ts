@@ -81,3 +81,38 @@ for (const viewport of [
     await expect(copied).toHaveCount(0);
   });
 }
+
+/**
+ * Hosts move the TOP column with a `[data-ui-toast-column]` rule: the storefront
+ * under its notice (future-pay `apps/client/src/shell/toast-column.tsx`), the
+ * register to its md+ corner (`apps/caixa-desktop/src/renderer/theme-root.tsx`).
+ * Injected verbatim in shape, they must never pull the bottom lane off the bar.
+ */
+for (const host of [
+  {
+    name: 'storefront notice offset',
+    viewport: { width: 390, height: 844 },
+    css: 'body [data-ui-toast-column] { top: calc(env(safe-area-inset-top, 0px) + 12px + var(--impersonation-offset, 0px)); }',
+  },
+  {
+    name: 'register md+ corner',
+    viewport: { width: 1280, height: 800 },
+    css: '[data-ui-toast-column] { top: auto !important; margin-left: 0 !important; margin-right: auto !important; }',
+  },
+]) {
+  test(`keeps the bottom toast above the bar under the ${host.name} rule (${host.viewport.width}px)`, async ({ page }) => {
+    await page.setViewportSize(host.viewport);
+    await page.addStyleTag({ content: host.css });
+    await page.getByTestId('host-toast-bar').click();
+    await page.getByTestId('host-toast-copy').click();
+    const copied = page.getByTestId('toast-viewport-bottom').getByTestId('host-toast-copied');
+    await expect(copied).toBeVisible();
+    const bar = await page.getByTestId('host-bottom-bar').boundingBox();
+    await expect
+      .poll(async () => {
+        const box = await copied.boundingBox();
+        return (bar?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0));
+      })
+      .toBeCloseTo(12, 0);
+  });
+}

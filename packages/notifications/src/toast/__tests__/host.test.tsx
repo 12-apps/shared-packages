@@ -241,7 +241,76 @@ describe('the bottom lane', () => {
     expect(bottomRule(bottom)).toContain('+ var(--bar-height, 0px) + 12px');
     // Its own height, so it covers nothing above the toast: no top edge.
     expect(getComputedStyle(bottom).top).toBe('');
-    expect(bottom.hasAttribute('data-ui-toast-column')).toBe(true);
+    // The marker is inside the lane, on a static box, never on the fixed lane itself.
+    expect(bottom.hasAttribute('data-ui-toast-column')).toBe(false);
+    expect(within(bottom).getByTestId('copied').closest('[data-ui-toast-column]')?.getAttribute('data-ui-toast-column')).toBe('bottom');
+    expect(top.getAttribute('data-ui-toast-column')).toBe('');
+  });
+
+  it("stays docked when a host moves the top column with a [data-ui-toast-column] rule", () => {
+    // Verbatim shapes of the hosts' rules: the storefront's notice offset
+    // (apps/client/src/shell/toast-column.tsx) and the register's md+ corner
+    // (apps/caixa-desktop/src/renderer/theme-root.tsx).
+    const hostRules = document.createElement('style');
+    hostRules.textContent =
+      'body [data-ui-toast-column] { top: 80px; }\n' +
+      '[data-ui-toast-column] { top: auto !important; margin-left: 0 !important; margin-right: auto !important; }';
+    document.head.appendChild(hostRules);
+    try {
+      const toaster = mountWithBar('var(--bar-height, 0px)');
+      act(() => {
+        toaster('Code copied', { testId: 'copied', placement: 'bottom' });
+      });
+      const lane = screen.getByTestId('toast-viewport-bottom');
+      const marked = within(lane).getByTestId('copied').closest<HTMLElement>('[data-ui-toast-column]');
+      // The rules reach the marker, a static box where `top` does nothing…
+      expect(marked).not.toBeNull();
+      expect(getComputedStyle(marked as HTMLElement).position).toBe('static');
+      // …and never the fixed lane: no top edge to stretch it, and its bottom rule intact.
+      expect(lane.matches('[data-ui-toast-column]')).toBe(false);
+      expect(getComputedStyle(lane).position).toBe('fixed');
+      expect(getComputedStyle(lane).top).toBe('');
+      expect(bottomRule(lane)).toContain('+ var(--bar-height, 0px) + 12px');
+      // The top column still takes the host's rule, as on main.
+      expect(screen.getByTestId('toast-viewport').matches('body [data-ui-toast-column]')).toBe(true);
+    } finally {
+      hostRules.remove();
+    }
+  });
+
+  it('caps each lane at max on its own, each with its own count of the rest', () => {
+    const store = createToastStore();
+    render(<ToastHost {...WORDS} store={store} max={1} />);
+    const toaster = createToaster(store);
+    act(() => {
+      toaster('top one', { testId: 't1' });
+      toaster('bottom one', { testId: 'b1', placement: 'bottom' });
+      toaster('top two', { testId: 't2' });
+      toaster('bottom two', { testId: 'b2', placement: 'bottom' });
+      toaster('bottom three', { testId: 'b3', placement: 'bottom' });
+    });
+    const top = screen.getByTestId('toast-viewport');
+    const bottom = screen.getByTestId('toast-viewport-bottom');
+    expect(within(top).getAllByTestId(/^[tb]\d$/).map((n) => n.getAttribute('data-testid'))).toEqual(['t2']);
+    expect(within(top).getByTestId('toast-more').textContent).toBe('1 more waiting');
+    expect(within(bottom).getAllByTestId(/^[tb]\d$/).map((n) => n.getAttribute('data-testid'))).toEqual(['b3']);
+    expect(within(bottom).getByTestId('toast-more').textContent).toBe('2 more waiting');
+  });
+
+  it('draws the newest bottom toast last, nearest the bar, and says how many wait', () => {
+    const store = createToastStore();
+    render(<ToastHost {...WORDS} store={store} max={2} />);
+    const toaster = createToaster(store);
+    act(() => {
+      toaster('one', { testId: 'b1', placement: 'bottom' });
+      toaster('two', { testId: 'b2', placement: 'bottom' });
+      toaster('three', { testId: 'b3', placement: 'bottom' });
+    });
+    const bottom = screen.getByTestId('toast-viewport-bottom');
+    expect(within(bottom).getAllByTestId(/^b\d$/).map((n) => n.getAttribute('data-testid'))).toEqual(['b2', 'b3']);
+    expect(within(bottom).getByTestId('toast-more').textContent).toBe('1 more waiting');
+    // Bottom toasts never count into the top column's line.
+    expect(within(screen.getByTestId('toast-viewport')).queryAllByTestId('toast-more')).toHaveLength(0);
   });
 
   it('sits at the bottom edge gap when the host names no bar', () => {

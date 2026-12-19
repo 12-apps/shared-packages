@@ -26,6 +26,9 @@
  * to the tap that raised it. The host says how tall that bar is
  * (`bottomOffset`, any CSS length — a variable its bar publishes follows the
  * bar as it grows or shrinks). Every other toast stays in the top column.
+ * The lane's `data-ui-toast-column="bottom"` marker is on a static box inside
+ * it, so a host rule written for the top column (`[data-ui-toast-column] {
+ * top: … }`) cannot move the lane; the top column's marker stays `""`.
  */
 import {
   createContext,
@@ -294,16 +297,22 @@ export function ToastHost({
         <Box
           ref={announcedBottom}
           data-testid="toast-viewport-bottom"
-          data-ui-toast-column=""
           sx={toastBottomViewportSx(bottomOffset)}
         >
-          <QueueLane
-            items={visibleBottom}
-            store={store}
-            dismissLabel={dismissLabel}
-            moreLabel={moreLabel}
-            waiting={bottom.length - visibleBottom.length}
-          />
+          {/* The marker sits on a static box INSIDE the fixed lane, never on the lane: hosts move
+              the top column with `[data-ui-toast-column] { top: … }` (the storefront under its
+              notice, the register to its corner), and on the lane that `top` would stretch it
+              from the top edge down and draw the toast at the top. On a static box it does
+              nothing, while a probe's `closest('[data-ui-toast-column]')` still finds it. */}
+          <Box data-ui-toast-column="bottom" sx={{ position: 'static', display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <QueueLane
+              items={visibleBottom}
+              store={store}
+              dismissLabel={dismissLabel}
+              moreLabel={moreLabel}
+              waiting={bottom.length - visibleBottom.length}
+            />
+          </Box>
         </Box>,
       )}
     </ToastViewportContext.Provider>
