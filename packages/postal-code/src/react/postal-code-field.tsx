@@ -3,11 +3,12 @@
  * complete, fills the address by the rule in `./fill`, reports the outcome in
  * a live status line, and moves the cursor to the number.
  *
- * Drawn on `@12-apps/ui`'s outlined `Input` (the label inside the box), so it
- * matches every other field of the form at the same `size`.
+ * Drawn on `@12-apps/ui`'s outlined `Input` (the label inside the box, or above
+ * it with `labelPlacement="above"`), so it matches every other field of the
+ * form at the same `size`.
  */
 
-import { FormControl, FormMessage } from '@12-apps/ui/form/Form';
+import { FormControl, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
 // The outlined entry: the generic `Input` ships MUI's other inputs too.
 import { Input } from '@12-apps/ui/form/Input/outlined';
 import type React from 'react';
@@ -88,17 +89,38 @@ export function revealNumber(
 /** A no-break space: one line's height with nothing to read (not copy, so not a word). */
 const BLANK_LINE = String.fromCharCode(0xa0);
 
+/** Refuses a `statusReserveLines` the slot cannot hold: it is a count of lines. */
+export function checkReserveLines(lines: number | undefined): void {
+  if (lines === undefined || (Number.isInteger(lines) && lines >= 0)) return;
+  throw new Error(`@12-apps/postal-code: statusReserveLines must be a whole number, 0 or more (got ${String(lines)})`);
+}
+
+/**
+ * `lines` blank lines in one status message: the height of a message that wraps
+ * onto that many lines. One line is the bare blank, as the idle room always was.
+ */
+export function BlankLines({ lines }: { readonly lines: number }): React.ReactElement {
+  return (
+    <FormMessage>
+      {Array.from({ length: lines }, (_, index) => (index === 0 ? BLANK_LINE : [<br key={index} />, BLANK_LINE]))}
+    </FormMessage>
+  );
+}
+
 /** The outcome as a live region: announced without taking focus, silent while idle or while the host shows its error. */
 function StatusLine({
   status,
   config,
   suppressed,
   anchorRef,
+  reserveLines = 1,
 }: {
   readonly status: PostalCodeStatus;
   readonly config: ResolvedPostalCodeConfig;
   readonly suppressed: boolean;
   readonly anchorRef: React.RefObject<HTMLElement | null>;
+  /** The lines held while idle (`statusReserveLines`). Default one. */
+  readonly reserveLines?: number | undefined;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
   return (
@@ -111,9 +133,9 @@ function StatusLine({
         )}
       </span>
       {/* The line's room is held while idle, so the fields below do not drop when the lookup starts. */}
-      {!suppressed && status === 'idle' && (
+      {!suppressed && status === 'idle' && reserveLines > 0 && (
         <span aria-hidden="true" data-testid={`${ids.status}-room`}>
-          <FormMessage>{BLANK_LINE}</FormMessage>
+          <BlankLines lines={reserveLines} />
         </span>
       )}
     </>
@@ -156,6 +178,27 @@ function inputAttributes(
   };
 }
 
+/**
+ * The label: the box's own (inside, in a notch), or the form's over the box,
+ * pointing at the input, with the box then drawn with none.
+ */
+function placedLabel(
+  text: string,
+  placement: PostalCodeFieldProps['labelPlacement'],
+  inputId: string,
+  error: boolean,
+): { readonly above: ReactNode; readonly inside: string | undefined } {
+  if (placement !== 'above') return { above: null, inside: text };
+  return {
+    above: (
+      <FormLabel htmlFor={inputId} error={error}>
+        {text}
+      </FormLabel>
+    ),
+    inside: undefined,
+  };
+}
+
 /** The input's change handler: masks the text and tells the fill the user typed. */
 function useTyped(
   format: ResolvedPostalCodeConfig['format'],
@@ -185,6 +228,8 @@ export function PostalCodeFieldView({
   name,
   passwordManagers,
   debounceMs = 500,
+  labelPlacement,
+  statusReserveLines,
   label,
   below,
   statusSlot,
@@ -211,14 +256,18 @@ export function PostalCodeFieldView({
   });
 
   const handleChange = useTyped(format, fill, onAddressChange);
+  checkReserveLines(statusReserveLines);
+  const attributes = inputAttributes(ids.input, testIdPrefix, { name, autoComplete, passwordManagers });
+  const placed = placedLabel(label ?? words.label, labelPlacement, attributes.id, Boolean(error));
 
   return (
     <FormControl fullWidth>
+      {placed.above}
       <Input
-        {...inputAttributes(ids.input, testIdPrefix, { name, autoComplete, passwordManagers })}
+        {...attributes}
         type="text"
         size={size}
-        label={label ?? words.label}
+        label={placed.inside}
         placeholder={words.placeholder}
         value={address.postalCode}
         error={Boolean(error)}
@@ -237,7 +286,13 @@ export function PostalCodeFieldView({
         </FormMessage>
       )}
       {statusSlot === undefined ? (
-        <StatusLine status={status} config={config} suppressed={Boolean(error)} anchorRef={anchorRef} />
+        <StatusLine
+          status={status}
+          config={config}
+          suppressed={Boolean(error)}
+          anchorRef={anchorRef}
+          reserveLines={statusReserveLines}
+        />
       ) : (
         statusSlot(error ? 'idle' : status, anchorRef)
       )}

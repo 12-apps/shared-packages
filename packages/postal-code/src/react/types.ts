@@ -67,4 +67,18 @@ export interface PostalCodeFieldProps {
   readonly passwordManagers?: 'offer' | 'ignore';
   /** Milliseconds after the last keystroke before the lookup runs. Default 500. */
   readonly debounceMs?: number;
+  /**
+   * Where the label is drawn. `inside` (the default) is the outlined box's own label, in a notch of
+   * its border. `above` draws it over the box as the form's label (`FormLabel`, pointing at the
+   * input's id), like a form whose other fields carry their label above: the box then has no label
+   * and no notch, and the host's `error` colours the label.
+   */
+  readonly labelPlacement?: 'inside' | 'above';
+  /**
+   * How many lines the status slot keeps while idle, so the fields below do not drop when a line
+   * shows. Default: the shopper field keeps one line, and a staff field keeps the height of its
+   * tallest line. With a number, the slot keeps that many lines (`1`: one line) and a longer line,
+   * a wrapped `notFound` or `failed` say, grows it. A whole number, 0 or more.
+   */
+  readonly statusReserveLines?: number;
 }
