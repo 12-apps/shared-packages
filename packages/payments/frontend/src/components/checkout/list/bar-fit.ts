@@ -32,14 +32,15 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
       setStuck(true);
       return undefined;
     }
+    // The host's own element when it carries the bar's test id: its padding counts.
+    const bar = element.closest<HTMLElement>(`[data-testid="${testId}"]`) ?? element;
     const measure = (): void => {
-      const bar = element.closest<HTMLElement>(`[data-testid="${testId}"]`) ?? element;
       const height = view.visualViewport?.height ?? view.innerHeight;
       setStuck(barMayStick(bar.getBoundingClientRect().height, height));
     };
     measure();
     const observer = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(measure) : null;
-    observer?.observe(element);
+    observer?.observe(bar);
     view.addEventListener("resize", measure);
     view.visualViewport?.addEventListener("resize", measure);
     return () => {
