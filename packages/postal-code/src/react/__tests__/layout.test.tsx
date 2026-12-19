@@ -10,7 +10,7 @@
  * blank lines kept while idle, and the grid cell the shown line shares with
  * them (a line in the same cell grows the cell, never overflows it).
  */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { LookupResult } from '../../core/types';
@@ -210,6 +210,49 @@ describe('statusReserveLines on a staff field', () => {
     expect(shown.textContent).toBe(WORDS[status]);
     expect(getComputedStyle(shown).gridArea).toBe(getComputedStyle(ghosts()[0] as HTMLElement).gridArea);
     expect(labelsOf(input()).map((label) => label.textContent)).toEqual([WORDS.label]);
+  });
+
+  it('with 0, a field that asks for its code holds its help line and no room', () => {
+    render(<StaffForm initial={{ ...DOOR, postalCode: '' }} search={vi.fn(async () => found([]))} layout={{ statusReserveLines: 0 }} />);
+
+    expect(ghosts().map((cell) => cell.textContent)).toEqual([STAFF.help]);
+    expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
+  });
+
+  /** The cells held see-through: a line's text, or the room's test id. */
+  const held = (): (string | undefined)[] => ghosts().map((cell) => cell.dataset.testid ?? cell.textContent ?? undefined);
+
+  it('with 1, holds the help line and the room while "no postal code" is ticked, and after it is unticked', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+    render(<StaffForm initial={{ ...DOOR, postalCode: '' }} search={vi.fn(async () => found([]))} layout={{ statusReserveLines: 1 }} />);
+    await settle();
+    const box = (): HTMLElement =>
+      screen.getByTestId(requiredBlockTestIds(PREFIX).noPostalCode).querySelector('input') ?? screen.getByTestId(requiredBlockTestIds(PREFIX).noPostalCode);
+    const idle = [STAFF.help, `${ids().status}-room`];
+    expect(held()).toEqual(idle);
+
+    fireEvent.click(box());
+    await settle();
+    expect((box() as HTMLInputElement).checked).toBe(true);
+    expect(held()).toEqual(idle);
+    fireEvent.click(box());
+    await settle();
+    expect(held()).toEqual(idle);
+  });
+
+  it('with 1, holds the help line and the room while the host shows its own error', () => {
+    render(
+      <StaffForm
+        initial={{ ...DOOR, postalCode: '' }}
+        search={vi.fn(async () => found([]))}
+        error="Type the postal code."
+        layout={{ statusReserveLines: 1 }}
+      />,
+    );
+
+    expect(held()).toEqual([STAFF.help, `${ids().status}-room`]);
+    // The slot is silent under the host's error, yet keeps the height it had idle: no jump when the error clears.
+    expect(shownCell()).toBeUndefined();
   });
 
   it.each([
