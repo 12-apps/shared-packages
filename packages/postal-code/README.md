@@ -281,11 +281,15 @@ button under the field (`staffWords.dontKnowPostalCode`) that opens the step:
   characters is not searched; the line below says `searching`, `none`,
   `searchFailed` or `limited`;
 - the query is the step's own Rua, Cidade and UF: `{ street, city, state }`.
-  The town goes only with a UF. A Cidade with no UF is left out, the street
-  is searched alone, and under Cidade and UF the step says `stateNeeded`
-  (read with the UF field) until a UF is typed or Cidade is emptied;
+  The town goes only with a valid UF (the country's own state rule, the one
+  the search route checks, so `S` or `XX` is never sent). A Cidade with no
+  valid UF is left out, the street is searched alone, and under Cidade and UF
+  the step says `stateNeeded` (read with the UF field) until a valid UF is
+  typed or Cidade is emptied;
 - the codes found (`pick`, then one row each, the same row as above); a single
-  code is taken by itself;
+  code is taken by itself, unless the search left a typed Cidade out: then it
+  is listed, since it may be in another town, and the step stays open with
+  `stateNeeded`;
 - "Registrar sem CEP" (`noPostalCode`), with the host's `marks`.
 
 A pick fills the code, street, neighbourhood, town and state (the step's
