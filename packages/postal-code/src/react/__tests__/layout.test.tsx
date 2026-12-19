@@ -108,14 +108,22 @@ describe('statusReserveLines on the shopper field', () => {
     expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
   });
 
-  it('with 1, gives the room up to a notFound line, which takes its own height', async () => {
-    render(<Form initial={EMPTY} lookup={vi.fn(NOT_FOUND)} statusReserveLines={1} />);
-    expect(heldLines(screen.getByTestId(`${ids().status}-room`))).toBe(1);
+  it.each([1, 2])('with %i, keeps the room under a shown notFound line, in the same grid cell', async (lines) => {
+    render(<Form initial={EMPTY} lookup={vi.fn(NOT_FOUND)} statusReserveLines={lines} />);
+    expect(heldLines(screen.getByTestId(`${ids().status}-room`))).toBe(lines);
 
     type('postal-code', '99999999');
 
     await waitFor(() => expect(screen.getByTestId(ids().line('notFound')).textContent).toBe(WORDS.notFound));
-    expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
+    const room = screen.getByTestId(`${ids().status}-room`);
+    expect(heldLines(room)).toBe(lines);
+    // One grid cell for both: the slot is max(room, line), so a shorter line keeps it and a longer one grows it.
+    const live = screen.getByTestId(ids().status);
+    expect(live.contains(screen.getByTestId(ids().line('notFound')))).toBe(true);
+    expect(live.style.gridArea).not.toBe('');
+    expect(live.style.gridArea).toBe(room.style.gridArea);
+    expect(room.parentElement).toBe(live.parentElement);
+    expect(room.parentElement?.style.display).toBe('grid');
   });
 
   it('refuses a count that is not a whole number of 0 or more', () => {

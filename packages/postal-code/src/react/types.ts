@@ -75,10 +75,11 @@ export interface PostalCodeFieldProps {
    */
   readonly labelPlacement?: 'inside' | 'above';
   /**
-   * How many lines the status slot keeps while idle, so the fields below do not drop when a line
-   * shows. Default: the shopper field keeps one line, and a staff field keeps the height of its
-   * tallest line. With a number, the slot keeps that many lines (`1`: one line) and a longer line,
-   * a wrapped `notFound` or `failed` say, grows it. A whole number, 0 or more.
+   * How many lines the status slot keeps, so the fields below do not move when a line shows.
+   * Default: the shopper field keeps one line while idle, and a staff field keeps the height of its
+   * tallest line. With a number, the slot keeps that many lines whether a line shows or not (`1`:
+   * one line); a longer line, a wrapped `notFound` or `failed` say, grows it, and a shorter one
+   * never shrinks it. A whole number, 0 or more.
    */
   readonly statusReserveLines?: number;
 }

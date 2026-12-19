@@ -107,35 +107,54 @@ export function BlankLines({ lines }: { readonly lines: number }): React.ReactEl
   );
 }
 
+/** One grid cell for the held room and the shown line: the slot is as tall as the taller of the two. */
+const SHARED_CELL: React.CSSProperties = { gridArea: '1 / 1' };
+
 /** The outcome as a live region: announced without taking focus, silent while idle or while the host shows its error. */
 function StatusLine({
   status,
   config,
   suppressed,
   anchorRef,
-  reserveLines = 1,
+  reserveLines,
 }: {
   readonly status: PostalCodeStatus;
   readonly config: ResolvedPostalCodeConfig;
   readonly suppressed: boolean;
   readonly anchorRef: React.RefObject<HTMLElement | null>;
-  /** The lines held while idle (`statusReserveLines`). Default one. */
+  /** The lines the slot holds (`statusReserveLines`). Unset: one line, while idle only. */
   readonly reserveLines?: number | undefined;
 }): React.ReactElement {
   const ids = postalCodeTestIds(config.testIdPrefix);
+  const live = (
+    <span ref={anchorRef} id={ids.status} data-testid={ids.status} role="status" aria-live="polite" style={reserveLines === undefined ? undefined : SHARED_CELL}>
+      {!suppressed && status !== 'idle' && (
+        <FormMessage error={status === 'notFound'} dataTestId={ids.line(status)}>
+          {config.words[status]}
+        </FormMessage>
+      )}
+    </span>
+  );
+  if (reserveLines !== undefined) {
+    // A set count is held under the shown line too, in the same grid cell: a longer line grows the slot, a shorter one never shrinks it.
+    return (
+      <span style={{ display: 'grid' }}>
+        {!suppressed && reserveLines > 0 && (
+          <span aria-hidden="true" data-testid={`${ids.status}-room`} style={{ ...SHARED_CELL, opacity: 0 }}>
+            <BlankLines lines={reserveLines} />
+          </span>
+        )}
+        {live}
+      </span>
+    );
+  }
   return (
     <>
-      <span ref={anchorRef} id={ids.status} data-testid={ids.status} role="status" aria-live="polite">
-        {!suppressed && status !== 'idle' && (
-          <FormMessage error={status === 'notFound'} dataTestId={ids.line(status)}>
-            {config.words[status]}
-          </FormMessage>
-        )}
-      </span>
+      {live}
       {/* The line's room is held while idle, so the fields below do not drop when the lookup starts. */}
-      {!suppressed && status === 'idle' && reserveLines > 0 && (
+      {!suppressed && status === 'idle' && (
         <span aria-hidden="true" data-testid={`${ids.status}-room`}>
-          <BlankLines lines={reserveLines} />
+          <BlankLines lines={1} />
         </span>
       )}
     </>

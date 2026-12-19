@@ -147,7 +147,7 @@ when one is missing or empty, so a host finds out when it builds the field.
 | layout prop | default | what it changes |
 |---|---|---|
 | `labelPlacement` | `'inside'`: the outlined box's own label, in a notch of its border | `'above'` draws the label over the box as the form's label (`@12-apps/ui`'s `FormLabel`, its `htmlFor` the input's id), so the field lines up with a form whose other fields carry their label above. The box then has no label and no notch; the host's `error` colours the label, and a required staff field's label (`staffWords.requiredLabel`) is the one drawn. |
-| `statusReserveLines` | the shopper field keeps one blank line while idle; a staff field keeps the height of the tallest line it can show | the number of lines the status slot keeps while idle (a whole number, 0 or more; anything else throws). `1` keeps one line, and a longer line (a `notFound` or `failed` that wraps in a narrow column) grows the slot, so the fields below move by that line's extra height only when it shows. `0` keeps none. |
+| `statusReserveLines` | the shopper field keeps one blank line while idle; a staff field keeps the height of the tallest line it can show | the number of lines the status slot keeps, idle or not (a whole number, 0 or more; anything else throws). `1` keeps one line; a shorter line never shrinks the slot, and a longer line (a `notFound` or `failed` that wraps in a narrow column) grows the slot, so the fields below move by that line's extra height only when it shows. `0` keeps none. |
 
 A form whose fields carry their label above, in a narrow column, passes both:
 
