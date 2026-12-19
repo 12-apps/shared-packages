@@ -19,8 +19,9 @@ import { requiredBlockTestIds } from '../required-block';
 import { EMPTY, Form, PREFIX, WORDS, fromAnswers, type } from './harness';
 import { DOOR, STAFF, STEP, StaffForm, found, settle } from './staff-harness';
 
-const ids = postalCodeTestIds(PREFIX);
-const input = (): HTMLInputElement => screen.getByTestId(ids.input) as HTMLInputElement;
+/** The field's test ids, read fresh in each test. */
+const ids = (): ReturnType<typeof postalCodeTestIds> => postalCodeTestIds(PREFIX);
+const input = (): HTMLInputElement => screen.getByTestId(ids().input) as HTMLInputElement;
 const NOT_FOUND = async (): Promise<LookupResult> => ({ status: 'notFound' });
 const FAILED = async (): Promise<LookupResult> => ({ status: 'failed', reason: 'network' });
 
@@ -79,7 +80,7 @@ describe('labelPlacement', () => {
     rerender(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} labelPlacement="above" error="Type the postal code" />);
     const marked = getComputedStyle(labelsOf(input())[0] as HTMLLabelElement).color;
 
-    expect(marked).toBe(getComputedStyle(screen.getByTestId(ids.message)).color);
+    expect(marked).toBe(getComputedStyle(screen.getByTestId(ids().message)).color);
     expect(marked).not.toBe(calm);
   });
 
@@ -95,26 +96,26 @@ describe('statusReserveLines on the shopper field', () => {
   it('holds one blank line while idle by default', () => {
     render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} />);
 
-    expect(heldLines(screen.getByTestId(`${ids.status}-room`))).toBe(1);
+    expect(heldLines(screen.getByTestId(`${ids().status}-room`))).toBe(1);
   });
 
   it('holds the lines it is given while idle, and none with 0', () => {
     const { unmount } = render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} statusReserveLines={2} />);
-    expect(heldLines(screen.getByTestId(`${ids.status}-room`))).toBe(2);
+    expect(heldLines(screen.getByTestId(`${ids().status}-room`))).toBe(2);
     unmount();
 
     render(<Form initial={EMPTY} lookup={vi.fn(fromAnswers)} statusReserveLines={0} />);
-    expect(screen.queryByTestId(`${ids.status}-room`)).toBeNull();
+    expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
   });
 
   it('with 1, gives the room up to a notFound line, which takes its own height', async () => {
     render(<Form initial={EMPTY} lookup={vi.fn(NOT_FOUND)} statusReserveLines={1} />);
-    expect(heldLines(screen.getByTestId(`${ids.status}-room`))).toBe(1);
+    expect(heldLines(screen.getByTestId(`${ids().status}-room`))).toBe(1);
 
     type('postal-code', '99999999');
 
-    await waitFor(() => expect(screen.getByTestId(ids.line('notFound')).textContent).toBe(WORDS.notFound));
-    expect(screen.queryByTestId(`${ids.status}-room`)).toBeNull();
+    await waitFor(() => expect(screen.getByTestId(ids().line('notFound')).textContent).toBe(WORDS.notFound));
+    expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
   });
 
   it('refuses a count that is not a whole number of 0 or more', () => {
@@ -130,7 +131,7 @@ describe('statusReserveLines on a staff field', () => {
   });
 
   /** The ONE slot under the code. */
-  const slot = (): HTMLElement => screen.getByTestId(ids.status);
+  const slot = (): HTMLElement => screen.getByTestId(ids().status);
   /** The see-through cells of the slot. */
   const ghosts = (): HTMLElement[] =>
     [...slot().children].filter((cell): cell is HTMLElement => cell.getAttribute('aria-hidden') === 'true');
@@ -142,7 +143,7 @@ describe('statusReserveLines on a staff field', () => {
     render(<StaffForm initial={DOOR} search={vi.fn(async () => found([]))} />);
 
     expect(ghosts().length).toBeGreaterThan(1);
-    expect(screen.queryByTestId(`${ids.status}-room`)).toBeNull();
+    expect(screen.queryAllByTestId(`${ids().status}-room`)).toHaveLength(0);
   });
 
   it('with 1, holds one blank line in place of the tallest, and the shown line shares its cell', () => {
@@ -150,7 +151,7 @@ describe('statusReserveLines on a staff field', () => {
     const [room, ...rest] = ghosts();
 
     expect(rest).toEqual([]);
-    expect(room?.dataset.testid).toBe(`${ids.status}-room`);
+    expect(room?.dataset.testid).toBe(`${ids().status}-room`);
     expect(heldLines(room as HTMLElement)).toBe(1);
     const shown = shownCell();
     expect(shown?.textContent).toBe(screen.getByTestId(requiredBlockTestIds(PREFIX).line).textContent);

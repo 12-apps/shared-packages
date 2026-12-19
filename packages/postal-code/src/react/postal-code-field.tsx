@@ -215,6 +215,35 @@ function useTyped(
   );
 }
 
+/** The lookup behind the field: its state, the typed handler, and the anchor the number is revealed from. */
+function useFieldLookup(
+  config: ResolvedPostalCodeConfig,
+  address: PostalCodeFieldProps['address'],
+  onAddressChange: PostalCodeFieldProps['onAddressChange'],
+  { disabled, debounceMs, focusNumber }: { readonly disabled: boolean; readonly debounceMs: number; readonly focusNumber: (() => void) | undefined },
+): {
+  readonly status: PostalCodeStatus;
+  readonly handleChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  readonly anchorRef: React.RefObject<HTMLElement | null>;
+} {
+  const { format, testIdPrefix } = config;
+  const anchorRef = useRef<HTMLElement | null>(null);
+  const reveal = useCallback(() => revealNumber(anchorRef.current, testIdPrefix, focusNumber), [testIdPrefix, focusNumber]);
+  const fill = useFill(address, onAddressChange, reveal);
+  const status = useLookup({
+    code: format.normalize(address.postalCode),
+    complete: format.isValid(address.postalCode),
+    disabled,
+    debounceMs,
+    lookup: config.lookup,
+    onFound: fill.apply,
+    onEmpty: fill.undo,
+    onAsk: fill.asked,
+  });
+  const handleChange = useTyped(format, fill, onAddressChange);
+  return { status, handleChange, anchorRef };
+}
+
 /** The field, with a checked configuration. `createWebPostalCode` and the storefront entry bind it. */
 export function PostalCodeFieldView({
   config,
@@ -236,26 +265,13 @@ export function PostalCodeFieldView({
   onFocusNumber,
   endAdornment,
 }: PostalCodeFieldProps & PostalCodeViewExtras): React.ReactElement {
-  const { format, words, testIdPrefix } = config;
-  const focusNumber = onFocusNumber ?? config.focusNumber;
+  const { words, testIdPrefix } = config;
   const ids = postalCodeTestIds(testIdPrefix);
-  const anchorRef = useRef<HTMLElement | null>(null);
-
-  const reveal = useCallback(() => revealNumber(anchorRef.current, testIdPrefix, focusNumber), [testIdPrefix, focusNumber]);
-  const fill = useFill(address, onAddressChange, reveal);
-
-  const status = useLookup({
-    code: format.normalize(address.postalCode),
-    complete: format.isValid(address.postalCode),
+  const { status, handleChange, anchorRef } = useFieldLookup(config, address, onAddressChange, {
     disabled,
     debounceMs,
-    lookup: config.lookup,
-    onFound: fill.apply,
-    onEmpty: fill.undo,
-    onAsk: fill.asked,
+    focusNumber: onFocusNumber ?? config.focusNumber,
   });
-
-  const handleChange = useTyped(format, fill, onAddressChange);
   checkReserveLines(statusReserveLines);
   const attributes = inputAttributes(ids.input, testIdPrefix, { name, autoComplete, passwordManagers });
   const placed = placedLabel(label ?? words.label, labelPlacement, attributes.id, Boolean(error));
