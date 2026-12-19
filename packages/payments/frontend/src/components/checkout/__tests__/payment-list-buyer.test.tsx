@@ -262,6 +262,18 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     expect(loadPaymentData).toHaveBeenCalledTimes(1);
   });
 
+  it("opens the sheet when the wallet itself is tapped again once the CPF is good (FUT-7559)", async () => {
+    const { loadPaymentData } = installGoogle();
+    renderList({ config: walletStore(), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982.247-25");
+    await waitFor(() => expect(screen.queryByTestId("list-wallets-waiting")).toBeNull());
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("google-pay-native"));
+    expect(loadPaymentData).toHaveBeenCalledTimes(1);
+  });
+
   it("asks nothing of a wallet whose chain needs no CPF: the sheet opens at once (FUT-7559)", async () => {
     const { loadPaymentData } = installGoogle();
     renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema: [] }), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
