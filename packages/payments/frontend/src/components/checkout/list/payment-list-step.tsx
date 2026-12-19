@@ -4,7 +4,6 @@ import type { CheckoutBasketIdentity } from "../basket";
 import { CartChangedBoundary } from "../cart-changed";
 import { useCheckoutClientApi } from "../client-context";
 import { displayTotals } from "../checkout-totals";
-import { cardHead } from "../method-capability";
 import type { CheckoutSummaryLine } from "../payment-summary";
 import { usePaymentPixStage } from "../payment-step-layout";
 import { PixStageProvider } from "../pix-stage";
@@ -19,6 +18,7 @@ import { ListBar, WaitingLine } from "./list-bar";
 import { ListFace } from "./list-face";
 import { TopPart } from "./list-top";
 import { ListLayout } from "./summary-column";
+import { walletsInPlay } from "./top-cpf";
 import type { ListCapability } from "./use-capability";
 import type { ListCharge } from "./use-list-charge";
 import type { ListState } from "./use-list-state";
@@ -179,8 +179,7 @@ function debitLookup(list: CheckoutPaymentList): CheckoutPaymentList["billingLoo
  * no top: the CPF is asked in the bar, which is not deferred (FUT-7528).
  */
 function PreloadTop({ cap, config }: { cap: ListCapability; config: CheckoutProviderConfig | null }): JSX.Element | null {
-  const declared = (cardHead(config)?.wallets?.length ?? 0) > 0;
-  if (cap.wallets.length === 0 && !declared) return null;
+  if (!walletsInPlay(cap.wallets.length, config)) return null;
   return <TopPart.Preload />;
 }
 

@@ -15,7 +15,8 @@
  * stays inside its own row.
  */
 import { buyerFieldsFor, fieldSatisfied } from "../buyer-fields";
-import type { BuyerInfo, CheckoutChainLink, CheckoutCustomerField, PaymentMethod } from "../types";
+import { cardHead } from "../method-capability";
+import type { BuyerInfo, CheckoutChainLink, CheckoutCustomerField, CheckoutProviderConfig, PaymentMethod } from "../types";
 
 /** Whether a field asks for the buyer's CPF. */
 export function isTaxId(field: Pick<CheckoutCustomerField, "key">): boolean {
@@ -60,6 +61,17 @@ export function topCpfField(input: {
   if (input.taxIdOnFile) return input.revealed ? { ...field, required: false } : null;
   if (fieldSatisfied(field, input.arrivedWith?.taxId)) return null;
   return field;
+}
+
+/**
+ * Whether the list offers a wallet: one ready, or one the chain head DECLARES
+ * (readiness — pay.js, the device, the host's price — arrives after the first
+ * render). The CPF block is placed by this, never by the ready wallets alone,
+ * so a wallet turning ready after a way to pay was chosen does not move the
+ * field from the bar to the top under the buyer's finger (FUT-7528 round 1).
+ */
+export function walletsInPlay(readyWallets: number, config: CheckoutProviderConfig | null): boolean {
+  return readyWallets > 0 || (cardHead(config)?.wallets?.length ?? 0) > 0;
 }
 
 /**

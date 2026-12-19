@@ -8,7 +8,7 @@ import { raisedMethod } from "./choice";
 import { CpfTop } from "./cpf-top";
 import type { ListFaceProps } from "./face-facts";
 import { PayerLine } from "./payer-line";
-import { cpfInBar, cpfProvider } from "./top-cpf";
+import { cpfInBar, cpfProvider, walletsInPlay } from "./top-cpf";
 
 // The CPF in the bar (FUT-7528) is imported, not deferred like the top
 // (FUT-3711): a tap on Pix or a card mounts it and moves the focus into it in
@@ -42,13 +42,13 @@ export function barCpfShown(props: ListFaceProps): boolean {
     method: raisedOf(props),
     door: props.state.choice?.kind === "door",
     revealed: props.revealed,
-    walletsOffered: props.cap.wallets.length > 0,
+    walletsOffered: walletsInPlay(props.cap.wallets.length, props.config),
   });
 }
 
 /** Whether the CPF block — with "Salvar meus dados" — is on screen, in the bar or at the top beside the wallets. */
 export function cpfBlockShown(props: ListFaceProps): boolean {
-  return barCpfShown(props) || (props.state.top !== null && props.cap.wallets.length > 0);
+  return barCpfShown(props) || (props.state.top !== null && walletsInPlay(props.cap.wallets.length, props.config));
 }
 
 /** Move the focus to "Número do cartão" — the next thing to type once the CPF is complete. */

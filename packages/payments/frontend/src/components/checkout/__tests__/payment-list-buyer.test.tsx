@@ -16,7 +16,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import type { CheckoutDoorOption } from "../list/types";
 import type { CheckoutCustomerField } from "../types";
@@ -121,6 +121,29 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     type("list-buyer-taxId", "529.982.247-25");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("card-number")));
     expect(reason()).toBe("Preencha os dados do cartão.");
+  });
+
+  it("does not move when a declared wallet turns ready after a way to pay was chosen: the field, its value and the focus stay (FUT-7528 round 1)", async () => {
+    const google = installGoogle();
+    const latch: { open: (answer: { result: boolean }) => void } = { open: () => undefined };
+    const late = new Promise<{ result: boolean }>((resolve) => {
+      latch.open = resolve;
+    });
+    google.isReadyToPay.mockImplementation(() => late);
+    renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    await screen.findByTestId("payment-list");
+    fireEvent.click(radio("list-option-PIX"));
+    const field = (await screen.findByTestId("list-buyer-taxId")) as HTMLInputElement;
+    await act(async () => HTMLElement.prototype.focus.call(field));
+    type("list-buyer-taxId", "529.982");
+    await waitFor(() => expect(field.value).toBe("529.982"));
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    await act(async () => latch.open({ result: true }));
+    await screen.findByTestId("list-wallets");
+    expect(screen.getByTestId("list-buyer-taxId")).toBe(field);
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(field.value).toBe("529.982");
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
   });
 
   it("is never asked for a door row (R3)", async () => {
@@ -258,6 +281,30 @@ describe("what stays inside a row", () => {
     type("list-buyer-phone", "(11) 98765-4321");
     await waitFor(() => expect(payButton().disabled).toBe(false));
     expect(payButton().textContent).toBe("Ir para a InfinitePayR$ 27,00");
+  });
+
+  it("offers \"Salvar meus dados\" once, in the row, when the row asks a field and the CPF block is not shown (FUT-7528 round 1)", async () => {
+    renderList({ config: handOffStore(), client: stubClient([]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    fireEvent.click(radio("list-option-HAND_OFF"));
+    const row = screen.getByTestId("list-option-HAND_OFF");
+    await within(row).findByTestId("list-buyer-phone");
+    expect(screen.getAllByTestId("list-save-profile")).toHaveLength(1);
+    expect(within(row).getByTestId("list-save-profile")).toBeTruthy();
+  });
+
+  it("offers \"Salvar meus dados\" once, in the bar's CPF block, when the row asks a field too (FUT-7528 round 1)", async () => {
+    const config = handOffStore();
+    const head = config.chain?.[0];
+    if (!head) throw new Error("the store has a chain head");
+    config.chain = [{ ...head, customerSchema: [{ key: "phone", type: "MOBILE", required: true }, { key: "taxId", type: "CPF", required: true }] }];
+    renderList({ config, client: stubClient([]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    fireEvent.click(radio("list-option-HAND_OFF"));
+    const bar = await screen.findByTestId("list-bar-cpf");
+    await within(screen.getByTestId("list-option-HAND_OFF")).findByTestId("list-buyer-phone");
+    expect(screen.getAllByTestId("list-save-profile")).toHaveLength(1);
+    expect(within(bar).getByTestId("list-save-profile")).toBeTruthy();
   });
 
   it("holds Pagar for a card typed now until number, name, MM/AA and CVV are all good, and says so", async () => {

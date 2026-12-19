@@ -6,7 +6,7 @@ import type { BuyerInfo, CheckoutCustomerField, CheckoutProviderConfig, PaymentM
 import type { ListChargeFailure } from "./charge-runners";
 import { raisedMethod } from "./choice";
 import { PartBoundary, deferredPart } from "./lazy-body";
-import { cpfHolds } from "./top-cpf";
+import { cpfHolds, walletsInPlay } from "./top-cpf";
 import type { CheckoutOnlineChoice, CheckoutPaymentList } from "./types";
 import type { ListCapability } from "./use-capability";
 import type { ListState } from "./use-list-state";
@@ -107,8 +107,10 @@ export const TopPart = deferredPart<ListTopInput>(async () => (await import("./l
  * force whether or not the field is on screen.
  */
 export function ListTop(input: ListTopInput): JSX.Element | null {
-  // No wallet offered: the CPF is the bar's (FUT-7528, `cpfInBar`), so there is no top.
-  if (input.props.cap.wallets.length === 0) return null;
+  // A top holds a ready wallet, or the CPF while a wallet is ready or declared (FUT-7528,
+  // `cpfInBar`): with none, the CPF is the bar's and there is no top.
+  const { cap, config, state } = input.props;
+  if (cap.wallets.length === 0 && !(state.top !== null && walletsInPlay(0, config))) return null;
   return <TopWithRetry {...input} />;
 }
 
