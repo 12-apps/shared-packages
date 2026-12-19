@@ -36,9 +36,11 @@ export function barMayStick(barHeight: number, viewportHeight: number, wasStuck 
  * field is already on screen; a frame later the bar grows past the share and
  * drops into the page flow, or changes height, and the focused field lands
  * below the fold. Asked again once the bar has settled, `nearest` scrolls it
- * back, and does nothing when it is already in view.
+ * back, and does nothing when it is already in view. The row reveal
+ * (`reveal-row.ts`) asks it too after each scroll of its own (FUT-7560 R3
+ * U3-1), so a focus in the bar is always what the last scroll leaves in view.
  */
-function revealFocusIn(bar: HTMLElement): void {
+export function revealFocusIn(bar: HTMLElement): void {
   const active = bar.ownerDocument.activeElement;
   if (active instanceof HTMLElement && active !== bar.ownerDocument.body && bar.contains(active)) {
     active.scrollIntoView({ block: "nearest" });

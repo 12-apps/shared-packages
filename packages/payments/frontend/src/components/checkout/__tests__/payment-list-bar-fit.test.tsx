@@ -8,8 +8,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 
+import type { CheckoutBillingAddress } from "../list/types";
 import { BAR_MAX_SHARE, BAR_RESTICK_SHARE, barMayStick } from "../list/bar-fit";
 import { onPageStore, renderList, stubClient } from "./list-harness";
 
@@ -185,9 +186,75 @@ describe("the focus in the bar once the bar has moved (FUT-7560 R2 U2-1, U2-2)",
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     const bar = await screen.findByTestId("list-pay-bar");
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    // A focus outside the bar: the choice's own radio, as the keyboard leaves it.
+    const outside = screen.getByTestId("list-option-PIX-radio");
+    expect(bar.contains(outside)).toBe(false);
+    await act(async () => HTMLElement.prototype.focus.call(outside));
+    await waitFor(() => expect(document.activeElement).toBe(outside));
     const before = scrolled.mock.calls.length;
     await barResized(444);
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    expect(scrolled.mock.contexts.slice(before)).not.toContain(outside);
     expect(scrolled.mock.calls.length).toBe(before);
+  });
+});
+
+/** A tap on a choice: a pointer goes down, then the radio is clicked. */
+function tap(testId: string): void {
+  const target = screen.getByTestId(`${testId}-radio`);
+  fireEvent.pointerDown(target);
+  fireEvent.click(target);
+}
+const cpfInput = (): HTMLInputElement => {
+  const field = screen.getByTestId("list-buyer-taxId");
+  return field.tagName === "INPUT" ? (field as HTMLInputElement) : (field.querySelector("input") as HTMLInputElement);
+};
+
+/** The on-page store with the debit row too (as payment-list-debit draws it). */
+function debitStore(): ReturnType<typeof onPageStore> {
+  const config = onPageStore();
+  return { ...config, chain: config.chain?.map((link) => ({ ...link, debit: true })) };
+}
+
+/** The debit card's billing address, as payment-list-debit hands it: the store offers debit only with one. */
+const ADDRESS: CheckoutBillingAddress = {
+  street: "Av. Brigadeiro Faria Lima",
+  number: "1384",
+  city: "São Paulo",
+  regionCode: "SP",
+  postalCode: "01452-002",
+};
+
+/** A client that can run the debit card's 3-D Secure, so the store offers the debit row. */
+function debitClient() {
+  return {
+    ...stubClient([]),
+    threeDSecureSession: vi.fn(async () => ({
+      ok: true as const,
+      data: { provider: "stubpay", session: "stub-3ds-session", expiresAt: 1_800_000_000_000, environment: "SANDBOX" as const },
+    })),
+  };
+}
+
+describe("the last scroll after a choice with the bar in the page flow (FUT-7560 R3 U3-1)", () => {
+  it.each([
+    { name: "Pix chosen again after Cartão", config: onPageStore, client: () => stubClient([]), list: {}, taps: ["list-option-PIX", "list-option-CARD", "list-option-PIX"] },
+    { name: "Pix chosen after the debit card", config: debitStore, client: debitClient, list: { billingAddress: ADDRESS }, taps: ["list-option-CARD-DEBIT", "list-option-PIX"] },
+  ])("leaves the CPF in view: $name — the row's own reveal comes before it", async ({ config, client, list, taps }) => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(380, 444); // 320x380: the bar is in the flow
+    renderList({ config: config(), client: client(), taxIdOnFile: false, list });
+    const bar = await screen.findByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await screen.findByTestId(`${taps[0]}-radio`);
+    taps.forEach(tap);
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+    const row = screen.getByTestId("list-option-PIX");
+    // The row's reveal runs a frame after the press: once it has, the CPF block is scrolled last.
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(row));
+    await waitFor(() => {
+      const last = scrolled.mock.contexts.at(-1) as Element | undefined;
+      expect(last && (last === cpfInput() || last.contains(cpfInput()))).toBe(true);
+    });
   });
 });
