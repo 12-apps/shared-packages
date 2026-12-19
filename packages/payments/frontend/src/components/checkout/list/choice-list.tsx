@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { useId, useRef, type JSX, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { useCheckoutCopy } from "../copy-context";
 import type { BuyerInfo } from "../types";
@@ -42,13 +43,21 @@ function useUnavailableHint(): string {
   return useCheckoutCopy().screens.method.unavailableHere;
 }
 
+/** The CPF block, wherever the list draws it. */
+const CPF_BLOCK = '[data-testid="list-cpf"]';
+
 /**
- * Put the buyer in the CPF at the top of Pagamento (FUT-3995): its field takes
- * the focus — in the tap's own handler, so a phone opens its keyboard — and
- * the block, words included, is scrolled into view only when it is not already.
+ * Put the buyer in the CPF the choice they just made asks for (FUT-3995,
+ * FUT-7528): the field the choice opens in the bar — drawn now, still inside
+ * the tap's own handler, so a phone opens its keyboard — or the one at the top
+ * beside the wallets. The block, words included, is scrolled into view only
+ * when it is not already. The bar is the host's (or the computer's column), so
+ * the field is looked for in the list first, then in its document.
  */
-export function focusTopCpf(list: HTMLElement | null): void {
-  const block = list?.querySelector<HTMLElement>('[data-testid="list-cpf"]');
+export function focusCpf(list: HTMLElement | null): void {
+  if (!list) return;
+  flushSync(() => undefined);
+  const block = list.querySelector<HTMLElement>(CPF_BLOCK) ?? list.ownerDocument.querySelector<HTMLElement>(CPF_BLOCK);
   const input = block?.querySelector<HTMLInputElement>("input");
   if (!block || !input) return;
   input.focus({ preventScroll: true });
@@ -67,12 +76,14 @@ interface RowProps {
   failure: ListChargeFailure | null;
   /** The host's balance pays the whole amount: the card asks for no card at all. */
   covered?: boolean;
-  /** Whether choosing this online option leaves the CPF at the top to type (FUT-3995). */
+  /** Whether choosing this online option leaves the CPF to type (FUT-3995). */
   cpfAsked?: (choice: CheckoutOnlineChoice) => boolean;
   /** The buyer chose an online row themselves — the list may take them to the CPF. */
   onChosenOnline: (choice: CheckoutOnlineChoice) => void;
   /** The host's price per online row (FUT-4416); absent ⇒ no row draws an amount. */
   prices?: CheckoutListPrices;
+  /** The CPF block — with "Salvar meus dados" — is on screen, in the bar or at the top: a row does not offer the consent again. */
+  cpfShown?: boolean;
 }
 
 /** One of the store's online options, with what opens inside it. */
@@ -102,7 +113,7 @@ function OnlineOptionRow({ row, props }: { row: OnlineRow; props: RowProps }): J
     >
       {opensContent(row.method, state.asked, props.failure, props.covered) ? (
         <OnlineContent
-        withConsent={!state.top}
+        withConsent={!props.cpfShown}
         method={row.method}
         debit={row.funding === "DEBIT"}
         asked={state.asked}
@@ -194,7 +205,7 @@ export function ChoiceList({
   // click count, so the event itself cannot tell a tap from the arrows.)
   const keyed = useRef(false);
   const onChosenOnline = (choice: CheckoutOnlineChoice): void => {
-    if (!keyed.current && rest.cpfAsked?.(choice)) focusTopCpf(listRef.current);
+    if (!keyed.current && rest.cpfAsked?.(choice)) focusCpf(listRef.current);
   };
   const props: RowProps = { ...rest, name: `${base}-choice`, onChosenOnline };
   const { copy, state } = props;

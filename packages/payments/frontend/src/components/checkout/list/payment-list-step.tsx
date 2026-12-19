@@ -173,14 +173,14 @@ function debitLookup(list: CheckoutPaymentList): CheckoutPaymentList["billingLoo
 
 /**
  * Starts the top's chunk the moment the list knows it MAY draw a top
- * (FUT-3711): a CPF to ask, a wallet the chain head DECLARES (readiness —
+ * (FUT-3711): a wallet ready, or one the chain head DECLARES (readiness —
  * pay.js, the device, the host's price — arrives only after the first
- * render), or a CPF on file that "Alterar" can open. So the top is in hand
- * when it is drawn.
+ * render). So the top is in hand when it is drawn. With no wallet there is
+ * no top: the CPF is asked in the bar, which is not deferred (FUT-7528).
  */
-function PreloadTop({ state, cap, config, taxIdOnFile }: { state: ListState; cap: ListCapability; config: CheckoutProviderConfig | null; taxIdOnFile: boolean }): JSX.Element | null {
+function PreloadTop({ cap, config }: { cap: ListCapability; config: CheckoutProviderConfig | null }): JSX.Element | null {
   const declared = (cardHead(config)?.wallets?.length ?? 0) > 0;
-  if (!state.top && cap.wallets.length === 0 && !declared && !taxIdOnFile) return null;
+  if (cap.wallets.length === 0 && !declared) return null;
   return <TopPart.Preload />;
 }
 
@@ -305,7 +305,7 @@ export function PaymentListStep(props: PaymentListStepProps): JSX.Element {
     <PaymentListProvider list={list} onLeavePix={c.dropOrder} consent={consent}>
       <DebitAddressProvider given={list.billingAddress} lookup={debitLookup(list)}>
         <PixStageProvider stage={pixStage}>
-          <PreloadTop state={state} cap={cap} config={config} taxIdOnFile={props.taxIdOnFile} />
+          <PreloadTop cap={cap} config={config} />
           <CartChangedBoundary
             order={c.order}
             creating={c.creating}

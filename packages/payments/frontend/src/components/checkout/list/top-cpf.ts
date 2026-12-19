@@ -1,6 +1,7 @@
 /**
- * The CPF asked ONCE, at the top of the Pagamento step (FUT-3685, contract E1,
- * E2, E3, R2, R3).
+ * The CPF asked ONCE in the Pagamento step (FUT-3685, contract E1, E2, E3, R2,
+ * R3) — in the bar, next to the button it holds, for the chosen way to pay
+ * (FUT-7528, {@link cpfInBar}); at the top only while a wallet is offered.
  *
  * PagBank charges a wallet as a card and requires the buyer's tax id on every
  * order, and neither wallet's sheet can supply one. So the CPF cannot wait
@@ -59,6 +60,35 @@ export function topCpfField(input: {
   if (input.taxIdOnFile) return input.revealed ? { ...field, required: false } : null;
   if (fieldSatisfied(field, input.arrivedWith?.taxId)) return null;
   return field;
+}
+
+/**
+ * Whether the CPF block is drawn in the bar, right above the button it holds
+ * (FUT-7528, owner's pick q1 A), rather than at the top of Pagamento.
+ *
+ *  - While a wallet is offered the block stays at the top, above the wallets
+ *    it holds too (interim: FUT-7559 moves the wallets' CPF to the bar).
+ *  - A door choice never asks for it (R3).
+ *  - Opened by "Alterar" on the payer line, it takes the payer line's place.
+ *  - Otherwise only for the CHOSEN online method whose chain requires it — or
+ *    once the buyer typed one, which goes out with any online payment and so
+ *    stays in sight while it is not valid. Nothing chosen: no field.
+ */
+export function cpfInBar(input: {
+  top: CheckoutCustomerField | null;
+  buyer: BuyerInfo;
+  chain: readonly CheckoutChainLink[] | undefined;
+  /** The method the chosen online option raises; `null` for a door choice or none. */
+  method: PaymentMethod | null;
+  door: boolean;
+  revealed: boolean;
+  walletsOffered: boolean;
+}): boolean {
+  if (!input.top || input.walletsOffered || input.door) return false;
+  if (input.revealed) return true;
+  if (input.method === null) return false;
+  const typed = (input.buyer.taxId ?? "").trim() !== "";
+  return typed || requiredTaxId(input.chain, [input.method]) !== null;
 }
 
 /**

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * FUT-3711 — the CPF at the top, as the entrega UI review drew it (L7):
+ * FUT-3711 — the CPF field, as the entrega UI review drew it (L7); since
+ * FUT-7528 it sits in the bottom bar once Pix or a card is chosen:
  *
  *  - ~280px once the LIST is wide enough for it (≥ 560px of its own), read off
  *    the list's container — a host's ~680px left column is under the flow's
@@ -37,6 +38,12 @@ function hasRule(css: string, selector: string, ...declarations: string[]): bool
 
 const newBuyer = () => ({ config: onPageStore(), client: stubClient(), taxIdOnFile: false, saveBuyerContact: vi.fn() });
 
+/** Pix chosen: its CPF lands in the bar (FUT-7528). */
+async function choosePix(): Promise<void> {
+  fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+  await screen.findByTestId("list-bar-cpf");
+}
+
 beforeEach(() => window.sessionStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
@@ -46,6 +53,8 @@ afterEach(() => {
 describe("the CPF field's width (L7)", () => {
   it("stops at 280px from 560px of the list's own width, and is full width under it", async () => {
     renderList(newBuyer());
+    await screen.findByTestId("payment-list");
+    await choosePix();
     const field = await screen.findByTestId("list-cpf-field");
     const css = styleText().replace(/\s+/g, "");
     // The list's CPF block is the container the query reads…
@@ -62,6 +71,8 @@ describe("the CPF field's width (L7)", () => {
 describe("the rows under the field (L7)", () => {
   it("puts the consent checkbox flush with the field: no ring, no label inset, 12px under it", async () => {
     renderList(newBuyer());
+    await screen.findByTestId("payment-list");
+    await choosePix();
     await screen.findByTestId("list-buyer-taxId");
     const label = screen.getByText("Salvar meus dados para a próxima compra").closest(".MuiFormControlLabel-root");
     expect(label?.closest('[data-testid="list-save-profile-row"]')).toBeTruthy();

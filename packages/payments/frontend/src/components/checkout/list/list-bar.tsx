@@ -177,8 +177,9 @@ export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, pa
   /** A charge is under way: the phone's summary sheet closes and stays closed (FUT-589). */
   sheetHeld?: boolean;
   /**
-   * The bar sent the buyer up into the steps (the payer line opened the CPF at
-   * the top): the sheet closes when this turns true, and the line stays usable.
+   * The payer line's "Alterar" opened the CPF (in the bar since FUT-7528): the
+   * sheet closes when this turns true, so the field and the keyboard have the
+   * room, and the line stays usable.
    */
   sheetShut?: boolean;
   extras?: ReactNode;

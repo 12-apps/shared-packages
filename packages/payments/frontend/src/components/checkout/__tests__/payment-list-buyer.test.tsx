@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 /**
- * FUT-3685 — the CPF asked ONCE, at the top of Pagamento, above the wallets.
+ * FUT-3685 — the CPF asked ONCE. FUT-7528 moved it into the bottom bar, above
+ * the button, for the way to pay chosen.
  *
- *  - It shows when ANY online method or wallet the list offers needs it under
- *    the chain rule — the union, never the chosen row (R2) — and the buyer
- *    arrived without one (E1). Its hint names the provider that asks.
+ *  - It shows when the CHOSEN online method needs it under the chain rule and
+ *    the buyer arrived without one (E1). Its hint names the provider that asks.
+ *    While a wallet is offered it stays at the top, above the wallets (P2,
+ *    FUT-7559, moves that one too).
  *  - It holds the online rows' button and the wallet buttons with the bar's
  *    reason (E3); a door row is never held by it (R3).
  *  - With a CPF on file there is no field but a payer line whose "Alterar"
- *    reveals it at the top — never a Dados step (E2, K6, R9).
+ *    reveals it in the bar — never a Dados step (E2, K6, R9).
  *  - The hand-off provider's mobile stays inside its own row (K4); a card
  *    typed now holds "Pagar" until its fields are good.
  */
@@ -41,57 +43,66 @@ function door(): CheckoutDoorOption {
 /** Only the CARD needs a CPF at this store; Pix does not. */
 const CPF_FOR_CARD: CheckoutCustomerField[] = [{ key: "taxId", type: "CPF", required: true, methods: ["CARD"] }];
 
-describe("the CPF at the top of Pagamento (E1)", () => {
-  it("is asked before anything is chosen, above the rows, with the provider's reason under 'CPF ou CNPJ'", async () => {
+describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
+  it("is not asked before anything is chosen, and lands in the bar above the button once Pix is, with the provider's reason", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    const top = await screen.findByTestId("list-cpf");
-    expect(within(top).getByText("CPF ou CNPJ")).toBeTruthy();
-    expect(within(top).getByText("o PagBank pede para pagar pelo app")).toBeTruthy();
-    expect(within(top).getByLabelText(/^CPF ou CNPJo PagBank pede para pagar pelo app/)).toBeTruthy();
-    expect(within(top).getByPlaceholderText("CPF ou CNPJ")).toBeTruthy();
-    expect(within(top).getByLabelText("Salvar meus dados para a próxima compra")).toBeTruthy();
-    expect(top.compareDocumentPosition(screen.getByTestId("list-option-PIX")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Never inside a row any more.
-    fireEvent.click(radio("list-option-CARD"));
-    await waitFor(() => expect(within(screen.getByTestId("list-option-CARD")).queryByTestId("list-buyer-taxId")).toBeNull());
+    await screen.findByTestId("payment-list");
+    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    fireEvent.click(radio("list-option-PIX"));
+    const bar = await screen.findByTestId("list-bar-cpf");
+    expect(within(bar).getByText("CPF ou CNPJ")).toBeTruthy();
+    expect(within(bar).getByText("o PagBank pede para pagar pelo app")).toBeTruthy();
+    expect(within(bar).getByLabelText(/^CPF ou CNPJo PagBank pede para pagar pelo app/)).toBeTruthy();
+    expect(within(bar).getByPlaceholderText("CPF ou CNPJ")).toBeTruthy();
+    const keep = within(bar).getByLabelText("Salvar meus dados para a próxima compra") as HTMLInputElement;
+    expect(keep.checked).toBe(true);
+    expect(bar.compareDocumentPosition(payButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Never inside a row, and never at the top with no wallet offered.
+    expect(within(screen.getByTestId("list-option-PIX")).queryByTestId("list-buyer-taxId")).toBeNull();
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
   });
 
-  it("is the union over what the list offers, not the chosen row (R2)", async () => {
-    // Pix asks nothing; the card does — so the field is there with Pix chosen.
+  it("follows the chosen row, not the union over the list (FUT-7528)", async () => {
+    // Pix asks nothing; the card does — so the field shows only with the card chosen.
     renderList({ config: onPageStore({ customerSchema: CPF_FOR_CARD }), client: stubClient([]), taxIdOnFile: false });
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
-    expect(screen.getByTestId("list-buyer-taxId")).toBeTruthy();
-    // …and holds only the method that needs it.
     await waitFor(() => expect(payButton().disabled).toBe(false));
+    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
     fireEvent.click(radio("list-option-CARD"));
+    await screen.findByTestId("list-bar-cpf");
     await waitFor(() => expect(reason()).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
   });
 
-  it("is asked for a wallet alone: a store whose only CPF-needing way to pay is the card behind Google Pay", async () => {
+  it("stays at the top while a wallet is offered: a store whose only CPF-needing way to pay is the card behind Google Pay", async () => {
     installGoogle();
     renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema: CPF_FOR_CARD, methods: ["PIX", "CARD"] }), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
     await screen.findByTestId("list-wallets");
     expect(screen.getByTestId("list-buyer-taxId")).toBeTruthy();
+    expect(screen.queryByTestId("list-bar-cpf")).toBeNull();
   });
 
   it("is not asked at a store whose chain needs no CPF", async () => {
     renderList({ config: onPageStore({ customerSchema: [] }), client: stubClient([]), taxIdOnFile: false });
     await screen.findByTestId("payment-list");
-    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
+    fireEvent.click(radio("list-option-PIX"));
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    expect(screen.queryByTestId("list-cpf")).toBeNull();
   });
 
   it("is not asked of a buyer who arrived with a valid one", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, buyer: { name: "Ana", taxId: "529.982.247-25" } });
     await screen.findByTestId("payment-list");
-    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
+    fireEvent.click(radio("list-option-PIX"));
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    expect(screen.queryByTestId("list-cpf")).toBeNull();
   });
 
   it("says the CPF has 11 digits once the buyer leaves it short, and holds an online row's button for it (E3)", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
+    await screen.findByTestId("list-bar-cpf");
     type("list-buyer-taxId", "123");
     // Not while it is typed (FUT-4106): the bar's reason says why the button waits.
     fireEvent.blur(screen.getByTestId("list-buyer-taxId"));
@@ -104,22 +115,25 @@ describe("the CPF at the top of Pagamento (E1)", () => {
 
   it("moves the focus to the card number when the CPF is complete and a new card is chosen", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-CARD"));
+    await screen.findByTestId("list-bar-cpf");
     type("list-buyer-taxId", "529.982.247-25");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("card-number")));
     expect(reason()).toBe("Preencha os dados do cartão.");
   });
 
-  it("never holds a door row (R3)", async () => {
+  it("is never asked for a door row (R3)", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { door: [door()] } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
+    fireEvent.click(radio("list-option-PIX"));
+    await screen.findByTestId("list-bar-cpf");
+    type("list-buyer-taxId", "123");
     fireEvent.click(radio("list-door-cash"));
     await waitFor(() => expect(payButton().disabled).toBe(false));
     expect(payButton().textContent).toContain("Enviar pedido");
-    // A half-typed CPF does not hold the door either: nothing online is being paid.
-    type("list-buyer-taxId", "123");
-    await waitFor(() => expect(payButton().disabled).toBe(false));
+    // A half-typed CPF does not hold the door, and the field leaves the bar.
+    expect(screen.queryByTestId("list-cpf")).toBeNull();
   });
 
   it("holds the wallet buttons with the bar's reason until the CPF is good (E3)", async () => {
@@ -135,7 +149,7 @@ describe("the CPF at the top of Pagamento (E1)", () => {
 });
 
 describe("a CPF on file (E2)", () => {
-  it("shows no field, but the payer line — and 'Alterar' reveals the CPF at the top, focused, never a Dados step", async () => {
+  it("shows no field, but the payer line — and 'Alterar' reveals the CPF in the bar, focused, never a Dados step", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" } });
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
@@ -144,6 +158,7 @@ describe("a CPF on file (E2)", () => {
     fireEvent.click(screen.getByTestId("list-payer-change"));
     const field = await screen.findByTestId("list-buyer-taxId");
     await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
     await waitFor(() => expect(screen.queryByTestId("list-payer")).toBeNull());
     // Still Pagamento: no Dados form, no "Continuar".
     expect(screen.getByTestId("payment-list")).toBeTruthy();
@@ -203,11 +218,12 @@ describe("a CPF on file (E2)", () => {
 });
 
 describe("remembering the CPF", () => {
-  it("saves a CPF typed at the top, with the consent — and nothing for a CPF on file left alone", async () => {
+  it("saves a CPF typed in the bar, with the consent — and nothing for a CPF on file left alone", async () => {
     const save = vi.fn();
     const first = renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, saveBuyerContact: save });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
+    await screen.findByTestId("list-bar-cpf");
     type("list-buyer-taxId", "529.982.247-25");
     await waitFor(() => expect(payButton().disabled).toBe(false));
     fireEvent.click(payButton());

@@ -50,14 +50,14 @@ describe("CheckoutFlow with no design system present (raw-MUI default slots)", (
 
     renderList({ config: onPageStore(), client: stubClient(), createOrder, taxIdOnFile: false, buyer: {} });
 
-    // Pagamento renders through the defaults: the CPF at the top, the rows, the bar.
+    // Pagamento renders through the defaults: the rows, the bar.
     await screen.findByTestId("payment-list");
     expect(screen.getByTestId("list-option-PIX")).toBeTruthy();
     expect(screen.getByTestId("list-option-CARD")).toBeTruthy();
-    fireEvent.change(await screen.findByTestId("list-buyer-taxId"), { target: { value: VALID_CPF } });
 
-    // Choosing the card opens its form, again through the default slots…
+    // Choosing the card opens its form and the CPF in the bar, again through the default slots…
     fireEvent.click(screen.getByTestId("list-option-CARD-radio"));
+    fireEvent.change(await screen.findByTestId("list-buyer-taxId"), { target: { value: VALID_CPF } });
     await waitFor(() => expect(screen.getByTestId("card-number")).toBeTruthy());
     expect(screen.getByTestId("card-holder")).toBeTruthy();
     // …and nothing is raised until the bar is pressed: the pick alone sends nothing.

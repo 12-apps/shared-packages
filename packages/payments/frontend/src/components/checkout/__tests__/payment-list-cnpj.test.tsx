@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * FUT-4080 — the buyer's document at the top of Pagamento takes a CNPJ.
+ * FUT-4080 — the buyer's document on Pagamento takes a CNPJ.
  *
  * A buyer paying with a company card gives the card holder's CNPJ; the field
  * took 11 digits only ("Não aceita cnpj"). It now reads "CPF ou CNPJ", masks
@@ -43,6 +43,13 @@ afterEach(() => {
 /** A CNPJ whose first 11 digits are, on their own, a valid CPF (`112.223.550-00`). */
 const CPF_SHAPED_CNPJ = "11222355000141";
 
+/** Choose `method`: its CPF lands in the bar (FUT-7528). */
+async function choose(method: "PIX" | "CARD"): Promise<void> {
+  await screen.findByTestId("payment-list");
+  fireEvent.click(radio(`list-option-${method}`));
+  await screen.findByTestId("list-bar-cpf");
+}
+
 /** Type `digits` one keystroke at a time, the way a buyer does. */
 function typeDigitByDigit(digits: string, upTo = digits.length): void {
   for (let n = 1; n <= upTo; n += 1) type(digits.slice(0, n));
@@ -51,14 +58,14 @@ function typeDigitByDigit(digits: string, upTo = digits.length): void {
 describe("the document field takes a CNPJ (FUT-4080)", () => {
   it("reads 'CPF ou CNPJ', with the same words as its placeholder", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await choose("PIX");
     expect(screen.getByText("CPF ou CNPJ")).toBeTruthy();
     expect(field().placeholder).toBe("CPF ou CNPJ");
   });
 
   it("masks a CNPJ typed digit by digit, switching masks at the 12th", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await choose("PIX");
     type("11222333000");
     await waitFor(() => expect(field().value).toBe("112.223.330-00"));
     type("112.223.330-001");
@@ -72,8 +79,7 @@ describe("the document field takes a CNPJ (FUT-4080)", () => {
     ["as bare digits", CNPJ],
   ])("takes a CNPJ pasted %s and frees the pay button", async (_case, pasted) => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.click(radio("list-option-PIX"));
+    await choose("PIX");
     type(pasted);
     await waitFor(() => expect(field().value).toBe(CNPJ_SHOWN));
     await waitFor(() => expect(payButton().disabled).toBe(false));
@@ -82,8 +88,7 @@ describe("the document field takes a CNPJ (FUT-4080)", () => {
 
   it("says how long each document is once the buyer leaves a CNPJ short, and holds the button", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.click(radio("list-option-PIX"));
+    await choose("PIX");
     type("1122233300018");
     // Not while it is typed (FUT-4106): thirteen digits may still become a CNPJ.
     fireEvent.blur(screen.getByTestId("list-buyer-taxId"));
@@ -93,8 +98,7 @@ describe("the document field takes a CNPJ (FUT-4080)", () => {
 
   it("asks for a valid one when a CNPJ's check digits are wrong", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.click(radio("list-option-PIX"));
+    await choose("PIX");
     type("11.222.333/0001-82");
     await screen.findByText("Esse CPF ou CNPJ não é válido. Confira os números.");
     expect(payButton().disabled).toBe(true);
@@ -102,8 +106,7 @@ describe("the document field takes a CNPJ (FUT-4080)", () => {
 
   it("refuses fourteen equal digits", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.click(radio("list-option-PIX"));
+    await choose("PIX");
     type("11111111111111");
     await screen.findByText("Esse CPF ou CNPJ não é válido. Confira os números.");
     expect(payButton().disabled).toBe(true);
@@ -113,8 +116,7 @@ describe("the document field takes a CNPJ (FUT-4080)", () => {
 describe("the focus while a CNPJ is typed", () => {
   it("stays in the field when its first 11 digits make a valid CPF, and the 14 digits land", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.click(radio("list-option-CARD"));
+    await choose("CARD");
     await screen.findByTestId("card-number");
     await act(async () => HTMLElement.prototype.focus.call(field()));
     typeDigitByDigit(CPF_SHAPED_CNPJ, 11);
@@ -128,8 +130,7 @@ describe("the focus while a CNPJ is typed", () => {
 
   it("keeps a CPF typed digit by digit in the field — it may be a CNPJ's start", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.click(radio("list-option-CARD"));
+    await choose("CARD");
     await screen.findByTestId("card-number");
     await act(async () => HTMLElement.prototype.focus.call(field()));
     typeDigitByDigit("52998224725");
@@ -139,7 +140,7 @@ describe("the focus while a CNPJ is typed", () => {
 
   it("goes back to the CPF mask when a CNPJ is deleted back to 11 digits", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await choose("PIX");
     type(CNPJ_SHOWN);
     await waitFor(() => expect(field().value).toBe(CNPJ_SHOWN));
     type("11.222.333/0001-8");

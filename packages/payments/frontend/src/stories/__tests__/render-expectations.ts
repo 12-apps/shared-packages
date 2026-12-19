@@ -40,28 +40,37 @@ export interface RenderExpectation {
   empty?: true;
 }
 
-/** The list's top for a buyer with no CPF on file: the CPF field and the bar. */
+/** The list for a buyer with no CPF on file and a way to pay chosen: the CPF field in the bar, and its button. */
 const LIST_TOP = ["payment-list", "list-buyer-taxId", "list-pay"] as const;
 
-/** Pagamento — the one list — at rest for a new buyer, offering both methods. */
+/** Pagamento — the one list — for a new buyer, offering both methods; a story spreading it names what is chosen. */
 const LIST_NEW_BUYER: RenderExpectation = {
   testIds: [...LIST_TOP, "list-option-PIX", "list-option-CARD"],
   absentTestIds: ["checkout-continue", "checkout-method"],
 };
 
+/**
+ * Pagamento at rest for a new buyer, nothing chosen: no CPF asked yet — it
+ * lands in the bar with the way to pay chosen (FUT-7528).
+ */
+const LIST_AT_REST: RenderExpectation = {
+  testIds: ["payment-list", "list-pay", "list-option-PIX", "list-option-CARD"],
+  absentTestIds: ["checkout-continue", "checkout-method", "list-buyer-taxId"],
+};
+
 export const EXPECTATIONS: Record<string, RenderExpectation> = {
   // -------------------------------------------------------------- Checkout
   // Every full-flow story opens on Pagamento, which is the one list (FUT-4028):
-  // the CPF at its top for a new buyer, then the rows the chain can drive.
+  // the rows the chain can drive, and the CPF in the bar once one is chosen.
   // `/config` stalling holds the list on its loading face; failing fails OPEN
   // to the ordinary rows — no error is raised.
   // A pending `/config` refuses nothing early: the list is drawn and STAYS
   // drawn while the read never answers — never stuck on its loading box.
   "Checkout/ConfigPending": {
-    ...LIST_NEW_BUYER,
-    absentTestIds: [...(LIST_NEW_BUYER.absentTestIds ?? []), "payment-list-loading"],
+    ...LIST_AT_REST,
+    absentTestIds: [...(LIST_AT_REST.absentTestIds ?? []), "payment-list-loading"],
   },
-  "Checkout/ConfigFailed": LIST_NEW_BUYER,
+  "Checkout/ConfigFailed": LIST_AT_REST,
   "Checkout/NoProviderConnected": {
     testIds: ["checkout-payments-disabled"],
     absentTestIds: ["payment-list"],
@@ -79,9 +88,9 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
   // The chain-shape stories differ in the rows the list draws.
   "Checkout/PixOnly": { ...LIST_NEW_BUYER, testIds: [...LIST_TOP, "list-option-PIX"], absentTestIds: ["list-option-CARD"] },
   "Checkout/CardOnly": { ...LIST_NEW_BUYER, testIds: [...LIST_TOP, "list-option-CARD", "card-number"], absentTestIds: ["list-option-PIX"] },
-  "Checkout/PixOrCard": LIST_NEW_BUYER,
+  "Checkout/PixOrCard": LIST_AT_REST,
   "Checkout/StubTokenizationGranted": { ...LIST_NEW_BUYER, testIds: [...LIST_TOP, "list-option-CARD", "card-number"] },
-  "Checkout/TokenizationNone": LIST_NEW_BUYER,
+  "Checkout/TokenizationNone": LIST_AT_REST,
   "Checkout/RedirectChain": {
     testIds: [...LIST_TOP, "list-option-HAND_OFF"],
     absentTestIds: ["list-option-PIX", "list-option-CARD"],
@@ -90,9 +99,9 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
   "Checkout/TwoMintableProviders": { ...LIST_NEW_BUYER, testIds: [...LIST_TOP, "list-option-CARD", "card-number"] },
   "Checkout/RedirectHeadMintableTail": { ...LIST_NEW_BUYER, testIds: [...LIST_TOP, "list-option-CARD", "card-number"] },
   "Checkout/IssuerDecline": { ...LIST_NEW_BUYER, testIds: [...LIST_TOP, "list-option-CARD", "card-number"] },
-  "Checkout/PaymentUnresolved": LIST_NEW_BUYER,
-  "Checkout/PaymentUnavailable": LIST_NEW_BUYER,
-  "Checkout/RequiresTaxId": LIST_NEW_BUYER,
+  "Checkout/PaymentUnresolved": LIST_AT_REST,
+  "Checkout/PaymentUnavailable": LIST_AT_REST,
+  "Checkout/RequiresTaxId": LIST_AT_REST,
   // A chain that asks a phone and no CPF: no CPF at the top; the phone is the
   // row's own field once a row is chosen.
   "Checkout/RequiresPhone": {
@@ -263,7 +272,7 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
 
   // ----------------------------------------------------------- Composition
   "Composition/SlotsSideBySide": {
-    testIds: ["list-buyer-taxId", "list-pay"],
+    testIds: ["payment-list", "list-pay"],
     text: ["slots padrão (MUI)", "design system do host"],
   },
   "Composition/HeadlessByHand": {
