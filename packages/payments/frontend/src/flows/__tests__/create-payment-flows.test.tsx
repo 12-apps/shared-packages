@@ -199,11 +199,12 @@ describe("the methods a chain declares", () => {
 });
 
 describe("what the list asks the buyer for (FUT-595)", () => {
-  it("asks for the CPF at the top, and holds the bar, when the chain declares it", async () => {
+  it("asks for the CPF in the bar, and holds it, when the chain declares it", async () => {
     const { flows } = storyFlows({ chain: [{ name: "aurora", stub: true, publicKey: null }] });
     render(<flows.Checkout />);
-    await screen.findByTestId("list-buyer-taxId");
+    await reachPayment();
     fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    await screen.findByTestId("list-buyer-taxId");
     fireEvent.click(screen.getByTestId("list-pay"));
     await waitFor(() => expect(screen.getByTestId("list-blocked-reason")).toBeTruthy());
   });

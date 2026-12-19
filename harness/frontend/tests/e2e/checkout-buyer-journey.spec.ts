@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import {
   chooseCard,
+  chooseListOption,
   fillCard,
   openCase,
   openPage,
@@ -110,7 +111,7 @@ test.describe('card', () => {
     await expect(page.getByTestId('provider-charge-count')).toHaveText('1');
   });
 
-  test('a company card: the CNPJ typed at the top reaches the provider as fourteen digits', async ({
+  test('a company card: the CNPJ typed in the bar reaches the provider as fourteen digits', async ({
     page,
   }) => {
     // FUT-4080: the field took 11 digits only, so a buyer paying with a
@@ -118,13 +119,15 @@ test.describe('card', () => {
     // a CNPJ from the 12th digit, and the charge carries the digits.
     await openPage(page, 'payments-checkout-card');
     await reachPayment(page);
+    // The CPF is asked in the bar for the card chosen (FUT-7528); `chooseCard`
+    // types the packaged CPF there, and the buyer types the CNPJ over it.
+    await chooseCard(page);
 
-    const field = page.getByTestId('list-buyer-taxId');
+    const field = page.getByTestId('list-bar-cpf').getByTestId('list-buyer-taxId');
     await expect(page.getByTestId('list-cpf')).toContainText('CPF ou CNPJ');
     await field.fill('11222333000181');
     await expect(field).toHaveValue('11.222.333/0001-81');
 
-    await chooseCard(page);
     await fillCard(page);
     await payCard(page);
 
@@ -158,7 +161,8 @@ test.describe('both methods', () => {
     // button is the only way an order is made (FUT-3591).
     await page.getByTestId('list-option-PIX-radio').check();
     await page.getByTestId('list-option-CARD-radio').check();
-    await page.getByTestId('list-option-PIX-radio').check();
+    // Back on Pix, the bar asks the CPF for it (FUT-7528); the helper types it.
+    await chooseListOption(page, 'PIX');
     await expect(page.getByTestId('wire-paths')).not.toContainText('POST');
     await expect(page.getByTestId('provider-charge-count')).toHaveText('0');
 

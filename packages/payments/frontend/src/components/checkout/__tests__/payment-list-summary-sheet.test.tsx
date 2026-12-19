@@ -195,7 +195,7 @@ describe("a phone", () => {
     expect(screen.getByTestId("list-summary-sheet")).toBeTruthy();
   });
 
-  it("closes when the payer line's 'Alterar' opens the CPF at the top, with the focus in the CPF", async () => {
+  it("closes when the payer line's 'Alterar' opens the CPF in the bar, with the focus in the CPF", async () => {
     renderPhone();
     fireEvent.click(await screen.findByTestId("list-option-PIX-radio"));
     await openSheet();

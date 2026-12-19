@@ -3,7 +3,8 @@
  * FUT-3995 — choosing Pix or Cartão with no CPF takes the buyer to the CPF.
  *
  *  - A buyer with no valid CPF who taps an online row whose chain needs it
- *    gets the focus in the CPF at the top of Pagamento, scrolled into view.
+ *    gets the focus in the CPF, which lands in the bottom bar (FUT-7528),
+ *    scrolled into view.
  *  - A buyer with a CPF on file, or one the row's chain does not need, keeps
  *    the focus where it was.
  *  - A preselected option at load moves neither the focus nor the scroll.
@@ -90,26 +91,26 @@ function door(overrides: Partial<CheckoutDoorOption> = {}): CheckoutDoorOption {
 const CPF_FOR_CARD: CheckoutCustomerField[] = [{ key: "taxId", type: "CPF", required: true, methods: ["CARD"] }];
 
 describe("choosing an online row with no CPF (FUT-3995)", () => {
-  it("focuses the CPF at the top and scrolls it into view when Pix is tapped", async () => {
+  it("focuses the CPF in the bar and scrolls it into view when Pix is tapped", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     tap(radio("list-option-PIX"));
     await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
     expect(scrolled).toHaveBeenCalled();
     expect(scrolled.mock.contexts).toContain(screen.getByTestId("list-cpf"));
   });
 
-  it("focuses the CPF at the top when Cartão de crédito is tapped", async () => {
+  it("focuses the CPF in the bar when Cartão de crédito is tapped", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     tap(radio("list-option-CARD"));
     await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
     expect(scrolled).toHaveBeenCalled();
   });
 
-  it("focuses the CPF at the top when Cartão de débito is tapped", async () => {
+  it("focuses the CPF in the bar when Cartão de débito is tapped", async () => {
     renderList({ config: debitStore(), client: debitClient(), taxIdOnFile: false, list: { billingAddress: ADDRESS } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const debit = radio("list-option-CARD-DEBIT");
     tap(debit);
     await waitFor(() => expect(debit.checked).toBe(true));
@@ -119,7 +120,7 @@ describe("choosing an online row with no CPF (FUT-3995)", () => {
 
   it("focuses it when the buyer taps the online row already chosen — a preselected last method", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { lastMethod: "PIX" } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const pix = radio("list-option-PIX");
     await waitFor(() => expect(pix.checked).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(document.body));
@@ -131,9 +132,11 @@ describe("choosing an online row with no CPF (FUT-3995)", () => {
 
   it("focuses it for a CPF typed that is not valid", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.change(screen.getByTestId("list-buyer-taxId"), { target: { value: "111.111.111-1" } });
-    tap(radio("list-option-PIX"));
+    await screen.findByTestId("payment-list");
+    // Chosen from the keyboard first, so the field is in the bar with the focus still in the group.
+    arrowTo(radio("list-option-PIX"));
+    fireEvent.change(await screen.findByTestId("list-buyer-taxId"), { target: { value: "111.111.111-1" } });
+    tap(radio("list-option-CARD"));
     await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
   });
 });
@@ -151,9 +154,10 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("once the CPF typed is valid", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
-    fireEvent.change(screen.getByTestId("list-buyer-taxId"), { target: { value: "529.982.247-25" } });
+    await screen.findByTestId("payment-list");
     const pix = radio("list-option-PIX");
+    arrowTo(pix);
+    fireEvent.change(await screen.findByTestId("list-buyer-taxId"), { target: { value: "529.982.247-25" } });
     tap(pix);
     await waitFor(() => expect(pix.checked).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(document.body));
@@ -162,7 +166,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("for a row whose chain asks no CPF", async () => {
     renderList({ config: onPageStore({ customerSchema: CPF_FOR_CARD }), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const pix = radio("list-option-PIX");
     tap(pix);
     await waitFor(() => expect(pix.checked).toBe(true));
@@ -172,7 +176,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("for a choice made from the keyboard — the arrows walking the group", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const pix = radio("list-option-PIX");
     arrowTo(pix);
     await waitFor(() => expect(pix.checked).toBe(true));
@@ -185,7 +189,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("for a choice made from the keyboard — Space on a radio of the group", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const card = radio("list-option-CARD");
     await spaceOn(card);
     await waitFor(() => expect(card.checked).toBe(true));
@@ -195,7 +199,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("for Space on the online row already chosen", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { lastMethod: "PIX" } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const pix = radio("list-option-PIX");
     await waitFor(() => expect(pix.checked).toBe(true));
     await spaceOn(pix);
@@ -209,7 +213,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
     ["Maquininha", "reader"],
   ])("for a door row — %s is paid at the door", async (label, id) => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { door: [door({ id, label })] } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     const row = radio(`list-door-${id}`);
     tap(row);
     await waitFor(() => expect(row.checked).toBe(true));
@@ -221,7 +225,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("for an option preselected at load: neither the focus nor the scroll moves", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { lastMethod: "PIX" } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     await waitFor(() => expect(radio("list-option-PIX").checked).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(document.body));
     expect(scrolled).not.toHaveBeenCalled();
@@ -229,7 +233,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
   it("for the card's fields opened at load by a last card the buyer did not save (FUT-4317)", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { lastMethod: "CARD" } });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     await waitFor(() => expect(radio("list-option-CARD").checked).toBe(true));
     await screen.findByTestId("card-number");
     await waitFor(() => expect(document.activeElement).toBe(document.body));
@@ -238,7 +242,7 @@ describe("the focus stays where it was (FUT-3995)", () => {
 
     it("for a sole option chosen at load", async () => {
     renderList({ config: onPageStore({ methods: ["PIX"] }), client: stubClient([]), taxIdOnFile: false });
-    await screen.findByTestId("list-cpf");
+    await screen.findByTestId("payment-list");
     await waitFor(() => expect(radio("list-option-PIX").checked).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(document.body));
     expect(scrolled).not.toHaveBeenCalled();

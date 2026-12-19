@@ -8,8 +8,8 @@
  *  - Both parts are built through the host's loader, once per loader.
  *  - What the CPF holds is decided outside the deferred part: the pay button
  *    is held before the field is on screen.
- *  - The top and the rows land TOGETHER: no row is drawn and then pushed down.
- *    The top is started at list mount, so a later "Alterar" never suspends.
+ *  - The top (only while a wallet is offered, FUT-7528) never pushes a drawn
+ *    row down. The CPF in the bar is not deferred: it needs no chunk.
  *  - The column's frame and pay-button slot are drawn at once and never
  *    change element: the button keeps its node and its focus as the body lands.
  *  - A chunk that fails is caught per part — the rows, the frame and the pay
@@ -121,8 +121,9 @@ function installGoogleLate(): { ready: () => void } {
 
 describe("the host's loader (the `lazy` slot)", () => {
   it("builds the CPF/wallet top through it, once, however often the list renders", async () => {
+    installGoogle();
     const { loader, asked } = watchedLoader();
-    renderList({ config: onPageStore(), client: stubClient(), taxIdOnFile: false, components: { lazy: loader } });
+    renderList({ config: walletStore(), client: stubClient(), taxIdOnFile: false, list: { totalCents: 2700 }, components: { lazy: loader } });
     const field = await screen.findByTestId("list-buyer-taxId");
     expect(within(screen.getByTestId("list-top")).getByTestId("list-cpf")).toBeTruthy();
     fireEvent.change(field, { target: { value: "529" } });
@@ -150,28 +151,27 @@ describe("the host's loader (the `lazy` slot)", () => {
   });
 });
 
-describe("while the top's chunk loads", () => {
-  it("draws neither the top nor the rows — they land together — and the CPF already holds the button", async () => {
-    const { loader, open } = gatedLoader();
+describe("the CPF in the bar is not deferred (FUT-7528)", () => {
+  it("draws the rows and, once a card is chosen, the CPF in the bar, with no chunk to wait for", async () => {
+    const { loader, asked } = watchedGatedLoader();
     renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false, components: { lazy: loader } });
-    await screen.findByTestId("list-top-loading");
+    await screen.findByTestId("list-option-CARD");
+    await waitFor(() => expect(screen.queryByTestId("list-top-loading")).toBeNull());
     await waitFor(() => expect(screen.getByTestId("list-blocked-reason").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
     expect(payButton().disabled).toBe(true);
-    await waitFor(() => expect(screen.queryByTestId("list-option-CARD")).toBeNull());
-    await act(async () => open());
-    const field = (await screen.findByTestId("list-buyer-taxId")) as HTMLInputElement;
-    expect(screen.getByTestId("list-option-CARD")).toBeTruthy();
+    const field = (await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
     expect(field.value).toBe("");
     fireEvent.change(field, { target: { value: "529.982.247-25" } });
     await waitFor(() => expect(payButton().disabled).toBe(false));
+    // No wallet, no computer column: nothing deferred was asked for.
+    expect(asked).toHaveLength(0);
   });
 
-  it("starts the top at list mount, so 'Alterar' opens the CPF without hiding the rows", async () => {
-    const { loader, open } = gatedLoader();
+  it("opens the CPF from 'Alterar' without the top's chunk and without hiding the rows", async () => {
+    const { loader } = gatedLoader();
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" }, components: { lazy: loader } });
-    // No top to draw yet (a CPF on file), so the rows are there — and the top's chunk is already asked for.
+    // The loader never answers: the field in the bar does not need it.
     const pix = await screen.findByTestId("list-option-PIX");
-    await act(async () => open());
     fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
     fireEvent.click(await screen.findByTestId("list-payer-change"));
     expect(await screen.findByTestId("list-buyer-taxId")).toBeTruthy();
@@ -239,19 +239,21 @@ describe("a part whose chunk fails to load", () => {
 
   it("keeps the rows and the CPF's hold without the top, then imports the top again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    installGoogle();
     const { loader, attempts } = failingLoader(1);
-    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false, components: { lazy: loader } });
+    renderList({ config: walletStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false, list: { totalCents: 2700 }, components: { lazy: loader } });
     // The preload and the top share one build: one failed import fails both.
     await screen.findByTestId("list-option-CARD");
     await waitFor(() => expect(screen.getByTestId("list-blocked-reason").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
     expect(payButton().disabled).toBe(true);
-    expect(await screen.findByTestId("list-buyer-taxId", {}, { timeout: PART_RETRY_MS * 5 })).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).getByTestId("list-buyer-taxId")).toBeTruthy(), { timeout: PART_RETRY_MS * 5 });
     expect(attempts()).toBe(2);
   });
   it("keeps the rows drawn while the failed top imports again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    installGoogle();
     const { loader, attempts, open } = failThenGatedLoader();
-    renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false, components: { lazy: loader } });
+    renderList({ config: walletStore(), client: stubClient([SAVED_VISA]), taxIdOnFile: false, list: { totalCents: 2700 }, components: { lazy: loader } });
     const row = await screen.findByTestId("list-option-CARD");
     await waitFor(() => expect(attempts()).toBe(2), { timeout: PART_RETRY_MS * 5 });
     // The retry is in flight: the rows the failure left on screen stay drawn.
@@ -259,7 +261,7 @@ describe("a part whose chunk fails to load", () => {
     expect(row.closest('[style*="display: none"]')).toBeNull();
     expect(payButton().disabled).toBe(true);
     await act(async () => open());
-    expect(await screen.findByTestId("list-buyer-taxId")).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).getByTestId("list-buyer-taxId")).toBeTruthy());
     expect(screen.getByTestId("list-option-CARD")).toBe(row);
   });
 });

@@ -4,7 +4,6 @@ import type { CheckoutBasketIdentity } from "../basket";
 import { CartChangedBoundary } from "../cart-changed";
 import { useCheckoutClientApi } from "../client-context";
 import { displayTotals } from "../checkout-totals";
-import { cardHead } from "../method-capability";
 import type { CheckoutSummaryLine } from "../payment-summary";
 import { usePaymentPixStage } from "../payment-step-layout";
 import { PixStageProvider } from "../pix-stage";
@@ -19,6 +18,7 @@ import { ListBar, WaitingLine } from "./list-bar";
 import { ListFace } from "./list-face";
 import { TopPart } from "./list-top";
 import { ListLayout } from "./summary-column";
+import { walletsInPlay } from "./top-cpf";
 import type { ListCapability } from "./use-capability";
 import type { ListCharge } from "./use-list-charge";
 import type { ListState } from "./use-list-state";
@@ -119,6 +119,19 @@ function useReveal(c: Controller, arrivedWith: BuyerInfo | undefined) {
   return useMemo(() => ({ revealed, onRevealCpf: () => setRevealed(true), onKeepSavedCpf }), [revealed, onKeepSavedCpf]);
 }
 
+/**
+ * Whether the bar draws the CPF block now (FUT-7528): while it does, a wallet
+ * that turns ready does not move the field, its value or the focus to the top.
+ * Released when the bar stops drawing it (a door row, a row that needs no CPF),
+ * so the CPF goes back to the top beside the wallets it holds — a held wallet
+ * always has its field on screen (round 3).
+ */
+function useCpfPin(): { cpfPinnedInBar: boolean; onBarCpf: (drawn: boolean) => void } {
+  const [cpfPinnedInBar, setPinned] = useState(false);
+  const onBarCpf = useCallback((drawn: boolean) => setPinned(drawn), []);
+  return useMemo(() => ({ cpfPinnedInBar, onBarCpf }), [cpfPinnedInBar, onBarCpf]);
+}
+
 /** The list face, with what the step gathered for it. */
 function ListFaceFor({ props, state, charge, cap, onHandOff, reveal }: {
   props: PaymentListStepProps;
@@ -129,6 +142,7 @@ function ListFaceFor({ props, state, charge, cap, onHandOff, reveal }: {
   reveal: { revealed: boolean; onRevealCpf: () => void; onKeepSavedCpf: () => void };
 }): JSX.Element {
   const { c, cart, totalOverride } = props;
+  const pin = useCpfPin();
   const config = props.providerConfig ?? null;
   return (
     <ListFace
@@ -150,6 +164,8 @@ function ListFaceFor({ props, state, charge, cap, onHandOff, reveal }: {
       revealed={reveal.revealed}
       onRevealCpf={reveal.onRevealCpf}
       onKeepSavedCpf={reveal.onKeepSavedCpf}
+      cpfPinnedInBar={pin.cpfPinnedInBar}
+      onBarCpf={pin.onBarCpf}
     />
   );
 }
@@ -173,14 +189,13 @@ function debitLookup(list: CheckoutPaymentList): CheckoutPaymentList["billingLoo
 
 /**
  * Starts the top's chunk the moment the list knows it MAY draw a top
- * (FUT-3711): a CPF to ask, a wallet the chain head DECLARES (readiness —
+ * (FUT-3711): a wallet ready, or one the chain head DECLARES (readiness —
  * pay.js, the device, the host's price — arrives only after the first
- * render), or a CPF on file that "Alterar" can open. So the top is in hand
- * when it is drawn.
+ * render). So the top is in hand when it is drawn. With no wallet there is
+ * no top: the CPF is asked in the bar, which is not deferred (FUT-7528).
  */
-function PreloadTop({ state, cap, config, taxIdOnFile }: { state: ListState; cap: ListCapability; config: CheckoutProviderConfig | null; taxIdOnFile: boolean }): JSX.Element | null {
-  const declared = (cardHead(config)?.wallets?.length ?? 0) > 0;
-  if (!state.top && cap.wallets.length === 0 && !declared && !taxIdOnFile) return null;
+function PreloadTop({ cap, config }: { cap: ListCapability; config: CheckoutProviderConfig | null }): JSX.Element | null {
+  if (!walletsInPlay(cap.wallets.length, config)) return null;
   return <TopPart.Preload />;
 }
 
@@ -305,7 +320,7 @@ export function PaymentListStep(props: PaymentListStepProps): JSX.Element {
     <PaymentListProvider list={list} onLeavePix={c.dropOrder} consent={consent}>
       <DebitAddressProvider given={list.billingAddress} lookup={debitLookup(list)}>
         <PixStageProvider stage={pixStage}>
-          <PreloadTop state={state} cap={cap} config={config} taxIdOnFile={props.taxIdOnFile} />
+          <PreloadTop cap={cap} config={config} />
           <CartChangedBoundary
             order={c.order}
             creating={c.creating}

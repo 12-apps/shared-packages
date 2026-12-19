@@ -41,6 +41,10 @@ export interface ListFaceProps {
   onRevealCpf: () => void;
   /** "Manter o documento salvo": close the revealed field, keeping the document on file. */
   onKeepSavedCpf: () => void;
+  /** The bar draws the CPF block now: it stays there while it does, even once a wallet turns ready (FUT-7528). */
+  cpfPinnedInBar: boolean;
+  /** The bar started (`true`) or stopped (`false`) drawing the CPF block. */
+  onBarCpf: (drawn: boolean) => void;
 }
 
 export function chosenDoor(props: ListFaceProps): CheckoutDoorOption | undefined {

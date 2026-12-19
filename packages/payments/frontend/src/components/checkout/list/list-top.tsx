@@ -13,7 +13,7 @@ import type { ListState } from "./use-list-state";
 
 /**
  * The fields that hold the bar's button for the chosen online option, in the
- * order they are asked: the CPF at the top when this method's chain needs it
+ * order they are asked: the CPF when this method's chain needs it
  * (or a typed one is not valid), then the row's own (E3). `method` is `null`
  * for a door choice or none — a door row never needs the CPF (R3).
  */
@@ -28,10 +28,10 @@ export function gateFields(
 }
 
 /**
- * Whether choosing the online option `choice` leaves the CPF at the top to
- * type (FUT-3995): the same hold `gateFields` puts on the bar's button — the
+ * Whether choosing the online option `choice` leaves the CPF to type
+ * (FUT-3995, FUT-7528): the same hold `gateFields` puts on the bar's button — the
  * chain of the method it raises needs a CPF the buyer has not given, or the
- * one typed is not valid. `false` with no CPF at the top at all.
+ * one typed is not valid. `false` with no CPF to ask at all.
  */
 export function cpfAskedBy(
   state: Pick<ListState, "top">,
@@ -46,7 +46,9 @@ export function cpfAskedBy(
 /**
  * Why the wallet buttons cannot act yet, or `null`: the host's hold (a step
  * before this one is open), the CPF the provider needs (E3 — a wallet raises a
- * card order), the host re-pricing the sheet.
+ * card order), the host re-pricing the sheet. A wallet held for the CPF always
+ * has its field on screen: at the top beside it, or in the bar while the bar
+ * draws it — the pin lasts only that long (`cpfAtTop`, FUT-7528 round 3).
  */
 export function walletsHeld(input: {
   state: Pick<ListState, "top">;
@@ -72,6 +74,8 @@ export interface ListTopFacts {
   revealed: boolean;
   /** Close a CPF opened over the one on file, keeping that one. */
   onKeepSavedCpf: () => void;
+  /** The bar draws the CPF block now: the top draws only the wallets (FUT-7528). */
+  cpfPinnedInBar: boolean;
 }
 
 /** What the top of the list is handed by the face. */
@@ -90,8 +94,9 @@ export interface ListTopInput {
 export const TopPart = deferredPart<ListTopInput>(async () => (await import("./list-top-body")).ListTopBody);
 
 /**
- * The top of Pagamento (FUT-3685): the CPF, asked once (E1, L7), then the
- * "PAGAMENTO RÁPIDO" block (C5, C6) — both above the rows.
+ * The top of Pagamento (FUT-3685): the "PAGAMENTO RÁPIDO" block (C5, C6) above
+ * the rows — and, above it, the CPF the wallets need, asked once (E1, L7). A
+ * list that offers no wallet has no top: its CPF is in the bar (FUT-7528).
  *
  * Only the decision to draw it is here; what it draws is a chunk of its own
  * (FUT-3711), so a checkout with neither a CPF to ask nor a wallet ready never
@@ -106,8 +111,9 @@ export const TopPart = deferredPart<ListTopInput>(async () => (await import("./l
  * force whether or not the field is on screen.
  */
 export function ListTop(input: ListTopInput): JSX.Element | null {
-  const { state, cap } = input.props;
-  if (!state.top && cap.wallets.length === 0) return null;
+  // A top holds the ready wallets, and the CPF beside them unless the bar holds it (FUT-7528,
+  // `cpfAtTop`): with no wallet ready, the CPF is the bar's and there is no top.
+  if (input.props.cap.wallets.length === 0) return null;
   return <TopWithRetry {...input} />;
 }
 

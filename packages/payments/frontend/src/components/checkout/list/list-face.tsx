@@ -1,28 +1,26 @@
 import { Box } from "@mui/material";
 import { useCallback, useEffect, useRef, useState, type JSX, type RefObject } from "react";
 
-import { taxIdKind } from "../../../card";
 import { useCheckoutCopy } from "../copy-context";
 import { cardChain, cardTokenization, handOffMethod } from "../method-capability";
 import { PaymentErrorPanel } from "../payment-error-panel";
 import { UNRESOLVED_CODE } from "../failure-codes";
-import type { PaymentMethod } from "../types";
 import type { useCheckoutController } from "../use-checkout-controller";
 
-import { blockedReason, cardName, raisedMethod } from "./choice";
+import { BarPayer, cpfBlockShown, payingHere, raisedOf } from "./bar-cpf";
+import { blockedReason, cardName } from "./choice";
 import { chosenPrice, columnPrice, raisedAs, shownNudges, walletCents, walletTotal } from "./choice-price";
 import { buttonFacts, chosenDoor, coveredByHost, inFlight, onlineTotal, unpricedTotal, type ListFaceProps } from "./face-facts";
 import { usePaymentListMode, type PaymentListMode } from "./context";
 import { armPixCopy, armedReady, otherBankShown, useArmedCharge, useDropRefusedCopy } from "./list-memory";
 import { ListNudges } from "./list-nudges";
 import { OtherBankLink } from "./list-pix";
-import { ChoiceList, focusTopCpf } from "./choice-list";
+import { ChoiceList, focusCpf } from "./choice-list";
 import { debitAddressReason, useDebitAddress, useDebitRun, type DebitAddress } from "./debit-address";
 import { CardRun, WalletRun, type ListChargeFailure, type WalletSheet } from "./charge-runners";
 import { useCvvFirst } from "./cvv-first";
 import { ActionButton, ChargeBar, ListBar, holdToneOf } from "./list-bar";
 import { ListTop, TopAndRows, cpfAskedBy, gateFields, walletsHeld } from "./list-top";
-import { PayerLine } from "./payer-line";
 import type { ListCharge } from "./use-list-charge";
 import { useApplePayPress, useCloseOrphanSheet, useGooglePayPress, type WalletPressInput } from "./wallet-press";
 import type { CheckoutDoorOption, CheckoutOnlineChoice } from "./types";
@@ -91,26 +89,6 @@ function walletInput(
     },
     onFailed,
   };
-}
-
-/**
- * A payment made HERE is still possible: the list offers an online way to pay
- * (a row or a ready wallet) and no door row is chosen — nothing chosen counts,
- * since a wallet pays with no row chosen at all (FUT-3685 review). What the
- * host offers for a payment made here (store credit) and who is paying are
- * shown while this holds.
- */
-function payingHere(props: ListFaceProps): boolean {
-  const offersOnline = props.state.rows.length > 0 || props.cap.wallets.length > 0;
-  return offersOnline && props.state.choice?.kind !== "door";
-}
-
-/** "Pagando como … · CPF ✓ Alterar" (or "CNPJ ✓") — while a payment here is possible and the document is not open. */
-function Payer({ props }: { props: ListFaceProps }): JSX.Element | null {
-  const { c, list, taxIdOnFile } = props;
-  const name = c.buyer.name?.trim();
-  if (!taxIdOnFile || !name || props.revealed || !payingHere(props)) return null;
-  return <PayerLine copy={list.copy} name={name} document={taxIdKind(c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={props.onRevealCpf} />;
 }
 
 /** The card's charge is past the button: counting down, or going out. */
@@ -225,7 +203,7 @@ function RaiseError({ c, owned, onRetry }: { c: Controller; owned: readonly stri
 
 /**
  * Why the button is held: the host's hold, then the list's own reasons, in the
- * prototype's order — the CPF or CNPJ at the top first, for an online choice that needs
+ * prototype's order — the CPF or CNPJ first, for an online choice that needs
  * it (E3); a door choice never does (R3). The debit card's billing address comes
  * last, as it sits below the card's fields (FUT-4109).
  */
@@ -238,12 +216,6 @@ function reasonOf(props: ListFaceProps, door: CheckoutDoorOption | undefined, de
     asked: gateFields(state, c.buyer, config, raisedOf(props)),
     buyer: c.buyer, selection: state.card.selection, cardIsComplete: state.card.complete, covered: coveredByHost(list), refused,
   }) ?? (debitChosen ? debitAddressReason(debit, list.copy.debit) : null);
-}
-
-/** The chain method the chosen online option would raise, or `null`. */
-function raisedOf(props: ListFaceProps): PaymentMethod | null {
-  const { choice } = props.state;
-  return choice?.kind === "online" ? raisedMethod(choice.method, props.cap.offered) : null;
 }
 
 /**
@@ -274,7 +246,7 @@ function BarNudges({ props, hidden, root }: { props: ListFaceProps; hidden: bool
   const onChoose = ({ method, funding }: { method: CheckoutOnlineChoice; funding?: "DEBIT" }): void => {
     state.choose({ kind: "online", method, ...(funding ? { funding } : {}) });
     // The buyer's own choice, as a tap on the row: take them to the CPF it needs.
-    if (cpfAskedBy(state, props.c.buyer, props.config, props.cap.offered, method)) focusTopCpf(root.current);
+    if (cpfAskedBy(state, props.c.buyer, props.config, props.cap.offered, method)) focusCpf(root.current);
   };
   return <ListNudges nudges={shownNudges(list.nudges, state.rows, state.choice)} onChoose={onChoose} />;
 }
@@ -359,13 +331,13 @@ export function ListFace(props: ListFaceProps): JSX.Element {
     <Box ref={root} data-testid="payment-list-step" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {shown ? (
         <TopAndRows rowsShown={rowsShown} drawn={state.settled}>
-          <ChoiceList copy={list.copy} prices={list.prices} state={state} door={list.door ?? []} ungrouped={list.ungrouped} buyer={c.buyer} onBuyerChange={c.setBuyer} provider={props.provider} failure={failure} locked={facts.locked} covered={coveredByHost(list)} cpfAsked={(choice) => cpfAskedBy(state, c.buyer, props.config, props.cap.offered, choice)} top={top} />
+          <ChoiceList copy={list.copy} prices={list.prices} state={state} door={list.door ?? []} ungrouped={list.ungrouped} buyer={c.buyer} onBuyerChange={c.setBuyer} provider={props.provider} failure={failure} locked={facts.locked} covered={coveredByHost(list)} cpfShown={cpfBlockShown(props)} cpfAsked={(choice) => cpfAskedBy(state, c.buyer, props.config, props.cap.offered, choice)} top={top} />
         </TopAndRows>
       ) : null}
       <Runners props={props} sheet={wallets.sheet.current} onFailed={onFailed} onWalletFailed={wallets.onFailed} />
       <RaiseError c={c} owned={list.ownedRefusals} onRetry={() => act()} />
       {shown ? (
-        <ListBar summary={list.summary} summaryInfo={list.summaryInfo} sheetHeld={facts.charging} sheetShut={props.revealed} extras={facts.extras} payer={facts.charging ? null : <Payer props={props} />} reason={facts.underButton} reasonTone={holdToneOf(list.hold, facts.underButton)} actionLabel={buttonFacts(props).label} heldTotal={state.choice ? null : props.total} live={facts.live} discount={facts.discount} nudges={<BarNudges props={props} hidden={facts.locked} root={root} />} due={facts.due}>
+        <ListBar summary={list.summary} summaryInfo={list.summaryInfo} sheetHeld={facts.charging} sheetShut={props.revealed} extras={facts.extras} payer={facts.charging ? null : <BarPayer props={props} list={root} />} reason={facts.underButton} reasonTone={holdToneOf(list.hold, facts.underButton)} actionLabel={buttonFacts(props).label} heldTotal={state.choice ? null : props.total} live={facts.live} discount={facts.discount} nudges={<BarNudges props={props} hidden={facts.locked} root={root} />} due={facts.due}>
           <BarAction props={props} failure={failure ?? wallets.failure} act={act} onCancel={onCancel} reason={reason} returnFocus={returnFocus} />
         </ListBar>
       ) : null}

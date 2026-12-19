@@ -91,12 +91,12 @@ test('a charge with no CPF is refused by name, and the list never lets one throu
   await expect(page.getByTestId('refusal-code')).toHaveText('MISSING_BUYER_FIELD');
   await expect(page.getByTestId('refusal-field')).toHaveText('cpf');
 
-  // And the checkout in front of that guard asks the CPF at the top of
-  // Pagamento and holds the bar until it is there (FUT-4028): the buyer cannot
-  // send the charge the server would refuse.
+  // And the checkout in front of that guard asks the CPF in the bar once the
+  // card is chosen (FUT-7528) and holds the bar until it is there (FUT-4028):
+  // the buyer cannot send the charge the server would refuse.
   await openCase(page, 'taxid-required');
-  await expect(page.getByTestId('list-buyer-taxId')).toBeVisible();
   await page.getByTestId('list-option-CARD-radio').check();
+  await expect(page.getByTestId('list-bar-cpf').getByTestId('list-buyer-taxId')).toBeVisible();
   await expect(page.getByTestId('list-pay')).toBeDisabled();
   await expect(page.getByTestId('wire-paths')).not.toContainText('POST');
 });

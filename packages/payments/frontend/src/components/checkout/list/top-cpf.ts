@@ -1,6 +1,7 @@
 /**
- * The CPF asked ONCE, at the top of the Pagamento step (FUT-3685, contract E1,
- * E2, E3, R2, R3).
+ * The CPF asked ONCE in the Pagamento step (FUT-3685, contract E1, E2, E3, R2,
+ * R3) — in the bar, next to the button it holds, for the chosen way to pay
+ * (FUT-7528, {@link cpfInBar}); at the top only while a wallet is offered.
  *
  * PagBank charges a wallet as a card and requires the buyer's tax id on every
  * order, and neither wallet's sheet can supply one. So the CPF cannot wait
@@ -14,7 +15,8 @@
  * stays inside its own row.
  */
 import { buyerFieldsFor, fieldSatisfied } from "../buyer-fields";
-import type { BuyerInfo, CheckoutChainLink, CheckoutCustomerField, PaymentMethod } from "../types";
+import { cardHead } from "../method-capability";
+import type { BuyerInfo, CheckoutChainLink, CheckoutCustomerField, CheckoutProviderConfig, PaymentMethod } from "../types";
 
 /** Whether a field asks for the buyer's CPF. */
 export function isTaxId(field: Pick<CheckoutCustomerField, "key">): boolean {
@@ -59,6 +61,58 @@ export function topCpfField(input: {
   if (input.taxIdOnFile) return input.revealed ? { ...field, required: false } : null;
   if (fieldSatisfied(field, input.arrivedWith?.taxId)) return null;
   return field;
+}
+
+/**
+ * Whether the list MAY draw a top: a wallet ready, or one the chain head
+ * DECLARES (readiness — pay.js, the device, the host's price — arrives after
+ * the first render). Only for preloading the top's chunk: the CPF block is
+ * placed by the READY wallets ({@link cpfAtTop}), since a declared wallet that
+ * never turns ready is not offered (FUT-7528 round 2).
+ */
+export function walletsInPlay(readyWallets: number, config: CheckoutProviderConfig | null): boolean {
+  return readyWallets > 0 || (cardHead(config)?.wallets?.length ?? 0) > 0;
+}
+
+/**
+ * Whether the CPF block sits at the top, beside the wallets: only while a
+ * wallet is READY, and never while the bar draws the block (`pinnedInBar`) —
+ * a wallet turning ready after a way to pay was chosen does not move the field,
+ * its value or the focus from the bar to the top under the buyer's finger
+ * (FUT-7528 rounds 1 and 2). Once the bar stops drawing it, the top does
+ * again (round 3).
+ */
+export function cpfAtTop(readyWallets: number, pinnedInBar: boolean): boolean {
+  return readyWallets > 0 && !pinnedInBar;
+}
+
+/**
+ * Whether the CPF block is drawn in the bar, right above the button it holds
+ * (FUT-7528, owner's pick q1 A), rather than at the top of Pagamento.
+ *
+ *  - While a wallet is offered the block stays at the top, above the wallets
+ *    it holds too (interim: FUT-7559 moves the wallets' CPF to the bar).
+ *  - A door choice never asks for it (R3).
+ *  - Opened by "Alterar" on the payer line, it takes the payer line's place.
+ *  - Otherwise only for the CHOSEN online method whose chain requires it — or
+ *    once the buyer typed one, which goes out with any online payment and so
+ *    stays in sight while it is not valid. Nothing chosen: no field.
+ */
+export function cpfInBar(input: {
+  top: CheckoutCustomerField | null;
+  buyer: BuyerInfo;
+  chain: readonly CheckoutChainLink[] | undefined;
+  /** The method the chosen online option raises; `null` for a door choice or none. */
+  method: PaymentMethod | null;
+  door: boolean;
+  revealed: boolean;
+  walletsOffered: boolean;
+}): boolean {
+  if (!input.top || input.walletsOffered || input.door) return false;
+  if (input.revealed) return true;
+  if (input.method === null) return false;
+  const typed = (input.buyer.taxId ?? "").trim() !== "";
+  return typed || requiredTaxId(input.chain, [input.method]) !== null;
 }
 
 /**

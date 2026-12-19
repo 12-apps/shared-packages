@@ -88,9 +88,10 @@ which is worse than a red one.
 
 For a checkout shape, `open` returns with the buyer **on the ONE payment list**
 (`payment-list`, from `paymentList`), the store's checkout config already
-resolved, and **no CPF on file**: the packaged steps type the CPF at the top of
-Pagamento (`list-buyer-taxId`) when the list asks for one, choose a row
-(`list-option-<METHOD>-radio`) and press the bar (`list-pay`). Every purchase
+resolved, and **no CPF on file**: the packaged steps choose a row
+(`list-option-<METHOD>-radio`), type the CPF (`list-buyer-taxId`) when the list
+asks for one (in the bar, above the button, for the way to pay chosen; at the top
+only while a wallet is offered) and press the bar (`list-pay`). Every purchase
 goes through that list (FUT-4028), so it is the screen the journeys prove.
 
 Four things about the list a host has to provide for:

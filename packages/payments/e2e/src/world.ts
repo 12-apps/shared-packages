@@ -242,8 +242,9 @@ export interface PaymentsWorld {
    *
    * For a checkout shape that means ON THE ONE LIST (`payment-list`) — what
    * every purchase goes through now (FUT-4028) — with no CPF on file:
-   * `reachPayment` types the CPF at the top of Pagamento (`list-buyer-taxId`)
-   * when the list asks for one, and the steps choose rows and press the bar.
+   * the steps choose rows and type the CPF (`list-buyer-taxId`) where the list
+   * asks for it — in the bar, for the way to pay chosen (FUT-7528), or at the
+   * top while a wallet is offered — and press the bar.
    * Whatever a row asks beyond the CPF — InfinitePay's mobile phone,
    * Stripe's name and e-mail — is a fact about the store the host built, so
    * the host answers it (FUT-3627). A buyer with a CPF on file gets the payer

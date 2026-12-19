@@ -1,6 +1,7 @@
 /**
  * The Pagamento step as ONE list, dressed as the origin host's storefront dresses
- * it (FUT-3685): the CPF asked once at the top, "PAGAMENTO RÁPIDO" with the
+ * it (FUT-3685): the CPF asked once (at the top while a wallet is offered, in
+ * the bar for the way to pay chosen otherwise, FUT-7528), "PAGAMENTO RÁPIDO" with the
  * wallets, the online rows, the door group, and the bar — or, on a computer,
  * the "Resumo do pedido" column with the pay button.
  *
@@ -10,10 +11,11 @@
  *
  *   - `both` (first): a new buyer, Google Pay and Apple Pay ready — the CPF at
  *     the top holds the wallets and the online rows, never the door;
- *   - `cpf-on-file`: a returning buyer — the payer line, whose "Alterar"
- *     opens the CPF at the top;
+ *   - `cpf-on-file`: a returning buyer, both wallets ready — the payer line,
+ *     whose "Alterar" opens the CPF at the top beside the wallets (in the bar
+ *     where no wallet is ready);
  *   - `google-only`: one wallet, full width;
- *   - `no-wallet`: a store that declares none — no block at all;
+ *   - `no-wallet`: a store that declares none — no block at all, the CPF in the bar;
  *   - `credit`: a returning buyer holding R$ 5,00 of store credit — the bar's
  *     extras, and on a computer the column's credit and "A pagar" rows.
  *
@@ -91,7 +93,7 @@ export function PaymentsCheckoutListPage(): JSX.Element {
   return (
     <>
       <PageIntro title="Checkout · Pagamento as one list">
-        The one list as the origin host&apos;s storefront mounts it: the CPF at the top, the wallets in
+        The one list as the origin host&apos;s storefront mounts it: the CPF at the top beside the wallets (in the bar with none), the wallets in
         &quot;Pagamento rápido&quot;, the online rows and the door group, over the sticky bar — or
         beside &quot;Resumo do pedido&quot; on a computer.
       </PageIntro>

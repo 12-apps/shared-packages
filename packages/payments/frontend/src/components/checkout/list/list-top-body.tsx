@@ -3,7 +3,7 @@ import { useRef, type JSX } from "react";
 
 import { CpfTop } from "./cpf-top";
 import type { ListTopInput } from "./list-top";
-import { cpfProvider } from "./top-cpf";
+import { cpfAtTop, cpfProvider } from "./top-cpf";
 import { WalletBlock } from "./wallet-block";
 
 /** Move the focus to "Número do cartão" — the next thing to type once the CPF is complete. */
@@ -22,7 +22,7 @@ export function ListTopBody({ props, held, failure, onGoogle, onApple }: ListTop
   const typingCard = state.choice?.kind === "online" && state.choice.method === "CARD";
   return (
     <Box ref={scope} data-testid="list-top" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-      {state.top ? (
+      {state.top && cpfAtTop(cap.wallets.length, props.cpfPinnedInBar) ? (
         <CpfTop
           field={state.top}
           buyer={c.buyer}

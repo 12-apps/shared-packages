@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { NEW_CARD } from "../../../card";
 import { actionLabel, blockedReason, onlineRows, preselection, soleOption } from "../list/choice";
-import { cpfHolds, cpfProvider, topCpfField } from "../list/top-cpf";
+import { cpfHolds, cpfInBar, cpfProvider, topCpfField } from "../list/top-cpf";
 import { PT_BR_PAYMENT_LIST_COPY as COPY } from "../list/pt-BR";
 import type { CheckoutChainLink, CheckoutCustomerField } from "../types";
 
@@ -227,5 +227,35 @@ describe("the list's words (FUT-3685, T5–T8)", () => {
     expect(COPY.buyer.keepSavedCpf).toBe("Manter o documento salvo");
     expect(COPY.actions.card).toBe("Pagar");
     expect(COPY.actions.pix).toBe("Gerar Pix");
+  });
+});
+
+describe("the CPF in the bar (FUT-7528)", () => {
+  const cardOnly: CheckoutCustomerField[] = [{ key: "taxId", type: "CPF", required: true, methods: ["CARD"] }];
+  const chain = [link("PagBank", cardOnly)];
+  const top = topCpfField({ arrivedWith: undefined, taxIdOnFile: false, revealed: false, chain, methods: ["PIX", "CARD"] });
+  const bar = { top, buyer: {}, chain, method: "CARD" as const, door: false, revealed: false, walletsOffered: false };
+
+  it("shows for the chosen method whose chain needs it, and not for one that does not", () => {
+    expect(cpfInBar(bar)).toBe(true);
+    expect(cpfInBar({ ...bar, method: "PIX" })).toBe(false);
+  });
+
+  it("stays for a method that does not need it once something is typed: a CPF that is not valid still holds it (E3)", () => {
+    expect(cpfInBar({ ...bar, method: "PIX", buyer: { taxId: "123" } })).toBe(true);
+  });
+
+  it("waits for a choice, and never shows for a door row", () => {
+    expect(cpfInBar({ ...bar, method: null })).toBe(false);
+    expect(cpfInBar({ ...bar, method: null, door: true, buyer: { taxId: "123" } })).toBe(false);
+  });
+
+  it("shows once 'Alterar' reveals it, even before a choice", () => {
+    expect(cpfInBar({ ...bar, method: null, revealed: true })).toBe(true);
+  });
+
+  it("leaves the CPF at the top while a wallet is offered, and shows nothing when none is asked", () => {
+    expect(cpfInBar({ ...bar, walletsOffered: true })).toBe(false);
+    expect(cpfInBar({ ...bar, top: null })).toBe(false);
   });
 });
