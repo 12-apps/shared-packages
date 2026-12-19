@@ -46,7 +46,9 @@ export function cpfAskedBy(
 /**
  * Why the wallet buttons cannot act yet, or `null`: the host's hold (a step
  * before this one is open), the CPF the provider needs (E3 — a wallet raises a
- * card order), the host re-pricing the sheet.
+ * card order), the host re-pricing the sheet. A wallet held for the CPF always
+ * has its field on screen: at the top beside it, or in the bar while the bar
+ * draws it — the pin lasts only that long (`cpfAtTop`, FUT-7528 round 3).
  */
 export function walletsHeld(input: {
   state: Pick<ListState, "top">;
@@ -72,7 +74,7 @@ export interface ListTopFacts {
   revealed: boolean;
   /** Close a CPF opened over the one on file, keeping that one. */
   onKeepSavedCpf: () => void;
-  /** The bar holds the CPF block: the top draws only the wallets (FUT-7528). */
+  /** The bar draws the CPF block now: the top draws only the wallets (FUT-7528). */
   cpfPinnedInBar: boolean;
 }
 

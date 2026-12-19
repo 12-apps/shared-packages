@@ -120,13 +120,15 @@ function useReveal(c: Controller, arrivedWith: BuyerInfo | undefined) {
 }
 
 /**
- * Whether the CPF block has been drawn in the bar (FUT-7528): once it has, it
- * stays there for the visit, so a wallet that turns ready while the buyer types
- * does not move the field, its value or the focus to the top.
+ * Whether the bar draws the CPF block now (FUT-7528): while it does, a wallet
+ * that turns ready does not move the field, its value or the focus to the top.
+ * Released when the bar stops drawing it (a door row, a row that needs no CPF),
+ * so the CPF goes back to the top beside the wallets it holds — a held wallet
+ * always has its field on screen (round 3).
  */
-function useCpfPin(): { cpfPinnedInBar: boolean; onBarCpf: () => void } {
+function useCpfPin(): { cpfPinnedInBar: boolean; onBarCpf: (drawn: boolean) => void } {
   const [cpfPinnedInBar, setPinned] = useState(false);
-  const onBarCpf = useCallback(() => setPinned(true), []);
+  const onBarCpf = useCallback((drawn: boolean) => setPinned(drawn), []);
   return useMemo(() => ({ cpfPinnedInBar, onBarCpf }), [cpfPinnedInBar, onBarCpf]);
 }
 

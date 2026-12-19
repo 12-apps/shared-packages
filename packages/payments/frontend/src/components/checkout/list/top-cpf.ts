@@ -76,10 +76,11 @@ export function walletsInPlay(readyWallets: number, config: CheckoutProviderConf
 
 /**
  * Whether the CPF block sits at the top, beside the wallets: only while a
- * wallet is READY, and never once the block has been drawn in the bar
- * (`pinnedInBar`) — a wallet turning ready after a way to pay was chosen does
- * not move the field, its value or the focus from the bar to the top under the
- * buyer's finger (FUT-7528 rounds 1 and 2).
+ * wallet is READY, and never while the bar draws the block (`pinnedInBar`) —
+ * a wallet turning ready after a way to pay was chosen does not move the field,
+ * its value or the focus from the bar to the top under the buyer's finger
+ * (FUT-7528 rounds 1 and 2). Once the bar stops drawing it, the top does
+ * again (round 3).
  */
 export function cpfAtTop(readyWallets: number, pinnedInBar: boolean): boolean {
   return readyWallets > 0 && !pinnedInBar;

@@ -74,8 +74,12 @@ export function BarPayer({ props, list }: { props: ListFaceProps; list: RefObjec
 /** The CPF block itself, in the bar; a complete CPF moves on to the card number when a new card is chosen. */
 function BarCpf({ props, list }: { props: ListFaceProps; list: RefObject<HTMLElement | null> }): JSX.Element | null {
   const { c, state, revealed, onBarCpf } = props;
-  // Drawn here once, the block stays here: a wallet turning ready later does not move it (FUT-7528).
-  useLayoutEffect(() => onBarCpf(), [onBarCpf]);
+  // While drawn here the block stays here: a wallet turning ready does not move it. Gone from the bar,
+  // it hands the CPF back to the top beside the wallets it holds (FUT-7528 round 3).
+  useLayoutEffect(() => {
+    onBarCpf(true);
+    return () => onBarCpf(false);
+  }, [onBarCpf]);
   if (!state.top) return null;
   const typingCard = state.choice?.kind === "online" && state.choice.method === "CARD";
   return (

@@ -36,6 +36,15 @@ const type = (testId: string, value: string): void => {
   fireEvent.change(screen.getByTestId(testId), { target: { value } });
 };
 
+/** Google Pay installed, its `isReadyToPay` answered only when the test opens the latch. */
+function lateGoogle(): { open: (answer: { result: boolean }) => void } {
+  const google = installGoogle();
+  const answers: ((answer: { result: boolean }) => void)[] = [];
+  const late = new Promise<{ result: boolean }>((resolve) => answers.push(resolve));
+  google.isReadyToPay.mockImplementation(() => late);
+  return { open: (answer) => answers.forEach((resolve) => resolve(answer)) };
+}
+
 function door(): CheckoutDoorOption {
   return { id: "cash", label: "Dinheiro", hint: "Diga se precisa de troco", action: "Enviar pedido", blocked: null, onSend: vi.fn() };
 }
@@ -124,12 +133,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
   });
 
   it("does not move when a declared wallet turns ready after a way to pay was chosen: the field, its value and the focus stay (FUT-7528 round 1)", async () => {
-    const google = installGoogle();
-    const latch: { open: (answer: { result: boolean }) => void } = { open: () => undefined };
-    const late = new Promise<{ result: boolean }>((resolve) => {
-      latch.open = resolve;
-    });
-    google.isReadyToPay.mockImplementation(() => late);
+    const wallet = lateGoogle();
     renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
@@ -138,7 +142,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     type("list-buyer-taxId", "529.982");
     await waitFor(() => expect(field.value).toBe("529.982"));
     await waitFor(() => expect(document.activeElement).toBe(field));
-    await act(async () => latch.open({ result: true }));
+    await act(async () => wallet.open({ result: true }));
     await screen.findByTestId("list-wallets");
     expect(screen.getByTestId("list-buyer-taxId")).toBe(field);
     // Drawn in the bar, it stays in the bar: the top holds only the wallet.
@@ -156,12 +160,73 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     await waitFor(() => expect(google.isReadyToPay).toHaveBeenCalled());
     // Nothing chosen and no wallet offered: no top, no field.
     await waitFor(() => expect(screen.queryByTestId("list-top")).toBeNull());
-    expect(screen.queryByTestId("list-buyer-taxId")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
     fireEvent.click(radio("list-option-PIX"));
     const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
     await waitFor(() => expect(screen.queryByTestId("list-top")).toBeNull());
+  });
+
+  it("goes back to the top beside the wallets it holds once the bar stops drawing it: wallet ready late, then a door row (FUT-7528 round 3)", async () => {
+    const wallet = lateGoogle();
+    renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700, door: [door()] } });
+    await screen.findByTestId("payment-list");
+    fireEvent.click(radio("list-option-PIX"));
+    await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    type("list-buyer-taxId", "529.982");
+    await act(async () => wallet.open({ result: true }));
+    await screen.findByTestId("list-wallets");
+    // Held while the bar draws the field.
+    await waitFor(() => expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBeTruthy();
+    fireEvent.click(radio("list-door-cash"));
+    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
+    // The bar no longer draws it: the top does, with what was typed, and the wallet stays held beside it.
+    const field = (await within(screen.getByTestId("list-top")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
+    expect(field.value).toBe("529.982");
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+    expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app.");
+    // Pix again with a wallet ready: the CPF stays at the top, beside the wallet (no move back under the finger).
+    fireEvent.click(radio("list-option-PIX"));
+    await waitFor(() => expect(payButton().textContent).not.toContain("Enviar pedido"));
+    expect(within(screen.getByTestId("list-top")).getByTestId("list-buyer-taxId")).toBe(field);
+    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
+    expect(field.value).toBe("529.982");
+  });
+
+  it("stays in the bar, with its value, through another way to pay and back to Pix once a wallet turned ready (FUT-7528 round 3)", async () => {
+    const wallet = lateGoogle();
+    renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    await screen.findByTestId("payment-list");
+    fireEvent.click(radio("list-option-PIX"));
+    const field = (await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId")) as HTMLInputElement;
+    type("list-buyer-taxId", "529.982");
+    await act(async () => wallet.open({ result: true }));
+    await screen.findByTestId("list-wallets");
+    fireEvent.click(radio("list-option-CARD"));
+    await screen.findByTestId("card-number");
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
+    fireEvent.click(radio("list-option-PIX"));
+    await waitFor(() => expect(screen.queryByTestId("card-number")).toBeNull());
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
+    expect(field.value).toBe("529.982");
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+    expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app.");
+  });
+
+  it("stays in the bar when a CPF row was preselected before a wallet turned ready, the wallet held beside a field on screen (FUT-7528 round 3)", async () => {
+    const wallet = lateGoogle();
+    renderList({ config: walletStore(["GOOGLE_PAY"]), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700, lastMethod: "PIX" } });
+    await screen.findByTestId("payment-list");
+    await waitFor(() => expect(radio("list-option-PIX").checked).toBe(true));
+    const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
+    await act(async () => wallet.open({ result: true }));
+    await screen.findByTestId("list-wallets");
+    await waitFor(() => expect(screen.getByTestId("list-wallets-held").textContent).toBe("Digite seu CPF ou CNPJ para pagar pelo app."));
+    expect(within(screen.getByTestId("list-bar-cpf")).getByTestId("list-buyer-taxId")).toBe(field);
+    expect(screen.getAllByTestId("list-buyer-taxId")).toHaveLength(1);
+    await waitFor(() => expect(within(screen.getByTestId("list-top")).queryByTestId("list-buyer-taxId")).toBeNull());
   });
 
   it("is never asked for a door row (R3)", async () => {
