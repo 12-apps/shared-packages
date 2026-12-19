@@ -202,9 +202,10 @@ function lookup(code: string): Promise<LookupResult> {
  */
 const ON_REQUEST = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('search') === 'onRequest';
 
-/** `&words=long` / `&words=admin`: the trigger's words as long as a host's real ones (the button must show them whole, clear of the label). */
+/** `&words=long` / `&words=admin`: the trigger's words as long as a host's real ones; `&words=longhelp`: a staff help line that wraps in 240 px. */
 const WORDS_KIND = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('words');
-const TRIGGER_WORDS: Record<string, { readonly dontKnowPostalCode: string; readonly typePostalCode: string }> = {
+const TRIGGER_WORDS: Record<string, Partial<Pick<PostalCodeStaffWordsInput, 'dontKnowPostalCode' | 'typePostalCode' | 'help'>>> = {
+  longhelp: { help: 'The courier needs the postal code to carry this order: type it here, or find it by the street name.' },
   long: { dontKnowPostalCode: 'I do not know the postal code', typePostalCode: 'Type the postal code instead' },
   admin: { dontKnowPostalCode: 'Não sei o CEP', typePostalCode: 'Digitar o CEP' },
 };

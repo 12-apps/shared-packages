@@ -780,8 +780,8 @@ async function expectLabelAbove(page: Page, text: string): Promise<void> {
 }
 
 const LAYOUT_SHOPPER = '/#/postal-code?layout=above';
-const layoutStaff = (street: string): string =>
-  `/#/postal-code?${new URLSearchParams({ form: 'staff', layout: 'above', street }).toString()}`;
+const layoutStaff = (street: string, words?: string): string =>
+  `/#/postal-code?${new URLSearchParams({ form: 'staff', layout: 'above', street, ...(words ? { words } : {}) }).toString()}`;
 
 test.describe('postal-code field: label above, one reserved line, narrow column', () => {
   test.beforeEach(async ({ page }) => {
@@ -853,6 +853,31 @@ test.describe('postal-code field: label above, one reserved line, narrow column'
     const grownSlot = await slotOf(page);
     expect(grownSlot).toBeGreaterThan(room * 1.5);
     expect(Math.abs(((await streetY(page)) ?? Number.NaN) - oneLineStreet - (grownSlot - oneLineSlot))).toBeLessThanOrEqual(1);
+    await expectBoxesAligned(page);
+  });
+
+  test('staff: a help line that wraps past the reserve keeps the slot once the lookup runs', async ({ page }) => {
+    // `words=longhelp` makes the help line wrap in 240 px whatever the font: idle, the slot is that tall.
+    await page.goto(layoutStaff('', 'longhelp'));
+    await expect(page.getByTestId('postal-code-page')).toBeVisible();
+    // The text's own height: the slot's cells stretch to the row, so their boxes cannot tell one line from two.
+    const textHeight = (id: string): Promise<number> =>
+      page.getByTestId(id).evaluate((line) => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return range.getBoundingClientRect().height;
+      });
+    await expect(page.getByTestId(STAFF_LINE)).toHaveText(/^The courier needs the postal code to carry this order/);
+    const helpHeight = await textHeight(STAFF_LINE);
+    const idleSlot = await slotOf(page);
+    const idleStreet = (await streetY(page)) ?? Number.NaN;
+
+    // The code never answers: the one-line lookup line takes the help line's place, and nothing below moves.
+    await typeCode(page, '22222222');
+    await expect(page.getByTestId('place-postal-code-loading')).toBeVisible();
+    expect(helpHeight).toBeGreaterThan((await textHeight('place-postal-code-loading')) * 1.5);
+    expect(Math.abs((await slotOf(page)) - idleSlot)).toBeLessThanOrEqual(1);
+    expect(Math.abs(((await streetY(page)) ?? Number.NaN) - idleStreet)).toBeLessThanOrEqual(1);
     await expectBoxesAligned(page);
   });
 });
