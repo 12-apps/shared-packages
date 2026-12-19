@@ -22,8 +22,8 @@
  *  - The CVV completing a card otherwise valid moves the focus to the CPF in
  *    the bar while it is still to type — empty or not valid — or first to the
  *    debit card's billing address while a field of it is empty.
- *  - With the CPF valid or on file the focus stays on the CVV, and a complete
- *    CPF no longer jumps to the card number (FUT-4080's advance is gone).
+ *  - With the CPF valid or on file the CVV takes the focus to "Pagar", and a
+ *    complete CPF no longer jumps to the card number (FUT-4080's advance is gone).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -338,7 +338,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     expect(scrolled).not.toHaveBeenCalled();
   });
 
-  it("stays on the CVV once the CPF typed is valid", async () => {
+  it("moves to Pagar once the CPF typed is valid — no jump back to the CPF", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     await screen.findByTestId("payment-list");
     tap(radio("list-option-CARD"));
@@ -346,11 +346,10 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await focusField("card-cvv");
     typeCard();
     await waitFor(() => expect((screen.getByTestId("list-pay") as HTMLButtonElement).disabled).toBe(false));
-    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
-    expect(scrolled).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("list-pay")));
   });
 
-  it("stays on the CVV for a buyer with a CPF on file", async () => {
+  it("moves to Pagar for a buyer with a CPF on file", async () => {
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" } });
     await screen.findByTestId("payment-list");
     tap(radio("list-option-CARD"));
@@ -358,7 +357,7 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await focusField("card-cvv");
     typeCard();
     await waitFor(() => expect((screen.getByTestId("list-pay") as HTMLButtonElement).disabled).toBe(false));
-    await waitFor(() => expect(document.activeElement).toBe(cardInput("card-cvv")));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("list-pay")));
     await waitFor(() => expect(screen.queryByTestId("list-buyer-taxId")).toBeNull());
   });
 

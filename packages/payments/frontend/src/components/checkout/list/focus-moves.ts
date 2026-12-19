@@ -52,12 +52,32 @@ function emptyAddressField(scope: HTMLElement): HTMLInputElement | undefined {
   return Array.from(fields).find((field) => !field.disabled && field.value.trim() === "");
 }
 
+/** The pay button, wherever the list draws its bar (the host's, or the computer's column). */
+const PAY_BUTTON = '[data-testid="list-pay"]';
+
+/**
+ * Put the buyer on "Pagar" once there is nothing left to type (FUT-7560): drawn
+ * now, so a button the completed card just enabled takes the focus; a button
+ * still disabled (an amount being priced) leaves the focus where it was. There
+ * is no form here, so Enter in a field never charged; Enter on the button starts
+ * the card's 5-second bar, whose Cancelar takes the focus at once.
+ */
+function focusPay(scope: HTMLElement): void {
+  flushSync(() => undefined);
+  const found = scope.querySelector<HTMLElement>(PAY_BUTTON) ?? scope.ownerDocument.querySelector<HTMLElement>(PAY_BUTTON);
+  const button = found instanceof HTMLButtonElement ? found : found?.querySelector<HTMLButtonElement>("button");
+  if (!button || button.disabled) return;
+  button.focus({ preventScroll: true });
+  if (typeof button.scrollIntoView === "function") button.scrollIntoView({ block: "nearest" });
+}
+
 /**
  * Where the focus goes once the card's last field, the CVV, is complete
  * (FUT-7560, owner's pick q3 A): the debit card's billing address while a
  * field of it is empty — it is still the card's — else the CPF in the bar when
- * the payment still needs it typed. With nothing left to type, the focus stays
- * on the CVV.
+ * the payment still needs it typed, else "Pagar" — the CPF typed or on file
+ * is not jumped back to. A refused card's CVV typed again (FUT-4401) goes the
+ * same way.
  */
 export function focusAfterCard(scope: HTMLElement | null, cpfPending: boolean): void {
   if (!scope) return;
@@ -67,4 +87,5 @@ export function focusAfterCard(scope: HTMLElement | null, cpfPending: boolean): 
     return;
   }
   if (cpfPending) focusCpf(scope);
+  else focusPay(scope);
 }
