@@ -141,8 +141,19 @@ when one is missing or empty, so a host finds out when it builds the field.
 `error` (the host's own message: the status line is silent while it shows),
 `autoComplete` (default `postal-code`; `off` for somebody else's address),
 `name` (the input's `name`, default `postalCode`),
-`passwordManagers` (`ignore` marks the input for password managers to skip) and
-`debounceMs` (default 500).
+`passwordManagers` (`ignore` marks the input for password managers to skip),
+`debounceMs` (default 500), `labelPlacement` and `statusReserveLines` (below).
+
+| layout prop | default | what it changes |
+|---|---|---|
+| `labelPlacement` | `'inside'`: the outlined box's own label, in a notch of its border | `'above'` draws the label over the box as the form's label (`@12-apps/ui`'s `FormLabel`, its `htmlFor` the input's id), so the field lines up with a form whose other fields carry their label above. The box then has no label and no notch; the host's `error` colours the label, and a required staff field's label (`staffWords.requiredLabel`) is the one drawn. |
+| `statusReserveLines` | the shopper field keeps one blank line while idle; a staff field keeps the height of the tallest line it can show | the number of lines the status slot keeps while idle (a whole number, 0 or more; anything else throws). `1` keeps one line, and a longer line (a `notFound` or `failed` that wraps in a narrow column) grows the slot, so the fields below move by that line's extra height only when it shows. `0` keeps none. |
+
+A form whose fields carry their label above, in a narrow column, passes both:
+
+```tsx
+<PostalCodeField address={address} onAddressChange={onAddressChange} labelPlacement="above" statusReserveLines={1} />
+```
 
 A staff form that holds another person's address (an order taken for a
 customer, say) passes all three, to cut down on the browser offering the
@@ -305,6 +316,8 @@ The lookup's line and the search's share ONE line under the code, the
 search's first (it says where the code came from). That line is as tall as
 the tallest line it can show at the current width, so the form below never
 moves as the lines come and go, and no blank line sits around the one shown.
+With `statusReserveLines`, the line keeps that many lines instead, and a longer
+one grows it.
 
 A pick (or a fill) writes the masked code, and the town, state and
 neighbourhood where they differ from the typed ones; a candidate with no
