@@ -155,6 +155,46 @@ describe.each([
     expect(value('state')).toBe('SP');
   });
 
+  it.each(['s', 'xx'])('treats a UF the country refuses (%s) as none: the street alone, and the hint', async (typed) => {
+    const search = answering(two);
+    const report = vi.fn();
+    form(search, isPhone, { initial: NO_STATE, report });
+    await open();
+    fireEvent.change(input(step().stateCode), { target: { value: typed } });
+    await ask();
+    expect(search).toHaveBeenLastCalledWith({ street: 'Avenida Paulista' });
+    expect(hint()).toBe(DEFAULT_STATE_NEEDED);
+    expect(report).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId(block().candidates)).toHaveLength(1);
+  });
+
+  it('lists a single answer, never takes it, when the typed town was left out', async () => {
+    const elsewhere = { ...candidate('30140071', 'Avenida Paulista'), city: 'Belo Horizonte', state: 'MG' };
+    const search = answering(found([elsewhere]));
+    form(search, isPhone, { initial: NO_STATE });
+    await open();
+    await ask();
+    expect(search).toHaveBeenLastCalledWith({ street: 'Avenida Paulista' });
+    expect(screen.getByTestId(step().step)).toBeTruthy();
+    expect(hint()).toBe(DEFAULT_STATE_NEEDED);
+    expect(screen.getAllByTestId(block().candidates)).toHaveLength(1);
+    expect(value('postal-code')).toBe('');
+    expect(value('city')).toBe('São Paulo');
+    expect(value('state')).toBe('');
+  });
+
+  it('still takes a single answer by itself when no town was typed', async () => {
+    const search = answering(found([candidate('01310100', 'Avenida Paulista')]));
+    form(search, isPhone, { initial: { ...NO_STATE, city: '' } });
+    await open();
+    expect(screen.getByTestId(step().step)).toBeTruthy();
+    await ask();
+    expect(search).toHaveBeenLastCalledWith({ street: 'Avenida Paulista' });
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- waitFor hangs under vitest fake timers; the unmount is synchronous after flush().
+    expect(screen.queryByTestId(step().step)).toBeNull();
+    expect(value('postal-code')).toBe('01310-100');
+  });
+
   it('takes the host’s words for the label and the hint', async () => {
     const words = { ...WORDS, state: 'Estado', stateNeeded: 'Diga o estado.' };
     form(answering(two), isPhone, { initial: NO_STATE, words });

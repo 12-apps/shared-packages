@@ -2,10 +2,13 @@
  * The street search on request (`streetSearch: 'onRequest'`): nothing runs
  * while the form is filled. The person opens a step from the code field,
  * types a street, a town and its state (UF), and asks (Buscar, or Enter). A
- * town goes into the search only with its state: a town with no state is
- * left out, the street is searched alone, and the step asks for the state.
+ * town goes into the search only with a valid state (the country's own
+ * rule): a town with no state, or one the rule refuses, is left out, the
+ * street is searched alone, and the step asks for the state.
  *
- * - One code: taken, the step closes, the form says it was filled.
+ * - One code: taken, the step closes, the form says it was filled; but when
+ *   the search left a typed town out, it is listed, so the step stays open
+ *   and asks for the state.
  * - Several: listed for one tap; nothing is filled until someone picks.
  * - None, `limited`, a failure: the step stays open and says so; only a
  *   failure is reported, once, through the host's `report`.
@@ -15,6 +18,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { viaCepStreetSearchProvider } from '../countries/br/street-search';
+import type { PostalFormatCode } from '../countries/formats';
 import type { PostalCodeCandidate } from '../core/types';
 import type { PostalCodeStreetQuery, ResolvedPostalCodeConfig } from './config';
 import { candidatePatch, readStreetSearch } from './street-candidates';
@@ -33,11 +38,27 @@ export type RequestSearchState =
 
 const IDLE: RequestSearchState = { kind: 'idle' };
 
-/** What a search asks: the trimmed street, and the step's town only with the step's state. */
-function queryOf(street: string, town: string, state: string): PostalCodeStreetQuery {
-  const city = town.trim();
+/** Each country's rule for a state code, the one its search route checks: a value it refuses is never sent. */
+const STATE_RULES: Readonly<Record<PostalFormatCode, (value: string) => boolean>> = {
+  BR: viaCepStreetSearchProvider.isState,
+};
+
+/** A town was typed and the query left it out: one answer may be in another town, so it is listed, never taken. */
+const leavesTownOut = (town: string, query: PostalCodeStreetQuery): boolean => town.trim() !== '' && query.city === undefined;
+
+type StateRule = (value: string) => boolean;
+
+/** The step's state, trimmed and upper-cased, when the country's rule takes it; otherwise null. */
+function validState(state: string, isState: StateRule): string | null {
   const uf = state.trim().toUpperCase();
-  return { street: street.trim(), ...(city && uf ? { city, state: uf } : {}) };
+  return uf !== '' && isState(uf) ? uf : null;
+}
+
+/** What a search asks: the trimmed street, and the step's town only with a valid step state. */
+function queryOf(street: string, town: string, state: string, isState: StateRule): PostalCodeStreetQuery {
+  const city = town.trim();
+  const uf = validState(state, isState);
+  return { street: street.trim(), ...(city && uf !== null ? { city, state: uf } : {}) };
 }
 
 interface RequestSearch {
@@ -46,7 +67,7 @@ interface RequestSearch {
   readonly town: string;
   /** The step's state (UF), prefilled from the form's. */
   readonly stateCode: string;
-  /** The last search had a town and no state, and the step still does: the town was not used. */
+  /** The last search had a town and no valid state, and the step still does: the town was not used. */
   readonly stateNeeded: boolean;
   readonly state: RequestSearchState;
   /** The code the search put in the field: the "filled" line while the field holds it. */
@@ -68,7 +89,7 @@ function stepState(candidate: PostalCodeCandidate, current: PostalCodeAddress, s
 }
 
 /** What the person typed in the step: Rua, Cidade, UF, and whether the last search left the town out. */
-function useStepInputs(): {
+function useStepInputs(isState: StateRule): {
   readonly street: string;
   readonly town: string;
   readonly stateCode: string;
@@ -93,9 +114,9 @@ function useStepInputs(): {
     setTownLeftOut(false);
   }, []);
   const asked = useCallback((typedTown: string, query: PostalCodeStreetQuery) => {
-    setTownLeftOut(typedTown.trim() !== '' && query.city === undefined);
+    setTownLeftOut(leavesTownOut(typedTown, query));
   }, []);
-  const stateNeeded = townLeftOut && town.trim() !== '' && stateCode.trim() === '';
+  const stateNeeded = townLeftOut && town.trim() !== '' && validState(stateCode, isState) === null;
   return { street, town, stateCode, stateNeeded, setStreet, setTown, setStateCode, prefill, asked };
 }
 
@@ -122,8 +143,16 @@ function takenPatch(
 
 type Outcome = { readonly threw: true; readonly error: unknown } | { readonly threw: false; readonly answer: unknown };
 
-/** What an answer means: a state to show, or the one candidate to take. Failures are reported here, once. */
-function reaction(outcome: Outcome, report: ResolvedPostalCodeConfig['report']): RequestSearchState | PostalCodeCandidate {
+/**
+ * What an answer means: a state to show, or the one candidate to take.
+ * Failures are reported here, once. With `takeOne` false (the search left a
+ * typed town out) a single candidate is listed, not taken.
+ */
+function reaction(
+  outcome: Outcome,
+  report: ResolvedPostalCodeConfig['report'],
+  takeOne: boolean,
+): RequestSearchState | PostalCodeCandidate {
   if (outcome.threw) {
     const status = statusOf(outcome.error);
     reportFailure(report, { reason: 'threw', ...(status === undefined ? {} : { status }) });
@@ -136,7 +165,7 @@ function reaction(outcome: Outcome, report: ResolvedPostalCodeConfig['report']):
   }
   if (found.kind !== 'many') return { kind: found.kind };
   const [only] = found.candidates;
-  return found.candidates.length === 1 && only ? only : { kind: 'many', candidates: found.candidates };
+  return takeOne && found.candidates.length === 1 && only ? only : { kind: 'many', candidates: found.candidates };
 }
 
 const isCandidate = (value: RequestSearchState | PostalCodeCandidate): value is PostalCodeCandidate => !('kind' in value);
@@ -163,7 +192,8 @@ export function useRequestSearch(input: {
   const { address, config, change, onTaken } = input;
   const { searchByStreet, country } = config;
   const [open, setOpen] = useState(false);
-  const inputs = useStepInputs();
+  const isState = STATE_RULES[country];
+  const inputs = useStepInputs(isState);
   const { street, town, stateCode, prefill, asked: noteAsked } = inputs;
   const [state, setState] = useState<RequestSearchState>(IDLE);
   const [filled, setFilled] = useState<string | null>(null);
@@ -206,7 +236,7 @@ export function useRequestSearch(input: {
     turn.current += 1;
     const mine = turn.current;
     const asked = current.postalCode;
-    const query = queryOf(typed, typedTown, typedState);
+    const query = queryOf(typed, typedTown, typedState, isState);
     noteAsked(typedTown, query);
     setState({ kind: 'searching' });
     void Promise.resolve()
@@ -222,11 +252,11 @@ export function useRequestSearch(input: {
           setState(IDLE);
           return;
         }
-        const next = reaction(outcome, config.report);
+        const next = reaction(outcome, config.report, !leavesTownOut(typedTown, query));
         if (isCandidate(next)) take(next);
         else setState(next);
       });
-  }, [searchByStreet, config.report, take, noteAsked]);
+  }, [searchByStreet, config.report, take, noteAsked, isState]);
 
   const { stateNeeded, setStreet, setTown, setStateCode } = inputs;
   return { open, street, town, stateCode, stateNeeded, state, filled, canSearch, setStreet, setTown, setStateCode, openStep, close, search, pick: take };
