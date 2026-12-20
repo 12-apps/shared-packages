@@ -517,9 +517,9 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     const field = within(bar).getByTestId("list-buyer-phone") as HTMLInputElement;
     expect(within(bar).getByLabelText(/^Celulara InfinitePay pede para pagar pelo app/)).toBe(field);
     expect(field.getAttribute("type")).toBe("tel");
-    expect(within(screen.getByTestId("list-option-HAND_OFF")).queryByTestId("list-buyer-phone")).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId("list-option-HAND_OFF")).queryByTestId("list-buyer-phone")).toBeNull());
     // InfinitePay asks no CPF: no CPF block, and the phone takes the focus the choice moves.
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect(bar.compareDocumentPosition(payButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(reason()).toBe("Digite seu celular para pagar pelo app.");
@@ -529,7 +529,7 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     expect(payButton().disabled).toBe(true);
     type("list-buyer-phone", "(11) 98765-4321");
     await waitFor(() => expect(payButton().disabled).toBe(false));
-    expect(screen.queryByText("O celular precisa de DDD e 9 dígitos.")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("O celular precisa de DDD e 9 dígitos.")).toBeNull());
     expect(payButton().textContent).toBe("Ir para a InfinitePayR$ 27,00");
   });
 
@@ -538,8 +538,8 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-HAND_OFF"));
     await waitFor(() => expect(payButton().disabled).toBe(false));
-    expect(screen.queryByTestId("list-bar-asked")).toBeNull();
-    expect(screen.queryByTestId("list-buyer-phone")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-bar-asked")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-phone")).toBeNull());
   });
 
   it("asks PagBank's CPF alone: no Celular", async () => {
@@ -547,8 +547,8 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     await screen.findByTestId("payment-list");
     fireEvent.click(radio("list-option-PIX"));
     await screen.findByTestId("list-bar-cpf");
-    expect(screen.queryByTestId("list-bar-asked")).toBeNull();
-    expect(screen.queryByTestId("list-buyer-phone")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-bar-asked")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-phone")).toBeNull());
   });
 
   it("asks both for a chain that needs both — the CPF focused first, then the Celular — with one \"Salvar meus dados\", under the last", async () => {
@@ -574,7 +574,7 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     fireEvent.click(radio("list-option-HAND_OFF"));
     const field = await within(await screen.findByTestId("list-bar-asked")).findByTestId("list-buyer-phone");
     await waitFor(() => expect(document.activeElement).toBe(field));
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
     expect(screen.getByTestId("list-save-profile")).toBeTruthy();
   });
 
@@ -584,10 +584,10 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     fireEvent.click(radio("list-option-PIX"));
     await waitFor(() => expect(payButton().disabled).toBe(false));
     // Pix asks nothing at this store.
-    expect(screen.queryByTestId("list-bar-asked")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-bar-asked")).toBeNull());
     fireEvent.click(radio("list-option-CARD"));
     const field = await within(await screen.findByTestId("list-bar-asked")).findByTestId("list-buyer-phone");
-    expect(document.activeElement).not.toBe(field);
+    await waitFor(() => expect(document.activeElement).not.toBe(field));
     type("card-number", "4111 1111 1111 1111");
     type("card-holder", "ANA TESTE");
     type("card-expiry", "12/40");
@@ -614,7 +614,7 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     fireEvent.click(await screen.findByTestId("google-pay-native"));
     expect(loadPaymentData).not.toHaveBeenCalled();
     await screen.findByTestId("list-bar-cpf");
-    expect(screen.queryByTestId("list-buyer-phone")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-phone")).toBeNull());
     type("list-buyer-taxId", "529.982.247-25");
     await waitFor(() => expect(payButton().disabled).toBe(false));
     first.unmount();
@@ -622,7 +622,7 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema }), client: stubClient([]), taxIdOnFile: true, list: { totalCents: 2700 } });
     fireEvent.click(await screen.findByTestId("google-pay-native"));
     expect(loadPaymentData).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId("list-buyer-phone")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-buyer-phone")).toBeNull());
   });
 
   it("asks nothing for a door row — Pix manual — and lets the Celular go when one is chosen", async () => {
@@ -636,7 +636,7 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     await waitFor(() => expect(payButton().disabled).toBe(false));
     expect(payButton().textContent).toContain("Enviar pedido");
     await waitFor(() => expect(screen.queryByTestId("list-bar-asked")).toBeNull());
-    expect(screen.queryByTestId("list-cpf")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("list-cpf")).toBeNull());
   });
 
   it("remembers the Celular with \"Salvar meus dados\", and nothing without the consent", async () => {
