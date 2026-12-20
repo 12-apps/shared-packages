@@ -24,14 +24,21 @@
  *    debit card's billing address while a field of it is empty.
  *  - With the CPF valid or on file the CVV takes the focus to "Pagar", and a
  *    complete CPF no longer jumps to the card number (FUT-4080's advance is gone).
+ *
+ * FUT-7528 round 1 (U1) — the same under React's StrictMode, as a host's dev
+ * build runs it: the CPF field opening in the bar never takes the focus by
+ * itself. Its keyboard's re-entry ran again when StrictMode re-ran its mount
+ * effects, and put the buyer in the CPF before any card field was typed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import type { CheckoutBillingAddress, CheckoutDoorOption } from "../list/types";
 import type { CheckoutCustomerField, CheckoutProviderConfig } from "../types";
-import { SAVED_VISA, onPageStore, renderList, stubClient } from "./list-harness";
+import { SAVED_VISA, listFlow, onPageStore, renderList, stubClient } from "./list-harness";
 
 const scrolled = vi.fn();
 const nativeScroll = Element.prototype.scrollIntoView;
@@ -439,6 +446,68 @@ describe("the card typed first, the CPF last (FUT-7560)", () => {
     await screen.findByTestId("card-number");
     await focusField("card-cvv");
     typeCard();
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+  });
+});
+
+/** The list as a host's dev build draws it: inside React's StrictMode, which runs every mount effect twice. */
+function renderStrict(host: Parameters<typeof listFlow>[0]) {
+  return render(<StrictMode>{listFlow(host)}</StrictMode>);
+}
+
+/** CPF and "Celular" both asked for the card: the CPF block and the asked one share the bar (FUT-7561). */
+const CPF_AND_PHONE: CheckoutCustomerField[] = [
+  { key: "taxId", type: "CPF", required: true },
+  { key: "phone", type: "MOBILE", required: true },
+];
+
+describe("the card typed first under React's StrictMode (FUT-7528 U1)", () => {
+  it("keeps the focus where it was when Cartão de crédito opens the card's fields", async () => {
+    renderStrict({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    const card = radio("list-option-CARD");
+    tap(card);
+    await waitFor(() => expect(card.checked).toBe(true));
+    await screen.findByTestId("card-number");
+    await screen.findByTestId("list-bar-cpf");
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("keeps it when the saved cards answer late and the row is tapped as soon as it is drawn", async () => {
+    const client = stubClient([]);
+    let answer: (cards: (typeof SAVED_VISA)[]) => void = () => undefined;
+    client.listInstruments.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    renderStrict({ config: onPageStore(), client, taxIdOnFile: false });
+    await screen.findByTestId("payment-list-loading");
+    await act(async () => answer([]));
+    const card = radio("list-option-CARD");
+    tap(card);
+    await screen.findByTestId("card-number");
+    await screen.findByTestId("list-bar-cpf");
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("keeps it with the CPF and the Celular both asked, then the CVV takes the buyer to the CPF", async () => {
+    renderStrict({ config: onPageStore({ customerSchema: CPF_AND_PHONE }), client: stubClient([]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    const card = radio("list-option-CARD");
+    tap(card);
+    await screen.findByTestId("card-number");
+    await screen.findByTestId("list-bar-cpf");
+    await screen.findByTestId("list-bar-asked");
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    expect(scrolled).not.toHaveBeenCalled();
+    await focusField("card-cvv");
+    typeCard();
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+  });
+
+  it("still takes the buyer to the CPF when Pix is tapped — no card to type", async () => {
+    renderStrict({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
+    await screen.findByTestId("payment-list");
+    tap(radio("list-option-PIX"));
     await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
   });
 });
