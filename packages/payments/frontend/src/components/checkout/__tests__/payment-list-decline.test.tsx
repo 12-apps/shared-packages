@@ -322,12 +322,12 @@ describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
   const SCREEN = 568;
   const restores: (() => void)[] = [];
   afterEach(() => restores.splice(0).forEach((restore) => restore()));
-  function laidOut(bar: { top: number; bottom: number; left: number; right: number }) {
+  function laidOut(bar: { top: number; bottom: number; left: number; right: number }, notice = { top: 400, bottom: 500, left: 16, right: 304 }) {
     const height = vi.spyOn(window, "innerHeight", "get").mockReturnValue(SCREEN);
     restores.push(() => height.mockRestore());
     const boxes = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const id = this.getAttribute("data-testid");
-      const at = id === "list-pay-bar" ? bar : id === "charge-failure" ? { top: 400, bottom: 500, left: 16, right: 304 } : null;
+      const at = id === "list-pay-bar" ? bar : id === "charge-failure" ? notice : null;
       if (!at) return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
       return { ...at, width: at.right - at.left, height: at.bottom - at.top, x: at.left, y: at.top, toJSON: () => ({}) } as DOMRect;
     });
@@ -364,5 +364,31 @@ describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
     await press();
     await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
     expect(noticeScrolls()).toEqual([{ options: { block: "center", behavior: "smooth" }, margin: "" }]);
+  });
+
+  /** The refusal as tall as it draws at 320 px (264 px), and the room above the bar only 178 px. */
+  const TALL_NOTICE = { top: 400, bottom: 664, left: 16, right: 304 };
+
+  it("at 320x568 a notice taller than the room above the bar lets the bar go, and is centred whole", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    const bar = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    // In the page flow, the bar covers nothing: the notice is centred as it was before the CPF moved into the bar.
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await waitFor(() => expect(noticeScrolls()).toEqual([{ options: { block: "center", behavior: "smooth" }, margin: "" }]));
+  });
+
+  it("pins the bar again on the buyer's next choice", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    const bar = screen.getByTestId("list-pay-bar");
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("sticky"));
   });
 });

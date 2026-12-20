@@ -7,11 +7,12 @@
  * the buyer met it.
  */
 import { Box } from "@mui/material";
-import { useEffect, useRef, type JSX } from "react";
+import { useContext, useEffect, useRef, type JSX } from "react";
 
 import type { CardSubmit } from "./card-submit";
 import { useCheckoutCopy } from "./copy-context";
-import { placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
+import { BarLetGoContext } from "./list/bar-fit";
+import { fitsAboveBar, placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
 import { StalledWait } from "./stalled-wait";
 import { useCheckoutComponents } from "./ui";
 
@@ -102,19 +103,38 @@ export function ChargeFailure({
  * fold and behind the sticky pay bar: said there and left there, the buyer saw
  * nothing happen. It is kept clear of the bar as MEASURED now (FUT-7610): the
  * CPF block in the bar (FUT-7528) makes it ~390 px tall at 320x568, and the
- * fixed 96 px margin this had left the notice under it. With no bar over it (a
- * computer's column, a bar in the page flow, a screen with no bar) it is
- * centred as before. The focus is what a screen reader announces from.
+ * fixed 96 px margin this had left the notice under it. A notice taller than
+ * the room above the pinned bar asks the list's bar to let go
+ * ({@link BarLetGoContext}) and is centred once the bar is in the page flow,
+ * so it is read whole; with no bar over it (a computer's column, a bar in the
+ * page flow, a screen with no bar) it is centred as before. The focus is what
+ * a screen reader announces from.
  */
 function useBroughtIntoView(message: string) {
   const at = useRef<HTMLDivElement | null>(null);
+  const bar = useContext(BarLetGoContext);
+  const release = bar?.release;
+  const letGo = bar?.letGo ?? false;
+  const letGoNow = useRef(letGo);
+  letGoNow.current = letGo;
+  // Centred once the bar has let go: asked for here, scrolled when the release is drawn.
+  const afterRelease = useRef(false);
   useEffect(() => {
     const node = at.current;
     if (!node) return;
     const placed = placeAgainstBar(node);
-    if (placed && placed.clearance > 0) scrollClearOfBar(node, placed, "smooth");
+    const covered = placed !== null && placed.clearance > 0 && !letGoNow.current;
+    // A notice too tall for the room above the pinned bar: the bar lets go first (FUT-7610).
+    afterRelease.current = covered && !fitsAboveBar(placed) && release !== undefined;
+    if (afterRelease.current) release?.();
+    else if (covered) scrollClearOfBar(node, placed, "smooth");
     else node.scrollIntoView?.({ block: "center", behavior: "smooth" });
     node.focus({ preventScroll: true });
-  }, [message]);
+  }, [message, release]);
+  useEffect(() => {
+    if (!letGo || !afterRelease.current) return;
+    afterRelease.current = false;
+    at.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [letGo]);
   return at;
 }

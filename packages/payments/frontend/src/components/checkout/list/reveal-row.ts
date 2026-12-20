@@ -68,6 +68,11 @@ export function placeAgainstBar(element: HTMLElement | null, viewportHeight?: nu
   return { box, viewportHeight: height, clearance: barClearance(box, bar?.getBoundingClientRect() ?? null, height) };
 }
 
+/** Whether the element, gap included, fits in the room the bar leaves above it. */
+export function fitsAboveBar(at: BarPlacement): boolean {
+  return at.box.bottom - at.box.top + ROW_TO_BAR_GAP <= at.viewportHeight - at.clearance;
+}
+
 /**
  * Scroll `element` into view clear of the bar, as `at` measured it: its
  * bottom, gap included, above the bar's top (no scroll for one already there)
@@ -76,7 +81,7 @@ export function placeAgainstBar(element: HTMLElement | null, viewportHeight?: nu
  */
 export function scrollClearOfBar(element: HTMLElement, at: BarPlacement, behavior?: ScrollBehavior): void {
   const how = behavior ? { behavior } : {};
-  if (at.box.bottom - at.box.top + ROW_TO_BAR_GAP > at.viewportHeight - at.clearance) {
+  if (!fitsAboveBar(at)) {
     element.scrollIntoView({ block: "start", ...how });
     return;
   }

@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useCheckoutCopy } from "../copy-context";
 import { useCheckoutComponents } from "../ui";
 
-import { useBarStuck } from "./bar-fit";
+import { useBarLetGoNow, useBarStuck } from "./bar-fit";
 import { PriceDiscountLine } from "./list-nudges";
 import { useSummaryColumnTarget } from "./summary-column";
 import { SummaryToggleLine } from "./summary-sheet";
@@ -204,7 +204,7 @@ export function ListBar({ summary, summaryInfo, sheetHeld, sheetShut, extras, pa
   const column = useSummaryColumnTarget();
   const [labelCut, setLabelCut] = useState(false);
   const body = useRef<HTMLDivElement | null>(null);
-  const stuck = useBarStuck(body, "list-pay-bar", !column);
+  const stuck = useBarStuck(body, "list-pay-bar", !column, useBarLetGoNow());
   const content = (
     <LabelCutContext.Provider value={setLabelCut}>
     <Box ref={body} data-testid={column ? "list-pay-bar" : undefined} sx={{ display: "flex", flexDirection: "column", gap: 1, width: "100%", minWidth: 0 }}>

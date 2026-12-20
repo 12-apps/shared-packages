@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 /**
  * The share of the visible screen the bar may cover and still stick to its
@@ -126,6 +126,43 @@ function heldOnMount(bar: HTMLElement): FocusHold | null {
 }
 
 /**
+ * A refusal notice taller than the room above the pinned bar asks the bar to
+ * let go (FUT-7610): the CPF block in the bar (FUT-7528) makes it ~390 px at 320x568,
+ * and a notice under it could not be read at any scroll. While `letGo` is
+ * true the bar scrolls with the page, through the same decision as a bar past
+ * `BAR_MAX_SHARE` ({@link useBarStuck}); the buyer's next act (a choice, a
+ * keystroke) pins it again ({@link useBarLetGo}). Absent (a host's own card
+ * entry, no list): nothing lets go.
+ */
+interface BarLetGo {
+  letGo: boolean;
+  release: () => void;
+}
+export const BarLetGoContext = createContext<BarLetGo | null>(null);
+
+/** Whether the list's refusal has let the bar go (false with no list around it). */
+export function useBarLetGoNow(): boolean {
+  return useContext(BarLetGoContext)?.letGo ?? false;
+}
+
+/**
+ * The list's {@link BarLetGo}, and `onAct` to pin the bar again on the buyer's
+ * next act (undefined while the bar is pinned). Once the buyer has acted, the
+ * same refusal (the list's failure, else the wallet's) drawn again under the
+ * row they chose does not let the bar go again; a new one does.
+ */
+export function useBarLetGo(failure: unknown, walletFailure: unknown): BarLetGo & { onAct: (() => void) | undefined } {
+  const refusal = failure ?? walletFailure;
+  const [bar, setBar] = useState({ letGo: false, acted: false, refusal });
+  // A new refusal may let the bar go again (state adjusted while rendering, React's documented pattern).
+  if (bar.refusal !== refusal) setBar({ ...bar, acted: false, refusal });
+  const release = useCallback(() => setBar((now) => (now.acted ? now : { ...now, letGo: true })), []);
+  const repin = useCallback(() => setBar((now) => ({ ...now, letGo: false, acted: true })), []);
+  const { letGo } = bar;
+  return useMemo(() => ({ letGo, release, onAct: letGo ? repin : undefined }), [letGo, release, repin]);
+}
+
+/**
  * Whether the phone's bar sticks: measured on the bar (the host's element when
  * it carries the bar's test id, else the content) against the visible screen —
  * `visualViewport`, which shrinks as a phone's keyboard opens — again on every
@@ -139,8 +176,10 @@ function heldOnMount(bar: HTMLElement): FocusHold | null {
  * (a block opening in it) or the screen still counts, a bar taller than the
  * whole screen still scrolls with the page, and the bar is decided again, with
  * nothing left out, as soon as the focus moves to another element or leaves it.
+ * `letGo` (a refusal that does not fit above it, {@link BarLetGo}) lets it go
+ * too, and once false again it sticks back under `BAR_RESTICK_SHARE`.
  */
-export function useBarStuck(content: RefObject<HTMLElement | null>, testId: string, enabled: boolean): boolean {
+export function useBarStuck(content: RefObject<HTMLElement | null>, testId: string, enabled: boolean, letGo = false): boolean {
   const [stuck, setStuck] = useState(true);
   const stuckNow = useRef(true);
   const settled = useRef(false);
@@ -169,7 +208,7 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
     const measure = (): void => {
       const height = view.visualViewport?.height ?? view.innerHeight;
       const barHeight = bar.getBoundingClientRect().height;
-      const next = sticksNow(barHeight, height, stuckNow.current, hold);
+      const next = !letGo && sticksNow(barHeight, height, stuckNow.current, hold);
       const grewOrShrank = lastHeight !== null && barHeight !== lastHeight;
       lastHeight = barHeight;
       if (next !== stuckNow.current) {
@@ -204,6 +243,6 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
       view.removeEventListener("resize", measure);
       view.visualViewport?.removeEventListener("resize", measure);
     };
-  }, [content, testId, enabled]);
+  }, [content, testId, enabled, letGo]);
   return stuck;
 }
