@@ -282,7 +282,8 @@ export interface PaymentListCopy extends PaymentListCreditCopy, PaymentListAmoun
     or: string;
     /**
      * Under the wallets, once one was pressed without the CPF it needs (FUT-7559):
-     * "O Google Pay espera o seu CPF ou CNPJ, logo abaixo." `wallet` is the
+     * "O Google Pay espera o seu CPF ou CNPJ." No direction: the CPF sits below
+     * on a phone and beside the list on a computer (FUT-7528). `wallet` is the
      * wallet's name ("Google Pay"). Absent ⇒ `reasons.cpf`.
      */
     waitsForCpf?: (wallet: string) => string;
