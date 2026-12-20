@@ -455,6 +455,15 @@ function renderStrict(host: Parameters<typeof listFlow>[0]) {
   return render(<StrictMode>{listFlow(host)}</StrictMode>);
 }
 
+/** A promise answered when the test says so: the saved cards that come back late. */
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  const answers: ((value: T) => void)[] = [];
+  const promise = new Promise<T>((resolve) => {
+    answers.push(resolve);
+  });
+  return { promise, resolve: (value) => answers.forEach((answer) => answer(value)) };
+}
+
 /** CPF and "Celular" both asked for the card: the CPF block and the asked one share the bar (FUT-7561). */
 const CPF_AND_PHONE: CheckoutCustomerField[] = [
   { key: "taxId", type: "CPF", required: true },
@@ -476,11 +485,11 @@ describe("the card typed first under React's StrictMode (FUT-7528 U1)", () => {
 
   it("keeps it when the saved cards answer late and the row is tapped as soon as it is drawn", async () => {
     const client = stubClient([]);
-    let answer: (cards: (typeof SAVED_VISA)[]) => void = () => undefined;
-    client.listInstruments.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const late = deferred<(typeof SAVED_VISA)[]>();
+    client.listInstruments.mockImplementation(() => late.promise);
     renderStrict({ config: onPageStore(), client, taxIdOnFile: false });
     await screen.findByTestId("payment-list-loading");
-    await act(async () => answer([]));
+    await act(async () => late.resolve([]));
     const card = radio("list-option-CARD");
     tap(card);
     await screen.findByTestId("card-number");
