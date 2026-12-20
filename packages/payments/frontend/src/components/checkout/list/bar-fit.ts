@@ -154,12 +154,28 @@ export function useBarLetGoNow(): boolean {
 export function useBarLetGo(failure: unknown, walletFailure: unknown): BarLetGo & { onAct: (() => void) | undefined } {
   const refusal = failure ?? walletFailure;
   const [bar, setBar] = useState({ letGo: false, acted: false, refusal });
-  // A new refusal may let the bar go again (state adjusted while rendering, React's documented pattern).
-  if (bar.refusal !== refusal) setBar({ ...bar, acted: false, refusal });
+  // A new refusal may let the bar go again; a refusal gone (a fresh wallet press, a new choice) pins
+  // it back, as nothing is left to read (state adjusted while rendering, React's documented pattern).
+  if (bar.refusal !== refusal) setBar({ letGo: refusal == null ? false : bar.letGo, acted: false, refusal });
   const release = useCallback(() => setBar((now) => (now.acted ? now : { ...now, letGo: true })), []);
   const repin = useCallback(() => setBar((now) => ({ ...now, letGo: false, acted: true })), []);
   const { letGo } = bar;
   return useMemo(() => ({ letGo, release, onAct: letGo ? repin : undefined }), [letGo, release, repin]);
+}
+
+/**
+ * The let-go's bookkeeping, once per decision: while `letGo` holds, whether the
+ * bar was pinned when it began is kept; once it ends, that is handed back (and
+ * forgotten) for the first measure to start from, null when no let-go ended.
+ */
+function resumedFrom(beforeLetGo: { current: boolean | null }, stuckNow: boolean, letGo: boolean): boolean | null {
+  if (letGo) {
+    beforeLetGo.current ??= stuckNow;
+    return null;
+  }
+  const before = beforeLetGo.current;
+  beforeLetGo.current = null;
+  return before;
 }
 
 /**
@@ -177,12 +193,15 @@ export function useBarLetGo(failure: unknown, walletFailure: unknown): BarLetGo 
  * whole screen still scrolls with the page, and the bar is decided again, with
  * nothing left out, as soon as the focus moves to another element or leaves it.
  * `letGo` (a refusal that does not fit above it, {@link BarLetGo}) lets it go
- * too, and once false again it sticks back under `BAR_RESTICK_SHARE`.
+ * too; once false again the bar is decided as it stood before the let-go (a
+ * pinned bar under `BAR_MAX_SHARE`), never as one the share had let go.
  */
 export function useBarStuck(content: RefObject<HTMLElement | null>, testId: string, enabled: boolean, letGo = false): boolean {
   const [stuck, setStuck] = useState(true);
   const stuckNow = useRef(true);
   const settled = useRef(false);
+  // Whether the bar was pinned when a refusal let it go: the first measure after the let-go ends starts from it.
+  const beforeLetGo = useRef<boolean | null>(null);
   // After a flip has been drawn (sticky <-> in the flow): the focus in the bar back into view.
   useLayoutEffect(() => {
     stuckNow.current = stuck;
@@ -205,10 +224,13 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
     const bar = element.closest<HTMLElement>(`[data-testid="${testId}"]`) ?? element;
     let lastHeight: number | null = null;
     let hold: FocusHold | null = heldOnMount(bar);
+    let resumed = resumedFrom(beforeLetGo, stuckNow.current, letGo);
     const measure = (): void => {
       const height = view.visualViewport?.height ?? view.innerHeight;
       const barHeight = bar.getBoundingClientRect().height;
-      const next = !letGo && sticksNow(barHeight, height, stuckNow.current, hold);
+      const wasStuck = resumed ?? stuckNow.current;
+      resumed = null;
+      const next = !letGo && sticksNow(barHeight, height, wasStuck, hold);
       const grewOrShrank = lastHeight !== null && barHeight !== lastHeight;
       lastHeight = barHeight;
       if (next !== stuckNow.current) {

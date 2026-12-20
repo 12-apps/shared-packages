@@ -15,7 +15,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 
 import { CHARGE_WINDOW_MS } from "../list/use-list-charge";
 import type { ChargeOutcome, CreateOrderRequest, CreateOrderResult } from "../types";
-import { SAVED_VISA, onPageStore, orderFor, renderList, stubClient } from "./list-harness";
+import { SAVED_VISA, installApple, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
 
 const payButton = (): HTMLButtonElement => screen.getByTestId("list-pay") as HTMLButtonElement;
 const field = (testId: string): HTMLInputElement => {
@@ -43,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  uninstallWallets();
   cleanup();
 });
 
@@ -381,14 +382,49 @@ describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
     await waitFor(() => expect(noticeScrolls()).toEqual([{ options: { block: "center", behavior: "smooth" }, margin: "" }]));
   });
 
-  it("pins the bar again on the buyer's next choice", async () => {
-    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+  // 390 px (69% of the screen) and 428 px (75%: between the 72% re-stick share and the 80% unstick one, as the bar is with the host's lines).
+  it.each([178, 140])("pins the bar again on the buyer's next choice (bar top %i)", async (top) => {
+    laidOut({ top, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
     await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
     const bar = screen.getByTestId("list-pay-bar");
     await press();
     await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
     fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("sticky"));
+  });
+
+  it("leaves a bar the share had already let go in the page flow after the buyer's choice (82% of the screen)", async () => {
+    laidOut({ top: 100, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    const bar = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    await screen.findByTestId("list-option-PIX-radio");
+    expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("static");
+  });
+
+  it("pins the bar again when a wallet's refusal is cleared by a fresh press, with nothing typed", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    const { sessions } = installApple();
+    const client = stubClient();
+    client.chargeWallet.mockRejectedValue(new Error("Failed to fetch"));
+    const raise = vi.fn(async (input: CreateOrderRequest): Promise<CreateOrderResult> => ({ ok: true, data: orderFor(input.method) }));
+    renderList({ config: walletStore(["APPLE_PAY"]), client, createOrder: raise, list: { totalCents: 2700 }, validateApplePayMerchant: vi.fn(async () => ({ merchantSession: "ok" })) });
+    const apple = await screen.findByRole("button", { name: "Pagar com Apple Pay" });
+    await act(async () => {
+      fireEvent.click(apple);
+    });
+    await act(async () => sessions[0]?.onpaymentauthorized?.({ payment: { token: { paymentData: {} } } }));
+    await screen.findByText(/^Não foi possível concluir o pagamento com o Apple Pay/);
+    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("static"));
+    // The press clears the refusal before the sheet opens: nothing is left to read above the bar.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pagar com Apple Pay" }));
+    });
+    await waitFor(() => expect(screen.queryByTestId("charge-failure")).toBeNull());
     await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("sticky"));
   });
 });

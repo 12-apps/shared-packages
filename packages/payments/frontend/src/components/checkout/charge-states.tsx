@@ -106,9 +106,11 @@ export function ChargeFailure({
  * fixed 96 px margin this had left the notice under it. A notice taller than
  * the room above the pinned bar asks the list's bar to let go
  * ({@link BarLetGoContext}) and is centred once the bar is in the page flow,
- * so it is read whole; with no bar over it (a computer's column, a bar in the
- * page flow, a screen with no bar) it is centred as before. The focus is what
- * a screen reader announces from.
+ * so it is read whole; with no bar over it (a computer's column, a bar whose
+ * top is below the screen, a screen with no bar) it is centred as before. A bar
+ * in the page flow whose top is on screen is measured as one covering the
+ * notice (a `nearest` scroll clear of it), as the measure cannot tell the two
+ * apart. The focus is what a screen reader announces from.
  */
 function useBroughtIntoView(message: string) {
   const at = useRef<HTMLDivElement | null>(null);

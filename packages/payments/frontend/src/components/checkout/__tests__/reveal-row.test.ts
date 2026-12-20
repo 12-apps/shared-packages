@@ -4,11 +4,14 @@
  * the pinned bar as measured. jsdom has no layout, so the measuring is tested
  * on boxes, and `revealRow` on a stubbed `getBoundingClientRect`.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { waitFor } from "@testing-library/react";
 
 import { ROW_TO_BAR_GAP, SETTLE_MS, barClearance, keepRowClear, revealRow, type RowBox, type SettleDeps } from "../list/reveal-row";
+
+// A test that fails before its own cleanup must not leave a `list-pay-bar` for the next one to find.
+afterEach(() => document.body.replaceChildren());
 
 const ROW: RowBox = { top: 400, bottom: 540, left: 16, right: 374 };
 
