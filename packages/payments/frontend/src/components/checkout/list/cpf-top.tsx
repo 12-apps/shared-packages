@@ -1,5 +1,5 @@
 import { Box, type Theme } from "@mui/material";
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 
 import { taxIdCharacters, taxIdInput, validateCpfOrCnpj } from "../../../card";
 import { useCheckoutCopy } from "../copy-context";
@@ -129,14 +129,12 @@ export function SaveProfileRow(): JSX.Element | null {
  * The field takes a CPF or a CNPJ, masked by its length — a buyer paying with
  * a company card gives its CNPJ — and keeps plain digits in the buyer state.
  */
-export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMount = false, onKeepSaved, withSave = true }: {
+export function CpfTop({ field, buyer, onBuyerChange, copy, provider, onKeepSaved, withSave = true }: {
   field: CheckoutCustomerField;
   buyer: BuyerInfo;
   onBuyerChange: (buyer: BuyerInfo) => void;
   copy: PaymentListCopy["buyer"];
   provider: string | null;
-  /** Opened by "Alterar" on the payer line: the field takes the focus as it appears. */
-  focusOnMount?: boolean;
   /** Opened over a document on file: "Manter o documento salvo" closes it and keeps that one. */
   onKeepSaved?: () => void;
   /** "Salvar meus dados" under the field — not when the bar asks a field after it, which offers it (FUT-7561). */
@@ -149,9 +147,6 @@ export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMou
   const { complaint, onTyped, onFocus, onBlur } = useDocumentVerdict(field, value, copy);
   const scope = useRef<HTMLDivElement | null>(null);
   const keyboard = useTaxIdKeyboard(scope, copy, value);
-  useEffect(() => {
-    if (focusOnMount) scope.current?.querySelector<HTMLInputElement>("input")?.focus();
-  }, [focusOnMount]);
   return (
     <Box ref={scope} data-testid="list-cpf" sx={{ display: "flex", flexDirection: "column", gap: 1.5, containerType: "inline-size" }}>
       {/* A native <label> around the words and the field names the input with both. */}

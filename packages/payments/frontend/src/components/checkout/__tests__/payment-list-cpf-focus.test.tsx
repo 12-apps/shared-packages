@@ -37,8 +37,9 @@ import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import type { CheckoutBillingAddress, CheckoutDoorOption } from "../list/types";
-import type { CheckoutCustomerField, CheckoutProviderConfig } from "../types";
-import { SAVED_VISA, listFlow, onPageStore, renderList, stubClient } from "./list-harness";
+import { CHARGE_WINDOW_MS } from "../list/use-list-charge";
+import type { CheckoutCustomerField, CheckoutProviderConfig, CreateOrderRequest, CreateOrderResult } from "../types";
+import { SAVED_VISA, listFlow, onPageStore, orderFor, renderList, stubClient } from "./list-harness";
 
 const scrolled = vi.fn();
 const nativeScroll = Element.prototype.scrollIntoView;
@@ -518,5 +519,74 @@ describe("the card typed first under React's StrictMode (FUT-7528 U1)", () => {
     await screen.findByTestId("payment-list");
     tap(radio("list-option-PIX"));
     await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+  });
+});
+
+/** The CPF on file, the Celular asked only for the card: choosing the card adds the Celular under the CPF in the bar. */
+const PHONE_FOR_CARD: CheckoutCustomerField[] = [
+  { key: "taxId", type: "CPF", required: true },
+  { key: "phone", type: "MOBILE", required: true, methods: ["CARD"] },
+];
+
+/** "Alterar" on the payer line: the CPF opens in the bar and takes the focus — the one time it should. */
+async function revealCpf(): Promise<void> {
+  fireEvent.click(await screen.findByTestId("list-payer-change"));
+  await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+}
+
+describe("the CPF opened by 'Alterar' takes the focus once, not on every redraw (FUT-7528 round 2 F1)", () => {
+  it("leaves the focus on the card row when choosing it adds the Celular under the CPF", async () => {
+    renderList({ config: onPageStore({ customerSchema: PHONE_FOR_CARD }), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" } });
+    await screen.findByTestId("payment-list");
+    tap(radio("list-option-PIX"));
+    await revealCpf();
+    const field = cpfInput();
+    const card = radio("list-option-CARD");
+    await act(async () => HTMLElement.prototype.focus.call(card));
+    tap(card);
+    await screen.findByTestId("list-bar-asked");
+    await screen.findByTestId("card-number");
+    // The same field, kept: it never left the bar, so it has nothing to take the focus for.
+    expect(cpfInput()).toBe(field);
+    await waitFor(() => expect(document.activeElement).toBe(card));
+  });
+
+  it("leaves it there under React's StrictMode too", async () => {
+    renderStrict({ config: onPageStore({ customerSchema: PHONE_FOR_CARD }), client: stubClient([]), taxIdOnFile: true, buyer: { name: "Ana Teste" } });
+    await screen.findByTestId("payment-list");
+    tap(radio("list-option-PIX"));
+    await revealCpf();
+    const card = radio("list-option-CARD");
+    await act(async () => HTMLElement.prototype.focus.call(card));
+    tap(card);
+    await screen.findByTestId("list-bar-asked");
+    await screen.findByTestId("card-number");
+    await waitFor(() => expect(document.activeElement).toBe(card));
+  });
+
+  it("does not take the focus back when a card charge is refused and the bar draws the CPF again", async () => {
+    const client = stubClient([]);
+    client.charge.mockResolvedValue({ ok: true, data: { status: "FAILED", declineReason: "CARD_DECLINED", retriable: true } } as never);
+    const createOrder = vi.fn(async (input: CreateOrderRequest): Promise<CreateOrderResult> => ({ ok: true, data: orderFor(input.method) }));
+    renderList({ config: onPageStore(), client, createOrder, taxIdOnFile: true, buyer: { name: "Ana Teste", taxId: "52998224725" } });
+    await screen.findByTestId("payment-list");
+    tap(radio("list-option-CARD"));
+    await screen.findByTestId("card-number");
+    await revealCpf();
+    await focusField("card-cvv");
+    typeCard();
+    const pay = screen.getByTestId("list-pay") as HTMLButtonElement;
+    await waitFor(() => expect(pay.disabled).toBe(false));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.click(pay);
+    await waitFor(() => expect(screen.queryByTestId("list-bar-cpf")).toBeNull());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CHARGE_WINDOW_MS);
+    });
+    vi.useRealTimers();
+    await waitFor(() => expect(client.charge).toHaveBeenCalledTimes(1));
+    await screen.findByTestId("list-bar-cpf");
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    await waitFor(() => expect(document.activeElement).not.toBe(cpfInput()));
   });
 });

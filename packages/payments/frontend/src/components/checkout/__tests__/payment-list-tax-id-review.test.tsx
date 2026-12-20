@@ -149,9 +149,16 @@ function recordInputModeAtFocus(): void {
   });
 }
 
+/** Opened by "Alterar", which puts the buyer in the field as it opens (FUT-7528 round 2 F1: the tap does it, not the field's mount). */
 function FocusedOnOpen({ taxId }: { taxId: string }): JSX.Element {
   const [buyer, setBuyer] = useState<BuyerInfo>({ taxId });
-  return <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" focusOnMount onKeepSaved={() => undefined} />;
+  const scope = useRef<HTMLDivElement | null>(null);
+  useEffect(() => enter(scope.current?.querySelector<HTMLInputElement>('[data-testid="list-buyer-taxId"]')), []);
+  return (
+    <div ref={scope}>
+      <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" onKeepSaved={() => undefined} />
+    </div>
+  );
 }
 
 /** Put the buyer in an element, as a host's own code does (not a test interaction). */
