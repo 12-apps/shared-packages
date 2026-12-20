@@ -39,12 +39,39 @@ export function barMayStick(barHeight: number, viewportHeight: number, wasStuck 
  * back, and does nothing when it is already in view. The row reveal
  * (`reveal-row.ts`) asks it too after each scroll of its own (FUT-7560 R3
  * U3-1), so a focus in the bar is always what the last scroll leaves in view.
+ *
+ * What comes into view is the field WITH what the buyer reads next under it
+ * ({@link focusReach}): a landline's "O celular precisa de DDD e 9 dígitos."
+ * grows the bar past the share at 320x568, and a bare input brought to the
+ * bottom edge left that message, "Salvar meus dados" and the held button below
+ * the fold (FUT-7561 R1 U1-1).
  */
 export function revealFocusIn(bar: HTMLElement): void {
   const active = bar.ownerDocument.activeElement;
-  if (active instanceof HTMLElement && active !== bar.ownerDocument.body && bar.contains(active)) {
-    active.scrollIntoView({ block: "nearest" });
-  }
+  if (!(active instanceof HTMLElement) || active === bar.ownerDocument.body || !bar.contains(active)) return;
+  const previous = active.style.scrollMarginBottom;
+  const reach = focusReach(active, bar);
+  if (reach > 0) active.style.scrollMarginBottom = `${reach}px`;
+  active.scrollIntoView({ block: "nearest" });
+  active.style.scrollMarginBottom = previous;
+}
+
+/**
+ * How far below the focused element the reveal reaches, in px: down to the
+ * bar's bottom — its message, "Salvar meus dados", the button and why it is
+ * held — when the field and all that fit on the visible screen together; else
+ * down to the bottom of the field's own <label> (the CPF's and the Celular's
+ * wrap their complaint), so the message under the field is never left out.
+ */
+function focusReach(active: HTMLElement, bar: HTMLElement): number {
+  const view = active.ownerDocument.defaultView;
+  const height = view?.visualViewport?.height ?? view?.innerHeight ?? 0;
+  const focus = active.getBoundingClientRect();
+  const barBox = bar.getBoundingClientRect();
+  if (height > 0 && barBox.bottom - focus.top <= height) return Math.max(0, barBox.bottom - focus.bottom);
+  const label = active.closest("label");
+  const own = label && bar.contains(label) ? label.getBoundingClientRect().bottom - focus.bottom : 0;
+  return Math.max(0, height > 0 ? Math.min(own, height - focus.height) : own);
 }
 
 /**

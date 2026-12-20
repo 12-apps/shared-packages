@@ -258,3 +258,68 @@ describe("the last scroll after a choice with the bar in the page flow (FUT-7560
     });
   });
 });
+
+/**
+ * Every box measures as `rects` places it (the bar, the focused field, its
+ * <label>), else at the top of the screen `box.height` tall; the screen is
+ * `viewport` tall.
+ */
+function placed(viewport: number, rects: Map<Element, { top: number; bottom: number }>): void {
+  vi.spyOn(window, "innerHeight", "get").mockImplementation(() => viewport);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const at = rects.get(this) ?? { top: 0, bottom: box.height };
+    return { width: 320, height: at.bottom - at.top, top: at.top, left: 0, right: 320, bottom: at.bottom, x: 0, y: at.top, toJSON: () => ({}) } as DOMRect;
+  });
+}
+
+/** The scroll margin each scrolled element carried while `scrollIntoView` ran on it. */
+function marginsWhileScrolled(): Array<{ element: Element; margin: string }> {
+  const seen: Array<{ element: Element; margin: string }> = [];
+  scrolled.mockImplementation(function (this: HTMLElement) {
+    seen.push({ element: this, margin: this.style.scrollMarginBottom });
+  });
+  return seen;
+}
+
+describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () => {
+  it("brings the field, its message and the held button into view together when they fit — a landline at 320x568", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(568, 444); // 78%: the bar sticks
+    renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
+    const bar = await screen.findByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    tap("list-option-PIX");
+    const input = await waitFor(() => cpfInput());
+    await act(async () => HTMLElement.prototype.focus.call(input));
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    const label = input.closest("label");
+    if (!label) throw new Error("the CPF's label wraps it");
+    // The message drawn under the field: the bar is 488 px (86%), dropped into the flow, its field at the bottom edge.
+    placed(568, new Map<Element, { top: number; bottom: number }>([[bar, { top: 330, bottom: 818 }], [input, { top: 528, bottom: 568 }], [label, { top: 480, bottom: 612 }]]));
+    const seen = marginsWhileScrolled();
+    await barResized(488);
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await waitFor(() => expect(seen.filter((call) => call.element === input).at(-1)?.margin).toBe("250px"));
+    expect(scrolled.mock.calls.at(-1)?.[0]).toEqual({ block: "nearest" });
+    // The margin is the reveal's own: the field keeps none once it is done.
+    expect(input.style.scrollMarginBottom).toBe("");
+  });
+
+  it("brings the field with its own message when the rest of the bar cannot fit with it — a keyboard open at 320x380", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(380, 444); // the bar is in the flow
+    renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
+    const bar = await screen.findByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    tap("list-option-PIX");
+    const input = await waitFor(() => cpfInput());
+    await act(async () => HTMLElement.prototype.focus.call(input));
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    const label = input.closest("label");
+    if (!label) throw new Error("the CPF's label wraps it");
+    placed(380, new Map<Element, { top: number; bottom: number }>([[bar, { top: 100, bottom: 800 }], [input, { top: 300, bottom: 340 }], [label, { top: 250, bottom: 384 }]]));
+    const seen = marginsWhileScrolled();
+    await barResized(700);
+    await waitFor(() => expect(seen.filter((call) => call.element === input).at(-1)?.margin).toBe("44px"));
+  });
+});
