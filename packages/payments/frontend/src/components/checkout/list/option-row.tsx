@@ -190,9 +190,9 @@ function rowFrameSx(chosen: boolean, disabled: boolean): SxProps<Theme> {
  * it clear while the bar settles: the host's nudges and notes reach the bar a
  * render or more later, and each size the bar takes is measured again. The
  * focus in the bar is brought back after it only when the choice put it there
- * (`answered(true)`, FUT-7620).
+ * (the choice answers `true`, FUT-7620).
  */
-function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | null>; pressed: () => void; answered: (focusAsked: boolean) => void } {
+function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | null>; press: (choose: () => unknown) => void } {
   const row = useRef<HTMLDivElement | null>(null);
   const asked = useRef(false);
   // Read in the frame after the press: the choice's answer is known by then.
@@ -213,12 +213,11 @@ function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | n
   }, [chosen]);
   return {
     row,
-    pressed: () => {
+    // Marked pressed BEFORE the choice runs: it may flush the effect above at once.
+    press: (choose) => {
       asked.current = true;
       focusAsked.current = false;
-    },
-    answered: (yes) => {
-      focusAsked.current = yes;
+      focusAsked.current = choose() === true;
     },
   };
 }
@@ -288,10 +287,7 @@ export function OptionRow({
           value={value}
           checked={chosen}
           disabled={disabled}
-          onChange={() => {
-            reveal.pressed();
-            reveal.answered(onChoose() === true);
-          }}
+          onChange={() => reveal.press(onChoose)}
           onClick={chosen ? onChooseAgain : undefined}
           size="small"
           sx={{ p: 0, flex: "none", mt: RADIO_ON_TITLE }}

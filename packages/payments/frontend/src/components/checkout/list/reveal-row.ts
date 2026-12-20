@@ -45,7 +45,7 @@ function laidOutBox(row: HTMLElement | null): DOMRect | null {
 }
 
 /** Where an element sits against the list's bar: its box, the screen's height and what the bar hides of it. */
-export interface BarPlacement {
+interface BarPlacement {
   box: DOMRect;
   viewportHeight: number;
   /** {@link barClearance} of the bar as it is measured now. */
@@ -87,7 +87,7 @@ export function scrollClearOfBar(element: HTMLElement, at: BarPlacement, behavio
 }
 
 /** What {@link revealRow} is told about the press. */
-export interface RevealOptions {
+interface RevealOptions {
   /**
    * The choice put the buyer in a field of the bar — the row's own field, the
    * CPF after Pix. Only then is the focus in the bar brought back into view

@@ -429,7 +429,7 @@ describe("a choice that asks nothing of the bar, with the CPF still focused (FUT
     await waitFor(() => expect(scrolled.mock.contexts).toContain(row));
     // Whatever re-reveals the row while the bar settles: nothing scrolls the CPF after it.
     await barResized(452);
-    expect(document.activeElement).toBe(cpfInput());
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
     const contexts = scrolled.mock.contexts as Element[];
     const afterRow = contexts.slice(contexts.lastIndexOf(row) + 1);
     expect(afterRow.filter((element) => element === cpfInput() || element.contains(cpfInput()))).toEqual([]);

@@ -6,6 +6,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { waitFor } from "@testing-library/react";
+
 import { ROW_TO_BAR_GAP, SETTLE_MS, barClearance, keepRowClear, revealRow, type RowBox, type SettleDeps } from "../list/reveal-row";
 
 const ROW: RowBox = { top: 400, bottom: 540, left: 16, right: 374 };
@@ -102,38 +104,40 @@ describe("revealRow", () => {
  * tap) is not the row's: scrolling back to it took the row off the screen.
  */
 describe("revealRow and the focus in the bar", () => {
-  function scene() {
-    const container = document.createElement("div");
+  /** A row above a bar whose CPF holds the focus; `order` lists what was scrolled. */
+  async function scene() {
+    const holder = document.createElement("div");
     const row = document.createElement("div");
     const bar = document.createElement("div");
     const cpf = document.createElement("input");
     bar.setAttribute("data-testid", "list-pay-bar");
     bar.append(cpf);
-    container.append(row, bar);
-    document.body.append(container);
+    holder.append(row, bar);
+    document.body.append(holder);
     vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ ...ROW, x: 16, y: 400, width: 358, height: 140, toJSON: () => ({}) });
     vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ top: 508, bottom: 844, left: 0, right: 390, x: 0, y: 508, width: 390, height: 336, toJSON: () => ({}) });
     vi.spyOn(cpf, "getBoundingClientRect").mockReturnValue({ top: 560, bottom: 600, left: 16, right: 374, x: 16, y: 560, width: 358, height: 40, toJSON: () => ({}) });
     const order: string[] = [];
     Object.defineProperty(row, "scrollIntoView", { value: vi.fn(() => order.push("row")) });
     Object.defineProperty(cpf, "scrollIntoView", { value: vi.fn(() => order.push("cpf")) });
-    cpf.focus();
-    return { container, order };
+    HTMLElement.prototype.focus.call(cpf);
+    await waitFor(() => expect(document.activeElement).toBe(cpf));
+    return { row, order, done: () => holder.remove() };
   }
 
-  it("leaves the row the last scroll when the choice did not ask for the bar's focus", () => {
-    const { container, order } = scene();
-    revealRow(container.firstElementChild as HTMLElement, { viewportHeight: 844 });
-    revealRow(container.firstElementChild as HTMLElement, { viewportHeight: 844, focusAsked: false });
+  it("leaves the row the last scroll when the choice did not ask for the bar's focus", async () => {
+    const { row, order, done } = await scene();
+    revealRow(row, { viewportHeight: 844 });
+    revealRow(row, { viewportHeight: 844, focusAsked: false });
     expect(order).toEqual(["row", "row"]);
-    container.remove();
+    done();
   });
 
-  it("brings the focused field back last when the choice put the buyer there", () => {
-    const { container, order } = scene();
-    revealRow(container.firstElementChild as HTMLElement, { viewportHeight: 844, focusAsked: true });
+  it("brings the focused field back last when the choice put the buyer there", async () => {
+    const { row, order, done } = await scene();
+    revealRow(row, { viewportHeight: 844, focusAsked: true });
     expect(order).toEqual(["row", "cpf"]);
-    container.remove();
+    done();
   });
 });
 
