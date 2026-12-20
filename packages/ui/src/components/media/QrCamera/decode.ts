@@ -33,7 +33,7 @@
 
 import { needsOneDimensional, QR_ONLY, type ScanFormat } from './QrCamera.base';
 
-export { needsOneDimensional, PRODUCT_CODE_FORMATS, QR_ONLY, type ScanFormat } from './QrCamera.base';
+export { needsOneDimensional, PRODUCT_CODE_FORMATS, QR_ONLY, SCAN_FORMATS, type ScanFormat } from './QrCamera.base';
 
 /** The one shape every decoder is wrapped into. `null` means "no code here". */
 export type QrDecoder = (frame: ImageData) => Promise<string | null>;

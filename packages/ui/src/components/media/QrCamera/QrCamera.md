@@ -35,7 +35,7 @@ with nothing over it reads as an empty black box.
 | prop | type | default | |
 |---|---|---|---|
 | `active` | `boolean` | | The camera runs while `true`. |
-| `formats` | `readonly ScanFormat[]` | `QR_ONLY` | `PRODUCT_CODE_FORMATS` adds EAN-13, EAN-8, UPC-A and UPC-E. |
+| `formats` | `readonly ScanFormat[]` | `QR_ONLY` | `PRODUCT_CODE_FORMATS` adds EAN-13, EAN-8, UPC-A and UPC-E. `code_128` (a printed card or ticket strip) is in no preset: name it, e.g. `[...PRODUCT_CODE_FORMATS, 'code_128']`. |
 | `onRead` | `(text: string) => void` | | Each decoded text. Untrusted: anyone can print a code. |
 | `onFault` | `(fault: CameraFault) => void` | | Why there is no picture; the lens is already off. |
 | `onLive` | `(live: boolean) => void` | | `true` once frames are read, `false` when the camera stops. |
@@ -47,8 +47,9 @@ with nothing over it reads as an empty black box.
 | `aimChildren` | `ReactNode` | | Hung inside the frame; while set, assistive tech reads the frame. |
 | `dataTestId` | `string` | | On the pane; `<id>-video` on the preview and `<id>-reticle` on the frame. |
 
-`QR_ONLY`, `PRODUCT_CODE_FORMATS`, `needsOneDimensional` and
-`DEFAULT_QR_CAMERA_PALETTE` are exported beside it.
+`QR_ONLY`, `PRODUCT_CODE_FORMATS`, `SCAN_FORMATS` (every format a host may
+name), `needsOneDimensional` and `DEFAULT_QR_CAMERA_PALETTE` are exported
+beside it.
 
 ## Reading
 
@@ -115,8 +116,8 @@ asset of the host's origin: a host bundles with Vite, or maps `?url` the same wa
 ## Native
 
 `expo-camera`'s `CameraView` (back camera) with
-`barcodeScannerSettings.barcodeTypes` (`qr`, plus `ean13`, `ean8`, `upc_a` and
-`upc_e` for a 1D ask) and `onBarcodeScanned`; `useCameraPermissions` asks once
+`barcodeScannerSettings.barcodeTypes` (`qr`, plus `ean13`, `ean8`, `upc_a`,
+`upc_e` and `code128` for a 1D ask) and `onBarcodeScanned`; `useCameraPermissions` asks once
 per activation. `expo-camera` is an optional peer dependency: a native host
 that renders `QrCamera` installs it (Expo SDK 57, `npx expo install
 expo-camera`); a web host never loads it. See `NATIVE-NOTES.md`.

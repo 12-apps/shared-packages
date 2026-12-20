@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRODUCT_CODE_FORMATS } from './QrCamera.base';
+import { PRODUCT_CODE_FORMATS, SCAN_FORMATS } from './QrCamera.base';
 import { QrCamera } from './QrCamera.native';
 
 /**
@@ -179,6 +179,20 @@ describe('QrCamera (native): a read', () => {
     render(<QrCamera active formats={PRODUCT_CODE_FORMATS} onRead={() => undefined} />);
     await waitFor(() => expect(device.mounts).toBe(1));
     expect(view().barcodeScannerSettings).toEqual({ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e'] });
+  });
+
+  it('asks for Code 128 as expo-camera spells it', async () => {
+    render(<QrCamera active formats={['code_128']} onRead={() => undefined} />);
+    await waitFor(() => expect(device.mounts).toBe(1));
+    expect(view().barcodeScannerSettings).toEqual({ barcodeTypes: ['code128'] });
+  });
+
+  it('maps every format a host may name to an expo-camera type', async () => {
+    render(<QrCamera active formats={SCAN_FORMATS} onRead={() => undefined} />);
+    await waitFor(() => expect(device.mounts).toBe(1));
+    expect(view().barcodeScannerSettings).toEqual({
+      barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128'],
+    });
   });
 
   it('turns the camera off after the first read with `once`', async () => {
