@@ -64,14 +64,19 @@ export function revealFocusIn(bar: HTMLElement): void {
  * wrap their complaint), so the message under the field is never left out.
  */
 function focusReach(active: HTMLElement, bar: HTMLElement): number {
-  const view = active.ownerDocument.defaultView;
-  const height = view?.visualViewport?.height ?? view?.innerHeight ?? 0;
+  const height = visibleHeight(active);
   const focus = active.getBoundingClientRect();
   const barBox = bar.getBoundingClientRect();
   if (height > 0 && barBox.bottom - focus.top <= height) return Math.max(0, barBox.bottom - focus.bottom);
   const label = active.closest("label");
   const own = label && bar.contains(label) ? label.getBoundingClientRect().bottom - focus.bottom : 0;
   return Math.max(0, height > 0 ? Math.min(own, height - focus.height) : own);
+}
+
+/** The visible screen's height — `visualViewport`, which shrinks as a phone's keyboard opens — or 0 when unknown. */
+function visibleHeight(element: HTMLElement): number {
+  const view = element.ownerDocument.defaultView;
+  return view?.visualViewport?.height ?? view?.innerHeight ?? 0;
 }
 
 /**

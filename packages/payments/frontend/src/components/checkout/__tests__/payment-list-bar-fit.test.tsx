@@ -272,13 +272,17 @@ function placed(viewport: number, rects: Map<Element, { top: number; bottom: num
   });
 }
 
-/** The scroll margin each scrolled element carried while `scrollIntoView` ran on it. */
-function marginsWhileScrolled(): Array<{ element: Element; margin: string }> {
-  const seen: Array<{ element: Element; margin: string }> = [];
+/** Each scroll answers the scroll margin its element carried while `scrollIntoView` ran on it. */
+function recordMargins(): void {
   scrolled.mockImplementation(function (this: HTMLElement) {
-    seen.push({ element: this, margin: this.style.scrollMarginBottom });
+    return this.style.scrollMarginBottom;
   });
-  return seen;
+}
+
+/** The scroll margin `element` carried at its last scroll. */
+function lastMarginOf(element: Element): unknown {
+  const at = scrolled.mock.contexts.lastIndexOf(element);
+  return at < 0 ? undefined : scrolled.mock.results[at]?.value;
 }
 
 describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () => {
@@ -288,6 +292,7 @@ describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () 
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     const bar = await screen.findByTestId("list-pay-bar");
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    await screen.findByTestId("list-option-PIX-radio");
     tap("list-option-PIX");
     const input = await waitFor(() => cpfInput());
     await act(async () => HTMLElement.prototype.focus.call(input));
@@ -296,10 +301,10 @@ describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () 
     if (!label) throw new Error("the CPF's label wraps it");
     // The message drawn under the field: the bar is 488 px (86%), dropped into the flow, its field at the bottom edge.
     placed(568, new Map<Element, { top: number; bottom: number }>([[bar, { top: 330, bottom: 818 }], [input, { top: 528, bottom: 568 }], [label, { top: 480, bottom: 612 }]]));
-    const seen = marginsWhileScrolled();
+    recordMargins();
     await barResized(488);
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
-    await waitFor(() => expect(seen.filter((call) => call.element === input).at(-1)?.margin).toBe("250px"));
+    await waitFor(() => expect(lastMarginOf(input)).toBe("250px"));
     expect(scrolled.mock.calls.at(-1)?.[0]).toEqual({ block: "nearest" });
     // The margin is the reveal's own: the field keeps none once it is done.
     expect(input.style.scrollMarginBottom).toBe("");
@@ -311,6 +316,7 @@ describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () 
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     const bar = await screen.findByTestId("list-pay-bar");
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await screen.findByTestId("list-option-PIX-radio");
     tap("list-option-PIX");
     const input = await waitFor(() => cpfInput());
     await act(async () => HTMLElement.prototype.focus.call(input));
@@ -318,8 +324,8 @@ describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () 
     const label = input.closest("label");
     if (!label) throw new Error("the CPF's label wraps it");
     placed(380, new Map<Element, { top: number; bottom: number }>([[bar, { top: 100, bottom: 800 }], [input, { top: 300, bottom: 340 }], [label, { top: 250, bottom: 384 }]]));
-    const seen = marginsWhileScrolled();
+    recordMargins();
     await barResized(700);
-    await waitFor(() => expect(seen.filter((call) => call.element === input).at(-1)?.margin).toBe("44px"));
+    await waitFor(() => expect(lastMarginOf(input)).toBe("44px"));
   });
 });
