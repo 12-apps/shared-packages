@@ -625,6 +625,28 @@ describe("the details the chosen way to pay asks in the bar (FUT-7561)", () => {
     await waitFor(() => expect(screen.queryByTestId("list-buyer-phone")).toBeNull());
   });
 
+  it("asks the Celular of a card chosen after a wallet waited for the CPF: the wait ends with the choice (R1 F1)", async () => {
+    const { loadPaymentData } = installGoogle();
+    const customerSchema: CheckoutCustomerField[] = [{ ...MOBILE, methods: ["CARD"] }, { key: "taxId", type: "CPF", required: true }];
+    renderList({ config: walletStore(["GOOGLE_PAY"], { customerSchema }), client: stubClient([]), taxIdOnFile: false, list: { totalCents: 2700 } });
+    fireEvent.click(await screen.findByTestId("google-pay-native"));
+    expect(loadPaymentData).not.toHaveBeenCalled();
+    await screen.findByTestId("list-bar-cpf");
+    type("list-buyer-taxId", "529.982.247-25");
+    fireEvent.click(radio("list-option-CARD"));
+    const field = await within(await screen.findByTestId("list-bar-asked")).findByTestId("list-buyer-phone");
+    type("card-number", "4111 1111 1111 1111");
+    type("card-holder", "ANA TESTE");
+    type("card-expiry", "12/40");
+    type("card-cvv", "123");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(reason()).toBe("Digite seu celular para pagar pelo app.");
+    expect(payButton().disabled).toBe(true);
+    type("list-buyer-phone", "(11) 98765-4321");
+    await waitFor(() => expect(payButton().disabled).toBe(false));
+    expect(loadPaymentData).not.toHaveBeenCalled();
+  });
+
   it("asks nothing for a door row — Pix manual — and lets the Celular go when one is chosen", async () => {
     const pixManual: CheckoutDoorOption = { ...door(), id: "pix-manual", label: "Pix (chave da loja)", action: "Enviar pedido" };
     renderList({ config: handOffStore(), client: stubClient([]), taxIdOnFile: false, list: { door: [pixManual] } });

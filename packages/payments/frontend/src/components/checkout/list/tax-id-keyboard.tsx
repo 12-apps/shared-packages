@@ -36,7 +36,7 @@ const LINK_BELOW = -0.5;
  * means a keyboard is attached, a narrow desktop window included, and a
  * tablet's touch screen means the on-screen keyboard is the one that opens.
  */
-export type TaxIdKeyboard = NonNullable<CheckoutInputProps["inputMode"]>;
+type TaxIdKeyboard = NonNullable<CheckoutInputProps["inputMode"]>;
 
 /** A pointer that hovers and aims finely: a mouse or a trackpad, so a physical keyboard. */
 const PHYSICAL_KEYBOARD_QUERY = "(hover: hover) and (pointer: fine)";

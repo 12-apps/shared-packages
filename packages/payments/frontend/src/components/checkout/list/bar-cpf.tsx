@@ -7,7 +7,7 @@ import type { PaymentMethod } from "../types";
 import { BarAsked } from "./bar-asked";
 import { raisedMethod } from "./choice";
 import { CpfTop } from "./cpf-top";
-import type { ListFaceProps } from "./face-facts";
+import { barWallet, type ListFaceProps } from "./face-facts";
 import { PayerLine } from "./payer-line";
 import { cpfInBar, cpfProvider } from "./top-cpf";
 
@@ -35,7 +35,7 @@ export function raisedOf(props: ListFaceProps): PaymentMethod | null {
 }
 
 /** Whether the CPF block — with "Salvar meus dados" — is on screen: only ever in the bar (FUT-7528, FUT-7559, {@link cpfInBar}). */
-export function cpfBlockShown(props: ListFaceProps): boolean {
+function cpfBlockShown(props: ListFaceProps): boolean {
   return cpfInBar({
     top: props.state.top,
     buyer: props.c.buyer,
@@ -73,10 +73,14 @@ export function BarPayer({ props }: { props: ListFaceProps }): JSX.Element | nul
 /**
  * The details the chosen way to pay asks besides the CPF, under it in the bar
  * (FUT-7561): "Celular" for InfinitePay. A wallet never asks them — none
- * while one waits for its CPF — and a door row or Pix manual asks nothing.
+ * while the bar's button pays with one ({@link barWallet}) — and a door row or
+ * Pix manual asks nothing. A wallet that waited for its CPF ends its wait when
+ * a row is chosen, even though `walletWait` outlives it (FUT-7559): the row's
+ * Celular is then asked here, or Pagar would be held with no field to type it
+ * (FUT-7561 R1 F1).
  */
 function askedShown(props: ListFaceProps): ListFaceProps["state"]["asked"] {
-  return payingHere(props) && props.walletWait === null ? props.state.asked : [];
+  return payingHere(props) && barWallet(props) === null ? props.state.asked : [];
 }
 
 /** "Pagando como … · CPF ✓ Alterar" for a buyer with a document on file, or nothing. */
