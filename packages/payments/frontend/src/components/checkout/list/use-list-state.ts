@@ -8,7 +8,7 @@ import type { BuyerInfo, CheckoutCustomerField, CheckoutProviderConfig, PaymentM
 import { askedFields, cardComplete, lastUsedCard, onlineRows, preselection, raisedMethod, soleOption, type OnlineCapability, type OnlineRow } from "./choice";
 import { useChoiceUpkeep, useStableIds } from "./choice-upkeep";
 import { isTaxId, topCpfField } from "./top-cpf";
-import type { CheckoutListChoice } from "./types";
+import type { CheckoutListChoice, CheckoutOnlineChoice } from "./types";
 import type { ListWallet } from "./use-capability";
 
 const EMPTY_CARD: CardDetails = { number: "", holder: "", expiry: "", cvv: "" };
@@ -64,10 +64,12 @@ export interface ListState {
   choose: (next: CheckoutListChoice) => void;
   card: ListCard;
   /**
-   * The buyer's own details the chosen online option asks for INSIDE its row
-   * (M11) — the hand-off provider's mobile (K4). Never the CPF: that is `top`.
+   * The buyer's own details the chosen online option asks for in the bar, under
+   * the CPF (FUT-7561) — the hand-off provider's mobile (K4). Never the CPF: that is `top`.
    */
   asked: CheckoutCustomerField[];
+  /** What {@link asked} would be were `choice` chosen — the focus a choice moves (FUT-7561). */
+  askedFor: (choice: CheckoutOnlineChoice) => CheckoutCustomerField[];
   /** The CPF asked at the top of Pagamento, or `null` (FUT-3685, E1/E2). */
   top: CheckoutCustomerField | null;
   /** Every online method the list offers, wallets included — what the top CPF is decided over (R2). */
@@ -211,18 +213,17 @@ export function useListState(input: {
   useEffect(() => {
     onChoiceChange?.(choice);
   }, [choice, onChoiceChange]);
-  const asked = useMemo(
-    () =>
-      choice?.kind === "online"
-        ? askedFields({
-            chain: input.config?.chain,
-            method: raisedMethod(choice.method, capability.offered),
-            arrivedWith: input.arrivedWith,
-            taxIdOnFile: input.taxIdOnFile,
-          }).filter((field) => !isTaxId(field))
-        : [],
-    [choice, input.config, capability.offered, input.arrivedWith, input.taxIdOnFile],
+  const askedFor = useCallback(
+    (method: CheckoutOnlineChoice) =>
+      askedFields({
+        chain: input.config?.chain,
+        method: raisedMethod(method, capability.offered),
+        arrivedWith: input.arrivedWith,
+        taxIdOnFile: input.taxIdOnFile,
+      }).filter((field) => !isTaxId(field)),
+    [input.config, capability.offered, input.arrivedWith, input.taxIdOnFile],
   );
+  const asked = useMemo(() => (choice?.kind === "online" ? askedFor(choice.method) : []), [choice, askedFor]);
   const methods = useMemo(() => offeredOnline(rows, capability.offered, input.wallets ?? []), [rows, capability.offered, input.wallets]);
   const top = useMemo(
     () =>
@@ -235,7 +236,7 @@ export function useListState(input: {
       }),
     [input.config, methods, input.arrivedWith, input.taxIdOnFile, input.revealed],
   );
-  return { rows, settled, choice, choose, card, asked, top, methods };
+  return { rows, settled, choice, choose, card, asked, askedFor, top, methods };
 }
 
 /** The chain methods the list's rows and wallets would raise, each once. */

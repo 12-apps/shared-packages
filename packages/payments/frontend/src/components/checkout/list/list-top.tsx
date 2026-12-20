@@ -1,10 +1,12 @@
 import { Box } from "@mui/material";
 import { Suspense, useEffect, useState, type JSX, type ReactNode } from "react";
 
+import { fieldSatisfied } from "../buyer-fields";
 import type { BuyerInfo, CheckoutCustomerField, CheckoutProviderConfig, PaymentMethod } from "../types";
 
 import type { ListChargeFailure } from "./charge-runners";
 import { raisedMethod } from "./choice";
+import type { BuyerPending } from "./focus-moves";
 import { PartBoundary, deferredPart } from "./lazy-body";
 import { cpfHolds } from "./top-cpf";
 import type { CheckoutOnlineChoice, CheckoutPaymentList } from "./types";
@@ -33,7 +35,7 @@ export function gateFields(
  * chain of the method it raises needs a CPF the buyer has not given, or the
  * one typed is not valid. `false` with no CPF to ask at all.
  */
-export function cpfAskedBy(
+function cpfAskedBy(
   state: Pick<ListState, "top">,
   buyer: BuyerInfo,
   config: CheckoutProviderConfig | null,
@@ -41,6 +43,23 @@ export function cpfAskedBy(
   choice: CheckoutOnlineChoice,
 ): boolean {
   return cpfHolds(state.top, buyer, config?.chain, raisedMethod(choice, offered));
+}
+
+/**
+ * What choosing the online option `choice` leaves to type in the bar
+ * (FUT-7561): the CPF ({@link cpfAskedBy}) first, then a field its chain asks
+ * besides that the buyer has not filled — "Celular" for InfinitePay — else
+ * nothing, and the focus stays where it was.
+ */
+export function buyerPendingBy(
+  state: Pick<ListState, "top" | "askedFor">,
+  buyer: BuyerInfo,
+  config: CheckoutProviderConfig | null,
+  offered: PaymentMethod[] | null,
+  choice: CheckoutOnlineChoice,
+): BuyerPending {
+  if (cpfAskedBy(state, buyer, config, offered, choice)) return "cpf";
+  return state.askedFor(choice).some((field) => !fieldSatisfied(field, buyer[field.key])) ? "asked" : null;
 }
 
 /**

@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { taxIdKind } from "../../../card";
 import type { PaymentMethod } from "../types";
 
+import { BarAsked } from "./bar-asked";
 import { raisedMethod } from "./choice";
 import { CpfTop } from "./cpf-top";
 import type { ListFaceProps } from "./face-facts";
@@ -52,17 +53,41 @@ export function cpfBlockShown(props: ListFaceProps): boolean {
  * "Salvar meus dados para a próxima compra" — while the chosen way to pay needs
  * it, or a wallet waits for it ({@link cpfInBar}), on a computer in the "Resumo do pedido" column the bar
  * goes to; else "Pagando como … · CPF ✓ Alterar" (or "CNPJ ✓") for a buyer
- * with one on file, whose "Alterar" opens the block here, in its place.
+ * with one on file, whose "Alterar" opens the block here, in its place. Under
+ * either, the fields the chosen way to pay asks besides the CPF — "Celular"
+ * for InfinitePay ({@link BarAsked}, FUT-7561), with "Salvar meus dados" moved
+ * under them.
  */
 export function BarPayer({ props }: { props: ListFaceProps }): JSX.Element | null {
-  if (cpfBlockShown(props) && props.state.top) return <BarCpf props={props} />;
+  const asked = askedShown(props);
+  const who = cpfBlockShown(props) && props.state.top ? <BarCpf props={props} withSave={asked.length === 0} /> : <Payer props={props} />;
+  if (asked.length === 0) return who;
+  return (
+    <Box data-testid="list-bar-buyer" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      {who}
+      <BarAsked asked={asked} buyer={props.c.buyer} onBuyerChange={props.c.setBuyer} copy={props.list.copy.buyer} provider={props.provider} />
+    </Box>
+  );
+}
+
+/**
+ * The details the chosen way to pay asks besides the CPF, under it in the bar
+ * (FUT-7561): "Celular" for InfinitePay. A wallet never asks them — none
+ * while one waits for its CPF — and a door row or Pix manual asks nothing.
+ */
+function askedShown(props: ListFaceProps): ListFaceProps["state"]["asked"] {
+  return payingHere(props) && props.walletWait === null ? props.state.asked : [];
+}
+
+/** "Pagando como … · CPF ✓ Alterar" for a buyer with a document on file, or nothing. */
+function Payer({ props }: { props: ListFaceProps }): JSX.Element | null {
   const name = props.c.buyer.name?.trim();
   if (!props.taxIdOnFile || !name || props.revealed || !payingHere(props)) return null;
   return <PayerLine copy={props.list.copy} name={name} document={taxIdKind(props.c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={props.onRevealCpf} />;
 }
 
-/** The CPF block itself, in the bar: typed last, after a card's fields (FUT-7560). */
-function BarCpf({ props }: { props: ListFaceProps }): JSX.Element | null {
+/** The CPF block itself, in the bar: typed last, after a card's fields (FUT-7560); "Salvar meus dados" under the bar's last field (FUT-7561). */
+function BarCpf({ props, withSave }: { props: ListFaceProps; withSave: boolean }): JSX.Element | null {
   const { c, state, revealed } = props;
   if (!state.top) return null;
   return (
@@ -75,6 +100,7 @@ function BarCpf({ props }: { props: ListFaceProps }): JSX.Element | null {
         provider={cpfProvider(props.config?.chain, state.methods)}
         focusOnMount={revealed}
         onKeepSaved={revealed ? props.onKeepSavedCpf : undefined}
+        withSave={withSave}
       />
     </Box>
   );

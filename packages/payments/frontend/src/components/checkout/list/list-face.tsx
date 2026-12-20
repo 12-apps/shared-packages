@@ -7,7 +7,7 @@ import { PaymentErrorPanel } from "../payment-error-panel";
 import { UNRESOLVED_CODE } from "../failure-codes";
 import type { useCheckoutController } from "../use-checkout-controller";
 
-import { BarPayer, cpfBlockShown, payingHere, raisedOf } from "./bar-cpf";
+import { BarPayer, payingHere, raisedOf } from "./bar-cpf";
 import { blockedReason, cardName } from "./choice";
 import { chosenPrice, columnPrice, raisedAs, shownNudges, walletCents, walletTotal } from "./choice-price";
 import { barWallet, buttonFacts, chosenDoor, coveredByHost, inFlight, onlineTotal, unpricedTotal, walletName, type ListFaceProps } from "./face-facts";
@@ -16,12 +16,12 @@ import { armPixCopy, armedReady, otherBankShown, useArmedCharge, useDropRefusedC
 import { ListNudges } from "./list-nudges";
 import { OtherBankLink } from "./list-pix";
 import { ChoiceList } from "./choice-list";
-import { focusCpf, typesNewCard } from "./focus-moves";
+import { focusBuyer, focusCpf, typesNewCard } from "./focus-moves";
 import { debitAddressReason, useDebitAddress, useDebitRun, type DebitAddress } from "./debit-address";
 import { CardRun, WalletRun, type ListChargeFailure, type WalletSheet } from "./charge-runners";
 import { useCvvFirst } from "./cvv-first";
 import { ActionButton, ChargeBar, ListBar, holdToneOf } from "./list-bar";
-import { ListTop, TopAndRows, cpfAskedBy, gateFields, walletNeedsCpf, walletsHeld } from "./list-top";
+import { ListTop, TopAndRows, buyerPendingBy, gateFields, walletNeedsCpf, walletsHeld } from "./list-top";
 import type { ListWallet } from "./use-capability";
 import type { ListCharge } from "./use-list-charge";
 import { useApplePayPress, useCloseOrphanSheet, useGooglePayPress, type WalletPressInput } from "./wallet-press";
@@ -277,10 +277,10 @@ function BarNudges({ props, hidden, root }: { props: ListFaceProps; hidden: bool
   if (hidden) return null;
   const onChoose = ({ method, funding }: { method: CheckoutOnlineChoice; funding?: "DEBIT" }): void => {
     state.choose({ kind: "online", method, ...(funding ? { funding } : {}) });
-    // The buyer's own choice, as a tap on the row: take them to the CPF it
-    // needs — after the card's fields, when it opens a new card's (FUT-7560).
+    // The buyer's own choice, as a tap on the row: take them to the CPF or the
+    // "Celular" it needs — after the card's fields, when it opens a new card's (FUT-7560, FUT-7561).
     const typesCard = typesNewCard({ method, ...(funding ? { funding } : {}) }, state.card, false, coveredByHost(list));
-    if (!typesCard && cpfAskedBy(state, props.c.buyer, props.config, props.cap.offered, method)) focusCpf(root.current);
+    if (!typesCard) focusBuyer(root.current, buyerPendingBy(state, props.c.buyer, props.config, props.cap.offered, method));
   };
   return <ListNudges nudges={shownNudges(list.nudges, state.rows, state.choice)} onChoose={onChoose} />;
 }
@@ -369,7 +369,7 @@ export function ListFace(props: ListFaceProps): JSX.Element {
     <Box ref={root} data-testid="payment-list-step" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {shown ? (
         <TopAndRows rowsShown={rowsShown} drawn={state.settled}>
-          <ChoiceList copy={list.copy} prices={list.prices} state={state} door={list.door ?? []} ungrouped={list.ungrouped} buyer={c.buyer} onBuyerChange={c.setBuyer} provider={props.provider} failure={failure} locked={facts.locked} covered={coveredByHost(list)} cpfShown={cpfBlockShown(props)} cpfAsked={(choice) => cpfAskedBy(state, c.buyer, props.config, props.cap.offered, choice)} top={top} />
+          <ChoiceList copy={list.copy} prices={list.prices} state={state} door={list.door ?? []} ungrouped={list.ungrouped} provider={props.provider} failure={failure} locked={facts.locked} covered={coveredByHost(list)} buyerPending={(choice) => buyerPendingBy(state, c.buyer, props.config, props.cap.offered, choice)} top={top} />
         </TopAndRows>
       ) : null}
       <Runners props={props} sheet={wallets.sheet.current} onFailed={onFailed} onWalletFailed={wallets.onFailed} />

@@ -2,7 +2,7 @@
 /**
  * FUT-4104, FUT-4105 — the buyer fields say what they hold on the `<input>`.
  *
- *  - The e-mail renders `type="email"` (a phone's keyboard shows `@`), the
+ *  - In the bar (FUT-7561), the e-mail renders `type="email"` (a phone's keyboard shows `@`), the
  *    phone `type="tel"`.
  *  - Name, e-mail and phone carry the autocomplete tokens `name`, `email` and
  *    `tel`, so the browser offers the saved value.
@@ -15,7 +15,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
-import { BuyerInline } from "../list/buyer-inline";
+import { BarAsked } from "../list/bar-asked";
 import { CpfTop } from "../list/cpf-top";
 import { PT_BR_PAYMENT_LIST_COPY } from "../list/pt-BR";
 import type { CheckoutCustomerField } from "../types";
@@ -52,19 +52,28 @@ function attributesOf(testId: string): Record<"type" | "name" | "id" | "autocomp
 
 function noop(): void {}
 
-describe("the buyer details asked inside an option (FUT-4104, FUT-4105)", () => {
+describe("the buyer details asked in the bar (FUT-4104, FUT-4105, FUT-7561)", () => {
   it.each([
     ["name", "text", "name"],
     ["email", "email", "email"],
     ["phone", "tel", "tel"],
   ])("renders the %s field with type %s and autocomplete %s on its <input>", (key, type, token) => {
-    render(<BuyerInline asked={ASKED} buyer={{}} onBuyerChange={noop} copy={COPY} provider="PagBank" />);
+    render(<BarAsked asked={ASKED} buyer={{}} onBuyerChange={noop} copy={COPY} provider="PagBank" />);
     expect(inputOf(`list-buyer-${key}`).tagName).toBe("INPUT");
     expect(attributesOf(`list-buyer-${key}`)).toEqual({ type, name: key, id: `checkout-buyer-${key}`, autocomplete: token });
   });
 
-  it("gives its own document branch the same name and id as the top's, and no autocomplete", () => {
-    render(<BuyerInline asked={[TAX_ID]} buyer={{}} onBuyerChange={noop} copy={COPY} provider="PagBank" />);
+  // The row's own document branch is gone (FUT-7561): the CPF block and the
+  // other asked fields are drawn together in the bar, so their ids must not clash.
+  it("gives each field beside the CPF block its own name and id", () => {
+    render(
+      <>
+        <CpfTop field={TAX_ID} buyer={{}} onBuyerChange={noop} copy={COPY} provider="PagBank" />
+        <BarAsked asked={ASKED} buyer={{}} onBuyerChange={noop} copy={COPY} provider="PagBank" />
+      </>,
+    );
+    const ids = Array.from(document.querySelectorAll("input:not([type=checkbox])")).map((input) => input.id);
+    expect(ids).toEqual(["checkout-buyer-taxId", "checkout-buyer-name", "checkout-buyer-email", "checkout-buyer-phone"]);
     expect(attributesOf("list-buyer-taxId")).toEqual({ type: "text", name: "taxId", id: "checkout-buyer-taxId", autocomplete: null });
   });
 });

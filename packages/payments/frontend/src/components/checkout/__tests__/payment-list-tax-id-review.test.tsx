@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { formatCpfOrCnpj, taxIdInput } from "../../../card";
-import { BuyerInline } from "../list/buyer-inline";
+import { fieldSatisfied } from "../buyer-fields";
 import { CpfTop } from "../list/cpf-top";
 import { PT_BR_PAYMENT_LIST_COPY } from "../list/pt-BR";
 import type { BuyerInfo, CheckoutCustomerField } from "../types";
@@ -159,15 +159,24 @@ function enter(element: HTMLElement | null | undefined): void {
   if (element) HTMLElement.prototype.focus.call(element);
 }
 
-/** The card option of the list: the document is the last field before "Número do cartão". */
+/**
+ * The document, and a field after it that the focus is moved on to once the
+ * document is complete — by the host's own code, in an effect, as the row's
+ * document used to (its branch is gone, FUT-7561): the letters' re-entry must
+ * not pull the buyer back.
+ */
 function CardChosen(): JSX.Element {
   const [buyer, setBuyer] = useState<BuyerInfo>({ taxId: "" });
   const card = useRef<HTMLInputElement | null>(null);
   const scope = useRef<HTMLDivElement | null>(null);
+  const complete = fieldSatisfied(TAX_ID, buyer.taxId);
   useEffect(() => enter(scope.current?.querySelector<HTMLInputElement>('[data-testid="list-buyer-taxId"]')), []);
+  useEffect(() => {
+    if (complete) enter(card.current);
+  }, [complete]);
   return (
     <div ref={scope}>
-      <BuyerInline asked={[TAX_ID]} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" withConsent={false} onComplete={() => enter(card.current)} />
+      <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" withSave={false} />
       <input ref={card} data-testid="card-number" aria-label="Número do cartão" />
     </div>
   );

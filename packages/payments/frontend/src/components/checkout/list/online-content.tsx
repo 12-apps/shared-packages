@@ -4,11 +4,9 @@ import { useRef, type JSX, type KeyboardEvent } from "react";
 import { NEW_CARD, NewCardForm, detectBrand, onlyDigits } from "../../../card";
 import { ChargeFailure } from "../charge-states";
 import { UNRESOLVED_CODE } from "../failure-codes";
-import type { BuyerInfo, CheckoutCustomerField } from "../types";
 
-import { BuyerInline } from "./buyer-inline";
 import { DebitAddressFields } from "./debit-address";
-import { focusAfterCard } from "./focus-moves";
+import { focusAfterCard, type BuyerPending } from "./focus-moves";
 import { cardName } from "./choice";
 import type { ListChargeFailure } from "./charge-runners";
 import type { PaymentListCopy } from "./types";
@@ -77,15 +75,11 @@ function SavedChips({ card, copy }: { card: ListCard; copy: PaymentListCopy }): 
 /**
  * Whether a chosen online row has anything to open — a row with nothing opens
  * no box (L5). The card opens nothing of its own when the host's balance pays
- * the whole amount: no card is charged, so none is asked for.
+ * the whole amount: no card is charged, so none is asked for. The buyer's own
+ * details are asked in the bar, never in a row (FUT-7561).
  */
-export function opensContent(method: string, asked: readonly CheckoutCustomerField[], failure: ListChargeFailure | null, covered = false): boolean {
-  return (method === "CARD" && !covered) || asked.length > 0 || failure !== null;
-}
-
-/** Move the focus to the card number — the next thing to type once the CPF is complete. */
-function focusCardNumber(scope: HTMLElement | null): void {
-  scope?.querySelector<HTMLInputElement>('input[data-testid="card-number"]')?.focus();
+export function opensContent(method: string, failure: ListChargeFailure | null, covered = false): boolean {
+  return (method === "CARD" && !covered) || failure !== null;
 }
 
 /**
@@ -116,56 +110,36 @@ function CardFields({ card, copy, debit, onComplete }: { card: ListCard; copy: P
 
 /**
  * What opens inside a chosen ONLINE option, top to bottom (M11, FN:180-202):
- * the buyer's missing details, then — for the card — the saved-card chips and
- * the card fields, then a refusal of the last charge. No left indent: it all
- * starts where the row's own content starts. The card is typed first and the
- * CPF in the bar last (FUT-7560): the CVV completed takes the buyer there.
+ * for the card, the saved-card chips and the card fields, then a refusal of
+ * the last charge. No left indent: it all starts where the row's own content
+ * starts. The card is typed first and the CPF and the "Celular" in the bar
+ * last (FUT-7560, FUT-7561): the CVV completed takes the buyer there.
  */
 export function OnlineContent({
   method,
-  asked,
-  buyer,
-  onBuyerChange,
   card,
   copy,
-  provider,
   failure,
   covered = false,
-  withConsent = true,
   debit = false,
-  cpfPending = false,
+  pending = null,
 }: {
   method: "PIX" | "CARD" | "GOOGLE_PAY" | "HAND_OFF";
   /** The debit card row (FUT-3754): no saved cards, and nothing to save. */
   debit?: boolean;
-  asked: readonly CheckoutCustomerField[];
-  buyer: BuyerInfo;
-  onBuyerChange: (buyer: BuyerInfo) => void;
   card: ListCard;
   copy: PaymentListCopy;
-  provider: string | null;
   failure: ListChargeFailure | null;
   /** The host's balance pays the whole amount — no chips, no card fields. */
   covered?: boolean;
-  /** Offer "Salvar meus dados…" beside the asked fields — not when the top of Pagamento does. */
-  withConsent?: boolean;
-  /** The CPF in the bar is still to type for this row: the card, once typed, goes to it (FUT-7560). */
-  cpfPending?: boolean;
+  /** What the bar still asks for this row — the CPF, the "Celular": the card, once typed, goes to it (FUT-7560, FUT-7561). */
+  pending?: BuyerPending;
 }): JSX.Element {
   const scope = useRef<HTMLDivElement | null>(null);
   const isCard = method === "CARD" && !covered;
   return (
     <Box ref={scope} sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-      <BuyerInline
-        asked={asked}
-        buyer={buyer}
-        onBuyerChange={onBuyerChange}
-        copy={copy.buyer}
-        provider={provider}
-        onComplete={isCard ? () => focusCardNumber(scope.current) : undefined}
-        withConsent={withConsent}
-      />
-      {isCard ? <CardFields card={card} copy={copy} debit={debit} onComplete={() => focusAfterCard(scope.current, cpfPending)} /> : null}
+      {isCard ? <CardFields card={card} copy={copy} debit={debit} onComplete={() => focusAfterCard(scope.current, pending)} /> : null}
       {failure ? <ChargeFailure message={failure.message} unresolved={failure.code === UNRESOLVED_CODE} /> : null}
     </Box>
   );
