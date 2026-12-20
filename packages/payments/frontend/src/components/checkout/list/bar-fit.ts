@@ -79,11 +79,66 @@ function visibleHeight(element: HTMLElement): number {
   return view?.visualViewport?.height ?? view?.innerHeight ?? 0;
 }
 
+/** The field that holds the focus in the bar, and how tall its own <label> was when it took it. */
+type FocusHold = { focused: HTMLElement; label: HTMLElement | null; labelHeight: number };
+
+/** The <label> in `bar` that wraps `element` — the CPF's and the Celular's wrap their complaint — else null. */
+function ownLabel(element: HTMLElement, bar: HTMLElement): HTMLElement | null {
+  const label = element.closest("label");
+  return label && bar.contains(label) ? label : null;
+}
+
+/** Remember `focused` and its own <label>'s height, as the focus arrives on it. */
+function holdFor(focused: HTMLElement, bar: HTMLElement): FocusHold {
+  const label = ownLabel(focused, bar);
+  return { focused, label, labelHeight: label ? label.getBoundingClientRect().height : 0 };
+}
+
+/**
+ * How much of the bar's height is its focused field's own message, drawn or
+ * dropped since the field took the focus (FUT-7528 R2 U3): the growth (or the
+ * shrink) of that field's <label>, 0 once the focus is elsewhere.
+ */
+function heldGrowth(hold: FocusHold | null): number {
+  if (!hold?.label || hold.focused.ownerDocument.activeElement !== hold.focused) return 0;
+  return hold.label.getBoundingClientRect().height - hold.labelHeight;
+}
+
+/**
+ * Whether a bar `barHeight` tall sticks now: the share rule on its height less
+ * its focused field's own message ({@link heldGrowth}), and never a bar taller
+ * than the whole visible screen, whatever was left out.
+ */
+function sticksNow(barHeight: number, viewportHeight: number, wasStuck: boolean, hold: FocusHold | null): boolean {
+  if (viewportHeight > 0 && barHeight > viewportHeight) return false;
+  return barMayStick(barHeight - heldGrowth(hold), viewportHeight, wasStuck);
+}
+
+/** Whether `target` (a focus event's target or related target) is in `bar`. */
+function inBar(bar: HTMLElement, target: EventTarget | null): target is HTMLElement {
+  return target instanceof HTMLElement && bar.contains(target);
+}
+
+/** The field already holding the focus in `bar` when it is first measured (a re-measure on a new screen), else null. */
+function heldOnMount(bar: HTMLElement): FocusHold | null {
+  const active = bar.ownerDocument.activeElement;
+  return inBar(bar, active) ? holdFor(active, bar) : null;
+}
+
 /**
  * Whether the phone's bar sticks: measured on the bar (the host's element when
  * it carries the bar's test id, else the content) against the visible screen —
  * `visualViewport`, which shrinks as a phone's keyboard opens — again on every
  * change of either. `enabled` false (the computer's column) answers true.
+ *
+ * A field in the bar that gains or loses its message while it has the focus
+ * ("O celular precisa de DDD e 9 dígitos." as the Celular is typed) never moves
+ * the bar (FUT-7528 R2 U3): the growth of that field's own <label> since it took
+ * the focus is left out of the measure, so the bar keeps the place it had and
+ * the field does not jump under the thumb. Anything else that changes the bar
+ * (a block opening in it) or the screen still counts, a bar taller than the
+ * whole screen still scrolls with the page, and the bar is decided again, with
+ * nothing left out, as soon as the focus moves to another element or leaves it.
  */
 export function useBarStuck(content: RefObject<HTMLElement | null>, testId: string, enabled: boolean): boolean {
   const [stuck, setStuck] = useState(true);
@@ -110,10 +165,11 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
     // The host's own element when it carries the bar's test id: its padding counts.
     const bar = element.closest<HTMLElement>(`[data-testid="${testId}"]`) ?? element;
     let lastHeight: number | null = null;
+    let hold: FocusHold | null = heldOnMount(bar);
     const measure = (): void => {
       const height = view.visualViewport?.height ?? view.innerHeight;
       const barHeight = bar.getBoundingClientRect().height;
-      const next = barMayStick(barHeight, height, stuckNow.current);
+      const next = sticksNow(barHeight, height, stuckNow.current, hold);
       const grewOrShrank = lastHeight !== null && barHeight !== lastHeight;
       lastHeight = barHeight;
       if (next !== stuckNow.current) {
@@ -123,12 +179,27 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
         revealFocusIn(bar);
       }
     };
+    // The focus arriving from outside the bar: nothing has grown yet, so the decision stands. Moving
+    // within the bar or leaving it: decided again, with the last field's message counted.
+    const focusIn = (event: FocusEvent): void => {
+      hold = inBar(bar, event.target) ? holdFor(event.target, bar) : null;
+      if (inBar(bar, event.relatedTarget)) measure();
+    };
+    const focusOut = (event: FocusEvent): void => {
+      if (inBar(bar, event.relatedTarget)) return;
+      hold = null;
+      measure();
+    };
     measure();
     const observer = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(measure) : null;
     observer?.observe(bar);
+    bar.addEventListener("focusin", focusIn);
+    bar.addEventListener("focusout", focusOut);
     view.addEventListener("resize", measure);
     view.visualViewport?.addEventListener("resize", measure);
     return () => {
+      bar.removeEventListener("focusin", focusIn);
+      bar.removeEventListener("focusout", focusOut);
       observer?.disconnect();
       view.removeEventListener("resize", measure);
       view.visualViewport?.removeEventListener("resize", measure);

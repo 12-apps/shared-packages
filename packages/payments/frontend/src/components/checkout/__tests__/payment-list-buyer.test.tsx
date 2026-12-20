@@ -249,7 +249,7 @@ describe("the CPF in the bar, for the way to pay chosen (E1, FUT-7528)", () => {
     expect(loadPaymentData).not.toHaveBeenCalled();
     const field = await within(await screen.findByTestId("list-bar-cpf")).findByTestId("list-buyer-taxId");
     await waitFor(() => expect(document.activeElement).toBe(field));
-    expect(screen.getByTestId("list-wallets-waiting").textContent).toBe("O Google Pay espera o seu CPF ou CNPJ, logo abaixo.");
+    expect(screen.getByTestId("list-wallets-waiting").textContent).toBe("O Google Pay espera o seu CPF ou CNPJ.");
     expect(payButton().textContent).toContain("Pagar com Google Pay");
     expect(payButton().disabled).toBe(true);
     expect(reason()).toBe("Digite seu CPF ou CNPJ para pagar com Google Pay.");
@@ -422,7 +422,7 @@ describe("a wallet waiting for the CPF (FUT-7559)", () => {
     fireEvent.click(screen.getByTestId("google-pay-native"));
     expect(loadPaymentData).not.toHaveBeenCalled();
     await waitFor(() => expect(document.activeElement).toBe(field));
-    expect(screen.getByTestId("list-wallets-waiting").textContent).toBe("O Google Pay espera o seu CPF ou CNPJ, logo abaixo.");
+    expect(screen.getByTestId("list-wallets-waiting").textContent).toBe("O Google Pay espera o seu CPF ou CNPJ.");
   });
 
   it("keeps the CPF in the bar, with its value, when the provider refuses the wallet's charge", async () => {

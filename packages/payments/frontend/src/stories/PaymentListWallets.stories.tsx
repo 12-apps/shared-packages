@@ -40,8 +40,8 @@ export const BothWallets: StoryObj = scene(
 
 /**
  * A new buyer, no CPF: the wallets live and nothing at the top asks for it. A tap
- * opens the CPF in the bar, focused, with "O Google Pay espera o seu CPF ou CNPJ,
- * logo abaixo." under the wallets and no sheet (FUT-7559).
+ * opens the CPF in the bar, focused, with "O Google Pay espera o seu CPF ou CNPJ."
+ * under the wallets and no sheet (FUT-7559).
  */
 export const CpfMissing: StoryObj = scene(
   { chain: [BOTH], amountCents: CART_CENTS.before },

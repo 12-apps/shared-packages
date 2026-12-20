@@ -218,7 +218,7 @@ describe("the CPF at the top (FUT-3685)", () => {
 describe("the list's words (FUT-3685, T5–T8)", () => {
   it("are the contract's, word for word", () => {
     expect(COPY.wallets).toEqual({ heading: "Pagamento rápido", googlePay: "Pagar com Google Pay", applePay: "Pagar com Apple Pay", or: "ou escolha como pagar", waitsForCpf: expect.any(Function) });
-    expect(COPY.wallets.waitsForCpf?.("Google Pay")).toBe("O Google Pay espera o seu CPF ou CNPJ, logo abaixo.");
+    expect(COPY.wallets.waitsForCpf?.("Google Pay")).toBe("O Google Pay espera o seu CPF ou CNPJ.");
     expect(COPY.reasons.walletCpf?.("Apple Pay")).toBe("Digite seu CPF ou CNPJ para pagar com Apple Pay.");
     expect(COPY.onlineHeading).toBe("Pagar agora, pelo app");
     expect(COPY.pix).toEqual({ label: "Pix", hint: "Gera o código para copiar e colar" });
