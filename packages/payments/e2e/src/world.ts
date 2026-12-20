@@ -245,7 +245,7 @@ export interface PaymentsWorld {
    * the steps choose rows and type the CPF (`list-buyer-taxId`) where the list
    * asks for it — in the bar, for the way to pay chosen (FUT-7528), or at the
    * top while a wallet is offered — and press the bar.
-   * Whatever a row asks beyond the CPF — InfinitePay's mobile phone,
+   * Whatever the bar asks beyond the CPF — InfinitePay's mobile phone (FUT-7561),
    * Stripe's name and e-mail — is a fact about the store the host built, so
    * the host answers it (FUT-3627). A buyer with a CPF on file gets the payer
    * line instead of the field; the host must not arrive with one.

@@ -667,6 +667,29 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     text: ["Pix ou cartão"],
     absentTestIds: ["list-option-PIX"],
   },
+  // FUT-7561: the hand-off's one row comes chosen, and its "Celular" is asked
+  // in the bar — the CPF's look and place; with the mobile on arrival, nothing;
+  // a chain asking both draws the CPF, then the Celular; a card asking the
+  // mobile asks nothing before it is chosen.
+  "PaymentList/HandOffStoreDesktop": {
+    testIds: ["payment-list", "list-option-HAND_OFF", "list-bar-asked", "list-buyer-phone"],
+    text: ["Digite seu celular para pagar pelo app."],
+    absentTestIds: ["list-buyer-taxId"],
+  },
+  "PaymentList/HandOffPhoneOnArrival": {
+    testIds: ["payment-list", "list-option-HAND_OFF"],
+    absentTestIds: ["list-bar-asked", "list-buyer-phone"],
+    absentText: ["Digite seu celular para pagar pelo app."],
+  },
+  "PaymentList/HandOffBoth": {
+    testIds: ["payment-list", "list-bar-cpf", "list-bar-asked", "list-buyer-taxId", "list-buyer-phone"],
+    text: ["Digite seu CPF ou CNPJ para pagar pelo app."],
+  },
+  "PaymentList/CardWithMobile": {
+    testIds: ["payment-list", "list-option-PIX", "list-option-CARD"],
+    text: ["Escolha como pagar."],
+    absentTestIds: ["list-buyer-phone"],
+  },
   "PaymentList/OnlineOnly": {
     testIds: ["payment-list", "list-card-vault_1"],
     text: ["Pagar agora, pelo app"],

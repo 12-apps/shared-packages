@@ -20,7 +20,7 @@
 import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BuyerInline } from "../list/buyer-inline";
+import { BarAsked } from "../list/bar-asked";
 import { CpfTop } from "../list/cpf-top";
 import { EN_US_PAYMENT_LIST_COPY } from "../list/en-US";
 import { PT_BR_PAYMENT_LIST_COPY } from "../list/pt-BR";
@@ -89,9 +89,17 @@ function Top({ copy = COPY }: { copy?: PaymentListCopy["buyer"] }): JSX.Element 
   return <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={copy} provider="PagBank" />;
 }
 
-function Inline(): JSX.Element {
+const PHONE: CheckoutCustomerField = { key: "phone", type: "MOBILE", required: true };
+
+/** The bar asking both (FUT-7561): the document, then the "Celular" — the row no longer asks a document of its own. */
+function WithPhone(): JSX.Element {
   const [buyer, setBuyer] = useState<BuyerInfo>({ taxId: "" });
-  return <BuyerInline asked={[TAX_ID]} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" withConsent={false} />;
+  return (
+    <>
+      <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" withSave={false} />
+      <BarAsked asked={[PHONE]} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="InfinitePay" />
+    </>
+  );
 }
 
 function input(): HTMLInputElement {
@@ -104,7 +112,7 @@ function link(): HTMLElement {
 
 describe.each([
   ["the top of Pagamento", Top],
-  ["the option's own fields", Inline],
+  ["the bar asking the Celular too", WithPhone],
 ])("the document's keyboard at %s", (_where, Field) => {
   it("opens the number keyboard by default", () => {
     render(<Field />);

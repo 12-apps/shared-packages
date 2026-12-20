@@ -1,7 +1,7 @@
 /**
  * The one list's decisions, as pure functions (FUT-3591): which online rows
  * the store's chain offers, what is chosen before the buyer touches anything,
- * which of the buyer's own details must be asked inside the option, and why
+ * which of the buyer's own details must be asked in the bar, and why
  * the bar's button may not act yet. Nothing here renders or fetches, so every
  * rule is a unit test away.
  */

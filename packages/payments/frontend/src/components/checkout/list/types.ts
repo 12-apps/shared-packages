@@ -296,17 +296,17 @@ export interface PaymentListCopy extends PaymentListCreditCopy, PaymentListAmoun
   savedCard: (brand: string | null, last4: string) => string;
   /** "Outro cartão". */
   otherCard: string;
-  /** The buyer's own details asked inside the option, when the store needs one the buyer has not given. */
+  /** The buyer's own details asked in the bar (FUT-7561), when the store needs one the buyer has not given. */
   buyer: {
     /** "CPF ou CNPJ": the field takes a company card's CNPJ too (FUT-4080). The key keeps its name for hosts' packs. */
     cpf: string;
     phone: string;
     name: string;
     email: string;
-    /** "(o PagBank pede para pagar pelo app)" — `null` when no name was published. */
+    /** "(o PagBank pede para pagar pelo app)" — `null` when no name was published. No longer drawn: every field's reason is {@link cpfHint} (FUT-7561); kept for hosts' packs. */
     why: (provider: string | null) => string;
     /**
-     * The line under "CPF ou CNPJ" at the top of Pagamento (FUT-3685, T3) — "o PagBank
+     * The line under "CPF ou CNPJ" and "Celular" in the bar (FUT-3685, T3, FUT-7561) — "o PagBank
      * pede para pagar pelo app"; `null` when no name was published.
      */
     cpfHint: (provider: string | null) => string;

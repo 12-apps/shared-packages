@@ -12,8 +12,8 @@
  * method ({@link cpfHolds}): a door row never needs it (R3), and a wallet
  * pressed without it waits, with the field opened in the bar (owner's pick q2 A).
  *
- * Every other field a method asks for (the hand-off provider's mobile, K4)
- * stays inside its own row.
+ * Every other field the chosen method asks for (the hand-off provider's
+ * mobile, K4) is asked in the bar under it, for that method alone (FUT-7561).
  */
 import { buyerFieldsFor, fieldSatisfied } from "../buyer-fields";
 import { cardHead } from "../method-capability";

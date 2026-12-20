@@ -12,7 +12,7 @@ import { keyboardProps, QuietLink, TaxIdKeyboardLink, useTaxIdKeyboard } from ".
 import type { PaymentListCopy } from "./types";
 
 /** The prototype's 280px CPF field on a computer (L7), on the theme's spacing scale. */
-const FIELD_WIDE_MAX = 35;
+export const FIELD_WIDE_MAX = 35;
 
 /**
  * The list's own width from which the field stops at ~280px (FUT-3711): twice
@@ -20,7 +20,7 @@ const FIELD_WIDE_MAX = 35;
  * frame — a host laying out its own two columns puts the list in a ~680px
  * column, under the frame's 900px "wide", and the field still has to stop.
  */
-const FIELD_CAP_FROM_PX = 560;
+export const FIELD_CAP_FROM_PX = 560;
 
 /**
  * The "Salvar meus dados" row, flush with the field: the box's own 9px ring and the
@@ -101,8 +101,8 @@ function useDocumentVerdict(
   return { complaint, onTyped, onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
 }
 
-/** "Salvar meus dados para a próxima compra", when the host offers it ({@link saveRowSx}). */
-function SaveProfileRow(): JSX.Element | null {
+/** "Salvar meus dados para a próxima compra", when the host offers it ({@link saveRowSx}): once, under the bar's last field (FUT-7561). */
+export function SaveProfileRow(): JSX.Element | null {
   const { Checkbox } = useCheckoutComponents();
   const consent = usePaymentListMode()?.consent;
   if (!consent) return null;
@@ -129,7 +129,7 @@ function SaveProfileRow(): JSX.Element | null {
  * The field takes a CPF or a CNPJ, masked by its length — a buyer paying with
  * a company card gives its CNPJ — and keeps plain digits in the buyer state.
  */
-export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMount = false, onKeepSaved }: {
+export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMount = false, onKeepSaved, withSave = true }: {
   field: CheckoutCustomerField;
   buyer: BuyerInfo;
   onBuyerChange: (buyer: BuyerInfo) => void;
@@ -139,6 +139,8 @@ export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMou
   focusOnMount?: boolean;
   /** Opened over a document on file: "Manter o documento salvo" closes it and keeps that one. */
   onKeepSaved?: () => void;
+  /** "Salvar meus dados" under the field — not when the bar asks a field after it, which offers it (FUT-7561). */
+  withSave?: boolean;
 }): JSX.Element {
   const { Input, Text } = useCheckoutComponents();
   // The document the store already holds, when the host passed it, shown
@@ -190,7 +192,7 @@ export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMou
           {copy.keepSavedCpf}
         </QuietLink>
       ) : null}
-      <SaveProfileRow />
+      {withSave ? <SaveProfileRow /> : null}
     </Box>
   );
 }

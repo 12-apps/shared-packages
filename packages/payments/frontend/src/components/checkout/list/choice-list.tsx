@@ -2,12 +2,10 @@ import { Box } from "@mui/material";
 import { useId, useRef, type JSX, type ReactNode } from "react";
 
 import { useCheckoutCopy } from "../copy-context";
-import type { BuyerInfo } from "../types";
-
 import { cardName, type OnlineRow } from "./choice";
 import { onlinePrice, rowAmount } from "./choice-price";
 import type { ListChargeFailure } from "./charge-runners";
-import { focusCpf, typesNewCard } from "./focus-moves";
+import { focusBuyer, typesNewCard, type BuyerPending } from "./focus-moves";
 import { OnlineContent, opensContent } from "./online-content";
 import { GroupHeading, OptionRow } from "./option-row";
 import type { CheckoutDoorOption, CheckoutListPrices, CheckoutOnlineChoice, PaymentListCopy } from "./types";
@@ -48,23 +46,20 @@ interface RowProps {
   name: string;
   copy: PaymentListCopy;
   state: ListState;
-  buyer: BuyerInfo;
-  onBuyerChange: (buyer: BuyerInfo) => void;
   provider: string | null;
   failure: ListChargeFailure | null;
   /** The host's balance pays the whole amount: the card asks for no card at all. */
   covered?: boolean;
-  /** Whether choosing this online option leaves the CPF to type (FUT-3995). */
-  cpfAsked?: (choice: CheckoutOnlineChoice) => boolean;
+  /** What choosing this online option leaves to type in the bar — the CPF, the "Celular" (FUT-3995, FUT-7561). */
+  buyerPending?: (choice: CheckoutOnlineChoice) => BuyerPending;
   /**
    * The buyer chose an online row themselves — the list may take them to the
-   * CPF, unless the row opens a new card's fields to type first (FUT-7560).
+   * bar's CPF or "Celular", unless the row opens a new card's fields to type
+   * first (FUT-7560).
    */
   onChosenOnline: (choice: CheckoutOnlineChoice, typesCard: boolean) => void;
   /** The host's price per online row (FUT-4416); absent ⇒ no row draws an amount. */
   prices?: CheckoutListPrices;
-  /** The CPF block — with "Salvar meus dados" — is on screen, in the bar or at the top: a row does not offer the consent again. */
-  cpfShown?: boolean;
 }
 
 /** One of the store's online options, with what opens inside it. */
@@ -92,20 +87,15 @@ function OnlineOptionRow({ row, props }: { row: OnlineRow; props: RowProps }): J
       onChooseAgain={() => props.onChosenOnline(row.method, typesNewCard(row, state.card, true, props.covered ?? false))}
       testId={`list-option-${rowKey(row)}`}
     >
-      {opensContent(row.method, state.asked, props.failure, props.covered) ? (
+      {opensContent(row.method, props.failure, props.covered) ? (
         <OnlineContent
-        withConsent={!props.cpfShown}
-        method={row.method}
-        debit={row.funding === "DEBIT"}
-        asked={state.asked}
-        buyer={props.buyer}
-        onBuyerChange={props.onBuyerChange}
-        card={state.card}
-        copy={copy}
-        provider={provider}
-        failure={props.failure}
-        covered={props.covered}
-        cpfPending={props.cpfAsked?.(row.method) ?? false}
+          method={row.method}
+          debit={row.funding === "DEBIT"}
+          card={state.card}
+          copy={copy}
+          failure={props.failure}
+          covered={props.covered}
+          pending={props.buyerPending?.(row.method) ?? null}
         />
       ) : null}
     </OptionRow>
@@ -187,7 +177,7 @@ export function ChoiceList({
   // click count, so the event itself cannot tell a tap from the arrows.)
   const keyed = useRef(false);
   const onChosenOnline = (choice: CheckoutOnlineChoice, typesCard: boolean): void => {
-    if (!keyed.current && !typesCard && rest.cpfAsked?.(choice)) focusCpf(listRef.current);
+    if (!keyed.current && !typesCard) focusBuyer(listRef.current, rest.buyerPending?.(choice) ?? null);
   };
   const props: RowProps = { ...rest, name: `${base}-choice`, onChosenOnline };
   const { copy, state } = props;

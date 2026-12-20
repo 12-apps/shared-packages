@@ -7,6 +7,16 @@ import type { ListCard } from "./use-list-state";
 /** The CPF block, wherever the list draws it. */
 const CPF_BLOCK = '[data-testid="list-cpf"]';
 
+/** The other details the chosen way to pay asks in the bar — the hand-off's "Celular" (FUT-7561). */
+const ASKED_BLOCK = '[data-testid="list-bar-asked"]';
+
+/**
+ * What the buyer still has to type in the bar for a way to pay (FUT-7561): the
+ * CPF first, then the details its chain asks besides — "Celular" for
+ * InfinitePay — or nothing.
+ */
+export type BuyerPending = "cpf" | "asked" | null;
+
 /**
  * Put the buyer in the CPF the choice they just made asks for (FUT-3995,
  * FUT-7528): the field the choice opens in the bar — drawn now, still inside
@@ -16,10 +26,26 @@ const CPF_BLOCK = '[data-testid="list-cpf"]';
  * the field is looked for in the list first, then in its document.
  */
 export function focusCpf(list: HTMLElement | null): void {
+  focusBlock(list, CPF_BLOCK);
+}
+
+/**
+ * Put the buyer in what the choice leaves to type in the bar (FUT-7561): the
+ * CPF while it is pending ({@link focusCpf}), else the first empty field the
+ * chain asks besides it — the "Celular" of a hand-off to InfinitePay.
+ */
+export function focusBuyer(list: HTMLElement | null, pending: BuyerPending): void {
+  if (pending === "cpf") focusCpf(list);
+  else if (pending === "asked") focusBlock(list, ASKED_BLOCK);
+}
+
+/** Focus the block's first empty field (else its first), drawn now; the block, words included, scrolled into view only when it is not already. */
+function focusBlock(list: HTMLElement | null, selector: string): void {
   if (!list) return;
   flushSync(() => undefined);
-  const block = list.querySelector<HTMLElement>(CPF_BLOCK) ?? list.ownerDocument.querySelector<HTMLElement>(CPF_BLOCK);
-  const input = block?.querySelector<HTMLInputElement>("input");
+  const block = list.querySelector<HTMLElement>(selector) ?? list.ownerDocument.querySelector<HTMLElement>(selector);
+  const inputs = Array.from(block?.querySelectorAll<HTMLInputElement>("input:not([type=checkbox])") ?? []);
+  const input = inputs.find((field) => field.value.trim() === "") ?? inputs[0];
   if (!block || !input) return;
   input.focus({ preventScroll: true });
   // Absent where there is no layout (jsdom, a host's own tests): the focus alone.
@@ -74,18 +100,18 @@ function focusPay(scope: HTMLElement): void {
 /**
  * Where the focus goes once the card's last field, the CVV, is complete
  * (FUT-7560, owner's pick q3 A): the debit card's billing address while a
- * field of it is empty — it is still the card's — else the CPF in the bar when
- * the payment still needs it typed, else "Pagar" — the CPF typed or on file
- * is not jumped back to. A refused card's CVV typed again (FUT-4401) goes the
- * same way.
+ * field of it is empty — it is still the card's — else what the bar still asks
+ * ({@link focusBuyer}: the CPF, then the "Celular", FUT-7561), else "Pagar" — a
+ * field typed or on file is not jumped back to. A refused card's CVV typed
+ * again (FUT-4401) goes the same way.
  */
-export function focusAfterCard(scope: HTMLElement | null, cpfPending: boolean): void {
+export function focusAfterCard(scope: HTMLElement | null, pending: BuyerPending): void {
   if (!scope) return;
   const address = emptyAddressField(scope);
   if (address) {
     address.focus();
     return;
   }
-  if (cpfPending) focusCpf(scope);
+  if (pending) focusBuyer(scope, pending);
   else focusPay(scope);
 }

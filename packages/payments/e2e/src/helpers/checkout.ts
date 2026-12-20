@@ -198,7 +198,7 @@ async function listIsPixOnly(page: Page): Promise<boolean> {
  * one tap, "Gerar Pix", so that tap is made here — the buyer has no
  * other gesture to make, and the scenario's next line is about the code.
  *
- * Whatever ELSE a row asks for is the host's to have filled in `open`: which
+ * Whatever ELSE the bar asks for (the Celular, FUT-7561) is the host's to have filled in `open`: which
  * fields a provider requires is a fact about the store, not the buyer.
  */
 export async function reachPayment(page: Page): Promise<void> {
