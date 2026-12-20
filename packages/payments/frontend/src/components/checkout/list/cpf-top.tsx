@@ -1,13 +1,12 @@
 import { Box, type Theme } from "@mui/material";
 import { useEffect, useRef, useState, type JSX } from "react";
 
-import { taxIdCharacters, taxIdInput, taxIdKind, validateCpfOrCnpj } from "../../../card";
-import { fieldSatisfied } from "../buyer-fields";
+import { taxIdCharacters, taxIdInput, validateCpfOrCnpj } from "../../../card";
 import { useCheckoutCopy } from "../copy-context";
 import type { BuyerInfo, CheckoutCustomerField } from "../types";
 import { useCheckoutComponents } from "../ui";
 
-import { complaintOf, inputAttributesOf, placeholderOf, taxIdField, useOnComplete } from "./buyer-inline";
+import { complaintOf, inputAttributesOf, placeholderOf, taxIdField } from "./buyer-inline";
 import { usePaymentListMode } from "./context";
 import { keyboardProps, QuietLink, TaxIdKeyboardLink, useTaxIdKeyboard } from "./tax-id-keyboard";
 import type { PaymentListCopy } from "./types";
@@ -36,24 +35,13 @@ const saveRowSx = (t: Theme) => ({
 });
 
 /**
- * Whether the document is complete enough to move the buyer on (FUT-4080).
- *
- * A CNPJ's first 11 digits can themselves be a valid CPF (`11222355000141`),
- * so a CPF reached by TYPING may be a CNPJ on its way: moving the focus then
- * would send the rest of the CNPJ into the card number. So the field moves on
- * only for what cannot grow: a valid CNPJ (14 digits, the most it keeps), or a
- * valid CPF that arrived whole in one change — pasted or autofilled. A CPF
- * typed digit by digit stays put, and the buyer taps the next field.
+ * Whether the document's last change wrote it whole — a paste or an autofill
+ * ({@link arrivedInOneGo}) — which judges it at once ({@link taxIdJudged}).
+ * The field no longer moves the focus on once complete: the card is typed
+ * first and the CPF last (FUT-7560), so nothing follows it to go to.
  */
-function useTaxIdAdvance(
-  field: CheckoutCustomerField,
-  value: string,
-  onComplete: (() => void) | undefined,
-): { arrivedWhole: boolean; onTyped: (next: string) => void } {
+function useArrivedWhole(value: string): { arrivedWhole: boolean; onTyped: (next: string) => void } {
   const [arrivedWhole, setArrivedWhole] = useState(false);
-  const satisfied = value.trim() !== "" && fieldSatisfied(field, value);
-  const kind = taxIdKind(value);
-  useOnComplete(satisfied && (kind === "CNPJ" || (kind === "CPF" && arrivedWhole)), onComplete);
   return {
     arrivedWhole,
     // A change that leaves the digits as they were — a mask "." or "-" deleted —
@@ -98,16 +86,15 @@ export function taxIdJudged(input: { focused: boolean; digits: number; arrivedWh
 /**
  * The document field's complaint, shown only once the value is judged
  * (FUT-4106, {@link taxIdJudged}), plus the change/focus handlers that feed
- * that judgement and FUT-4080's focus-advance.
+ * that judgement.
  */
 function useDocumentVerdict(
   field: CheckoutCustomerField,
   value: string,
   copy: PaymentListCopy["buyer"],
-  onComplete: (() => void) | undefined,
 ): { complaint: string | undefined; onTyped: (next: string) => void; onFocus: () => void; onBlur: () => void } {
   const fieldCopy = useCheckoutCopy().card.fields;
-  const { arrivedWhole, onTyped } = useTaxIdAdvance(field, value, onComplete);
+  const { arrivedWhole, onTyped } = useArrivedWhole(value);
   const [focused, setFocused] = useState(false);
   const judged = taxIdJudged({ focused, digits: taxIdCharacters(value).length, arrivedWhole });
   const complaint = judged ? complaintOf(field, value, copy, (typed) => validateCpfOrCnpj(typed, fieldCopy)) : undefined;
@@ -141,17 +128,13 @@ function SaveProfileRow(): JSX.Element | null {
  *
  * The field takes a CPF or a CNPJ, masked by its length — a buyer paying with
  * a company card gives its CNPJ — and keeps plain digits in the buyer state.
- *
- * When the document is complete and cannot grow ({@link useTaxIdAdvance}), `onComplete` fires once — the list moves the focus
- * to "Número do cartão" when a card typed now is chosen.
  */
-export function CpfTop({ field, buyer, onBuyerChange, copy, provider, onComplete, focusOnMount = false, onKeepSaved }: {
+export function CpfTop({ field, buyer, onBuyerChange, copy, provider, focusOnMount = false, onKeepSaved }: {
   field: CheckoutCustomerField;
   buyer: BuyerInfo;
   onBuyerChange: (buyer: BuyerInfo) => void;
   copy: PaymentListCopy["buyer"];
   provider: string | null;
-  onComplete?: () => void;
   /** Opened by "Alterar" on the payer line: the field takes the focus as it appears. */
   focusOnMount?: boolean;
   /** Opened over a document on file: "Manter o documento salvo" closes it and keeps that one. */
@@ -161,7 +144,7 @@ export function CpfTop({ field, buyer, onBuyerChange, copy, provider, onComplete
   // The document the store already holds, when the host passed it, shown
   // masked — as a CNPJ when it is one — and editable.
   const value = taxIdField.shown(buyer.taxId ?? "");
-  const { complaint, onTyped, onFocus, onBlur } = useDocumentVerdict(field, value, copy, onComplete);
+  const { complaint, onTyped, onFocus, onBlur } = useDocumentVerdict(field, value, copy);
   const scope = useRef<HTMLDivElement | null>(null);
   const keyboard = useTaxIdKeyboard(scope, copy, value);
   useEffect(() => {

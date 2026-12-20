@@ -15,7 +15,8 @@ import { usePaymentListMode, type PaymentListMode } from "./context";
 import { armPixCopy, armedReady, otherBankShown, useArmedCharge, useDropRefusedCopy } from "./list-memory";
 import { ListNudges } from "./list-nudges";
 import { OtherBankLink } from "./list-pix";
-import { ChoiceList, focusCpf } from "./choice-list";
+import { ChoiceList } from "./choice-list";
+import { focusCpf, typesNewCard } from "./focus-moves";
 import { debitAddressReason, useDebitAddress, useDebitRun, type DebitAddress } from "./debit-address";
 import { CardRun, WalletRun, type ListChargeFailure, type WalletSheet } from "./charge-runners";
 import { useCvvFirst } from "./cvv-first";
@@ -276,8 +277,10 @@ function BarNudges({ props, hidden, root }: { props: ListFaceProps; hidden: bool
   if (hidden) return null;
   const onChoose = ({ method, funding }: { method: CheckoutOnlineChoice; funding?: "DEBIT" }): void => {
     state.choose({ kind: "online", method, ...(funding ? { funding } : {}) });
-    // The buyer's own choice, as a tap on the row: take them to the CPF it needs.
-    if (cpfAskedBy(state, props.c.buyer, props.config, props.cap.offered, method)) focusCpf(root.current);
+    // The buyer's own choice, as a tap on the row: take them to the CPF it
+    // needs — after the card's fields, when it opens a new card's (FUT-7560).
+    const typesCard = typesNewCard({ method, ...(funding ? { funding } : {}) }, state.card, false, coveredByHost(list));
+    if (!typesCard && cpfAskedBy(state, props.c.buyer, props.config, props.cap.offered, method)) focusCpf(root.current);
   };
   return <ListNudges nudges={shownNudges(list.nudges, state.rows, state.choice)} onChoose={onChoose} />;
 }
@@ -372,7 +375,7 @@ export function ListFace(props: ListFaceProps): JSX.Element {
       <Runners props={props} sheet={wallets.sheet.current} onFailed={onFailed} onWalletFailed={wallets.onFailed} />
       <RaiseError c={c} owned={list.ownedRefusals} onRetry={() => act()} />
       {shown ? (
-        <ListBar summary={list.summary} summaryInfo={list.summaryInfo} sheetHeld={facts.charging} sheetShut={props.revealed} extras={facts.extras} payer={facts.charging ? null : <BarPayer props={props} list={root} />} reason={facts.underButton} reasonTone={holdToneOf(list.hold, facts.underButton)} actionLabel={buttonFacts(props).label} heldTotal={state.choice ? null : props.total} live={facts.live} discount={facts.discount} nudges={<BarNudges props={props} hidden={facts.locked} root={root} />} due={facts.due}>
+        <ListBar summary={list.summary} summaryInfo={list.summaryInfo} sheetHeld={facts.charging} sheetShut={props.revealed} extras={facts.extras} payer={facts.charging ? null : <BarPayer props={props} />} reason={facts.underButton} reasonTone={holdToneOf(list.hold, facts.underButton)} actionLabel={buttonFacts(props).label} heldTotal={state.choice ? null : props.total} live={facts.live} discount={facts.discount} nudges={<BarNudges props={props} hidden={facts.locked} root={root} />} due={facts.due}>
           <BarAction props={props} failure={failure ?? wallets.failure} act={act} onCancel={onCancel} reason={reason} returnFocus={returnFocus} />
         </ListBar>
       ) : null}

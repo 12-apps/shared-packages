@@ -237,6 +237,20 @@ describe("the pay button is live again after a refusal that kept the card (FUT-4
     expect(createOrder).toHaveBeenCalledTimes(1);
   });
 
+  it("the CVV typed again takes the focus to Pagar — the CPF is already there (FUT-7560)", async () => {
+    const { client } = await typedCard(refusedWith({ declineReason: "CARD_DECLINED" }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    const focusesBefore = focusedOn.mock.contexts.length;
+
+    fireEvent.change(field("card-cvv"), { target: { value: "321" } });
+
+    await waitFor(() => expect(focusedOn.mock.contexts.slice(focusesBefore)).toContain(payButton()));
+    expect(focusedOn.mock.contexts.slice(focusesBefore)).not.toContain(field("card-cvv"));
+    // Focused, not pressed: nothing more is charged until the buyer presses it.
+    expect(client.charge).toHaveBeenCalledTimes(1);
+  });
+
   it("20007 — the button is live at once, with no reason under it", async () => {
     await typedCard(refusedWith({ declineReason: "INVALID_CARD", retriable: false }));
     await press();

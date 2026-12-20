@@ -336,12 +336,12 @@ function DefaultRadioGroup({ label, value, onChange, options, dataTestId }: Chec
   );
 }
 
-function DefaultActionBar({ children, dataTestId }: CheckoutActionBarProps): JSX.Element {
+function DefaultActionBar({ children, dataTestId, stuck = true }: CheckoutActionBarProps): JSX.Element {
   return (
     <Box
       data-testid={dataTestId}
       sx={{
-        position: 'sticky',
+        position: stuck ? 'sticky' : 'static',
         bottom: 0,
         zIndex: 2,
         bgcolor: 'background.paper',

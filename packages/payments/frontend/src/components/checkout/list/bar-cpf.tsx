@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { JSX, RefObject } from "react";
+import type { JSX } from "react";
 
 import { taxIdKind } from "../../../card";
 import type { PaymentMethod } from "../types";
@@ -46,11 +46,6 @@ export function cpfBlockShown(props: ListFaceProps): boolean {
   });
 }
 
-/** Move the focus to "Número do cartão" — the next thing to type once the CPF is complete. */
-function focusCardNumber(list: HTMLElement | null): void {
-  list?.querySelector<HTMLInputElement>('input[data-testid="card-number"]')?.focus();
-}
-
 /**
  * Who is paying, in the bar right above the button (FUT-7528, owner's pick q1
  * A): the CPF block — "CPF ou CNPJ", the provider's reason, the field and
@@ -59,18 +54,17 @@ function focusCardNumber(list: HTMLElement | null): void {
  * goes to; else "Pagando como … · CPF ✓ Alterar" (or "CNPJ ✓") for a buyer
  * with one on file, whose "Alterar" opens the block here, in its place.
  */
-export function BarPayer({ props, list }: { props: ListFaceProps; list: RefObject<HTMLElement | null> }): JSX.Element | null {
-  if (cpfBlockShown(props) && props.state.top) return <BarCpf props={props} list={list} />;
+export function BarPayer({ props }: { props: ListFaceProps }): JSX.Element | null {
+  if (cpfBlockShown(props) && props.state.top) return <BarCpf props={props} />;
   const name = props.c.buyer.name?.trim();
   if (!props.taxIdOnFile || !name || props.revealed || !payingHere(props)) return null;
   return <PayerLine copy={props.list.copy} name={name} document={taxIdKind(props.c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={props.onRevealCpf} />;
 }
 
-/** The CPF block itself, in the bar; a complete CPF moves on to the card number when a new card is chosen. */
-function BarCpf({ props, list }: { props: ListFaceProps; list: RefObject<HTMLElement | null> }): JSX.Element | null {
+/** The CPF block itself, in the bar: typed last, after a card's fields (FUT-7560). */
+function BarCpf({ props }: { props: ListFaceProps }): JSX.Element | null {
   const { c, state, revealed } = props;
   if (!state.top) return null;
-  const typingCard = state.choice?.kind === "online" && state.choice.method === "CARD";
   return (
     <Box data-testid="list-bar-cpf">
       <CpfTop
@@ -79,7 +73,6 @@ function BarCpf({ props, list }: { props: ListFaceProps; list: RefObject<HTMLEle
         onBuyerChange={c.setBuyer}
         copy={props.list.copy.buyer}
         provider={cpfProvider(props.config?.chain, state.methods)}
-        onComplete={typingCard ? () => focusCardNumber(list.current) : undefined}
         focusOnMount={revealed}
         onKeepSaved={revealed ? props.onKeepSavedCpf : undefined}
       />

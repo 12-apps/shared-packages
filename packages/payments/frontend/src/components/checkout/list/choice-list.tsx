@@ -1,6 +1,5 @@
 import { Box } from "@mui/material";
 import { useId, useRef, type JSX, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 
 import { useCheckoutCopy } from "../copy-context";
 import type { BuyerInfo } from "../types";
@@ -8,6 +7,7 @@ import type { BuyerInfo } from "../types";
 import { cardName, type OnlineRow } from "./choice";
 import { onlinePrice, rowAmount } from "./choice-price";
 import type { ListChargeFailure } from "./charge-runners";
+import { focusCpf, typesNewCard } from "./focus-moves";
 import { OnlineContent, opensContent } from "./online-content";
 import { GroupHeading, OptionRow } from "./option-row";
 import type { CheckoutDoorOption, CheckoutListPrices, CheckoutOnlineChoice, PaymentListCopy } from "./types";
@@ -43,28 +43,6 @@ function useUnavailableHint(): string {
   return useCheckoutCopy().screens.method.unavailableHere;
 }
 
-/** The CPF block, wherever the list draws it. */
-const CPF_BLOCK = '[data-testid="list-cpf"]';
-
-/**
- * Put the buyer in the CPF the choice they just made asks for (FUT-3995,
- * FUT-7528): the field the choice opens in the bar — drawn now, still inside
- * the tap's own handler, so a phone opens its keyboard — or the one a wallet
- * pressed without it opened there (FUT-7559). The block, words included, is scrolled into view only
- * when it is not already. The bar is the host's (or the computer's column), so
- * the field is looked for in the list first, then in its document.
- */
-export function focusCpf(list: HTMLElement | null): void {
-  if (!list) return;
-  flushSync(() => undefined);
-  const block = list.querySelector<HTMLElement>(CPF_BLOCK) ?? list.ownerDocument.querySelector<HTMLElement>(CPF_BLOCK);
-  const input = block?.querySelector<HTMLInputElement>("input");
-  if (!block || !input) return;
-  input.focus({ preventScroll: true });
-  // Absent where there is no layout (jsdom, a host's own tests): the focus alone.
-  if (typeof block.scrollIntoView === "function") block.scrollIntoView({ block: "nearest" });
-}
-
 /** What every row of the list is drawn from. */
 interface RowProps {
   name: string;
@@ -78,8 +56,11 @@ interface RowProps {
   covered?: boolean;
   /** Whether choosing this online option leaves the CPF to type (FUT-3995). */
   cpfAsked?: (choice: CheckoutOnlineChoice) => boolean;
-  /** The buyer chose an online row themselves — the list may take them to the CPF. */
-  onChosenOnline: (choice: CheckoutOnlineChoice) => void;
+  /**
+   * The buyer chose an online row themselves — the list may take them to the
+   * CPF, unless the row opens a new card's fields to type first (FUT-7560).
+   */
+  onChosenOnline: (choice: CheckoutOnlineChoice, typesCard: boolean) => void;
   /** The host's price per online row (FUT-4416); absent ⇒ no row draws an amount. */
   prices?: CheckoutListPrices;
   /** The CPF block — with "Salvar meus dados" — is on screen, in the bar or at the top: a row does not offer the consent again. */
@@ -104,11 +85,11 @@ function OnlineOptionRow({ row, props }: { row: OnlineRow; props: RowProps }): J
       onChoose={() => {
         state.choose({ kind: "online", method: row.method, ...(row.funding ? { funding: row.funding } : {}) });
         // Only the buyer's own choice: a preselection never comes through here.
-        props.onChosenOnline(row.method);
+        props.onChosenOnline(row.method, typesNewCard(row, state.card, false, props.covered ?? false));
       }}
       // A tap on the row already chosen (a preselected last method) changes
       // nothing, but is the buyer's own choice all the same.
-      onChooseAgain={() => props.onChosenOnline(row.method)}
+      onChooseAgain={() => props.onChosenOnline(row.method, typesNewCard(row, state.card, true, props.covered ?? false))}
       testId={`list-option-${rowKey(row)}`}
     >
       {opensContent(row.method, state.asked, props.failure, props.covered) ? (
@@ -124,6 +105,7 @@ function OnlineOptionRow({ row, props }: { row: OnlineRow; props: RowProps }): J
         provider={provider}
         failure={props.failure}
         covered={props.covered}
+        cpfPending={props.cpfAsked?.(row.method) ?? false}
         />
       ) : null}
     </OptionRow>
@@ -204,8 +186,8 @@ export function ChoiceList({
   // clears it. (A tap on a row's words reaches the radio as a click with no
   // click count, so the event itself cannot tell a tap from the arrows.)
   const keyed = useRef(false);
-  const onChosenOnline = (choice: CheckoutOnlineChoice): void => {
-    if (!keyed.current && rest.cpfAsked?.(choice)) focusCpf(listRef.current);
+  const onChosenOnline = (choice: CheckoutOnlineChoice, typesCard: boolean): void => {
+    if (!keyed.current && !typesCard && rest.cpfAsked?.(choice)) focusCpf(listRef.current);
   };
   const props: RowProps = { ...rest, name: `${base}-choice`, onChosenOnline };
   const { copy, state } = props;

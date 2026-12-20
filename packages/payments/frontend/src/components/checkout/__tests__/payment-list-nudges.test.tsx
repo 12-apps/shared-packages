@@ -74,6 +74,23 @@ describe("a nudge's choice is the buyer's own (review round 1)", () => {
     Element.prototype.scrollIntoView = nativeScroll;
   });
 
+  it("leaves the CPF for after the card when it chooses Cartão and opens a new card's fields (FUT-7560)", async () => {
+    const nativeScroll = Element.prototype.scrollIntoView;
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const toCard: CheckoutListNudge = { id: "to-card", text: "No cartão fica", action: { label: "Pagar com cartão", choose: { method: "CARD" } } };
+    renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false, list: { lastMethod: "PIX", nudges: [toCard] } });
+    await screen.findByTestId("list-cpf");
+    fireEvent.click(await screen.findByTestId("list-nudge-to-card-action"));
+    await waitFor(() => expect(radio("list-option-CARD").checked).toBe(true));
+    await screen.findByTestId("card-number");
+    const field = screen.getByTestId("list-buyer-taxId");
+    const input = field.tagName === "INPUT" ? field : field.querySelector("input");
+    await waitFor(() => expect(document.activeElement).not.toBe(input));
+    expect(scrolled.mock.contexts).not.toContain(screen.getByTestId("list-cpf"));
+    Element.prototype.scrollIntoView = nativeScroll;
+  });
+
   it("wraps its link under the sentence on a narrow row rather than squeezing it (U1, U6)", async () => {
     renderList({ config: onPageStore(), client: stubClient([SAVED_VISA]), list: { nudges: [TO_PIX] } });
     const strip = await screen.findByTestId("list-nudge-to-pix");

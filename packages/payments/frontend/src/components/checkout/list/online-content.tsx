@@ -8,6 +8,7 @@ import type { BuyerInfo, CheckoutCustomerField } from "../types";
 
 import { BuyerInline } from "./buyer-inline";
 import { DebitAddressFields } from "./debit-address";
+import { focusAfterCard } from "./focus-moves";
 import { cardName } from "./choice";
 import type { ListChargeFailure } from "./charge-runners";
 import type { PaymentListCopy } from "./types";
@@ -92,7 +93,7 @@ function focusCardNumber(scope: HTMLElement | null): void {
  * card (FUT-3754) is always typed — a saved card is charged as credit — and is
  * never offered for saving.
  */
-function CardFields({ card, copy, debit }: { card: ListCard; copy: PaymentListCopy; debit: boolean }): JSX.Element {
+function CardFields({ card, copy, debit, onComplete }: { card: ListCard; copy: PaymentListCopy; debit: boolean; onComplete: () => void }): JSX.Element {
   return (
     <>
       {debit ? null : <SavedChips card={card} copy={copy} />}
@@ -105,6 +106,7 @@ function CardFields({ card, copy, debit }: { card: ListCard; copy: PaymentListCo
           setCard={card.setCard}
           setFieldErrors={card.setFieldErrors}
           onSaveCardChange={debit ? undefined : card.setSaveCard}
+          onComplete={onComplete}
         />
       ) : null}
       {debit && copy.debit ? <DebitAddressFields copy={copy.debit} /> : null}
@@ -116,7 +118,8 @@ function CardFields({ card, copy, debit }: { card: ListCard; copy: PaymentListCo
  * What opens inside a chosen ONLINE option, top to bottom (M11, FN:180-202):
  * the buyer's missing details, then — for the card — the saved-card chips and
  * the card fields, then a refusal of the last charge. No left indent: it all
- * starts where the row's own content starts.
+ * starts where the row's own content starts. The card is typed first and the
+ * CPF in the bar last (FUT-7560): the CVV completed takes the buyer there.
  */
 export function OnlineContent({
   method,
@@ -130,6 +133,7 @@ export function OnlineContent({
   covered = false,
   withConsent = true,
   debit = false,
+  cpfPending = false,
 }: {
   method: "PIX" | "CARD" | "GOOGLE_PAY" | "HAND_OFF";
   /** The debit card row (FUT-3754): no saved cards, and nothing to save. */
@@ -145,6 +149,8 @@ export function OnlineContent({
   covered?: boolean;
   /** Offer "Salvar meus dados…" beside the asked fields — not when the top of Pagamento does. */
   withConsent?: boolean;
+  /** The CPF in the bar is still to type for this row: the card, once typed, goes to it (FUT-7560). */
+  cpfPending?: boolean;
 }): JSX.Element {
   const scope = useRef<HTMLDivElement | null>(null);
   const isCard = method === "CARD" && !covered;
@@ -159,7 +165,7 @@ export function OnlineContent({
         onComplete={isCard ? () => focusCardNumber(scope.current) : undefined}
         withConsent={withConsent}
       />
-      {isCard ? <CardFields card={card} copy={copy} debit={debit} /> : null}
+      {isCard ? <CardFields card={card} copy={copy} debit={debit} onComplete={() => focusAfterCard(scope.current, cpfPending)} /> : null}
       {failure ? <ChargeFailure message={failure.message} unresolved={failure.code === UNRESOLVED_CODE} /> : null}
     </Box>
   );

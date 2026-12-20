@@ -12,17 +12,17 @@
  *    are usually not a valid CPF.
  *  - A complete value set in one go is judged at once — valid clears, invalid
  *    complains — so a paste or a fill still recovers the field.
- *  - FUT-4080's focus advance is untouched: a CNPJ typed to its 14th digit
- *    moves the buyer on.
+ *  - A complete document keeps the focus (FUT-7560): the card is typed
+ *    first and the CPF last, so FUT-4080's advance to the card is gone.
  */
 import { useState, type JSX } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { arrivedInOneGo, CpfTop, taxIdJudged } from "../list/cpf-top";
 import { PT_BR_PAYMENT_LIST_COPY } from "../list/pt-BR";
 import type { BuyerInfo, CheckoutCustomerField } from "../types";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "./test-utils";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "./test-utils";
 
 afterEach(cleanup);
 
@@ -37,9 +37,9 @@ const INVALID_CPF = "52998224700";
 const VALID_CNPJ = "11222333000181";
 const INVALID_CNPJ = "11222333000182";
 
-function Document({ initial = "", onComplete }: { initial?: string; onComplete?: () => void }): JSX.Element {
+function Document({ initial = "" }: { initial?: string }): JSX.Element {
   const [buyer, setBuyer] = useState<BuyerInfo>({ taxId: initial });
-  return <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" onComplete={onComplete} />;
+  return <CpfTop field={TAX_ID} buyer={buyer} onBuyerChange={setBuyer} copy={COPY} provider="PagBank" />;
 }
 
 function input(): HTMLInputElement {
@@ -223,22 +223,24 @@ describe("a whole document set in one go (FUT-4106)", () => {
   });
 });
 
-describe("the focus advance under the deferred judgment (FUT-4080)", () => {
-  it("still moves the buyer on at a valid CNPJ's 14th typed digit", async () => {
-    const onComplete = vi.fn();
-    render(<Document onComplete={onComplete} />);
+describe("a complete document under the deferred judgment (FUT-7560)", () => {
+  it("keeps the focus at a valid CNPJ's 14th typed digit", async () => {
+    render(<Document />);
+    await act(async () => HTMLElement.prototype.focus.call(input()));
     enter();
     typeDigitByDigit(VALID_CNPJ);
-    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(input().value).toBe("11.222.333/0001-81"));
+    await waitFor(() => expect(document.activeElement).toBe(input()));
     expect(complaint()).toBeNull();
   });
 
-  it("still moves the buyer on when a valid CPF is pasted whole", async () => {
-    const onComplete = vi.fn();
-    render(<Document onComplete={onComplete} />);
+  it("keeps the focus when a valid CPF is pasted whole", async () => {
+    render(<Document />);
+    await act(async () => HTMLElement.prototype.focus.call(input()));
     enter();
     type(VALID_CPF);
-    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(input().value).toBe("529.982.247-25"));
+    await waitFor(() => expect(document.activeElement).toBe(input()));
   });
 });
 

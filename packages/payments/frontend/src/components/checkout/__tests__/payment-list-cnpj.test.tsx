@@ -124,8 +124,9 @@ describe("the focus while a CNPJ is typed", () => {
     await waitFor(() => expect(document.activeElement).toBe(field()));
     typeDigitByDigit(CPF_SHAPED_CNPJ);
     await waitFor(() => expect(field().value).toBe("11.222.355/0001-41"));
-    // A valid CNPJ cannot grow, so only now does the buyer move on to the card.
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("card-number")));
+    // The card is typed first and the CPF last (FUT-7560): a complete CNPJ has
+    // nothing after it to move the buyer on to, so the focus stays in it.
+    await waitFor(() => expect(document.activeElement).toBe(field()));
   });
 
   it("keeps a CPF typed digit by digit in the field — it may be a CNPJ's start", async () => {

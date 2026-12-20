@@ -7,6 +7,8 @@
  * tapped, and the bar's own reason would point at it (FUT-4416 UI review).
  */
 
+import { revealFocusIn } from "./bar-fit";
+
 /** The part of a box this needs — a `DOMRect` fits. */
 export interface RowBox {
   top: number;
@@ -56,12 +58,19 @@ export function revealRow(row: HTMLElement | null, viewportHeight?: number): voi
   if (height === undefined) return;
   const bar = barOf(row.ownerDocument);
   const clearance = barClearance(box, bar?.getBoundingClientRect() ?? null, height);
-  // A row taller than the room above the bar: its top at the top of the screen.
-  if (box.bottom - box.top + ROW_TO_BAR_GAP > height - clearance) return row.scrollIntoView({ block: "start" });
-  const previous = row.style.scrollMarginBottom;
-  row.style.scrollMarginBottom = `${clearance + ROW_TO_BAR_GAP}px`;
-  row.scrollIntoView({ block: "nearest" });
-  row.style.scrollMarginBottom = previous;
+  if (box.bottom - box.top + ROW_TO_BAR_GAP > height - clearance) {
+    // A row taller than the room above the bar: its top at the top of the screen.
+    row.scrollIntoView({ block: "start" });
+  } else {
+    const previous = row.style.scrollMarginBottom;
+    row.style.scrollMarginBottom = `${clearance + ROW_TO_BAR_GAP}px`;
+    row.scrollIntoView({ block: "nearest" });
+    row.style.scrollMarginBottom = previous;
+  }
+  // The focus a choice put in the bar (the CPF after Pix, Pagar after the CVV)
+  // is what the buyer types or taps next: with the bar in the page flow the row's
+  // scroll can push it below the fold, so it is brought back last (FUT-7560 R3 U3-1).
+  if (bar) revealFocusIn(bar);
 }
 
 /** How long after a press the row is kept clear while the bar settles. */
