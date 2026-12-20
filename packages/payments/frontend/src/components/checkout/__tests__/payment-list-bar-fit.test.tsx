@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 
 import type { CheckoutBillingAddress } from "../list/types";
 import { BAR_MAX_SHARE, BAR_RESTICK_SHARE, barMayStick } from "../list/bar-fit";
-import { onPageStore, renderList, stubClient } from "./list-harness";
+import { handOffStore, onPageStore, renderList, stubClient } from "./list-harness";
 
 /** Every box measures `height` tall; the screen is `viewport` tall. */
 function screenOf(viewport: number, height: number): void {
@@ -153,10 +153,108 @@ describe("the bar measured again after the page has loaded (FUT-7560 R2-1)", () 
   });
 });
 
+/**
+ * Every <label> measures `labels.height` (a field's own name, input and
+ * complaint), every other box `box.height`; the screen is `viewport` tall.
+ */
+const labels = { height: 0 };
+function liveLabels(viewport: number, height: number, labelHeight: number): void {
+  box.height = height;
+  labels.height = labelHeight;
+  vi.spyOn(window, "innerHeight", "get").mockImplementation(() => viewport);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const tall = this.tagName === "LABEL" ? labels.height : box.height;
+    return { width: 320, height: tall, top: 0, left: 0, right: 320, bottom: tall, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+  });
+}
+
+/** The bar and the focused field's <label> grow or shrink together: its complaint drawn or dropped. */
+async function messageLine(barHeight: number, labelHeight: number): Promise<void> {
+  labels.height = labelHeight;
+  await barResized(barHeight);
+}
+
+const PHONE_MESSAGE = "O celular precisa de DDD e 9 dígitos.";
+
+/** InfinitePay's store, its row chosen: the Celular is asked in the bar and takes the focus. */
+async function celularFocused(): Promise<{ bar: HTMLElement; field: HTMLInputElement }> {
+  renderList({ config: handOffStore(), client: stubClient([]), taxIdOnFile: false });
+  const payBar = await screen.findByTestId("list-pay-bar");
+  await screen.findByTestId("list-option-HAND_OFF-radio");
+  tap("list-option-HAND_OFF");
+  const field = (await screen.findByTestId("list-buyer-phone")) as HTMLInputElement;
+  await waitFor(() => expect(document.activeElement).toBe(field));
+  expect(payBar.contains(field)).toBe(true);
+  return { bar: payBar, field };
+}
+
+const typePhone = (field: HTMLInputElement, value: string): void => {
+  fireEvent.change(field, { target: { value } });
+};
+
+describe("the bar holds its place while the field in it is typed (FUT-7528 R2 U3)", () => {
+  it("stays pinned while the focused Celular gains and loses its message — 320x380", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveLabels(380, 284, 100); // 75%: the bar sticks
+    const { bar, field } = await celularFocused();
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    // A partial phone: the message under the field takes the bar to 82%, past the share.
+    typePhone(field, "(11) 9876");
+    await screen.findByText(PHONE_MESSAGE);
+    await messageLine(310, 126);
+    expect(getComputedStyle(bar).position).toBe("sticky");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    // The last digit clears it: still the same place.
+    typePhone(field, "(11) 98765-4321");
+    await waitFor(() => expect(screen.queryByText(PHONE_MESSAGE)).toBeNull());
+    await messageLine(284, 100);
+    expect(getComputedStyle(bar).position).toBe("sticky");
+  });
+
+  it("scrolls with the page from the start when it is too tall, message or not", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveLabels(380, 444, 100); // 117%: never pinned
+    const { bar, field } = await celularFocused();
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    typePhone(field, "(11) 9876");
+    await screen.findByText(PHONE_MESSAGE);
+    await messageLine(470, 126);
+    expect(getComputedStyle(bar).position).toBe("static");
+    typePhone(field, "(11) 98765-4321");
+    await waitFor(() => expect(screen.queryByText(PHONE_MESSAGE)).toBeNull());
+    await messageLine(444, 100);
+    expect(getComputedStyle(bar).position).toBe("static");
+  });
+
+  it("decides again once the focus leaves the bar", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveLabels(380, 284, 100);
+    const { bar, field } = await celularFocused();
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    typePhone(field, "(11) 9876");
+    await screen.findByText(PHONE_MESSAGE);
+    await messageLine(310, 126);
+    expect(getComputedStyle(bar).position).toBe("sticky");
+    // The focus back on the row's radio, outside the bar.
+    await act(async () => HTMLElement.prototype.focus.call(screen.getByTestId("list-option-HAND_OFF-radio")));
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+  });
+
+  it("never holds a pin over a bar taller than the screen", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveLabels(380, 284, 100);
+    const { bar } = await celularFocused();
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    await messageLine(400, 216);
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+  });
+});
+
 describe("the focus in the bar once the bar has moved (FUT-7560 R2 U2-1, U2-2)", () => {
   it("brings the focus back into view when the bar drops into the page flow under it", async () => {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    liveScreen(500, 375);
+    // The field's own <label> keeps its height: what grows is the bar around it (a block opening in it).
+    liveLabels(500, 375, 90);
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     const bar = await screen.findByTestId("list-pay-bar");
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
@@ -288,7 +386,7 @@ function lastMarginOf(element: Element): unknown {
 describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () => {
   it("brings the field, its message and the held button into view together when they fit — a landline at 320x568", async () => {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    liveScreen(568, 444); // 78%: the bar sticks
+    liveLabels(568, 444, 88); // 78%: the bar sticks; the CPF's <label> before its message
     renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
     const bar = await screen.findByTestId("list-pay-bar");
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
@@ -299,11 +397,12 @@ describe("the field revealed with what is read under it (FUT-7561 R1 U1-1)", () 
     await waitFor(() => expect(document.activeElement).toBe(input));
     const label = input.closest("label");
     if (!label) throw new Error("the CPF's label wraps it");
-    // The message drawn under the field: the bar is 488 px (86%), dropped into the flow, its field at the bottom edge.
+    // The message drawn under the field (its <label> 88 -> 132 px): the bar is 488 px (86%), its field at the bottom edge.
     placed(568, new Map<Element, { top: number; bottom: number }>([[bar, { top: 330, bottom: 818 }], [input, { top: 528, bottom: 568 }], [label, { top: 480, bottom: 612 }]]));
     recordMargins();
     await barResized(488);
-    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    // The field's own message, typed with the focus in it: the bar keeps its pin (FUT-7528 R2 U3).
+    expect(getComputedStyle(bar).position).toBe("sticky");
     await waitFor(() => expect(lastMarginOf(input)).toBe("250px"));
     expect(scrolled.mock.calls.at(-1)?.[0]).toEqual({ block: "nearest" });
     // The margin is the reveal's own: the field keeps none once it is done.
