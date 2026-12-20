@@ -8,10 +8,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useRef, type JSX } from "react";
+
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { CheckoutBillingAddress } from "../list/types";
-import { BAR_MAX_SHARE, BAR_RESTICK_SHARE, barMayStick } from "../list/bar-fit";
+import { BAR_MAX_SHARE, BAR_RESTICK_SHARE, barMayStick, useBarStuck } from "../list/bar-fit";
 import { handOffStore, onPageStore, renderList, stubClient } from "./list-harness";
 
 /** Every box measures `height` tall; the screen is `viewport` tall. */
@@ -192,6 +194,22 @@ const typePhone = (field: HTMLInputElement, value: string): void => {
   fireEvent.change(field, { target: { value } });
 };
 
+/** The hook alone, on a bar with one field in a <label>: the effect re-runs when `enabled` flips. */
+function HeldBar({ enabled }: { enabled: boolean }): JSX.Element {
+  const body = useRef<HTMLDivElement>(null);
+  const stuck = useBarStuck(body, "list-pay-bar", enabled);
+  return (
+    <div data-testid="list-pay-bar" data-stuck={String(stuck)}>
+      <div ref={body}>
+        <label>
+          Celular
+          <input data-testid="held-field" />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 describe("the bar holds its place while the field in it is typed (FUT-7528 R2 U3)", () => {
   it("stays pinned while the focused Celular gains and loses its message — 320x380", async () => {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -238,6 +256,38 @@ describe("the bar holds its place while the field in it is typed (FUT-7528 R2 U3
     // The focus back on the row's radio, outside the bar.
     await act(async () => HTMLElement.prototype.focus.call(screen.getByTestId("list-option-HAND_OFF-radio")));
     await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+  });
+
+  it("decides again when the focus moves to the save checkbox in the bar — 320x380", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveLabels(380, 284, 100);
+    const { bar, field } = await celularFocused();
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    typePhone(field, "(11) 9876");
+    await screen.findByText(PHONE_MESSAGE);
+    await messageLine(310, 126); // 82%: pinned only while the Celular keeps the focus
+    expect(getComputedStyle(bar).position).toBe("sticky");
+    // "Salvar meus dados", inside the bar: the Celular's message now counts, and 82% is past the share.
+    const save = within(screen.getByTestId("list-save-profile-row")).getByRole("checkbox");
+    expect(bar.contains(save)).toBe(true);
+    await act(async () => HTMLElement.prototype.focus.call(save));
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+  });
+
+  it("keeps the hold when the effect runs again with the field focused", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveLabels(380, 284, 100);
+    const { rerender } = render(<HeldBar enabled />);
+    const held = screen.getByTestId("list-pay-bar");
+    await act(async () => HTMLElement.prototype.focus.call(screen.getByTestId("held-field")));
+    expect(held.dataset.stuck).toBe("true");
+    // The `enabled` switch (the summary column on a rotation) runs the effect again, focus still in the field.
+    rerender(<HeldBar enabled={false} />);
+    rerender(<HeldBar enabled />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("held-field")));
+    // Its message drawn after the re-run: 82%, held because the field kept the focus.
+    await messageLine(310, 126);
+    expect(held.dataset.stuck).toBe("true");
   });
 
   it("never holds a pin over a bar taller than the screen", async () => {
