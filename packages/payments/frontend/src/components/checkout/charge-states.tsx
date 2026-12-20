@@ -11,6 +11,7 @@ import { useEffect, useRef, type JSX } from "react";
 
 import type { CardSubmit } from "./card-submit";
 import { useCheckoutCopy } from "./copy-context";
+import { placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
 import { StalledWait } from "./stalled-wait";
 import { useCheckoutComponents } from "./ui";
 
@@ -85,7 +86,7 @@ export function ChargeFailure({
   const copy = useCheckoutCopy().screens.settling;
   const at = useBroughtIntoView(message);
   return (
-    <Box ref={at} tabIndex={-1} data-testid="charge-failure" sx={{ scrollMarginBlock: (t) => t.spacing(12), "&:focus": { outline: "none" } }}>
+    <Box ref={at} tabIndex={-1} data-testid="charge-failure" sx={{ "&:focus": { outline: "none" } }}>
       {unresolved ? (
         <Alert variant="warning" title={copy.confirming} description={message} showIcon data-testid="card-unresolved" />
       ) : (
@@ -99,15 +100,20 @@ export function ChargeFailure({
  * Bring a charge's ending into view and give it the focus, once per message
  * (FUT-4401). It renders under the card's fields, which at 360 px is below the
  * fold and behind the sticky pay bar: said there and left there, the buyer saw
- * nothing happen. The scroll margin keeps it clear of that bar; the focus is
- * what a screen reader announces from.
+ * nothing happen. It is kept clear of the bar as MEASURED now (FUT-7610): the
+ * CPF block in the bar (FUT-7528) makes it ~390 px tall at 320x568, and the
+ * fixed 96 px margin this had left the notice under it. With no bar over it (a
+ * computer's column, a bar in the page flow, a screen with no bar) it is
+ * centred as before. The focus is what a screen reader announces from.
  */
 function useBroughtIntoView(message: string) {
   const at = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = at.current;
     if (!node) return;
-    node.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    const placed = placeAgainstBar(node);
+    if (placed && placed.clearance > 0) scrollClearOfBar(node, placed, "smooth");
+    else node.scrollIntoView?.({ block: "center", behavior: "smooth" });
     node.focus({ preventScroll: true });
   }, [message]);
   return at;

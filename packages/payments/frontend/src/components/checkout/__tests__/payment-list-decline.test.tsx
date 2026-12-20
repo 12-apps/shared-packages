@@ -311,3 +311,58 @@ describe("the other endings of the card submit (FUT-4401)", () => {
     expect(screen.getByTestId("payment-check-again")).toBeTruthy();
   });
 });
+
+/**
+ * FUT-7610: the refusal must be readable on a phone, clear of the pay bar as
+ * MEASURED. The CPF block in the bar (FUT-7528) makes the bar ~390 px tall at
+ * 320x568, and the fixed 96 px scroll margin the notice had left it behind
+ * the bar. jsdom has no layout: the boxes are placed by test id.
+ */
+describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
+  const SCREEN = 568;
+  const restores: (() => void)[] = [];
+  afterEach(() => restores.splice(0).forEach((restore) => restore()));
+  function laidOut(bar: { top: number; bottom: number; left: number; right: number }) {
+    const height = vi.spyOn(window, "innerHeight", "get").mockReturnValue(SCREEN);
+    restores.push(() => height.mockRestore());
+    const boxes = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const id = this.getAttribute("data-testid");
+      const at = id === "list-pay-bar" ? bar : id === "charge-failure" ? { top: 400, bottom: 500, left: 16, right: 304 } : null;
+      if (!at) return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      return { ...at, width: at.right - at.left, height: at.bottom - at.top, x: at.left, y: at.top, toJSON: () => ({}) } as DOMRect;
+    });
+    restores.push(() => boxes.mockRestore());
+  }
+  /** The scroll calls made on the notice, each with the bottom margin it had then. */
+  function noticeScrolls(): { options: unknown; margin: string }[] {
+    const notice = screen.getByTestId("charge-failure");
+    return scrolled.mock.calls.flatMap((call, index) =>
+      scrolled.mock.contexts[index] === notice ? [{ options: call[0], margin: margins[index] ?? "" }] : [],
+    );
+  }
+  const margins: string[] = [];
+  beforeEach(() => {
+    margins.length = 0;
+    scrolled.mockImplementation(function (this: HTMLElement) {
+      margins.push(this.style.scrollMarginBottom);
+    });
+  });
+
+  it("at 320x568 the notice's bottom is scrolled above the measured bar's top, smoothly", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 });
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    // The bar hides the bottom 390 px; the notice keeps the 8 px gap above it.
+    expect(noticeScrolls()).toEqual([{ options: { block: "nearest", behavior: "smooth" }, margin: "398px" }]);
+    expect(screen.getByTestId("charge-failure").style.scrollMarginBottom).toBe("");
+  });
+
+  it("with the bar beside it (a computer's column) the notice is centred as before", async () => {
+    laidOut({ top: 120, bottom: SCREEN, left: 800, right: 1256 });
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    expect(noticeScrolls()).toEqual([{ options: { block: "center", behavior: "smooth" }, margin: "" }]);
+  });
+});

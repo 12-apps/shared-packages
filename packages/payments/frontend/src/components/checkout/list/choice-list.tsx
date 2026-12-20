@@ -55,9 +55,9 @@ interface RowProps {
   /**
    * The buyer chose an online row themselves — the list may take them to the
    * bar's CPF or "Celular", unless the row opens a new card's fields to type
-   * first (FUT-7560).
+   * first (FUT-7560). Answers whether it did (FUT-7620).
    */
-  onChosenOnline: (choice: CheckoutOnlineChoice, typesCard: boolean) => void;
+  onChosenOnline: (choice: CheckoutOnlineChoice, typesCard: boolean) => boolean;
   /** The host's price per online row (FUT-4416); absent ⇒ no row draws an amount. */
   prices?: CheckoutListPrices;
 }
@@ -80,7 +80,7 @@ function OnlineOptionRow({ row, props }: { row: OnlineRow; props: RowProps }): J
       onChoose={() => {
         state.choose({ kind: "online", method: row.method, ...(row.funding ? { funding: row.funding } : {}) });
         // Only the buyer's own choice: a preselection never comes through here.
-        props.onChosenOnline(row.method, typesNewCard(row, state.card, false, props.covered ?? false));
+        return props.onChosenOnline(row.method, typesNewCard(row, state.card, false, props.covered ?? false));
       }}
       // A tap on the row already chosen (a preselected last method) changes
       // nothing, but is the buyer's own choice all the same.
@@ -176,8 +176,11 @@ export function ChoiceList({
   // clears it. (A tap on a row's words reaches the radio as a click with no
   // click count, so the event itself cannot tell a tap from the arrows.)
   const keyed = useRef(false);
-  const onChosenOnline = (choice: CheckoutOnlineChoice, typesCard: boolean): void => {
-    if (!keyed.current && !typesCard) focusBuyer(listRef.current, rest.buyerPending?.(choice) ?? null);
+  const onChosenOnline = (choice: CheckoutOnlineChoice, typesCard: boolean): boolean => {
+    if (keyed.current || typesCard) return false;
+    const pending = rest.buyerPending?.(choice) ?? null;
+    focusBuyer(listRef.current, pending);
+    return pending !== null;
   };
   const props: RowProps = { ...rest, name: `${base}-choice`, onChosenOnline };
   const { copy, state } = props;

@@ -188,11 +188,15 @@ function rowFrameSx(chosen: boolean, disabled: boolean): SxProps<Theme> {
  * Once the buyer chooses the row (a tap, never the choice the list starts
  * with), scroll it clear of the bar after the frame that opened it, and keep
  * it clear while the bar settles: the host's nudges and notes reach the bar a
- * render or more later, and each size the bar takes is measured again.
+ * render or more later, and each size the bar takes is measured again. The
+ * focus in the bar is brought back after it only when the choice put it there
+ * (`answered(true)`, FUT-7620).
  */
-function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | null>; pressed: () => void } {
+function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | null>; pressed: () => void; answered: (focusAsked: boolean) => void } {
   const row = useRef<HTMLDivElement | null>(null);
   const asked = useRef(false);
+  // Read in the frame after the press: the choice's answer is known by then.
+  const focusAsked = useRef(false);
   useEffect(() => {
     const element = row.current;
     const view = element?.ownerDocument.defaultView;
@@ -200,14 +204,23 @@ function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | n
     asked.current = false;
     let stop: (() => void) | null = null;
     const frame = view.requestAnimationFrame(() => {
-      stop = keepRowClear(element, () => revealRow(element), browserSettleDeps(view));
+      stop = keepRowClear(element, () => revealRow(element, { focusAsked: focusAsked.current }), browserSettleDeps(view));
     });
     return () => {
       view.cancelAnimationFrame(frame);
       stop?.();
     };
   }, [chosen]);
-  return { row, pressed: () => { asked.current = true; } };
+  return {
+    row,
+    pressed: () => {
+      asked.current = true;
+      focusAsked.current = false;
+    },
+    answered: (yes) => {
+      focusAsked.current = yes;
+    },
+  };
 }
 
 export function OptionRow({
@@ -234,7 +247,12 @@ export function OptionRow({
   hint?: string;
   /** A pill under the hint (`CheckoutDoorOption.tag`). */
   tag?: string;
-  onChoose: () => void;
+  /**
+   * The buyer chose the row. Answers `true` when the choice put the buyer in a
+   * field of the bar — the row's own, as Pix puts them in the CPF — which the
+   * row's reveal then brings back into view (FUT-7620); anything else, none.
+   */
+  onChoose: () => unknown;
   /**
    * The row was tapped while already chosen — a click a radio answers with no
    * change (FUT-3995). Never called for the choice itself, nor at load.
@@ -272,7 +290,7 @@ export function OptionRow({
           disabled={disabled}
           onChange={() => {
             reveal.pressed();
-            onChoose();
+            reveal.answered(onChoose() === true);
           }}
           onClick={chosen ? onChooseAgain : undefined}
           size="small"

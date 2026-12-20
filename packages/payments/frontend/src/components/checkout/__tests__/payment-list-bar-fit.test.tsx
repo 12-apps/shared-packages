@@ -408,6 +408,35 @@ describe("the last scroll after a choice with the bar in the page flow (FUT-7560
 });
 
 /**
+ * FUT-7620 (FUT-7610 R1 U4-1): iOS keeps the focus in a text field when a
+ * radio is tapped (jsdom's click does not move it either). With the CPF
+ * focused after Pix, a tap on "Cartão de crédito" — which asks for nothing in
+ * the bar — must leave the card's row the last thing scrolled: bringing the
+ * CPF back after it scrolled the row off the screen.
+ */
+describe("a choice that asks nothing of the bar, with the CPF still focused (FUT-7620)", () => {
+  it("leaves the card's row in view: the CPF is not scrolled back after the row's reveal", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(380, 444); // 320x380: the bar is in the flow
+    renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
+    const bar = await screen.findByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await screen.findByTestId("list-option-PIX-radio");
+    tap("list-option-PIX");
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+    tap("list-option-CARD");
+    const row = screen.getByTestId("list-option-CARD");
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(row));
+    // Whatever re-reveals the row while the bar settles: nothing scrolls the CPF after it.
+    await barResized(452);
+    expect(document.activeElement).toBe(cpfInput());
+    const contexts = scrolled.mock.contexts as Element[];
+    const afterRow = contexts.slice(contexts.lastIndexOf(row) + 1);
+    expect(afterRow.filter((element) => element === cpfInput() || element.contains(cpfInput()))).toEqual([]);
+  });
+});
+
+/**
  * Every box measures as `rects` places it (the bar, the focused field, its
  * <label>), else at the top of the screen `box.height` tall; the screen is
  * `viewport` tall.
