@@ -134,12 +134,14 @@ export function useTaxIdKeyboard(
     }
   }, [lettered, mode, offered, scope, input]);
 
-  const firstRender = useRef(true);
+  // The re-entries already answered. The field is entered only for a NEW one:
+  // never as it mounts, and never when React runs the effect again with no
+  // re-entry asked — StrictMode re-runs every mount effect, which put the buyer
+  // in a CPF that had just opened in the bar before any card field (FUT-7528 U1).
+  const answered = useRef(reentries);
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (reentries === answered.current) return;
+    answered.current = reentries;
     // Judged NOW, not when it was asked for: a letter that completes the
     // document may also have moved the focus on (to "Número do cartão"), and a
     // re-entry then would pull the buyer back. Hook order cannot be relied on.

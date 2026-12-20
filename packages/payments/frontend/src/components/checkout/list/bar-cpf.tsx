@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
 
 import { taxIdKind } from "../../../card";
 import type { PaymentMethod } from "../types";
@@ -8,6 +8,7 @@ import { BarAsked } from "./bar-asked";
 import { raisedMethod } from "./choice";
 import { CpfTop } from "./cpf-top";
 import { barWallet, type ListFaceProps } from "./face-facts";
+import { focusCpf } from "./focus-moves";
 import { PayerLine } from "./payer-line";
 import { cpfInBar, cpfProvider } from "./top-cpf";
 
@@ -57,15 +58,19 @@ function cpfBlockShown(props: ListFaceProps): boolean {
  * either, the fields the chosen way to pay asks besides the CPF — "Celular"
  * for InfinitePay ({@link BarAsked}, FUT-7561), with "Salvar meus dados" moved
  * under them.
+ *
+ * One wrapper whether the Celular is asked or not, so the CPF block stays
+ * mounted as it comes and goes — the field it holds is the same element, with
+ * the buyer's focus and caret, and nothing about it re-runs (FUT-7528 round 2
+ * F1); empty, it draws no row in the bar.
  */
-export function BarPayer({ props }: { props: ListFaceProps }): JSX.Element | null {
+export function BarPayer({ props, root }: { props: ListFaceProps; root: RefObject<HTMLElement | null> }): JSX.Element {
   const asked = askedShown(props);
-  const who = cpfBlockShown(props) && props.state.top ? <BarCpf props={props} withSave={asked.length === 0} /> : <Payer props={props} />;
-  if (asked.length === 0) return who;
+  const who = cpfBlockShown(props) && props.state.top ? <BarCpf props={props} withSave={asked.length === 0} /> : <Payer props={props} root={root} />;
   return (
-    <Box data-testid="list-bar-buyer" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Box data-testid="list-bar-buyer" sx={{ display: "flex", flexDirection: "column", gap: 1.5, "&:empty": { display: "none" } }}>
       {who}
-      <BarAsked asked={asked} buyer={props.c.buyer} onBuyerChange={props.c.setBuyer} copy={props.list.copy.buyer} provider={props.provider} />
+      {asked.length > 0 ? <BarAsked asked={asked} buyer={props.c.buyer} onBuyerChange={props.c.setBuyer} copy={props.list.copy.buyer} provider={props.provider} /> : null}
     </Box>
   );
 }
@@ -83,11 +88,21 @@ function askedShown(props: ListFaceProps): ListFaceProps["state"]["asked"] {
   return payingHere(props) && barWallet(props) === null ? props.state.asked : [];
 }
 
-/** "Pagando como … · CPF ✓ Alterar" for a buyer with a document on file, or nothing. */
-function Payer({ props }: { props: ListFaceProps }): JSX.Element | null {
+/**
+ * "Pagando como … · CPF ✓ Alterar" for a buyer with a document on file, or
+ * nothing. "Alterar" opens the field and puts the buyer in it, inside the tap
+ * (iOS opens the keyboard only there) and only then: the field drawn again
+ * later — after a charge, which hides the bar's payer — never takes the focus
+ * back (FUT-7528 round 2 F1).
+ */
+function Payer({ props, root }: { props: ListFaceProps; root: RefObject<HTMLElement | null> }): JSX.Element | null {
   const name = props.c.buyer.name?.trim();
   if (!props.taxIdOnFile || !name || props.revealed || !payingHere(props)) return null;
-  return <PayerLine copy={props.list.copy} name={name} document={taxIdKind(props.c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={props.onRevealCpf} />;
+  const reveal = (): void => {
+    props.onRevealCpf();
+    focusCpf(root.current);
+  };
+  return <PayerLine copy={props.list.copy} name={name} document={taxIdKind(props.c.buyer.taxId) ?? props.taxIdKindOnFile} onChange={reveal} />;
 }
 
 /** The CPF block itself, in the bar: typed last, after a card's fields (FUT-7560); "Salvar meus dados" under the bar's last field (FUT-7561). */
@@ -102,7 +117,6 @@ function BarCpf({ props, withSave }: { props: ListFaceProps; withSave: boolean }
         onBuyerChange={c.setBuyer}
         copy={props.list.copy.buyer}
         provider={cpfProvider(props.config?.chain, state.methods)}
-        focusOnMount={revealed}
         onKeepSaved={revealed ? props.onKeepSavedCpf : undefined}
         withSave={withSave}
       />
