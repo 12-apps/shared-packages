@@ -73,3 +73,34 @@ test('the dark palette draws the same rows', async ({ page }) => {
   await expect(row(page, 'IFOOD')).toHaveAttribute('data-connected', 'true');
   await expect(page.getByTestId('marketplace-connection-KEETA-soon')).toBeVisible();
 });
+
+/** The ` · ` before the copy action, and whether it is drawn. */
+const separatorShown = (page: Page): Promise<boolean> =>
+  page.getByTestId('marketplace-connection-IFOOD-copy').evaluate((copy) => {
+    const separator = copy.previousElementSibling;
+    return separator !== null && separator.textContent === ' · ' && getComputedStyle(separator).display !== 'none';
+  });
+
+test('on a phone the copy action takes a 40px line of its own, and the separator leaves', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/marketplace-connections');
+  const copy = await page.getByTestId('marketplace-connection-IFOOD-copy').boundingBox();
+  const state = await page.getByTestId('marketplace-connection-IFOOD-copy').evaluate((element) => element.parentElement?.getBoundingClientRect().top ?? 0);
+  expect(copy?.height).toBe(40);
+  // Its own line: it starts below the meta's first line, never beside it.
+  expect(copy?.y ?? 0).toBeGreaterThan(state);
+  expect(await separatorShown(page)).toBe(false);
+});
+
+test('with a mouse at 1280 the copy action follows the meta inline, after the separator', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/marketplace-connections');
+  const copy = page.getByTestId('marketplace-connection-IFOOD-copy');
+  const box = await copy.boundingBox();
+  // A DOMRect's fields are getters, so the bottom edge comes back as a number.
+  const lineBottom = await copy.evaluate((element) => element.parentElement?.getBoundingClientRect().bottom ?? 0);
+  expect(box?.height ?? 40).toBeLessThan(40);
+  // One line of text: the action sits inside the meta line's own height.
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(lineBottom + 1);
+  expect(await separatorShown(page)).toBe(true);
+});
