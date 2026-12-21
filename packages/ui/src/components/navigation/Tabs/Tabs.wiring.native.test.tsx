@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { LayoutRectangle, PressableProps, View } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { COMPACT_TAB, DISABLED_STRIP_OPACITY } from './Tabs.metrics';
+import { COMPACT_TAB, DISABLED_STRIP_OPACITY, MUI_TAB, TAB_INDICATOR, TAB_SIZES } from './Tabs.metrics';
 import { Tabs } from './Tabs.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -70,9 +70,50 @@ describe('Tabs (native): a scrollable strip is wired to the reveal', () => {
 });
 
 describe('Tabs (native): props reach what they draw', () => {
-  it('density', () => {
-    render(strip({ density: 'compact' }));
-    expect(screen.getByTestId('strip-tab-0')).toHaveStyle({ minHeight: `${COMPACT_TAB.minHeight}px`, paddingTop: '2px', paddingBottom: '2px' });
+  const { palette } = createUiTheme({ mode: 'light' });
+  /** `track` is what lays the tabs out in a strip that does not scroll. */
+  const drawn = (part: 'tab' | 'label' | 'track'): Element => {
+    if (part === 'label') return screen.getByText('Itens');
+    return part === 'tab' ? screen.getByTestId('strip-tab-0') : screen.getByTestId('strip-list').firstElementChild!;
+  };
+
+  // Each look is absent without the prop, so what puts it there is the prop.
+  it.each<[keyof TabsProps, Partial<TabsProps>, Parameters<typeof drawn>[0], Record<string, string>]>([
+    ['variant', { variant: 'enclosed' }, 'tab', { borderTopWidth: '1px' }],
+    ['size', { size: 'lg' }, 'tab', { minHeight: `${TAB_SIZES.lg.minHeight}px` }],
+    ['density', { density: 'compact' }, 'tab', { minHeight: `${COMPACT_TAB.minHeight}px`, paddingTop: '2px', paddingBottom: '2px' }],
+    ['color', { color: 'secondary' }, 'label', { color: palette.secondary.main }],
+    ['orientation', { orientation: 'vertical' }, 'track', { flexDirection: 'column' }],
+    ['centered', { centered: true }, 'track', { justifyContent: 'center' }],
+    ['showDividers', { showDividers: true }, 'tab', { borderRightWidth: '1px' }],
+    ['scrollable', { scrollable: true }, 'tab', { flexShrink: '0' }],
+  ])('%s', (_prop, props, part, look) => {
+    const { rerender } = render(strip());
+    expect(drawn(part)).not.toHaveStyle(look);
+    rerender(strip(props));
+    expect(drawn(part)).toHaveStyle(look);
+  });
+
+  it('none of them: a default strip, medium, primary, in a row that does not scroll', () => {
+    render(strip());
+    expect(drawn('tab')).toHaveStyle({ minHeight: `${MUI_TAB.minHeight}px`, minWidth: `${MUI_TAB.minWidth}px`, flexShrink: '1' });
+    expect(drawn('label')).toHaveStyle({ fontSize: `${MUI_TAB.fontSize}px`, color: palette.primary.main });
+    expect(drawn('track')).toHaveStyle({ flexDirection: 'row' });
+    expect(drawn('track')).not.toHaveStyle({ justifyContent: 'center' });
+    expect(drawn('tab').lastElementChild).toHaveStyle({ height: `${TAB_INDICATOR.default.height}px` });
+  });
+
+  it('the laid out width: a scrolling tab is never wider than its strip', () => {
+    render(strip({ scrollable: true }));
+    expect(drawn('tab')).toHaveStyle({ maxWidth: `${MUI_TAB.maxWidth}px` });
+    layOut(drawn('track') as HTMLElement, 0, 288);
+    expect(drawn('tab')).toHaveStyle({ maxWidth: '288px' });
+  });
+
+  it('showDividers rules no tab after the last', () => {
+    render(strip({ showDividers: true }));
+    expect(screen.getByTestId('strip-tab-1')).toHaveStyle({ borderRightWidth: '1px' });
+    expect(screen.getByTestId('strip-tab-2')).not.toHaveStyle({ borderRightWidth: '1px' });
   });
 
   it('indicatorColor', () => {
