@@ -1,4 +1,5 @@
 import MuiLink from '@mui/material/Link/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { useLinkAddress } from './Link.address';
@@ -7,6 +8,7 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
+import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
 interface RouterClickOptions {
@@ -83,6 +85,19 @@ function LinkButton({
 }
 
 /**
+ * `minTapHeight` on a text link: padding above and below the words, up to the
+ * floor. An inline box's padding never moves its line; where the link is laid
+ * out as a block (a flex row's child) the equal negative margin gives the room
+ * back. Measured from `1em`, which a font's own box is never shorter than.
+ */
+export const linkTapStyles =
+  (minTapHeight: number) =>
+  (theme: Theme): CSSObject => {
+    const spare = `max(0px, (${rem(theme, minTapHeight)} - 1em) / 2)`;
+    return { paddingBlock: spare, marginBlock: `calc(-1 * ${spare})` };
+  };
+
+/**
  * A link to a screen of the host, on the host's router (`NavigationProvider`).
  *
  * It is a real anchor with a real `href` — middle click, "open in a new tab",
@@ -128,6 +143,7 @@ export function Link({
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}
+      sx={tapFloor === undefined ? undefined : linkTapStyles(tapFloor)}
     >
       {children}
     </MuiLink>
