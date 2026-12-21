@@ -62,6 +62,13 @@ describe('videoUploadRouter', () => {
     }
   });
 
+  it("answers a row the host files under another scope like one that is not there", async () => {
+    const { send, videos, records } = mount();
+    const { videoKey } = videos.core.mintKeys(ACTOR.scope);
+    await records.create({ videoKey, scope: 'tenant-b', contentType: 'video/mp4', byteLength: 1 }, { maxPerScope: 1 });
+    expect((await send(videoStatusPath(videoKey))).status).toBe(404);
+  });
+
   it('routes the source URL apart from the upload', async () => {
     const { send } = mount({ fetch: () => async () => new Response(MP4_H264 as BodyInit) });
     const body = JSON.stringify({ sourceUrl: 'https://cdn.example/v.mp4' });

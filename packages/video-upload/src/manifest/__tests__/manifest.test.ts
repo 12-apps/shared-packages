@@ -45,4 +45,19 @@ describe('the wired routes', () => {
     expect(await routes[0]?.handle({ ...wire, request })).toMatchObject({ status: 200 });
     await expect(routes[0]?.handle(wire)).rejects.toThrow('raw request');
   });
+
+  it('carry the path parameter to the status read', async () => {
+    const { config, records } = harness();
+    const { core, routes } = videoUploadServerManifest.http.create(config);
+    const { videoKey } = core.mintKeys(ACTOR.scope);
+    await records.create({ videoKey, scope: ACTOR.scope, contentType: 'video/mp4', byteLength: 1 }, { maxPerScope: 1 });
+    const answer = await routes[2]?.handle({
+      actor: ACTOR,
+      params: { key: videoKey },
+      query: {},
+      body: undefined,
+      request: new Request('https://host.example/'),
+    });
+    expect(answer).toEqual({ status: 200, body: { data: { videoKey, status: 'processing' } } });
+  });
 });
