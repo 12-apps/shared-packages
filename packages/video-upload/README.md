@@ -38,7 +38,7 @@ the key grammar refuses.
 | `limits` | the frozen limits, for a tool schema or a picker to advertise |
 | `keyPrefix` | the prefix the keys are minted under |
 | `checkUpload({ head, byteLength })` | `{ ok: true, video }`, or `{ ok: false, problem }` with `too_large` or `not_a_video`; reads `head` (at least `VIDEO_SNIFF_BYTES` bytes), never the declared type or the file name |
-| `checkDuration(seconds)` | `'too_long'` past `maxSeconds` (or for a non-number), else `null` |
+| `checkDuration(seconds)` | `'too_long'` when the whole seconds pass `maxSeconds` (or for a non-finite reading), else `null`; 60.04 s passes a 60 s limit, as the encoder's padding past it still reads 1:00 |
 | `checkCount(videosInScope)` | `'too_many_videos'` once the scope holds `maxPerScope`, else `null` |
 | `mintKeys(scope)` | `{ videoKey, posterKey }` for a fresh UUID |
 | `parseKey(key, scope)` | the parsed key, or `null` for a malformed key or another scope's |
@@ -56,7 +56,9 @@ the key grammar refuses.
 | `webm` | EBML header with DocType `webm` | `video/webm` |
 | `matroska` | EBML header with DocType `matroska` (or none) | `video/x-matroska` |
 
-An `ftyp` file that carries an image brand (HEIF, HEIC, AVIF, `mif1`, `msf1`,
+An `ftyp` file whose major brand is audio-only (`M4A `, `M4B `, `M4P `,
+`F4A `, `F4B `) is refused; `M4A ` among the compatible brands of a `.m4v` is
+not. An `ftyp` file that carries an image brand (HEIF, HEIC, AVIF, `mif1`, `msf1`,
 `miaf`) is refused even when it also lists `isom`. So is anything else: a PNG,
 a ZIP, or a PNG renamed `.mp4` and sent as `video/mp4`.
 

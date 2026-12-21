@@ -15,6 +15,7 @@ describe('sniffVideo accepts the containers by their bytes', () => {
 
   it('reads an HEVC .mp4 and an .m4v as mp4', () => {
     expect(sniffVideo(MP4_HEVC)?.container).toBe('mp4');
+    // Its compatible brands list `M4A `: only an audio MAJOR brand refuses.
     expect(sniffVideo(M4V)?.container).toBe('mp4');
   });
 
@@ -41,6 +42,12 @@ describe('sniffVideo refuses everything else', () => {
   it('refuses HEIF and AVIF stills, even beside a generic ISO brand', () => {
     expect(sniffVideo(HEIC)).toBeNull();
     expect(sniffVideo(AVIF)).toBeNull();
+  });
+
+  it('refuses an audio-only file by its major brand, even beside isom and mp42', () => {
+    for (const major of ['M4A ', 'M4B ', 'M4P ', 'F4A ', 'F4B ']) {
+      expect(sniffVideo(ftyp(major, [major, 'isom', 'mp42']))).toBeNull();
+    }
   });
 
   it('refuses an ftyp box with no video brand', () => {

@@ -93,9 +93,11 @@ export function createVideoUploadCore(config: VideoUploadCoreConfig): VideoUploa
       const video = byteLength > 0 ? sniffVideo(head) : null;
       return video ? { ok: true, video } : { ok: false, problem: 'not_a_video' };
     },
-    // Written as "not within" so a NaN reading (a probe that read nothing)
-    // refuses instead of passing every comparison.
-    checkDuration: (durationSeconds) => (durationSeconds <= limits.maxSeconds ? null : 'too_long'),
+    // Whole seconds, as a person reads the clock: a 60 s clip re-encoded to
+    // AAC comes out at 60.02-60.07 s and must still pass a 60 s limit. A NaN
+    // or infinite reading (a probe that read nothing) refuses.
+    checkDuration: (durationSeconds) =>
+      Number.isFinite(durationSeconds) && Math.floor(durationSeconds) <= limits.maxSeconds ? null : 'too_long',
     checkCount: (videosInScope) => (videosInScope < limits.maxPerScope ? null : 'too_many_videos'),
     mintKeys: (scope) => mintVideoKeys({ prefix, scope }),
     parseKey: (key, scope) => parseVideoKeyInScope(key, prefix, scope),

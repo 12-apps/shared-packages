@@ -84,7 +84,10 @@ describe('checkDuration and checkCount', () => {
   it('passes at the limit and refuses past it', () => {
     const bound = core();
     expect(bound.checkDuration(60)).toBeNull();
-    expect(bound.checkDuration(60.04)).toBe('too_long');
+    // Whole seconds: the encoder's padding past 60 s still reads as 1:00.
+    expect(bound.checkDuration(60.04)).toBeNull();
+    expect(bound.checkDuration(60.99)).toBeNull();
+    expect(bound.checkDuration(61)).toBe('too_long');
     expect(bound.checkCount(9)).toBeNull();
     expect(bound.checkCount(10)).toBe('too_many_videos');
   });
@@ -92,6 +95,7 @@ describe('checkDuration and checkCount', () => {
   it('refuses a reading that is not a number', () => {
     const bound = core();
     expect(bound.checkDuration(Number.NaN)).toBe('too_long');
+    expect(bound.checkDuration(Number.POSITIVE_INFINITY)).toBe('too_long');
     expect(bound.checkCount(Number.NaN)).toBe('too_many_videos');
   });
 });

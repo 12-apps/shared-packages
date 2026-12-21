@@ -20,7 +20,7 @@ refuses a config that leaves one out.
 | limit | meaning | example |
 |---|---|---|
 | `maxBytes` | the largest upload accepted, in bytes | `50 * 1024 * 1024` |
-| `maxSeconds` | the longest video accepted, in seconds | `60` |
+| `maxSeconds` | the longest video accepted, in whole seconds (60.04 s passes `60`) | `60` |
 | `outputMaxHeight` | the height the conversion scales down to, in pixels | `1080` |
 | `maxPerScope` | the most videos one scope (tenant) may hold | `10` |
 

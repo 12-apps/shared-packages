@@ -86,6 +86,13 @@ const IMAGE_BRANDS: ReadonlySet<string> = new Set([
   'jpeg',
 ]);
 
+/**
+ * MAJOR brands of an audio-only file (iTunes AAC, audiobooks, Flash audio).
+ * Checked on the major brand only: a real `.m4v` lists `M4A ` among its
+ * compatible brands, and that file is a video.
+ */
+const AUDIO_MAJOR_BRANDS: ReadonlySet<string> = new Set(['M4A ', 'M4B ', 'M4P ', 'F4A ', 'F4B ']);
+
 const EBML_MAGIC = [0x1a, 0x45, 0xdf, 0xa3] as const;
 const EBML_DOCTYPE_ID = 0x4282;
 
@@ -120,6 +127,7 @@ function ftypBrands(bytes: Uint8Array): { major: string; compatible: string[] } 
 function sniffIso(bytes: Uint8Array): SniffedVideo | null {
   const brands = ftypBrands(bytes);
   if (!brands) return null;
+  if (AUDIO_MAJOR_BRANDS.has(brands.major)) return null;
   const all = [brands.major, ...brands.compatible];
   if (all.some((brand) => IMAGE_BRANDS.has(brand))) return null;
   if (!all.some((brand) => VIDEO_BRANDS.has(brand))) return null;
