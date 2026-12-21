@@ -17,7 +17,7 @@ describe('DescriptionItem (native)', () => {
     expect([value.fontSize, value.fontWeight, value.lineHeight]).toEqual(['14px', '600', '24px']);
   });
 
-  it('puts the pair on one line, the label giving way before the value leaves the screen', () => {
+  it('puts the pair on one line, the value giving way beside a capped label', () => {
     render(<DescriptionItem label="Total" value={42} orientation="horizontal" data-testid="total" />);
     expect(screen.getByTestId('total')).toHaveStyle({ flexDirection: 'row', alignItems: 'center', gap: '8px' });
     expect(screen.getByTestId('total-label')).toHaveStyle({ maxWidth: '60%', flexShrink: '0' });
@@ -33,6 +33,11 @@ describe('DescriptionItem (native)', () => {
     expect(screen.getByTestId('description-item')).toHaveStyle({ alignItems: edge });
     expect(screen.getByTestId('description-item-label')).toHaveStyle({ textAlign });
     expect(screen.getByText('R$ 10,00')).toHaveStyle({ textAlign });
+  });
+
+  it("lays the caller's style over its own", () => {
+    render(<DescriptionItem label="Total" value="1" style={{ flexShrink: 1, maxWidth: 200 }} />);
+    expect(screen.getByTestId('description-item')).toHaveStyle({ flexShrink: '1', maxWidth: '200px' });
   });
 
   it('renders a value that is not plain text as it was given', () => {

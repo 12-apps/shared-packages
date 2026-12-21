@@ -133,6 +133,19 @@ describe('Pagination (native)', () => {
     expect(screen.getByTestId('pagination')).not.toHaveStyle({ zIndex: String(theme.zIndex.modal) });
   });
 
+  it('locks the page size with the rest while disabled', () => {
+    draw({ showItemsPerPage: true, onItemsPerPageChange: vi.fn(), disabled: true });
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(field);
+    expect(field).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it("lays the caller's style over its own", () => {
+    draw({ style: { flexShrink: 1, maxWidth: 300 } });
+    expect(screen.getByTestId('pagination')).toHaveStyle({ flexShrink: '1', maxWidth: '300px' });
+  });
+
   it('draws no page-size select without a handler, as on the web', () => {
     draw({ showItemsPerPage: true });
     // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.

@@ -75,12 +75,10 @@ describe('Select (native)', () => {
       expect(add).not.toHaveBeenCalled();
       openList();
       expect(add).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
-      let consumed: boolean | null | undefined;
-      act(() => {
-        consumed = add.mock.calls[0]?.[1]();
-      });
+      const back = vi.fn(add.mock.calls[0]?.[1]);
+      act(() => void back());
       // `true` keeps the navigator under the list from going back as well.
-      expect(consumed).toBe(true);
+      expect(back).toHaveReturnedWith(true);
       expect(onClose).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
       expect(remove).toHaveBeenCalledTimes(1);
