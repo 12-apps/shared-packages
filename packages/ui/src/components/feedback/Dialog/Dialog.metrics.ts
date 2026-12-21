@@ -137,12 +137,6 @@ export const DIALOG_TITLE = {
   subtitleGapUnits: 0.5,
 } as const;
 
-/**
- * The close button: MUI's `IconButton` at its default 8px padding around a
- * 24px glyph, on a circular hover wash.
- */
-export const DIALOG_CLOSE_BUTTON = { padding: 8, iconSize: 24 } as const;
-
 /** `DialogContent`: `theme.spacing(3)`, tightened by `dense`. */
 export const DIALOG_CONTENT_PADDING_UNITS = { normal: 3, dense: 1.5 } as const;
 
