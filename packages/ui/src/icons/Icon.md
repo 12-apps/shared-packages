@@ -1,27 +1,53 @@
 # Icon
 
-One glyph name, both renderers.
+One glyph, both renderers.
 
 ```tsx
 import { Icon } from '@12-apps/ui/icons';
+import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
 
 <Icon name="Close" size="sm" color="neutral" label="Fechar" />
+<Icon glyph={LockOpenOutlined} size="sm" color="neutral" label="Aberto" />
 ```
+
+## `name` or `glyph`
+
+- **`name`** draws one of the 83 built-in glyphs. They are one table that every
+  importer of `Icon` loads, so the table does not grow.
+- **`glyph`** draws an imported one. `@12-apps/ui/icons/glyphs/<Name>` is a
+  module per glyph, where `<Name>` is the `@mui/icons-material` name; a screen
+  loads only the ones it imports. The file is plain data and is the same on web
+  and native, so Metro, which does not tree-shake, loads only those too. All 320
+  glyphs can be imported, the 83 included.
+
+Coming from `@mui/icons-material`, the import changes its path and keeps its
+local name, and the element becomes an `Icon`:
+
+```tsx
+import LockOpenIcon from '@mui/icons-material/LockOpenOutlined';      // <LockOpenIcon />
+import LockOpenIcon from '@12-apps/ui/icons/glyphs/LockOpenOutlined'; // <Icon glyph={LockOpenIcon} />
+```
+
+There is no barrel of glyphs on purpose: on native it would load all of them.
 
 The web `Icon` is MUI's `SvgIcon` drawing a path; the native `Icon` is
 `react-native-svg` drawing the same path in the same 24-unit box. The path data
 is **generated** from the installed `@mui/icons-material` by
-`scripts/generate-icon-paths.mjs` into `src/icons/paths.generated.ts`, from the
-list in `src/icons/glyphs.json`. Adding a glyph is one line there and
-`pnpm icons:generate`; `pnpm icons:check` fails CI when the two drift.
+`scripts/generate-icon-paths.mjs`: `src/icons/glyphs.json` lists the built-in
+names (`paths.generated.ts`), `src/icons/importable-glyphs.json` the ones that
+exist only as `glyphs/<Name>.ts`. **A new glyph is one line in
+`importable-glyphs.json`** and `pnpm icons:generate`. `pnpm icons:check` fails CI
+when a generated file drifts, and `pnpm icons:bundle` when, in the built
+package, one glyph brings another or `Icon` brings any of them.
 
 | prop | type | notes |
 |---|---|---|
-| `name` | `IconName` | one of `glyphs.json` |
+| `name` | `IconName` | one of `glyphs.json`; this or `glyph`, never both |
+| `glyph` | `IconGlyph` | the default export of `@12-apps/ui/icons/glyphs/<Name>` |
 | `size` | `xs` `sm` `md` `lg` `xl` or a px number | 16, 20, 24 (MUI's default), 32, 40 |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
 | `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |
-| `testID` / `dataTestId` | `string` | defaults to `icon-<name>` |
+| `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |
 
 Inside the package, a ported component draws its own glyphs through this
 component rather than importing `@mui/icons-material` directly, so its native

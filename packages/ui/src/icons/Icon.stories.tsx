@@ -1,7 +1,10 @@
+/// <reference types="vite/client" />
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
+import LockOpenOutlined from './glyphs/LockOpenOutlined';
 import { Icon } from './Icon';
+import type { IconGlyph } from './Icon.types';
 import { ICON_NAMES } from './paths.generated';
 import { Box } from '../components/layout/Box/Box';
 import { Text } from '../components/typography/Text/Text';
@@ -15,7 +18,7 @@ const meta: Meta<typeof Icon> = {
     docs: {
       description: {
         component:
-          'One glyph name, both renderers. The path data is generated from the installed `@mui/icons-material`, so the native icon is the web icon.',
+          'One glyph, both renderers: `name` for a built-in one, `glyph` for one imported from `@12-apps/ui/icons/glyphs/<Name>`. The path data is generated from the installed `@mui/icons-material`, so the native icon is the web icon.',
       },
     },
   },
@@ -28,7 +31,8 @@ const meta: Meta<typeof Icon> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// `typeof Icon`, not `typeof meta`: Storybook infers `never` from a meta whose props are a union.
+type Story = StoryObj<typeof Icon>;
 
 export const Default: Story = {
   args: { name: 'CheckCircle', size: 'md', color: 'success', dataTestId: 'icon' },
@@ -42,6 +46,28 @@ export const Gallery: Story = {
           <Icon name={name} />
           <Text size="xs" color="secondary">
             {name}
+          </Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** A screen imports each of these by name; the glob is this page's way to show them all. */
+const IMPORTABLE = Object.values(import.meta.glob<IconGlyph>('./glyphs/*.ts', { eager: true, import: 'default' }));
+
+export const ImportedGlyph: Story = {
+  args: { glyph: LockOpenOutlined, size: 'md', color: 'primary', dataTestId: 'icon' },
+};
+
+export const ImportableGallery: Story = {
+  render: () => (
+    <Box direction="row" gap={2} wrap>
+      {IMPORTABLE.map((glyph) => (
+        <Box key={glyph.name} align="center" gap={0.5} width={200} p={1} dataTestId={`glyph-${glyph.name}`}>
+          <Icon glyph={glyph} />
+          <Text size="xs" color="secondary">
+            {glyph.name}
           </Text>
         </Box>
       ))}

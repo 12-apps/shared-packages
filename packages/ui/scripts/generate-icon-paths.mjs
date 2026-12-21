@@ -1,4 +1,5 @@
-// `src/icons/paths.generated.ts` is GENERATED from `src/icons/glyphs.json`. This writes it.
+// `src/icons/paths.generated.ts` and `src/icons/glyphs/*.ts` are GENERATED from
+// `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`. This writes them.
 //
 // The web components draw their glyphs with `@mui/icons-material`, which is an
 // SVG path per icon behind MUI's `SvgIcon`. A native component cannot import
@@ -8,22 +9,31 @@
 // different icon set.
 //
 // So the path data is read out of the installed `@mui/icons-material` and
-// written here as plain strings. `glyphs.json` is the list of icons the ported
-// components use; `paths.generated.ts` is what both renderers read. Adding an
-// icon is one line in the list and a re-run; `--check` fails CI if the two have
-// drifted, which is what happens when someone edits the generated file by hand
+// written here as plain strings, in two forms:
+//
+//   glyphs.json             `<Icon name="…" />`: one table, `paths.generated.ts`,
+//                           that every importer of `Icon` loads. Keep it short.
+//   importable-glyphs.json  `<Icon glyph={…} />`: one module per glyph under
+//                           `glyphs/`, so a screen loads only the ones it
+//                           imports. A new icon goes HERE (FUT-7892).
+//
+// The names in `glyphs.json` get a module too, so any glyph can be imported.
+// Adding an icon is one line in the list and a re-run; `--check` fails CI if a
+// generated file has drifted, is missing, or has left the lists, which is what happens when someone edits the generated file by hand
 // or bumps `@mui/icons-material` to a release that redrew a glyph.
 //
 // Usage:
-//   node scripts/generate-icon-paths.mjs           # write src/icons/paths.generated.ts
+//   node scripts/generate-icon-paths.mjs           # write the generated files
 //   node scripts/generate-icon-paths.mjs --check   # fail if it has drifted (CI)
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GLYPHS = join(PACKAGE_ROOT, 'src/icons/glyphs.json');
+const IMPORTABLE = join(PACKAGE_ROOT, 'src/icons/importable-glyphs.json');
+const GLYPH_DIR = join(PACKAGE_ROOT, 'src/icons/glyphs');
 const OUTPUT = join(PACKAGE_ROOT, 'src/icons/paths.generated.ts');
 
 const check = process.argv.includes('--check');
@@ -57,9 +67,40 @@ function circlePath(cx, cy, r) {
   return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 }
 
+/** What a list of filled paths can carry. Anything else would be dropped in silence. */
+const READABLE = {
+  path: ['d'],
+  circle: ['cx', 'cy', 'r'],
+};
+
+/**
+ * Glyphs whose shapes sit in a `<g fillRule="evenodd">`, each compared as
+ * pixels under both fill rules and found identical, so the group is dropped.
+ */
+const SAME_WITHOUT_EVENODD = new Set(['AdminPanelSettingsOutlined']);
+
+/** Refuses a module that draws with something `pathsFor` does not read (an opacity, a transform, a polygon). */
+function assertReadable(name, source, file) {
+  const start = source.indexOf('_createSvgIcon.default)(');
+  if (start < 0) throw new Error(`generate-icon-paths: no createSvgIcon call in ${file}`);
+  const drawing = source.slice(start);
+  const elements = [...drawing.matchAll(/jsxs?\)\("(\w+)"/g)].map(([, element]) => element);
+  const attributes = [...drawing.matchAll(/^\s+"?([\w-]+)"?:/gm)].map(([, prop]) => prop);
+  const evenodd = SAME_WITHOUT_EVENODD.has(name);
+  const known = new Set([...Object.values(READABLE).flat(), ...(evenodd ? ['fillRule', 'children'] : [])]);
+  const unread = [
+    ...elements.filter((element) => !(element in READABLE) && !(evenodd && element === 'g')),
+    ...attributes.filter((prop) => !known.has(prop)),
+  ];
+  if (unread.length > 0) {
+    throw new Error(`generate-icon-paths: ${file} draws with ${[...new Set(unread)].join(', ')}, which a list of paths cannot carry`);
+  }
+}
+
 function pathsFor(name) {
   const file = require.resolve(`@mui/icons-material/${name}`);
   const source = readFileSync(file, 'utf8');
+  assertReadable(name, source, file);
   const paths = [...source.matchAll(SHAPE)].map(([, kind, props]) =>
     kind === 'path'
       ? attribute(props, 'd', file)
@@ -94,17 +135,59 @@ export type IconName = keyof typeof ICON_PATHS;
 export const ICON_NAMES = Object.keys(ICON_PATHS) as readonly IconName[];
 `;
 
+/**
+ * One module per glyph: plain data with no React in it, so the web and the
+ * native `Icon` draw the same file. The module boundary IS the split: Metro
+ * does not tree-shake, so a barrel of glyphs would bring all of them.
+ */
+const glyphModule = (name) => `// GENERATED by scripts/generate-icon-paths.mjs. Do not edit: run \`pnpm icons:generate\`.
+import type { IconGlyph } from '../Icon.types';
+
+const glyph: IconGlyph = {
+  name: ${JSON.stringify(name)},
+  paths: ${JSON.stringify(pathsFor(name))},
+};
+
+export default glyph;
+`;
+
+/** @type {string[]} */
+const importable = JSON.parse(readFileSync(IMPORTABLE, 'utf8'));
+const repeated = importable.filter((name, index) => names.includes(name) || importable.indexOf(name) !== index);
+if (repeated.length > 0) {
+  throw new Error(`generate-icon-paths: listed twice across glyphs.json and importable-glyphs.json: ${repeated.join(', ')}`);
+}
+
+/** Every generated file: its path -> what it must hold. */
+const files = new Map([
+  [OUTPUT, expected],
+  ...[...names, ...importable].map((name) => [join(GLYPH_DIR, `${name}.ts`), glyphModule(name)]),
+]);
+
+/** A module in the folder whose glyph is on neither list. */
+const stale = (existsSync(GLYPH_DIR) ? readdirSync(GLYPH_DIR) : [])
+  .map((file) => join(GLYPH_DIR, file))
+  .filter((file) => !files.has(file));
+
+const summary = `${names.length} glyphs by name, ${files.size - 1} importable`;
+
 if (check) {
-  const actual = readFileSync(OUTPUT, 'utf8');
-  if (actual !== expected) {
+  const drifted = [...files]
+    .filter(([file, content]) => !existsSync(file) || readFileSync(file, 'utf8') !== content)
+    .map(([file]) => file)
+    .concat(stale);
+  if (drifted.length > 0) {
     console.error(
-      'ui icons: DRIFT — src/icons/paths.generated.ts does not match glyphs.json and the installed @mui/icons-material.\n' +
+      `ui icons: DRIFT — ${drifted.length} file(s) do not match the two lists and the installed @mui/icons-material:\n` +
+        `${drifted.slice(0, 20).map((file) => `  ${relative(PACKAGE_ROOT, file)}`).join('\n')}\n` +
         'Run "pnpm icons:generate" and commit the result.',
     );
     process.exit(1);
   }
-  console.log(`ui icons: ${names.length} glyphs in sync.`);
+  console.log(`ui icons: ${summary}, in sync.`);
 } else {
-  writeFileSync(OUTPUT, expected);
-  console.log(`ui icons: wrote ${names.length} glyphs to src/icons/paths.generated.ts`);
+  mkdirSync(GLYPH_DIR, { recursive: true });
+  for (const file of stale) rmSync(file);
+  for (const [file, content] of files) writeFileSync(file, content);
+  console.log(`ui icons: wrote ${summary}.`);
 }

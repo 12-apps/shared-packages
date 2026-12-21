@@ -2,16 +2,16 @@ import SvgIcon from '@mui/material/SvgIcon/index.js';
 import * as React from 'react';
 
 import { iconFill } from './icon-color';
+import { iconGlyph } from './icon-glyph';
 import { iconSize, type IconBaseProps } from './Icon.types';
-import { ICON_PATHS } from './paths.generated';
 import { resolveTestId } from '../platform/test-id';
 import { sxRem } from '../tokens/relative';
 import { useUiTheme } from '../provider/use-ui-theme';
 
-export interface IconProps extends IconBaseProps {
+export type IconProps = IconBaseProps & {
   className?: string;
   style?: React.CSSProperties;
-}
+};
 
 /**
  * The web `Icon`: MUI's `SvgIcon` drawing the generated path, so a glyph named
@@ -19,9 +19,10 @@ export interface IconProps extends IconBaseProps {
  * the native `Icon` draws from the same path data.
  */
 export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
-  ({ name, size, color, label, className, style, ...rest }, ref) => {
+  ({ size, color, label, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
     const fill = iconFill(theme, color, 'currentColor');
+    const { name, paths } = iconGlyph(rest);
     const testId = resolveTestId(rest, `icon-${name}`);
 
     return (
@@ -36,7 +37,7 @@ export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
         data-testid={testId}
         data-icon={name}
       >
-        {ICON_PATHS[name].map((d) => (
+        {paths.map((d) => (
           <path key={d} d={d} />
         ))}
       </SvgIcon>

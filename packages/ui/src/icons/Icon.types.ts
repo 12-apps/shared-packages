@@ -15,9 +15,36 @@ export const ICON_SIZES: Record<SizeValue, number> = {
   xl: 40,
 };
 
-export interface IconBaseProps {
-  /** Which glyph. The list is `src/icons/glyphs.json`; both renderers draw the same paths. */
-  name: IconName;
+/**
+ * One glyph as plain data: what a module under `@12-apps/ui/icons/glyphs/`
+ * exports by default, and what `<Icon glyph={…} />` draws on both renderers.
+ */
+export interface IconGlyph {
+  /** The MUI name, without `Icon`: `LockOpenOutlined`. */
+  readonly name: string;
+  /** The `d` of every path, in a 0 0 24 24 viewBox. */
+  readonly paths: readonly string[];
+}
+
+/** Which glyph to draw: one of the built-in names, or an imported glyph. Never both. */
+export type IconSource =
+  | {
+      /** A built-in glyph. The list is `src/icons/glyphs.json`; both renderers draw the same paths. */
+      name: IconName;
+      glyph?: undefined;
+    }
+  | {
+      /**
+       * A glyph from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being its
+       * `@mui/icons-material` name. Only the imported glyphs reach the bundle.
+       */
+      glyph: IconGlyph;
+      name?: undefined;
+    };
+
+export type IconBaseProps = IconSource & IconSharedProps;
+
+export interface IconSharedProps {
   /** A step of the house scale, or an exact px size. */
   size?: SizeValue | number;
   /**

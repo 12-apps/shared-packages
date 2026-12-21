@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, within } from 'storybook/test';
 
+import LockOpenOutlined from './glyphs/LockOpenOutlined';
 import { Icon } from './Icon';
 import { ICON_PATHS } from './paths.generated';
 import { Box } from '../components/layout/Box/Box';
@@ -14,7 +15,8 @@ const meta: Meta<typeof Icon> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// `typeof Icon`, not `typeof meta`: Storybook infers `never` from a meta whose props are a union.
+type Story = StoryObj<typeof Icon>;
 
 export const DrawsTheGeneratedPath: Story = {
   name: '✏️ Draws The Generated Path',
@@ -26,6 +28,24 @@ export const DrawsTheGeneratedPath: Story = {
     const box = svg.getBoundingClientRect();
     await expect(Math.round(box.width)).toBe(24);
     await expect(Math.round(box.height)).toBe(24);
+  },
+};
+
+export const DrawsAnImportedGlyph: Story = {
+  name: '📦 Draws An Imported Glyph',
+  render: () => (
+    <Box direction="row" gap={1}>
+      <Icon glyph={LockOpenOutlined} size="lg" dataTestId="imported" />
+      <Icon name="LockOutlined" size="lg" dataTestId="built-in" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const svg = canvas.getByTestId('imported');
+    await expect(svg.querySelector('path')?.getAttribute('d')).toBe(LockOpenOutlined.paths[0]);
+    const [imported, builtIn] = [svg, canvas.getByTestId('built-in')].map((el) => el.getBoundingClientRect());
+    await expect(Math.round(imported?.width ?? 0)).toBe(32);
+    await expect(imported?.height).toBe(builtIn?.height);
   },
 };
 
