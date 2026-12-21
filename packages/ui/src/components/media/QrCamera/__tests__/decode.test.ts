@@ -22,7 +22,7 @@ vi.mock("../wasm-decoder", () => ({
   },
 }));
 
-import { createQrDecoder, PRODUCT_CODE_FORMATS, QR_ONLY } from "../decode";
+import { createQrDecoder, PRODUCT_CODE_FORMATS, QR_ONLY, SCAN_FORMATS } from "../decode";
 
 /**
  * Which decoder a scanner gets, and what it asks the device for (FUT-2114).
@@ -86,7 +86,7 @@ const frame = { data: new Uint8ClampedArray(4), width: 1, height: 1 } as unknown
 
 /** Arm the stubbed ponyfill: it reads everything, and finds `detected`. */
 function installPonyfill(detected: string): void {
-  ponyfill.supported = [...PRODUCT_CODE_FORMATS];
+  ponyfill.supported = [...SCAN_FORMATS];
   ponyfill.detected = detected;
 }
 
@@ -127,6 +127,24 @@ describe("createQrDecoder — what it asks the device for", () => {
     await createQrDecoder(PRODUCT_CODE_FORMATS);
 
     expect(stub.constructed[0]?.formats).toEqual(["qr_code", "ean_13", "ean_8", "upc_a", "upc_e"]);
+  });
+
+  it("asks for Code 128 by its Barcode Detection API name", async () => {
+    // A printed comanda card is a Code 128 strip (FUT-7625).
+    installNative(["qr_code", "code_128"]);
+
+    await createQrDecoder(["qr_code", "code_128"]);
+
+    expect(stub.constructed[0]?.formats).toEqual(["qr_code", "code_128"]);
+  });
+
+  it("reads a Code 128 card through the ponyfill where the native detector is QR-only", async () => {
+    installNative(["qr_code"]);
+    installPonyfill("1001");
+
+    const decode = await createQrDecoder(["qr_code", "code_128"]);
+
+    await expect(decode(frame)).resolves.toBe("1001");
   });
 
   it("INTERSECTS with what the device supports rather than demanding all of it", async () => {

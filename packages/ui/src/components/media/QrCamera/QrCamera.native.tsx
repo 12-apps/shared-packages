@@ -26,6 +26,7 @@ const BARCODE_TYPE: Record<ScanFormat, BarcodeType> = {
   ean_8: 'ean8',
   upc_a: 'upc_a',
   upc_e: 'upc_e',
+  code_128: 'code128',
 };
 
 /**

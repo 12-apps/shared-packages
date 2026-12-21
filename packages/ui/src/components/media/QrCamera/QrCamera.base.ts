@@ -21,10 +21,19 @@ import type { ReactNode } from 'react';
 export type CameraFault = 'unsupported' | 'denied' | 'missing' | 'busy' | 'failed';
 
 /**
- * A format name, spelled as the Barcode Detection API spells it, so the
- * native detector and the WASM fallback take one list on the web.
+ * Every format a host may ask for, spelled as the Barcode Detection API spells
+ * it, so the native detector and the WASM fallback take one list on the web.
+ * Each name also has an `expo-camera` type, which the native renderer maps it to.
+ *
+ * - `qr_code` — the QR.
+ * - `ean_13`, `ean_8`, `upc_a`, `upc_e` — what is printed on a retail product.
+ * - `code_128` — a printed card or ticket strip (a comanda, a label printer's
+ *   output). No preset carries it: a host that reads one names it.
  */
-export type ScanFormat = 'qr_code' | 'ean_13' | 'ean_8' | 'upc_a' | 'upc_e';
+export const SCAN_FORMATS = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] as const;
+
+/** One of {@link SCAN_FORMATS}. */
+export type ScanFormat = (typeof SCAN_FORMATS)[number];
 
 /** QR alone: what a scanner that only ever sees a QR asks for. The default. */
 export const QR_ONLY: readonly ScanFormat[] = ['qr_code'];

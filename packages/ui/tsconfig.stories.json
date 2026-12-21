@@ -16,6 +16,9 @@
     "declaration": false,
     "declarationMap": false
   },
-  "include": ["src/**/*.stories.tsx"],
+  // The package's ambient declarations (`*.d.ts`, e.g. the `?url` asset import)
+  // come along: a story that reaches a file relying on one would fail here
+  // only because this program left the declaration out.
+  "include": ["src/**/*.stories.tsx", "src/**/*.d.ts"],
   "exclude": ["node_modules", "dist", "**/*.native.ts", "**/*.native.tsx", "**/*.native.test.ts", "**/*.native.test.tsx"]
 }
