@@ -1,7 +1,8 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import type { RefObject } from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { focusDialogOnEntered } from '../Dialog/Dialog.focus';
 import {
   FALLBACK_Z_INDEX,
   useCloseHandlers,
@@ -13,35 +14,38 @@ import {
 } from './StackedModal.stack';
 import type { ModalPanelRole } from './StackedModal.types';
 
-const FOCUSABLE = 'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])';
-
-/** Keeps Tab cycling inside the open panel instead of escaping to the page behind. */
-const useFocusTrap = (
+/**
+ * WHERE FOCUS GOES (FUT-7378). MUI's own trap cycles Tab and gives focus back to
+ * the opener, but on open it focuses `.MuiDialog-container`, outside the dialog
+ * (see `Dialog.focus.ts`). Its children are portalled, so no mount effect here
+ * can reach them: the panel is focused from the transition's `onEntered`, and
+ * again when it is back on top with the focus left outside it (an opener that
+ * is gone). Both back off from a focus already inside the dialog.
+ */
+const useDialogFocus = (
   ref: RefObject<HTMLElement | null>,
-  isActive: boolean,
-  disabled?: boolean,
-): void => {
+  isPrimary: boolean,
+): ((node: HTMLElement) => void) => {
+  const primaryNow = useRef(isPrimary);
+  const wasPrimary = useRef(isPrimary);
+
   useEffect(() => {
-    if (!isActive || disabled || !ref.current) return;
+    primaryNow.current = isPrimary;
+    const returned = isPrimary && !wasPrimary.current;
+    wasPrimary.current = isPrimary;
+    const root = ref.current;
+    if (!returned || !root) return;
 
-    const element = ref.current;
-    const focusable = element.querySelectorAll(FOCUSABLE);
-    const first = focusable[0] as HTMLElement | undefined;
-    const last = focusable[focusable.length - 1] as HTMLElement | undefined;
+    // Focus on something else on the page (an overlay above) is left alone.
+    const { activeElement, body } = root.ownerDocument;
+    if (activeElement !== body && !root.contains(activeElement)) return;
+    focusDialogOnEntered(root);
+  }, [ref, isPrimary]);
 
-    window.setTimeout(() => first?.focus(), 100);
-
-    const handleTabKey = (e: globalThis.KeyboardEvent): void => {
-      if (e.key !== 'Tab') return;
-      const atEdge = e.shiftKey ? first : last;
-      if (document.activeElement !== atEdge) return;
-      e.preventDefault();
-      (e.shiftKey ? last : first)?.focus();
-    };
-
-    element.addEventListener('keydown', handleTabKey);
-    return () => element.removeEventListener('keydown', handleTabKey);
-  }, [ref, isActive, disabled]);
+  // A panel already covered when its slide ends must not take the focus.
+  return useCallback((node: HTMLElement) => {
+    if (primaryNow.current) focusDialogOnEntered(node);
+  }, []);
 };
 
 /** Closes the panel on Escape — only while it is the top one. */
@@ -66,12 +70,13 @@ interface PanelChromeOptions {
   loading?: boolean;
   closeOnEsc?: boolean;
   closeOnClickOutside?: boolean;
-  disableFocusTrap?: boolean;
   onClose: () => void;
 }
 
 interface PanelChrome {
   dialogRef: RefObject<HTMLDivElement | null>;
+  /** For the transition's `onEntered`: moves focus into the dialog. */
+  focusOnEntered: (node: HTMLElement) => void;
   modalRole: ModalPanelRole;
   isAnimating: boolean;
   showSkeleton: boolean;
@@ -94,8 +99,7 @@ interface PanelChrome {
  * the component stays a description of the markup.
  */
 export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
-  const { open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose } =
-    options;
+  const { open, modalId, loading, closeOnEsc, closeOnClickOutside, onClose } = options;
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const { modalRole, isAnimating } = useModalRole(Boolean(open), modalId);
@@ -107,7 +111,7 @@ export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
   const isPrimary = modalRole === 'primary';
   const { canGoBack, isRoot } = usePanelPlace(modalId);
 
-  useFocusTrap(dialogRef, Boolean(open) && isPrimary, disableFocusTrap);
+  const focusOnEntered = useDialogFocus(dialogRef, isPrimary);
   useEscapeToClose(Boolean(open && closeOnEsc) && isPrimary, onClose);
 
   const { handleBack, handleClose } = useCloseHandlers({
@@ -120,6 +124,7 @@ export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
 
   return {
     dialogRef,
+    focusOnEntered,
     modalRole,
     isAnimating,
     showSkeleton,

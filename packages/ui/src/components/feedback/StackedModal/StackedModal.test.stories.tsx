@@ -29,6 +29,12 @@ const TestWrapper = ({ children }: { children: React.ReactNode }) => (
   <ModalStackProvider>{children}</ModalStackProvider>
 );
 
+/** Long enough for a role swap and the slide (300ms each), so a late focus move would have happened. */
+const afterTheSlide = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 700);
+  });
+
 // Interaction Tests
 export const BasicInteraction: Story = {
   name: '🧪 Basic Interaction Test',
@@ -478,22 +484,168 @@ export const FocusManagement: Story = {
       });
     });
 
-    await step('Focus traps within modal', async () => {
-      const modalButton1 = screen.getByTestId('modal-button-1');
-      const modalButton2 = screen.getByTestId('modal-button-2');
+    const modal = screen.getByRole('dialog');
+    const close = within(modal).getByTestId('CloseIcon').closest('button');
+    const modalButton1 = screen.getByTestId('modal-button-1');
+    const modalButton2 = screen.getByTestId('modal-button-2');
 
-      await userEvent.click(modalButton1);
-      await waitFor(() => expect(modalButton1).toHaveFocus());
-
-      await userEvent.tab();
-      await waitFor(() => expect(modalButton2).toHaveFocus());
+    await step('Opening focuses the first control inside the dialog', async () => {
+      await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
     });
 
-    await step('Verify focus trap', async () => {
-      // Focus should remain within modal
-      const focusedElement = document.activeElement;
-      const modal = screen.getByRole('dialog');
-      await expect(modal.contains(focusedElement)).toBe(true);
+    await step('Tab and Shift+Tab stay inside the dialog', async () => {
+      await userEvent.tab();
+      await waitFor(() => expect(modalButton1).toHaveFocus());
+      await userEvent.tab();
+      await waitFor(() => expect(modalButton2).toHaveFocus());
+      await userEvent.tab();
+      await waitFor(() => expect(close).toHaveFocus());
+      await userEvent.tab({ shift: true });
+      await waitFor(() => expect(modalButton2).toHaveFocus());
+    });
+  },
+};
+
+export const CallerAutoFocusWins: Story = {
+  args: { open: true, onClose: fn(), navigationTitle: 'Auto focus', modalId: 'auto-focus-modal' },
+  render: (args) => (
+    <TestWrapper>
+      <StackedModal {...args}>
+        <StackedModalContent>
+          <Button>First</Button>
+          <Button autoFocus>Chosen by the caller</Button>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  ),
+  play: async () => {
+    const dialog = await within(document.body).findByRole('dialog');
+    const chosen = within(dialog).getByRole('button', { name: 'Chosen by the caller' });
+    await afterTheSlide();
+    await waitFor(() => expect(chosen).toHaveFocus());
+  },
+};
+
+export const NothingTabbableFocusesTheDialog: Story = {
+  args: { open: true, onClose: fn(), hideHeader: true, 'aria-labelledby': 'bare-title', modalId: 'bare-modal' },
+  render: (args) => (
+    <TestWrapper>
+      <StackedModal {...args}>
+        <StackedModalContent>
+          <Typography id="bare-title">Nothing to press here</Typography>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  ),
+  play: async () => {
+    const dialog = await within(document.body).findByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveFocus(), { timeout: 3000 });
+  },
+};
+
+export const DisabledFocusTrapStillFocuses: Story = {
+  args: { open: true, onClose: fn(), hideHeader: true, disableFocusTrap: true, modalId: 'untrapped-modal' },
+  render: (args) => (
+    <TestWrapper>
+      <Button>behind the panel</Button>
+      <StackedModal {...args} aria-labelledby="untrapped-title">
+        <StackedModalContent>
+          <Typography id="untrapped-title">No trap</Typography>
+          <Button>Only control</Button>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  ),
+  play: async ({ canvasElement }) => {
+    const behind = must(within(canvasElement).getByText('behind the panel').closest('button'), 'the button behind');
+    const dialog = await within(document.body).findByRole('dialog');
+    const only = within(dialog).getByRole('button', { name: 'Only control' });
+    await waitFor(() => expect(only).toHaveFocus(), { timeout: 3000 });
+    // The call from outside is the case under test.
+    // eslint-disable-next-line test-flakiness/no-focus-check -- userEvent cannot make a bare focus call
+    behind.focus();
+    await afterTheSlide();
+    await waitFor(() => expect(behind).toHaveFocus());
+  },
+};
+
+/** Three panels, each opened by a control inside the one below. */
+const ThreeDeep = () => {
+  const [depth, setDepth] = React.useState(0);
+  const [removed, setRemoved] = React.useState(false);
+  return (
+    <TestWrapper>
+      <Button onClick={() => setDepth(1)}>open panel</Button>
+      <StackedModal open={depth >= 1} onClose={() => setDepth(0)} navigationTitle="One" modalId="deep-1" backLabel="Back">
+        <StackedModalContent>
+          <Button onClick={() => setDepth(2)}>open second</Button>
+          {!removed && (
+            <Button
+              onClick={() => {
+                setRemoved(true);
+                setDepth(2);
+              }}
+            >
+              open and remove me
+            </Button>
+          )}
+        </StackedModalContent>
+      </StackedModal>
+      <StackedModal open={depth >= 2} onClose={() => setDepth(1)} navigationTitle="Two" modalId="deep-2" backLabel="Back">
+        <StackedModalContent>
+          <Button onClick={() => setDepth(3)}>open third</Button>
+        </StackedModalContent>
+      </StackedModal>
+      <StackedModal open={depth >= 3} onClose={() => setDepth(2)} navigationTitle="Three" modalId="deep-3" backLabel="Back">
+        <StackedModalContent>
+          <Button>deepest</Button>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
+export const NestedPanelsGiveFocusBack: Story = {
+  render: () => <ThreeDeep />,
+  play: async ({ canvasElement, step }) => {
+    const page = within(document.body);
+    const opener = within(canvasElement).getByRole('button', { name: 'open panel' });
+    const panel = (name: string) => page.findByRole('dialog', { name });
+    const focusOn = (element: Element) => waitFor(() => expect(element).toHaveFocus(), { timeout: 3000 });
+    const firstControlOf = (dialog: HTMLElement) => must(dialog.querySelector('button'), 'a control');
+
+    const openFrom = async (control: HTMLElement, title: string) => {
+      // Clicking would open the panel before the keyboard does.
+      // eslint-disable-next-line test-flakiness/no-focus-check -- clicking performs the action under test
+      control.focus();
+      await userEvent.keyboard('{Enter}');
+      await focusOn(firstControlOf(await panel(title)));
+    };
+    const escapeBackTo = async (control: HTMLElement) => {
+      await userEvent.keyboard('{Escape}');
+      await focusOn(control);
+      await afterTheSlide();
+      await waitFor(() => expect(control).toHaveFocus());
+    };
+
+    await step('Each panel takes focus, and Escape gives it back to its opener', async () => {
+      await openFrom(opener, 'One');
+      const second = page.getByRole('button', { name: 'open second' });
+      await openFrom(second, 'Two');
+      const third = page.getByRole('button', { name: 'open third' });
+      await openFrom(third, 'Three');
+
+      await escapeBackTo(third);
+      await escapeBackTo(second);
+      await escapeBackTo(opener);
+    });
+
+    await step('An opener that is gone leaves focus inside the panel below', async () => {
+      await openFrom(opener, 'One');
+      await openFrom(page.getByRole('button', { name: 'open and remove me' }), 'Two');
+      await userEvent.keyboard('{Escape}');
+      const below = await panel('One');
+      await focusOn(firstControlOf(below));
     });
   },
 };
