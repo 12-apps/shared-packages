@@ -47,16 +47,14 @@ function jsonBody(fields: NinetyNineFoodFields): string {
 const queryOf = (fields: NinetyNineFoodFields): string =>
   new URLSearchParams(Object.entries(fields).map(([name, value]) => [name, String(value)])).toString();
 
+/** A secret as it can appear in a text: raw, or URL-encoded either way. */
+const formsOf = (secret: string): string[] => [secret, new URLSearchParams({ v: secret }).toString().slice(2), encodeURIComponent(secret)];
+
 /** `text` without the call's secrets, as sent or URL-encoded, cut to a loggable length. */
 function safeText(text: string, ctx: AdapterCallContext, fields: NinetyNineFoodFields): string {
   const secrets = [ctx.credentials.clientSecret, ...SECRET_FIELDS.map((name) => String(fields[name] ?? ""))];
-  let safe = text;
-  for (const secret of secrets) {
-    if (secret === "") continue;
-    const encoded = new URLSearchParams({ v: secret }).toString().slice(2);
-    for (const form of [secret, encoded, encodeURIComponent(secret)]) safe = safe.replaceAll(form, "[redacted]");
-  }
-  return safe.slice(0, MESSAGE_LIMIT);
+  const forms = secrets.filter((secret) => secret !== "").flatMap(formsOf);
+  return forms.reduce((safe, form) => safe.replaceAll(form, "[redacted]"), text).slice(0, MESSAGE_LIMIT);
 }
 
 /** The answer's envelope `{errno, errmsg, data}`, or a retry when there is none. */

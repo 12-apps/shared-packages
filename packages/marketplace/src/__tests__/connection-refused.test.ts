@@ -7,6 +7,7 @@ import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../99food/en-US";
 import { specEvent } from "../99food/__tests__/fixtures";
 import { BAD_SECRET, EXPIRED, NOT_AUTHORIZED, REFRESHED, answer, openPlatform } from "../99food/__tests__/open-platform";
 import { TENANT, createHarness } from "./harness";
+import { APP, openedConnection } from "./opened-connection";
 
 /**
  * FUT-7704, through the engine: what a store token's refusal leaves behind,
@@ -94,22 +95,31 @@ describe("a store token refused, through the engine", () => {
     expect(status()).toBe("VERIFIED");
     expect(h.logged).toEqual([]);
   });
+});
 
-  it("[E5] judges only the credentials the call was made with: ones replaced meanwhile are left alone", async () => {
-    const box: { replace?: () => void } = {};
-    const platform = openPlatform({ get: [NOT_AUTHORIZED] });
-    const { h, job, status } = await announced({
-      ...platform,
-      http: async (request) => {
-        box.replace?.();
-        return platform.http(request);
-      },
-    });
-    box.replace = () => h.patchIntegration({ credentials: "sealed:other" });
+describe("the flag every opened connection carries", () => {
+  it.each([
+    ["its own credentials", "CREDENTIALS", JSON.stringify(APP)],
+    ["a link through the centralized app", "LINKED", JSON.stringify({ clientId: "", clientSecret: "", webhookSecret: null, app: true })],
+    ["a link with its own grant", "LINKED", JSON.stringify({ refreshToken: "refresh-1" })],
+  ])("[W1] marks the connection FAILED and tells the staff surfaces: %s", async (_name, authMode, blob) => {
+    const { refuse, status, told } = await openedConnection(authMode, blob, P);
+    await refuse();
+    expect({ status: status(), ...told }).toEqual({ status: "FAILED", published: [TENANT], logged: [] });
+  });
 
-    await h.engine.runFetchOrder(job, FIRST);
+  it("[W2] a flag that cannot be written never fails the call, and is reported once", async () => {
+    const { refuse, status, told, breakDb } = await openedConnection("CREDENTIALS", JSON.stringify(APP), P);
+    breakDb();
+    await refuse();
+    const logged = [`marketplace: ${P} connection of ${TENANT} not stamped FAILED: db down`];
+    expect({ status: status(), ...told }).toEqual({ status: "VERIFIED", published: [], logged });
+  });
 
-    expect(status()).toBe("VERIFIED");
-    expect(h.published).toEqual([]);
+  it("[W3] judges only the credentials the call was made with: ones entered meanwhile are left alone", async () => {
+    const { refuse, status, setRow, told } = await openedConnection("CREDENTIALS", JSON.stringify(APP), P);
+    setRow({ credentials: "sealed:other" });
+    await refuse();
+    expect({ status: status(), ...told }).toEqual({ status: "VERIFIED", published: [], logged: [] });
   });
 });

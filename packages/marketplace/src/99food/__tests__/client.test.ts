@@ -35,16 +35,14 @@ describe("ninetyNineFoodSignedCall", () => {
   const sign = ninetyNineFoodSign({ app_id: APP_ID, page_no: 1, timestamp: NOW / 1000 }, APP_SECRET);
 
   it("[S4] sends a 19-digit app id as an exact integer where the call takes one", async () => {
-    expect(await signedBody("integer")).toEqual({
-      method: "POST",
-      url: `${NINETY_NINE_FOOD_API_URL}/v1/x`,
-      headers: { "Content-Type": "application/json" },
-      body: `{"page_no":1,"app_id":1152921557674426643,"timestamp":${NOW / 1000},"sign":"${sign}"}`,
-    });
+    const headers = { "Content-Type": "application/json" };
+    const body = `{"page_no":1,"app_id":1152921557674426643,"timestamp":${NOW / 1000},"sign":"${sign}"}`;
+    expect(await signedBody("integer")).toEqual({ method: "POST", url: `${NINETY_NINE_FOOD_API_URL}/v1/x`, headers, body });
   });
 
   it("[S5] and as a string everywhere else, under the same signature", async () => {
-    expect((await signedBody("string"))?.body).toBe(`{"page_no":1,"app_id":"1152921557674426643","timestamp":${NOW / 1000},"sign":"${sign}"}`);
+    const body = `{"page_no":1,"app_id":"1152921557674426643","timestamp":${NOW / 1000},"sign":"${sign}"}`;
+    expect((await signedBody("string"))?.body).toBe(body);
   });
 
   it("[S6] refuses an app id that is not a number, as our own fault, without calling", async () => {
@@ -67,9 +65,8 @@ describe("ninetyNineFoodCall", () => {
   it("[N1] sends a GET's fields in the query, and reads a 64-bit id without losing a digit", async () => {
     const platform = openPlatform({ other: [answer(0, "ok", '{"order_id":5764607801871631353}')] });
     expect(await get(platform)).toEqual({ kind: "ok", data: { order_id: "5764607801871631353" } });
-    expect(platform.requests).toEqual([
-      { method: "GET", url: `${NINETY_NINE_FOOD_API_URL}${PATH}?order_id=5764607801871631353&auth_token=tok%2B1%2F%3D`, headers: {} },
-    ]);
+    const url = `${NINETY_NINE_FOOD_API_URL}${PATH}?order_id=5764607801871631353&auth_token=tok%2B1%2F%3D`;
+    expect(platform.requests).toEqual([{ method: "GET", url, headers: {} }]);
   });
 
   it("[N2] judges by errno: an HTTP 200 that carries one is an error", async () => {

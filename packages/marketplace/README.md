@@ -148,7 +148,8 @@ there, chosen in the adapter's code and marked so beside it.
 | A product in the document is PUBLISHED once the marketplace took the notification, not once it read the menu | choice |
 
 99Food states no `catalogue`: its menu is not read from the host, so
-`catalogueMode` is null for it and a publish is refused as UNSUPPORTED.
+`catalogueMode` is null for it and a product published to it ends FAILED with
+`UNSUPPORTED`.
 
 **Keeta — pull, Open Delivery v1.5.0 + Keeta's changes** (`src/keeta/merchant.ts`)
 
