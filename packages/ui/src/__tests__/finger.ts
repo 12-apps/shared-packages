@@ -47,3 +47,44 @@ export class Finger {
     if (this.touching) this.send('mouseUp', document.body, [0, 0]);
   }
 }
+
+/** More than one finger at a time, as the touch events a phone's browser sends. */
+export class Hand {
+  private clock = 1;
+  private readonly on = new Map<number, { target: Element; at: Point }>();
+
+  private touch(identifier: number): object {
+    const { target, at: [x, y] } = this.on.get(identifier) ?? { target: document.body, at: [0, 0] };
+    return { identifier, target, clientX: x, clientY: y, pageX: x, pageY: y, force: 1 };
+  }
+
+  private send(type: 'touchStart' | 'touchMove' | 'touchEnd', identifier: number): void {
+    const target = this.on.get(identifier)?.target ?? document.body;
+    const changedTouches = [this.touch(identifier)];
+    if (type === 'touchEnd') this.on.delete(identifier);
+    const touches = [...this.on.keys()].map((one) => this.touch(one));
+    const event = createEvent[type](target, { touches, changedTouches });
+    this.clock += 16;
+    Object.defineProperty(event, 'timeStamp', { value: this.clock });
+    fireEvent(target, event);
+  }
+
+  down(identifier: number, target: Element, ...at: Point): void {
+    this.on.set(identifier, { target, at });
+    this.send('touchStart', identifier);
+  }
+
+  move(identifier: number, ...at: Point): void {
+    this.on.set(identifier, { target: this.on.get(identifier)?.target ?? document.body, at });
+    this.send('touchMove', identifier);
+  }
+
+  up(identifier: number): void {
+    this.send('touchEnd', identifier);
+  }
+
+  /** For `afterEach`: no test leaves a finger on the screen for the next one. */
+  lift(): void {
+    for (const identifier of [...this.on.keys()]) this.up(identifier);
+  }
+}
