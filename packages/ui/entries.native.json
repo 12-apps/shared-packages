@@ -56,5 +56,8 @@
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
-  "media/QrCamera": "src/components/media/QrCamera/index.native.ts"
+  "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
+  "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
+  "utility/Overflow": "src/components/utility/Overflow/index.native.ts",
+  "utility/Portal": "src/components/utility/Portal/index.native.ts"
 }

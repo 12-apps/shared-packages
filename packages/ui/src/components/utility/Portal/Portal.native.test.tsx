@@ -1,0 +1,140 @@
+import { act, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { Text, View } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Portal, PortalHost } from './index.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+
+function ModeProbe({ id }: { id: string }) {
+  return <Text testID={id}>{useUiTheme().mode}</Text>;
+}
+
+const layer = () => screen.queryByTestId('portal-host-layer');
+
+describe('Portal (native)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('renders into the host, outside the view it is written in', () => {
+    render(
+      <PortalHost>
+        <View testID="here">
+          <Portal>
+            <Text>flutuante</Text>
+          </Portal>
+        </View>
+      </PortalHost>,
+    );
+    expect(layer()).toHaveTextContent('flutuante');
+    expect(screen.getByTestId('here')).not.toHaveTextContent('flutuante');
+  });
+
+  it('lets touches through where nothing is drawn, and draws no layer when empty', () => {
+    const view = render(
+      <PortalHost>
+        <Portal>
+          <Text>a</Text>
+        </Portal>
+      </PortalHost>,
+    );
+    expect(getComputedStyle(layer() as HTMLElement).pointerEvents).toBe('none');
+    view.rerender(
+      <PortalHost>
+        <Text>b</Text>
+      </PortalHost>,
+    );
+    expect(layer()).toBeNull();
+  });
+
+  it('follows its content, keeps its state and leaves the host on unmount', () => {
+    let press = () => {};
+    function Counter({ label }: { label: string }) {
+      const [count, setCount] = React.useState(0);
+      press = () => setCount((n) => n + 1);
+      return <Text testID="count">{`${label} ${count}`}</Text>;
+    }
+    const tree = (label: string | null) => (
+      <PortalHost>
+        {label === null ? null : (
+          <Portal>
+            <Counter label={label} />
+          </Portal>
+        )}
+      </PortalHost>
+    );
+    const view = render(tree('um'));
+    act(() => press());
+    expect(screen.getByTestId('count')).toHaveTextContent('um 1');
+    view.rerender(tree('dois'));
+    expect(screen.getByTestId('count')).toHaveTextContent('dois 1');
+    view.rerender(tree(null));
+    expect(screen.queryByTestId('count')).toBeNull();
+  });
+
+  it('keeps portals in the order they mounted, and draws a nested one', () => {
+    render(
+      <PortalHost>
+        <Portal>
+          <Text>primeiro </Text>
+          <Portal>
+            <Text>dentro</Text>
+          </Portal>
+        </Portal>
+        <Portal>
+          <Text>segundo </Text>
+        </Portal>
+      </PortalHost>,
+    );
+    const text = (layer() as HTMLElement).textContent;
+    expect(text).toContain('dentro');
+    expect(text?.indexOf('primeiro')).toBeLessThan(text?.indexOf('segundo') ?? -1);
+  });
+
+  it('keeps the theme of where it is written', () => {
+    render(
+      <UiProvider theme={{ mode: 'light' }}>
+        <PortalHost>
+          <UiProvider theme={{ mode: 'dark' }}>
+            <Portal>
+              <ModeProbe id="mode" />
+            </Portal>
+          </UiProvider>
+        </PortalHost>
+      </UiProvider>,
+    );
+    expect(screen.getByTestId('mode')).toHaveTextContent('dark');
+  });
+
+  it('renders in place with disablePortal, with no warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <PortalHost>
+        <View testID="here">
+          <Portal disablePortal>
+            <Text>aqui</Text>
+          </Portal>
+        </View>
+      </PortalHost>,
+    );
+    expect(screen.getByTestId('here')).toHaveTextContent('aqui');
+    expect(layer()).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('renders in place and warns once when no host is mounted', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const tree = (label: string) => (
+      <View testID="here">
+        <Portal container={null}>
+          <Text>{label}</Text>
+        </Portal>
+      </View>
+    );
+    const view = render(tree('sem host'));
+    view.rerender(tree('ainda sem'));
+    expect(screen.getByTestId('here')).toHaveTextContent('ainda sem');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PortalHost'));
+  });
+});
