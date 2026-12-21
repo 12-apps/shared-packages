@@ -2,7 +2,7 @@ import { mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { CONTENT_TYPE_BY_EXTENSION } from '../../content-types';
-import type { StorageDriver, StoredObject } from '../driver';
+import type { DownloadableStorageDriver, StoredObject } from '../driver';
 
 /**
  * Objects on the app server's OWN DISK — the development driver, and the one
@@ -76,8 +76,19 @@ async function removeAndPrune(root: string, filePath: string): Promise<void> {
   }
 }
 
-export function createLocalDiskDriver(config: LocalDiskDriverConfig): StorageDriver {
+export function createLocalDiskDriver(config: LocalDiskDriverConfig): DownloadableStorageDriver {
   const prefix = config.publicPathPrefix.replace(/\/$/, '');
+  const read = async (key: string): Promise<StoredObject | null> => {
+    const filePath = localObjectPath(config.root, key);
+    try {
+      // `stat` first, so a directory whose name happens to match a key reads
+      // as absent rather than as an unreadable object.
+      if (!(await stat(filePath)).isFile()) return null;
+      return { bytes: new Uint8Array(await readFile(filePath)), contentType: contentTypeOfPath(filePath) };
+    } catch {
+      return null;
+    }
+  };
   return {
     name: 'local-disk',
     put: async (key, bytes) => {
@@ -89,16 +100,8 @@ export function createLocalDiskDriver(config: LocalDiskDriverConfig): StorageDri
       await removeAndPrune(config.root, localObjectPath(config.root, key));
     },
     publicUrl: (key) => `${prefix}/${key}`,
-    read: async (key): Promise<StoredObject | null> => {
-      const filePath = localObjectPath(config.root, key);
-      try {
-        // `stat` first, so a directory whose name happens to match a key reads
-        // as absent rather than as an unreadable object.
-        if (!(await stat(filePath)).isFile()) return null;
-        return { bytes: new Uint8Array(await readFile(filePath)), contentType: contentTypeOfPath(filePath) };
-      } catch {
-        return null;
-      }
-    },
+    read,
+    // The same bytes: this driver's objects are already on the server.
+    download: read,
   };
 }
