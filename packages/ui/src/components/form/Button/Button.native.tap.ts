@@ -15,6 +15,7 @@ export function tapFloors(theme: UiTheme, size: FieldSize, minTapHeight: number 
   const height = fieldHeightPx(theme.fieldHeight, size);
   const floors: ViewStyle[] = [];
   if (minTapHeight !== undefined) floors.push({ minHeight: Math.max(height, minTapHeight) });
-  if (inline) floors.push({ minHeight: Math.max(height, INLINE_TAP_HEIGHT), paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' });
+  // `inline` keeps a taller `minTapHeight`: its 40px is a floor too, never a ceiling.
+  if (inline) floors.push({ minHeight: Math.max(height, INLINE_TAP_HEIGHT, minTapHeight ?? 0), paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' });
   return floors;
 }
