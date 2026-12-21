@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { StatusStep } from "../core/adapter";
 import { createNinetyNineFoodAdapter } from "../99food";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../99food/en-US";
-import { API_BASE as OD_BASE, PORTAL as OD_PORTAL, specEvent } from "../99food/__tests__/fixtures";
+import { API_BASE as OD_BASE, specEvent } from "../99food/__tests__/fixtures";
 import { createRappiAdapter } from "../rappi";
 import { RAPPI_ADAPTER_COPY_EN_US } from "../rappi/en-US";
 import { API_BASE as RAPPI_BASE, PORTAL as RAPPI_PORTAL, PORTAL_ORDER_ID, portalOtherEvent, TOKEN_URL } from "../rappi/__tests__/fixtures";
@@ -29,7 +29,7 @@ function mounted() {
     statusHolds: () => true,
     adapters: [
       createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }),
-      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: OD_BASE, portalUrl: OD_PORTAL }),
+      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
       createRappiAdapter({
         copy: RAPPI_ADAPTER_COPY_EN_US,
         apiBaseUrl: RAPPI_BASE,
@@ -68,12 +68,12 @@ const calls = (http: ReturnType<typeof scriptedHttp>) =>
   http.requests.filter((r) => !r.url.endsWith("/token") && r.url !== TOKEN_URL.SANDBOX).map((r) => `${r.method} ${r.url}`);
 
 describe("99Food (Open Delivery v1.7.1)", () => {
-  const OD = (id: string, action: string) => `POST ${OD_BASE.SANDBOX}/v1/orders/${id}/${action}`;
+  const OD = (id: string, action: string) => `POST ${OD_BASE}/v1/orders/${id}/${action}`;
 
   it("[O12] DISPATCHED and CONCLUDED events name their lifecycle; the engine applies them", async () => {
     const followed = createHarness({
       lifecycle: ["moved"],
-      adapters: [createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: OD_BASE, portalUrl: OD_PORTAL })],
+      adapters: [createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US })],
     });
     await followed.connect("NINETY_NINE_FOOD");
     await followed.seedAcceptance({

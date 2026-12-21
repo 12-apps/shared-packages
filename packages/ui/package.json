@@ -337,6 +337,10 @@
       "default": "./dist/data-display/Tooltip.js"
     },
     "./data-display/AsyncStateContainer": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/AsyncStateContainer/index.native.d.ts",
+        "default": "./dist/native/data-display/AsyncStateContainer.js"
+      },
       "types": "./dist/types/components/data-display/AsyncStateContainer/index.d.ts",
       "default": "./dist/data-display/AsyncStateContainer.js"
     },

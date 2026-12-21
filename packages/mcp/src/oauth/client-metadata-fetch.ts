@@ -1,10 +1,10 @@
-import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { request as httpsRequest } from "node:https";
 import type { IncomingMessage } from "node:http";
 import type { LookupFunction } from "node:net";
 
+import { createPublicOnlyLookup } from "@12-apps/shared-helpers/requests/public-address";
+
 import { ClientMetadataDocumentError } from "./client-metadata-errors";
-import { isNonPublicAddress } from "./client-metadata-url";
 
 /**
  * The transport half of Client ID Metadata Documents (FUT-4522): one https GET
@@ -30,30 +30,10 @@ const nonPublic = (): ClientMetadataDocumentError =>
   new ClientMetadataDocumentError("client_id host resolves to a non-public address");
 
 /**
- * `dns.lookup`, refusing the connection when ANY address the name resolves to is
- * non-public. It is the socket's own lookup, so the address checked is the
- * address dialled: a name that answers a public address to a pre-check and a
- * private one to the connection (DNS rebinding) still cannot reach the private one.
+ * The socket's own lookup, refusing a name that resolves to a non-public address:
+ * the address checked is the address dialled (see `createPublicOnlyLookup`).
  */
-export const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
-  dnsLookup(hostname, { ...options, all: true, verbatim: true }, (error, addresses) => {
-    if (error) {
-      callback(error, "", 0);
-      return;
-    }
-    const list = addresses as unknown as LookupAddress[];
-    const first = list[0];
-    if (!first || list.some((entry) => isNonPublicAddress(entry.address))) {
-      callback(nonPublic(), "", 0);
-      return;
-    }
-    if (options.all) {
-      (callback as unknown as (err: null, all: LookupAddress[]) => void)(null, list);
-      return;
-    }
-    callback(null, first.address, first.family);
-  });
-};
+export const publicOnlyLookup: LookupFunction = createPublicOnlyLookup(nonPublic);
 
 const transient = (message: string): ClientMetadataDocumentError =>
   new ClientMetadataDocumentError(message, { transient: true });

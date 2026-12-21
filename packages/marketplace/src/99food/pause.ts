@@ -1,7 +1,7 @@
 import type { AdapterCallContext, OutboundResult } from "../core/adapter";
 import type { MarketplaceAvailability } from "../core/pause-port";
 import { openDeliveryMerchantUpdate, openDeliverySwitchAvailability } from "../open-delivery/merchant";
-import { ninetyNineFoodDialect, type NinetyNineFoodApiBaseUrls } from "./outbound";
+import { ninetyNineFoodDialect } from "./outbound";
 
 /**
  * 99Food's half of the store pause (FUT-4851), on Open Delivery v1.7.1: the
@@ -24,18 +24,14 @@ import { ninetyNineFoodDialect, type NinetyNineFoodApiBaseUrls } from "./outboun
  */
 
 /** Set the merchant's status. */
-export function openDeliverySetMerchantStatus(
-  ctx: AdapterCallContext,
-  bases: NinetyNineFoodApiBaseUrls,
-  status: "AVAILABLE" | "UNAVAILABLE",
-): Promise<OutboundResult> {
-  return openDeliveryMerchantUpdate(ctx, ninetyNineFoodDialect(bases), {
+export function openDeliverySetMerchantStatus(ctx: AdapterCallContext, status: "AVAILABLE" | "UNAVAILABLE"): Promise<OutboundResult> {
+  return openDeliveryMerchantUpdate(ctx, ninetyNineFoodDialect(), {
     path: "/v1/merchantUpdate",
     body: { merchantStatus: status },
   });
 }
 
 /** 99Food's availability capability: Open Delivery's merchant status, a switch. */
-export function openDeliveryAvailability(bases: NinetyNineFoodApiBaseUrls): MarketplaceAvailability {
-  return openDeliverySwitchAvailability((ctx, _merchantId, status) => openDeliverySetMerchantStatus(ctx, bases, status));
+export function openDeliveryAvailability(): MarketplaceAvailability {
+  return openDeliverySwitchAvailability((ctx, _merchantId, status) => openDeliverySetMerchantStatus(ctx, status));
 }

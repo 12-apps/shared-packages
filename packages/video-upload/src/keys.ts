@@ -1,3 +1,5 @@
+import { isLegalScope } from '@12-apps/storage';
+
 /**
  * The object keys of a stored video, and which tenant they belong to.
  *
@@ -5,6 +7,11 @@
  *
  *     <prefix>/<scope>/<uuid>/video.mp4     ← the key on the host's row
  *     <prefix>/<scope>/<uuid>/poster.webp   ← its still frame
+ *
+ * While it is being converted, the bytes as they arrived sit beside them, under
+ * a key {@link stagingKeyOf} derives and {@link parseVideoKey} refuses:
+ *
+ *     <prefix>/<scope>/<uuid>/original      ← deleted once the conversion ends
  *
  * The file is always `video.mp4` because every upload is converted to MP4
  * before it is stored, whatever container arrived. The poster's key is derived
@@ -22,23 +29,20 @@
  * is not the caller's parses as `null` through {@link parseVideoKeyInScope}.
  * There is no unscoped shape: this package has no legacy rows to carry.
  *
- * The scope and prefix segments follow the same rule as `@12-apps/storage`'s
- * keys (letters, digits, `_` and `-`, no dot, no slash inside a segment),
- * because a video is written through the same drivers, and the local-disk one
- * turns a key into a filesystem path.
+ * The scope segment is judged by `@12-apps/storage`'s own `isLegalScope`, and the
+ * prefix segments follow the same rule (letters, digits, `_` and `-`, no dot, no
+ * slash inside a segment), because a video is written through the same drivers,
+ * and the local-disk one turns a key into a filesystem path.
  */
 
-/** A legal scope segment: no `.`, `/` or whitespace, at most 64 characters. */
-const SCOPE_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]{0,63}';
 /** A prefix: one or more segments of the same alphabet, joined by `/`. */
 const PREFIX_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]*(?:/[A-Za-z0-9][A-Za-z0-9_-]*)*';
 const UUID_SOURCE = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
-const SCOPE = new RegExp(`^${SCOPE_SOURCE}$`);
 const PREFIX = new RegExp(`^${PREFIX_SOURCE}$`);
 const UUID = new RegExp(`^${UUID_SOURCE}$`);
 /** What follows `<prefix>/`: the scope, the uuid and the member's leaf. */
-const REST = new RegExp(`^(${SCOPE_SOURCE})/(${UUID_SOURCE})/(video\\.mp4|poster\\.webp)$`);
+const REST = new RegExp(`^([^/]+)/(${UUID_SOURCE})/(video\\.mp4|poster\\.webp)$`);
 
 /** The two members of a stored video. */
 export type VideoKeyMember = 'video' | 'poster';
@@ -48,6 +52,9 @@ const LEAF: Readonly<Record<VideoKeyMember, string>> = {
   poster: 'poster.webp',
 };
 
+/** The staged original's leaf: no extension, because its container is read from the bytes. */
+const STAGING_LEAF = 'original';
+
 /** A parsed key. */
 export interface VideoKey {
   prefix: string;
@@ -56,11 +63,6 @@ export interface VideoKey {
   /** Shared by the video and its poster. */
   uuid: string;
   member: VideoKeyMember;
-}
-
-/** Is `scope` usable as a key segment? */
-export function isLegalVideoScope(scope: string): boolean {
-  return SCOPE.test(scope);
 }
 
 /** Is `prefix` usable as the keys' leading segments? */
@@ -75,7 +77,7 @@ export function isLegalVideoKeyPrefix(prefix: string): boolean {
 export function parseVideoKey(key: string, prefix: string): VideoKey | null {
   if (!isLegalVideoKeyPrefix(prefix) || !key.startsWith(`${prefix}/`)) return null;
   const match = REST.exec(key.slice(prefix.length + 1));
-  if (!match) return null;
+  if (!match || !isLegalScope(match[1] ?? '')) return null;
   return {
     prefix,
     scope: match[1] ?? '',
@@ -113,7 +115,7 @@ export function mintVideoKeys(input: MintVideoKeyInput): MintedVideoKeys {
   if (!isLegalVideoKeyPrefix(input.prefix)) {
     throw new Error(`Refusing to mint a video key with an unsafe prefix: ${input.prefix}`);
   }
-  if (!isLegalVideoScope(input.scope)) {
+  if (!isLegalScope(input.scope)) {
     throw new Error(`Refusing to mint a video key with an unsafe scope segment: ${input.scope}`);
   }
   const uuid = input.uuid ?? crypto.randomUUID();
@@ -122,9 +124,23 @@ export function mintVideoKeys(input: MintVideoKeyInput): MintedVideoKeys {
   return { videoKey: `${base}/${LEAF.video}`, posterKey: `${base}/${LEAF.poster}` };
 }
 
-/** The poster's key for a video key, or `null` when `videoKey` is not one. */
-export function posterKeyOf(videoKey: string, prefix: string): string | null {
+/** The key of `leaf` in the directory of `videoKey`, or `null` when that is not a video key. */
+function siblingOf(videoKey: string, prefix: string, leaf: string): string | null {
   const parsed = parseVideoKey(videoKey, prefix);
   if (!parsed || parsed.member !== 'video') return null;
-  return `${parsed.prefix}/${parsed.scope}/${parsed.uuid}/${LEAF.poster}`;
+  return `${parsed.prefix}/${parsed.scope}/${parsed.uuid}/${leaf}`;
+}
+
+/** The poster's key for a video key, or `null` when `videoKey` is not one. */
+export function posterKeyOf(videoKey: string, prefix: string): string | null {
+  return siblingOf(videoKey, prefix, LEAF.poster);
+}
+
+/**
+ * Where a video's uploaded original waits for its conversion, or `null` when
+ * `videoKey` is not a video key. The server's own: no parser here accepts it,
+ * so it can never be saved on a row or asked for as a video.
+ */
+export function stagingKeyOf(videoKey: string, prefix: string): string | null {
+  return siblingOf(videoKey, prefix, STAGING_LEAF);
 }
