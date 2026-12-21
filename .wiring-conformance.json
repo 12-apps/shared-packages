@@ -543,10 +543,6 @@
     "kind": "exempt",
     "why": "raises no alerts as manifest data: who hears that an order arrived or a cancellation failed is host vocabulary, told through publishChanged and the host's own notifier"
   },
-  "@12-apps/marketplace :: surface": {
-    "kind": "exempt",
-    "why": "the acceptance queue and the refusal dialog are the host's; ./react ships only the connections card (createWebMarketplace), bound directly by its first host (FUT-7738) inside its own settings page, and declared as a surface once a web binder adopts it"
-  },
   "@12-apps/mcp :: areas": {
     "kind": "exempt",
     "why": "no routed screens to suggest: the connect components embed in host settings pages whose routes the host owns"

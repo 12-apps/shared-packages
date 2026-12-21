@@ -81,6 +81,10 @@
       "types": "./dist/manifest/server.d.ts",
       "default": "./dist/manifest/server.js"
     },
+    "./manifest/web": {
+      "types": "./dist/manifest/web.d.ts",
+      "default": "./dist/manifest/web.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"

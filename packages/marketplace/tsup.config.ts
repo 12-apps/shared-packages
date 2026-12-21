@@ -28,6 +28,7 @@ export default defineConfig({
     'hono/index': 'src/hono/index.ts',
     'manifest/index': 'src/manifest/index.ts',
     'manifest/server': 'src/manifest/server.ts',
+    'manifest/web': 'src/manifest/web.ts',
     'react/index': 'src/react/index.ts',
     'react/pt-BR': 'src/react/pt-BR.ts',
     'react/en-US': 'src/react/en-US.ts',
