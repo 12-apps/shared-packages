@@ -76,7 +76,7 @@ export function BoundConnectionsCard({
       </List>
       {none ? null : (
         <Box mt={1.5}>
-          <Text variant="caption" color="secondary" as="p" dataTestId="marketplace-connections-permission">
+          <Text variant="caption" fade={false} color="secondary" as="p" dataTestId="marketplace-connections-permission">
             {copy.permission}
           </Text>
         </Box>
@@ -197,7 +197,7 @@ function StateChip({ row, configured }: { row: RowContext; configured: boolean }
 function RefusedSentence({ row }: { row: RowContext }): JSX.Element {
   const action = row.connection?.authMode === 'LINKED' ? row.copy.reconnect : row.copy.edit;
   return (
-    <Text variant="caption" color="danger" as="span" dataTestId={`${row.testId}-refused`}>
+    <Text variant="caption" fade={false} color="danger" as="span" dataTestId={`${row.testId}-refused`}>
       {row.copy.credentialsRefused(row.name, action)}
     </Text>
   );
@@ -265,7 +265,7 @@ function ConnectionMeta({
   const { copy } = row;
   if (live === undefined) {
     return (
-      <Text variant="caption" color="secondary" as="span">
+      <Text variant="caption" fade={false} color="secondary" as="span">
         {copy.notConnected}
       </Text>
     );
@@ -274,13 +274,13 @@ function ConnectionMeta({
   // A linked store has no address of its own to paste anywhere: the app's one webhook serves it.
   if (live.authMode === 'LINKED') {
     return (
-      <Text variant="caption" color="secondary" as="span">
+      <Text variant="caption" fade={false} color="secondary" as="span">
         {meta}
       </Text>
     );
   }
   return (
-    <Text variant="caption" color="secondary" as="span">
+    <Text variant="caption" fade={false} color="secondary" as="span">
       {meta}
       {/* On a phone or a touch screen the action takes a line of its own, 40 px tall, and the
           separator leaves; elsewhere the action follows the meta inline as a line of text. */}

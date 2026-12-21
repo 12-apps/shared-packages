@@ -157,3 +157,21 @@ describe('the copy action beside the meta', () => {
     expect(rulesFor(separator!)).toMatch(/@media \(max-width:899\.95px\), ?\(pointer: coarse\) ?\{ ?\.[\w-]+ ?\{ ?display:\s*none;/u);
   });
 });
+
+/**
+ * A caption's default fade drew this card's small text under 4.5:1 (3.44:1 on
+ * "Não conectado" in light); each caption here is drawn at full strength.
+ */
+describe('the captions', () => {
+  it('draw at full strength: the permission line, the meta, Não conectado and the refused sentence', () => {
+    draw([{ ...CONNECTION, status: 'FAILED' }], ['IFOOD']);
+    const notConnected = within(screen.getByTestId('marketplace-connection-RAPPI')).getByText(PT_BR_MARKETPLACE_WEB_COPY.connections.notConnected);
+    const captions = [
+      screen.getByTestId('marketplace-connections-permission'),
+      screen.getByTestId('marketplace-connection-IFOOD-refused'),
+      screen.getByTestId('marketplace-connection-IFOOD-copy').parentElement!,
+      notConnected,
+    ];
+    for (const caption of captions) expect(getComputedStyle(caption).opacity).toBe('1');
+  });
+});
