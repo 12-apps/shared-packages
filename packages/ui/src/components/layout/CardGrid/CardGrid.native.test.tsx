@@ -1,11 +1,25 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import type * as ReactNative from 'react-native';
+import type { ScrollViewProps } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { fixedColumns, fluidColumns, scrollCardWidth } from './CardGrid.metrics';
 import { CardGrid } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+
+/** The rail's own props: react-native-web drops `snapToInterval`, which a device snaps by. */
+const rail = vi.hoisted((): { props?: ScrollViewProps } => ({}));
+
+vi.mock('react-native', async (importOriginal) => {
+  const native = await importOriginal<typeof ReactNative>();
+  const ScrollView = (props: ScrollViewProps) => {
+    rail.props = props;
+    return <native.ScrollView {...props} />;
+  };
+  return { ...native, ScrollView };
+});
 
 /** jsdom lays nothing out: the observer react-native-web reads `onLayout` from is supplied, as in the Columns test. */
 const layout: { notify?: ResizeObserverCallback } = {};
@@ -84,6 +98,7 @@ describe('CardGrid (native)', () => {
     render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
     layOut(358);
     await waitFor(() => expect(cell()).toHaveStyle({ width: '149px' }));
+    expect(rail.props).toMatchObject({ snapToInterval: 149 + 16, snapToAlignment: 'start' });
     expect(getComputedStyle(screen.getByTestId('grid')).getPropertyValue('scroll-snap-type')).toBe('x mandatory');
     expect(getComputedStyle(cell().parentElement as HTMLElement).getPropertyValue('scroll-snap-align')).toBe('start');
     layOut(1200);

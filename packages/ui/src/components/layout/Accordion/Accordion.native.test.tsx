@@ -105,6 +105,15 @@ describe('AccordionSummary (native)', () => {
     expect(icon()).toHaveAttribute('fill', '#123456');
   });
 
+  it("turns the icon over as it opens, and calls the caller's own onPress too", async () => {
+    const onPress = vi.fn();
+    render(panel({}, { onPress }));
+    expect(screen.getByTestId('accordion-icon')).toHaveStyle({ transform: 'rotate(0deg)' });
+    fireEvent.click(header());
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByTestId('accordion-icon')).toHaveStyle({ transform: 'rotate(180deg)' }));
+  });
+
   /** jsdom does not work out `:focus-visible` from the pointer: the browser's verdict is supplied. */
   const focusAs = (visible: boolean) => {
     vi.spyOn(header(), 'matches').mockImplementation((selector) => visible && selector === ':focus-visible');
