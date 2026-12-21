@@ -2,7 +2,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getContrastRatio } from '../../../tokens/color';
+import { decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 import { FormLabel, FormMessage } from './Form';
 import { dialogPaper, errorTextInk } from './Form.ink';
@@ -29,6 +29,53 @@ describe('the error ink of a form label and message (FUT-7907)', () => {
     const light = createTheme();
     expect(errorTextInk(legible)).toBe('#ffe0dc');
     expect(errorTextInk(light)).toBe(light.palette.error.main);
+  });
+
+  /** Contrast from unrounded luminance: the shared helper keeps three decimals. */
+  function exactContrast(a: string, b: string): number {
+    const [x, y] = [a, b].map((color) => {
+      const [r, g, bl] = decomposeColor(color).values.map((value) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (bl ?? 0) + 0.05;
+    });
+    return Math.max(x ?? 0, y ?? 0) / Math.min(x ?? 1, y ?? 1);
+  }
+
+  it('does not stop a rounding short of AA', () => {
+    const theme = createTheme({
+      palette: { mode: 'dark', background: { paper: '#060606' }, error: { main: '#db6868' } },
+    });
+    expect(exactContrast(errorTextInk(theme), dialogPaper(theme))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  for (const paper of ['var(--paper)', 'black', 'oklch(0.3 0 0)']) {
+    it(`falls back to the palette, and still renders, on a paper it cannot measure: ${paper}`, () => {
+      const theme = createTheme({ palette: { mode: 'dark', background: { paper } } });
+      render(
+        <ThemeProvider theme={theme}>
+          <FormLabel htmlFor="mail">E-mail</FormLabel>
+          <FormMessage error>Informe um e-mail válido</FormMessage>
+        </ThemeProvider>,
+      );
+      expect(screen.getByText('E-mail')).toBeTruthy();
+      expect(errorTextInk(theme)).toBe(theme.palette.error.main);
+    });
+  }
+
+  it('writes the required mark with it', () => {
+    render(
+      <ThemeProvider theme={DARK.branded}>
+        <FormLabel htmlFor="mail" required dataTestId="required-label">
+          E-mail
+        </FormLabel>
+      </ThemeProvider>,
+    );
+    const name = screen.getByTestId('required-label').className.split(' ').at(-1) ?? '';
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    const mark = rules.find((rule) => rule.cssText.includes(`${name}::after`));
+    expect(mark?.cssText).toContain(errorTextInk(DARK.branded));
   });
 
   it('draws both parts with it', () => {
