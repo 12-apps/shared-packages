@@ -1,0 +1,321 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactNative from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TableFilter, type TableFilterRange } from './index.native';
+import { PT_BR_TABLE_FILTER_COPY as copy } from '../../../pt-BR';
+
+const PHONE = 390;
+const DESKTOP = 1280;
+const windowOf = (width: number): void => {
+  vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
+};
+
+beforeEach(() => {
+  windowOf(DESKTOP);
+  vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => undefined));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function Shell({ open = true, onOpenChange = () => undefined, onClearAll = () => undefined, children }: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onClearAll?: () => void;
+  children?: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <TableFilter open={open} onOpenChange={onOpenChange} copy={copy}>
+      <TableFilter.Layout>
+        <TableFilter.Main><Text>Lista</Text></TableFilter.Main>
+        <TableFilter.Panel onClearAll={onClearAll} ariaLabel="Filtros" clearTestId="clear-all">{children}</TableFilter.Panel>
+      </TableFilter.Layout>
+    </TableFilter>
+  );
+}
+
+const panel = (): HTMLElement => screen.getByLabelText('Filtros');
+const input = (id: string): HTMLInputElement => screen.getByTestId<HTMLInputElement>(id);
+const type = (id: string, value: string): void => {
+  fireEvent.change(input(id), { target: { value } });
+};
+
+describe('TableFilter (native) panel', () => {
+  it('draws text given to any slot inside a Text, as React Native requires', () => {
+    const slot = (name: string): React.ReactNode => <>{name} {false}{[42]}</>;
+    const { container } = render(
+      <TableFilter open onOpenChange={() => undefined} copy={copy}>
+        {slot('raiz')}
+        <TableFilter.Layout>
+          {slot('layout')}
+          <TableFilter.Main>{slot('lista')}</TableFilter.Main>
+          <TableFilter.Panel onClearAll={() => undefined}>
+            {slot('painel')}
+            <TableFilter.Section title="Atributos">{slot('grupo')}</TableFilter.Section>
+          </TableFilter.Panel>
+        </TableFilter.Layout>
+      </TableFilter>,
+    );
+    for (const name of ['raiz', 'layout', 'lista', 'painel', 'grupo']) {
+      expect(screen.getByText(`${name} 42`)).toBeInTheDocument();
+    }
+    // react-native-web draws a string under a View without a word, so every text node's parent is read.
+    const loose = [...container.querySelectorAll('*')].filter((node) =>
+      !/css-text/.test(node.getAttribute('class') ?? '')
+      && [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE));
+    expect(loose.map((node) => node.outerHTML)).toEqual([]);
+  });
+
+  it('stands beside a list that stays in reach, from the compact width up', () => {
+    render(<Shell />);
+    expect(panel()).toHaveStyle({ width: '280px' });
+    expect(panel()).not.toHaveStyle({ position: 'absolute' });
+    expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('covers the list below the compact width, and takes it from a screen reader', () => {
+    windowOf(PHONE);
+    render(<Shell />);
+    expect(panel()).toHaveStyle({ position: 'absolute', left: '0px', right: '0px' });
+    expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it.each([PHONE, DESKTOP])('is out of reach while closed, at %i', (width) => {
+    windowOf(width);
+    render(<Shell open={false} />);
+    expect(panel()).toHaveAttribute('aria-hidden', 'true');
+    expect(panel()).toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.getByTestId('clear-all')).not.toBeVisible();
+    expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('slides shut before it leaves, and leaves at once under reduced motion', async () => {
+    // react-native-web finishes every animation at once under a test runner, so the test holds the slide itself.
+    const slide: { end?: Animated.EndCallback } = {};
+    const timing = vi.spyOn(Animated, 'timing').mockImplementation(() => ({
+      start: (end?: Animated.EndCallback) => { slide.end = end; },
+      stop: () => undefined,
+    }) as unknown as Animated.CompositeAnimation);
+    const settle = (): Promise<void> => act(async () => { await Promise.resolve(); });
+
+    const { rerender, unmount } = render(<Shell />);
+    await settle();
+    rerender(<Shell open={false} />);
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 300 }));
+    expect(screen.getByTestId('clear-all')).toBeVisible();
+    act(() => slide.end?.({ finished: true }));
+    expect(screen.getByTestId('clear-all')).not.toBeVisible();
+    unmount();
+
+    vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+    const still = render(<Shell />);
+    await settle();
+    timing.mockClear();
+    still.rerender(<Shell open={false} />);
+    expect(timing).not.toHaveBeenCalled();
+    expect(screen.getByTestId('clear-all')).not.toBeVisible();
+    expect(panel()).toHaveStyle({ width: '0px' });
+  });
+
+  it('clears every filter', () => {
+    const onClearAll = vi.fn();
+    render(<Shell onClearAll={onClearAll} />);
+    fireEvent.click(screen.getByRole('button', { name: copy.clearAllFilters }));
+    expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a part outside the root', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() => render(<TableFilter.Main>x</TableFilter.Main>)).toThrow(/inside <TableFilter>/);
+  });
+});
+
+describe('TableFilter (native) and the back button', () => {
+  it('closes the covering panel, and leaves Back alone once closed', () => {
+    windowOf(PHONE);
+    const remove = vi.fn();
+    const add = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Shell onOpenChange={onOpenChange} />);
+    const back = add.mock.calls[0]?.[1] as () => boolean;
+    expect(back()).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    rerender(<Shell open={false} onOpenChange={onOpenChange} />);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not listen while the panel stands beside the list', () => {
+    const add = vi.spyOn(BackHandler, 'addEventListener');
+    render(<Shell />);
+    expect(add).not.toHaveBeenCalled();
+  });
+});
+
+describe('TableFilter (native) under the soft keyboard', () => {
+  it('ends where the keyboard starts, and takes the room back after', () => {
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => undefined } as EmitterSubscription;
+    });
+    vi.spyOn(UIManager, 'measureInWindow').mockImplementation((_node, done) => done(0, 120, 390, 680));
+    windowOf(PHONE);
+    render(<Shell />);
+    act(() => listeners.get('keyboardDidShow')?.({ endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 } } as KeyboardEvent));
+    expect(panel()).toHaveStyle({ paddingBottom: '300px' });
+    act(() => listeners.get('keyboardDidHide')?.({} as KeyboardEvent));
+    expect(panel()).toHaveStyle({ paddingBottom: '0px' });
+  });
+});
+
+describe('TableFilter.Keyword (native)', () => {
+  const setup = (value = ''): { onChange: ReturnType<typeof vi.fn>; show: (next: string, open?: boolean) => void } => {
+    const onChange = vi.fn();
+    const view = (next: string, open = true): React.JSX.Element => (
+      <Shell open={open}><TableFilter.Keyword value={next} onChange={onChange} label="Palavra-chave" testId="kw" /></Shell>
+    );
+    const { rerender } = render(view(value));
+    return { onChange, show: (next, open) => rerender(view(next, open)) };
+  };
+
+  it('commits on blur and never on a keystroke', () => {
+    const { onChange } = setup();
+    expect(screen.getByRole('textbox', { name: 'Palavra-chave' })).toBe(input('kw'));
+    type('kw', 'arroz');
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(input('kw'));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
+  });
+
+  it('commits on Enter, and not a value it already has', () => {
+    const { onChange, show } = setup();
+    type('kw', 'arroz');
+    fireEvent.keyDown(input('kw'), { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
+    show('arroz');
+    fireEvent.blur(input('kw'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('empties at once from its clear button, which keeps the field from blurring first', () => {
+    const { onChange } = setup('arroz');
+    const clear = screen.getByRole('button', { name: copy.clearKeyword });
+    expect(clear).toBe(screen.getByTestId('kw-clear'));
+    expect(fireEvent.mouseDown(clear)).toBe(false);
+    fireEvent.click(clear);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(input('kw').value).toBe('');
+    expect(screen.queryAllByTestId('kw-clear')).toHaveLength(0);
+  });
+
+  it('takes a value changed from outside over the draft', () => {
+    const { show } = setup('arroz');
+    type('kw', 'arroz inte');
+    show('feijão');
+    expect(input('kw').value).toBe('feijão');
+  });
+
+  it('commits its draft when the panel closes under it', () => {
+    const { onChange, show } = setup();
+    act(() => input('kw').focus());
+    type('kw', 'arroz');
+    show('', false);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
+  });
+});
+
+describe('TableFilter.Section and CheckboxField (native)', () => {
+  it('titles a section, and toggles an option from its words', () => {
+    const onToggle = vi.fn();
+    render(
+      <Shell>
+        <TableFilter.Section title="Atributos">
+          <TableFilter.CheckboxField
+            label="Categoria"
+            options={[{ value: 'drinks', label: 'Bebidas', count: 12 }, { value: 'snacks', label: 'Petiscos' }]}
+            selected={new Set(['drinks'] as const)}
+            onToggle={onToggle}
+            testId="cat"
+          />
+        </TableFilter.Section>
+      </Shell>,
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Atributos' })).toBeInTheDocument();
+    const drinks = screen.getByRole('checkbox', { name: 'Bebidas (12)' });
+    expect(drinks).toBe(screen.getByTestId('cat-drinks'));
+    expect(drinks).toBeChecked();
+    fireEvent.click(drinks);
+    expect(onToggle).toHaveBeenLastCalledWith('drinks', false);
+    const snacks = screen.getByRole('checkbox', { name: 'Petiscos' });
+    expect(snacks).not.toBeChecked();
+    fireEvent.click(screen.getByText('Petiscos'));
+    expect(onToggle).toHaveBeenLastCalledWith('snacks', true);
+    fireEvent.keyDown(snacks, { key: ' ' });
+    expect(onToggle).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('TableFilter.RangeField (native)', () => {
+  const onChange = vi.fn();
+  function Price({ start = {} }: { start?: TableFilterRange }): React.JSX.Element {
+    const [value, setValue] = React.useState(start);
+    return (
+      <Shell onClearAll={() => setValue({})}>
+        <TableFilter.RangeField
+          label="Preço"
+          unit="R$"
+          value={value}
+          onChange={(next) => { onChange(next); setValue(next); }}
+          testId="price"
+        />
+      </Shell>
+    );
+  }
+  beforeEach(() => onChange.mockClear());
+
+  it('names both ends, and hands over numbers', () => {
+    render(<Price />);
+    expect(screen.getByText('Preço (R$)')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Preço Mínimo' })).toHaveAttribute('placeholder', 'Mínimo');
+    expect(screen.getByRole('textbox', { name: 'Preço Máximo' })).toBe(input('price-max'));
+    type('price-min', '10');
+    type('price-max', '20');
+    expect(onChange).toHaveBeenLastCalledWith({ min: 10, max: 20 });
+    type('price-min', '');
+    expect(onChange).toHaveBeenLastCalledWith({ min: undefined, max: 20 });
+  });
+
+  it('keeps a number on its way, comma included, and drops what is none', () => {
+    render(<Price />);
+    type('price-min', '1,');
+    expect(input('price-min').value).toBe('1,');
+    type('price-min', '1,5');
+    expect(onChange).toHaveBeenLastCalledWith({ min: 1.5 });
+    fireEvent.blur(input('price-min'));
+    expect(input('price-min').value).toBe('1,5');
+    type('price-max', '-');
+    expect(input('price-max').value).toBe('-');
+    fireEvent.blur(input('price-max'));
+    expect(input('price-max').value).toBe('');
+  });
+
+  it('follows a clear from outside', () => {
+    render(<Price start={{ min: 3, max: 9 }} />);
+    expect(input('price-min').value).toBe('3');
+    fireEvent.click(screen.getByTestId('clear-all'));
+    expect(input('price-min').value).toBe('');
+    expect(input('price-max').value).toBe('');
+  });
+
+  it('announces an inverted range', () => {
+    render(<Price start={{ min: 9 }} />);
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    type('price-max', '3');
+    expect(screen.getByRole('alert')).toBe(screen.getByTestId('price-error'));
+    expect(screen.getByRole('alert')).toHaveTextContent(copy.invalidRange);
+    expect(input('price-min')).toHaveAttribute('aria-invalid', 'true');
+  });
+});

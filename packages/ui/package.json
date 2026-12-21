@@ -729,6 +729,10 @@
       "default": "./dist/layout/Columns.js"
     },
     "./layout/TableFilter": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/TableFilter/index.native.d.ts",
+        "default": "./dist/native/layout/TableFilter.js"
+      },
       "types": "./dist/types/components/layout/TableFilter/index.d.ts",
       "default": "./dist/layout/TableFilter.js"
     },

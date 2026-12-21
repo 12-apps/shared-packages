@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type KeyboardEventName,
   type LayoutChangeEvent,
+  type View,
 } from 'react-native';
 
 /**
@@ -46,15 +47,9 @@ export interface KeyboardOverlap {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-/**
- * The keyboard's overlap with the view `onLayout` is put on. Android re-sends
- * `keyboardDidShow` when the keyboard changes height while it stays up (an
- * emoji panel, a suggestion strip), so the overlap follows those too.
- */
-export function useKeyboardOverlap(): KeyboardOverlap {
-  const [viewBottom, setViewBottom] = React.useState<number | null>(null);
+/** The keyboard's top edge in the window, or `null` while it is down. */
+function useKeyboardTop(): number | null {
   const [keyboardTop, setKeyboardTop] = React.useState<number | null>(null);
-
   React.useEffect(() => {
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
       setKeyboardTop(event.endCoordinates.screenY);
@@ -67,11 +62,39 @@ export function useKeyboardOverlap(): KeyboardOverlap {
       hidden.remove();
     };
   }, []);
+  return keyboardTop;
+}
+
+/**
+ * The keyboard's overlap with the view `onLayout` is put on. Android re-sends
+ * `keyboardDidShow` when the keyboard changes height while it stays up (an
+ * emoji panel, a suggestion strip), so the overlap follows those too.
+ */
+export function useKeyboardOverlap(): KeyboardOverlap {
+  const [viewBottom, setViewBottom] = React.useState<number | null>(null);
+  const keyboardTop = useKeyboardTop();
 
   const onLayout = React.useCallback((event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
     setViewBottom(y + height);
   }, []);
+
+  return { overlap: keyboardOverlap(viewBottom, keyboardTop), onLayout };
+}
+
+/**
+ * The same overlap for a view ANYWHERE in the window, such as a panel under a
+ * screen's header: its bottom is measured in the window, not in its parent.
+ */
+export function useWindowKeyboardOverlap(ref: React.RefObject<View | null>): KeyboardOverlap {
+  const [viewBottom, setViewBottom] = React.useState<number | null>(null);
+  const keyboardTop = useKeyboardTop();
+
+  const onLayout = React.useCallback(() => {
+    ref.current?.measureInWindow((_x, y, _width, height) => setViewBottom(y + height));
+  }, [ref]);
+  // A view can move without a layout of its own, so it is measured again as the keyboard comes.
+  React.useEffect(onLayout, [onLayout, keyboardTop]);
 
   return { overlap: keyboardOverlap(viewBottom, keyboardTop), onLayout };
 }
