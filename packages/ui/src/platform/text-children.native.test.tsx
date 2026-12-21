@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { View } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderTextChildren } from './text-children';
 
@@ -52,6 +52,19 @@ describe('renderTextChildren', () => {
     const host = screen.getByTestId('host');
     expect(host.childElementCount).toBe(1);
     expect(host.textContent).toBe('O total é 3.');
+  });
+
+  it('keeps the elements of two fragments apart', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <Host>
+        <><View testID="a" /><View testID="b" /></>
+        <><View testID="c" /><View testID="d" /></>
+      </Host>,
+    );
+    expect(screen.getByTestId('host').childElementCount).toBe(4);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it('renders nothing for no children', () => {

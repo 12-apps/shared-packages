@@ -26,13 +26,17 @@ const isText = (child: React.ReactNode): child is string | number =>
  * hands over ONE child, and `React.Children.toArray` does not look inside it —
  * so without this the fragment would reach React Native holding bare strings,
  * which throws "Text strings must be rendered within a <Text> component".
+ *
+ * `toArray` numbers each fragment's children from zero, so an element out of a
+ * fragment takes the fragment's own key in front: two fragments never clash.
  */
-function flatten(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement(child) && child.type === React.Fragment
-      ? flatten((child.props as { children?: React.ReactNode }).children)
-      : [child],
-  );
+function flatten(children: React.ReactNode, path = ''): React.ReactNode[] {
+  return React.Children.toArray(children).flatMap((child) => {
+    if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return [child];
+    const key = `${path}${child.key}`;
+    if (child.type === React.Fragment) return flatten(child.props.children, key);
+    return [path === '' ? child : React.cloneElement(child, { key })];
+  });
 }
 
 export function renderTextChildren(
