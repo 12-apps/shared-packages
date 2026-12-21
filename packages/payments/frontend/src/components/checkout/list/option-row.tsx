@@ -1,10 +1,10 @@
 import { Box, Radio, type SxProps } from "@mui/material";
 import { alpha, lighten, type Theme } from "@mui/material/styles";
-import { useEffect, useRef, type JSX, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type JSX, type ReactNode, type RefObject } from "react";
 
 import { useCheckoutComponents } from "../ui";
 
-import { browserSettleDeps, keepRowClear, revealRow } from "./reveal-row";
+import { browserSettleDeps, keepClearOfBar, markOpenedByBuyer, revealRow } from "./reveal-row";
 
 /**
  * One row of the one list (FUT-3591): a radio, its label and hint, and — while
@@ -185,62 +185,63 @@ function rowFrameSx(chosen: boolean, disabled: boolean): SxProps<Theme> {
 }
 
 /**
- * Once the buyer chooses the row (a tap, never the choice the list starts
- * with), scroll it clear of the bar after the frame that opened it, and keep
+ * Once the buyer chooses the row (its radio, the keyboard or the bar's nudge;
+ * never a preselection), scroll it clear of the bar after the frame that opened it, and keep
  * it clear while the bar settles: the host's nudges and notes reach the bar a
  * render or more later, and each size the bar takes is measured again. The
  * focus in the bar is brought back after it only when the choice put it there
  * (the choice answers `true`, FUT-7620).
  */
-function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | null>; press: (choose: () => unknown) => void } {
+function useRevealOnChoose(chosen: boolean, picked: unknown): { row: RefObject<HTMLDivElement | null>; press: (choose: () => unknown) => void } {
   const row = useRef<HTMLDivElement | null>(null);
-  const asked = useRef(false);
-  // Read in the frame after the press: the choice's answer is known by then.
+  // The radio's press, and whether its choice put the buyer in a field: read in the frame after it.
+  const pressed = useRef(false);
   const focusAsked = useRef(false);
+  // In the commit that draws the choice, before any passive effect: a refusal
+  // the choice moves into this row is drawn there and leaves the scroll to the
+  // row (FUT-7610 R5). Keyed on the buyer's choice, so the bar's nudge and the
+  // keyboard mark it as the radio does; a preselection never does.
+  useLayoutEffect(() => {
+    if (picked && row.current) markOpenedByBuyer(row.current);
+  }, [picked]);
   useEffect(() => {
     const element = row.current;
     const view = element?.ownerDocument.defaultView;
-    if (!chosen || !asked.current || !element || !view) return undefined;
-    asked.current = false;
+    if (!chosen || !picked || !element || !view) return undefined;
+    const fromPress = pressed.current;
+    pressed.current = false;
     let stop: (() => void) | null = null;
     const frame = view.requestAnimationFrame(() => {
-      stop = keepRowClear(element, () => revealRow(element, { focusAsked: focusAsked.current }), browserSettleDeps(view));
+      const focus = fromPress && focusAsked.current;
+      stop = keepClearOfBar(element, () => revealRow(element, { focusAsked: focus }), browserSettleDeps(view));
     });
     return () => {
       view.cancelAnimationFrame(frame);
       stop?.();
     };
-  }, [chosen]);
+  }, [chosen, picked]);
   return {
     row,
-    // Marked pressed BEFORE the choice runs: it may flush the effect above at once.
     press: (choose) => {
-      asked.current = true;
+      pressed.current = true;
       focusAsked.current = false;
       focusAsked.current = choose() === true;
     },
   };
 }
 
-export function OptionRow({
-  name,
-  value,
-  chosen,
-  disabled = false,
-  label,
-  hint,
-  tag,
-  onChoose,
-  onChooseAgain,
-  testId,
-  open = false,
-  amount,
-  children,
-}: {
+/** What a row of the list draws and answers. */
+interface OptionRowProps {
   /** The group's name, shared by every row. */
   name: string;
   value: string;
   chosen: boolean;
+  /**
+   * The buyer's own choice while it is this row's (`ListState.chosenByBuyer`);
+   * `null` for a preselected row. A new value is the buyer choosing it — by the
+   * radio, the keyboard or the bar's nudge — and reveals the row (FUT-7620, FUT-7610 R5).
+   */
+  picked?: unknown;
   disabled?: boolean;
   label: string;
   hint?: string;
@@ -264,8 +265,25 @@ export function OptionRow({
   children?: ReactNode;
   /** What the row costs, at its right (FUT-4416). Absent ⇒ no amount, as before. */
   amount?: RowAmountText | null;
-}): JSX.Element {
-  const reveal = useRevealOnChoose(chosen);
+}
+
+export function OptionRow({
+  name,
+  value,
+  chosen,
+  picked,
+  disabled = false,
+  label,
+  hint,
+  tag,
+  onChoose,
+  onChooseAgain,
+  testId,
+  open = false,
+  amount,
+  children,
+}: OptionRowProps): JSX.Element {
+  const reveal = useRevealOnChoose(chosen, picked);
   return (
     <Box
       ref={reveal.row}

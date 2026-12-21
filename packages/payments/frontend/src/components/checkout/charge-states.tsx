@@ -12,7 +12,7 @@ import { useContext, useEffect, useRef, type JSX } from "react";
 import type { CardSubmit } from "./card-submit";
 import { useCheckoutCopy } from "./copy-context";
 import { BarLetGoContext } from "./list/bar-fit";
-import { fitsAboveBar, placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
+import { browserSettleDeps, fitsAboveBar, insideRowJustOpened, keepClearOfBar, placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
 import { StalledWait } from "./stalled-wait";
 import { useCheckoutComponents } from "./ui";
 
@@ -98,6 +98,31 @@ export function ChargeFailure({
 }
 
 /**
+ * Scroll the refusal clear of the pinned bar smoothly, again on each size the
+ * bar takes, and once the scroll has ended check it against the bar as it is
+ * then, correcting at once what the smooth scroll left under it (FUT-7610 R4:
+ * the bar takes its height back in the frame the refusal is drawn, and the
+ * smooth scroll stopped 98 px short at 320x568). The settle is the opened
+ * row's ({@link keepClearOfBar}). Not for a refusal drawn again inside the
+ * row the buyer has just chosen ({@link insideRowJustOpened}). Returns the stop.
+ */
+function keepNoticeClear(node: HTMLElement): (() => void) | undefined {
+  // Moved into the row the buyer just chose (Pix after the refusal): that row's
+  // reveal owns the scroll, and keeps the chosen row's label on screen (R5).
+  if (insideRowJustOpened(node)) return undefined;
+  const reveal = (): void => {
+    const now = placeAgainstBar(node);
+    if (now && now.clearance > 0) scrollClearOfBar(node, now, "smooth");
+  };
+  const view = node.ownerDocument.defaultView;
+  if (!view) {
+    reveal();
+    return undefined;
+  }
+  return keepClearOfBar(node, reveal, browserSettleDeps(view));
+}
+
+/**
  * Bring a charge's ending into view and give it the focus, once per message
  * (FUT-4401). It renders under the card's fields, which at 360 px is below the
  * fold and behind the sticky pay bar: said there and left there, the buyer saw
@@ -128,10 +153,12 @@ function useBroughtIntoView(message: string) {
     const covered = placed !== null && placed.clearance > 0 && !letGoNow.current;
     // A notice too tall for the room above the pinned bar: the bar lets go first (FUT-7610).
     afterRelease.current = covered && !fitsAboveBar(placed) && release !== undefined;
+    let settling: (() => void) | undefined;
     if (afterRelease.current) release?.();
-    else if (covered) scrollClearOfBar(node, placed, "smooth");
+    else if (covered) settling = keepNoticeClear(node);
     else node.scrollIntoView?.({ block: "center", behavior: "smooth" });
     node.focus({ preventScroll: true });
+    return settling;
   }, [message, release]);
   useEffect(() => {
     if (!letGo || !afterRelease.current) return;

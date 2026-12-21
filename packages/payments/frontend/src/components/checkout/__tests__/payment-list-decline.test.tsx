@@ -13,6 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 
+import { SETTLE_MS } from "../list/reveal-row";
+import type { CheckoutListNudge } from "../list/types";
 import { CHARGE_WINDOW_MS } from "../list/use-list-charge";
 import type { ChargeOutcome, CreateOrderRequest, CreateOrderResult } from "../types";
 import { SAVED_VISA, installApple, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
@@ -48,8 +50,8 @@ afterEach(() => {
 });
 
 /** A buyer with no saved card, the card typed in full. */
-async function typedCard(client = stubClient(), createOrder = recordingCreateOrder()) {
-  renderList({ config: onPageStore(), client, createOrder });
+async function typedCard(client = stubClient(), createOrder = recordingCreateOrder(), list?: { nudges: CheckoutListNudge[] }) {
+  renderList({ config: onPageStore(), client, createOrder, ...(list ? { list } : {}) });
   const cardRow = await screen.findByTestId("list-option-CARD-radio");
   fireEvent.click(cardRow);
   await waitFor(() => expect(screen.getByTestId("card-number")).toBeTruthy());
@@ -359,6 +361,85 @@ describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
     expect(screen.getByTestId("charge-failure").style.scrollMarginBottom).toBe("");
   });
 
+  /**
+   * FUT-7610 R4, on the storefront at 320x568: the bar takes its height back in
+   * the frame the refusal is drawn and the smooth scroll stops short, leaving
+   * 98 px of the notice under the bar. Once the scroll has ended the notice is
+   * measured again and scrolled clear at once.
+   */
+  function stopsShortWhileTheBarGrows(bar: { top: number }, notice: { top: number; bottom: number }) {
+    scrolled.mockImplementation(function (this: HTMLElement, options?: ScrollIntoViewOptions) {
+      margins.push(this.style.scrollMarginBottom);
+      if (this.getAttribute("data-testid") !== "charge-failure" || options?.behavior !== "smooth") return;
+      Object.assign(notice, { top: 250, bottom: 350 });
+      bar.top = 216;
+    });
+  }
+
+  /** A smooth scroll that reaches its target: the notice's bottom well above the bar. */
+  function landsClear(notice: { top: number; bottom: number }) {
+    scrolled.mockImplementation(function (this: HTMLElement) {
+      margins.push(this.style.scrollMarginBottom);
+      if (this.getAttribute("data-testid") === "charge-failure") Object.assign(notice, { top: 150, bottom: 250 });
+    });
+  }
+
+  it("a smooth scroll cut short while the bar grows is corrected at once when the scroll ends", async () => {
+    const bar = { top: 300, bottom: SCREEN, left: 0, right: 320 };
+    const notice = { top: 400, bottom: 500, left: 16, right: 304 };
+    laidOut(bar, notice);
+    stopsShortWhileTheBarGrows(bar, notice);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    expect(noticeScrolls()).toEqual([{ options: { block: "nearest", behavior: "smooth" }, margin: "276px" }]);
+    act(() => {
+      window.dispatchEvent(new Event("scrollend"));
+    });
+    // Measured again: the bar now hides the bottom 352 px, plus the 8 px gap.
+    expect(noticeScrolls()).toEqual([
+      { options: { block: "nearest", behavior: "smooth" }, margin: "276px" },
+      { options: { block: "nearest" }, margin: "360px" },
+    ]);
+  });
+
+  it("with no scroll end from the browser the notice is corrected when the settle window ends", async () => {
+    const bar = { top: 300, bottom: SCREEN, left: 0, right: 320 };
+    const notice = { top: 400, bottom: 500, left: 16, right: 304 };
+    laidOut(bar, notice);
+    stopsShortWhileTheBarGrows(bar, notice);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    // The clock stays faked past the refusal: the settle window's timer is set when the refusal is drawn.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.click(payButton());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CHARGE_WINDOW_MS);
+    });
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    expect(noticeScrolls()).toHaveLength(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    });
+    expect(noticeScrolls()).toEqual([
+      { options: { block: "nearest", behavior: "smooth" }, margin: "276px" },
+      { options: { block: "nearest" }, margin: "360px" },
+    ]);
+  });
+
+  it("a smooth scroll that lands clear of the bar is left as it is", async () => {
+    const bar = { top: 300, bottom: SCREEN, left: 0, right: 320 };
+    const notice = { top: 400, bottom: 500, left: 16, right: 304 };
+    laidOut(bar, notice);
+    landsClear(notice);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    act(() => {
+      window.dispatchEvent(new Event("scrollend"));
+    });
+    expect(noticeScrolls()).toHaveLength(1);
+  });
+
   it("with the bar beside it (a computer's column) the notice is centred as before", async () => {
     laidOut({ top: 120, bottom: SCREEN, left: 800, right: 1256 });
     await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
@@ -428,3 +509,137 @@ describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
     await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("sticky"));
   });
 });
+
+/**
+ * FUT-7610 R5, on the storefront at 320x568: a returning buyer's card is
+ * refused, and the buyer taps Pix. The refusal (264 px) moves into the Pix row,
+ * and that row (368 px) is taller than the 311 px of room above the bar, so the row's reveal puts
+ * its top (the radio and "Pix") at the top of the screen. The notice drawn
+ * again inside it must not scroll the row's label off the screen.
+ *
+ * jsdom has no layout. This is a small page: boxes are page positions minus
+ * the scroll, the bar is fixed, `scrollIntoView` moves the scroll the way the
+ * browser does, and a smooth scroll lands later than an instant one, as it
+ * does on a phone.
+ */
+/** The host's cheaper-method nudge in the bar (FUT-4416): it chooses Pix as the radio would. */
+const TO_PIX: CheckoutListNudge = { id: "to-pix", text: "No Pix fica", amountLabel: "R$ 126,75", action: { label: "Pagar com Pix", choose: { method: "PIX" } } };
+
+describe("the row chosen after a refusal keeps its label on screen (FUT-7610 R5)", () => {
+  const SCREEN = 568;
+  const BAR_TOP = 311;
+  const restores: (() => void)[] = [];
+  afterEach(() => restores.splice(0).forEach((restore) => restore()));
+
+  /** A page whose scroll the stubs move; returns where an element is on screen. */
+  function smallPage() {
+    const scroll = { y: 0 };
+    const zero = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    /** Page positions, by what the element is. */
+    const placeOf = (element: Element): { top: number; bottom: number } | null => {
+      const id = element.getAttribute("data-testid");
+      if (id === "list-option-PIX") return { top: 1200, bottom: 1568 };
+      if (id !== "charge-failure") return null;
+      // Under the card's fields first; in the Pix row once the buyer chose it.
+      return element.closest('[data-testid="list-option-PIX"]') ? { top: 1300, bottom: 1564 } : { top: 900, bottom: 1081 };
+    };
+    const height = vi.spyOn(window, "innerHeight", "get").mockReturnValue(SCREEN);
+    const boxes = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("data-testid") === "list-pay-bar") {
+        return { top: BAR_TOP, bottom: SCREEN, left: 0, right: 320, width: 320, height: SCREEN - BAR_TOP, x: 0, y: BAR_TOP, toJSON: () => ({}) } as DOMRect;
+      }
+      const at = placeOf(this);
+      if (!at) return zero;
+      const top = at.top - scroll.y;
+      return { top, bottom: at.bottom - scroll.y, left: 16, right: 304, width: 288, height: at.bottom - at.top, x: 16, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    restores.push(() => height.mockRestore(), () => boxes.mockRestore());
+    scrolled.mockImplementation(function (this: HTMLElement, options?: ScrollIntoViewOptions) {
+      const at = placeOf(this);
+      if (!at) return;
+      const marginBottom = parseFloat(this.style.scrollMarginBottom) || 0;
+      const target =
+        options?.block === "start"
+          ? at.top
+          : at.bottom - scroll.y > SCREEN - marginBottom
+            ? at.bottom - (SCREEN - marginBottom)
+            : at.top < scroll.y
+              ? at.top
+              : scroll.y;
+      if (options?.behavior !== "smooth") {
+        scroll.y = target;
+        return;
+      }
+      setTimeout(() => {
+        scroll.y = target;
+        window.dispatchEvent(new Event("scrollend"));
+      }, 100);
+    });
+    return { labelTop: () => 1200 - scroll.y };
+  }
+
+  /** Refused, then Pix chosen by `choosePix`; where the Pix row's label ends, once every scroll and settle is over. */
+  async function refusedThenPix(choosePix: () => void): Promise<number> {
+    const layout = smallPage();
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }), recordingCreateOrder(), { nudges: [TO_PIX] });
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    // The clock is faked from the tap: the smooth scrolls, the row's frame and both settles run on it.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    choosePix();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SETTLE_MS + 200);
+    });
+    expect(screen.getByTestId("charge-failure").closest('[data-testid="list-option-PIX"]')).not.toBeNull();
+    return layout.labelTop();
+  }
+
+  it("a returning buyer's refusal, then Pix: the Pix row's label stays on screen", async () => {
+    const label = await refusedThenPix(() => fireEvent.click(screen.getByTestId("list-option-PIX-radio")));
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect(label).toBeLessThan(BAR_TOP);
+  });
+
+  it("Pix chosen through the bar's \"Pagar com Pix\" nudge keeps its label on screen as the radio does", async () => {
+    const label = await refusedThenPix(() => fireEvent.click(screen.getByTestId("list-nudge-to-pix-action")));
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect(label).toBeLessThan(BAR_TOP);
+  });
+});
+
+/** FUT-7610 R4 F3: the refusal's settle ends with its notice, so no check outlives it. */
+describe("the refusal's settle stops with its notice (FUT-7610)", () => {
+  const undo: (() => void)[] = [];
+  afterEach(() => undo.splice(0).forEach((restore) => restore()));
+
+  /** A notice the pinned bar covers, that no scroll moves. */
+  function coveredNotice(): void {
+    const bar = { top: 300, bottom: 568, left: 0, right: 320 };
+    const notice = { top: 400, bottom: 500, left: 16, right: 304 };
+    const screenHeight = vi.spyOn(window, "innerHeight", "get").mockReturnValue(568);
+    const measured = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const id = this.getAttribute("data-testid");
+      const at = id === "list-pay-bar" ? bar : id === "charge-failure" ? notice : null;
+      if (!at) return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      return { ...at, width: at.right - at.left, height: at.bottom - at.top, x: at.left, y: at.top, toJSON: () => ({}) } as DOMRect;
+    });
+    undo.push(() => screenHeight.mockRestore(), () => measured.mockRestore());
+  }
+
+  it("a scroll that ends after the list is gone corrects nothing", async () => {
+    coveredNotice();
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    const notice0 = screen.getByTestId("charge-failure");
+    const onNotice = (): number => scrolled.mock.contexts.filter((context) => context === notice0).length;
+    expect(onNotice()).toBe(1);
+    cleanup();
+    act(() => {
+      window.dispatchEvent(new Event("scrollend"));
+    });
+    // Still covered (the stubbed notice never moved), and still not scrolled again.
+    expect(onNotice()).toBe(1);
+  });
+});
+
