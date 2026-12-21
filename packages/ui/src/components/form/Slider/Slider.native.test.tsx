@@ -163,6 +163,22 @@ describe('Slider (native) accessibility', () => {
     expect(screen.getByRole('slider', { name: 'Preço máximo' })).toHaveAttribute('aria-valuetext', '90 reais');
   });
 
+  it('takes its name and its description from other elements', () => {
+    renderSlider({ 'aria-labelledby': 'titulo', ...{ 'aria-describedby': 'ajuda' } });
+    expect(thumb()).toHaveAttribute('aria-labelledby', 'titulo');
+    expect(thumb()).toHaveAttribute('aria-describedby', 'ajuda');
+  });
+
+  it('tells the caller of its focus, its blur and its layout', () => {
+    const heard = { onFocus: vi.fn(), onBlur: vi.fn(), onLayout: vi.fn() };
+    renderSlider(heard);
+    expect(heard.onLayout).toHaveBeenCalled();
+    fireEvent.focusIn(thumb());
+    expect(heard.onFocus).toHaveBeenCalledOnce();
+    fireEvent.focusOut(thumb());
+    expect(heard.onBlur).toHaveBeenCalledOnce();
+  });
+
   it('is out of reach when disabled', () => {
     renderSlider({ disabled: true });
     expect(thumb()).toHaveAttribute('aria-disabled', 'true');
