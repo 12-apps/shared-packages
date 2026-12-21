@@ -10,29 +10,40 @@ import { createEvent, fireEvent } from '@testing-library/react';
  */
 type Point = readonly [x: number, y: number];
 
-let clock = 1;
-let touching: Element | null = null;
+/** One finger, new for each test: `beforeEach` makes it and `afterEach` lifts it. */
+export class Finger {
+  private clock = 1;
+  private touching = false;
 
-function send(type: 'mouseDown' | 'mouseMove' | 'mouseUp', target: Element, [x, y]: Point): void {
-  const buttons = type === 'mouseUp' ? 0 : 1;
-  const event = createEvent[type](target, { button: 0, buttons, clientX: x, clientY: y });
-  clock += 16;
-  if (type !== 'mouseMove') touching = type === 'mouseDown' ? target : null;
-  Object.defineProperty(event, 'timeStamp', { value: clock });
-  fireEvent(target, event);
-}
+  private send(type: 'mouseDown' | 'mouseMove' | 'mouseUp', target: Element, [x, y]: Point): void {
+    const buttons = type === 'mouseUp' ? 0 : 1;
+    const event = createEvent[type](target, { button: 0, buttons, clientX: x, clientY: y });
+    this.clock += 16;
+    if (type !== 'mouseMove') this.touching = type === 'mouseDown';
+    Object.defineProperty(event, 'timeStamp', { value: this.clock });
+    fireEvent(target, event);
+  }
 
-export const finger = {
-  down: (target: Element, ...at: Point): void => send('mouseDown', target, at),
-  move: (target: Element, ...to: Point): void => send('mouseMove', target, to),
-  up: (target: Element, ...at: Point): void => send('mouseUp', target, at),
+  down(target: Element, ...at: Point): void {
+    this.send('mouseDown', target, at);
+  }
+
+  move(target: Element, ...to: Point): void {
+    this.send('mouseMove', target, to);
+  }
+
+  up(target: Element, ...at: Point): void {
+    this.send('mouseUp', target, at);
+  }
+
   /** The system takes the touch away, as a call or a gesture of its own does. */
-  taken: (target: Element): void => {
-    touching = null;
+  taken(target: Element): void {
+    this.touching = false;
     fireEvent.dragStart(target);
-  },
+  }
+
   /** For `afterEach`: no test leaves a finger on the screen for the next one. */
-  lift: (): void => {
-    if (touching) send('mouseUp', document.body, [0, 0]);
-  },
-};
+  lift(): void {
+    if (this.touching) this.send('mouseUp', document.body, [0, 0]);
+  }
+}

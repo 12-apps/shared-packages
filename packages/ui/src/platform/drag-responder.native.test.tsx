@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useDragResponder, type DragResponderOptions } from './drag-responder.native';
-import { finger } from '../__tests__/finger';
+import { Finger } from '../__tests__/finger';
+
+let finger: Finger;
 
 /** A pad inside an outer view that would take any touch the pad lets go of. */
 const Pad = ({ outer, ...options }: DragResponderOptions & { outer?: () => void }): React.JSX.Element => {
@@ -22,9 +24,13 @@ const pad = (): HTMLElement => screen.getByTestId('pad');
 const down = (x: number, y: number): void => finger.down(pad(), x, y);
 const move = (x: number, y: number): void => finger.move(pad(), x, y);
 const up = (x: number, y: number): void => finger.up(pad(), x, y);
+const taken = (): void => finger.taken(pad());
 
 describe('useDragResponder', () => {
-  afterEach(finger.lift);
+  beforeEach(() => {
+    finger = new Finger();
+  });
+  afterEach(() => finger.lift());
 
   it('reports the start, every move and the end, counted from where the finger landed', () => {
     const on = spies();
@@ -111,7 +117,7 @@ describe('useDragResponder', () => {
     render(<Pad axis="x" {...on} />);
     down(100, 100);
     move(120, 100);
-    finger.taken(pad());
+    taken();
     expect(on.onCancel).toHaveBeenCalledOnce();
     up(140, 100);
     expect(on.onEnd).not.toHaveBeenCalled();

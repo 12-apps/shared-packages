@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { adjustActions, Slider } from './Slider.native';
 import type { SliderProps } from './Slider.types.native';
-import { finger } from '../../../__tests__/finger';
+import { Finger } from '../../../__tests__/finger';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -27,7 +27,11 @@ class LayoutObserver {
 }
 
 beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
-beforeEach(() => vi.useFakeTimers());
+let finger: Finger;
+beforeEach(() => {
+  vi.useFakeTimers();
+  finger = new Finger();
+});
 afterEach(() => {
   finger.lift();
   vi.useRealTimers();
@@ -71,6 +75,7 @@ function drag(from: HTMLElement, path: Array<[number, number]>, release = true):
   if (release) finger.up(from, ...(path[path.length - 1] ?? start));
 }
 const tap = (target: HTMLElement, x: number, y = 24): void => drag(target, [[x, y]]);
+const taken = (target: Element): void => finger.taken(target);
 
 describe('Slider (native) drawing', () => {
   it('puts every web test id on its part', () => {
@@ -100,7 +105,7 @@ describe('Slider (native) drawing', () => {
     expect(screen.getByText('Mínimo')).toBeInTheDocument();
     expect(screen.getByText('Máximo')).toBeInTheDocument();
     rerender(<Slider dataTestId="s" customMarks={customMarks} />);
-    expect(screen.queryByText('Mínimo')).not.toBeInTheDocument();
+    expect(screen.queryAllByText('Mínimo')).toHaveLength(0);
   });
 
   it('paints from the host palette, in both modes', () => {
@@ -120,16 +125,17 @@ describe('Slider (native) drawing', () => {
 
   it('draws no track for track={false}', () => {
     renderSlider({ track: false });
-    expect(screen.queryByTestId('s-track')).not.toBeInTheDocument();
+    expect(thumb()).toBeInTheDocument();
+    expect(screen.queryAllByTestId('s-track')).toHaveLength(0);
   });
 
   it('shows the value over the thumb while it is focused, or always when asked', () => {
     const { rerender } = renderSlider({ showValue: true, value: 30, unit: '%', onFocus: vi.fn() });
-    expect(within(thumb()).queryByText('30')).not.toBeInTheDocument();
-    fireEvent.focus(thumb());
+    expect(within(thumb()).queryAllByText('30')).toHaveLength(0);
+    fireEvent.focusIn(thumb());
     expect(within(thumb()).getByText('30')).toBeInTheDocument();
-    fireEvent.blur(thumb());
-    expect(within(thumb()).queryByText('30')).not.toBeInTheDocument();
+    fireEvent.focusOut(thumb());
+    expect(within(thumb()).queryAllByText('30')).toHaveLength(0);
     rerender(<Slider value={30} valueLabelDisplay="on" valueLabelFormat={(n, i) => `${i}:${n}`} />);
     expect(within(thumb()).getByText('0:30')).toBeInTheDocument();
   });
@@ -238,7 +244,7 @@ describe('Slider (native) dragging', () => {
     const onChangeCommitted = vi.fn();
     renderSlider({ defaultValue: 50, onChangeCommitted });
     drag(thumb(), [[100, 24], [140, 24]], false);
-    finger.taken(thumb());
+    taken(thumb());
     expect(onChangeCommitted).toHaveBeenCalledExactlyOnceWith(expect.anything(), 70);
     expect(shown()).toEqual(['70']);
   });
@@ -309,15 +315,16 @@ describe('Slider (native) taps and keys', () => {
     expect(shown()).toEqual(['30']);
   });
 
-  it('answers the keys, and carries the focus over a swap', () => {
+  it('answers the keys, and carries the focus over a swap', async () => {
     const onChange = vi.fn();
     const onChangeCommitted = vi.fn();
     renderSlider({ defaultValue: [49, 50], step: 2, onChange, onChangeCommitted });
-    act(() => thumb(0).focus());
+    vi.useRealTimers();
+    fireEvent.focusIn(thumb(0));
     fireEvent.keyDown(thumb(0), { key: 'ArrowRight' });
     expect(onChange).toHaveBeenLastCalledWith(expect.anything(), [50, 51], 1);
     expect(onChangeCommitted).toHaveBeenCalledOnce();
-    expect(thumb(1)).toHaveFocus();
+    await waitFor(() => expect(thumb(1)).toHaveFocus());
     fireEvent.keyDown(thumb(1), { key: 'End' });
     expect(shown()).toEqual(['50', '100']);
     fireEvent.keyDown(thumb(1), { key: 'Tab' });

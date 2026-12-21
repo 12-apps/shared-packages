@@ -128,6 +128,7 @@ export function SliderSection(): React.JSX.Element {
         label="Faixa de preço"
         value={prices}
         onChange={(_event, value) => setPrices(readRange(value))}
+        getAriaLabel={(index) => (index === 0 ? 'Preço mínimo' : 'Preço máximo')}
         dataTestId="slider-range"
       />
       <Text testID="slider-range-text">{`Faixa: ${prices.join(' a ')}`}</Text>

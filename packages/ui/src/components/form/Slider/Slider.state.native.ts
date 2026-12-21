@@ -83,17 +83,19 @@ function useValues({ props, values, range, rules, setValue }: SliderStateInput):
   };
 }
 
-/** Everything that moves a thumb: a drag, a tap, a key, an accessibility action. */
-export function useSliderState(input: SliderStateInput): SliderState {
-  const { props, rules, vertical, length } = input;
+type Values = ReturnType<typeof useValues>;
+
+/** The finger: a drag over the area, a tap on its surface, a touch on a thumb. */
+function useTouch(
+  { props, rules, vertical, length }: SliderStateInput,
+  { current, move, commit }: Values,
+): Pick<SliderState, 'dragged' | 'panHandlers' | 'surfaceHandlers' | 'thumbHandlers'> {
   const { disabled = false } = props;
   const { min, max } = rules;
-  const { current, move, commit } = useValues(input);
 
   const [dragged, setDragged] = React.useState(-1);
   /** The unrounded value the touch began at, and the thumb it moves. */
   const touch = React.useRef({ from: min, thumb: 0 });
-  const thumbRefs = React.useRef<Array<View | null>>([]);
 
   /** The value under a finger that has moved by `offset`; up is more on a vertical slider. */
   const under = ({ dx, dy }: DragOffset): number => {
@@ -135,7 +137,6 @@ export function useSliderState(input: SliderStateInput): SliderState {
   return {
     dragged: disabled ? -1 : dragged,
     panHandlers,
-    thumbRefs,
     surfaceHandlers: {
       onStartShouldSetResponder: (event) => {
         if (disabled) return false;
@@ -161,13 +162,28 @@ export function useSliderState(input: SliderStateInput): SliderState {
       },
       onResponderRelease: press,
     }),
+  };
+}
+
+/** Everything that moves a thumb: a drag, a tap, a key, an accessibility action. */
+export function useSliderState(input: SliderStateInput): SliderState {
+  const { rules } = input;
+  const { disabled = false } = input.props;
+  const values = useValues(input);
+  const { current, move, commit } = values;
+  const touch = useTouch(input, values);
+  const thumbRefs = React.useRef<Array<View | null>>([]);
+
+  return {
+    ...touch,
+    thumbRefs,
     onAdjust: (index, direction) => {
       if (disabled) return;
-      move(index, stepFrom(current.current[index] ?? min, direction, rules));
+      move(index, stepFrom(current.current[index] ?? rules.min, direction, rules));
       commit();
     },
     onKey: (index, event) => {
-      const value = current.current[index] ?? min;
+      const value = current.current[index] ?? rules.min;
       const next = disabled ? null : keyTarget(event.key, event.shiftKey ?? false, value, rules);
       if (next === null) return;
       event.preventDefault();

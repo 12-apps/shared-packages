@@ -175,7 +175,8 @@ test.describe('the form components of the native build', () => {
 
   test('Slider moves one end of a range, and nothing while disabled', async ({ page }) => {
     await openGallery(page);
-    await dragBy(page, page.getByTestId('slider-range-thumb').first(), 0.2, page.getByTestId('slider-range-slider'));
+    const lowest = page.getByRole('slider', { name: 'Preço mínimo' });
+    await dragBy(page, lowest, 0.2, page.getByTestId('slider-range-slider'));
     await expect(page.getByTestId('slider-range-text')).toHaveText('Faixa: 40 a 80');
     const disabled = page.getByTestId('slider-disabled-thumb');
     await dragBy(page, disabled, 0.2, page.getByTestId('slider-disabled-slider'));
