@@ -3,6 +3,7 @@ import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.j
 import React from 'react';
 
 import { targetCardLayout } from './TargetCard.base';
+import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
@@ -29,6 +30,9 @@ const STATES: SxProps<Theme> = {
   },
 };
 
+/** The default corner: a number here is a multiple of `shape.borderRadius`. */
+const CORNER_SX = { borderRadius: TARGET_CARD_METRICS.radiusFactor };
+
 /**
  * The heading's button. Its `::after` covers the card (over whatever follows,
  * so no content takes the click), and its own box is at least 40px a side with
@@ -50,7 +54,7 @@ const buttonSx = (radius: number | string | undefined): SxProps<Theme> => ({
     position: 'absolute',
     inset: 0,
     zIndex: 1,
-    borderRadius: typeof radius === 'number' ? `${radius}px` : radius,
+    borderRadius: radius,
   },
 });
 
@@ -64,12 +68,14 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   const uiTheme = useUiTheme();
   const muiTheme = useTheme();
   const { layout } = splitBoxProps(boxProps);
-  const resolved = resolveBoxLayout(targetCardLayout(layout, uiTheme), uiTheme);
+  const resolved = resolveBoxLayout(targetCardLayout(layout), uiTheme);
+  // Already CSS (the corner in px), so the button's cover can take the card's own.
+  const cardSx = layoutToSx(resolved, muiTheme);
   return (
     <MuiBox
       component={as}
       data-testid={resolveTestId(layout)}
-      sx={[layoutToSx(resolved, muiTheme), STATES] as SxProps<Theme>}
+      sx={[CORNER_SX, cardSx, STATES] as SxProps<Theme>}
     >
       {icon ? (
         <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
@@ -83,7 +89,7 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
           ref={ref}
           onClick={onClick}
           data-testid={childTestId(layout, 'open', 'target-card')}
-          sx={buttonSx(resolved.borderRadius)}
+          sx={buttonSx(cardSx.borderRadius ?? CORNER_SX.borderRadius)}
         >
           {heading}
         </MuiBox>

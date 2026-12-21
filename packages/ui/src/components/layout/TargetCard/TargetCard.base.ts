@@ -1,6 +1,5 @@
 import type * as React from 'react';
 
-import type { UiTheme } from '../../../tokens/theme';
 import type { BoxBaseProps } from '../Box/Box.base';
 
 /**
@@ -33,24 +32,23 @@ export interface TargetCardBaseProps extends TargetCardLayoutProps {
   children?: React.ReactNode;
 }
 
-/** The corner, as a multiple of the theme's base radius (`shape.borderRadius`). */
-const RADIUS_FACTOR = 3;
-
 /**
  * The card's layout: a bordered paper column, each part replaced by the
- * caller's own prop. A prop passed as `undefined` keeps the card's value.
+ * caller's own prop. A prop passed as `undefined` keeps the card's value. The
+ * corner (`TARGET_CARD_METRICS`) is each renderer's, in its own radius units,
+ * and a `radius` prop replaces it.
  */
-export function targetCardLayout(layout: BoxBaseProps, theme: UiTheme): BoxBaseProps {
+export function targetCardLayout(layout: BoxBaseProps): BoxBaseProps {
   const own = Object.fromEntries(Object.entries(layout).filter(([, value]) => value !== undefined));
-  return {
+  // In the units the box props take (spacing units for `p` and `gap`), as `sx` reads them.
+  const defaultsSx: BoxBaseProps = {
     bordered: true,
     borderColor: 'divider',
     bg: 'paper',
-    radius: theme.radius.md * RADIUS_FACTOR,
     p: 2,
     direction: 'column',
     gap: 0.75,
     minWidth: 0,
-    ...own,
   };
+  return { ...defaultsSx, ...own };
 }

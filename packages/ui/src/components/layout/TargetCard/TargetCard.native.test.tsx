@@ -41,4 +41,9 @@ describe('TargetCard (native)', () => {
     expect(targetCardPressed(theme, true)).toEqual({ borderColor: theme.palette.primary.main });
     expect(targetCardPressed(theme, false)).toBeNull();
   });
+
+  it('takes a radius of the caller in place of its own corner', () => {
+    render(<TargetCard heading="Printers" onClick={vi.fn()} testID="card" radius={4} />);
+    expect(screen.getByTestId('card')).toHaveStyle({ borderTopLeftRadius: '4px' });
+  });
 });

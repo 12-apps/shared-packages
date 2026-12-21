@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { targetCardLayout } from './TargetCard.base';
+import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -23,14 +24,16 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
   const { heading, headingLevel: _headingLevel, onClick, icon, children, as: _as, ...boxProps } = props;
   const theme = useUiTheme();
   const { layout } = splitBoxProps(boxProps);
-  const resolved = nativeBoxLayout(resolveBoxLayout(targetCardLayout(layout, theme), theme));
+  const resolved = nativeBoxLayout(resolveBoxLayout(targetCardLayout(layout), theme));
+  // Before the box props, so a `radius` of the caller's replaces it.
+  const corner: ViewStyle = { borderRadius: theme.radius.md * TARGET_CARD_METRICS.radiusFactor };
   return (
     <Pressable
       ref={ref}
       role="button"
       onPress={onClick}
       testID={resolveTestId(layout)}
-      style={({ pressed }) => [resolved as ViewStyle, targetCardPressed(theme, pressed)]}
+      style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, pressed)]}
     >
       {icon ? (
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
