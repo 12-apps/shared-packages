@@ -131,6 +131,30 @@ describe('Button (native)', () => {
     expect(screen.getByTestId('wide')).not.toHaveAttribute('fullWidth');
   });
 
+  it('takes a row\'s free room with fullWidth and gives way to its siblings (FUT-7072)', () => {
+    render(
+      <>
+        <Button dataTestId="hug">Depois</Button>
+        <Button dataTestId="wide" fullWidth>
+          Entrar
+        </Button>
+      </>,
+    );
+    const wide = getComputedStyle(screen.getByTestId('wide'));
+    expect([wide.width, wide.flexShrink, wide.flexGrow]).toEqual(['100%', '1', '']);
+    expect(getComputedStyle(screen.getByTestId('hug')).width).toBe('');
+  });
+
+  it('only stretches a fullWidth button that has a side margin, so a column does not overflow (FUT-7072)', () => {
+    render(
+      <Button dataTestId="margined" fullWidth style={{ marginHorizontal: 16 }}>
+        Entrar
+      </Button>,
+    );
+    const margined = getComputedStyle(screen.getByTestId('margined'));
+    expect([margined.alignSelf, margined.width]).toEqual(['stretch', '']);
+  });
+
   it('is a field-height square when it carries only an icon', () => {
     render(<Button dataTestId="close" icon={<Icon name="Close" />} />);
     const style = screen.getByTestId('close').style;

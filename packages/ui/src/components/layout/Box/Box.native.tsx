@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { BOX_INERT_OPACITY } from './Box.base';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
@@ -205,6 +205,25 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
 }
 
 /**
+ * `androidElevation`, on Android only and only when the caller sets it: a
+ * `zIndex` box that names none gets no new shadow and no new order.
+ */
+const elevationOf = (elevation: number | undefined): ViewStyle | null =>
+  elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
+
+/**
+ * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
+ * layout and content-size change, and taps that reach a control while the
+ * keyboard is open.
+ */
+function useKeptEnd(keep: boolean) {
+  const scroller = React.useRef<ScrollView>(null);
+  if (!keep) return null;
+  const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
+  return { ref: scroller, onLayout: toEnd, onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
+}
+
+/**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
@@ -243,6 +262,8 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
   const { layout, rest, grid, cells, resolved, hidden, width, inside, layoutHandler } = useNativeBox(props, style, onLayout);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
+  const keptEnd = useKeptEnd(layout.scroll === 'end');
+  const raised = elevationOf(layout.androidElevation);
   const inner = (
     <ContainerScope name={layout.container} width={width}>
       {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align)}
@@ -251,7 +272,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
+      <View ref={ref} style={[resolved, raised, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
         {inner}
       </View>
     );
@@ -259,9 +280,9 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
+    <View ref={ref} style={[box, raised, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
-        testID={testID ? `${testID}-viewport` : undefined}>
+        testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>
     </View>

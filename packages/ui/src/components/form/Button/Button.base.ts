@@ -73,6 +73,16 @@ export interface ButtonBaseProps {
   disabled?: boolean;
 
   /**
+   * Fills the room across its container, in a column and in a row. Web: MUI's
+   * `fullWidth` (`width: 100%`). Native: stretched in a column; in a row it
+   * takes the room its siblings leave (siblings that do not shrink, React
+   * Native's default) and two such buttons share it. With a horizontal margin
+   * in `style`, native only stretches in a column: space it with the
+   * container's padding or `gap` to have it fill a row too.
+   */
+  fullWidth?: boolean;
+
+  /**
    * A press leaves the keyboard focus where it was. On the web the button
    * cancels its `mousedown`'s default — the step that moves focus onto it —
    * so the field the person (or a card reader typing into it) was writing in
