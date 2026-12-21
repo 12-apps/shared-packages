@@ -19,6 +19,10 @@ const draw = (props: Partial<StatCardProps> = {}, mode: 'light' | 'dark' = 'ligh
 
 const inkOf = (text: string): string => getComputedStyle(screen.getByText(text)).color;
 
+/** The card's own parts in the order drawn: what is there, and so what is not. */
+const parts = (): Array<string | null> =>
+  Array.from(screen.getByTestId('kpi').querySelectorAll('[data-testid]'), (part) => part.getAttribute('data-testid'));
+
 describe('StatCard (native)', () => {
   afterEach(cleanup);
 
@@ -26,7 +30,7 @@ describe('StatCard (native)', () => {
     draw();
     expect(screen.getByRole('group', { name: 'Receita' })).toBe(screen.getByTestId('kpi'));
     expect(screen.getByTestId('kpi-value')).toHaveTextContent('R$ 12.480,00');
-    for (const slot of ['delta', 'icon', 'hint']) expect(screen.queryByTestId(`kpi-${slot}`)).not.toBeInTheDocument();
+    expect(parts()).toEqual(['kpi-label', 'kpi-value']);
   });
 
   it('answers to every spelling of the test id, else to its own name', () => {
@@ -78,18 +82,24 @@ describe('StatCard (native)', () => {
     expect(screen.getByTestId('kpi')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByTestId('kpi-label')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByTestId('kpi-label')).toHaveTextContent('Receita');
-    expect(screen.getByTestId('kpi-value-skeleton')).toBeInTheDocument();
-    expect(screen.getByTestId('kpi-delta-skeleton')).toBeInTheDocument();
-    expect(screen.queryByTestId('kpi-value')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('kpi-delta')).not.toBeInTheDocument();
+    expect(parts()).toEqual(['kpi-label', 'kpi-value-skeleton', 'kpi-delta-skeleton']);
     cleanup();
     draw({ loading: true });
-    expect(screen.queryByTestId('kpi-delta-skeleton')).not.toBeInTheDocument();
+    expect(parts()).toEqual(['kpi-label', 'kpi-value-skeleton']);
   });
 
   it('hides the icon from a screen reader and shows the hint', () => {
     draw({ icon: <Icon name="ArrowUpward" />, hint: 'Últimos 30 dias' });
     expect(screen.getByTestId('kpi-icon')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByTestId('kpi-hint')).toHaveTextContent('Últimos 30 dias');
+  });
+
+  it('sets a text icon in a Text of its own, in the label ink', () => {
+    draw({ icon: '★' });
+    const slot = screen.getByTestId('kpi-icon');
+    // React Native throws on a bare string in a View; react-native-web only draws it unstyled.
+    expect([...slot.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)).toEqual([]);
+    expect(slot).toHaveTextContent('★');
+    expect(inkOf('★')).toBe(inkOf('Receita'));
   });
 });

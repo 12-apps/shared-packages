@@ -129,7 +129,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(M.labelGap) }}>
           {icon ? (
             <View aria-hidden testID={`${testId}-icon`}>
-              {icon}
+              {renderTextChildren(icon, captionStyle(theme))}
             </View>
           ) : null}
           {/* A device never lands on the group, only on its texts: the label is what says "busy" there. */}
