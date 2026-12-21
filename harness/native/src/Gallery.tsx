@@ -13,6 +13,7 @@ import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { AlertSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import { TableFilterSection } from './TableFilterSection';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -159,6 +160,7 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <PortableEntriesSection />
+      <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
       <ButtonSection onCount={onCount} presses={presses} />
