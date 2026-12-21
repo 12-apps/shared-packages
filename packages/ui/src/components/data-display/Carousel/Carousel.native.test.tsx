@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Carousel, type CarouselProps } from './index.native';
-import { arrowPaint, indicatorGround } from './Carousel.paint.native';
+import { arrowPaint, indicatorGround, markPaint, thumbnailPaint } from './Carousel.paint.native';
 import { drag } from '../../../platform/__tests__/touch.fixture';
 import { PT_BR_CAROUSEL_COPY } from '../../../pt-BR';
 import { createUiTheme } from '../../../tokens/theme';
@@ -208,6 +208,11 @@ describe('Carousel on React Native', () => {
     expect(caption()).not.toContainElement(screen.getByTestId('own'));
     update({ items: [{ ...photo!, content: <>Leve {2}</> }] });
     expect(caption()).toHaveTextContent('Leve 2');
+    update({ items: [{ ...photo!, title: 'Promoção', description: 'Só hoje', content: null }] });
+    expect(screen.getByText('Só hoje')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+    expect(screen.getByText('Promoção')).not.toHaveStyle({ marginBottom: '0px' });
+    update({ items: [{ ...photo!, title: 'Promoção', content: null }] });
+    expect(screen.getByText('Promoção')).toHaveStyle({ marginBottom: '0px' });
     update({ items: [{ id: 'w', title: 'Promoção', content: null }] });
     expect(caption()).not.toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.6)' });
   });
@@ -221,6 +226,33 @@ describe('Carousel on React Native', () => {
     expect(part('carousel-next-button')).toHaveStyle({ backgroundColor: arrowPaint(theme, 'primary', false).ground, opacity: '1' });
     update({ indicatorPosition: 'below' });
     expect(part('carousel-indicators')).not.toHaveStyle({ backgroundColor: indicatorGround(theme, 'numbers') });
+  });
+
+  it('inks a number for the ground it is on, and borders the current thumbnail', async () => {
+    const theme = createUiTheme();
+    const ink = (onPhoto: boolean) => markPaint(theme, { variant: 'numbers', color: 'warning', onPhoto, isActive: false }).ink;
+    const words = [{ id: 'a', content: 'um' }, { id: 'b', content: 'dois' }];
+    const { update } = await mount({ items: words, showThumbnails: true, indicatorVariant: 'numbers', color: 'warning' });
+    expect(ink(true)).not.toBe(ink(false));
+    const number = (id: string) => within(part(id)).getByText('2');
+    expect(number('carousel-indicator-1')).toHaveStyle({ color: ink(true) });
+    const { edge, ink: tileInk } = thumbnailPaint(theme);
+    expect(number('carousel-thumbnail-1')).toHaveStyle({ color: tileInk });
+    expect(part('carousel-thumbnail-0')).toHaveStyle({ borderTopColor: edge });
+    expect(part('carousel-thumbnail-1')).not.toHaveStyle({ borderTopColor: edge });
+    update({ indicatorPosition: 'below' });
+    expect(number('carousel-indicator-1')).toHaveStyle({ color: ink(false) });
+  });
+
+  it('tints an arrow while it is pressed', async () => {
+    await mount();
+    const { ground, pressedGround } = arrowPaint(createUiTheme(), 'primary', false);
+    const next = part('carousel-next-button');
+    expect(next).toHaveStyle({ backgroundColor: ground });
+    fireEvent.mouseDown(next);
+    await waitFor(() => expect(next).toHaveStyle({ backgroundColor: pressedGround }));
+    fireEvent.mouseUp(next);
+    await waitFor(() => expect(next).toHaveStyle({ backgroundColor: ground }));
   });
 
   it('shows only a spinner while loading, and swipes once it is done', async () => {
