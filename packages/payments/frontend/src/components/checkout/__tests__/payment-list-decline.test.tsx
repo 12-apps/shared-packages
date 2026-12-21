@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { SETTLE_MS } from "../list/reveal-row";
+import type { CheckoutListNudge } from "../list/types";
 import { CHARGE_WINDOW_MS } from "../list/use-list-charge";
 import type { ChargeOutcome, CreateOrderRequest, CreateOrderResult } from "../types";
 import { SAVED_VISA, installApple, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
@@ -49,8 +50,8 @@ afterEach(() => {
 });
 
 /** A buyer with no saved card, the card typed in full. */
-async function typedCard(client = stubClient(), createOrder = recordingCreateOrder()) {
-  renderList({ config: onPageStore(), client, createOrder });
+async function typedCard(client = stubClient(), createOrder = recordingCreateOrder(), list?: { nudges: CheckoutListNudge[] }) {
+  renderList({ config: onPageStore(), client, createOrder, ...(list ? { list } : {}) });
   const cardRow = await screen.findByTestId("list-option-CARD-radio");
   fireEvent.click(cardRow);
   await waitFor(() => expect(screen.getByTestId("card-number")).toBeTruthy());
@@ -521,6 +522,9 @@ describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
  * browser does, and a smooth scroll lands later than an instant one, as it
  * does on a phone.
  */
+/** The host's cheaper-method nudge in the bar (FUT-4416): it chooses Pix as the radio would. */
+const TO_PIX: CheckoutListNudge = { id: "to-pix", text: "No Pix fica", amountLabel: "R$ 126,75", action: { label: "Pagar com Pix", choose: { method: "PIX" } } };
+
 describe("the row chosen after a refusal keeps its label on screen (FUT-7610 R5)", () => {
   const SCREEN = 568;
   const BAR_TOP = 311;
@@ -574,20 +578,32 @@ describe("the row chosen after a refusal keeps its label on screen (FUT-7610 R5)
     return { labelTop: () => 1200 - scroll.y };
   }
 
-  it("a returning buyer's refusal, then Pix: the Pix row's label stays on screen", async () => {
+  /** Refused, then Pix chosen by `choosePix`; where the Pix row's label ends, once every scroll and settle is over. */
+  async function refusedThenPix(choosePix: () => void): Promise<number> {
     const layout = smallPage();
-    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }), recordingCreateOrder(), { nudges: [TO_PIX] });
     await press();
     await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
     // The clock is faked from the tap: the smooth scrolls, the row's frame and both settles run on it.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    choosePix();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SETTLE_MS + 200);
     });
     expect(screen.getByTestId("charge-failure").closest('[data-testid="list-option-PIX"]')).not.toBeNull();
-    expect(layout.labelTop()).toBeGreaterThanOrEqual(0);
-    expect(layout.labelTop()).toBeLessThan(BAR_TOP);
+    return layout.labelTop();
+  }
+
+  it("a returning buyer's refusal, then Pix: the Pix row's label stays on screen", async () => {
+    const label = await refusedThenPix(() => fireEvent.click(screen.getByTestId("list-option-PIX-radio")));
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect(label).toBeLessThan(BAR_TOP);
+  });
+
+  it("Pix chosen through the bar's \"Pagar com Pix\" nudge keeps its label on screen as the radio does", async () => {
+    const label = await refusedThenPix(() => fireEvent.click(screen.getByTestId("list-nudge-to-pix-action")));
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect(label).toBeLessThan(BAR_TOP);
   });
 });
 

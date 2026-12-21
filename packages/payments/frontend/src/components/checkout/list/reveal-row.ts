@@ -76,12 +76,17 @@ export function fitsAboveBar(at: BarPlacement): boolean {
 /**
  * Scroll `element` into view clear of the bar, as `at` measured it: its
  * bottom, gap included, above the bar's top (no scroll for one already there)
- * — or, for one taller than the room above the bar, its top at the top of the
- * screen. `behavior` is passed on only when given.
+ * — or its top at the top of the screen, for one taller than the room above
+ * the bar or one whose top is above the screen. `behavior` is passed on only
+ * when given.
  */
 export function scrollClearOfBar(element: HTMLElement, at: BarPlacement, behavior?: ScrollBehavior): void {
   const how = behavior ? { behavior } : {};
-  if (!fitsAboveBar(at)) {
+  // From above, `nearest` measures the box with its scroll margin — and the
+  // page's own scroll padding for a pinned bar — and a box that outgrows the
+  // screen that way is aligned by its BOTTOM: the bar's nudge to a row far up
+  // the list left its label above the screen (FUT-7610 R5).
+  if (!fitsAboveBar(at) || at.box.top < 0) {
     element.scrollIntoView({ block: "start", ...how });
     return;
   }

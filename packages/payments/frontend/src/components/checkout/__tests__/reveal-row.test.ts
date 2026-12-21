@@ -85,6 +85,24 @@ describe("revealRow", () => {
     container.remove();
   });
 
+  it("puts a row whose top is above the screen at the top of the screen, even one that fits above the bar (FUT-7610 R5)", () => {
+    const container = document.createElement("div");
+    const row = document.createElement("div");
+    const bar = document.createElement("div");
+    bar.setAttribute("data-testid", "list-pay-bar");
+    container.append(row, bar);
+    document.body.append(container);
+    // A 320×568 phone, the bar's top at 327: a 315px row the bar's nudge chose from far below it.
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ top: -480, bottom: -165, left: 16, right: 304, x: 16, y: -480, width: 288, height: 315, toJSON: () => ({}) });
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ top: 327, bottom: 568, left: 0, right: 320, x: 0, y: 327, width: 320, height: 241, toJSON: () => ({}) });
+    const scroll = vi.fn();
+    Object.defineProperty(row, "scrollIntoView", { value: scroll });
+    revealRow(row, { viewportHeight: 568 });
+    expect(scroll).toHaveBeenCalledWith({ block: "start" });
+    expect(row.style.scrollMarginBottom).toBe("");
+    container.remove();
+  });
+
   it("does nothing where there is no layout to scroll", () => {
     const row = document.createElement("div");
     Object.defineProperty(row, "scrollIntoView", { value: undefined });

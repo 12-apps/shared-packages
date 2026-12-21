@@ -73,6 +73,7 @@ function OnlineOptionRow({ row, props }: { row: OnlineRow; props: RowProps }): J
       name={props.name}
       value={rowKey(row)}
       chosen={chosen}
+      picked={chosen ? state.chosenByBuyer : null}
       disabled={row.disabled}
       label={words.label}
       hint={row.disabled ? unavailable : words.hint}
@@ -117,6 +118,7 @@ function DoorOptionRow({ option, props }: { option: CheckoutDoorOption; props: R
       name={props.name}
       value={`door:${option.id}`}
       chosen={chosen}
+      picked={chosen ? props.state.chosenByBuyer : null}
       label={option.label}
       hint={chosen && option.hideHintWhileChosen ? undefined : option.hint}
       tag={option.tag}

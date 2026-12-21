@@ -62,6 +62,13 @@ export interface ListState {
   settled: boolean;
   choice: CheckoutListChoice | null;
   choose: (next: CheckoutListChoice) => void;
+  /**
+   * The choice while it is still the one the buyer made through `choose` — the
+   * row's radio, the keyboard, the bar's nudge, "Prefere pagar com cartão?" —
+   * and `null` once a preselection or the upkeep replaced it. A new object for
+   * each `choose`, so a row keys its reveal on it (FUT-7610 R5).
+   */
+  chosenByBuyer: CheckoutListChoice | null;
   card: ListCard;
   /**
    * The buyer's own details the chosen online option asks for in the bar, under
@@ -161,7 +168,8 @@ function cardOpenedBy(
  * that raises (M7). The host hears about every change through
  * `onChoiceChange`, which is how its door options learn they are chosen.
  */
-export function useListState(input: {
+/** What the list's state is built from. */
+interface ListStateInput {
   config: CheckoutProviderConfig | null;
   capability: OnlineCapability;
   tenantSlug: string | undefined;
@@ -178,7 +186,9 @@ export function useListState(input: {
   revealed?: boolean;
   /** The host's door rows' ids, in order — a sole option among them is chosen (FUT-3942). */
   doorIds?: readonly string[];
-}): ListState {
+}
+
+export function useListState(input: ListStateInput): ListState {
   const { capability } = input;
   const rows = useMemo(() => onlineRows(capability), [capability]);
   const { cards, loaded } = useSavedCardList(input.tenantSlug);
@@ -186,6 +196,8 @@ export function useListState(input: {
   const card = useListCard(cards, holderPrefill(input.arrivedWith?.name));
   const [choice, setChoice] = useState<CheckoutListChoice | null>(null);
   const touched = useRef(false);
+  // The object `choose` set: the same reference as `choice` until anything else sets it.
+  const [picked, setPicked] = useState<CheckoutListChoice | null>(null);
   const { setSelection } = card;
   const apply = useCallback(
     (next: CheckoutListChoice, selection: string | null) => {
@@ -199,6 +211,7 @@ export function useListState(input: {
   const choose = useCallback(
     (next: CheckoutListChoice) => {
       touched.current = true;
+      setPicked(next);
       setChoice((previous) => {
         const selection = cardOpenedBy(previous, next, cards, input.fresh);
         if (selection !== undefined) setSelection(selection);
@@ -236,7 +249,8 @@ export function useListState(input: {
       }),
     [input.config, methods, input.arrivedWith, input.taxIdOnFile, input.revealed],
   );
-  return { rows, settled, choice, choose, card, asked, askedFor, top, methods };
+  const chosenByBuyer = picked !== null && picked === choice ? choice : null;
+  return { rows, settled, choice, choose, chosenByBuyer, card, asked, askedFor, top, methods };
 }
 
 /** The chain methods the list's rows and wallets would raise, each once. */
