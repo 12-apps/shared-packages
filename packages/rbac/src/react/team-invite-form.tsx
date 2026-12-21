@@ -78,8 +78,12 @@ interface InviteFormBodyProps {
   labels: RbacLabels;
   systemRoles: readonly string[];
   customRoles: readonly string[];
-  /** The role ticked when the form opens, or '' for none. The inviter may add any others. */
-  defaultRole: string;
+  /**
+   * The role ticked when the form opens. The inviter may add any others. '' is
+   * a tenant with none to tick, warned about from the start; null is a host that
+   * wants the inviter to choose, warned about only once they touch or send.
+   */
+  defaultRole: string | null;
   /** Absent, two checklists: the system roles, then the custom ones. */
   roleSelect?: InviteRoleSelect;
   onSubmit: (selection: InviteSelection) => Promise<void>;
@@ -193,11 +197,11 @@ function RoleSelect({
 }
 
 /**
- * The ticked roles, and whether an empty set is worth a warning yet: once the
- * inviter has touched the picker or tried to send, never on a form that merely
- * opened with nothing ticked.
+ * The ticked roles, and whether an empty set is worth a warning yet: always,
+ * except on a form that opened with nothing ticked on purpose (null), which waits
+ * until the inviter has touched the picker or tried to send.
  */
-function useRolePick(defaultRole: string): {
+function useRolePick(defaultRole: string | null): {
   picked: ReadonlySet<string>;
   toggle: (name: string, checked: boolean) => void;
   replace: (names: readonly string[]) => void;
@@ -207,7 +211,7 @@ function useRolePick(defaultRole: string): {
   const [picked, setPicked] = useState<Set<string>>(
     () => new Set(defaultRole ? [defaultRole] : []),
   );
-  const [judged, setJudged] = useState(false);
+  const [judged, setJudged] = useState(defaultRole !== null);
   const toggle = (name: string, checked: boolean): void => {
     setJudged(true);
     setPicked((prev) => {
@@ -261,7 +265,7 @@ function InviteFormBody({
         }}
         onSubmit={async (values) => {
           // An invite that grants nothing is refused on screen, where the warning
-          // above already says why — never posted and turned down by the server.
+          // above says why — never posted and turned down by the server.
           if (picked.size === 0) return;
           await onSubmit(toInviteSelection(values.email, picked, systemRoles, customRoles));
         }}

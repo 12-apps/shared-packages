@@ -31,12 +31,13 @@ function draw(
   options?: TeamInviteOptions,
   opening?: InviteRoleOptions['opening'],
   custom: readonly string[] = ['Estoquista'],
+  over: { system?: readonly string[]; refusal?: TeamActions['inviteRefusal'] } = {},
 ) {
   const invite = vi.fn(async () => {});
   const actions = {
     showForm: true,
     formKey: 0,
-    inviteRefusal: null,
+    inviteRefusal: over.refusal ?? null,
     toggleForm: vi.fn(),
     invite,
   } as unknown as TeamActions;
@@ -45,7 +46,7 @@ function draw(
       actions={actions}
       copy={PT_BR_RBAC_WEB_COPY}
       labels={LABELS}
-      roles={{ system: ['ADMIN', 'MANAGER'], custom, opening }}
+      roles={{ system: over.system ?? ['ADMIN', 'MANAGER'], custom, opening }}
       options={options}
     />,
   );
@@ -72,6 +73,12 @@ describe('the second way in', () => {
     expect(email().value).toBe('ana@example.com');
   });
 
+  it('leaves a refused invite in sight while the other way is open', () => {
+    draw(ALTERNATIVE, undefined, [], { refusal: { status: 409, error: 'Already here' } });
+    fireEvent.click(screen.getByRole('button', { name: 'With a code' }));
+    expect(screen.getByTestId('invite-error').closest('[hidden]')).toBeNull();
+  });
+
   it('is not drawn for a host that passes none', () => {
     draw();
     expect(screen.queryByTestId('invite-way')).toBeNull();
@@ -84,6 +91,17 @@ describe('the role ticked on opening', () => {
   it('is the first system role when the host has not answered', () => {
     draw();
     expect(ticked()).toBe(1);
+  });
+
+  it('is the first system role for an empty answer too', () => {
+    draw(undefined, '');
+    expect(ticked()).toBe(1);
+  });
+
+  it('is none, warned about at once, when the tenant has no system role to tick', () => {
+    draw(undefined, undefined, ['Estoquista'], { system: [] });
+    expect(ticked()).toBe(0);
+    expect(screen.getByTestId('invite-no-role')).toBeTruthy();
   });
 
   it('is none when the host answers null, warned about only once sent', async () => {

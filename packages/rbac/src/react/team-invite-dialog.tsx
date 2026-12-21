@@ -46,7 +46,11 @@ export interface InviteAlternative {
   emailLabel: string;
   /** The alternative's. */
   label: string;
-  /** What the alternative draws. A component, so it may hold its own state. */
+  /**
+   * What the alternative draws. A component, so it may hold its own state; declare
+   * it once, outside any render, or it loses that state. It mounts with the dialog,
+   * before anybody looks at it, so it must not fetch or create anything on mount.
+   */
   content: ComponentType;
 }
 
@@ -145,28 +149,19 @@ export function InviteDialog({
   options?: TeamInviteOptions;
   refusalAction?: RefusalAction;
 }): JSX.Element {
-  // null is an answer (nobody ticked); only undefined falls back.
-  const opening = roles.opening === undefined ? (roles.system[0] ?? '') : (roles.opening ?? '');
+  // null is an answer (nothing ticked); a host that has not answered falls back.
+  const opening = roles.opening === null ? null : roles.opening || (roles.system[0] ?? '');
   const byEmail = (
-    <>
-      {actions.inviteRefusal && (
-        <InviteRefusal
-          title={copy.teamScreen.inviteFailedTitle}
-          refusal={actions.inviteRefusal}
-          action={refusalAction}
-        />
-      )}
-      <TeamInviteForm
-        formKey={actions.formKey}
-        copy={copy.teamScreen}
-        labels={labels}
-        systemRoles={roles.system}
-        customRoles={roles.custom}
-        defaultRole={opening}
-        roleSelect={options?.roleSelect}
-        onSubmit={actions.invite}
-      />
-    </>
+    <TeamInviteForm
+      formKey={actions.formKey}
+      copy={copy.teamScreen}
+      labels={labels}
+      systemRoles={roles.system}
+      customRoles={roles.custom}
+      defaultRole={opening}
+      roleSelect={options?.roleSelect}
+      onSubmit={actions.invite}
+    />
   );
   return (
     <Dialog
@@ -179,6 +174,14 @@ export function InviteDialog({
     >
       {actions.showForm && (
         <DialogContent>
+          {/* Over the choice, so an answer that lands while the other way is open is seen. */}
+          {actions.inviteRefusal && (
+            <InviteRefusal
+              title={copy.teamScreen.inviteFailedTitle}
+              refusal={actions.inviteRefusal}
+              action={refusalAction}
+            />
+          )}
           {options?.alternative ? (
             <InviteWays alternative={options.alternative}>{byEmail}</InviteWays>
           ) : (

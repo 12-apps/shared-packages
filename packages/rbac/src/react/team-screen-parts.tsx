@@ -39,8 +39,9 @@ export type RefusalAction = (refusal: RbacRefusal) => ReactNode;
 
 /**
  * The roster screen's chrome — the header controls, the banners and the
- * grid; the invite popup is `team-invite-dialog.tsx`. Split from `team-screen.tsx` so that file stays inside
- * the size gate; nothing here holds state of its own.
+ * grid; the invite popup is `team-invite-dialog.tsx`. Split from
+ * `team-screen.tsx` so that file stays inside the size gate; nothing here holds
+ * state of its own.
  */
 
 /** The header's explainer, export and invite affordance. */
