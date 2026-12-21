@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import type { View } from 'react-native';
+import { Animated, type View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { accordionLook, iconInk } from './Accordion.look.native';
@@ -201,14 +201,25 @@ describe('AccordionSummary (native)', () => {
 });
 
 describe('AccordionDetails (native)', () => {
-  it('fades and rises in as the panel opens, and starts over at the next opening', async () => {
+  it('fades and rises in as the panel opens, and starts over at the next opening', () => {
+    // Each animation is held where it starts until the test ends it.
+    const running: (() => void)[] = [];
+    vi.spyOn(Animated, 'timing').mockImplementation((value, { toValue }) => ({
+      start: () => void running.push(() => (value as Animated.Value).setValue(toValue as number)),
+      stop: () => undefined,
+      reset: () => undefined,
+    }));
     const { rerender } = render(panel({ expanded: false }));
     const reveal = () => body().parentElement;
-    expect(reveal()).toHaveStyle({ opacity: '0', transform: 'translateY(8px)' });
+    const start = { opacity: '0', transform: 'translateY(8px)' };
+    expect(reveal()).toHaveStyle(start);
     rerender(panel({ expanded: true }));
-    await waitFor(() => expect(reveal()).toHaveStyle({ opacity: '1', transform: 'translateY(0px)' }));
+    expect(reveal()).toHaveStyle(start);
+    act(() => running.forEach((finish) => finish()));
+    expect(reveal()).toHaveStyle({ opacity: '1', transform: 'translateY(0px)' });
     rerender(panel({ expanded: false }));
-    await waitFor(() => expect(reveal()).toHaveStyle({ opacity: '0', transform: 'translateY(8px)' }));
+    expect(reveal()).toHaveStyle(start);
+    vi.mocked(Animated.timing).mockRestore();
   });
 });
 
