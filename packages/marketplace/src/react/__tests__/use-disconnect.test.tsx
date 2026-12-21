@@ -4,7 +4,7 @@
  * which unarchives; a failure on either side changed nothing and says so in
  * the error toast, never as an unhandled rejection.
  */
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { host } from './harness';
@@ -44,12 +44,12 @@ describe('useDisconnect', () => {
   });
 
   it('says nothing changed when Desfazer fails, and reports the error', async () => {
-    let calls = 0;
     const boom = new Error('500');
-    const { web, toasts, reported } = host(async () => {
-      calls += 1;
-      if (calls > 1) throw boom;
-    });
+    // The archive succeeds, then Desfazer's unarchive fails.
+    const archive = vi.fn<(tenantSlug: string, provider: string, operation: 'archive' | 'unarchive') => Promise<unknown>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(boom);
+    const { web, toasts, reported } = host(archive);
     const refresh = vi.fn(async () => undefined);
     const { result } = renderHook(() => web.useDisconnect('cantina', refresh));
     await result.current('KEETA');
@@ -68,7 +68,7 @@ describe('useDisconnect', () => {
       document.body.append(button);
     }));
     await result.current('IFOOD');
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
     button.remove();
   });
 });

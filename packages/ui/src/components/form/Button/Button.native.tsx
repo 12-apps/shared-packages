@@ -25,7 +25,6 @@ import {
   GLASS_BORDER_ALPHA,
   GLOW_INNER_ALPHA,
   GLOW_RADIUS,
-  INLINE_TAP_HEIGHT,
   PULSE_ALPHA,
   PULSE_DURATION_MS,
   PULSE_SPREAD,
@@ -36,6 +35,7 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
+import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
@@ -288,11 +288,9 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
   const metrics = BUTTON_SIZES[size];
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
-  // `minTapHeight`: a floor under the size's own height, never below it (the web's `max()`).
-  const floor = minTapHeight === undefined ? null : { minHeight: Math.max(fieldHeightPx(theme.fieldHeight, size), minTapHeight) };
+  // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
+  const floors = tapFloors(theme, size, minTapHeight, inline);
   const glowing = glow && !inactive ? glowStyle(palette) : null;
-  // `inline`: native is always a touch screen, so the action takes its own 40px line, as wide as its label.
-  const ownLine = inline ? { minHeight: Math.max(fieldHeightPx(theme.fieldHeight, size), INLINE_TAP_HEIGHT), paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' as const } : null;
 
   return {
     inactive,
@@ -312,8 +310,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       styles.base,
       { borderRadius: radius, overflow },
       sized,
-      floor,
-      ownLine,
+      ...floors,
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,

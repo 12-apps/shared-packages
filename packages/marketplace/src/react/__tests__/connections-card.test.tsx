@@ -86,7 +86,7 @@ describe('the rows', () => {
   it('with nothing connected: the lede, the first configured Conectar solid, an unconfigured one Em breve and off', () => {
     draw([], ['RAPPI', 'KEETA']);
     expect(screen.getByText(PT_BR_MARKETPLACE_WEB_COPY.connections.noneConnected)).toBeTruthy();
-    expect(screen.queryByTestId('marketplace-connections-permission')).toBeNull();
+    expect(screen.queryAllByTestId('marketplace-connections-permission')).toHaveLength(0);
     expect(screen.getByTestId('marketplace-connection-IFOOD-soon').textContent).toBe('Em breve');
     expect((screen.getByTestId('marketplace-connection-IFOOD-connect') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('marketplace-connection-RAPPI-connect').className).toMatch(/contained/u);
@@ -98,7 +98,7 @@ describe('the rows', () => {
     const row = screen.getByTestId('marketplace-connection-IFOOD');
     expect(row.dataset.connected).toBe('true');
     expect(row.textContent).toContain('Loja cantina0');
-    expect(screen.queryByText(PT_BR_MARKETPLACE_WEB_COPY.connections.noneConnected)).toBeNull();
+    expect(screen.queryAllByText(PT_BR_MARKETPLACE_WEB_COPY.connections.noneConnected)).toHaveLength(0);
     expect(screen.getByTestId('marketplace-connections-permission').textContent).toBe(PT_BR_MARKETPLACE_WEB_COPY.connections.permission);
     expect(screen.getByTestId('marketplace-connection-IFOOD-menu').getAttribute('aria-label')).toBe('Mais ações do iFood');
     expect(screen.getByTestId('marketplace-connection-RAPPI').textContent).toContain('Não conectado');
@@ -113,7 +113,7 @@ describe('the rows', () => {
     fireEvent.click(screen.getByTestId('marketplace-connection-RAPPI-menu'));
     expect(screen.getByTestId('marketplace-connection-RAPPI-reconnect').textContent).toContain('Reconectar');
     // A linked store has no address of its own: no copy action.
-    expect(screen.queryByTestId('marketplace-connection-RAPPI-copy')).toBeNull();
+    expect(screen.queryAllByTestId('marketplace-connection-RAPPI-copy')).toHaveLength(0);
   });
 
   it('copies the row integration address the host builds, then says so', async () => {

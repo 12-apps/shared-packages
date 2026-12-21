@@ -57,66 +57,22 @@ export function BoundConnectionsCard({
   return (
     <Frame titleId="marketplace-connections-title" title={copy.title} lede={lede} dataTestId="marketplace-connections">
       <List>
-        {config.providers.map((provider, index) => {
-          const connection = byProvider.get(provider.id);
-          const row: RowContext = {
-            copy,
-            provider: provider.id,
-            name: provider.name,
-            connection,
-            testId: `marketplace-connection-${provider.id}`,
-            onConnect: () => onConnect(provider.id),
-          };
-          return (
-            <List.Item key={provider.id}>
-              <Box
-                data-connected={isLive(connection) ? 'true' : 'false'}
-                dataTestId={row.testId}
-                direction="row"
-                gap={1.5}
-                align="center"
-                py={1.5}
-                {...(index === 0 ? {} : { bordered: 'top' as const })}
-              >
-                <ProviderMark name={provider.name} />
-                <Box direction="column" gap={0.25} flex={1} minWidth={0}>
-                  <Box direction="row" gap={1} align="center" wrap>
-                    <Text variant="body" weight="semibold" as="span">
-                      {provider.name}
-                    </Text>
-                    <StateChip row={row} configured={configured(provider.id)} />
-                  </Box>
-                  {credentialsRefused(connection) ? <RefusedSentence row={row} /> : null}
-                  {awaitsMerchant(connection) ? (
-                    // The action sits under its sentence, so the sentence keeps the row's width at 320.
-                    <Box direction="column" gap={1} align="start">
-                      <Text variant="caption" as="span" dataTestId={`${row.testId}-awaits-merchant`}>
-                        {copy.awaitsMerchant(provider.name)}
-                      </Text>
-                      <Button variant="solid" color="primary" size="sm" onClick={row.onConnect} dataTestId={`${row.testId}-choose-merchant`}>
-                        {copy.chooseMerchant}
-                      </Button>
-                    </Box>
-                  ) : (
-                    <ConnectionMeta
-                      row={row}
-                      live={isLive(connection) ? connection : undefined}
-                      lastEvent={(iso) => words.when(seenDay(iso, words.dateLocale))}
-                      webhookUrl={() => config.api.webhookUrl(tenantSlug, provider.id)}
-                      onCopied={onCopied}
-                    />
-                  )}
-                </Box>
-                <RowActions
-                  row={row}
-                  configured={configured(provider.id)}
-                  solid={none && provider.id === firstReady}
-                  onDisconnect={() => onDisconnect(provider.id)}
-                />
-              </Box>
-            </List.Item>
-          );
-        })}
+        {config.providers.map((provider, index) => (
+          <List.Item key={provider.id}>
+            <ConnectionRow
+              config={config}
+              tenantSlug={tenantSlug}
+              provider={provider}
+              first={index === 0}
+              connection={byProvider.get(provider.id)}
+              configured={configured(provider.id)}
+              solid={none && provider.id === firstReady}
+              onConnect={() => onConnect(provider.id)}
+              onCopied={onCopied}
+              onDisconnect={() => onDisconnect(provider.id)}
+            />
+          </List.Item>
+        ))}
       </List>
       {none ? null : (
         <Box mt={1.5}>
@@ -126,6 +82,92 @@ export function BoundConnectionsCard({
         </Box>
       )}
     </Frame>
+  );
+}
+
+/** One marketplace's row: its mark, its name and state, its sentence or meta, and its actions. */
+function ConnectionRow({
+  config,
+  tenantSlug,
+  provider,
+  first,
+  connection,
+  configured,
+  solid,
+  onConnect,
+  onCopied,
+  onDisconnect,
+}: {
+  config: MarketplaceWebConfig;
+  tenantSlug: string;
+  provider: MarketplaceWebConfig['providers'][number];
+  /** The first row draws no rule above it. */
+  first: boolean;
+  connection: MarketplaceConnectionView | undefined;
+  configured: boolean;
+  /** Whether its Conectar is the screen's one solid step. */
+  solid: boolean;
+  onConnect: () => void;
+  onCopied: () => void;
+  onDisconnect: () => void;
+}): JSX.Element {
+  const words = config.useCopy();
+  const row: RowContext = {
+    copy: words.connections,
+    provider: provider.id,
+    name: provider.name,
+    connection,
+    testId: `marketplace-connection-${provider.id}`,
+    onConnect,
+  };
+  return (
+    <Box
+      data-connected={isLive(connection) ? 'true' : 'false'}
+      dataTestId={row.testId}
+      direction="row"
+      gap={1.5}
+      align="center"
+      py={1.5}
+      {...(first ? {} : { bordered: 'top' as const })}
+    >
+      <ProviderMark name={provider.name} />
+      <Box direction="column" gap={0.25} flex={1} minWidth={0}>
+        <Box direction="row" gap={1} align="center" wrap>
+          <Text variant="body" weight="semibold" as="span">
+            {provider.name}
+          </Text>
+          <StateChip row={row} configured={configured} />
+        </Box>
+        {credentialsRefused(connection) ? <RefusedSentence row={row} /> : null}
+        {awaitsMerchant(connection) ? (
+          <AwaitsMerchant row={row} />
+        ) : (
+          <ConnectionMeta
+            row={row}
+            live={isLive(connection) ? connection : undefined}
+            lastEvent={(iso) => words.when(seenDay(iso, words.dateLocale))}
+            webhookUrl={() => config.api.webhookUrl(tenantSlug, provider.id)}
+            onCopied={onCopied}
+          />
+        )}
+      </Box>
+      <RowActions row={row} configured={configured} solid={solid} onDisconnect={onDisconnect} />
+    </Box>
+  );
+}
+
+/** A store linked through the software's app with no store chosen yet, and Escolher a loja. */
+function AwaitsMerchant({ row }: { row: RowContext }): JSX.Element {
+  return (
+    // The action sits under its sentence, so the sentence keeps the row's width at 320.
+    <Box direction="column" gap={1} align="start">
+      <Text variant="caption" as="span" dataTestId={`${row.testId}-awaits-merchant`}>
+        {row.copy.awaitsMerchant(row.name)}
+      </Text>
+      <Button variant="solid" color="primary" size="sm" onClick={row.onConnect} dataTestId={`${row.testId}-choose-merchant`}>
+        {row.copy.chooseMerchant}
+      </Button>
+    </Box>
   );
 }
 
