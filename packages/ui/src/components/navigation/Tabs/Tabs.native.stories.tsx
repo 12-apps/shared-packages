@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const styles = StyleSheet.create({
-  page: { padding: 16, gap: 20, minHeight: 640 },
+  page: { padding: 16, gap: 20, minHeight: 844 },
   title: { fontSize: 12 },
 });
 
@@ -124,7 +124,7 @@ export const VariantsAndStates: Story = {
   render: () => (
     <Page>
       <Case title="underline, counts">
-        <Strip start="itens" items={COUNTED} variant="underline" dataTestId="counts" />
+        <Strip start="itens" items={COUNTED} variant="underline" scrollable dataTestId="counts" />
       </Case>
       <Case title="default, long labels wrap">
         <Strip
@@ -160,7 +160,7 @@ export const VariantsAndStates: Story = {
         />
       </Case>
       <Case title="strip disabled">
-        <Strip start="itens" items={COUNTED} disabled dataTestId="off" />
+        <Strip start="itens" items={COUNTED} disabled scrollable dataTestId="off" />
       </Case>
       <Case title="vertical, loading">
         <Strip start="itens" items={COUNTED} orientation="vertical" loading dataTestId="vertical" />

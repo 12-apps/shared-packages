@@ -3,10 +3,11 @@
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - Hover has no touch equivalent, so a press stands in for it: the default tab's wash, the pill's `alpha(primary, 0.08)` (`primary.dark` when selected), the underline tab's primary ink and the enclosed tab's darker ground.
-- The selected tab's bar is drawn on the tab itself: it does not slide from one tab to the next, and the default variant's bar is flat `primary.main`, not the web's primary-to-secondary gradient.
+- The selected tab's bar is drawn on the tab itself: it does not slide from one tab to the next, and the default variant's bar is flat `primary.main`, not the web's gradient from `primary.main` to `primary.dark`.
+- Labels keep the case they are written in. MUI's `button` type uppercases the default, pills and enclosed tabs on the web, unless the host's theme turns that off.
 - A vertical strip's bar sits on the right edge of each selected tab, not on the edge of the strip.
 - `indicatorColor` also paints the default variant's bar, and `size` also sizes pills, underline and enclosed tabs; the web's variant styles hide both there.
-- A strip that is not `scrollable` shrinks its tabs and wraps their labels when they do not fit; the web keeps each tab at its own width and clips the row.
+- A strip that is not `scrollable` shrinks its tabs and wraps their labels when they do not fit; the web keeps each tab at its own width and clips the row. A single word wider than its tab's share cannot wrap: it breaks on a device and runs over the tab's edge under react-native-web, so a strip that may not fit should be `scrollable`.
 - `scrollButtons` and `allowScrollButtonsMobile` draw nothing: a `scrollable` strip is swiped.
 - `sticky` and `stickyOffset` do nothing: React Native has no sticky position, so the host places the strip above what scrolls.
 - `className` (the strip's, a tab's and `tabPanelProps`') has no native twin; `style` and `tabPanelProps.style` take its place.
