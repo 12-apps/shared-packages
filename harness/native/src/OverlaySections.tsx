@@ -1,3 +1,4 @@
+import { Popover } from '@12-apps/ui/data-display/Popover';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
@@ -157,6 +158,51 @@ export function TopLayerSection(): React.JSX.Element {
           <Text style={{ color: '#fff' }}>Aponte para o código.</Text>
         </Stack>
       </TopLayer>
+    </Section>
+  );
+}
+
+const NOTICE = 'O estoque deste produto acabou enquanto o pedido era montado. Confira com a cozinha.';
+
+/** An anchored paper that takes the screen, and a notice that leaves it to what is under. */
+export function PopoverSection(): React.JSX.Element {
+  const [anchor, setAnchor] = React.useState<React.ComponentRef<typeof Button> | null>(null);
+  const [notice, setNotice] = React.useState(false);
+  const [presses, setPresses] = React.useState(0);
+  const opener = React.useRef<React.ComponentRef<typeof Button>>(null);
+  const under = React.useRef<React.ComponentRef<typeof Button>>(null);
+  const [underNode, setUnderNode] = React.useState<React.ComponentRef<typeof Button> | null>(null);
+  const showNotice = (): void => {
+    setUnderNode(under.current);
+    setNotice(true);
+  };
+  return (
+    <Section title="Popover" testID="section-popover">
+      <Stack direction="row" gap={1}>
+        <Button ref={opener} onClick={() => setAnchor(opener.current)} testID="popover-open">
+          Ver aviso
+        </Button>
+        <Button variant="outline" onClick={showNotice} testID="popover-open-notice">
+          Avisar
+        </Button>
+      </Stack>
+      <Popover
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        maxWidth={220}
+        dataTestId="popover"
+        aria-label="Estoque"
+      >
+        <Text>{NOTICE}</Text>
+      </Popover>
+      <Button ref={under} variant="outline" onClick={() => setPresses((now) => now + 1)} testID="popover-under">
+        {`Toques: ${presses}`}
+      </Button>
+      <Popover nonModal open={notice} anchorEl={underNode} maxWidth={220} dataTestId="popover-notice">
+        <Text>{NOTICE}</Text>
+      </Popover>
     </Section>
   );
 }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
- * TopLayer and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * TopLayer, Popover and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -121,5 +121,40 @@ test.describe('the overlays of the native build', () => {
     await page.keyboard.press('Escape');
     await expect(layer).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
+  });
+
+  test('Popover opens under its button, wraps at maxWidth, and closes from outside and from Escape', async ({ page }) => {
+    await openOverlays(page, 320);
+    const paper = page.getByTestId('popover-paper');
+    await page.getByTestId('popover-open').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const button = await page.getByTestId('popover-open').boundingBox();
+    const bottom = Math.round((button?.y ?? 0) + (button?.height ?? 0));
+    await expect.poll(async () => Math.round((await paper.boundingBox())?.y ?? 0)).toBe(bottom);
+    expect((await paper.boundingBox())?.width).toBeLessThanOrEqual(220);
+
+    await page.mouse.click(310, 10);
+    await expect(paper).toHaveCount(0);
+
+    await page.getByTestId('popover-open').click();
+    await expect(paper).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(paper).toHaveCount(0);
+  });
+
+  test('a nonModal Popover is no dialog and lets a tap through to the button under it', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('popover-open-notice').click();
+    await expect(page.getByTestId('popover-notice-paper')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const under = await page.getByTestId('popover-under').boundingBox();
+    const paper = await page.getByTestId('popover-notice-paper').boundingBox();
+    const at = { x: (under?.x ?? 0) + 30, y: (under?.y ?? 0) + (under?.height ?? 0) / 2 };
+    // The paper does cover the point that is tapped.
+    expect(paper?.x).toBeLessThanOrEqual(at.x);
+    expect(paper?.y).toBeLessThanOrEqual(at.y);
+    expect((paper?.y ?? 0) + (paper?.height ?? 0)).toBeGreaterThan(at.y);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
   });
 });
