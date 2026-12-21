@@ -231,8 +231,9 @@ interface BelowAimProps {
  * `AIM.belowGap` above the pane's bottom (`belowAimTop`). The slot's height is
  * its own measured one; before it is measured the slot starts on the edge.
  */
-function BelowAim({ pane, oneDimensional, aimRatio, testID, children }: BelowAimProps): React.JSX.Element {
+function BelowAim({ pane, oneDimensional, aimRatio, testID, children }: BelowAimProps): React.JSX.Element | null {
   const [slotHeight, setSlotHeight] = React.useState(0);
+  if (children === undefined || children === null) return null;
   const aim = aimSize(pane, { oneDimensional, aimRatio });
   const onLayout = (event: LayoutChangeEvent): void => setSlotHeight(event.nativeEvent.layout.height);
   return (
@@ -290,27 +291,27 @@ export function QrCamera({
         />
       ) : null}
       {run.fault === null && pane.width > 0 ? (
-        <AimFrame
-          pane={pane}
-          oneDimensional={needsOneDimensional(formats)}
-          aimRatio={aimRatio}
-          live={run.live}
-          found={found}
-          colours={colours}
-          testID={testId('reticle')}
-        >
-          {aimChildren}
-        </AimFrame>
-      ) : null}
-      {run.fault === null && pane.width > 0 && belowAim !== undefined && belowAim !== null ? (
-        <BelowAim
-          pane={pane}
-          oneDimensional={needsOneDimensional(formats)}
-          aimRatio={aimRatio}
-          testID={testId('below-aim')}
-        >
-          {belowAim}
-        </BelowAim>
+        <>
+          <AimFrame
+            pane={pane}
+            oneDimensional={needsOneDimensional(formats)}
+            aimRatio={aimRatio}
+            live={run.live}
+            found={found}
+            colours={colours}
+            testID={testId('reticle')}
+          >
+            {aimChildren}
+          </AimFrame>
+          <BelowAim
+            pane={pane}
+            oneDimensional={needsOneDimensional(formats)}
+            aimRatio={aimRatio}
+            testID={testId('below-aim')}
+          >
+            {belowAim}
+          </BelowAim>
+        </>
       ) : null}
       {children}
     </View>
