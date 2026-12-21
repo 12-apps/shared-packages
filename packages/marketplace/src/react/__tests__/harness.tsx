@@ -24,6 +24,7 @@ function TestFrame({ titleId, title, lede, dataTestId, children }: MarketplaceFr
 /** One host binding: the four marketplaces, pt-BR, a recording api and toast. */
 export function host(archive: (tenantSlug: string, provider: string, operation: 'archive' | 'unarchive') => Promise<unknown> = vi.fn(async () => undefined)) {
   const toasts: MarketplaceToast[] = [];
+  const reported: unknown[] = [];
   const api = { archive: vi.fn(archive), webhookUrl: vi.fn((slug: string, provider: string) => `https://loja.test/api/webhooks/marketplace/${slug}/${provider}`) };
   const web = createWebMarketplace({
     providers: [
@@ -36,8 +37,9 @@ export function host(archive: (tenantSlug: string, provider: string, operation: 
     api,
     useNotify: () => (toast) => toasts.push(toast),
     Frame: TestFrame,
+    reportError: (error) => reported.push(error),
   });
-  return { web, api, toasts };
+  return { web, api, toasts, reported };
 }
 
 export const CONNECTION: MarketplaceConnectionView = {

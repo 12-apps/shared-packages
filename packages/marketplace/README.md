@@ -66,6 +66,8 @@ engine code (`src/__tests__/second-adapter.test.ts`).
 | `@12-apps/marketplace/server` | `createApiMarketplace` (route descriptors), `MARKETPLACE_JOBS`, `MARKETPLACE_MCP_TOOLS` (six: a read and a bulk write per entity), `MARKETPLACE_PERMISSIONS`, the strict Zod inputs |
 | `@12-apps/marketplace/server/pt-BR`, `/en-US` | the routes' copy packs |
 | `@12-apps/marketplace/hono` | `marketplaceRouter(config)` — the routes as one Hono router (`hono` is an optional peer) |
+| `@12-apps/marketplace/react` | `createWebMarketplace({ providers, useCopy, api, useNotify, Frame, reportError })` → `{ ConnectionsCard, useDisconnect, ProviderMark, providerName }`: one row per configured provider, the ⋮ menu (Editar conexão or Reconectar, Desconectar), and Desconectar that archives at once and offers Desfazer. Built only from `@12-apps/ui`; `react` and `react-dom` are optional peers |
+| `@12-apps/marketplace/react/pt-BR`, `/en-US` | the web half's copy packs (`MARKETPLACE_WEB_COPY` holds both) |
 | `@12-apps/marketplace/manifest`, `/manifest/server` | the wiring manifests |
 | `prisma/marketplace.prisma`, `prisma/migrations/*` | the partial (no host table named) and its replay-safe migration |
 

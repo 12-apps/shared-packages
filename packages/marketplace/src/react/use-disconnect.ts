@@ -30,14 +30,15 @@ export function useBoundDisconnect(
 ): (provider: string) => Promise<void> {
   const copy = config.useCopy().connections;
   const notify = config.useNotify();
-  const failed = (): void => {
+  const failed = (error: unknown): void => {
+    config.reportError(error);
     notify({ message: copy.failed, variant: 'error', dataTestId: 'marketplace-connection-failed' });
   };
   return async (provider) => {
     try {
       await config.api.archive(tenantSlug, provider, 'archive');
-    } catch {
-      failed();
+    } catch (error) {
+      failed(error);
       return;
     }
     await refresh();

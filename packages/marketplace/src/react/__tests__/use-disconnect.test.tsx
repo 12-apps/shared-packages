@@ -28,9 +28,10 @@ describe('useDisconnect', () => {
     expect(api.archive).toHaveBeenLastCalledWith('cantina', 'RAPPI', 'unarchive');
   });
 
-  it('says nothing changed when the archive fails, and re-reads nothing', async () => {
-    const { web, toasts } = host(async () => {
-      throw new Error('500');
+  it('says nothing changed when the archive fails, reports the error, and re-reads nothing', async () => {
+    const boom = new Error('500');
+    const { web, toasts, reported } = host(async () => {
+      throw boom;
     });
     const refresh = vi.fn(async () => undefined);
     const { result } = renderHook(() => web.useDisconnect('cantina', refresh));
@@ -39,13 +40,15 @@ describe('useDisconnect', () => {
     expect(toasts).toEqual([
       { message: 'Não foi possível mudar a conexão. Nada mudou: tente de novo.', variant: 'error', dataTestId: 'marketplace-connection-failed' },
     ]);
+    expect(reported).toEqual([boom]);
   });
 
-  it('says nothing changed when Desfazer fails', async () => {
+  it('says nothing changed when Desfazer fails, and reports the error', async () => {
     let calls = 0;
-    const { web, toasts } = host(async () => {
+    const boom = new Error('500');
+    const { web, toasts, reported } = host(async () => {
       calls += 1;
-      if (calls > 1) throw new Error('500');
+      if (calls > 1) throw boom;
     });
     const refresh = vi.fn(async () => undefined);
     const { result } = renderHook(() => web.useDisconnect('cantina', refresh));
@@ -53,6 +56,7 @@ describe('useDisconnect', () => {
     toasts[0]!.action?.onClick();
     await vi.waitFor(() => expect(toasts).toHaveLength(2));
     expect(toasts[1]!.dataTestId).toBe('marketplace-connection-failed');
+    expect(reported).toEqual([boom]);
     expect(refresh).toHaveBeenCalledOnce();
   });
 

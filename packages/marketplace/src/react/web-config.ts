@@ -84,4 +84,10 @@ export interface MarketplaceWebConfig {
   useNotify: () => (toast: MarketplaceToast) => void;
   /** The host's settings panel every card sits in. */
   Frame: ComponentType<MarketplaceFrameProps>;
+  /**
+   * The host's error reporter. A failed archive or Desfazer is told to the
+   * person as a toast AND handed here, so a failure the host did not expect
+   * reaches its error tracking instead of ending in the toast.
+   */
+  reportError: (error: unknown) => void;
 }
