@@ -52,7 +52,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is) |
+| `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
@@ -131,5 +131,5 @@ Yoga has no grid and no container query. A grid box measures its own width
 (`onLayout`) and lays its children out in cells of a wrapping row with
 `Columns`' arithmetic (`box-grid.ts`); a `container` box measures itself and
 hands its width down, and a `below` entry holds once that width is under its
-line (`box-below.ts`). Both arrive after the first frame, as `Columns` and
+line (`box-below.ts`); a `phoneOrTouch` entry always holds. Both arrive after the first frame, as `Columns` and
 `WidthQuery` do. `rows`, a track's maximum, and `focusRing` are web only.

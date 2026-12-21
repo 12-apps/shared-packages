@@ -10,6 +10,7 @@ import type { BoxBaseProps, BoxBelow } from './Box.base';
 import type { BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
+import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
 
@@ -91,10 +92,13 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
 /**
  * `below`: one container query per entry, `width <` the entry's width, so
  * "under 900" is exactly that (no `899.98`). The width goes through `rem`
- * like every design px, so the line moves with the type scale.
+ * like every design px, so the line moves with the type scale. A
+ * `phoneOrTouch` entry is the viewport's media query instead
+ * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
 function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
   return belowList(below).map((entry) => {
+    if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme) };
     const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
     return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
   });

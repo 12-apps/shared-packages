@@ -25,6 +25,7 @@ import {
   GLASS_BORDER_ALPHA,
   GLOW_INNER_ALPHA,
   GLOW_RADIUS,
+  INLINE_TAP_HEIGHT,
   PULSE_ALPHA,
   PULSE_DURATION_MS,
   PULSE_SPREAD,
@@ -276,7 +277,7 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, fullWidth, style } = props;
+  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -290,6 +291,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
   // `minTapHeight`: a floor under the size's own height, never below it (the web's `max()`).
   const floor = minTapHeight === undefined ? null : { minHeight: Math.max(fieldHeightPx(theme.fieldHeight, size), minTapHeight) };
   const glowing = glow && !inactive ? glowStyle(palette) : null;
+  // `inline`: native is always a touch screen, so the action takes its own 40px line, as wide as its label.
+  const ownLine = inline ? { minHeight: Math.max(fieldHeightPx(theme.fieldHeight, size), INLINE_TAP_HEIGHT), paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' as const } : null;
 
   return {
     inactive,
@@ -310,6 +313,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       { borderRadius: radius, overflow },
       sized,
       floor,
+      ownLine,
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
@@ -345,7 +349,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, fullWidth: _f, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
