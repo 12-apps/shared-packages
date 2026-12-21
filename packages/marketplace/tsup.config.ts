@@ -28,6 +28,9 @@ export default defineConfig({
     'hono/index': 'src/hono/index.ts',
     'manifest/index': 'src/manifest/index.ts',
     'manifest/server': 'src/manifest/server.ts',
+    'react/index': 'src/react/index.ts',
+    'react/pt-BR': 'src/react/pt-BR.ts',
+    'react/en-US': 'src/react/en-US.ts',
   },
   format: ['esm'],
   dts: true,
@@ -35,4 +38,6 @@ export default defineConfig({
   keepNames: true,
   sourcemap: true,
   clean: false,
+  // The web half renders through @12-apps/ui and React, which the host brings: never bundled.
+  external: ['react', 'react-dom', /^@12-apps\/ui(\/.*)?$/],
 });
