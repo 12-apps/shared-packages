@@ -288,18 +288,25 @@ export const ResponsiveGallery: Story = {
 };
 
 export const AllSizes: Story = {
+  parameters: fullWidth,
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-        <AspectRatio variant="16:9" maxWidth={150}>
-          <DemoContent title="Small" color="#1976d2" />
-        </AspectRatio>
-        <AspectRatio variant="16:9" maxWidth={250}>
-          <DemoContent title="Medium" color="#388e3c" />
-        </AspectRatio>
-        <AspectRatio variant="16:9" maxWidth={400}>
-          <DemoContent title="Large" color="#f57c00" />
-        </AspectRatio>
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', width: '100%' }}>
+        <Box sx={{ width: 150, maxWidth: '100%' }}>
+          <AspectRatio variant="16:9" maxWidth={150}>
+            <DemoContent title="Small" color="#1976d2" />
+          </AspectRatio>
+        </Box>
+        <Box sx={{ width: 250, maxWidth: '100%' }}>
+          <AspectRatio variant="16:9" maxWidth={250}>
+            <DemoContent title="Medium" color="#388e3c" />
+          </AspectRatio>
+        </Box>
+        <Box sx={{ width: 400, maxWidth: '100%' }}>
+          <AspectRatio variant="16:9" maxWidth={400}>
+            <DemoContent title="Large" color="#e65100" />
+          </AspectRatio>
+        </Box>
       </Box>
     </Box>
   ),
