@@ -18,8 +18,12 @@
  * - `server` — `http` (the webhook and the seven routes) and `jobs` (the two
  *   sweeps and the outbound call).
  *
- * No `web`: the screens that draw the queue and the refusal dialog are the
- * host's. No `notifications`: an arriving order is the host's news to tell.
+ * No `web` inventory yet: the queue and the refusal dialog are the host's,
+ * and `./react` ships one card (`createWebMarketplace`) that a host renders
+ * inside its own marketplaces settings page, routing nothing. It is bound
+ * directly by its first host (FUT-7738); declaring the surface before then
+ * would leave it unanswered in a web host's adoption. No `notifications`: an
+ * arriving order is the host's news to tell.
  *
  * `@12-apps/wiring` is a TYPE-ONLY dependency here: the manifest is a plain
  * `satisfies`-checked value, and the producer's assertions run in this
