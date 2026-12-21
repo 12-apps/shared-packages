@@ -111,3 +111,6 @@ packages/integration-log-ui
 # the state list), so it is released after it. It sits last because it is the
 # newest.
 packages/postal-code
+# `@12-apps/video-upload` has no runtime workspace dependency (zod only; the
+# wiring contract is an optional peer). It sits last because it is the newest.
+packages/video-upload

@@ -1174,5 +1174,53 @@
   "@12-apps/ui": {
     "kind": "exempt",
     "why": "the component library: pieces hosts compose into their own screens with their own copy; no mountable surface, no routes, no models — a manifest would invent a plugin where there is a palette"
+  },
+  "@12-apps/video-upload :: areas": {
+    "kind": "exempt",
+    "why": "a library core with no screen of its own; the web picker comes in V4 (@12-apps/video-upload/web) and the host places it inside its own catalogue screen, so there is no area row to suggest"
+  },
+  "@12-apps/video-upload :: db": {
+    "kind": "exempt",
+    "why": "owns no table: the core only mints and parses object keys; the host stores the video key and its status on its own row"
+  },
+  "@12-apps/video-upload :: e2e": {
+    "kind": "exempt",
+    "why": "no surface to drive in a browser in V1; format sniffing, limits and keys are covered by unit tests over tiny fixture headers"
+  },
+  "@12-apps/video-upload :: email": {
+    "kind": "exempt",
+    "why": "sends no mail: a failed conversion is reported through the status read, never by a message to a person"
+  },
+  "@12-apps/video-upload :: env": {
+    "kind": "exempt",
+    "why": "reads no process variable: every limit (maxBytes, maxSeconds, outputMaxHeight, maxPerScope) and the key prefix are passed by the host to createVideoUploadCore"
+  },
+  "@12-apps/video-upload :: http": {
+    "kind": "exempt",
+    "why": "V1 ships no route; the upload and status-read endpoints arrive with the ./server subpath in V2, which then declares them in its manifest"
+  },
+  "@12-apps/video-upload :: jobs": {
+    "kind": "exempt",
+    "why": "schedules nothing in V1; the conversion to MP4 1080p H.264 is the V3 transcoder, which declares its own worker when it lands"
+  },
+  "@12-apps/video-upload :: mcp": {
+    "kind": "exempt",
+    "why": "exposes no tool: a video is attached through the host product write, which carries the video key this core parses"
+  },
+  "@12-apps/video-upload :: notifications": {
+    "kind": "exempt",
+    "why": "pushes no realtime event in V1; the processing-to-ready change is read through the status schema the host serves"
+  },
+  "@12-apps/video-upload :: observability": {
+    "kind": "exempt",
+    "why": "pure functions with no I/O to trace or log; the host logs the refusal problem code it answers"
+  },
+  "@12-apps/video-upload :: permissions": {
+    "kind": "exempt",
+    "why": "defines no capability: who may upload a video is the host product-edit permission, checked by the host before it calls the core"
+  },
+  "@12-apps/video-upload :: surface": {
+    "kind": "exempt",
+    "why": "mounts nothing: the root and ./manifest entries export functions, constants and zod schemas only"
   }
 }
