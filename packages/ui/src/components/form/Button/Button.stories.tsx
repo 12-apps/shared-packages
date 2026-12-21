@@ -413,3 +413,27 @@ export const Responsive: Story = {
     </Stack>
   ),
 };
+
+/**
+ * `fullWidth` fills the line in a column, and in a row takes the room its siblings leave;
+ * two such buttons share the row (FUT-7072).
+ */
+export const FullWidthRowAndColumn: Story = {
+  render: () => (
+    <Box gap={2} width={320}>
+      <Box gap={1} dataTestId="column">
+        <Button fullWidth>Entrar</Button>
+      </Box>
+      <Box direction="row" gap={1} dataTestId="row-beside">
+        <Button variant="outline">Depois</Button>
+        <Button fullWidth>Confirmar entrega</Button>
+      </Box>
+      <Box direction="row" gap={1} dataTestId="row-shared">
+        <Button fullWidth variant="outline">
+          Cancelar
+        </Button>
+        <Button fullWidth>Salvar</Button>
+      </Box>
+    </Box>
+  ),
+};
