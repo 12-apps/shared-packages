@@ -161,13 +161,13 @@ const styles = StyleSheet.create({
     opacity: TOAST_ALERT.icon.opacity,
   },
   message: { flexShrink: 1, minWidth: 0, paddingVertical: TOAST_ALERT.message.paddingVertical },
-  // Never squeezed by a long message, and never past half the toast: a long label wraps instead.
+  // Never squeezed by a long message. The cap leaves the message its column: past it, a long label wraps.
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     flexShrink: 0,
-    maxWidth: '50%',
+    maxWidth: '57%',
     marginLeft: 'auto',
     marginRight: TOAST_ALERT.action.marginRight,
     paddingTop: TOAST_ALERT.action.paddingTop,

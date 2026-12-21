@@ -79,7 +79,7 @@ describe('Toast on its own (native)', () => {
     render(<Toast message={LONG} action={{ label: 'Tentar novamente', onClick: vi.fn() }} dataTestId="long" />);
     const actions = screen.getByTestId('long-action').parentElement as HTMLElement;
     expect(window.getComputedStyle(actions).flexShrink).toBe('0');
-    expect(window.getComputedStyle(actions).maxWidth).toBe('50%');
+    expect(window.getComputedStyle(actions).maxWidth).toBe('57%');
     expect(window.getComputedStyle(screen.getByTestId('long-message')).flexShrink).toBe('1');
   });
 
