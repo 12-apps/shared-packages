@@ -37,6 +37,10 @@ const meta: Meta<typeof AspectRatio> = {
 export default meta;
 type Story = StoryObj<typeof AspectRatio>;
 
+// For a story that is one AspectRatio alone: the meta's `centered` layout shrinks to the
+// content, and the absolutely placed content has no width, so nothing would draw.
+const fullWidth = { layout: 'padded' };
+
 const DemoContent = ({ title, color }: { title: string; color: string }) => (
   <Box
     sx={{
@@ -57,8 +61,7 @@ const DemoContent = ({ title, color }: { title: string; color: string }) => (
 );
 
 export const Default: Story = {
-  // `centered` shrinks to the content, and the absolutely placed content has no width.
-  parameters: { layout: 'padded' },
+  parameters: fullWidth,
   args: {
     variant: '16:9',
     maxWidth: 400,
@@ -71,6 +74,7 @@ export const Default: Story = {
 };
 
 export const Standard16x9: Story = {
+  parameters: fullWidth,
   args: {
     variant: '16:9',
     maxWidth: 400,
@@ -83,6 +87,7 @@ export const Standard16x9: Story = {
 };
 
 export const Square1x1: Story = {
+  parameters: fullWidth,
   args: {
     variant: '1:1',
     maxWidth: 300,
@@ -95,6 +100,7 @@ export const Square1x1: Story = {
 };
 
 export const Classic4x3: Story = {
+  parameters: fullWidth,
   args: {
     variant: '4:3',
     maxWidth: 400,
@@ -107,6 +113,7 @@ export const Classic4x3: Story = {
 };
 
 export const Ultrawide21x9: Story = {
+  parameters: fullWidth,
   args: {
     variant: '21:9',
     maxWidth: 500,
@@ -119,8 +126,7 @@ export const Ultrawide21x9: Story = {
 };
 
 export const CustomRatio: Story = {
-  // `centered` shrinks to the content, and the absolutely placed content has no width.
-  parameters: { layout: 'padded' },
+  parameters: fullWidth,
   args: {
     variant: 'custom',
     ratio: 2.5,
