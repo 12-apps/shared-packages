@@ -27,6 +27,15 @@ describe('inText', () => {
     expect(screen.getByText('Mesa 3 aberta').className).toMatch(/css-text-/);
   });
 
+  it.each([
+    ['false', false],
+    ['null', null],
+  ])('joins the text on both sides of %s into one Text', (_name, hole) => {
+    render(<Slot>Pedido {hole}{42}</Slot>);
+    expect(screen.getByText('Pedido 42').className).toMatch(/css-text-/);
+    expect(screen.getByTestId('slot').children).toHaveLength(1);
+  });
+
   it('draws nothing for an empty string, null or false', () => {
     render(<Slot>{''}{null}{false}</Slot>);
     expect(screen.getByTestId('slot')).toBeEmptyDOMElement();
