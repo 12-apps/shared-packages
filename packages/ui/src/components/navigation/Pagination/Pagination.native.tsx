@@ -102,6 +102,8 @@ export const Pagination = React.forwardRef<View, PaginationProps>(function Pagin
 Pagination.displayName = 'Pagination';
 
 const styles = StyleSheet.create({
-  root: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  // Capped, because a view in a row never shrinks here as a web flex item does:
+  // without it the items run past the parent instead of wrapping.
+  root: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
   nav: { maxWidth: '100%' },
 });

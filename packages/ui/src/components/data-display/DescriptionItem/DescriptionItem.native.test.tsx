@@ -8,7 +8,7 @@ import { DescriptionItem } from './DescriptionItem.native';
 describe('DescriptionItem (native)', () => {
   it('stacks an uppercase label over a semibold value, under the web test ids', () => {
     render(<DescriptionItem label="Cliente" value="Maria" />);
-    expect(screen.getByTestId('description-item')).toHaveStyle({ flexDirection: 'column', alignItems: 'flex-start' });
+    expect(screen.getByTestId('description-item')).toHaveStyle({ flexDirection: 'column', alignItems: 'flex-start', maxWidth: '100%' });
     expect(screen.getByTestId('description-item-label')).toHaveTextContent('Cliente');
     // The inline style, not `toHaveStyle`: jsdom resolves text styles to react-native-web's own reset.
     const label = screen.getByTestId('description-item-label').style;

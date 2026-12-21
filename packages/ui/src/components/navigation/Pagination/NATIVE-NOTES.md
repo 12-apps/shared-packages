@@ -9,3 +9,5 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The page-size list is the native `Select`'s panel under the field, with that component's own gaps. Its value is set at 16px at every size, where the web draws 14, 16 and 18.
 - A rounded item grows with a long page number, where the web's fixed circle lets the number spill over its edge.
 - The numbers and the page info are set in MUI's own `body2` measures; a host that re-themes that variant moves the web only.
+- In a row beside something else, a native view does not shrink as a web flex item does. The root is never wider than its parent; to share the row, pass `style={{ flexShrink: 1 }}`.
+- An icon given as `firstIcon`, `previousIcon`, `nextIcon` or `lastIcon` keeps its own colour: it inherits none from the item, so give it one that suits the theme and the disabled state.

@@ -65,6 +65,14 @@ describe('Pagination (native)', () => {
     expect(screen.getByTestId('off-page-5')).toHaveStyle({ backgroundColor: theme.palette.action.selected });
   });
 
+  it('is never wider than its parent, and starts a wrapped row at the left as the web does', () => {
+    draw();
+    expect(screen.getByTestId('pagination')).toHaveStyle({ maxWidth: '100%', flexWrap: 'wrap' });
+    const list = screen.getByRole('list');
+    expect(list).toHaveStyle({ flexWrap: 'wrap' });
+    expect(list).not.toHaveStyle({ justifyContent: 'center' });
+  });
+
   it('fills the current page and leaves the others on the ground', () => {
     draw();
     expect(screen.getByTestId('pagination-page-5')).toHaveStyle({ backgroundColor: theme.palette.primary.main, minHeight: '32px' });

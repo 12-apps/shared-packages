@@ -68,7 +68,6 @@ export const listStyle = (theme: UiTheme, variant: PaginationVariant): ViewStyle
   flexDirection: 'row',
   flexWrap: 'wrap',
   alignItems: 'center',
-  justifyContent: 'center',
   gap: theme.spacing(paginationGap(variant)),
 });
 

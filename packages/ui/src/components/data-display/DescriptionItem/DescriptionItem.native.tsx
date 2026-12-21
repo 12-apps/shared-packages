@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { DESCRIPTION_ITEM_TEST_ID, isPlainValue } from './DescriptionItem.base';
 import {
@@ -38,7 +38,7 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
     : { flexDirection: 'column', alignItems: FLEX_ALIGN[align] };
 
   return (
-    <View testID={resolveTestId(ids, DESCRIPTION_ITEM_TEST_ID)} style={[box, style]}>
+    <View testID={resolveTestId(ids, DESCRIPTION_ITEM_TEST_ID)} style={[styles.root, box, style]}>
       <Text
         variant="caption"
         size="xs"
@@ -71,3 +71,6 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
 };
 
 DescriptionItem.displayName = 'DescriptionItem';
+
+// Capped, because a view in a row never shrinks here as a web flex item does.
+const styles = StyleSheet.create({ root: { maxWidth: '100%' } });
