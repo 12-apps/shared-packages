@@ -231,10 +231,15 @@ describe("iFood catalogue, a change to an item already published (FUT-7396)", ()
 
 describe("iFood catalogue, a PATCH-only change into a category re-created since (FUT-7680)", () => {
   /** The context, with the category the engine stores now and a record of each forget. */
-  function storing(storedId: string) {
-    const fake = context();
-    const ctx: CatalogueCallContext = { ...fake.ctx, category: async () => ({ id: storedId }) };
-    return { ctx, requests: fake.requests };
+  function storing(storedId: string, answer: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse = ifood) {
+    const fake = context(answer);
+    const forgotten: string[] = [];
+    const ctx: CatalogueCallContext = {
+      ...fake.ctx,
+      category: async () => ({ id: storedId }),
+      forgetCategory: async (name) => void forgotten.push(name),
+    };
+    return { ctx, requests: fake.requests, forgotten };
   }
 
   it("PATCHes only when the item was last sent into the category id stored now", async () => {
@@ -255,11 +260,37 @@ describe("iFood catalogue, a PATCH-only change into a category re-created since 
     expect(result).toMatchObject({ kind: "published", externalId: ITEM_ID, categoryId: "cat-new" });
   });
 
-  it("keeps the PATCH-only plan for an item sent before FUT-7680 (no category id kept)", async () => {
-    const { ctx, requests } = storing("cat-new");
+  it("keeps the PATCH-only plan for an item sent before FUT-7680 (no category id kept) while its category is on iFood", async () => {
+    const { ctx, requests } = storing("cat-9");
     const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({ priceCents: 2790 }));
     expect(calls(requests)).toEqual([["PATCH items/price", { itemId: ITEM_ID, price: { value: 27.9 } }]]);
     expect(result).toMatchObject({ kind: "published" });
+  });
+
+  it("sends the whole item when the store deleted the category on iFood's portal, forgetting the stored id", async () => {
+    const { ctx, requests, forgotten } = storing("cat-gone");
+    const item = changed({ priceCents: 2790 });
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-gone" } });
+    expect(forgotten).toEqual([PUBLISHED.categoryName]);
+    expect(calls(requests).map(([what]) => what)).toEqual(["PUT items", "PATCH items/price"]);
+    expect(result).toMatchObject({ kind: "published" });
+  });
+
+  it("sends the whole item for an item sent before FUT-7680 whose category iFood no longer has", async () => {
+    const { ctx, requests, forgotten } = storing("cat-gone");
+    await IFOOD_CATALOGUE.publishItem(ctx, changed({ priceCents: 2790 }));
+    expect(forgotten).toEqual([PUBLISHED.categoryName]);
+    expect(calls(requests).map(([what]) => what)).toEqual(["PUT items", "PATCH items/price"]);
+  });
+
+  it("answers a category list it cannot read, and sends nothing", async () => {
+    const { ctx, requests } = storing("cat-9", (request) =>
+      request.method === "GET" && request.url.includes("/categories") ? { status: 503, body: "down" } : ifood(request),
+    );
+    const item = changed({ priceCents: 2790 });
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-9" } });
+    expect(result).toMatchObject({ kind: "retry" });
+    expect(calls(requests)).toEqual([]);
   });
 
   it("answers the category's failure, and sends nothing, when the category cannot be resolved", async () => {

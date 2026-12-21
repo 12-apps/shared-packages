@@ -548,6 +548,10 @@ describe("the catalogue migration", () => {
 
     const sent = http.requests.slice(before).filter((request) => !request.url.endsWith("/oauth/token"));
     expect(sent.map((request) => `${request.method} ${request.url.split("/").slice(-2).join("/")}`)).toEqual([
+      // FUT-7680: a PATCH-only publish first checks its category is still on
+      // iFood (iFood answers 200 to a PATCH for an item it no longer has).
+      "GET merchant-IFOOD/catalogs",
+      "GET cg-default/categories",
       "PATCH options/price",
       "PATCH options/status",
     ]);

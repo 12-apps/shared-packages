@@ -104,18 +104,50 @@ export async function categoryWentStale(
 
 /** The `PUT /items` answer and the category id it was sent with. */
 
+/** Every category id a category list answers. */
+function categoryIdsIn(body: string): Set<string> {
+  const parsed = parse(body);
+  if (!Array.isArray(parsed)) return new Set();
+  return new Set(parsed.map((entry: unknown) => (entry as { id?: unknown } | null)?.id).filter((id): id is string => typeof id === "string"));
+}
+
 /**
- * Whether a PATCH-only publish must send the whole item first (FUT-7680): the
- * item was last sent into a category id that is not the one stored for its
- * category now, because another publish found that category gone on iFood and
- * re-created it, or the store deleted the category in the host (which forgets
- * the stored id). iFood answers 200 to a PATCH for an item it no longer has, so
- * a PATCH alone would leave the item where it was. A publish from before
- * FUT-7680 (no `categoryId` kept) keeps its plan.
+ * Whether a PATCH-only publish must send the whole item first (FUT-7680).
+ * iFood answers 200 to a PATCH for an item it no longer has, so a PATCH alone
+ * would stamp as sent an item that is not on iFood. The category list is read
+ * (one read, which also serves as the find for a host with no category table)
+ * and the whole item goes first when:
+ * - the category stored now is not in it: the store deleted it on iFood's
+ *   portal, so it is forgotten and found or created again;
+ * - no category of the item's name existed, so it was just created;
+ * - the item was last sent into another category id (`sentItem.categoryId`):
+ *   another publish re-created the category, or the host re-created it.
+ * A publish from before FUT-7680 (no `categoryId` kept) goes whole only when
+ * its category is gone.
  */
 export async function categoryMoved(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<boolean | Failure> {
+  const catalog = await catalogOf(ctx);
+  if ("kind" in catalog) return catalog;
+  const listed = await call(ctx, "GET", categoriesPath(catalog.catalogId));
+  if ("kind" in listed) return listed;
+  if (!ok(listed)) return failureOf(listed);
+  const byName = categoryIdIn(listed.body, item.categoryName);
+  let created = false;
+  const now = await ctx.category(
+    item.categoryName,
+    async () => {
+      if (byName !== null) return { id: byName };
+      created = true;
+      return createCategoryIn(ctx, catalog.catalogId, item.categoryName);
+    },
+    item.hostCategoryId,
+  );
+  if ("kind" in now) return now;
+  if (created) return true;
+  if (!categoryIdsIn(listed.body).has(now.id)) {
+    await ctx.forgetCategory(item.categoryName, item.hostCategoryId);
+    return true;
+  }
   const sentId = item.sentItem?.categoryId;
-  if (sentId === undefined) return false;
-  const now = await categoryId(ctx, item);
-  return "kind" in now ? now : now.id !== sentId;
+  return sentId !== undefined && sentId !== now.id;
 }

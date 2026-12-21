@@ -83,19 +83,23 @@ async function release(table: CategoryTable, key: CategoryKey, claimedAt: Date, 
 }
 
 /**
- * The host renamed the category since its id was stored: the marketplace's
- * category still carries the old name, so the id is dropped and the new name
- * is found or created, as a name-keyed row did before (FUT-7680).
+ * The stored row, with its id dropped when the host renamed the category
+ * since: the marketplace's category still carries the old name, so the new
+ * name is found or created, as a name-keyed row did before (FUT-7680). Only
+ * the row still under the OLD name is reset: a publish that met the rename
+ * first may already hold the claim on the new name, and resetting it again
+ * would let two publishes create the category. One that loses that race reads
+ * the row again and goes on from it (claim or retry).
  */
-async function renamed(table: CategoryTable, key: CategoryKey, name: string): Promise<CategoryRow> {
-  await table.updateMany({ where: key, data: { name, externalId: null, claimedAt: null } });
-  return { name, externalId: null };
-}
-
-/** The stored row, with its id dropped when the host renamed the category since. */
 async function storedRow(table: CategoryTable, key: CategoryKey, name: string): Promise<CategoryRow | null> {
-  const row = (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
-  return row && row.name !== name ? renamed(table, key, name) : row;
+  const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
+  const row = await read();
+  if (!row || row.name === name) return row;
+  const reset = await table.updateMany({ where: { ...key, name: row.name }, data: { name, externalId: null, claimedAt: null } });
+  if (reset.count > 0) return { name, externalId: null };
+  const again = await read();
+  // Renamed again meanwhile: no id of this name is known; the claim decides.
+  return again && again.name === name ? again : { name, externalId: null };
 }
 
 /**
