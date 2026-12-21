@@ -46,9 +46,10 @@ export function useNavigate(): NavigateFunction {
 const DEFAULT_LOCATION_KEY = 'default';
 
 /**
- * Where the screen is: `{ pathname, search, hash, key }`. `key` is the bound
- * location's, or `"default"` when the binding gives none; the object stays the
- * one the host returned while that one does not change.
+ * Where the screen is: `{ pathname, search, hash, key, state }`. `key` is the
+ * bound location's, or `"default"` when the binding gives none; `state` is the
+ * bound location's, `undefined` when the binding gives none. The result stays
+ * the same object while the host's location does not change.
  */
 export function useLocation(): NavigationLocation & { readonly key: string } {
   const location = useBinding('useLocation').useLocation();

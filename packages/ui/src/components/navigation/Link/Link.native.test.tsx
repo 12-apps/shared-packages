@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Link, linkTextStyle } from './Link.native';
-import type { NavigationBinding } from './Link.types.native';
+import type { NavigationBinding, NavigationLocation } from './Link.types.native';
 import { NavigationProvider, useLocation, useParams } from './navigation-context';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -153,5 +153,25 @@ describe('Link (native) external', () => {
     expect(openExternal).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('out-ok'));
     expect(openExternal).toHaveBeenCalledExactlyOnceWith('//cdn.example/file');
+  });
+});
+
+describe('useLocation().state (native)', () => {
+  const read = (location: NavigationLocation) => {
+    const binding: NavigationBinding = {
+      useNavigate: () => () => undefined,
+      useLocation: () => location,
+      useParams: () => ({}),
+    };
+    const wrapper = ({ children }: { children?: React.ReactNode }) => (
+      <NavigationProvider binding={binding}>{children}</NavigationProvider>
+    );
+    return renderHook(useLocation, { wrapper }).result.current.state;
+  };
+
+  it("returns the bound location's state, and undefined from a binding that keeps none", () => {
+    const location = { pathname: '/a', search: '', hash: '' };
+    expect(read({ ...location, state: { fromLink: true } })).toEqual({ fromLink: true });
+    expect(read(location)).toBeUndefined();
   });
 });

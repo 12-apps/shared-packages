@@ -130,6 +130,14 @@ function countedOwners(state: FakeRbacState): string[] {
     .sort();
 }
 
+/**
+ * An owner previewing a lower role, as the host hands them over: their own
+ * user id, no platform flag, and the previewed role's permissions as a ceiling.
+ */
+function previewingOwner(userId: string, ...ceiling: string[]): RbacActor {
+  return { ...memberActor(TENANT, userId), permissionCeiling: new Set(ceiling) };
+}
+
 async function permissionsOf(h: TestHost, userId: string): Promise<Set<string>> {
   return h.api.guards.getActorPermissions({ userId, isSuper: false }, TENANT);
 }
@@ -197,8 +205,7 @@ describe('revoking an owner role', () => {
 
     const previewed = await host(TWO_OWNERS);
     // A member previewing through a ceiling that still holds `roles:manage`:
-    // the permission guard lets them in, and the ownership rule judges their
-    // own membership, which is not an owner's.
+    // the permission guard lets them in, and the ownership rule refuses them.
     const response = await call(previewed, REVOKE, {
       actor: {
         ...memberActor(TENANT, 'admin-1'),
@@ -209,6 +216,24 @@ describe('revoking an owner role', () => {
     });
     expect(response.status).toBe(403);
     expect(refusal(response)).toBe(PT_BR_RBAC_MESSAGES.onlyOwnerRemovesOwner);
+  });
+
+  it("r11: an owner previewing another role may not take a co-owner's", async () => {
+    const h = await host(TWO_OWNERS);
+    const request = { params: { userId: 'owner-2', role: 'DIRECTOR' } };
+    const previewed = await call(h, REVOKE, {
+      ...request,
+      actor: previewingOwner('owner-1', 'roles:manage'),
+    });
+    expect(previewed.status).toBe(403);
+    expect(refusal(previewed)).toBe(PT_BR_RBAC_MESSAGES.onlyOwnerRemovesOwner);
+    expect(countedOwners(h.state)).toEqual(['owner-1', 'owner-2']);
+    expect(h.audits.some((entry) => entry.action === 'team.role_revoke')).toBe(false);
+
+    // The same owner, once the preview ends.
+    const own = await call(h, REVOKE, { ...request, actor: memberActor(TENANT, 'owner-1') });
+    expect(own.status).toBe(200);
+    expect(countedOwners(h.state)).toEqual(['owner-1']);
   });
 
   it('r6: a non-owner role is revoked exactly as before, with no lock', async () => {
@@ -364,7 +389,7 @@ describe('removing an owner (DELETE /team/:userId)', () => {
     expect(removed.status).toBe(200);
   });
 
-  it('d4: an isSuper caller carrying a ceiling is judged on its own membership', async () => {
+  it('d4: an isSuper caller carrying a ceiling is not the platform operator', async () => {
     const h = await host(TWO_OWNERS);
     const response = await call(h, REMOVE, {
       actor: {
@@ -376,6 +401,34 @@ describe('removing an owner (DELETE /team/:userId)', () => {
     });
     expect(response.status).toBe(403);
     expect(refusal(response)).toBe(PT_BR_RBAC_MESSAGES.onlyOwnerRemovesOwner);
+  });
+
+  it('d6: an owner previewing another role may not remove a co-owner', async () => {
+    const h = await host(TWO_OWNERS);
+    const request = { params: { userId: 'owner-2' } };
+    const previewed = await call(h, REMOVE, {
+      ...request,
+      actor: previewingOwner('owner-1', 'team:manage'),
+    });
+    expect(previewed.status).toBe(403);
+    expect(refusal(previewed)).toBe(PT_BR_RBAC_MESSAGES.onlyOwnerRemovesOwner);
+    expect(countedOwners(h.state)).toEqual(['owner-1', 'owner-2']);
+    expect(h.audits.some((entry) => entry.action === 'team.member_remove')).toBe(false);
+
+    // The same owner, once the preview ends.
+    const own = await call(h, REMOVE, { ...request, actor: memberActor(TENANT, 'owner-1') });
+    expect(own.status).toBe(200);
+    expect(countedOwners(h.state)).toEqual(['owner-1']);
+  });
+
+  it('d7: a sole owner previewing another role reads the 403, as that role would', async () => {
+    const h = await host(ONE_OWNER);
+    const response = await call(h, REMOVE, {
+      actor: previewingOwner('owner-1', 'team:manage'),
+      params: { userId: 'owner-1' },
+    });
+    expect(response.status).toBe(403);
+    expect(countedOwners(h.state)).toEqual(['owner-1']);
   });
 
   it('d5: the staff tier reads the same flag the same way', async () => {
@@ -413,6 +466,18 @@ describe('direct store calls', () => {
     await expect(
       h.api.team.revokeCustomRoleFromMember(TENANT, 'owner-2', 'DIRECTOR'),
     ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('s8: a bounded tier is refused before its platform flag or its role is read', async () => {
+    const h = await host(TWO_OWNERS);
+    const bounded = { role: 'DIRECTOR', isPlatformActor: true, isBounded: true };
+    await expect(
+      h.api.team.removeTenantMemberGuarded(TENANT, 'owner-1', bounded),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      h.api.team.revokeCustomRoleFromMember(TENANT, 'owner-1', 'DIRECTOR', undefined, bounded),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(countedOwners(h.state)).toEqual(['owner-1', 'owner-2']);
   });
 
   it('s2: a tier without a user id is judged by its role, as before', async () => {
