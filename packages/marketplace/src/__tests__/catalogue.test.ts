@@ -950,6 +950,29 @@ describe("a stored category the store deleted on the marketplace", () => {
     expect(h.memory.tables.marketplaceCatalogueCategory.rows[0]).toMatchObject({ externalId: "cat-new" });
   });
 
+  it("keeps the id another publish stored while this one was reading the list, and publishes into it (FUT-7698)", async () => {
+    const rows: Harness["memory"]["tables"]["marketplaceCatalogueCategory"]["rows"] = [];
+    const http = scriptedHttp((request) => {
+      if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
+      if (request.method === "GET") {
+        // Another item of the same gone category re-created it meanwhile; this list read then fails.
+        rows[0]!.externalId = "cat-new";
+        return { status: 500, body: "" };
+      }
+      const used = JSON.parse(request.body ?? "{}").item.categoryId as string;
+      return used === "cat-new" ? { status: 200, body: "{}" } : { status: 400, body: `category ${used} does not exist` };
+    });
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, imageUrl: null } }) });
+    await h.connect("IFOOD");
+    storedCategory(h, "cat-gone");
+    rows.push(...h.memory.tables.marketplaceCatalogueCategory.rows);
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    expect(await runLatest(h, LAST)).toMatchObject({ kind: "done" });
+    expect(h.memory.tables.marketplaceCatalogueCategory.rows[0]).toMatchObject({ externalId: "cat-new" });
+  });
+
   it("keeps the stored id and the refusal when the category is still there", async () => {
     const http = scriptedHttp((request) => {
       if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };

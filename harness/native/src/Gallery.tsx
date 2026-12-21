@@ -13,7 +13,7 @@ import { RecordSections } from './RecordSections';
 import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
-import { AlertSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -170,6 +170,7 @@ export function Gallery(): React.JSX.Element {
       <LoadingSection />
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
+      <AsyncStateSection onCount={onCount} />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />

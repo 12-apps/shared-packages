@@ -3,7 +3,7 @@
  * never a committed binary. Each is what a recorder or encoder writes first.
  */
 
-function bytes(...parts: (number[] | string)[]): Uint8Array {
+function bytes(...parts: (number[] | string)[]): Uint8Array<ArrayBuffer> {
   const out: number[] = [];
   for (const part of parts) {
     if (typeof part === 'string') for (const ch of part) out.push(ch.charCodeAt(0));
@@ -17,7 +17,7 @@ function u32(value: number): number[] {
 }
 
 /** An `ftyp` box with `major` and `compatible` brands, then the start of `mdat`. */
-export function ftyp(major: string, compatible: string[]): Uint8Array {
+export function ftyp(major: string, compatible: string[]): Uint8Array<ArrayBuffer> {
   const size = 16 + compatible.length * 4;
   return bytes(u32(size), 'ftyp', major, u32(0x200), ...compatible, u32(8), 'mdat');
 }
@@ -35,7 +35,7 @@ export const MP4_HEVC = ftyp('iso4', ['iso4', 'hvc1']);
 export const M4V = ftyp('M4V ', ['M4V ', 'M4A ', 'mp42', 'isom']);
 
 /** An EBML header with `docType`, the way WebM and Matroska writers start. */
-export function ebml(docType: string): Uint8Array {
+export function ebml(docType: string): Uint8Array<ArrayBuffer> {
   const body = [
     [0x42, 0x86, 0x81, 0x01], // EBMLVersion 1
     [0x42, 0xf7, 0x81, 0x01], // EBMLReadVersion 1

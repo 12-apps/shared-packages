@@ -1,7 +1,7 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 import { StorageNotConfiguredError } from '../problems';
-import type { StorageDriver } from '../server/driver';
+import type { DownloadableStorageDriver, StoredObject } from '../server/driver';
 import {
   assertRemoteUrlConfig,
   remoteObjectUrl,
@@ -56,12 +56,18 @@ function buildClient(config: S3DriverConfig): S3Client {
   });
 }
 
+/** An absent KEY: S3 names it, some vendors answer a bare 404. An absent bucket is a 404 too, and an outage. */
+function isAbsent(error: unknown): boolean {
+  const { name, $metadata } = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return name === 'NoSuchKey' || ($metadata?.httpStatusCode === 404 && name !== 'NoSuchBucket');
+}
+
 /**
  * Objects in a bucket, written by the app server with credentials it already
  * holds. There is no method that hands a browser an address — see the root
  * entry for why that is the whole point.
  */
-export function createS3Driver(config: S3DriverConfig): StorageDriver {
+export function createS3Driver(config: S3DriverConfig): DownloadableStorageDriver {
   // At construction, not at the first upload: an operator finds out from a boot
   // failure rather than from a store owner whose photo would not save.
   assertRemoteUrlConfig(config);
@@ -69,10 +75,9 @@ export function createS3Driver(config: S3DriverConfig): StorageDriver {
   let client: S3Client | undefined;
   // Built lazily and cached: endpoint resolution and the credential chain are not
   // free per call, and a host that only ever reads URLs never pays for either.
-  const send = (command: PutObjectCommand | DeleteObjectCommand): Promise<unknown> => {
-    client ??= buildClient(config);
-    return client.send(command);
-  };
+  const connected = (): S3Client => (client ??= buildClient(config));
+  const send = (command: PutObjectCommand | DeleteObjectCommand): Promise<unknown> =>
+    connected().send(command);
 
   return {
     name: config.endpoint ? 's3-compatible' : 's3',
@@ -99,6 +104,21 @@ export function createS3Driver(config: S3DriverConfig): StorageDriver {
       await send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
     },
     publicUrl: (key) => remoteObjectUrl(config, key),
+    download: async (key): Promise<StoredObject | null> => {
+      try {
+        const object = await connected().send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+        if (!object.Body) return null;
+        return {
+          bytes: await object.Body.transformToByteArray(),
+          contentType: object.ContentType ?? 'application/octet-stream',
+        };
+      } catch (error) {
+        // Only "it is not there" is an answer; an outage stays an error, or a
+        // caller would take a bucket's bad minute for a lost object.
+        if (isAbsent(error)) return null;
+        throw error;
+      }
+    },
     // No `read`: the bytes are in the bucket, so the serve route redirects to
     // their public URL instead of streaming them through the app server.
   };
