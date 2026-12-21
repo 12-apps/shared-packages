@@ -109,7 +109,7 @@ describe('QrCamera (native): belowAim', () => {
   });
 
   it('goes with the frame on a fault', async () => {
-    device.permission = { granted: false, canAskAgain: false };
+    Object.assign(device, { permission: { granted: false, canAskAgain: false } });
     const onFault = vi.fn();
     const { rerender } = render(
       <QrCamera active={false} onRead={() => undefined} onFault={onFault} dataTestId="cam" belowAim="x" />,
