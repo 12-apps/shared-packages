@@ -4,21 +4,21 @@
  * UI-kit dependency: the host styles the `ff-*` class hooks with its own
  * system, and the data is a beta cohort, small enough that "refetch after
  * every write" IS the cache policy.
+ *
+ * This is the web renderer. `page.native.tsx` draws the same screen on React
+ * Native; what the two share (loading, paging, writes) is `page-state.ts`.
  */
 
-import { useCallback, useEffect, useState, type FormEvent, type JSX } from "react";
+import { useState, type FormEvent, type JSX } from "react";
 
 import type { FlagSummary, GrantView, OrphanGrantSummary } from "../index";
 import type { FeatureFlagsApiClient, GrantsPage } from "./api";
 import { formatCopy, type FeatureFlagsCopy } from "./copy";
+import { grantActions, pageCount, useFlagsState, type FlagsState } from "./page-state";
 
 interface PageProps {
   api: FeatureFlagsApiClient;
   copy: FeatureFlagsCopy;
-}
-
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message.trim() !== "" ? error.message : fallback;
 }
 
 function FlagList(props: {
@@ -164,85 +164,6 @@ function AddGrantForm(props: {
   );
 }
 
-interface FlagsState {
-  flags: readonly FlagSummary[] | null;
-  orphans: readonly OrphanGrantSummary[];
-  selected: string | null;
-  page: number;
-  grants: GrantsPage | null;
-  error: string | null;
-  busy: boolean;
-  select: (key: string) => void;
-  setPage: (update: (current: number) => number) => void;
-  run: (work: () => Promise<unknown>) => void;
-}
-
-function useFlagsState(api: FeatureFlagsApiClient, copy: FeatureFlagsCopy): FlagsState {
-  const [flags, setFlags] = useState<readonly FlagSummary[] | null>(null);
-  const [orphans, setOrphans] = useState<readonly OrphanGrantSummary[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [grants, setGrants] = useState<GrantsPage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // Writes bump this so both effects refetch — the whole cache policy.
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .listFlags()
-      .then((result) => {
-        if (cancelled) return;
-        setFlags(result.flags);
-        setOrphans(result.orphans);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setError(messageOf(cause, copy.loadError));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api, copy.loadError, version]);
-
-  useEffect(() => {
-    if (selected === null) return undefined;
-    let cancelled = false;
-    setGrants(null);
-    api
-      .listGrants(selected, page)
-      .then((result) => {
-        if (!cancelled) setGrants(result);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setError(messageOf(cause, copy.loadError));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api, copy.loadError, selected, page, version]);
-
-  const run = useCallback(
-    (work: () => Promise<unknown>): void => {
-      setBusy(true);
-      setError(null);
-      work()
-        .then(() => setVersion((current) => current + 1))
-        .catch((cause: unknown) => setError(messageOf(cause, copy.loadError)))
-        .finally(() => setBusy(false));
-    },
-    [copy.loadError],
-  );
-
-  const select = useCallback((key: string): void => {
-    setSelected(key);
-    setPage(1);
-    setError(null);
-  }, []);
-
-  return { flags, orphans, selected, page, grants, error, busy, select, setPage, run };
-}
-
 function GrantsTable(props: {
   copy: FeatureFlagsCopy;
   grants: GrantsPage;
@@ -282,7 +203,7 @@ function GrantsTable(props: {
 function Paginator(props: { copy: FeatureFlagsCopy; state: FlagsState }): JSX.Element | null {
   const { copy, state } = props;
   if (state.grants === null) return null;
-  const pages = Math.max(1, Math.ceil(state.grants.total / state.grants.perPage));
+  const pages = pageCount(state.grants);
   return (
     <nav className="ff-paginator" aria-label={copy.pageOf}>
       <button
@@ -315,26 +236,17 @@ function GrantsSection(props: {
   selected: string;
 }): JSX.Element {
   const { api, copy, state, selected } = props;
+  const actions = grantActions(api, state, selected);
   return (
     <section className="ff-grants" data-testid="ff-grants">
-      <AddGrantForm
-        copy={copy}
-        busy={state.busy}
-        onAdd={(email, note) =>
-          state.run(() =>
-            api.grantByEmail(selected, note.trim() === "" ? { email } : { email, note }),
-          )
-        }
-      />
+      <AddGrantForm copy={copy} busy={state.busy} onAdd={actions.add} />
       {state.grants === null ? null : (
         <GrantsTable
           copy={copy}
           grants={state.grants}
           busy={state.busy}
-          onToggle={(row) =>
-            state.run(() => api.setGrant(selected, row.userId, { enabled: !row.enabled }))
-          }
-          onRevoke={(row) => state.run(() => api.revoke(selected, row.userId))}
+          onToggle={actions.toggle}
+          onRevoke={actions.revoke}
         />
       )}
       <Paginator copy={copy} state={state} />

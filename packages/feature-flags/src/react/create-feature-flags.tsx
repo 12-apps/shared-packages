@@ -10,26 +10,17 @@
 
 import type { JSX } from "react";
 
-import { FeatureFlagsError } from "../index";
-import type { FeatureFlagsApiClient } from "./api";
+import { requireApi, type FeatureFlagsWebConfig } from "./config";
 import type { FeatureFlagsCopy } from "./copy";
 import { FeatureFlagsPage } from "./page";
 
-export interface FeatureFlagsWebConfig {
-  /** The host's authenticated client for the mounted server surface. */
-  api: FeatureFlagsApiClient;
-  /** Every rendered string — REQUIRED, no defaults; pass a named pack or your own. */
-  copy: FeatureFlagsCopy;
-}
+export type { FeatureFlagsWebConfig } from "./config";
 
 export function createWebFeatureFlags(config: FeatureFlagsWebConfig): {
   page: () => JSX.Element;
 } {
-  if (typeof config.api?.listFlags !== "function") {
-    throw new FeatureFlagsError("invalid_config", "api is required — the host's client.");
-  }
+  const api = requireApi(config);
   const copy: FeatureFlagsCopy = config.copy;
-  const api = config.api;
 
   function FeatureFlags(): JSX.Element {
     return <FeatureFlagsPage api={api} copy={copy} />;
