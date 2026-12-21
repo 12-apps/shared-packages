@@ -9,16 +9,13 @@ afterEach(() => vi.restoreAllMocks());
 describe('useReducedMotion', () => {
   it('asks the system, follows a change, and stops listening on unmount', async () => {
     const remove = vi.fn();
-    let change: (reduced: boolean) => void = () => {};
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((_: string, listener: typeof change) => {
-      change = listener;
-      return { remove };
-    }) as never);
+    const listen = vi.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove } as never);
 
     const { result, unmount } = renderHook(() => useReducedMotion());
     expect(result.current).toBe(false);
     await waitFor(() => expect(result.current).toBe(true));
+    const change = listen.mock.calls[0]?.[1] as unknown as (reduced: boolean) => void;
     act(() => change(false));
     expect(result.current).toBe(false);
     unmount();
