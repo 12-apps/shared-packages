@@ -52,7 +52,6 @@
     "directory": "packages/observability-backend"
   },
   "files": [
-    "src",
     "dist",
     "*.js",
     "*.mjs",
