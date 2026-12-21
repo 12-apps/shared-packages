@@ -132,7 +132,7 @@ export const VariantsAndStates: Story = {
           dataTestId="long"
           items={[
             { id: 'a', label: 'Configurações de notificação', content: 'Textos longos quebram a linha.' },
-            { id: 'b', label: 'Histórico de pagamentos recebidos', content: 'b' },
+            { id: 'b', label: 'Histórico de pagamentos', content: 'b' },
           ]}
         />
       </Case>
