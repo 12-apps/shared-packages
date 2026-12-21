@@ -221,3 +221,13 @@ the routes and files their failures under `video-upload`.
 `@12-apps/video-upload/manifest/server` exports `videoUploadServerManifest`; a
 wired host binds its `http.create` to the config of section 4, without the three
 Hono fields. The package declares no table, job or setting.
+
+## 12. Coming from 1.0
+
+Two exports of the root entry are gone, each replaced by the one in
+`@12-apps/storage`:
+
+| 1.0 | now |
+|---|---|
+| `isLegalVideoScope(scope)` | `isLegalScope(scope)` |
+| `megabytesOf(bytes)`, a number | `megabytes(bytes, locale)`, a string in the locale's format |
