@@ -32,16 +32,19 @@ const STATES: SxProps<Theme> = {
 /**
  * The heading's button. Its `::after` covers the card (over whatever follows,
  * so no content takes the click), and its own box is at least 40px a side with
- * the line's height kept: the margins give back what it grows.
+ * the line's height kept: it pads one line up to 40px and the margins give that
+ * padding back, so a heading that wraps keeps its own height and pulls nothing.
  */
 const buttonSx = (radius: number | string | undefined): SxProps<Theme> => ({
   all: 'unset',
   cursor: 'pointer',
   display: 'flex',
   alignItems: 'center',
+  boxSizing: 'border-box',
   minHeight: sxRem(TARGET),
   minWidth: sxRem(TARGET),
-  marginBlock: (theme: Theme) => `calc((1lh - ${sxRem(TARGET)(theme)}) / 2)`,
+  paddingBlock: (theme: Theme) => `max(0px, calc((${sxRem(TARGET)(theme)} - 1lh) / 2))`,
+  marginBlock: (theme: Theme) => `min(0px, calc((1lh - ${sxRem(TARGET)(theme)}) / 2))`,
   '&::after': {
     content: '""',
     position: 'absolute',

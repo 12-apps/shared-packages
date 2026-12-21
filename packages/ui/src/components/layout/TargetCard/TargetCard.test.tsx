@@ -68,7 +68,10 @@ describe('TargetCard (web)', () => {
     renderCard();
     const button = screen.getByRole('button');
     expect(button).toHaveStyle({ minHeight: '2.5rem', minWidth: '2.5rem' });
-    expect(ruleFor(button, '')).toContain('margin-block: calc((1lh - 2.5rem) / 2)');
+    const own = ruleFor(button, '');
+    expect(own).toContain('box-sizing: border-box');
+    expect(own).toContain('padding-block: max(0px, calc((2.5rem - 1lh) / 2))');
+    expect(own).toContain('margin-block: min(0px, calc((1lh - 2.5rem) / 2))');
   });
 
   it('turns the card\'s border primary on hover, on every pointer, and rings the card for the keyboard', () => {

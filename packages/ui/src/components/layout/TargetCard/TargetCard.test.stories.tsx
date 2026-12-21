@@ -45,3 +45,25 @@ export const WholeCardIsTheTarget: Story = {
     await expect(heading.getBoundingClientRect().height).toBeLessThan(40);
   },
 };
+
+/** A heading of several lines is taller than the target: it overlaps neither neighbour. */
+export const WrappingHeading: Story = {
+  render: () => (
+    <Box width={180}>
+      <TargetCard heading="Screens at the counter and in the dining room" onClick={onOpen} icon={<Box width={24} height={24} bg="primary" />}>
+        <Text variant="body" size="sm">All connected</Text>
+      </TargetCard>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heading = canvas.getByRole('heading').getBoundingClientRect();
+    await expect(heading.height).toBeGreaterThan(40);
+    // The words stay inside the heading's own box, so they reach neither the icon nor the line below.
+    const words = document.createRange();
+    words.selectNodeContents(canvas.getByRole('button'));
+    const text = words.getBoundingClientRect();
+    await expect(text.top).toBeGreaterThanOrEqual(heading.top - 1);
+    await expect(text.bottom).toBeLessThanOrEqual(heading.bottom + 1);
+  },
+};
