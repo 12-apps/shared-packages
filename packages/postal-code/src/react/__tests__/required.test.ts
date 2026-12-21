@@ -65,6 +65,11 @@ describe('withoutDoubtedPostalCode', () => {
     expect(withoutDoubtedPostalCode(typed, null)).toBe(typed);
   });
 
+  it('compares the code as typed, so an unmasked code is not the masked one in doubt', () => {
+    const unmasked = place({ postalCode: '01310100' });
+    expect(withoutDoubtedPostalCode(unmasked, '01310-100')).toBe(unmasked);
+  });
+
   it('keeps an empty code, and any code when the doubt is undefined or empty', () => {
     const empty = place({ postalCode: '' });
     expect(withoutDoubtedPostalCode(empty, '')).toBe(empty);
@@ -112,6 +117,11 @@ describe('the rule with the CEP doubt', () => {
     expect(postalCodeRequiredMet({ ...DOOR, postalCode: '01310-1' }, { required: true, noPostalCode: ticked }, 'BR')).toBe(false);
     expect(postalCodeRequiredMet(DOOR, { required: true, noPostalCode: undefined }, 'BR')).toBe(false);
     expect(postalCodeRequiredMet(DOOR, { required: true, noPostalCode: { ticked: false, stash: '01310-1' } }, 'BR')).toBe(false);
+  });
+
+  it('does not count a ticked box over the code in doubt', () => {
+    const ticked = { ticked: true, stash: '' };
+    expect(postalCodeRequiredMet({ ...DOOR, postalCode: '01310-100' }, { required: true, doubt: '01310-100', noPostalCode: ticked }, 'BR')).toBe(false);
   });
 
   it('judges a call with no doubt exactly as before the doubt existed', () => {
