@@ -551,6 +551,8 @@ export const ThemeVariations: Story = {
 
 //
 export const VisualStates: Story = {
+  // Forces a hover with `data-hover`, which only the web's CSS answers: a touch screen has no hover. The rest of the state look is in Breadcrumbs.native.test.tsx.
+  tags: ['native-skip'],
   name: '👁️ Visual States Test',
   args: {
     items: [
@@ -921,6 +923,8 @@ export const VariantComparison: Story = {
 // ============================
 
 export const SeparatorTypesTest: Story = {
+  // Counts `.MuiBreadcrumbs-separator` slots, an MUI class; Breadcrumbs.native.test.tsx counts the six native separators.
+  tags: ['native-skip'],
   name: '➡️ All Separator Types Test',
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -984,6 +988,8 @@ export const ColorSchemeTest: Story = {
 };
 
 export const SizeVariationTest: Story = {
+  // Reads the font size off the link element; on native it is on the `Text` inside the link (Breadcrumbs.native.test.tsx checks the steps).
+  tags: ['native-skip'],
   name: '📏 Size Variation Test',
   render: () => (
     <div

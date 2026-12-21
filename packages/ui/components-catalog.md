@@ -902,6 +902,7 @@ Components for site and app navigation.
 **Purpose**: Display navigation path
 **Use Cases**: Hierarchical navigation, page location indicator
 **Features**: Separator customization, max items, truncation
+**Native**: yes
 **Location**: `src/components/navigation/Breadcrumbs`
 **Docs**: `src/components/navigation/Breadcrumbs/Breadcrumbs.md`
 
