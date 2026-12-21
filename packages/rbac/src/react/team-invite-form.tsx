@@ -86,6 +86,8 @@ interface InviteFormBodyProps {
   defaultRole: string | null;
   /** Absent, two checklists: the system roles, then the custom ones. */
   roleSelect?: InviteRoleSelect;
+  /** Open the role list over its field, where there is no room under it. */
+  listAbove?: boolean;
   onSubmit: (selection: InviteSelection) => Promise<void>;
 }
 
@@ -124,10 +126,10 @@ function RoleChecklist({
 }
 
 /**
- * The open list: short enough to open under the field on a phone, cutting a row in
- * half so it shows it scrolls, and a tick on
- * every chosen row, so the choice is never told by the tint alone. The tick is
- * silent (`/ ''`): the row already announces itself as selected.
+ * The open list: short enough to fit beside the field on a phone, cutting a row
+ * in half so it shows it scrolls, and a tick on every chosen row, so the choice
+ * is never told by the tint alone. The tick is silent (`/ ''`): the row already
+ * announces itself as selected.
  */
 const ROLE_MENU: SelectProps['MenuProps'] = {
   slotProps: { paper: { sx: { maxHeight: 294 } } },
@@ -140,6 +142,13 @@ const ROLE_MENU: SelectProps['MenuProps'] = {
       fontWeight: 700,
     },
   },
+};
+
+/** The same list over the field, for a sheet whose field sits near the bottom edge. */
+const ROLE_MENU_ABOVE: SelectProps['MenuProps'] = {
+  ...ROLE_MENU,
+  anchorOrigin: { vertical: 'top', horizontal: 'left' },
+  transformOrigin: { vertical: 'bottom', horizontal: 'left' },
 };
 
 /** One list has no headings, so a custom "Cashier" beside the system's must say which it is. */
@@ -164,6 +173,7 @@ function RoleSelect({
   labelFor,
   picked,
   error,
+  above,
   onPick,
 }: {
   words: InviteRoleSelect;
@@ -171,6 +181,7 @@ function RoleSelect({
   labelFor: (name: string) => string;
   picked: ReadonlySet<string>;
   error: boolean;
+  above: boolean;
   onPick: (names: readonly string[]) => void;
 }): JSX.Element {
   const chosen = names.filter((name) => picked.has(name));
@@ -191,7 +202,7 @@ function RoleSelect({
           chosen.length > 0 ? chosen.map(labelFor).join(', ') : words.placeholder
         }
         onChange={(event) => onPick(event.target.value as string[])}
-        MenuProps={ROLE_MENU}
+        MenuProps={above ? ROLE_MENU_ABOVE : ROLE_MENU}
       />
     </Stack>
   );
@@ -251,6 +262,7 @@ function InviteFormBody({
   customRoles,
   defaultRole,
   roleSelect,
+  listAbove = false,
   onSubmit,
 }: InviteFormBodyProps): JSX.Element {
   const { picked, toggle, replace, attempt, warn } = useRolePick(defaultRole);
@@ -285,6 +297,7 @@ function InviteFormBody({
             labelFor={roleNamer(roleSelect, labels, systemRoles, customRoles)}
             picked={picked}
             error={warn}
+            above={listAbove}
             onPick={replace}
           />
         ) : (

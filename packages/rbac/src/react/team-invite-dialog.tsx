@@ -6,6 +6,8 @@ import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
 import { ToggleGroup } from '@12-apps/ui/form/ToggleGroup';
 import { Box } from '@12-apps/ui/mui/Box';
+import { useTheme } from '@12-apps/ui/mui/styles';
+import { useMediaQuery } from '@12-apps/ui/mui/useMediaQuery';
 
 import type { RbacWebCopy } from './copy';
 import type { RbacLabels } from './labels';
@@ -59,6 +61,8 @@ export interface TeamInviteOptions {
   alternative?: InviteAlternative;
   /** One field that opens a list of roles, in place of the checklists. */
   roleSelect?: InviteRoleSelect;
+  /** On a phone, the dialog rises from the bottom edge instead of floating centred. */
+  phoneSheet?: boolean;
 }
 
 type InviteWay = 'email' | 'alternative';
@@ -149,6 +153,9 @@ export function InviteDialog({
   options?: TeamInviteOptions;
   refusalAction?: RefusalAction;
 }): JSX.Element {
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const sheet = phone && options?.phoneSheet === true;
   // null is an answer (nothing ticked); a host that has not answered falls back.
   const opening = roles.opening === null ? null : roles.opening || (roles.system[0] ?? '');
   const byEmail = (
@@ -160,6 +167,7 @@ export function InviteDialog({
       customRoles={roles.custom}
       defaultRole={opening}
       roleSelect={options?.roleSelect}
+      listAbove={sheet}
       onSubmit={actions.invite}
     />
   );
@@ -167,7 +175,9 @@ export function InviteDialog({
     <Dialog
       open={actions.showForm}
       onClose={actions.toggleForm}
+      variant={sheet ? 'bottom-sheet' : 'default'}
       title={copy.teamScreen.inviteDialogTitle}
+      closeLabel={copy.closeLabel}
       size="sm"
       showCloseButton
       dataTestId="invite-dialog"

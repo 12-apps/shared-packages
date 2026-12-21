@@ -5,7 +5,7 @@
  * that passes none of it keeps the dialog it had.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createRbacLabels } from '../labels';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
@@ -16,7 +16,7 @@ import {
 } from '../team-invite-dialog';
 import type { TeamActions } from '../use-team-actions';
 
-const LABELS = createRbacLabels({ roles: { MANAGER: 'Manager' } });
+const labels = () => createRbacLabels({ roles: { MANAGER: 'Manager' } });
 
 const ALTERNATIVE: TeamInviteOptions = {
   alternative: {
@@ -45,7 +45,7 @@ function draw(
     <InviteDialog
       actions={actions}
       copy={PT_BR_RBAC_WEB_COPY}
-      labels={LABELS}
+      labels={labels()}
       roles={{ system: over.system ?? ['ADMIN', 'MANAGER'], custom, opening }}
       options={options}
     />,
@@ -81,8 +81,8 @@ describe('the second way in', () => {
 
   it('is not drawn for a host that passes none', () => {
     draw();
-    expect(screen.queryByTestId('invite-way')).toBeNull();
-    expect(screen.queryByTestId('invite-alternative')).toBeNull();
+    expect(screen.queryAllByTestId('invite-way')).toHaveLength(0);
+    expect(screen.queryAllByTestId('invite-alternative')).toHaveLength(0);
     expect(screen.getByText('Papéis personalizados')).toBeTruthy();
   });
 });
@@ -107,12 +107,14 @@ describe('the role ticked on opening', () => {
   it('is none when the host answers null, warned about only once sent', async () => {
     const { invite } = draw(undefined, null);
     expect(ticked()).toBe(0);
-    expect(screen.queryByTestId('invite-no-role')).toBeNull();
+    expect(screen.queryAllByTestId('invite-no-role')).toHaveLength(0);
 
     fireEvent.change(email(), { target: { value: 'ana@example.com' } });
     submit();
-    expect(await screen.findByTestId('invite-no-role')).toBeTruthy();
-    expect(invite).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.getByTestId('invite-no-role')).toBeTruthy();
+      expect(invite).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -130,14 +132,14 @@ describe('the role field', () => {
 
   it('takes several of both kinds, lists them, and still sends them apart', async () => {
     const { invite } = draw(FIELD, null);
-    expect(screen.queryByText('Papéis personalizados')).toBeNull();
+    expect(screen.queryAllByText('Papéis personalizados')).toHaveLength(0);
     expect(field().textContent).toBe('Choose roles');
 
     fireEvent.change(email(), { target: { value: 'ana@example.com' } });
     fireEvent.mouseDown(field());
     fireEvent.click(screen.getByTestId('invite-role-option-Estoquista'));
     fireEvent.click(screen.getByTestId('invite-role-option-MANAGER'));
-    expect(field().textContent).toBe(`${LABELS.roleLabel('MANAGER')}, Estoquista`);
+    expect(field().textContent).toBe(`${labels().roleLabel('MANAGER')}, Estoquista`);
 
     submit();
     await waitFor(() =>
@@ -150,7 +152,7 @@ describe('the role field', () => {
   });
 
   it('tells a custom role from the system role it is named after', () => {
-    const manager = LABELS.roleLabel('MANAGER');
+    const manager = labels().roleLabel('MANAGER');
     draw(FIELD, null, [manager]);
     fireEvent.mouseDown(field());
     expect(screen.getByTestId('invite-role-option-MANAGER').textContent).toBe(manager);
@@ -161,9 +163,34 @@ describe('the role field', () => {
 
   it('warns once the last role is taken off', () => {
     draw(FIELD, 'ADMIN');
-    expect(screen.queryByTestId('invite-no-role')).toBeNull();
+    expect(screen.queryAllByTestId('invite-no-role')).toHaveLength(0);
     fireEvent.mouseDown(field());
     fireEvent.click(screen.getByTestId('invite-role-option-ADMIN'));
     expect(screen.getByTestId('invite-no-role')).toBeTruthy();
+  });
+});
+
+describe('the sheet on a phone', () => {
+  const onAPhone = () =>
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: true,
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  const risesFromTheEdge = (): boolean =>
+    getComputedStyle(screen.getByRole('dialog')).marginTop === 'auto';
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('rises from the bottom edge for a host that asks', () => {
+    onAPhone();
+    draw({ phoneSheet: true });
+    expect(risesFromTheEdge()).toBe(true);
+  });
+
+  it('stays centred for a host that does not', () => {
+    onAPhone();
+    draw();
+    expect(risesFromTheEdge()).toBe(false);
   });
 });
