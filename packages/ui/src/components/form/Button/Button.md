@@ -171,7 +171,7 @@ integração") sits in the sentence's own type with `inline`:
 ```tsx
 <Text variant="caption" color="secondary">
   {meta}
-  <Box as="span" below={{ phoneOrTouch: true, hidden: true }}> · </Box>
+  <Box component="span" below={{ phoneOrTouch: true, hidden: true }}> · </Box>
   <Button variant="text" size="sm" inline underline onClick={copy}>Copiar endereço de integração</Button>
 </Text>
 ```
