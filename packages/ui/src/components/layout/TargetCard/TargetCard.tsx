@@ -1,0 +1,93 @@
+import MuiBox from '@mui/material/Box/index.js';
+import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import React from 'react';
+
+import { targetCardLayout } from './TargetCard.base';
+import type { TargetCardProps } from './TargetCard.types';
+import { childTestId, resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme';
+import { sxRem } from '../../../tokens/relative';
+import { Text } from '../../typography/Text';
+import { layoutToSx } from '../Box/Box';
+import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+
+/** The button's own target, design px a side. */
+const TARGET = 40;
+
+/**
+ * The card's states. `isolation` keeps the stretched target's layer inside the
+ * card; the ring is the card's, drawn while its button holds the keyboard.
+ */
+const STATES: SxProps<Theme> = {
+  position: 'relative',
+  isolation: 'isolate',
+  cursor: 'pointer',
+  '&:hover': { borderColor: 'primary.main' },
+  '&:has(:focus-visible)': {
+    outline: (theme: Theme) => `${sxRem(2)(theme)} solid ${theme.palette.primary.main}`,
+    outlineOffset: sxRem(2),
+  },
+};
+
+/**
+ * The heading's button. Its `::after` covers the card (over whatever follows,
+ * so no content takes the click), and its own box is at least 40px a side with
+ * the line's height kept: the margins give back what it grows.
+ */
+const buttonSx = (radius: number | string | undefined): SxProps<Theme> => ({
+  all: 'unset',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  minHeight: sxRem(TARGET),
+  minWidth: sxRem(TARGET),
+  marginBlock: (theme: Theme) => `calc((1lh - ${sxRem(TARGET)(theme)}) / 2)`,
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    zIndex: 1,
+    borderRadius: typeof radius === 'number' ? `${radius}px` : radius,
+  },
+});
+
+/**
+ * A card whose heading holds the one button and whose whole surface is that
+ * button's target: one tab stop, the heading kept in the outline, the border
+ * primary under the pointer. `ref` reaches the button.
+ */
+export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((props, ref) => {
+  const { heading, headingLevel = 'h2', onClick, icon, children, as = 'div', ...boxProps } = props;
+  const uiTheme = useUiTheme();
+  const muiTheme = useTheme();
+  const { layout } = splitBoxProps(boxProps);
+  const resolved = resolveBoxLayout(targetCardLayout(layout, uiTheme), uiTheme);
+  return (
+    <MuiBox
+      component={as}
+      data-testid={resolveTestId(layout)}
+      sx={[layoutToSx(resolved, muiTheme), STATES] as SxProps<Theme>}
+    >
+      {icon ? (
+        <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
+          {icon}
+        </MuiBox>
+      ) : null}
+      <Text variant="body" size="lg" weight="semibold" as={headingLevel}>
+        <MuiBox
+          component="button"
+          type="button"
+          ref={ref}
+          onClick={onClick}
+          data-testid={childTestId(layout, 'open', 'target-card')}
+          sx={buttonSx(resolved.borderRadius)}
+        >
+          {heading}
+        </MuiBox>
+      </Text>
+      {children}
+    </MuiBox>
+  );
+});
+
+TargetCard.displayName = 'TargetCard';

@@ -1,0 +1,48 @@
+import * as React from 'react';
+import { Pressable, View, type ViewStyle } from 'react-native';
+
+import { targetCardLayout } from './TargetCard.base';
+import type { TargetCardProps } from './TargetCard.types.native';
+import { resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
+import { Text } from '../../typography/Text/Text.native';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+
+/** The border while a finger is down: the web's hover border. */
+export function targetCardPressed(theme: UiTheme, down: boolean): ViewStyle | null {
+  return down ? { borderColor: theme.palette.primary.main } : null;
+}
+
+/**
+ * The native `TargetCard`: one `Pressable`, role button. It takes no label of
+ * its own, so the device names it from its text, the heading first and the
+ * rest read after it; the icon is hidden from that reading.
+ */
+export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) => {
+  const { heading, headingLevel: _headingLevel, onClick, icon, children, as: _as, ...boxProps } = props;
+  const theme = useUiTheme();
+  const { layout } = splitBoxProps(boxProps);
+  const resolved = nativeBoxLayout(resolveBoxLayout(targetCardLayout(layout, theme), theme));
+  return (
+    <Pressable
+      ref={ref}
+      role="button"
+      onPress={onClick}
+      testID={resolveTestId(layout)}
+      style={({ pressed }) => [resolved as ViewStyle, targetCardPressed(theme, pressed)]}
+    >
+      {icon ? (
+        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {icon}
+        </View>
+      ) : null}
+      <Text variant="body" size="lg" weight="semibold">
+        {heading}
+      </Text>
+      {children}
+    </Pressable>
+  );
+});
+
+TargetCard.displayName = 'TargetCard';
