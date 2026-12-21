@@ -1,0 +1,143 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { Pressable, View } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { drag, touch } from './__tests__/touch.fixture';
+import { useSwipe, type SwipeInput } from './use-swipe.native';
+
+const onSwipe = vi.fn();
+const onPress = vi.fn();
+
+function Surface({ hidden = false, ...input }: Partial<SwipeInput> & { hidden?: boolean }) {
+  const swipe = useSwipe({ enabled: true, onSwipe, axis: 'x', slop: 8, distance: 50, ...input });
+  if (hidden) return null;
+  return (
+    <View testID="surface" {...swipe.swipeProps} style={swipe.swipeStyle}>
+      <Pressable testID="tap" onPress={onPress} />
+    </View>
+  );
+}
+
+const tap = () => screen.getByTestId('tap');
+
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+
+describe('useSwipe', () => {
+  it('reports a swipe once, when the finger lifts', () => {
+    render(<Surface />);
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    touch(tap(), 'touchmove', [200, 100], 1200);
+    touch(tap(), 'touchmove', [100, 100], 1400);
+    expect(onSwipe).not.toHaveBeenCalled();
+    touch(tap(), 'touchend', [100, 100], 1500);
+    expect(onSwipe).toHaveBeenCalledTimes(1);
+    expect(onSwipe).toHaveBeenCalledWith('left');
+  });
+
+  it('counts the travel from the first touch, a short fast flick too, and not a nudge', () => {
+    render(<Surface />);
+    drag(tap(), [100, 100], [151, 100], { ms: 1000 });
+    expect(onSwipe).toHaveBeenLastCalledWith('right');
+    drag(tap(), [100, 100], [70, 100], { ms: 40 });
+    expect(onSwipe).toHaveBeenLastCalledWith('left');
+    drag(tap(), [100, 100], [70, 100], { ms: 1000 });
+    expect(onSwipe).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a drag that starts vertical to the page, even when it then goes sideways', () => {
+    render(<Surface />);
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    touch(tap(), 'touchmove', [300, 140], 1100);
+    touch(tap(), 'touchmove', [100, 140], 1300);
+    touch(tap(), 'touchend', [100, 140], 1400);
+    drag(tap(), [100, 300], [100, 100]);
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('takes the vertical swipe as well with `axis: both`', () => {
+    render(<Surface axis="both" />);
+    drag(tap(), [100, 300], [100, 100]);
+    expect(onSwipe).toHaveBeenLastCalledWith('up');
+    drag(tap(), [100, 100], [300, 100]);
+    expect(onSwipe).toHaveBeenLastCalledWith('right');
+  });
+
+  it('ignores a sideways drag that ends further up or down', () => {
+    render(<Surface />);
+    touch(tap(), 'touchstart', [100, 100], 1000);
+    touch(tap(), 'touchmove', [120, 100], 1100);
+    touch(tap(), 'touchmove', [130, 300], 1300);
+    touch(tap(), 'touchend', [130, 300], 1400);
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('drops the gesture when a second finger lands, before or after it took it', () => {
+    render(<Surface />);
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    touch(tap(), 'touchstart', [200, 100], 1010, [[300, 100], [200, 100]]);
+    touch(tap(), 'touchmove', [100, 100], 1200, [[100, 100], [50, 100]]);
+    touch(tap(), 'touchend', [100, 100], 1300);
+
+    touch(tap(), 'touchstart', [300, 100], 2000);
+    touch(tap(), 'touchmove', [200, 100], 2100);
+    touch(tap(), 'touchstart', [50, 100], 2150, [[200, 100], [50, 100]]);
+    touch(tap(), 'touchend', [50, 100], 2160, [[200, 100]]);
+    touch(tap(), 'touchmove', [100, 100], 2200);
+    touch(tap(), 'touchend', [100, 100], 2300);
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing when the system takes the touch away', () => {
+    render(<Surface />);
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    touch(tap(), 'touchmove', [100, 100], 1200);
+    touch(tap(), 'touchcancel', [100, 100], 1300);
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('calls the callback of the last render, not the one the drag started with', () => {
+    const later = vi.fn();
+    const { rerender } = render(<Surface />);
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    touch(tap(), 'touchmove', [200, 100], 1100);
+    rerender(<Surface onSwipe={later} />);
+    touch(tap(), 'touchmove', [100, 100], 1200);
+    touch(tap(), 'touchend', [100, 100], 1300);
+    expect(onSwipe).not.toHaveBeenCalled();
+    expect(later).toHaveBeenCalledWith('left');
+  });
+
+  it('never presses at the end of a drag, on either axis, and presses on the next tap', () => {
+    render(<Surface />);
+    drag(tap(), [300, 100], [100, 100]);
+    drag(tap(), [100, 300], [100, 100]);
+    expect(onPress).not.toHaveBeenCalled();
+    drag(tap(), [100, 100], [103, 100]);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets a drag that sent no click after a moment', () => {
+    vi.useFakeTimers();
+    render(<Surface />);
+    drag(tap(), [300, 100], [100, 100], { click: false });
+    vi.advanceTimersByTime(301);
+    fireEvent.click(tap());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('guards the press of a view that mounted after the hook', () => {
+    const { rerender } = render(<Surface hidden />);
+    rerender(<Surface />);
+    drag(tap(), [300, 100], [100, 100]);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when disabled', () => {
+    render(<Surface enabled={false} />);
+    drag(tap(), [300, 100], [100, 100]);
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+});
