@@ -48,13 +48,15 @@ function wordsLook(theme: UiTheme, overPhoto: boolean): { ground?: ViewStyle; pr
 function SlideWords({ title, description, image, children }: Omit<CarouselItem, 'content'> & { children?: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
   const { ground, primary, secondary } = wordsLook(theme, Boolean(image));
+  // A title alone sits in the middle of its scrim.
+  const alone = Boolean(ground) && !description && !children;
   return (
     <View testID="carousel-caption" style={[styles.words, ground]}>
       {title ? (
         <Text
           role="heading"
           {...webAria({ 'aria-level': 5 })}
-          style={[muiTypeStyle(theme, 'h5'), styles.centred, { marginBottom: theme.spacing(1), color: primary }]}
+          style={[muiTypeStyle(theme, 'h5'), styles.centred, { marginBottom: alone ? 0 : theme.spacing(1), color: primary }]}
         >
           {title}
         </Text>
