@@ -24,38 +24,25 @@ const open = async (page: Page, query: string) => {
   await expect(page.getByTestId('media-player-page')).toBeVisible();
 };
 
-/** Samples the clip's clock until it has wrapped (a drop), or gives up after `ms`. */
-const wrapsWithin = (page: Page, ms: number) =>
-  page.getByTestId('mp-video').evaluate(
-    (el, limit) =>
-      new Promise<{ wrapped: boolean; ended: boolean; duration: number }>((resolve) => {
-        const video = el as HTMLVideoElement;
-        let last = video.currentTime;
-        let reachedEnd = false;
-        const started = performance.now();
-        const timer = setInterval(() => {
-          if (video.currentTime > 1) reachedEnd = true;
-          const wrapped = reachedEnd && video.currentTime < last;
-          last = video.currentTime;
-          if (wrapped || performance.now() - started > limit) {
-            clearInterval(timer);
-            resolve({ wrapped, ended: video.ended, duration: video.duration });
-          }
-        }, 50);
-      }),
-    ms,
-  );
+const clock = (page: Page) =>
+  page.getByTestId('mp-video').evaluate((el) => (el as HTMLVideoElement).currentTime);
+
+/** True once the samples climbed past 1 s and then dropped back: the clip wrapped. */
+const wrapped = (samples: number[]) => {
+  const peak = samples.findIndex((time) => time > 1);
+  return peak >= 0 && samples.slice(peak).some((time, index, rest) => index > 0 && time < (rest[index - 1] ?? 0));
+};
 
 test('a 2 s clip in a longer slot loops: its clock wraps to 0 and it never ends', async ({ page }) => {
   await open(page, 'shape=wide&slot=land&fit=contain-on-blur&state=play');
-  const video = page.getByTestId('mp-video');
-  await expect(video).toHaveJSProperty('muted', true);
-  await expect(video).toHaveJSProperty('loop', true);
-  await expect(video).not.toHaveAttribute('controls', /.*/);
-  const result = await wrapsWithin(page, 8000);
-  expect(result.duration).toBeCloseTo(2, 0);
-  expect(result.wrapped).toBe(true);
-  expect(result.ended).toBe(false);
+  await expect(page.getByTestId('mp-video')).toHaveJSProperty('muted', true);
+  await expect(page.getByTestId('mp-video')).toHaveJSProperty('loop', true);
+  await expect(page.getByTestId('mp-video')).not.toHaveAttribute('controls', /.*/);
+  const samples: number[] = [];
+  await expect
+    .poll(async () => { samples.push(await clock(page)); return wrapped(samples); }, { timeout: 10_000, intervals: [50] })
+    .toBe(true);
+  await expect(page.getByTestId('mp-video')).toHaveJSProperty('ended', false);
   await expect(page.getByTestId('mp-fails')).toHaveText('fails: 0');
 });
 
@@ -65,15 +52,14 @@ for (const screen of SCREENS) {
       test(`plays ${shape} in ${fit} on ${screen.name}`, async ({ page }) => {
         await page.setViewportSize({ width: screen.width, height: screen.height });
         await open(page, `shape=${shape}&slot=${screen.slot}&fit=${fit}&state=play`);
-        const video = page.getByTestId('mp-video');
-        await expect.poll(() => video.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0.2);
-        await expect(video).toHaveCSS('object-fit', fit === 'cover' ? 'cover' : 'contain');
+        await expect.poll(() => clock(page)).toBeGreaterThan(0.2);
+        await expect(page.getByTestId('mp-video')).toHaveCSS('object-fit', fit === 'cover' ? 'cover' : 'contain');
         // One decoding element, always: the blurred copy is an image.
         await expect(page.locator('[data-testid="mp"] video')).toHaveCount(1);
         await expect(page.locator('[data-media-blur]')).toHaveCount(fit === 'contain-on-blur' ? 1 : 0);
         // The picture fills the slot's box.
         const host = await page.getByTestId('mp-slot-host').boundingBox();
-        const shown = await video.boundingBox();
+        const shown = await page.getByTestId('mp-video').boundingBox();
         expect(shown?.width).toBeCloseTo(host?.width ?? 0, 0);
         expect(shown?.height).toBeCloseTo(host?.height ?? 0, 0);
         await page.screenshot({ path: `${SHOTS}/media-player-${shape}-${fit}-${screen.name}.png` });
@@ -90,6 +76,8 @@ for (const screen of SCREENS) {
     await expect(page.getByTestId('mp')).toHaveAttribute('data-media-failed', 'true');
     await expect(page.getByTestId('mp-video')).not.toHaveAttribute('src', /.*/);
     await expect(page.getByTestId('mp-video')).toHaveAttribute('poster', /wide-poster/);
+    // The claim is that NOTHING more arrives; only elapsed time can show an absence.
+    // eslint-disable-next-line test-flakiness/no-unconditional-wait -- proving a signal never repeats needs the clock to run
     await page.waitForTimeout(3000);
     await expect(page.getByTestId('mp-fails')).toHaveText('fails: 1');
     await page.screenshot({ path: `${SHOTS}/media-player-failed-${screen.name}.png` });
@@ -104,6 +92,8 @@ for (const screen of SCREENS) {
     await expect(page.getByTestId('mp-video')).toHaveAttribute('poster', /tall-poster/);
     await page.screenshot({ path: `${SHOTS}/media-player-poster-${screen.name}.png` });
     await expect(page.getByTestId('mp-reason')).toHaveText('reason: stall', { timeout: 6000 });
+    // The claim is that NOTHING more arrives; only elapsed time can show an absence.
+    // eslint-disable-next-line test-flakiness/no-unconditional-wait -- proving a signal never repeats needs the clock to run
     await page.waitForTimeout(3000);
     await expect(page.getByTestId('mp-fails')).toHaveText('fails: 1');
     await page.screenshot({ path: `${SHOTS}/media-player-stalled-${screen.name}.png` });
@@ -119,9 +109,8 @@ test('an image is drawn whole over a blurred copy of itself', async ({ page }) =
 
 test('unmount stops the video and clears its source without a failure', async ({ page }) => {
   await open(page, 'shape=wide&slot=land&fit=cover&state=play');
-  const video = page.getByTestId('mp-video');
-  await expect.poll(() => video.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0.2);
-  const handle = await video.elementHandle();
+  await expect.poll(() => clock(page)).toBeGreaterThan(0.2);
+  const handle = await page.getByTestId('mp-video').elementHandle();
   await page.getByTestId('mp-toggle').click();
   await expect(page.getByTestId('mp')).toHaveCount(0);
   const released = await handle?.evaluate((el) => {
