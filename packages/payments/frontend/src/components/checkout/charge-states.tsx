@@ -12,7 +12,7 @@ import { useContext, useEffect, useRef, type JSX } from "react";
 import type { CardSubmit } from "./card-submit";
 import { useCheckoutCopy } from "./copy-context";
 import { BarLetGoContext } from "./list/bar-fit";
-import { browserSettleDeps, fitsAboveBar, keepClearOfBar, placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
+import { browserSettleDeps, fitsAboveBar, insideRowJustOpened, keepClearOfBar, placeAgainstBar, scrollClearOfBar } from "./list/reveal-row";
 import { StalledWait } from "./stalled-wait";
 import { useCheckoutComponents } from "./ui";
 
@@ -103,9 +103,13 @@ export function ChargeFailure({
  * then, correcting at once what the smooth scroll left under it (FUT-7610 R4:
  * the bar takes its height back in the frame the refusal is drawn, and the
  * smooth scroll stopped 98 px short at 320x568). The settle is the opened
- * row's ({@link keepClearOfBar}). Returns the stop.
+ * row's ({@link keepClearOfBar}). Not for a refusal drawn again inside the
+ * row the buyer has just chosen ({@link insideRowJustOpened}). Returns the stop.
  */
 function keepNoticeClear(node: HTMLElement): (() => void) | undefined {
+  // Moved into the row the buyer just chose (Pix after the refusal): that row's
+  // reveal owns the scroll, and keeps the chosen row's label on screen (R5).
+  if (insideRowJustOpened(node)) return undefined;
   const reveal = (): void => {
     const now = placeAgainstBar(node);
     if (now && now.clearance > 0) scrollClearOfBar(node, now, "smooth");

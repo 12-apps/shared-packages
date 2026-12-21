@@ -4,7 +4,7 @@ import { useEffect, useRef, type JSX, type ReactNode, type RefObject } from "rea
 
 import { useCheckoutComponents } from "../ui";
 
-import { browserSettleDeps, keepClearOfBar, revealRow } from "./reveal-row";
+import { browserSettleDeps, keepClearOfBar, markOpenedByBuyer, revealRow } from "./reveal-row";
 
 /**
  * One row of the one list (FUT-3591): a radio, its label and hint, and — while
@@ -216,6 +216,8 @@ function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | n
     // Marked pressed BEFORE the choice runs: it may flush the effect above at once.
     press: (choose) => {
       asked.current = true;
+      // Before the choice: a refusal it moves into this row is drawn in that render (FUT-7610 R5).
+      if (row.current) markOpenedByBuyer(row.current);
       focusAsked.current = false;
       focusAsked.current = choose() === true;
     },

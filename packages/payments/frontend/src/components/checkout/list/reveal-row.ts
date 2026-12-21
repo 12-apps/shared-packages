@@ -123,6 +123,31 @@ export function revealRow(row: HTMLElement | null, options: RevealOptions = {}):
 /** How long after a press (or a refusal) the element is kept clear while the bar settles. */
 export const SETTLE_MS = 1_000;
 
+/** When each row was last opened by the buyer's own press (a `Date.now()`), for {@link insideRowJustOpened}. */
+const openedByBuyer = new WeakMap<Element, number>();
+
+/** Record that the buyer just pressed `row` open: for `SETTLE_MS`, the row's reveal owns the scroll. */
+export function markOpenedByBuyer(row: Element): void {
+  openedByBuyer.set(row, Date.now());
+}
+
+/**
+ * Whether `element` sits inside a row the buyer opened less than `SETTLE_MS`
+ * ago. A refusal moves into the row the buyer chooses after it (Pix after a
+ * refused card) and is drawn there again; that row's reveal places the row —
+ * by its top when it is taller than the room above the bar — and a scroll of
+ * the notice inside it would push the chosen row's label off the screen
+ * (FUT-7610 R5).
+ */
+export function insideRowJustOpened(element: Element): boolean {
+  const now = Date.now();
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const at = openedByBuyer.get(node);
+    if (at !== undefined && now - at < SETTLE_MS) return true;
+  }
+  return false;
+}
+
 /** What `keepClearOfBar` needs of the browser — faked in its tests. */
 export interface SettleDeps {
   /** Call `onResize` whenever one of `targets` changes size; returns the disconnect. */
