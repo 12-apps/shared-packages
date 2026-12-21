@@ -72,7 +72,7 @@ describe("iFood catalogue, publish", () => {
 
     const result = await IFOOD_CATALOGUE.publishItem(ctx, ITEM);
 
-    expect(result).toEqual({ kind: "published", externalId: ifoodItemId("pub-1"), sku: "p-1", image: null });
+    expect(result).toEqual({ kind: "published", externalId: ifoodItemId("pub-1"), sku: "p-1", image: null, categoryId: "cat-9" });
     expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       "POST https://merchant-api.ifood.com.br/authentication/v1.0/oauth/token",
       `GET ${CATALOGS}`,
@@ -231,6 +231,111 @@ describe("iFood catalogue, publish", () => {
       CATEGORIES,
     ]);
     expect((json(requests.at(-1)) as { item: { categoryId: string } }).item.categoryId).toBe("cat-fresh");
+  });
+
+  describe("a stored category iFood no longer has (FUT-7680)", () => {
+    /** iFood with the category re-created as `cat-fresh`; the first PUT, into `cat-gone`, refused with `first`. */
+    function recreated(
+      first: MarketplaceHttpResponse,
+      options: { second?: MarketplaceHttpResponse; catalogs?: MarketplaceHttpResponse[]; listed?: { id: string; name: string }[] } = {},
+    ) {
+      let puts = 0;
+      const catalogs = [...(options.catalogs ?? [])];
+      const forgotten: string[] = [];
+      const fake = context((request) => {
+        if (request.method === "PUT") return puts++ === 0 ? first : (options.second ?? { status: 200, body: "{}" });
+        if (request.url === CATALOGS && catalogs.length > 0) return catalogs.shift() as MarketplaceHttpResponse;
+        return ifood({ categories: options.listed ?? [{ id: "cat-fresh", name: "Burgers" }] })(request);
+      });
+      const ctx: CatalogueCallContext = {
+        ...fake.ctx,
+        // The engine's store: the old id until it is forgotten, then the adapter's find or create.
+        category: async (_name, resolve) => (forgotten.length === 0 ? { id: "cat-gone" } : resolve()),
+        forgetCategory: async (name) => {
+          forgotten.push(name);
+        },
+      };
+      return { ctx, requests: fake.requests, forgotten, puts: () => puts };
+    }
+
+    it.each([400, 404, 409, 422])("recovers from a %i refusal: forgets the stored id, re-finds the category and publishes into it", async (status) => {
+      const { ctx, requests, forgotten } = recreated({ status, body: `categoryId cat-gone not found` });
+
+      const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
+
+      expect(result).toMatchObject({ kind: "published", externalId: ifoodItemId("pub-1"), categoryId: "cat-fresh" });
+      expect(forgotten).toEqual(["Burgers"]);
+      const sentInto = requests
+        .filter((request) => request.method === "PUT")
+        .map((request) => (json(request) as { item: { categoryId: string } }).item.categoryId);
+      expect(sentInto).toEqual(["cat-gone", "cat-fresh"]);
+    });
+
+    it("recovers when the body does not name the id, as long as the list no longer has it", async () => {
+      const { ctx, forgotten } = recreated({ status: 400, body: "invalid item" });
+      expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toMatchObject({ kind: "published", categoryId: "cat-fresh" });
+      expect(forgotten).toEqual(["Burgers"]);
+    });
+
+    it("creates the category again when iFood's list has none of that name", async () => {
+      const { ctx, requests } = recreated({ status: 422, body: "unknown category" }, { listed: [] });
+
+      const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
+
+      expect(result).toMatchObject({ kind: "published", categoryId: "cat-new" });
+      expect(requests.some((request) => request.method === "POST" && request.url === CATEGORIES)).toBe(true);
+    });
+
+    it("keeps a refusal that is not about the category: the stored id is still in iFood's list", async () => {
+      const { ctx, requests, forgotten } = recreated({ status: 422, body: "Item has no price" }, { listed: [{ id: "cat-gone", name: "Burgers" }] });
+
+      expect(await IFOOD_CATALOGUE.publishItem(ctx, ITEM)).toEqual({ kind: "refused", status: 422, message: "Item has no price" });
+      expect(forgotten).toEqual([]);
+      expect(requests.filter((request) => request.method === "PUT")).toHaveLength(1);
+    });
+
+    it("answers the second refusal as it is, with no third PUT", async () => {
+      const { ctx, puts } = recreated({ status: 404, body: "cat-gone" }, { second: { status: 422, body: "Item has no price" } });
+      expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({ kind: "refused", status: 422, message: "Item has no price" });
+      expect(puts()).toBe(2);
+    });
+
+    it("takes a refusal naming the id it was sent as stale when the list cannot be read", async () => {
+      const edge = { status: 403, body: "<html>Access Denied</html>" };
+      const { ctx, forgotten } = recreated({ status: 400, body: '{"message":"category cat-gone does not exist"}' }, { catalogs: [edge] });
+      expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toMatchObject({ kind: "published", categoryId: "cat-fresh" });
+      expect(forgotten).toEqual(["Burgers"]);
+    });
+
+    it("answers iFood's refusal of the item when the find again is refused too", async () => {
+      const edge = { status: 403, body: "<html>Access Denied</html>" };
+      const { ctx, forgotten } = recreated(
+        { status: 400, body: '{"message":"category cat-gone does not exist"}' },
+        { catalogs: [edge, edge] },
+      );
+      expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({
+        kind: "refused",
+        status: 400,
+        message: '{"message":"category cat-gone does not exist"}',
+      });
+      expect(forgotten).toEqual(["Burgers"]);
+    });
+
+    it("keeps the refusal when the list cannot be read and the refusal does not name the id", async () => {
+      const edge = { status: 403, body: "<html>Access Denied</html>" };
+      const { ctx, forgotten } = recreated({ status: 400, body: "invalid item" }, { catalogs: [edge] });
+      expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toEqual({ kind: "refused", status: 400, message: "invalid item" });
+      expect(forgotten).toEqual([]);
+    });
+
+    it("never re-reads the list for a 429 or a 5xx: those are retries", async () => {
+      for (const status of [429, 503]) {
+        const { ctx, requests, forgotten } = recreated({ status, body: "cat-gone" });
+        expect((await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).kind).toBe("retry");
+        expect(forgotten).toEqual([]);
+        expect(requests.filter((request) => request.method === "GET")).toHaveLength(0);
+      }
+    });
   });
 
   it("names the same item on every retry: the ids are derived from the publication", () => {

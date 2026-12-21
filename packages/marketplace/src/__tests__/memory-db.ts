@@ -17,7 +17,7 @@ const COMPOUND_KEYS: Record<string, readonly string[]> = {
   clientId_provider: ["clientId", "provider"],
   clientId_provider_externalSku: ["clientId", "provider", "externalSku"],
   clientId_provider_productId: ["clientId", "provider", "productId"],
-  clientId_provider_name: ["clientId", "provider", "name"],
+  clientId_provider_hostCategoryId: ["clientId", "provider", "hostCategoryId"],
   provider_disputeId: ["provider", "disputeId"],
 };
 
@@ -275,8 +275,13 @@ export function createMemoryDb() {
       unique: [["clientId", "provider", "productId"]],
     }),
     marketplaceCatalogueCategory: new MemoryTable("category", {
-      defaults: () => ({ externalId: null, claimedAt: null, createdAt: EPOCH }),
-      unique: [["clientId", "provider", "name"]],
+      defaults: () => ({ externalId: null, claimedAt: null, hostCategoryId: null, createdAt: EPOCH }),
+      // FUT-7680: keyed by the host category's id (NULLs distinct, as Postgres
+      // reads them); a row with none is keyed by name (the partial index).
+      unique: [
+        { columns: ["clientId", "provider", "hostCategoryId"], where: (row) => row.hostCategoryId != null },
+        { columns: ["clientId", "provider", "name"], where: (row) => row.hostCategoryId == null },
+      ],
     }),
     marketplaceStatusUpdate: new MemoryTable("status", {
       defaults: () => ({ createdAt: EPOCH, updatedAt: EPOCH }),

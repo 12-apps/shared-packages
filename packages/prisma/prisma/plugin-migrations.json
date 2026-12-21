@@ -80,6 +80,7 @@
     "20261203200000_marketplace_status_logistics_steps",
     "20261218120000_marketplace_catalogue_sent_options",
     "20261218180000_marketplace_opening_hours",
-    "20261219090000_marketplace_catalogue_sent_item"
+    "20261219090000_marketplace_catalogue_sent_item",
+    "20261221120000_marketplace_catalogue_category_host_id"
   ]
 }

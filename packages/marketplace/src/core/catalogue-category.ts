@@ -4,7 +4,7 @@ import type { MarketplaceProvider } from "./types";
 
 /**
  * The marketplace's id for a host category, found or created ONCE per
- * (connection, name) and reused (FUT-4768).
+ * (connection, host category) and reused (FUT-4768, FUT-7680).
  *
  * A push marketplace issues its own category ids, so an adapter finds a
  * category by name and creates it when it is missing. Two products switched
@@ -31,16 +31,30 @@ export interface CategoryRunState {
 }
 
 type CategoryTable = NonNullable<MarketplaceDb["marketplaceCatalogueCategory"]>;
+type CategoryKey = ReturnType<typeof keyOf>;
 
 interface CategoryRow {
   externalId: string | null;
+  name: string;
+}
+
+/**
+ * The row's key: the host category's id when the item states it (FUT-7680),
+ * so a category deleted and re-created under the same name gets a row of its
+ * own instead of inheriting the dead one's marketplace id (the host's foreign
+ * key drops the row with the category); by name only for an item in no host
+ * category (the host's "uncategorised").
+ */
+function keyOf(connection: { clientId: string; provider: MarketplaceProvider }, name: string, hostCategoryId: string | null | undefined) {
+  const base = { clientId: connection.clientId, provider: connection.provider };
+  return hostCategoryId ? { ...base, hostCategoryId } : { ...base, hostCategoryId: null, name: name.trim() };
 }
 
 /** Take the creation of this category, or learn someone else holds it. */
-async function claim(table: CategoryTable, key: Record<string, string>, row: CategoryRow | null, now: Date): Promise<boolean> {
+async function claim(table: CategoryTable, key: CategoryKey, name: string, row: CategoryRow | null, now: Date): Promise<boolean> {
   if (!row) {
     try {
-      await table.create({ data: { ...key, claimedAt: now } });
+      await table.create({ data: { ...key, name, claimedAt: now } });
       return true;
     } catch (error) {
       if ((error as { code?: string }).code === "P2002") return false;
@@ -49,7 +63,8 @@ async function claim(table: CategoryTable, key: Record<string, string>, row: Cat
   }
   const stale = new Date(now.getTime() - CLAIM_STALE_MS);
   const moved = await table.updateMany({
-    where: { ...key, externalId: null, OR: [{ claimedAt: null }, { claimedAt: { lt: stale } }] },
+    // Under this name only: a row renamed since is not this publish's to claim (FUT-7680).
+    where: { ...key, name, externalId: null, OR: [{ claimedAt: null }, { claimedAt: { lt: stale } }] },
     data: { claimedAt: now },
   });
   return moved.count > 0;
@@ -60,13 +75,39 @@ async function claim(table: CategoryTable, key: Record<string, string>, row: Cat
  * publish's own claim (`claimedAt` it set) is released: one taken over
  * meanwhile stays its new holder's.
  */
-async function release(table: CategoryTable, key: Record<string, string>, claimedAt: Date, id: string | null): Promise<void> {
+async function release(table: CategoryTable, key: CategoryKey, name: string, claimedAt: Date, id: string | null): Promise<void> {
   if (id !== null) {
-    await table.updateMany({ where: { ...key, externalId: null }, data: { externalId: id, claimedAt: null } });
+    // Under this name only: a row renamed meanwhile never takes this name's id (FUT-7680).
+    await table.updateMany({ where: { ...key, name, externalId: null }, data: { externalId: id, claimedAt: null } });
     return;
   }
-  await table.updateMany({ where: { ...key, externalId: null, claimedAt }, data: { claimedAt: null } });
+  await table.updateMany({ where: { ...key, name, externalId: null, claimedAt }, data: { claimedAt: null } });
 }
+
+/**
+ * The stored row, with its id dropped when the host renamed the category
+ * since: the marketplace's category still carries the old name, so the new
+ * name is found or created, as a name-keyed row did before (FUT-7680). Only
+ * the row still under the OLD name is reset: a publish that met the rename
+ * first may already hold the claim on the new name, and resetting it again
+ * would let two publishes create the category. One that loses that race reads
+ * the row again and goes on from it (claim or retry).
+ */
+async function storedRow(table: CategoryTable, key: CategoryKey, name: string): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
+  const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
+  const row = await read();
+  if (!row || row.name === name) return row;
+  const reset = await table.updateMany({ where: { ...key, name: row.name }, data: { name, externalId: null, claimedAt: null } });
+  if (reset.count > 0) return { name, externalId: null };
+  const again = await read();
+  // Renamed again meanwhile (the item this publish holds was read before the
+  // second rename): it must not claim the row, or it would store its name's
+  // id on a row now under another name. Its job retries with the item as it is.
+  return again && again.name === name ? again : RENAMED_MEANWHILE;
+}
+
+/** {@link storedRow}'s answer when the row is under a name this publish does not hold. */
+const RENAMED_MEANWHILE = "renamed meanwhile" as const;
 
 /**
  * The category's id: the stored one, else `resolve()` (the adapter's find or
@@ -79,16 +120,19 @@ export async function resolveCategory(
   name: string,
   resolve: () => Promise<{ id: string } | CatalogueFailure>,
   state: CategoryRunState = { waited: false },
+  hostCategoryId?: string | null,
 ): Promise<{ id: string } | CatalogueFailure> {
   const table = (await ctx.ports.db()).marketplaceCatalogueCategory;
   if (!table) return resolve();
-  const key = { clientId: connection.clientId, provider: connection.provider, name: name.trim() };
-  const row = (await table.findFirst({ where: key, select: { externalId: true } })) as CategoryRow | null;
+  const key = keyOf(connection, name, hostCategoryId);
+  const trimmed = name.trim();
+  const row = await storedRow(table, key, trimmed);
+  if (row === RENAMED_MEANWHILE) return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
   if (row?.externalId) return { id: row.externalId };
   const now = ctx.ports.clock.now();
-  if (!(await claim(table, key, row, now))) {
+  if (!(await claim(table, key, trimmed, row, now))) {
     state.waited = true;
-    return { kind: "retry", reason: `another publish is creating the category "${key.name}"` };
+    return { kind: "retry", reason: `another publish is creating the category "${trimmed}"` };
   }
   let result: { id: string } | CatalogueFailure = { kind: "retry", reason: "the category was not resolved" };
   try {
@@ -99,7 +143,7 @@ export async function resolveCategory(
   } finally {
     // The claim is released whatever happened, so the next attempt (this
     // publish's or another's) goes on at once instead of waiting it out.
-    await release(table, key, now, "id" in result ? result.id : null);
+    await release(table, key, trimmed, now, "id" in result ? result.id : null);
   }
   return result;
 }
@@ -109,11 +153,9 @@ export async function forgetCategory(
   ctx: EngineContext,
   connection: { clientId: string; provider: MarketplaceProvider },
   name: string,
+  hostCategoryId?: string | null,
 ): Promise<void> {
   const table = (await ctx.ports.db()).marketplaceCatalogueCategory;
   if (!table) return;
-  await table.updateMany({
-    where: { clientId: connection.clientId, provider: connection.provider, name: name.trim() },
-    data: { externalId: null, claimedAt: null },
-  });
+  await table.updateMany({ where: keyOf(connection, name, hostCategoryId), data: { externalId: null, claimedAt: null } });
 }

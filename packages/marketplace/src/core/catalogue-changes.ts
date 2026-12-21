@@ -1,4 +1,4 @@
-import type { CatalogueItem, CatalogueSentItem, CatalogueSentOptions } from "./catalogue-port";
+import type { CatalogueItem, CataloguePublishResult, CatalogueSentItem, CatalogueSentOptions } from "./catalogue-port";
 
 /**
  * What changed in an item since its last successful publish (FUT-7396): the
@@ -61,6 +61,19 @@ export function sentItemOf(item: CatalogueItem): CatalogueSentItem {
         options: group.options.map((option) => ({ ref: option.ref, name: option.name, imageUrl: option.imageUrl })),
       })),
   };
+}
+
+/**
+ * What a publish keeps as sent, with the marketplace's id of the category the
+ * item went into (FUT-7680): the one the adapter answered (a success, or the
+ * part of a failed publish that landed), else the stored one while the
+ * category's name is unchanged (a publish that sent no category).
+ */
+export function sentItemWithCategory(sent: CatalogueSentItem, result: CataloguePublishResult, before: CatalogueSentItem | null): CatalogueSentItem {
+  const answered = result.kind === "published" ? result.categoryId : "partial" in result ? result.partial?.categoryId : undefined;
+  const kept = before?.categoryName === sent.categoryName ? before.categoryId : undefined;
+  const categoryId = answered ?? kept;
+  return categoryId === undefined ? sent : { ...sent, categoryId };
 }
 
 function itemChanges(sent: CatalogueSentItem, item: CatalogueItem): CatalogueChange[] {

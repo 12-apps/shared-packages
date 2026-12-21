@@ -970,6 +970,186 @@ describe("a stored category the store deleted on the marketplace", () => {
   });
 });
 
+describe("the category id a publish went into, kept as sent (FUT-7680)", () => {
+  const sentItemOfRow = (h: Harness) =>
+    (h.memory.tables.marketplaceCataloguePublication.rows[0] as { sentItem?: { categoryId?: string; categoryName?: string } } | undefined)?.sentItem;
+
+  /** A push catalogue that answers `categoryId` on the first publish only, as a PATCH-only re-publish would. */
+  const once: PushCatalogue = {
+    ...pushCatalogue,
+    publishItem: async (_ctx, item) =>
+      item.externalId === null ? { kind: "published", externalId: "px-p-1", categoryId: "cat-1" } : { kind: "published", externalId: "px-p-1" },
+  };
+
+  it("keeps the id the adapter answered, and keeps it through a publish that sent no category", async () => {
+    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, once)], catalogue: hostCatalogue() });
+    await h.connect(PUSHY);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+    expect(sentItemOfRow(h)).toMatchObject({ categoryName: "Burgers", categoryId: "cat-1" });
+
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+    expect(sentItemOfRow(h)).toMatchObject({ categoryName: "Burgers", categoryId: "cat-1" });
+  });
+
+  it("drops the kept id when the item moved to another category and the publish answered none", async () => {
+    const products: Record<string, CatalogueItem> = { "p-1": BURGER };
+    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, once)], catalogue: hostCatalogue(products) });
+    await h.connect(PUSHY);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+    products["p-1"] = { ...BURGER, categoryName: "Sides" };
+
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+
+    expect(sentItemOfRow(h)).toMatchObject({ categoryName: "Sides" });
+    expect(sentItemOfRow(h)).not.toHaveProperty("categoryId");
+  });
+
+  it("keeps the id a failed publish's landed part answered", async () => {
+    const partway: PushCatalogue = {
+      ...pushCatalogue,
+      publishItem: async (_ctx, item) =>
+        item.externalId === null
+          ? { kind: "published", externalId: "px-p-1", categoryId: "cat-1" }
+          : { kind: "refused", status: 422, message: "price", partial: { externalId: "px-p-1", sentPriceCents: 2500, categoryId: "cat-2" } },
+    };
+    const h = createHarness({ http: scriptedHttp([]), adapters: [fakeAdapter(PUSHY, partway)], catalogue: hostCatalogue() });
+    await h.connect(PUSHY);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+    await h.engine.publish({ clientId: TENANT, provider: PUSHY, productId: "p-1" });
+    await runLatest(h);
+
+    expect(sentItemOfRow(h)).toMatchObject({ categoryId: "cat-2" });
+  });
+
+  it("the ticket's reproduction: iFood refuses the deleted category's id with a 422, and the item lands in the re-created one", async () => {
+    const http = scriptedHttp((request) => {
+      if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
+      if (request.method === "GET") return { status: 200, body: JSON.stringify([{ id: "cat-recreated", name: "Teste Homologação" }]) };
+      if (request.method === "PUT") {
+        const used = JSON.parse(request.body ?? "{}").item.categoryId as string;
+        return used === "cat-recreated" ? { status: 200, body: "{}" } : { status: 422, body: `{"message":"Category ${used} not found"}` };
+      }
+      return { status: 201, body: "{}" };
+    });
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, categoryName: "Teste Homologação", imageUrl: null } }) });
+    await h.connect("IFOOD");
+    h.memory.tables.marketplaceCatalogueCategory.rows.push({
+      id: "stored-1",
+      clientId: TENANT,
+      provider: "IFOOD",
+      name: "Teste Homologação",
+      externalId: "cat-deleted",
+      claimedAt: null,
+    });
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    await runLatest(h);
+
+    expect(await stateOf(h, "IFOOD")).toMatchObject({ status: "PUBLISHED" });
+    expect(h.memory.tables.marketplaceCatalogueCategory.rows[0]).toMatchObject({ externalId: "cat-recreated" });
+    expect(sentItemOfRow(h)).toMatchObject({ categoryId: "cat-recreated" });
+  });
+});
+
+describe("a category keyed by the host's category id (FUT-7680)", () => {
+  /** iFood holding `listed`; a PUT into an id it does not list is refused, a POST creates "cat-created". */
+  function ifoodHolding(listed: { id: string; name: string }[]) {
+    return scriptedHttp((request) => {
+      if (request.url.endsWith("/oauth/token")) return { status: 200, body: JSON.stringify({ accessToken: "tok" }) };
+      if (request.url.endsWith("/catalogs")) return IFOOD_CATALOGS;
+      if (request.method === "GET") return { status: 200, body: JSON.stringify(listed) };
+      if (request.method === "PUT") {
+        const used = JSON.parse(request.body ?? "{}").item.categoryId as string;
+        return listed.some((category) => category.id === used) ? { status: 200, body: "{}" } : { status: 422, body: "category" };
+      }
+      const created = { id: "cat-created", name: JSON.parse(request.body ?? "{}").name as string };
+      listed.push(created);
+      return { status: 201, body: JSON.stringify(created) };
+    });
+  }
+  const putCategories = (http: ReturnType<typeof scriptedHttp>) =>
+    http.requests.filter((request) => request.method === "PUT").map((request) => JSON.parse(request.body ?? "{}").item.categoryId);
+  function stored(h: Harness, row: { hostCategoryId: string | null; name: string; externalId: string }) {
+    h.memory.tables.marketplaceCatalogueCategory.rows.push({ id: `stored-${row.externalId}`, clientId: TENANT, provider: "IFOOD", claimedAt: null, ...row });
+  }
+  const categoryRows = (h: Harness) => h.memory.tables.marketplaceCatalogueCategory.rows;
+
+  it("a category re-created under the same name never inherits the deleted one's id", async () => {
+    const http = ifoodHolding([{ id: "cat-new", name: "Burgers" }]);
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, hostCategoryId: "hc-2", imageUrl: null } }) });
+    await h.connect("IFOOD");
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-gone" });
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    await runLatest(h);
+
+    expect(putCategories(http)).toEqual(["cat-new"]);
+    expect(await stateOf(h, "IFOOD")).toMatchObject({ status: "PUBLISHED" });
+    expect(categoryRows(h).find((row) => row.hostCategoryId === "hc-2")).toMatchObject({ name: "Burgers", externalId: "cat-new" });
+  });
+
+  it("reuses the id stored for the same host category without reading iFood's list", async () => {
+    const http = ifoodHolding([{ id: "cat-1", name: "Burgers" }]);
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, hostCategoryId: "hc-1", imageUrl: null } }) });
+    await h.connect("IFOOD");
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    await runLatest(h);
+
+    expect(putCategories(http)).toEqual(["cat-1"]);
+    expect(http.requests.filter((request) => request.method === "GET" && request.url.includes("/categories"))).toEqual([]);
+  });
+
+  it("a renamed host category is found or created under its new name, on the same row", async () => {
+    const http = ifoodHolding([{ id: "cat-1", name: "Burgers" }]);
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, categoryName: "Lanches", hostCategoryId: "hc-1", imageUrl: null } }) });
+    await h.connect("IFOOD");
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    await runLatest(h);
+
+    expect(putCategories(http)).toEqual(["cat-created"]);
+    expect(categoryRows(h)).toHaveLength(1);
+    expect(categoryRows(h)[0]).toMatchObject({ hostCategoryId: "hc-1", name: "Lanches", externalId: "cat-created" });
+  });
+
+  it("an item in no host category is keyed by name, apart from a host category of that name", async () => {
+    const http = ifoodHolding([{ id: "cat-loose", name: "Outros" }]);
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, categoryName: "Outros", hostCategoryId: null, imageUrl: null } }) });
+    await h.connect("IFOOD");
+    stored(h, { hostCategoryId: "hc-1", name: "Outros", externalId: "cat-other" });
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    await runLatest(h);
+
+    expect(putCategories(http)).toEqual(["cat-loose"]);
+    expect(categoryRows(h).find((row) => row.hostCategoryId === null)).toMatchObject({ name: "Outros", externalId: "cat-loose" });
+  });
+
+  it("a stale id is forgotten on its host category's row only", async () => {
+    const http = ifoodHolding([{ id: "cat-new", name: "Burgers" }]);
+    const h = createHarness({ http, catalogue: hostCatalogue({ "p-1": { ...BURGER, hostCategoryId: "hc-1", imageUrl: null } }) });
+    await h.connect("IFOOD");
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-gone" });
+    stored(h, { hostCategoryId: null, name: "Burgers", externalId: "cat-loose" });
+    await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
+
+    await runLatest(h);
+
+    expect(putCategories(http)).toEqual(["cat-gone", "cat-new"]);
+    expect(categoryRows(h).find((row) => row.hostCategoryId === "hc-1")).toMatchObject({ externalId: "cat-new" });
+    expect(categoryRows(h).find((row) => row.hostCategoryId === null)).toMatchObject({ externalId: "cat-loose" });
+  });
+});
+
 describe("a host with no catalogue port", () => {
   it("answers UNSUPPORTED and states no mode, though iFood's adapter is push", async () => {
     const h = createHarness({ http: scriptedHttp([{ status: 200, body: "{}" }]) });

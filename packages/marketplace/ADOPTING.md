@@ -215,6 +215,19 @@ prices CHECKed, `product_id` by value; and `marketplace_catalogue_categories`, a
 marketplace's category id per (store, marketplace, category name), created once. A host that wants it adds
 `marketplace_catalogue_publications.product_id → <catalog>(id) ON DELETE CASCADE`.
 
+`20261221120000_marketplace_catalogue_category_host_id` (FUT-7680) keys
+`marketplace_catalogue_categories` by the host's category id (`host_category_id`,
+which the host's `catalogue.items` states as `CatalogueItem.hostCategoryId`), not by
+name: keyed by name, a category deleted and re-created under the same name inherited
+the dead one's marketplace id, and the marketplace refused every item sent to it. A
+host that states the id adds
+`marketplace_catalogue_categories.host_category_id → <category>(id) ON DELETE CASCADE`,
+so the mapping dies with the category, and may delete its rows with a NULL
+`host_category_id` (keyed by name before it) so they are found again. An item in no
+category (`hostCategoryId: null`) stays keyed by name through a PARTIAL unique index
+(`marketplace_catalogue_categories_unkeyed_name_key`, `WHERE host_category_id IS NULL`),
+SQL-only like the other partial indexes. A host that states no id is unchanged.
+
 The migrations are replay-safe. `20261112120000_marketplace_cancellation_failure`
 (1.1) adds `marketplace_acceptances.cancellation_failure_reason` (REFUSED or
 TIMEOUT, CHECKed), and a PARTIAL index the expiry of waiting requests reads

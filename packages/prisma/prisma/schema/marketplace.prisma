@@ -375,6 +375,12 @@ model MarketplaceCatalogueCategory {
   provider String
   /// The host category's name, as the item carried it.
   name     String
+  /// The host's id for the category (FUT-7680): the row's key when the item
+  /// states it. The host references its category table with a foreign key ON
+  /// DELETE CASCADE in its own migration, so the mapping dies with the
+  /// category. NULL for an item in no category, keyed by name (a partial unique
+  /// index the migration creates; Prisma cannot express it).
+  hostCategoryId String? @map("host_category_id")
 
   /// The marketplace's id for it; NULL while it is being found or created.
   externalId String?   @map("external_id")
@@ -384,7 +390,7 @@ model MarketplaceCatalogueCategory {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([clientId, provider, name])
+  @@unique([clientId, provider, hostCategoryId], map: "marketplace_catalogue_categories_host_category_key")
   @@map("marketplace_catalogue_categories")
 }
 

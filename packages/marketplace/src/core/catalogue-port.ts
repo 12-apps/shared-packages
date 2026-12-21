@@ -45,6 +45,15 @@ export interface CatalogueItem {
   imageUrl: string | null;
   /** The name of the host category the product sits in; the adapter finds or creates it. */
   categoryName: string;
+  /**
+   * OPTIONAL. The host's id for that category, or null for none (the host's
+   * "uncategorised"). Stated, the marketplace id stored for the category is
+   * keyed by it, so a category deleted and re-created under the same name is
+   * found or created again rather than sent to the dead one's id (FUT-7680).
+   * The host's table references its category with a foreign key ON DELETE
+   * CASCADE. Absent: keyed by name, as before.
+   */
+  hostCategoryId?: string | null;
   /** The store's own price, in the smallest currency unit. */
   priceCents: number;
   /**
@@ -114,6 +123,14 @@ export interface CatalogueSentItem {
   categoryName: string;
   imageUrl: string | null;
   groups: readonly CatalogueSentGroup[];
+  /**
+   * OPTIONAL (FUT-7680). The marketplace's id of the category the item was
+   * last sent into, as the adapter answered it. Absent before FUT-7680 or for
+   * an adapter that does not say it. An adapter compares it with the id the
+   * engine stores for the category now: another, and the item still sits in a
+   * category the marketplace no longer has, so a partial update is not enough.
+   */
+  categoryId?: string;
 }
 
 /** A group as it was sent: its shape, and each option's name and photo URL. */
@@ -208,14 +225,21 @@ export interface CatalogueCallContext extends AdapterCallContext {
    * stored for this connection, else `resolve()` (the adapter's find-or-create)
    * run by ONE publish at a time and stored. A second publish into a category
    * being created is answered `retry`, so a new category is created once.
+   * `hostCategoryId` (the item's {@link CatalogueItem.hostCategoryId}) keys
+   * the stored id by the host category itself rather than its name
+   * (FUT-7680); absent, by name.
    */
-  category(name: string, resolve: () => Promise<{ id: string } | CatalogueFailure>): Promise<{ id: string } | CatalogueFailure>;
+  category(
+    name: string,
+    resolve: () => Promise<{ id: string } | CatalogueFailure>,
+    hostCategoryId?: string | null,
+  ): Promise<{ id: string } | CatalogueFailure>;
   /**
    * Forget the id stored for the host category `name` (the marketplace no
    * longer has it: the store deleted it on the marketplace's portal), so the
    * next `category` finds or creates it again.
    */
-  forgetCategory(name: string): Promise<void>;
+  forgetCategory(name: string, hostCategoryId?: string | null): Promise<void>;
 }
 
 /** A publish's answer: the marketplace's id for the item, or the refusal and retry shapes of every outbound call. */
@@ -243,6 +267,12 @@ export type CataloguePublishResult =
       options?: CatalogueSentOptions;
       /** OPTIONAL. What the publish could not do although it succeeded (the item's photo or an option's). */
       warning?: CatalogueWarningCode;
+      /**
+       * OPTIONAL (FUT-7680). The marketplace's id of the category the item was
+       * sent into (kept as `sentItem.categoryId`); absent keeps the stored one
+       * while the category's name is the same (a publish that sent no category).
+       */
+      categoryId?: string;
     }
   | (CatalogueFailure & {
       /**
@@ -263,6 +293,8 @@ export interface CataloguePartialSend {
   options?: CatalogueSentOptions;
   /** Absent: no photo was touched. */
   image?: CatalogueStoredImage | null;
+  /** Absent: no category was sent (FUT-7680, as `published`'s). */
+  categoryId?: string;
 }
 
 /** A marketplace the store's software writes to. */

@@ -1,5 +1,5 @@
 import type { OutboundResult } from "./adapter";
-import { sentItemOf } from "./catalogue-changes";
+import { sentItemOf, sentItemWithCategory } from "./catalogue-changes";
 import type {
   CatalogueCallContext,
   CatalogueFailure,
@@ -119,7 +119,7 @@ async function callFor(
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
   const result = await catalogue.publishItem(call, publishOf(row, item, priceCents));
-  return { result, sentPriceCents: priceCents, sentItem: sentItemOf(item), name: item.name };
+  return { result, sentPriceCents: priceCents, sentItem: sentItemWithCategory(sentItemOf(item), result, row.sentItem), name: item.name };
 }
 
 /** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options, its words). */
