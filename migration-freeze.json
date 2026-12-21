@@ -136,6 +136,7 @@
   "packages/prisma/prisma/migrations/20261218120000_marketplace_catalogue_sent_options/migration.sql": "95562ec49e037c267cd0f004285b13b86eb8f237b24052a9c1541c5847f24e24",
   "packages/prisma/prisma/migrations/20261218180000_marketplace_opening_hours/migration.sql": "f1ae1476ad2c0be3aa49d0b36daaf46264ec41eab6a554e445abb21a301682a8",
   "packages/prisma/prisma/migrations/20261219090000_marketplace_catalogue_sent_item/migration.sql": "fd9f11dfeff9e3ec4b863c12ece5d6dc255add0a081bae5ff2beec15aa6e4f1a",
+  "packages/prisma/prisma/migrations/20261221120000_marketplace_catalogue_category_host_id/migration.sql": "72d0fd9d8966de9a92fdd6cd6aa08aa58e7e799976b0bcfb630feaf71ebedbf1",
   "packages/product-research/prisma/migrations/20260728120000_add_product_research/migration.sql": "1da080bdc4facd970b73cdaaf9739aa678267ea314e636d40f19ed108d0d2e2d",
   "packages/product-research/prisma/migrations/20260728170000_add_manual_price_entries/migration.sql": "2667f2660a8745bcf451b82dcf108f4d0b5fdcf528f8a80ca158424d9c47d660",
   "packages/product-research/prisma/migrations/20260729090000_integration_source_singleton/migration.sql": "ffa88e3bd6a2f78dade022c913d8931c0a202572ebe087bfb85637c7802b6aaf",
