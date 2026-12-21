@@ -96,6 +96,51 @@ function BlurFill({ src }: { src: string }): ReactElement {
   );
 }
 
+interface MediaViewProps {
+  src: string;
+  poster: string | undefined;
+  objectFit: 'contain' | 'cover';
+  alt: string;
+  dataTestId: string;
+  failed: boolean;
+  fail: (reason: MediaFailReason) => void;
+}
+
+function VideoView(props: MediaViewProps & { stallSeconds: number }): ReactElement {
+  const { src, poster, objectFit, alt, dataTestId, failed, fail, stallSeconds } = props;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useVideoGuard(videoRef, !failed, src, stallSeconds, fail);
+  return (
+    <video
+      ref={videoRef}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      aria-label={alt === '' ? undefined : alt}
+      aria-hidden={alt === '' ? true : undefined}
+      style={mediaStyle(objectFit, failed && poster === undefined)}
+      data-testid={`${dataTestId}-video`}
+    />
+  );
+}
+
+function ImageView(props: MediaViewProps): ReactElement {
+  const { src, poster, objectFit, alt, dataTestId, failed, fail } = props;
+  return (
+    <img
+      src={failed ? poster : src}
+      alt={alt}
+      draggable={false}
+      onError={() => fail('error')}
+      style={mediaStyle(objectFit, failed && poster === undefined)}
+      data-testid={`${dataTestId}-image`}
+    />
+  );
+}
+
 /**
  * A slot's worth of media, for a screen whose HOST owns the timer: the slot
  * fills its parent's box (give the parent a size) and plays until it is
@@ -105,43 +150,15 @@ function BlurFill({ src }: { src: string }): ReactElement {
 export function MediaSlot(props: MediaSlotProps): ReactElement {
   const { src, poster, fit, alt = '', dataTestId = 'media-slot' } = props;
   const { failed, fail } = useVerdict(src, props.onFail);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const isVideo = props.kind === 'video';
-  useVideoGuard(videoRef, isVideo && !failed, src, props.kind === 'video' ? props.stallSeconds : 0, fail);
-
   // A video's copy is made from its poster; an image's from the image itself
   // (the browser decodes it once), or from the poster once the image failed.
   const blurSource = props.kind === 'image' && !failed ? src : poster;
-  const showBlur = fit === 'contain-on-blur' && blurSource !== undefined;
-  const objectFit = fit === 'cover' ? 'cover' : 'contain';
+  const view: MediaViewProps = { src, poster, objectFit: fit === 'cover' ? 'cover' : 'contain', alt, dataTestId, failed, fail };
 
   return (
     <div style={rootStyle} data-testid={dataTestId} data-media-kind={props.kind} data-media-fit={fit} data-media-failed={failed ? 'true' : 'false'}>
-      {showBlur ? <BlurFill src={blurSource} /> : null}
-      {isVideo ? (
-        <video
-          ref={videoRef}
-          poster={poster}
-          muted
-          loop
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          aria-label={alt === '' ? undefined : alt}
-          aria-hidden={alt === '' ? true : undefined}
-          style={mediaStyle(objectFit, failed && poster === undefined)}
-          data-testid={`${dataTestId}-video`}
-        />
-      ) : (
-        <img
-          src={failed ? poster : src}
-          alt={alt}
-          draggable={false}
-          onError={() => fail('error')}
-          style={mediaStyle(objectFit, failed && poster === undefined)}
-          data-testid={`${dataTestId}-image`}
-        />
-      )}
+      {fit === 'contain-on-blur' && blurSource !== undefined ? <BlurFill src={blurSource} /> : null}
+      {props.kind === 'video' ? <VideoView {...view} stallSeconds={props.stallSeconds} /> : <ImageView {...view} />}
     </div>
   );
 }

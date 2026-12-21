@@ -21,15 +21,14 @@ export function fakeVideo(video: HTMLVideoElement, playResult: () => Promise<voi
   Object.defineProperty(video, 'play', { value: play, configurable: true });
   Object.defineProperty(video, 'pause', { value: pause, configurable: true });
   Object.defineProperty(video, 'load', { value: load, configurable: true });
-  let time = 0;
-  Object.defineProperty(video, 'currentTime', { get: () => time, set: (next: number) => { time = next; }, configurable: true });
+  Object.defineProperty(video, 'currentTime', { value: 0, configurable: true });
   return {
     video,
     play,
     pause,
     load,
     tick: (seconds: number) => {
-      time = seconds;
+      Object.defineProperty(video, 'currentTime', { value: seconds, configurable: true });
       video.dispatchEvent(new Event('timeupdate'));
     },
   };
@@ -38,4 +37,21 @@ export function fakeVideo(video: HTMLVideoElement, playResult: () => Promise<voi
 /** A `play()` rejection with the name a browser gives it. */
 export function rejection(name: string): () => Promise<void> {
   return () => Promise.reject(Object.assign(new Error(name), { name }));
+}
+
+/**
+ * A `play()` that stays pending until the suite settles it, the way a real one
+ * does while the engine opens the stream. `reject` settles it with a named error.
+ */
+export function pendingPlay(): { play: () => Promise<void>; reject: (name: string) => void } {
+  const bus = new EventTarget();
+  const promise = new Promise<void>((_, reject) => {
+    bus.addEventListener('settle', (event) => reject((event as CustomEvent<Error>).detail));
+  });
+  return {
+    play: () => promise,
+    reject: (name) => {
+      bus.dispatchEvent(new CustomEvent('settle', { detail: Object.assign(new Error(name), { name }) }));
+    },
+  };
 }

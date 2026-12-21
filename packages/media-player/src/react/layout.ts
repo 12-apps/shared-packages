@@ -14,7 +14,7 @@ import type { CSSProperties } from 'react';
  * letting the scale-up soften it further is what a TV-box GPU can hold at 1080p
  * while a video decodes beside it.
  */
-export const BLUR_DOWNSCALE = 4;
+const BLUR_DOWNSCALE = 4;
 /** Slightly over 1, so the blur's own soft edge falls outside the slot. */
 const BLUR_BLEED = 1.1;
 const BLUR_RADIUS_PX = 6;

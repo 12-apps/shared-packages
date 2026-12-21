@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { guardVideo } from '../guard';
 import type { MediaFailReason } from '../types';
-import { fakeVideo, rejection } from './fake-video';
+import { fireEvent } from '@testing-library/react';
+import { fakeVideo, pendingPlay, rejection } from './fake-video';
 
 function setup(playResult?: () => Promise<void>) {
   const fake = fakeVideo(document.createElement('video'), playResult);
@@ -34,8 +35,8 @@ describe('guardVideo', () => {
   it('reports an error once and releases the element', () => {
     const { video, pause, load, onFail } = setup();
     guardVideo(video, 'broken.mp4', { stallMs: 5000, onFail });
-    video.dispatchEvent(new Event('error'));
-    video.dispatchEvent(new Event('error'));
+    fireEvent.error(video);
+    fireEvent.error(video);
     expect(onFail).toHaveBeenCalledTimes(1);
     expect(onFail).toHaveBeenCalledWith('error');
     expect(video.hasAttribute('src')).toBe(false);
@@ -102,22 +103,20 @@ describe('guardVideo', () => {
   it('fires once when two signals arrive together: the first one wins', async () => {
     const { video, onFail } = setup(rejection('NotAllowedError'));
     guardVideo(video, 'clip.mp4', { stallMs: 0, onFail });
-    video.dispatchEvent(new Event('error'));
+    fireEvent.error(video);
     await vi.advanceTimersByTimeAsync(10);
     expect(onFail).toHaveBeenCalledTimes(1);
     expect(onFail).toHaveBeenCalledWith('error');
   });
 
   it('release stops the video, clears the source and never calls onFail', async () => {
-    let rejectPlay: (reason: unknown) => void = () => undefined;
-    const { video, pause, load, onFail } = setup(
-      () => new Promise<void>((_, reject) => { rejectPlay = reject; }),
-    );
+    const pending = pendingPlay();
+    const { video, pause, load, onFail } = setup(pending.play);
     const guard = guardVideo(video, 'clip.mp4', { stallMs: 5000, onFail });
     guard.release();
     // The pending play() rejects the way a browser rejects one the release interrupted.
-    rejectPlay(Object.assign(new Error('interrupted'), { name: 'AbortError' }));
-    video.dispatchEvent(new Event('error'));
+    pending.reject('AbortError');
+    fireEvent.error(video);
     vi.advanceTimersByTime(60_000);
     await vi.advanceTimersByTimeAsync(0);
     expect(onFail).not.toHaveBeenCalled();
@@ -127,11 +126,11 @@ describe('guardVideo', () => {
   });
 
   it('ignores any pending rejection after release, whatever its name', async () => {
-    let rejectPlay: (reason: unknown) => void = () => undefined;
-    const { video, onFail } = setup(() => new Promise<void>((_, reject) => { rejectPlay = reject; }));
+    const pending = pendingPlay();
+    const { video, onFail } = setup(pending.play);
     const guard = guardVideo(video, 'clip.mp4', { stallMs: 5000, onFail });
     guard.release();
-    rejectPlay(Object.assign(new Error('late'), { name: 'NotSupportedError' }));
+    pending.reject('NotSupportedError');
     await vi.advanceTimersByTimeAsync(0);
     expect(onFail).not.toHaveBeenCalled();
   });
@@ -139,7 +138,7 @@ describe('guardVideo', () => {
   it('release after a failure and a second release do nothing more', () => {
     const { video, pause, onFail } = setup();
     const guard = guardVideo(video, 'clip.mp4', { stallMs: 5000, onFail });
-    video.dispatchEvent(new Event('error'));
+    fireEvent.error(video);
     guard.release();
     guard.release();
     expect(onFail).toHaveBeenCalledTimes(1);
@@ -149,10 +148,10 @@ describe('guardVideo', () => {
   it('a second guard on the same element has its own verdict', () => {
     const { video, onFail } = setup();
     const first = guardVideo(video, 'a.mp4', { stallMs: 5000, onFail });
-    video.dispatchEvent(new Event('error'));
+    fireEvent.error(video);
     first.release();
     guardVideo(video, 'b.mp4', { stallMs: 5000, onFail });
-    video.dispatchEvent(new Event('error'));
+    fireEvent.error(video);
     expect(onFail).toHaveBeenCalledTimes(2);
     expect(video.getAttribute('src')).toBeNull();
   });
