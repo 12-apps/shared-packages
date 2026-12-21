@@ -58,6 +58,60 @@ function aimWidth(theme: Theme, oneDimensional: boolean, aimRatio: number | unde
   return `min(${AIM.qrShare * 100}cqw, ${rem(theme, AIM.qrMax)})`;
 }
 
+/**
+ * The `belowAim` spacer's natural height, in CSS: from the pane's top to the
+ * aim frame's lower edge, half the pane plus half the frame. A 1D frame is its
+ * width over `AIM.barRatio`.
+ */
+export function belowAimSpacer(theme: Theme, oneDimensional: boolean, aimRatio: number | undefined): string {
+  const width = aimWidth(theme, oneDimensional, aimRatio);
+  const height = oneDimensional ? `${width} / ${AIM.barRatio}` : width;
+  return `calc(50cqh + ${height} / 2)`;
+}
+
+interface BelowAimProps {
+  oneDimensional: boolean;
+  aimRatio: number | undefined;
+  dataTestId: string | undefined;
+  children: React.ReactNode;
+}
+
+/**
+ * The `belowAim` layer: a column over the whole pane. The spacer is the only
+ * thing in it that shrinks: at its natural height the slot starts on the
+ * frame's lower edge, and where the slot and the bottom gap do not fit under
+ * the frame the spacer gives way, down to nothing, so the slot rides up over
+ * the frame instead of being cut by the pane.
+ */
+function BelowAim({ oneDimensional, aimRatio, dataTestId, children }: BelowAimProps): React.JSX.Element {
+  const theme = useTheme();
+  return (
+    <Box
+      data-testid={dataTestId}
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        pointerEvents: 'none',
+      }}
+    >
+      <Box sx={{ flex: `0 1 ${belowAimSpacer(theme, oneDimensional, aimRatio)}`, minHeight: 0 }} />
+      <Box
+        sx={{
+          flexShrink: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          '& > *': { pointerEvents: 'auto' },
+        }}
+      >
+        {children}
+      </Box>
+      <Box sx={{ flexShrink: 0, height: rem(theme, AIM.belowGap) }} />
+    </Box>
+  );
+}
+
 interface AimFrameProps {
   oneDimensional: boolean;
   aimRatio: number | undefined;
@@ -128,7 +182,8 @@ function AimFrame({
  *
  * The pane is a size container and needs a definite size: `flex: 1` in a
  * column, or a height. It reserves nothing for its `children`, which are drawn
- * over the preview.
+ * over the preview, nor for `belowAim`, which is drawn under the frame and
+ * rides up over it where the pane is short.
  */
 export function QrCamera({
   active,
@@ -142,6 +197,7 @@ export function QrCamera({
   palette,
   children,
   aimChildren,
+  belowAim,
   dataTestId,
 }: QrCameraProps): React.JSX.Element {
   const [spent, handleRead] = useOnce(active, once, onRead);
@@ -192,6 +248,11 @@ export function QrCamera({
         >
           {aimChildren}
         </AimFrame>
+      )}
+      {camera.fault || belowAim === undefined || belowAim === null ? null : (
+        <BelowAim oneDimensional={oneDimensional} aimRatio={aimRatio} dataTestId={testId('below-aim')}>
+          {belowAim}
+        </BelowAim>
       )}
       {children}
     </Box>

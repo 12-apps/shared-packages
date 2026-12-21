@@ -8,3 +8,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The veil is four bands round the frame, placed from the pane's measured size: the first frame, before `onLayout`, draws the ground with no frame.
 - The frame's corners are 12px (20px with `aimRatio`); the web draws them at 3 and 5 of the host theme's `shape.borderRadius`.
 - `found` fills the frame with `wash`; there is no `data-solid` attribute.
+- `belowAim` is placed from the slot's measured height: on the first frame, before its `onLayout`, it starts on the frame's lower edge, and a slot taller than the room there moves up on the next.

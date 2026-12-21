@@ -116,6 +116,13 @@ export interface QrCameraBaseProps {
   children?: ReactNode;
   /** Hung inside the aim frame (a verdict). While set, assistive tech reads the frame. */
   aimChildren?: ReactNode;
+  /**
+   * Drawn under the aim frame, inside the pane, centred across it (a verdict
+   * longer than the frame). Where the pane has no room under the frame, it
+   * rides up over the frame's lower edge instead of being cut by the pane: the
+   * slot never shrinks or clips what it holds. Gone with the frame on a fault.
+   */
+  belowAim?: ReactNode;
   /** The pane's test id; the preview is `<id>-video` and the aim frame `<id>-reticle`. */
   dataTestId?: string;
 }

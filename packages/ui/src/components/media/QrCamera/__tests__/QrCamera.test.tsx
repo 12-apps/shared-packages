@@ -6,11 +6,12 @@
  * The camera and the decoder are stubbed at their boundaries (`getUserMedia`,
  * `../decode`); the hook's own lifecycle is `use-qr-camera.test.tsx`'s.
  */
+import { createTheme } from '@mui/material/styles/index.js';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PRODUCT_CODE_FORMATS } from '../QrCamera.base';
-import { QrCamera } from '../QrCamera';
+import { belowAimSpacer, QrCamera } from '../QrCamera';
 
 const stub = vi.hoisted(() => ({
   decode: vi.fn<(frame: ImageData) => Promise<string | null>>(async () => null),
@@ -243,5 +244,59 @@ describe('the same exits before the camera answers', () => {
       await Promise.resolve();
     });
     await waitFor(() => expect(lens.stopped).toBe(1));
+  });
+});
+
+describe('belowAim', () => {
+  const layer = (): HTMLElement => screen.getByTestId('cam-below-aim');
+
+  it('draws the slot in its own full-pane layer, after a spacer, outside the frame', () => {
+    render(
+      <QrCamera active={false} onRead={() => undefined} dataTestId="cam" belowAim={<span>Not a table code</span>} />,
+    );
+    const slot = screen.getByText('Not a table code').parentElement;
+    expect(slot?.parentElement).toBe(layer());
+    expect(layer().children).toHaveLength(3);
+    expect(layer().children[1]).toBe(slot);
+    expect(reticle().contains(slot ?? null)).toBe(false);
+    expect(pane().contains(layer())).toBe(true);
+    expect(window.getComputedStyle(layer()).flexDirection).toBe('column');
+    // The slot never shrinks, so the content is never squeezed or cut.
+    expect(window.getComputedStyle(slot as HTMLElement).flexShrink).toBe('0');
+    // The frame stays hidden from assistive tech: the slot is read on its own.
+    expect(reticle().getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shrinks only the spacer, whose natural height reaches the frame', () => {
+    render(<QrCamera active={false} aimRatio={0.5} onRead={() => undefined} dataTestId="cam" belowAim="x" />);
+    const spacer = window.getComputedStyle(layer().children[0] as HTMLElement);
+    expect(spacer.flexShrink).toBe('1');
+    expect(spacer.flexGrow).toBe('0');
+    expect(spacer.minHeight).toBe('0');
+    // jsdom reorders a calc() (and mangles min()), so the formula itself is pinned below.
+    expect(spacer.flexBasis).toContain('50cqh');
+  });
+
+  it('puts the spacer at half the pane plus half the frame: square, default and 1D', () => {
+    const theme = createTheme();
+    const flat = (css: string): string => css.replace(/\s/g, '');
+    expect(flat(belowAimSpacer(theme, false, 0.5))).toBe('calc(50cqh+calc(min(100cqw,100cqh)*0.5)/2)');
+    expect(flat(belowAimSpacer(theme, false, undefined))).toBe('calc(50cqh+min(64cqw,16.25rem)/2)');
+    expect(flat(belowAimSpacer(theme, true, 0.5))).toBe('calc(50cqh+min(88cqw,25rem)/2.5/2)');
+  });
+
+  it('draws no layer without belowAim', () => {
+    render(<QrCamera active={false} onRead={() => undefined} dataTestId="cam" />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- rendered synchronously, never there.
+    expect(screen.queryByTestId('cam-below-aim')).toBeNull();
+  });
+
+  it('drops the layer with the frame on a fault', async () => {
+    vi.stubGlobal('isSecureContext', false);
+    const onFault = vi.fn();
+    render(<QrCamera active onRead={() => undefined} onFault={onFault} dataTestId="cam" belowAim="x" />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledWith('unsupported'));
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- the fault is reported above, and the layer goes in the same render.
+    expect(screen.queryByTestId('cam-below-aim')).toBeNull();
   });
 });

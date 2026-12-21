@@ -45,11 +45,38 @@ with nothing over it reads as an empty black box.
 | `palette` | `Partial<QrCameraPalette>` | black and white | `ground`, `aim`, `aimIdle`, `veil`, `wash`. |
 | `children` | `ReactNode` | | Drawn over the preview, filling the pane. |
 | `aimChildren` | `ReactNode` | | Hung inside the frame; while set, assistive tech reads the frame. |
-| `dataTestId` | `string` | | On the pane; `<id>-video` on the preview and `<id>-reticle` on the frame. |
+| `belowAim` | `ReactNode` | | Drawn under the frame, inside the pane, centred across it; rides up over the frame where the pane is short (see "Under the frame"). |
+| `dataTestId` | `string` | | On the pane; `<id>-video` on the preview, `<id>-reticle` on the frame and `<id>-below-aim` on the `belowAim` layer. |
 
 `QR_ONLY`, `PRODUCT_CODE_FORMATS`, `SCAN_FORMATS` (every format a host may
 name), `needsOneDimensional` and `DEFAULT_QR_CAMERA_PALETTE` are exported
 beside it.
+
+## Under the frame
+
+`belowAim` is for what belongs under the frame and may be longer than the
+room there: a verdict of two or three lines.
+
+- Its top sits on the frame's lower edge while it fits between the frame and
+  the pane's bottom, with 8px (`AIM.belowGap`) kept above that bottom.
+- Where it does not fit, it rides up over the frame's lower edge, as far as it
+  needs to end 8px above the bottom, and never above the pane's top. It is
+  never cut by the pane while it is shorter than the pane.
+- The slot never shrinks or clips what it holds. It spans the pane's width and
+  centres its content, so a child's percentage width (`92%`) is of the pane.
+- It is drawn over the frame and under `children`, and it goes with the frame
+  on a fault. The frame stays hidden from assistive tech: the slot is read on
+  its own.
+
+On the web it is a column over the whole pane: a spacer whose natural height
+is half the pane plus half the frame (`calc(50cqh + <frame height> / 2)`,
+container units of the pane), the only thing in the column that shrinks, then
+the slot, then the gap. On a device the slot's top is `belowAimTop` from
+`QrCamera.metrics`, read from the pane's and the slot's measured sizes.
+
+```tsx
+<QrCamera active onRead={read} belowAim={refusal ? <Verdict text={refusal} /> : null} />
+```
 
 ## Reading
 
