@@ -191,7 +191,7 @@ export async function startAppLink(
   const environment = input.environment ?? "PRODUCTION";
   const ready = await readyOf(ctx, input.provider, environment);
   if (!ready) return refused("UNAVAILABLE");
-  const portal = await attemptPage(ready);
+  const portal = await attemptPage(ctx, ready, input);
   if (typeof portal !== "string") return portal;
   const row = {
     environment,

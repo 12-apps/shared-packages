@@ -41,16 +41,22 @@ const refusedPage = (status: number | null, message: string | null): LinkFailure
 export const servedPage = (linking: MarketplaceAppLinking, row: AttemptPageRow): string =>
   linking.portalUrlFor && row.verificationUrl ? row.verificationUrl : linking.portalUrl;
 
+/** Whose attempt a page is asked for: named in the log line of an adapter that throws. */
+type PageOwner = Pick<AttemptPageRow, "clientId" | "provider">;
+
 /**
  * The page a new attempt opens: the adapter's per-attempt page, asked now, or
  * the static portal. A refusal, a lost answer or a page that is not https is
- * the failure that opens no attempt.
+ * the failure that opens no attempt. An adapter that THROWS is a bug, not a
+ * refusal: it reaches the host's logger at error (and so its error tracker)
+ * before the person is asked to try again.
  */
-export async function attemptPage(ready: PageReady): Promise<string | LinkFailure> {
+export async function attemptPage(ctx: EngineContext, ready: PageReady, owner: PageOwner): Promise<string | LinkFailure> {
   if (!ready.linking.portalUrlFor) return ready.linking.portalUrl;
-  const answer = await ready.linking.portalUrlFor(ready.call).catch(
-    (error: unknown): LinkFailure => ({ kind: "retry", reason: error instanceof Error ? error.message : String(error) }),
-  );
+  const answer = await ready.linking.portalUrlFor(ready.call).catch((error: unknown): LinkFailure => {
+    ctx.ports.logger.error(`marketplace.link: ${owner.provider} authorization page of ${owner.clientId} threw`, error);
+    return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
+  });
   if (answer.kind === "retry") return answer;
   if (answer.kind === "refused") return refusedPage(answer.status, answer.message);
   if (!isHttps(answer.value)) return refusedPage(null, "the authorization page is not https");
@@ -75,7 +81,7 @@ export async function withFreshPage<R extends AttemptPageRow>(ctx: EngineContext
   if (!ready.linking.portalUrlFor || life === undefined || !row.createdAt) return row;
   const now = ready.call.now;
   if (now.getTime() - row.createdAt.getTime() < life) return row;
-  const page = await attemptPage(ready);
+  const page = await attemptPage(ctx, ready, row);
   if (typeof page !== "string") {
     const why = page.kind === "retry" ? page.reason : page.code;
     ctx.ports.logger.warn(`marketplace.link: ${row.provider} authorization page of ${row.clientId} not renewed: ${why}`);

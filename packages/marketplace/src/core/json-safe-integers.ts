@@ -7,11 +7,15 @@
  * read as one. Its adapter states this parse (`parseDelivery`); every other
  * adapter keeps plain `JSON.parse`. Numbers that fit, fractions and exponents
  * are left to `JSON.parse` untouched, and so is everything inside a string.
- * Throws exactly when `JSON.parse` would: the rewrite only quotes a token that
- * is already a valid JSON integer.
+ * Throws exactly when `JSON.parse` would: the text is parsed as it came first,
+ * so a body that is not JSON (an unquoted 64-bit object key included) throws
+ * before any rewrite. In valid JSON a number token is always a value, so
+ * quoting it keeps the text valid.
  */
 export function parseJsonSafeIntegers(raw: string): unknown {
-  return JSON.parse(quoteUnsafeIntegers(raw)) as unknown;
+  const plain = JSON.parse(raw) as unknown;
+  const rewritten = quoteUnsafeIntegers(raw);
+  return rewritten === raw ? plain : (JSON.parse(rewritten) as unknown);
 }
 
 const INTEGER = /^-?(?:0|[1-9]\d*)$/;

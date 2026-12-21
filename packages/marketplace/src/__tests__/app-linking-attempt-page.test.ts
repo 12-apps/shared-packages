@@ -54,6 +54,16 @@ const page = (n: number): LinkResult<string> => ({ kind: "ok", value: `https://p
 const later = (h: Harness, ms: number) => h.setNow(new Date(h.clock.at.getTime() + ms));
 const start = (h: Harness) => h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
 const state = (h: Harness) => h.engine.linkState({ clientId: TENANT, provider: "IFOOD" });
+const check = (h: Harness) => h.engine.checkLink({ clientId: TENANT, provider: "IFOOD" });
+
+/** Move the clock `ms` on, keeping the attempt itself alive: it lives 30 minutes from its last read; only the page's own life is under test. */
+function laterKeptAlive(h: Harness, ms: number) {
+  later(h, ms);
+  const [row] = h.memory.tables.marketplaceLinkAttempt.rows as { expiresAt: Date }[];
+  row!.expiresAt = new Date(h.clock.at.getTime() + 30 * 60_000);
+}
+
+const messagesAt = (h: Harness, level: string) => h.logged.filter((entry) => entry.level === level).map((entry) => entry.message);
 
 describe("a per-attempt authorization page", () => {
   it("[T12] Conectar asks the page, stores it on the attempt and serves it", async () => {
@@ -88,15 +98,11 @@ describe("a per-attempt authorization page", () => {
     const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
     await start(h);
 
-    later(h, 7 * DAY - 1);
-    // Kept alive: the attempt itself lives 30 minutes from its last read; only the page's own life is under test.
-    const [row] = h.memory.tables.marketplaceLinkAttempt.rows as { expiresAt: Date }[];
-    row!.expiresAt = new Date(h.clock.at.getTime() + 30 * 60_000);
+    laterKeptAlive(h, 7 * DAY - 1);
     expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
     expect(asked).toHaveLength(1);
 
-    later(h, 1);
-    row!.expiresAt = new Date(h.clock.at.getTime() + 30 * 60_000);
+    laterKeptAlive(h, 1);
     expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=2" } });
     expect(asked).toHaveLength(2);
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toMatchObject([
@@ -104,17 +110,37 @@ describe("a per-attempt authorization page", () => {
     ]);
   });
 
+  it("[T13] the check the person asks for renews a page past its life too", async () => {
+    const { adapter, asked } = adapterWith([page(1), page(2)], DAY);
+    const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
+    await start(h);
+
+    laterKeptAlive(h, DAY);
+    expect(await check(h)).toMatchObject({ kind: "checked", pending: { verificationUrl: "https://page.test/authorize?attempt=2" } });
+    expect(asked).toHaveLength(2);
+    expect(h.memory.tables.marketplaceLinkAttempt.rows).toMatchObject([{ verificationUrl: "https://page.test/authorize?attempt=2" }]);
+  });
+
+  it("a renewal whose new page is not https keeps the old page, logged", async () => {
+    const { adapter } = adapterWith([page(1), { kind: "ok", value: "http://page.test/authorize" }], DAY);
+    const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
+    await start(h);
+
+    laterKeptAlive(h, DAY);
+    expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
+    expect(h.memory.tables.marketplaceLinkAttempt.rows).toMatchObject([{ verificationUrl: "https://page.test/authorize?attempt=1" }]);
+    expect(messagesAt(h, "warn")).toEqual([expect.stringContaining("not renewed: MARKETPLACE_REFUSED")]);
+  });
+
   it("a renewal that fails keeps the old page, logged", async () => {
     const { adapter } = adapterWith([page(1), new Error("socket hang up")], DAY);
     const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
     await start(h);
 
-    later(h, DAY);
-    const [row] = h.memory.tables.marketplaceLinkAttempt.rows as { expiresAt: Date }[];
-    row!.expiresAt = new Date(h.clock.at.getTime() + 30 * 60_000);
+    laterKeptAlive(h, DAY);
 
     expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
-    expect(h.logged.filter((entry) => entry.level === "warn").map((entry) => entry.message)).toEqual([
+    expect(messagesAt(h, "warn")).toEqual([
       expect.stringContaining("not renewed: socket hang up"),
     ]);
   });
@@ -128,11 +154,21 @@ describe("a per-attempt authorization page", () => {
   });
 
   it("[T14] a lost answer opens no attempt and is a retry", async () => {
-    const { adapter } = adapterWith([new Error("socket hang up")]);
+    const { adapter } = adapterWith([{ kind: "retry", reason: "socket hang up" }]);
     const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
 
     expect(await start(h)).toEqual({ kind: "retry", reason: "socket hang up" });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toEqual([]);
+    expect(messagesAt(h, "error")).toEqual([]);
+  });
+
+  it("an adapter that throws at Conectar opens no attempt, and its error reaches the host's logger", async () => {
+    const { adapter } = adapterWith([new TypeError("cannot read properties of undefined")]);
+    const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
+
+    expect(await start(h)).toEqual({ kind: "retry", reason: "cannot read properties of undefined" });
+    expect(h.memory.tables.marketplaceLinkAttempt.rows).toEqual([]);
+    expect(messagesAt(h, "error")).toEqual([expect.stringContaining(`authorization page of ${TENANT} threw`)]);
   });
 
   it("[T14] a page that is not https opens no attempt", async () => {

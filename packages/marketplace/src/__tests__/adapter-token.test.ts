@@ -126,7 +126,10 @@ describe("the connection hands its merchant id to every call", () => {
   const seal = (plaintext: string) => `sealed:${Buffer.from(plaintext).toString("base64")}`;
   const open = (sealed: string) => Buffer.from(sealed.slice("sealed:".length), "base64").toString();
 
-  async function connectionWith(externalMerchantId: string | null) {
+  const LINKED_APP = { clientId: "linked-app", clientSecret: "linked-secret", webhookSecret: null };
+
+  /** The connection read for a row of `authMode`, holding `blob`, naming `externalMerchantId`. */
+  async function connectionWith(externalMerchantId: string | null, authMode = "CREDENTIALS", blob = JSON.stringify(APP)) {
     const memory = createMemoryDb();
     await memory.db.marketplaceIntegration.upsert({
       where: { clientId_provider: { clientId: "tenant-1", provider: "IFOOD" } },
@@ -136,12 +139,13 @@ describe("the connection hands its merchant id to every call", () => {
         provider: "IFOOD",
         environment: "PRODUCTION",
         enabled: true,
-        authMode: "CREDENTIALS",
+        authMode,
         externalMerchantId,
-        credentials: seal(JSON.stringify(APP)),
+        credentials: seal(blob),
       },
     });
-    const ctx = { ports: { db: async () => memory.db, secrets: { seal, open } }, tokens: new Map() } as unknown as EngineContext;
+    const ports = { db: async () => memory.db, secrets: { seal, open }, appCredentials: async () => LINKED_APP };
+    const ctx = { ports, tokens: new Map() } as unknown as EngineContext;
     return readOutboundConnection(ctx, "tenant-1", "IFOOD");
   }
 
@@ -151,6 +155,21 @@ describe("the connection hands its merchant id to every call", () => {
       credentials: APP,
       merchantId: "5764607523034234880",
     });
+  });
+
+  it("[T6] names the merchant of a store linked through the centralized app", async () => {
+    const appLink = JSON.stringify({ clientId: "", clientSecret: "", webhookSecret: null, app: true });
+    expect(await connectionWith("5764607523034234880", "LINKED", appLink)).toEqual({
+      environment: "PRODUCTION",
+      credentials: LINKED_APP,
+      merchantId: "5764607523034234880",
+    });
+  });
+
+  it("[T6] names the merchant of a store linked with its own grant", async () => {
+    const connection = await connectionWith("5764607523034234880", "LINKED", JSON.stringify({ refreshToken: "refresh-1" }));
+    expect(connection).toMatchObject({ environment: "PRODUCTION", credentials: LINKED_APP, merchantId: "5764607523034234880" });
+    expect(connection?.grant?.key).toBe("LINK:IFOOD:PRODUCTION:tenant-1");
   });
 
   it("[T6] hands no key at all when the connection names none", async () => {

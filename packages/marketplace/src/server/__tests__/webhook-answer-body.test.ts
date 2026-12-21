@@ -40,24 +40,34 @@ function answeringAdapter(): MarketplaceAdapter {
   };
 }
 
+/** The app's own key: what signs every delivery to the app's single address. */
+const APP = { clientId: "app-id", clientSecret: "app-secret", webhookSecret: "app-hook" };
+
 function harness(): Harness {
-  return createHarness({ adapters: [createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), answeringAdapter()] });
+  return createHarness({
+    adapters: [createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), answeringAdapter()],
+    appCredentials: () => APP,
+  });
 }
 
-function routeOf(engine: MarketplaceEngine): WireRoute<unknown> {
+const STORE_DOOR = "/webhooks/marketplace/:tenantSlug/:provider";
+const APP_DOOR = "/webhooks/marketplace/:provider";
+
+function routeOf(engine: MarketplaceEngine, path = STORE_DOOR): WireRoute<unknown> {
   const api = createApiMarketplace({
     engine,
     copy: MARKETPLACE_SERVER_COPY_EN_US,
     tenantBySlug: async (slug) => (slug === "loja" ? TENANT : null),
     logger: { info: () => undefined, warn: () => undefined, error: () => undefined },
   });
-  return api.routes.find((route) => route.path === "/webhooks/marketplace/:tenantSlug/:provider") as WireRoute<unknown>;
+  return api.routes.find((route) => route.path === path) as WireRoute<unknown>;
 }
 
-function post(h: Harness, provider: string, raw: string, key = "hook") {
-  return routeOf(h.engine).handle({
+function post(h: Harness, provider: string, raw: string, key = "hook", door = STORE_DOOR) {
+  const params: Record<string, string> = door === STORE_DOOR ? { tenantSlug: "loja", provider } : { provider };
+  return routeOf(h.engine, door).handle({
     actor: undefined,
-    params: { tenantSlug: "loja", provider },
+    params,
     query: {},
     request: new Request("https://host.test/hook", {
       method: "POST",
@@ -67,7 +77,13 @@ function post(h: Harness, provider: string, raw: string, key = "hook") {
   });
 }
 
-const placed = (orderId: string) => JSON.stringify({ ...ifoodPlaced(orderId), merchantId: "merchant-ANSWERED" });
+const placed = (orderId: string, merchantId = "merchant-ANSWERED") => JSON.stringify({ ...ifoodPlaced(orderId), merchantId });
+
+/** A delivery to the app's single address, signed with the app's key. */
+const appPost = (h: Harness, raw: string) => post(h, "ANSWERED", raw, APP.webhookSecret, APP_DOOR);
+
+/** `raw` with its order id written as a bare 19-digit number, beyond a JavaScript number's exact range. */
+const withBigOrderId = (raw: string) => raw.replace('"orderId":"PLACEHOLDER"', '"orderId":5764607523034234881');
 
 describe("an adapter's own answer body", () => {
   it("[T8] a recorded delivery is answered with the adapter's body", async () => {
@@ -118,7 +134,7 @@ describe("an adapter's own parse", () => {
   it("a 19-digit order id travels whole to the stored order", async () => {
     const h = harness();
     await h.connect("ANSWERED", { webhookSecret: "hook" });
-    const raw = placed("PLACEHOLDER").replace('"orderId":"PLACEHOLDER"', '"orderId":5764607523034234881');
+    const raw = withBigOrderId(placed("PLACEHOLDER"));
 
     expect(await post(h, "ANSWERED", raw)).toEqual({ status: 200, body: ANSWER });
     const [row] = h.memory.tables.marketplaceInboxEvent.rows as { externalOrderId?: string }[];
@@ -130,6 +146,39 @@ describe("an adapter's own parse", () => {
     await h.connect("ANSWERED", { webhookSecret: "hook" });
 
     expect(await post(h, "ANSWERED", "{not json")).toMatchObject({ status: 400 });
+    expect(h.memory.tables.marketplaceInboxEvent.rows).toEqual([]);
+  });
+});
+
+describe("the app's single address (a centralized app's deliveries)", () => {
+  it("a delivery routed to its store keeps its 19-digit id whole and gets the adapter's body", async () => {
+    const h = harness();
+    await h.connect("ANSWERED", { webhookSecret: "hook" });
+
+    expect(await appPost(h, withBigOrderId(placed("PLACEHOLDER")))).toEqual({ status: 200, body: ANSWER });
+    const [row] = h.memory.tables.marketplaceInboxEvent.rows as { clientId?: string | null; externalOrderId?: string }[];
+    expect(row).toMatchObject({ clientId: TENANT, externalOrderId: "5764607523034234881" });
+  });
+
+  it("a delivery no store holds is recorded with no store, its id whole, and gets the adapter's body", async () => {
+    const h = harness();
+
+    expect(await appPost(h, withBigOrderId(placed("PLACEHOLDER", "merchant-nobody")))).toEqual({ status: 200, body: ANSWER });
+    const [row] = h.memory.tables.marketplaceInboxEvent.rows as { clientId?: string | null; externalOrderId?: string }[];
+    expect(row).toMatchObject({ clientId: null, externalOrderId: "5764607523034234881" });
+  });
+
+  it("an event no store holds and the engine does not read still gets the adapter's body", async () => {
+    const h = harness();
+    const raw = JSON.stringify({ code: "NOT_AN_EVENT", merchantId: "merchant-nobody" });
+
+    expect(await appPost(h, raw)).toEqual({ status: 200, body: ANSWER });
+  });
+
+  it("an unreadable body is a 400 there too, before anything is recorded", async () => {
+    const h = harness();
+
+    expect(await appPost(h, "{12345678901234567890:1}")).toMatchObject({ status: 400, body: { error: "invalid_json" } });
     expect(h.memory.tables.marketplaceInboxEvent.rows).toEqual([]);
   });
 });

@@ -26,7 +26,7 @@ describe("parseJsonSafeIntegers", () => {
   });
 
   it("throws exactly where JSON.parse throws", () => {
-    for (const raw of ["", "{", "{order_id: 1}", "[01]", "57646075230342348811x"]) {
+    for (const raw of ["", "{", "{order_id: 1}", "[01]", "57646075230342348811x", "{12345678901234567890:1}", "[12345678901234567890 1]"]) {
       expect(() => JSON.parse(raw)).toThrow();
       expect(() => parseJsonSafeIntegers(raw)).toThrow();
     }
