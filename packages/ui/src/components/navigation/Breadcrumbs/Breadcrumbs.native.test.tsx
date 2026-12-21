@@ -62,7 +62,7 @@ describe('Breadcrumbs (native)', () => {
   it('spells every id from the trail, and an item keeps its own', () => {
     trail({ dataTestId: 't', items: [{ label: 'A' }, { label: 'B', dataTestId: 'own' }, { label: 'C' }] });
     for (const id of ['t', 't-link-0', 'own', 't-item-2']) expect(screen.getByTestId(id)).toBeTruthy();
-    expect(screen.queryByTestId('t-link-1')).toBeNull();
+    expect(screen.queryAllByTestId('t-link-1')).toHaveLength(0);
   });
 
   it('treats an explicitly undefined prop as absent', () => {
@@ -173,24 +173,24 @@ describe('Breadcrumbs (native)', () => {
       trail({ dataTestId: 't', items: plain(8), maxItems: 4, collapseBehavior: 'ellipsis' });
       expect(labels()).toEqual(['N0', 'N1', '...', 'N6', 'N7']);
       expect(screen.getByTestId('t-ellipsis')).toHaveAttribute('aria-label', 'Mais itens');
-      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 
-    it('counts by mobileMaxItems below the sm breakpoint', () => {
+    it('counts by mobileMaxItems below the sm breakpoint', async () => {
       setWidth(390);
       trail({ items: plain(4), mobileMaxItems: 3 });
       expect(screen.getByRole('button', { name: 'Mostrar mais' })).toBeTruthy();
       setWidth(1024);
-      expect(screen.queryByRole('button', { name: 'Mostrar mais' })).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Mostrar mais' })).toBeNull());
       expect(labels()).toHaveLength(4);
     });
   });
 
   it('draws the house on the first crumb only, unless told not to or given an icon', () => {
-    const icons = (): number => screen.getByTestId('breadcrumbs-link-0').querySelectorAll('svg').length;
+    const icons = (place = 0): number => screen.getByTestId(`breadcrumbs-link-${place}`).querySelectorAll('svg').length;
     const first = trail({ items: plain(3) });
     expect(icons()).toBe(1);
-    expect(screen.getByTestId('breadcrumbs-link-1').querySelector('svg')).toBeNull();
+    expect(icons(1)).toBe(0);
     first.unmount();
     const second = trail({ items: plain(3), showHomeIcon: false });
     expect(icons()).toBe(0);
@@ -238,14 +238,14 @@ describe('Breadcrumbs (native)', () => {
       }
     });
 
-    it('rings a focused crumb and clears it on blur', () => {
+    it('rings a focused crumb and clears it on blur', async () => {
       trail({ items: plain(2) });
       const link = screen.getByRole('link', { name: 'N0' });
       vi.spyOn(link, 'matches').mockReturnValue(true);
-      fireEvent.focus(link);
-      expect(getComputedStyle(link).outlineWidth).toBe('2px');
-      fireEvent.blur(link);
-      expect(getComputedStyle(link).outlineWidth).toBe('0px');
+      fireEvent.focusIn(link);
+      await waitFor(() => expect(getComputedStyle(link).outlineWidth).toBe('2px'));
+      fireEvent.focusOut(link);
+      await waitFor(() => expect(getComputedStyle(link).outlineWidth).toBe('0px'));
     });
 
     it('takes the caller style and a ref', () => {
