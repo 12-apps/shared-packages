@@ -173,6 +173,10 @@
       "default": "./dist/data-display/Banner.js"
     },
     "./data-display/Carousel": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Carousel/index.native.d.ts",
+        "default": "./dist/native/data-display/Carousel.js"
+      },
       "types": "./dist/types/components/data-display/Carousel/index.d.ts",
       "default": "./dist/data-display/Carousel.js"
     },

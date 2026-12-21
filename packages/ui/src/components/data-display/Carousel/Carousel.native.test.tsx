@@ -1,0 +1,208 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import * as React from 'react';
+import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Carousel, type CarouselProps } from './index.native';
+import { drag } from '../../../platform/__tests__/touch.fixture';
+import { PT_BR_CAROUSEL_COPY } from '../../../pt-BR';
+
+const PHOTOS = ['a', 'b', 'c', 'd'].map((id) => ({ id, content: null, image: `https://x.test/${id}.jpg`, alt: `Foto ${id}` }));
+
+const mount = async (props: Partial<CarouselProps> = {}) => {
+  const all = { items: PHOTOS, copy: PT_BR_CAROUSEL_COPY, ...props };
+  const view = render(<Carousel {...all} />);
+  // The reduced-motion answer arrives a tick after mount.
+  await act(async () => {});
+  return { ...view, update: (next: Partial<CarouselProps>) => view.rerender(<Carousel {...all} {...next} />) };
+};
+
+const frame = () => screen.getByTestId('carousel-container');
+const slide = (index: number) => screen.getByTestId(`carousel-slide-${index}`);
+const shown = () => screen.getAllByTestId(/^carousel-slide-/).findIndex((el) => el.dataset.active === 'true');
+const swipe = (from: number, to: number) => drag(slide(shown()), [from, 100], [to, 100]);
+
+const reduceMotion = (reduced: boolean) =>
+  vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
+
+beforeEach(() => {
+  reduceMotion(true);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('Carousel on React Native', () => {
+  it('pages with a swipe, wraps, and reports each change', async () => {
+    const onChange = vi.fn();
+    await mount({ onChange });
+    swipe(300, 100);
+    expect(shown()).toBe(1);
+    swipe(100, 300);
+    swipe(100, 300);
+    expect(shown()).toBe(3);
+    expect(onChange.mock.calls).toEqual([[1], [0], [3]]);
+  });
+
+  it('stops at both ends without `loop`, and ignores a vertical drag', async () => {
+    await mount({ loop: false });
+    swipe(100, 300);
+    expect(shown()).toBe(0);
+    drag(slide(0), [100, 300], [100, 100]);
+    expect(shown()).toBe(0);
+    expect(screen.getByRole('button', { name: PT_BR_CAROUSEL_COPY.previous })).toHaveAttribute('aria-disabled', 'true');
+    for (let i = 0; i < 5; i += 1) swipe(300, 100);
+    expect(shown()).toBe(3);
+    expect(screen.getByTestId('carousel-next-button')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('pages from the arrows, the indicators and the thumbnails', async () => {
+    await mount({ showThumbnails: true });
+    fireEvent.click(screen.getByTestId('carousel-next-button'));
+    expect(shown()).toBe(1);
+    fireEvent.click(screen.getByTestId('carousel-prev-button'));
+    expect(shown()).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: PT_BR_CAROUSEL_COPY.goToSlide?.(3) }));
+    expect(shown()).toBe(2);
+    expect(screen.getByTestId('carousel-indicator-2')).toHaveAttribute('data-active', 'true');
+    fireEvent.click(within(screen.getByTestId('carousel-thumbnails')).getByRole('button', { name: 'Foto d' }));
+    expect(shown()).toBe(3);
+  });
+
+  it('reports a tap on the slide, and never the end of a swipe or a scroll', async () => {
+    const onClick = vi.fn();
+    await mount({ onClick });
+    const photo = () => within(slide(shown())).getByRole('img');
+    drag(photo(), [300, 100], [100, 100]);
+    drag(photo(), [100, 300], [100, 100]);
+    expect(onClick).not.toHaveBeenCalled();
+    drag(photo(), [100, 100], [102, 100]);
+    expect(onClick).toHaveBeenCalledExactlyOnceWith(PHOTOS[1], 1);
+  });
+
+  it('answers the arrow keys and Enter in a browser', async () => {
+    const onClick = vi.fn();
+    await mount({ onClick });
+    expect(frame()).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(frame(), { key: 'ArrowRight' });
+    expect(shown()).toBe(1);
+    fireEvent.keyDown(frame(), { key: 'Enter' });
+    expect(onClick).toHaveBeenCalledExactlyOnceWith(PHOTOS[1], 1);
+  });
+
+  it('says what it is: the region, the slide, the photo and the live track', async () => {
+    const { update } = await mount();
+    const region = screen.getByRole('region', { name: PT_BR_CAROUSEL_COPY.region });
+    expect(region).toHaveAttribute('aria-roledescription', PT_BR_CAROUSEL_COPY.roleDescription);
+    expect(slide(0)).toHaveAttribute('aria-label', PT_BR_CAROUSEL_COPY.slideLabel?.(1, 4));
+    expect(screen.getByRole('img', { name: 'Foto a' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Foto b' })).toBeNull();
+    expect(screen.getByTestId('carousel-track')).toHaveAttribute('aria-live', 'polite');
+    update({ autoPlay: true });
+    expect(screen.getByTestId('carousel-track')).toHaveAttribute('aria-live', 'off');
+  });
+
+  it('starts at `startIndex`, clamps it, and words the counter from it', async () => {
+    const { update } = await mount({ startIndex: 9, showCounter: true });
+    expect(shown()).toBe(3);
+    expect(screen.getByTestId('carousel-counter')).toHaveTextContent(PT_BR_CAROUSEL_COPY.position?.(4, 4) ?? '');
+    update({ items: PHOTOS.slice(0, 2) });
+    expect(shown()).toBe(1);
+  });
+
+  it('plays by itself, pauses under a pointer, and is still while disabled', async () => {
+    const { update } = await mount({ autoPlay: true, autoPlayInterval: 1000 });
+    vi.useFakeTimers();
+    update({ autoPlay: true, autoPlayInterval: 500 });
+    act(() => void vi.advanceTimersByTime(500));
+    expect(shown()).toBe(1);
+    fireEvent.mouseOver(frame());
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(shown()).toBe(1);
+    fireEvent.mouseOut(frame());
+    update({ autoPlay: true, disabled: true });
+    act(() => void vi.advanceTimersByTime(9000));
+    expect(shown()).toBe(1);
+  });
+
+  it('draws no chrome for one slide, no arrows while disabled or for touch, and the row below outside the frame', async () => {
+    const { update } = await mount({ items: PHOTOS.slice(0, 1), showCounter: true, showThumbnails: true });
+    for (const id of ['carousel-navigation', 'carousel-indicators', 'carousel-counter', 'carousel-thumbnails']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(frame()).not.toHaveAttribute('tabindex');
+    update({ items: PHOTOS, disabled: true });
+    expect(screen.queryByTestId('carousel-navigation')).toBeNull();
+    update({ items: PHOTOS, hideArrowsOnTouch: true, indicatorPosition: 'below' });
+    expect(screen.queryByTestId('carousel-navigation')).toBeNull();
+    expect(frame()).not.toContainElement(screen.getByTestId('carousel-indicators'));
+  });
+
+  it('takes its height from the number, the size preset, or the proportion in `style`', async () => {
+    const { update } = await mount();
+    expect(frame()).toHaveStyle({ height: '400px' });
+    update({ height: 220 });
+    expect(frame()).toHaveStyle({ height: '220px' });
+    update({ height: '100%', size: 'sm' });
+    expect(frame()).toHaveStyle({ height: '300px' });
+    update({ style: { height: 'auto', aspectRatio: 4 / 3 } });
+    expect(frame()).toHaveStyle({ height: 'auto' });
+    expect(Number.parseFloat(frame().style.aspectRatio)).toBeCloseTo(4 / 3);
+  });
+
+  it('wraps bare words in a Text and draws an element as given', async () => {
+    await mount({
+      items: [
+        { id: 'w', title: 'Promoção', description: 'Só hoje', content: 'Leve dois' },
+        { id: 'e', content: <Text testID="own">Meu slide</Text> },
+      ],
+    });
+    expect(screen.getByRole('heading', { name: 'Promoção', level: 5 })).toBeInTheDocument();
+    expect(slide(0)).toHaveTextContent('Leve dois');
+    expect(slide(1)).toContainElement(screen.getByTestId('own'));
+  });
+
+  it('shows only a spinner while loading, and swipes once it is done', async () => {
+    const { update } = await mount({ loading: true });
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByTestId('carousel-container')).toBeNull();
+    update({ loading: false });
+    swipe(300, 100);
+    expect(shown()).toBe(1);
+  });
+});
+
+describe('the page turn', () => {
+  const visible = () => PHOTOS.flatMap((_, i) => (getComputedStyle(slide(i)).display === 'none' ? [] : [i]));
+
+  it('keeps the photo it leaves under the new one until the turn ends', async () => {
+    reduceMotion(false);
+    // react-native-web ends every animation at once under a test runner, so the end is ours to call.
+    let end: Animated.EndCallback = () => {};
+    const timing = vi.spyOn(Animated, 'timing').mockReturnValue({
+      start: (callback: Animated.EndCallback) => {
+        end = callback;
+      },
+      stop: () => {},
+    } as Animated.CompositeAnimation);
+    await mount({ animation: 'fade' });
+    expect(timing).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('carousel-next-button'));
+    expect(visible()).toEqual([0, 1]);
+    expect(slide(0)).toHaveAttribute('aria-hidden', 'true');
+    expect(slide(1)).toHaveStyle({ opacity: '0' });
+    expect(timing).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 600 }));
+    act(() => end({ finished: true }));
+    expect(visible()).toEqual([1]);
+  });
+
+  it('turns at once under reduced motion', async () => {
+    await mount({ animation: 'fade' });
+    fireEvent.click(screen.getByTestId('carousel-next-button'));
+    expect(visible()).toEqual([1]);
+    expect(slide(1)).toHaveStyle({ opacity: '1' });
+  });
+});
