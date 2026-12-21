@@ -3,12 +3,14 @@ import { useState, type JSX } from 'react';
 import { email, required } from '@12-apps/forms-core';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
+import { MenuSelect, type SelectProps } from '@12-apps/ui/form/MenuSelect';
 import {
   Fields,
   FormContainer,
   FormErrorSnackbar,
   SubmitButton,
 } from '@12-apps/ui/form/total-form';
+import { Box } from '@12-apps/ui/mui/Box';
 import { Stack } from '@12-apps/ui/mui/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -57,14 +59,174 @@ export function toInviteSelection(
   };
 }
 
+/**
+ * The role picker as ONE closed field that opens a list of every role, system
+ * and custom, each ticked on its own. The host's words, since the two headings
+ * of the checklists say nothing about a single field.
+ */
+export interface InviteRoleSelect {
+  /** The heading over the field, and its accessible name. */
+  title: string;
+  /** What the field says while nothing is chosen. */
+  placeholder: string;
+  /** A custom role whose name is also a system role's label, told apart. */
+  sameName: (name: string) => string;
+}
+
 interface InviteFormBodyProps {
   copy: TeamScreenCopy;
   labels: RbacLabels;
   systemRoles: readonly string[];
   customRoles: readonly string[];
-  /** The role ticked when the form opens. The inviter may add any others. */
+  /** The role ticked when the form opens, or '' for none. The inviter may add any others. */
   defaultRole: string;
+  /** Absent, two checklists: the system roles, then the custom ones. */
+  roleSelect?: InviteRoleSelect;
   onSubmit: (selection: InviteSelection) => Promise<void>;
+}
+
+/** One heading over its checkboxes. */
+function RoleChecklist({
+  title,
+  names,
+  labelFor,
+  picked,
+  onToggle,
+}: {
+  title: string;
+  names: readonly string[];
+  labelFor: (name: string) => string;
+  picked: ReadonlySet<string>;
+  onToggle: (name: string, checked: boolean) => void;
+}): JSX.Element {
+  return (
+    <div>
+      <Text variant="caption" as="p" color="secondary">
+        {title}
+      </Text>
+      <Stack>
+        {names.map((name) => (
+          <Checkbox
+            key={name}
+            label={labelFor(name)}
+            checked={picked.has(name)}
+            data-testid={`invite-role-opt-${name}`}
+            onChange={(_event, checked) => onToggle(name, checked)}
+          />
+        ))}
+      </Stack>
+    </div>
+  );
+}
+
+/**
+ * The open list: bounded, cutting a row in half so it shows it scrolls, and a tick on
+ * every chosen row, so the choice is never told by the tint alone. The tick is
+ * silent (`/ ''`): the row already announces itself as selected.
+ */
+const ROLE_MENU: SelectProps['MenuProps'] = {
+  slotProps: { paper: { sx: { maxHeight: 382 } } },
+  sx: {
+    '& .MuiMenuItem-root': { minHeight: 44, whiteSpace: 'normal' },
+    '& .MuiMenuItem-root.Mui-selected::after': {
+      content: "'✓' / ''",
+      marginLeft: 'auto',
+      paddingLeft: 2,
+      fontWeight: 700,
+    },
+  },
+};
+
+/** One list has no headings, so a custom "Cashier" beside the system's must say which it is. */
+function roleNamer(
+  words: InviteRoleSelect,
+  labels: RbacLabels,
+  systemRoles: readonly string[],
+  customRoles: readonly string[],
+): (name: string) => string {
+  const custom = new Set(customRoles);
+  const taken = new Set(systemRoles.map((name) => labels.roleLabel(name)));
+  return (name) => {
+    if (!custom.has(name)) return labels.roleLabel(name);
+    return taken.has(name) ? words.sameName(name) : name;
+  };
+}
+
+/** Every role in one field: it lists what is chosen, and opens to choose more. */
+function RoleSelect({
+  words,
+  names,
+  labelFor,
+  picked,
+  error,
+  onPick,
+}: {
+  words: InviteRoleSelect;
+  names: readonly string[];
+  labelFor: (name: string) => string;
+  picked: ReadonlySet<string>;
+  error: boolean;
+  onPick: (names: readonly string[]) => void;
+}): JSX.Element {
+  const chosen = names.filter((name) => picked.has(name));
+  return (
+    <Stack spacing={0.75}>
+      <Text variant="body" as="p" weight="medium">
+        {words.title}
+      </Text>
+      <MenuSelect
+        multiple
+        displayEmpty
+        aria-label={words.title}
+        dataTestId="invite-role"
+        options={names.map((name) => ({ value: name, label: labelFor(name) }))}
+        value={chosen}
+        error={error}
+        renderValue={() =>
+          chosen.length > 0 ? chosen.map(labelFor).join(', ') : words.placeholder
+        }
+        onChange={(event) => onPick(event.target.value as string[])}
+        MenuProps={ROLE_MENU}
+      />
+    </Stack>
+  );
+}
+
+/**
+ * The ticked roles, and whether an empty set is worth a warning yet: once the
+ * inviter has touched the picker or tried to send, never on a form that merely
+ * opened with nothing ticked.
+ */
+function useRolePick(defaultRole: string): {
+  picked: ReadonlySet<string>;
+  toggle: (name: string, checked: boolean) => void;
+  replace: (names: readonly string[]) => void;
+  attempt: () => void;
+  warn: boolean;
+} {
+  const [picked, setPicked] = useState<Set<string>>(
+    () => new Set(defaultRole ? [defaultRole] : []),
+  );
+  const [judged, setJudged] = useState(false);
+  const toggle = (name: string, checked: boolean): void => {
+    setJudged(true);
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(name);
+      else next.delete(name);
+      return next;
+    });
+  };
+  return {
+    picked,
+    toggle,
+    replace: (names) => {
+      setJudged(true);
+      setPicked(new Set(names));
+    },
+    attempt: () => setJudged(true),
+    warn: judged && picked.size === 0,
+  };
 }
 
 /**
@@ -83,78 +245,71 @@ function InviteFormBody({
   systemRoles,
   customRoles,
   defaultRole,
+  roleSelect,
   onSubmit,
 }: InviteFormBodyProps): JSX.Element {
-  const [picked, setPicked] = useState<Set<string>>(
-    () => new Set(defaultRole ? [defaultRole] : []),
-  );
-
-  const toggle = (name: string, checked: boolean): void => {
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(name);
-      else next.delete(name);
-      return next;
-    });
-  };
-
-  const group = (
-    title: string,
-    names: readonly string[],
-    labelFor: (name: string) => string,
-  ): JSX.Element => (
-    <div>
-      <Text variant="caption" as="p" color="secondary">
-        {title}
-      </Text>
-      <Stack>
-        {names.map((name) => (
-          <Checkbox
-            key={name}
-            label={labelFor(name)}
-            checked={picked.has(name)}
-            data-testid={`invite-role-opt-${name}`}
-            onChange={(_event, checked) => toggle(name, checked)}
-          />
-        ))}
-      </Stack>
-    </div>
-  );
+  const { picked, toggle, replace, attempt, warn } = useRolePick(defaultRole);
+  const shared = { picked, onToggle: toggle };
 
   return (
-    <FormContainer<InviteFormValues>
-      initialValues={{ email: '' }}
-      schema={{ email: [required(copy.inviteEmailRequired), email(copy.inviteEmailInvalid)] }}
-      onSubmit={async (values) => {
-        // An invite that grants nothing is refused on screen, where the warning
-        // above already says why — never posted and turned down by the server.
-        if (picked.size === 0) return;
-        await onSubmit(toInviteSelection(values.email, picked, systemRoles, customRoles));
-      }}
-      dataTestId="invite-form"
-    >
-      <Fields.TextField
-        name="email"
-        type="email"
-        autoComplete="off"
-        label={copy.inviteEmailLabel}
-      />
-      {group(copy.inviteRoleLabel, systemRoles, labels.roleLabel)}
-      {customRoles.length > 0 &&
-        group(copy.inviteCustomRolesTitle, customRoles, (name) => name)}
-      {picked.size === 0 && (
-        <Alert
-          variant="warning"
-          description={copy.inviteNoRole}
-          data-testid="invite-no-role"
+    // Captured, so an empty picker is judged even when the address is refused first.
+    <Box onSubmitCapture={attempt}>
+      <FormContainer<InviteFormValues>
+        initialValues={{ email: '' }}
+        schema={{
+          email: [required(copy.inviteEmailRequired), email(copy.inviteEmailInvalid)],
+        }}
+        onSubmit={async (values) => {
+          // An invite that grants nothing is refused on screen, where the warning
+          // above already says why — never posted and turned down by the server.
+          if (picked.size === 0) return;
+          await onSubmit(toInviteSelection(values.email, picked, systemRoles, customRoles));
+        }}
+        dataTestId="invite-form"
+      >
+        <Fields.TextField
+          name="email"
+          type="email"
+          autoComplete="off"
+          label={copy.inviteEmailLabel}
         />
-      )}
-      <Text variant="caption" as="span">
-        {copy.inviteHint}
-      </Text>
-      <SubmitButton>{copy.inviteAction}</SubmitButton>
-      <FormErrorSnackbar message={copy.inviteFormError} />
-    </FormContainer>
+        {roleSelect ? (
+          <RoleSelect
+            words={roleSelect}
+            names={[...systemRoles, ...customRoles]}
+            labelFor={roleNamer(roleSelect, labels, systemRoles, customRoles)}
+            picked={picked}
+            error={warn}
+            onPick={replace}
+          />
+        ) : (
+          <>
+            <RoleChecklist
+              {...shared}
+              title={copy.inviteRoleLabel}
+              names={systemRoles}
+              labelFor={labels.roleLabel}
+            />
+            {customRoles.length > 0 && (
+              <RoleChecklist
+                {...shared}
+                title={copy.inviteCustomRolesTitle}
+                names={customRoles}
+                labelFor={(name) => name}
+              />
+            )}
+          </>
+        )}
+        {warn && (
+          <Alert variant="warning" description={copy.inviteNoRole} data-testid="invite-no-role" />
+        )}
+        <Text variant="caption" as="span">
+          {copy.inviteHint}
+        </Text>
+        <SubmitButton>{copy.inviteAction}</SubmitButton>
+        <FormErrorSnackbar message={copy.inviteFormError} />
+      </FormContainer>
+    </Box>
   );
 }
 

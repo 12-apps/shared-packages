@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useRef, type JSX, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 
 import type { useServerDataViews } from '@12-apps/app-shell/react';
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { DataViewsGrid, type RowAction } from '@12-apps/ui/data-display/DataViews';
-import { Dialog, DialogContent } from '@12-apps/ui/feedback/Dialog';
 import { Button } from '@12-apps/ui/form/Button';
 import { HeaderButton } from '@12-apps/ui/form/HeaderButton';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
@@ -27,7 +26,6 @@ import {
   type TeamRow,
   type TeamExtraColumn,
 } from './team-grid-config';
-import { TeamInviteForm } from './team-invite-form';
 import type { RbacRefusal } from './transport';
 import type { AddedMember, TeamActions } from './use-team-actions';
 
@@ -40,8 +38,8 @@ import type { AddedMember, TeamActions } from './use-team-actions';
 export type RefusalAction = (refusal: RbacRefusal) => ReactNode;
 
 /**
- * The roster screen's chrome — the header controls, the banners, the invite
- * popup and the grid. Split from `team-screen.tsx` so that file stays inside
+ * The roster screen's chrome — the header controls, the banners and the
+ * grid; the invite popup is `team-invite-dialog.tsx`. Split from `team-screen.tsx` so that file stays inside
  * the size gate; nothing here holds state of its own.
  */
 
@@ -195,105 +193,6 @@ export function TeamBanners({
   );
 }
 
-/** The invite popup, opened from the header action. */
-/**
- * What the invite form may hand out — ONE prop rather than three.
- *
- * Grouped because the three travel together everywhere and because the screen
- * that passes them sits on an 80-line ceiling: spreading them cost six lines of
- * its budget on plumbing that carries no decision.
- */
-export interface InviteRoleOptions {
-  system: readonly string[];
-  custom: readonly string[];
-  /**
-   * The host's stated opening role. The fallback to the first system role
-   * resolves HERE rather than in the screen: it is a property of this form, and
-   * leaving it upstream spent two branches of the screen's complexity budget on
-   * a default nothing else reads.
-   */
-  opening?: string;
-}
-
-/**
- * Why an add was refused, at the top of the dialog (FUT-3137). The submit sits
- * under the role list, so the content is usually scrolled to the bottom when
- * the answer lands; the alert brings itself into view, or it would be as
- * unseen as the page banner behind the modal it replaces.
- */
-function InviteRefusal({
-  title,
-  refusal,
-  action,
-}: {
-  title: string;
-  refusal: RbacRefusal;
-  action?: RefusalAction;
-}): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Optional: a host's jsdom has none, and a throw here would unmount the screen.
-    ref.current?.scrollIntoView?.({ block: 'nearest' });
-    // Every refusal is a new object, so a second identical one scrolls again.
-  }, [refusal]);
-  const way = action?.(refusal);
-  return (
-    // The margin keeps the alert's edge off the scroller's when it scrolls up.
-    <Box ref={ref} sx={{ mb: 2, scrollMarginTop: '16px' }}>
-      <Alert variant="danger" title={title} description={refusal.error} data-testid="invite-error">
-        {way ? <Box sx={{ mt: 1 }}>{way}</Box> : null}
-      </Alert>
-    </Box>
-  );
-}
-
-export function InviteDialog({
-  actions,
-  copy,
-  labels,
-  roles,
-  refusalAction,
-}: {
-  actions: TeamActions;
-  copy: RbacWebCopy;
-  labels: RbacLabels;
-  roles: InviteRoleOptions;
-  refusalAction?: RefusalAction;
-}): JSX.Element {
-  const opening = roles.opening ?? roles.system[0] ?? '';
-  return (
-    <Dialog
-      open={actions.showForm}
-      onClose={actions.toggleForm}
-      title={copy.teamScreen.inviteDialogTitle}
-      size="sm"
-      showCloseButton
-      dataTestId="invite-dialog"
-    >
-      {actions.showForm && (
-        <DialogContent>
-          {actions.inviteRefusal && (
-            <InviteRefusal
-              title={copy.teamScreen.inviteFailedTitle}
-              refusal={actions.inviteRefusal}
-              action={refusalAction}
-            />
-          )}
-          <TeamInviteForm
-            formKey={actions.formKey}
-            copy={copy.teamScreen}
-            labels={labels}
-            systemRoles={roles.system}
-            customRoles={roles.custom}
-            defaultRole={opening}
-            onSubmit={actions.invite}
-          />
-        </DialogContent>
-      )}
-    </Dialog>
-  );
-}
-
 /** The grid itself, split out so the screen body stays inside the size gate. */
 export function TeamBody(props: {
   rows: TeamRow[];
@@ -355,4 +254,3 @@ export function TeamBody(props: {
     />
   );
 }
-
