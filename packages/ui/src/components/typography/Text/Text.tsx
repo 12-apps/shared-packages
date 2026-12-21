@@ -187,6 +187,14 @@ const lineStyles = ({ customTabularNums, customTracking, customTruncate, customL
   };
 };
 
+/**
+ * `balance`: a browser balances only a block container. Skipped on a one-line
+ * text, because the `text-wrap` shorthand resets the wrap mode that
+ * `white-space: nowrap` set and would let the line wrap again.
+ */
+const balanceStyles = (a: { customBalance?: boolean; noWrap?: boolean; customTruncate?: boolean }): CSSObject =>
+  a.customBalance && !a.noWrap && !a.customTruncate ? { display: 'block', textWrap: 'balance' } : {};
+
 const StyledText = styled(Typography, {
   shouldForwardProp: (prop) =>
     ![
@@ -207,6 +215,7 @@ const StyledText = styled(Typography, {
       'customLineHeight',
       'customTruncate',
       'customLines',
+      'customBalance',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -226,13 +235,19 @@ const StyledText = styled(Typography, {
   customTracking?: number;
   customTruncate?: boolean;
   customLines?: number;
+  customBalance?: boolean;
 }>((args) => {
   const { theme, customAlign } = args;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
   // Alignment is a property of a line box, which the default `<span>` does not
   // own, so an aligned Text is a block of its own — as the native Text is.
   const aligned = customAlign ? { display: 'block', textAlign: customAlign } : {};
-  return { ...textVariantStyles(theme, args, baseTextStyles(theme, args)), ...aligned, ...lineStyles(args) };
+  return {
+    ...textVariantStyles(theme, args, baseTextStyles(theme, args)),
+    ...aligned,
+    ...balanceStyles(args),
+    ...lineStyles(args),
+  };
 });
 
 export const Text = React.forwardRef<HTMLElement, TextProps>(
@@ -256,6 +271,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       lineHeight,
       truncate,
       lines,
+      balance,
       children,
       ...others
     },
@@ -286,6 +302,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customLineHeight={lineHeight}
         customTruncate={truncate}
         customLines={lines}
+        customBalance={balance}
         {...(as && { as })}
         {...props}
       >
