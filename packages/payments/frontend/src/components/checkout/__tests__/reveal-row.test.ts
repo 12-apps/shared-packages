@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { waitFor } from "@testing-library/react";
 
-import { ROW_TO_BAR_GAP, SETTLE_MS, barClearance, keepRowClear, revealRow, type RowBox, type SettleDeps } from "../list/reveal-row";
+import { ROW_TO_BAR_GAP, SETTLE_MS, barClearance, keepClearOfBar, revealRow, type RowBox, type SettleDeps } from "../list/reveal-row";
 
 // A test that fails before its own cleanup must not leave a `list-pay-bar` for the next one to find.
 afterEach(() => document.body.replaceChildren());
@@ -149,7 +149,7 @@ describe("revealRow and the focus in the bar", () => {
  * through its own state): the row is revealed again on each size the bar
  * takes, until the buyer scrolls or the settle window ends.
  */
-describe("keepRowClear", () => {
+describe("keepClearOfBar", () => {
   /** A fake browser: the observer, the timer and the buyer's scroll are fired by the test. */
   function fakeDeps() {
     const resized: (() => void)[] = [];
@@ -189,7 +189,7 @@ describe("keepRowClear", () => {
     const { row, bar, release } = rowAndBar();
     const fake = fakeDeps();
     const reveal = vi.fn();
-    keepRowClear(row, reveal, fake.deps);
+    keepClearOfBar(row, reveal, fake.deps);
     expect(reveal).toHaveBeenCalledTimes(1);
     expect(fake.observed).toEqual([[row, bar]]);
     fake.resized[0]!();
@@ -202,7 +202,7 @@ describe("keepRowClear", () => {
     const { row, release } = rowAndBar();
     const fake = fakeDeps();
     const reveal = vi.fn();
-    keepRowClear(row, reveal, fake.deps);
+    keepClearOfBar(row, reveal, fake.deps);
     expect(fake.timers.map((timer) => timer.ms)).toEqual([SETTLE_MS]);
     fake.timers[0]!.done();
     fake.resized[0]!();
@@ -215,7 +215,7 @@ describe("keepRowClear", () => {
     const { row, release } = rowAndBar();
     const fake = fakeDeps();
     const reveal = vi.fn();
-    keepRowClear(row, reveal, fake.deps);
+    keepClearOfBar(row, reveal, fake.deps);
     fake.scrolls[0]!();
     fake.resized[0]!();
     expect(reveal).toHaveBeenCalledTimes(1);
@@ -226,7 +226,7 @@ describe("keepRowClear", () => {
   it("the returned stop releases everything once, however often it is called", () => {
     const { row, release } = rowAndBar();
     const fake = fakeDeps();
-    const stop = keepRowClear(row, vi.fn(), fake.deps);
+    const stop = keepClearOfBar(row, vi.fn(), fake.deps);
     stop();
     stop();
     fake.timers[0]!.done();
@@ -234,10 +234,43 @@ describe("keepRowClear", () => {
     release();
   });
 
+  it("checks the row against the bar at each scroll end and at the settle's end, scrolling at once what it still covers (FUT-7610 R4)", () => {
+    const { row, bar, release } = rowAndBar();
+    // A 768 px tall screen; the bar's top at 400 hides its bottom 368px.
+    const SCREEN = 768;
+    const height = vi.spyOn(window, "innerHeight", "get").mockReturnValue(SCREEN);
+    const box = { top: 500, bottom: 600 };
+    vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => ({ ...box, left: 16, right: 304, x: 16, y: box.top, width: 288, height: 100, toJSON: () => ({}) }));
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ top: 400, bottom: SCREEN, left: 0, right: 320, x: 0, y: 400, width: 320, height: SCREEN - 400, toJSON: () => ({}) });
+    const rowScrolls: { options: unknown; margin: string }[] = [];
+    const scroll = vi.fn((options: unknown) => {
+      rowScrolls.push({ options, margin: row.style.scrollMarginBottom });
+    });
+    Object.defineProperty(row, "scrollIntoView", { value: scroll });
+    const fake = fakeDeps();
+    const scrollEnds: (() => void)[] = [];
+    keepClearOfBar(row, vi.fn(), { ...fake.deps, onScrollEnd: (ended) => { scrollEnds.push(ended); return () => undefined; } });
+    // A smooth scroll that stopped short: the row's bottom still under the bar.
+    scrollEnds[0]!();
+    expect(rowScrolls).toEqual([{ options: { block: "nearest" }, margin: `${SCREEN - 400 + ROW_TO_BAR_GAP}px` }]);
+    // Clear of the bar: nothing to correct.
+    Object.assign(box, { top: 200, bottom: 300 });
+    scrollEnds[0]!();
+    expect(rowScrolls).toHaveLength(1);
+    // Under it again when the settle window ends: corrected once more, then nothing.
+    Object.assign(box, { top: 500, bottom: 600 });
+    fake.timers[0]!.done();
+    expect(rowScrolls).toHaveLength(2);
+    scrollEnds[0]!();
+    expect(rowScrolls).toHaveLength(2);
+    height.mockRestore();
+    release();
+  });
+
   it("with no bar on the page observes the row alone", () => {
     const row = document.createElement("div");
     const fake = fakeDeps();
-    keepRowClear(row, vi.fn(), fake.deps);
+    keepClearOfBar(row, vi.fn(), fake.deps);
     expect(fake.observed).toEqual([[row]]);
   });
 });

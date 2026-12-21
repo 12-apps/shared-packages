@@ -4,7 +4,7 @@ import { useEffect, useRef, type JSX, type ReactNode, type RefObject } from "rea
 
 import { useCheckoutComponents } from "../ui";
 
-import { browserSettleDeps, keepRowClear, revealRow } from "./reveal-row";
+import { browserSettleDeps, keepClearOfBar, revealRow } from "./reveal-row";
 
 /**
  * One row of the one list (FUT-3591): a radio, its label and hint, and — while
@@ -204,7 +204,7 @@ function useRevealOnChoose(chosen: boolean): { row: RefObject<HTMLDivElement | n
     asked.current = false;
     let stop: (() => void) | null = null;
     const frame = view.requestAnimationFrame(() => {
-      stop = keepRowClear(element, () => revealRow(element, { focusAsked: focusAsked.current }), browserSettleDeps(view));
+      stop = keepClearOfBar(element, () => revealRow(element, { focusAsked: focusAsked.current }), browserSettleDeps(view));
     });
     return () => {
       view.cancelAnimationFrame(frame);

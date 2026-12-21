@@ -120,10 +120,10 @@ export function revealRow(row: HTMLElement | null, options: RevealOptions = {}):
   if (bar && options.focusAsked === true) revealFocusIn(bar);
 }
 
-/** How long after a press the row is kept clear while the bar settles. */
+/** How long after a press (or a refusal) the element is kept clear while the bar settles. */
 export const SETTLE_MS = 1_000;
 
-/** What `keepRowClear` needs of the browser — faked in its tests. */
+/** What `keepClearOfBar` needs of the browser — faked in its tests. */
 export interface SettleDeps {
   /** Call `onResize` whenever one of `targets` changes size; returns the disconnect. */
   observe: (targets: readonly Element[], onResize: () => void) => () => void;
@@ -131,15 +131,48 @@ export interface SettleDeps {
   after: (ms: number, done: () => void) => () => void;
   /** Call `scrolled` on the buyer's own next scroll (wheel, touch, keys); returns the removal. */
   onUserScroll: (scrolled: () => void) => () => void;
+  /**
+   * Call `ended` each time a scroll of the page ends (`scrollend`); returns
+   * the removal. Absent, or never fired by a browser without the event: the
+   * check runs at the end of `SETTLE_MS` alone.
+   */
+  onScrollEnd?: (ended: () => void) => () => void;
 }
 
 /**
- * Reveal `row` now, then again each time the bar or the row changes size —
- * the host's nudges and notes reach the bar a render or more after the press —
- * until the buyer scrolls themselves or `SETTLE_MS` passes. Returns the stop.
+ * Whether the bar, as measured now, still covers `element`: its bottom (gap
+ * included) below the bar's top, or its top above the screen. Only for an
+ * element that fits in the room above the bar — a taller one is placed by its
+ * top, and the refusal's lets the bar go instead.
  */
-export function keepRowClear(row: HTMLElement, reveal: () => void, deps: SettleDeps): () => void {
-  const bar = barOf(row.ownerDocument);
+function stillCovered(at: BarPlacement): boolean {
+  if (at.clearance === 0 || !fitsAboveBar(at)) return false;
+  return at.box.bottom + ROW_TO_BAR_GAP > at.viewportHeight - at.clearance || at.box.top < 0;
+}
+
+/**
+ * Check `element` against the bar as it is NOW and, when the bar still covers
+ * it, scroll it clear at once (no smooth scroll to be cut short again). A
+ * smooth scroll measured against the bar can stop short of its target — the
+ * bar takes its height back in the frame the refusal is drawn, and the page's
+ * re-layout ends the scroll early (FUT-7610 R4, 98 px of the refusal under the
+ * bar at 320x568 on the storefront) — so the settle ends with this.
+ */
+function settleClearOfBar(element: HTMLElement): void {
+  const at = placeAgainstBar(element);
+  if (at && stillCovered(at)) scrollClearOfBar(element, at);
+}
+
+/**
+ * Reveal `element` now, then again each time the bar or the element changes
+ * size — the host's nudges and notes reach the bar a render or more after the
+ * press — and check it clear of the bar ({@link settleClearOfBar}) each time a
+ * scroll ends and once more when `SETTLE_MS` passes, until the buyer scrolls
+ * themselves. The ONE settle of the bar's clearance: the opened row
+ * (FUT-7620) and the refusal (FUT-7610) both go through it. Returns the stop.
+ */
+export function keepClearOfBar(element: HTMLElement, reveal: () => void, deps: SettleDeps): () => void {
+  const bar = barOf(element.ownerDocument);
   const ends: (() => void)[] = [];
   let live = true;
   const stop = (): void => {
@@ -147,9 +180,18 @@ export function keepRowClear(row: HTMLElement, reveal: () => void, deps: SettleD
     live = false;
     ends.forEach((end) => end());
   };
+  const settle = (): void => {
+    if (live) settleClearOfBar(element);
+  };
   reveal();
-  ends.push(deps.observe(bar ? [row, bar] : [row], () => (live ? reveal() : undefined)));
-  ends.push(deps.after(SETTLE_MS, stop));
+  ends.push(deps.observe(bar ? [element, bar] : [element], () => (live ? reveal() : undefined)));
+  if (deps.onScrollEnd) ends.push(deps.onScrollEnd(settle));
+  ends.push(
+    deps.after(SETTLE_MS, () => {
+      settle();
+      stop();
+    }),
+  );
   ends.push(deps.onUserScroll(stop));
   return stop;
 }
@@ -174,6 +216,11 @@ export function browserSettleDeps(view: Window): SettleDeps {
     onUserScroll: (scrolled) => {
       USER_SCROLL_EVENTS.forEach((type) => view.addEventListener(type, scrolled, { capture: true, passive: true }));
       return () => USER_SCROLL_EVENTS.forEach((type) => view.removeEventListener(type, scrolled, { capture: true }));
+    },
+    onScrollEnd: (ended) => {
+      // Captured on the window: the page's `scrollend` is fired at the document.
+      view.addEventListener("scrollend", ended, { capture: true, passive: true });
+      return () => view.removeEventListener("scrollend", ended, { capture: true });
     },
   };
 }
