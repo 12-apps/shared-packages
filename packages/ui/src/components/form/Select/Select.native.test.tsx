@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import { BackHandler, Platform } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Select } from './Select.native';
@@ -62,6 +63,31 @@ describe('Select (native)', () => {
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it("closes on Android's Back while open, and only then listens to it", async () => {
+    const remove = vi.fn();
+    const add = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    const platform = vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    try {
+      const onClose = vi.fn();
+      render(<Select options={OPTIONS} onClose={onClose} />);
+      expect(add).not.toHaveBeenCalled();
+      openList();
+      expect(add).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
+      let consumed: boolean | null | undefined;
+      act(() => {
+        consumed = add.mock.calls[0]?.[1]();
+      });
+      // `true` keeps the navigator under the list from going back as well.
+      expect(consumed).toBe(true);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      expect(remove).toHaveBeenCalledTimes(1);
+    } finally {
+      platform.mockRestore();
+      add.mockRestore();
+    }
   });
 
   it('reports a pick as MUI does — a target-shaped event and the option itself', async () => {

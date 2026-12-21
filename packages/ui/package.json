@@ -209,6 +209,10 @@
       "default": "./dist/data-display/HeatMap.js"
     },
     "./data-display/DescriptionItem": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DescriptionItem/index.native.d.ts",
+        "default": "./dist/native/data-display/DescriptionItem.js"
+      },
       "types": "./dist/types/components/data-display/DescriptionItem/index.d.ts",
       "default": "./dist/data-display/DescriptionItem.js"
     },
@@ -769,6 +773,10 @@
       "default": "./dist/navigation/NavigationMenu.js"
     },
     "./navigation/Pagination": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Pagination/index.native.d.ts",
+        "default": "./dist/native/navigation/Pagination.js"
+      },
       "types": "./dist/types/components/navigation/Pagination/index.d.ts",
       "default": "./dist/navigation/Pagination.js"
     },

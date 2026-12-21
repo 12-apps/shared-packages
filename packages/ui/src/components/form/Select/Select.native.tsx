@@ -35,6 +35,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
+import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 
 /** MUI's halo on the outlined input, painted as a shadow. */
 function glowStyle(color: string): ViewStyle {
@@ -217,6 +218,10 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
     setOpen(next);
     (next ? onOpen : onClose)?.();
   };
+
+  // Android's Back closes the list before it leaves the screen. In a browser
+  // there is no Back button, and Escape is the trigger's own key below.
+  useEscapeKey(() => setOpenState(false), { active: open && Platform.OS !== 'web' });
 
   const handleKey = (event: WebKeyEvent): void => {
     if (event.key === 'Escape') setOpenState(false);
