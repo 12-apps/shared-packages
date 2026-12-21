@@ -2,6 +2,7 @@ import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
+import { Drawer, DrawerContent, DrawerHeader } from '@12-apps/ui/layout/Drawer';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { TopLayer } from '@12-apps/ui/utility/TopLayer';
@@ -118,6 +119,33 @@ export function UsableModalSection(): React.JSX.Element {
       >
         <Text>Dê um nome ao aparelho e escolha onde ele fica.</Text>
       </UsableModal>
+    </Section>
+  );
+}
+
+/** A bottom sheet that hugs its content, shaped by `paperStyle`. */
+export function DrawerSection(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Section title="Drawer" testID="section-drawer">
+      <Button onClick={() => setOpen(true)} testID="drawer-open">
+        Abrir gaveta
+      </Button>
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        anchor="bottom"
+        height="auto"
+        paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: '92dvh' }}
+        dataTestId="gaveta"
+      >
+        <DrawerHeader onClose={() => setOpen(false)} closeLabel="Fechar gaveta" dataTestId="gaveta-header">
+          Mesa 12
+        </DrawerHeader>
+        <DrawerContent dataTestId="gaveta-content">
+          <Text>Escolha o que fazer com a mesa.</Text>
+        </DrawerContent>
+      </Drawer>
     </Section>
   );
 }
