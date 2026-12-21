@@ -725,6 +725,43 @@ export const WithField: Story = {
   render: () => <WithFieldComponent />,
 };
 
+/** The slots and a foot inside one wrapper, as a caller writes them that names its own dialog. */
+const WRAPPED_SLOTS = (
+  <UiStack grow={1} shrink={1} minHeight={0}>
+    <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+      Recusar o pedido de lugar?
+    </DrawerHeader>
+    <DrawerContent dataTestId="long-content">
+      <UiStack gap={2}>
+        {Array.from({ length: 12 }, (_, index) => (
+          <Text key={index}>{`${index + 1}. ${LONG_TEXT}`}</Text>
+        ))}
+      </UiStack>
+    </DrawerContent>
+    <UiStack p={2} dataTestId="drawer-foot">
+      <UiButton fullWidth>Recusar</UiButton>
+    </UiStack>
+  </UiStack>
+);
+
+/** Only the content scrolls, and a 600px limit still fits a window shorter than that. */
+export const WrappedSlots: Story = {
+  render: () => (
+    <Drawer open onClose={() => {}} anchor="bottom" height="auto" paperStyle={{ maxWidth: 480, maxHeight: 600 }}>
+      {WRAPPED_SLOTS}
+    </Drawer>
+  ),
+};
+
+/** A panel wider than a phone: its 600px limit never carries it past the window. */
+export const CappedPanel: Story = {
+  render: () => (
+    <Drawer open onClose={() => {}} anchor="right" width={720} paperStyle={{ maxWidth: 600 }}>
+      {WRAPPED_SLOTS}
+    </Drawer>
+  ),
+};
+
 /** The two slots with no `Drawer` around them: the header and body of a docked panel. */
 export const SlotsAlone: Story = {
   render: () => (

@@ -25,14 +25,14 @@ describe('Drawer paperStyle (web)', () => {
       paperStyle: { borderTopLeftRadius: 16, maxWidth: 480 },
     });
     expect(paper.borderTopLeftRadius).toBe('1rem');
-    expect(paper.maxWidth).toBe('30rem');
+    expect(paper.maxWidth).toBe('min(100%, 30rem)');
     expect(paper.marginInline).toBe('auto');
   });
 
   it('caps a side drawer where it stands', () => {
     const paper = paperOf({ anchor: 'right', paperStyle: { maxWidth: '90vw', maxHeight: '92vh' } });
-    expect(paper.maxHeight).toBe('92vh');
-    expect(paper.maxWidth).toBe('90vw');
+    expect(paper.maxHeight).toBe('min(100%, 92vh)');
+    expect(paper.maxWidth).toBe('min(100%, 90vw)');
     expect(paper.marginInline).toBe('');
   });
 

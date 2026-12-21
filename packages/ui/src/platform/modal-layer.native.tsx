@@ -20,8 +20,12 @@ export interface ModalLayerBackdrop {
 export interface ModalLayerProps
   extends Omit<ModalProps, 'visible' | 'transparent' | 'onRequestClose' | 'children' | 'style' | 'testID'> {
   open: boolean;
-  /** Back, Escape and a press on the backdrop; leave it out to refuse all three. */
-  onDismiss?: () => void;
+  /**
+   * Back, Escape and a press on the backdrop; leave it out to refuse all three.
+   * Not `onDismiss`: that is `Modal`'s own, told once the modal is gone, and a
+   * caller's comes through with the rest of `Modal`'s props.
+   */
+  onRequestDismiss?: () => void;
   /** `null` draws none, so only Back and Escape dismiss. */
   backdrop: ModalLayerBackdrop | null;
   /** Where the paper sits in the window. */
@@ -45,7 +49,7 @@ export interface ModalLayerProps
  */
 export function ModalLayer({
   open,
-  onDismiss,
+  onRequestDismiss,
   backdrop,
   layerStyle,
   liftStyle,
@@ -55,14 +59,14 @@ export function ModalLayer({
 }: ModalLayerProps): React.JSX.Element {
   const keyboard = useKeyboardOverlap();
   return (
-    <Modal visible={open} transparent onRequestClose={onDismiss} {...modalProps}>
+    <Modal visible={open} transparent onRequestClose={onRequestDismiss} {...modalProps}>
       <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
         {backdrop ? (
           <Pressable
             aria-hidden
             tabIndex={-1}
             testID={backdrop.testID}
-            onPress={onDismiss}
+            onPress={onRequestDismiss}
             style={[StyleSheet.absoluteFill, backdrop.style]}
           />
         ) : null}

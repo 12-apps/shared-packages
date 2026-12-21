@@ -27,6 +27,7 @@ export interface EdgePanelProps {
   surface?: ViewStyle;
   /** The layer's id; the paper and the backdrop derive `-paper` and `-backdrop`. */
   testID: string;
+  /** The paper's accessible name: React Native's `Modal` forwards none to the device. */
   'aria-label'?: string;
   'aria-labelledby'?: string;
   children: React.ReactNode;
@@ -47,27 +48,34 @@ export function edgePanelLength(value: DrawerLength | undefined): number | `${nu
 }
 
 /** A number here is always design px, as `paperStyle` reads it on the web. */
-function paperLimit(value: NonNullable<DrawerPaperStyle['maxWidth']>): number | `${number}%` | undefined {
+function paperLimit(value: DrawerPaperStyle['maxWidth']): number | `${number}%` | undefined {
   return typeof value === 'number' ? value : edgePanelLength(value);
 }
 
-/** `paperStyle` in React Native's terms: only its limits need converting. */
+/**
+ * `paperStyle` in React Native's terms: only its limits need converting. One
+ * that cannot be read leaves the paper's own limit, the whole layer.
+ */
 function paperShape({ maxWidth, maxHeight, ...corners }: DrawerPaperStyle, spansWidth: boolean): ViewStyle {
   return {
     ...corners,
-    ...(maxHeight === undefined ? null : { maxHeight: paperLimit(maxHeight) }),
-    ...(maxWidth === undefined ? null : { maxWidth: paperLimit(maxWidth) }),
+    maxHeight: paperLimit(maxHeight) ?? '100%',
+    maxWidth: paperLimit(maxWidth) ?? '100%',
     ...(maxWidth !== undefined && spansWidth ? { alignSelf: 'center' } : null),
   };
 }
 
-/** Where the panel sits, and the inset of the edge it does NOT touch, which the layer keeps. */
+/**
+ * Where the panel sits, and the inset of the edge it does NOT touch, which the
+ * layer keeps. The layer's main axis is the one the panel's own length runs
+ * along, so `flexShrink` holds it to the layer whatever limit a caller sets.
+ */
 function layerStyle(anchor: DrawerAnchor, insets: EdgeInsets): ViewStyle {
   switch (anchor) {
     case 'left':
-      return { flex: 1, alignItems: 'flex-start' };
+      return { flex: 1, flexDirection: 'row', justifyContent: 'flex-start' };
     case 'right':
-      return { flex: 1, alignItems: 'flex-end' };
+      return { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' };
     case 'top':
       return { flex: 1, justifyContent: 'flex-start', paddingBottom: insets.bottom };
     default:
@@ -111,14 +119,15 @@ export function EdgePanel({
   paperStyle,
   surface,
   testID,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
   children,
-  ...aria
 }: EdgePanelProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = useOptionalSafeAreaInsets();
+  const named = Boolean(ariaLabel ?? ariaLabelledBy);
   const paper: ViewStyle = {
-    maxWidth: '100%',
-    maxHeight: '100%',
+    flexShrink: 1,
     overflow: 'hidden',
     backgroundColor: theme.palette.background.paper,
     boxShadow: DRAWER_PAPER_SHADOW,
@@ -130,7 +139,7 @@ export function EdgePanel({
   return (
     <ModalLayer
       open={open}
-      onDismiss={() => onClose()}
+      onRequestDismiss={() => onClose()}
       backdrop={
         backdrop === 'none'
           ? null
@@ -139,10 +148,15 @@ export function EdgePanel({
       layerStyle={layerStyle(anchor, insets)}
       liftStyle={(overlap) => dialogKeyboardLift(theme, 'drawer', overlap)}
       layerTestID={testID}
-      {...aria}
     >
       {(overlap) => (
-        <View testID={`${testID}-paper`} style={[paper, safeAreaPadding(anchor, insets, overlap)]}>
+        <View
+          testID={`${testID}-paper`}
+          role={named ? 'group' : undefined}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
+          style={[paper, safeAreaPadding(anchor, insets, overlap)]}
+        >
           {children}
         </View>
       )}

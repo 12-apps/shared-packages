@@ -100,7 +100,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   return (
     <ModalLayer
       open={open}
-      onDismiss={dismiss}
+      onRequestDismiss={dismiss}
       backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(glass) }}
       layerStyle={look.overlay}
       liftStyle={(overlap) => dialogKeyboardLift(theme, shape, overlap)}

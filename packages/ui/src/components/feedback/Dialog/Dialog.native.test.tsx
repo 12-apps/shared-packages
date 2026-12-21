@@ -101,6 +101,38 @@ describe('Dialog (native)', () => {
     expect(screen.getByTestId('d-close')).toHaveAttribute('aria-label', 'Fechar');
   });
 
+  it('draws the close glyph in the secondary ink', () => {
+    render(<Dialog open title="T" onClose={vi.fn()} dataTestId="d">corpo</Dialog>);
+    expect(screen.getByTestId('d-close').querySelector('path')).toHaveAttribute('fill', theme.palette.text.secondary);
+  });
+
+  it('keeps its own dismissal on a backdrop press when the caller passes Modal an onDismiss', () => {
+    const onClose = vi.fn();
+    const onDismiss = vi.fn();
+    render(<Dialog open onClose={onClose} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    fireEvent.click(screen.getByTestId('d-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('stays put under persistent, and tells a caller\'s onDismiss nothing', () => {
+    const onClose = vi.fn();
+    const onDismiss = vi.fn();
+    render(<Dialog open persistent onClose={onClose} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    fireEvent.click(screen.getByTestId('d-backdrop'));
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('tells the caller\'s onDismiss once the dialog is gone, as Modal does', async () => {
+    const onDismiss = vi.fn();
+    const { rerender } = render(<Dialog open onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    expect(onDismiss).not.toHaveBeenCalled();
+    rerender(<Dialog open={false} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+  });
+
   it('falls back to "close" for the close button name, as it always read', () => {
     render(
       <Dialog open title="T" onClose={vi.fn()} dataTestId="d">

@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Keyboard, ScrollView, Text as RNText, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,11 @@ import { edgePanelLength } from './EdgePanel.native';
 import { Drawer, DrawerContent, DrawerHeader } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return { ...actual, ScrollView: vi.fn((props) => React.createElement(actual.ScrollView, props)) };
+});
 
 /**
  * Rendered through react-native-web: `Modal` becomes the `[role="dialog"]`
@@ -36,9 +41,16 @@ function renderDrawer(props: Partial<DrawerProps> = {}): { onClose: ReturnType<t
 
 const paper = (): HTMLElement => screen.getByTestId('d-paper');
 
-/** Every element that scrolls vertically inside `root`. */
+/**
+ * Every element inside `root` with something of its own to scroll: one whose
+ * column is held to its height (`flexShrink: 1`) never has.
+ */
 const scrollers = (root: HTMLElement): Element[] =>
-  [...root.querySelectorAll('*')].filter((node) => getComputedStyle(node).overflowY === 'auto');
+  [...root.querySelectorAll('*')].filter(
+    (node) =>
+      getComputedStyle(node).overflowY === 'auto' &&
+      getComputedStyle(node.firstElementChild as Element).flexShrink !== '1',
+  );
 
 describe('Drawer (native)', () => {
   it('renders nothing while closed, a modal while open, and unmounts again', async () => {
@@ -51,11 +63,26 @@ describe('Drawer (native)', () => {
     expect(screen.queryAllByRole('dialog')).toHaveLength(0);
 
     rerender(drawer(true));
-    expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'Filtros');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(within(paper()).getByText('corpo')).toBeInTheDocument();
 
     rerender(drawer(false));
     await waitFor(() => expect(screen.queryAllByTestId('d-paper')).toHaveLength(0));
+  });
+
+  it('names the paper, not the Modal, which forwards no name to a device', () => {
+    renderDrawer({ 'aria-label': 'Filtros' });
+    expect(screen.getByRole('group', { name: 'Filtros' })).toBe(paper());
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-label');
+  });
+
+  it('names the paper by a heading of its own, and leaves an unnamed one without a role', () => {
+    renderDrawer({ 'aria-labelledby': 'titulo' });
+    expect(paper()).toHaveAttribute('aria-labelledby', 'titulo');
+    expect(paper()).toHaveAttribute('role', 'group');
+    cleanup();
+    renderDrawer();
+    expect(paper()).not.toHaveAttribute('role');
   });
 
   it('closes on a backdrop press, once and with no argument', () => {
@@ -90,14 +117,14 @@ describe('Drawer (native)', () => {
   });
 
   it.each([
-    [{ anchor: 'left' }, { alignItems: 'flex-start' }],
-    [{ anchor: 'right' }, { alignItems: 'flex-end' }],
+    [{ anchor: 'left' }, { flexDirection: 'row', justifyContent: 'flex-start' }],
+    [{ anchor: 'right' }, { flexDirection: 'row', justifyContent: 'flex-end' }],
     [{ anchor: 'top' }, { justifyContent: 'flex-start' }],
     [{ anchor: 'bottom' }, { justifyContent: 'flex-end' }],
     [{ variant: 'bottom' }, { justifyContent: 'flex-end' }],
-    [{ variant: 'glass' }, { alignItems: 'flex-end' }],
-    [{ variant: 'bottom', anchor: 'right' }, { alignItems: 'flex-end' }],
-    [{}, { alignItems: 'flex-start' }],
+    [{ variant: 'glass' }, { flexDirection: 'row', justifyContent: 'flex-end' }],
+    [{ variant: 'bottom', anchor: 'right' }, { flexDirection: 'row', justifyContent: 'flex-end' }],
+    [{}, { flexDirection: 'row', justifyContent: 'flex-start' }],
   ] as const)('stands %o against its edge', (props, style) => {
     renderDrawer(props);
     expect(screen.getByTestId('d')).toHaveStyle(style);
@@ -143,6 +170,22 @@ describe('Drawer (native)', () => {
     renderDrawer({ anchor: 'right', paperStyle: { maxWidth: '90vw' } });
     expect(paper()).toHaveStyle({ maxWidth: '90%' });
     expect(getComputedStyle(paper()).alignSelf).not.toBe('center');
+  });
+
+  it.each([
+    ['bottom', { maxHeight: 600 }, { flexDirection: 'column' }],
+    ['top', { maxHeight: 600 }, { flexDirection: 'column' }],
+    ['right', { maxWidth: 600 }, { flexDirection: 'row' }],
+    ['left', { maxWidth: 600 }, { flexDirection: 'row' }],
+  ] as const)('lets a %s paper shrink into the layer under a limit larger than it', (anchor, paperStyle, axis) => {
+    renderDrawer({ anchor, paperStyle });
+    expect(paper()).toHaveStyle({ flexShrink: '1' });
+    expect(getComputedStyle(screen.getByTestId('d')).flexDirection).toBe(axis.flexDirection);
+  });
+
+  it('keeps the whole layer as the limit when the one asked for cannot be read', () => {
+    renderDrawer({ anchor: 'bottom', paperStyle: { maxHeight: 'calc(1px)' as '1%', maxWidth: '10em' as '1%' } });
+    expect(paper()).toHaveStyle({ maxHeight: '100%', maxWidth: '100%' });
   });
 
   it('washes a glass drawer and rules it with the primary', () => {
@@ -201,6 +244,52 @@ describe('Drawer (native) scrolling', () => {
     });
     expect(scrollers(paper())).toEqual([screen.getByTestId('drawer-content')]);
     expect(within(screen.getByTestId('drawer-content')).queryAllByText('Filtros')).toHaveLength(0);
+  });
+
+  it('leaves one scroller when a wrapper holds the header, the content and the foot', () => {
+    renderDrawer({
+      children: (
+        <View>
+          <DrawerHeader>Recusar pedido</DrawerHeader>
+          <DrawerContent>{LONG_TITLE.repeat(40)}</DrawerContent>
+          <RNText>Rodapé</RNText>
+        </View>
+      ),
+    });
+    const content = screen.getByTestId('drawer-content');
+    expect(scrollers(paper())).toEqual([content]);
+    expect(within(content).queryAllByText(/Recusar pedido|Rodapé/)).toHaveLength(0);
+  });
+
+  it('hands the scroll over and back as DrawerContent comes and goes, remounting nothing', () => {
+    const drawer = (ready: boolean): React.ReactElement => (
+      <Drawer open onClose={vi.fn()} dataTestId="d">
+        <input aria-label="Motivo" />
+        {ready ? <DrawerContent>corpo</DrawerContent> : null}
+      </Drawer>
+    );
+    const { rerender } = render(drawer(false));
+    const field = screen.getByLabelText('Motivo');
+    expect(scrollers(paper())).toHaveLength(1);
+    rerender(drawer(true));
+    expect(scrollers(paper())).toEqual([screen.getByTestId('drawer-content')]);
+    rerender(drawer(false));
+    expect(scrollers(paper())).toHaveLength(1);
+    expect(scrollers(paper())[0]).toContainElement(field);
+  });
+
+  it('lets a tap through to a button while the keyboard is up, in both scrollers', () => {
+    vi.mocked(ScrollView as unknown as ReturnType<typeof vi.fn>).mockClear();
+    renderDrawer();
+    const taps = vi
+      .mocked(ScrollView as unknown as ReturnType<typeof vi.fn>)
+      .mock.calls.map(([props]) => [props.testID, props.keyboardShouldPersistTaps]);
+    expect(new Map(taps as [string | undefined, string][])).toEqual(
+      new Map([
+        [undefined, 'handled'],
+        ['drawer-content', 'handled'],
+      ]),
+    );
   });
 
   it('leaves scrolling to a child that owns it under scroll={false}', () => {
@@ -307,6 +396,7 @@ describe('Drawer slots (native) outside a Drawer', () => {
     );
     expect(screen.getByRole('heading', { name: 'Comanda', level: 6 })).toBeInTheDocument();
     const close = screen.getByRole('button', { name: 'Fechar painel' });
+    expect(close).toHaveStyle({ marginRight: '-12px' });
     expect(close).toBe(screen.getByTestId('painel-close'));
     fireEvent.click(close);
     expect(onClose.mock.calls).toEqual([[]]);

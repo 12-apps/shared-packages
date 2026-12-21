@@ -17,12 +17,12 @@ export interface DrawerProps extends DrawerBaseProps, TestIdProps {
   width?: DrawerLength;
   height?: DrawerLength;
   /**
-   * Whether the drawer scrolls children that are neither a `DrawerHeader` nor a
-   * `DrawerContent`. Turn it off when a child owns scrolling: a wrapper around
-   * the two slots, or a list. Default true.
+   * Whether the drawer scrolls what does not fit. A `DrawerContent` inside, at
+   * any depth, takes the scrolling over by itself; turn this off for another
+   * child that scrolls, such as a list. Default true.
    */
   scroll?: boolean;
-  /** The dialog's accessible name. */
+  /** The accessible name, on the paper. */
   'aria-label'?: string;
   'aria-labelledby'?: string;
 }

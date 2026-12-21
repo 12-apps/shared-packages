@@ -51,7 +51,8 @@ The Drawer component is perfect for:
 
 `paperStyle` takes `borderRadius`, the four corner radii, `maxWidth` and
 `maxHeight`. A number is design px; a string is a percentage or a viewport
-length (`'92dvh'`). A `top` or `bottom` drawer with a `maxWidth` is centred:
+length (`'92dvh'`). A limit only makes the surface smaller: it never passes the
+window. A `top` or `bottom` drawer with a `maxWidth` is centred:
 
 ```tsx
 <Drawer
@@ -76,9 +77,9 @@ Under the `react-native` condition the drawer stands on React Native's own
 paper, and the safe area is built in. `DrawerHeader` and `DrawerContent` also
 work outside a `Drawer`, in a panel docked beside a page.
 
-`DrawerContent` scrolls. Children that are neither slot get one scroller from
-the drawer; pass the native-only `scroll={false}` when a child owns scrolling (a
-list, or a wrapper around the two slots). What the web has and native does not
+`DrawerContent` scrolls, also inside a wrapper, and what stands around it stays
+in view. Without one the drawer scrolls all its children; pass the native-only
+`scroll={false}` when another child owns scrolling, such as a list. What the web has and native does not
 is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Sub-components

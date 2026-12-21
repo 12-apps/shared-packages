@@ -25,14 +25,17 @@ const drawerLength = (theme: Theme, value: number | string | undefined): string 
 };
 
 /**
- * `paperStyle` as CSS: a number is design px, through the type scale. A capped
- * `top`/`bottom` paper is centred, which MUI leaves at the left edge.
+ * `paperStyle` as CSS: a number is design px, through the type scale, and a
+ * limit never passes the window. A capped `top`/`bottom` paper is centred,
+ * which MUI leaves at the left edge.
  */
 const paperStyleCss = (theme: Theme, anchor: DrawerAnchor, paperStyle: DrawerPaperStyle | undefined) => {
   if (!paperStyle) return undefined;
   const css: Record<string, string> = {};
   for (const [key, value] of Object.entries(paperStyle) as [string, number | string | undefined][]) {
-    if (value !== undefined) css[key] = typeof value === 'number' ? rem(theme, value) : value;
+    if (value === undefined) continue;
+    const length = typeof value === 'number' ? rem(theme, value) : value;
+    css[key] = key.startsWith('max') ? `min(100%, ${length})` : length;
   }
   const centred = css.maxWidth !== undefined && ['top', 'bottom'].includes(anchor);
   return centred ? { ...css, marginInline: 'auto' } : css;

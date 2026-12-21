@@ -19,7 +19,6 @@ import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-import { hasSpacingSlot } from '../../feedback/Dialog/Dialog.helpers';
 
 const bodyText = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'body1'),
@@ -42,15 +41,37 @@ function backdropOf(backdrop: boolean, hideBackdrop: boolean): EdgePanelBackdrop
   return backdrop ? 'scrim' : 'clear';
 }
 
+/** How a `DrawerContent`, however deep, tells the drawer around it that it scrolls. */
+const OwnScrollerContext = React.createContext<(() => () => void) | null>(null);
+
 /**
- * The paper's children. MUI's paper is `overflow-y: auto`, so overlong raw
- * children scroll there; the native paper clips, so they get a `ScrollView`.
- * `DrawerContent` is one already, and a second around it would take its scroll.
+ * The paper's children, in the native stand-in for MUI's `overflow-y: auto`
+ * paper: a `ScrollView`, since the native paper clips.
+ *
+ * With a `DrawerContent` inside, the column is held to the scroller's own
+ * height instead of its content's: nothing is left for it to scroll, the
+ * content takes what the header and the foot leave, and both stay in view. It
+ * is the same `ScrollView` either way, so no child is remounted, and a wrapper
+ * that refuses to shrink still scrolls here rather than being cut.
  */
-function bodyOf(theme: UiTheme, children: React.ReactNode, scroll: boolean): React.ReactNode {
-  if (hasSpacingSlot(children, [DrawerHeader, DrawerContent])) return children;
-  const body = renderTextChildren(children, bodyText(theme));
-  return scroll ? <ScrollView style={styles.scroller}>{body}</ScrollView> : body;
+function DrawerBody({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const [owners, setOwners] = React.useState(0);
+  const claim = React.useCallback(() => {
+    setOwners((count) => count + 1);
+    return () => setOwners((count) => count - 1);
+  }, []);
+  return (
+    <OwnScrollerContext.Provider value={claim}>
+      <ScrollView
+        style={styles.scroller}
+        contentContainerStyle={owners > 0 ? styles.heldColumn : null}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </OwnScrollerContext.Provider>
+  );
 }
 
 export function Drawer({
@@ -72,6 +93,7 @@ export function Drawer({
   ...others
 }: DrawerProps): React.JSX.Element {
   const theme = useUiTheme();
+  const body = renderTextChildren(children, bodyText(theme));
   return (
     <EdgePanel
       open={open}
@@ -86,7 +108,7 @@ export function Drawer({
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
     >
-      {bodyOf(theme, children, scroll)}
+      {scroll ? <DrawerBody>{body}</DrawerBody> : body}
     </EdgePanel>
   );
 }
@@ -142,11 +164,14 @@ DrawerHeader.displayName = 'DrawerHeader';
 
 export function DrawerContent({ children, padding = true, ...others }: DrawerContentProps): React.JSX.Element {
   const theme = useUiTheme();
+  const claimScroll = React.useContext(OwnScrollerContext);
+  React.useLayoutEffect(() => claimScroll?.(), [claimScroll]);
   return (
     <ScrollView
       testID={resolveTestId(others, 'drawer-content')}
       style={styles.scroller}
       contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
+      keyboardShouldPersistTaps="handled"
     >
       {renderTextChildren(children, bodyText(theme))}
     </ScrollView>
@@ -158,6 +183,7 @@ DrawerContent.displayName = 'DrawerContent';
 const styles = StyleSheet.create({
   /** Fills a paper of a fixed height, and shrinks to scroll inside one that hugs its content. */
   scroller: { flexGrow: 1, flexShrink: 1 },
+  heldColumn: { flexGrow: 1, flexShrink: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
