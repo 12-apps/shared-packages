@@ -105,6 +105,11 @@ describe('TargetCard (web)', () => {
     expect(screen.getByText('Two connected').closest('[aria-hidden]')).toBeNull();
   });
 
+  it('breaks a word longer than the card inside its heading', () => {
+    renderCard();
+    expect(screen.getByRole('heading')).toHaveStyle({ overflowWrap: 'anywhere' });
+  });
+
   it.each([
     ['raised', 'rgb(255, 0, 0)'],
     ['sunken', 'rgb(0, 128, 0)'],

@@ -83,7 +83,7 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
           {icon}
         </MuiBox>
       ) : null}
-      <Text variant="body" size="lg" weight="semibold" as={headingLevel}>
+      <Text variant="body" size="lg" weight="semibold" as={headingLevel} wrapAnywhere>
         <MuiBox
           component="button"
           type="button"

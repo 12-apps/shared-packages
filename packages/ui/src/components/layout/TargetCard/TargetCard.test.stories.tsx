@@ -71,3 +71,23 @@ export const WrappingHeading: Story = {
     await expect(text.bottom).toBeLessThanOrEqual(heading.bottom + 1);
   },
 };
+
+/** A word longer than its column breaks inside the card: nothing scrolls sideways or paints over the next one. */
+export const LongWordHeading: Story = {
+  render: () => (
+    <Box width={342} columns={2} gap={1.5}>
+      <TargetCard heading="Superlonguissimaimpressoradacozinhadosfundos" onClick={onOpen} dataTestId="long">
+        <Text variant="body" size="sm">All connected</Text>
+      </TargetCard>
+      <TargetCard heading="Printers" onClick={onOpen} dataTestId="short" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const long = canvas.getByTestId('long');
+    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+    // The column keeps its half: the word did not push the next card away.
+    const short = canvas.getByTestId('short').getBoundingClientRect();
+    await expect(Math.abs(long.getBoundingClientRect().width - short.width)).toBeLessThanOrEqual(1);
+  },
+};
