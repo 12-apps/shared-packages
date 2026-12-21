@@ -6,7 +6,6 @@ import {
   PAGINATION_DEFAULTS,
   PAGINATION_LABEL,
   PAGINATION_TEST_ID,
-  withDefaults,
 } from './Pagination.base';
 import { itemMargin, listStyle, type ItemLook } from './Pagination.look.native';
 import { PAGINATION_BLOCK_GAP } from './Pagination.metrics';
@@ -15,6 +14,7 @@ import type { PaginationProps } from './Pagination.types.native';
 import { ItemsPerPageSelect, PageInfo, PaginationItem } from './PaginationParts.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { withDefaults } from '../../../utils/withDefaults';
 
 type Resolved = PaginationProps & typeof PAGINATION_DEFAULTS;
 
@@ -42,7 +42,7 @@ const keyOf = (item: PaginationItemModel): string => (item.type === 'page' ? `pa
 export const Pagination = React.forwardRef<View, PaginationProps>(function Pagination(props, ref) {
   const theme = useUiTheme();
   const [listOpen, setListOpen] = React.useState(false);
-  const p: Resolved = withDefaults(props, PAGINATION_DEFAULTS);
+  const p = withDefaults(props, PAGINATION_DEFAULTS) as Resolved;
   const { variant, size, color, firstIcon, lastIcon, previousIcon, nextIcon } = p;
   const look: ItemLook = { variant, size, color };
   const itemLabel = p.getItemAriaLabel ?? defaultItemLabel;

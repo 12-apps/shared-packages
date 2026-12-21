@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { DESCRIPTION_ITEM_TEST_ID, isPlainValue } from './DescriptionItem.base';
+import { DESCRIPTION_ITEM_TEST_ID } from './DescriptionItem.base';
 import {
   DESCRIPTION_ITEM_LABEL_GAP,
   DESCRIPTION_ITEM_LABEL_MAX,
@@ -11,17 +11,27 @@ import {
 } from './DescriptionItem.metrics';
 import type { DescriptionItemProps } from './DescriptionItem.types.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
+import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { Text } from '../../typography/Text/Text.native';
+import { Text, textStyle } from '../../typography/Text/Text.native';
 import { textStepOf } from '../../typography/Text/Text.metrics';
 
-const VALUE_SIZE = 'sm';
-const VALUE_LINE_HEIGHT = DESCRIPTION_ITEM_VALUE_LINE / textStepOf(VALUE_SIZE).fontSize;
+/** How the value's own text is set, whether it comes alone or inside a node. */
+const VALUE_TEXT = {
+  variant: 'body',
+  color: 'neutral',
+  size: 'sm',
+  weight: 'semibold',
+  lineHeight: DESCRIPTION_ITEM_VALUE_LINE / textStepOf('sm').fontSize,
+  italic: false,
+  underline: false,
+  strikethrough: false,
+} as const;
 
 /**
  * The native `DescriptionItem`: a small uppercase label over (or beside) its
  * value. React Native text takes no alignment from the box around it, so
- * `align` is given to the label and to a plain value themselves.
+ * `align` is given to the label and to the value's text themselves.
  */
 export const DescriptionItem: React.FC<DescriptionItemProps> = ({
   label,
@@ -43,6 +53,7 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
         variant="caption"
         size="xs"
         color="secondary"
+        fade={false}
         align={align}
         testID={childTestId(ids, 'label', DESCRIPTION_ITEM_TEST_ID)}
         style={{
@@ -58,13 +69,7 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
         testID={childTestId(ids, 'value', DESCRIPTION_ITEM_TEST_ID)}
         style={horizontal ? { flexShrink: 1, minWidth: 0 } : { maxWidth: '100%' }}
       >
-        {isPlainValue(value) ? (
-          <Text variant="body" size={VALUE_SIZE} weight="semibold" align={align} lineHeight={VALUE_LINE_HEIGHT}>
-            {value}
-          </Text>
-        ) : (
-          value
-        )}
+        {renderTextChildren(value, textStyle(theme, { ...VALUE_TEXT, align }))}
       </View>
     </View>
   );

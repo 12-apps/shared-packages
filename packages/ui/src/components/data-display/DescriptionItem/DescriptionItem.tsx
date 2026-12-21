@@ -3,7 +3,6 @@ import { useTheme, type Theme } from '@mui/material/styles/index.js';
 
 import {
   DESCRIPTION_ITEM_TEST_ID,
-  isPlainValue,
   type DescriptionItemAlign,
   type DescriptionItemBaseProps,
 } from './DescriptionItem.base';
@@ -95,7 +94,7 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
       <Box data-testid={testId('value')}>
         {/* Plain text gets the component's own typography; anything else is
             rendered as given. */}
-        {isPlainValue(value) ? (
+        {typeof value === 'string' || typeof value === 'number' ? (
           <Text variant="body" size="sm" weight="semibold">
             {value}
           </Text>

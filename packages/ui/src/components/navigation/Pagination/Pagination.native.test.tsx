@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Pagination } from './Pagination.native';
 import type { PaginationProps } from './Pagination.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { textOutsideText } from '../../../test-utils/bare-text';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -118,6 +119,25 @@ describe('Pagination (native)', () => {
     expect(screen.getByTestId('orders-next')).toHaveTextContent('depois');
     expect(screen.getByRole('button', { name: 'Página 5' })).toBeInTheDocument();
     expect(screen.getByTestId('orders-info')).toHaveTextContent('Página 5 de 10');
+  });
+
+  it.each([
+    ['firstIcon', 'first', 1],
+    ['previousIcon', 'prev', 1],
+    ['nextIcon', 'next', 10],
+    ['lastIcon', 'last', 10],
+  ] as const)("sets a string %s in the item's own text, disabled included", (slot, id, end) => {
+    const steps = { showFirstButton: true, showLastButton: true, size: 'lg' } as const;
+    draw({ ...steps, [slot]: '«' });
+    draw({ ...steps, [slot]: <>«{1}</>, page: end, dataTestId: 'end' });
+    for (const [root, words] of [['pagination', '«'], ['end', '«1']] as const) {
+      const item = screen.getByTestId(`${root}-${id}`);
+      expect(textOutsideText(item)).toEqual([]);
+      const text = within(item).getByText(words);
+      expect(text).toHaveStyle({ color: theme.palette.text.primary });
+      expect([text.style.fontSize, text.style.fontWeight]).toEqual(['18px', '500']);
+    }
+    expect(screen.getByTestId(`end-${id}`)).toHaveStyle({ opacity: '0.38' });
   });
 
   it('changes the page size, raised above its neighbours while the list is open', () => {

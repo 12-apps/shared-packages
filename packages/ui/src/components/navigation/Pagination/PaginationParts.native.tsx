@@ -17,6 +17,7 @@ import { ITEMS_PER_PAGE_MIN_WIDTH, MUI_PAGINATION_ITEM, PAGE_INFO_FONT, scaleFor
 import type { PaginationItemModel, PaginationItemType } from './Pagination.range';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
+import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { Select } from '../../form/Select/Select.native';
@@ -44,11 +45,9 @@ function ItemContent({ item, look, icons, state }: Pick<ItemProps, 'item' | 'loo
   const theme = useUiTheme();
   const step = STEP_ICON[item.type];
   if (step) {
-    return (
-      icons[step.slot] || (
-        <Icon name={step.glyph} size={MUI_PAGINATION_ITEM.icon} color={itemInk(theme, look.variant, state)} />
-      )
-    );
+    const icon = icons[step.slot];
+    if (icon) return renderTextChildren(icon, itemTextStyle(theme, look, state));
+    return <Icon name={step.glyph} size={MUI_PAGINATION_ITEM.icon} color={itemInk(theme, look.variant, state)} />;
   }
   if (look.variant === 'dots') return null;
   return (

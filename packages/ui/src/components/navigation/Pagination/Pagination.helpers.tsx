@@ -4,8 +4,9 @@ import NavigateBefore from '@mui/icons-material/NavigateBefore';
 import NavigateNext from '@mui/icons-material/NavigateNext';
 import React from 'react';
 
-import { PAGINATION_DEFAULTS, PAGINATION_TEST_ID, withDefaults } from './Pagination.base';
+import { PAGINATION_DEFAULTS, PAGINATION_TEST_ID } from './Pagination.base';
 import type { PaginationProps } from './Pagination.types';
+import { withDefaults } from '../../../utils/withDefaults';
 
 const WEB_DEFAULTS = {
   ...PAGINATION_DEFAULTS,

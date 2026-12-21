@@ -49,7 +49,3 @@ export interface DescriptionItemBaseProps {
 
 /** The root's test id when the caller gives none; `-label` and `-value` follow it. */
 export const DESCRIPTION_ITEM_TEST_ID = 'description-item';
-
-/** Plain text gets the component's own typography; anything else is rendered as given. */
-export const isPlainValue = (value: ReactNode): value is string | number =>
-  typeof value === 'string' || typeof value === 'number';

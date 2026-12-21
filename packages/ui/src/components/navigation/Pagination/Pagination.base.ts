@@ -182,18 +182,6 @@ export const PAGINATION_DEFAULTS: Required<Pick<PaginationBaseProps, DefaultedKe
   itemsPerPage: 10,
 };
 
-/**
- * `props` over `defaults`, an explicit `undefined` falling back as a
- * destructuring default would. A merge rather than defaults in the signature,
- * which would put one branch per prop into the component's complexity budget.
- */
-export function withDefaults<P extends object, D extends object>(props: P, defaults: D): P & D {
-  return {
-    ...defaults,
-    ...Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)),
-  } as P & D;
-}
-
 /** The root's test id when the caller gives none; every part's id follows it. */
 export const PAGINATION_TEST_ID = 'pagination';
 
