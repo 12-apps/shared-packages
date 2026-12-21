@@ -39,7 +39,7 @@ class DeviceEvent {
 const deviceEvent = (text: string): TextInputChangeEvent => new DeviceEvent(text) as unknown as TextInputChangeEvent;
 
 /** Runs a handler as React Native's renderer does: the event goes back to the pool unless IT was persisted. */
-function dispatch(event: DeviceEvent, onChange: (event: TextChangeEvent) => void): void {
+function deliver(event: DeviceEvent, onChange: (event: TextChangeEvent) => void): void {
   textChangeHandler(onChange)?.(event as unknown as TextInputChangeEvent);
   if (!event.isPersistent()) event.nativeEvent = null;
 }
@@ -97,7 +97,7 @@ describe('textChangeHandler', () => {
 
   it('keeps a persisted event readable after React Native releases it', () => {
     const kept: TextChangeEvent[] = [];
-    dispatch(new DeviceEvent('Ana'), (event) => {
+    deliver(new DeviceEvent('Ana'), (event) => {
       event.persist();
       kept.push(event);
     });
@@ -107,7 +107,7 @@ describe('textChangeHandler', () => {
 
   it('lets an event nobody persisted go back to the pool', () => {
     const kept: TextChangeEvent[] = [];
-    dispatch(new DeviceEvent('Ana'), (event) => kept.push(event));
+    deliver(new DeviceEvent('Ana'), (event) => kept.push(event));
     expect(kept[0]?.nativeEvent).toBeNull();
     expect(kept[0]?.target.value).toBe('Ana');
   });
