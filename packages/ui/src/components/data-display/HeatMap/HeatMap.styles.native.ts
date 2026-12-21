@@ -2,6 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { HeatMapFit } from './heat-map-model';
 import { HEAT_MAP_METRICS as M } from './HeatMap.metrics';
+import { MUI_TYPE } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** React Native wants the weight as a string. */
@@ -25,6 +26,8 @@ export function axisTextStyle(theme: UiTheme, fit: HeatMapFit): TextStyle {
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: figureSize(fit),
+    // The ratio the web's table inherits: it is what gives the header row its height.
+    lineHeight: figureSize(fit) * MUI_TYPE.body1.lineHeight,
     fontWeight: weightOf(theme.typography.weights.medium),
     color: theme.palette.text.secondary,
   };

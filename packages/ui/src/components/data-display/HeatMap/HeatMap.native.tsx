@@ -69,7 +69,8 @@ export function HeatMap({
         testID={`${testId}-table`}
         style={{ padding: gap, gap }}
       >
-        <View role="row" style={row}>
+        {/* A browser spaces a table's head from its body by a second gap. */}
+        <View role="row" testID={`${testId}-header`} style={[row, { marginBottom: gap }]}>
           <View role="cell" style={{ width: scale(labelWidth) }} />
           {grid.columns.map((column, index) => (
             <ColumnHeader key={column.key} label={column.label} drawn={index % labelEvery === 0} draw={draw} />

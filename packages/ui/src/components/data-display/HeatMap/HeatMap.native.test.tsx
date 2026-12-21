@@ -207,6 +207,12 @@ describe('HeatMap (native)', () => {
     expect(screen.getByTestId('hm')).toHaveAttribute('data-compact', 'true');
   });
 
+  it("gives the header the web's height: a 1.5 line, and a second gap before the first row", () => {
+    draw();
+    expect(screen.getByRole('columnheader', { name: '10h' }).style.lineHeight).toBe('16.5px');
+    expect(screen.getByTestId('hm-header').style.marginBottom).toBe('3px');
+  });
+
   it('draws the legend for the eye only, and not at all when told', () => {
     draw();
     const legend = screen.getByTestId('hm-legend');
