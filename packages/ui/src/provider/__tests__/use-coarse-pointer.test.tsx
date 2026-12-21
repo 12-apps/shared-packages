@@ -7,11 +7,11 @@ import { useCoarsePointer } from '../use-coarse-pointer';
 
 /** A `matchMedia` for the one query the hook writes, over a pointer the test sets and can change. */
 function mockPointer(initial: boolean) {
-  const pointer = { coarse: initial };
+  const device = { coarse: initial };
   const listeners = new Set<() => void>();
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
-      return query === '(pointer: coarse)' && pointer.coarse;
+      return query === '(pointer: coarse)' && device.coarse;
     },
     media: query,
     addEventListener: (_: string, fn: () => void) => listeners.add(fn),
@@ -19,8 +19,8 @@ function mockPointer(initial: boolean) {
   }));
   return {
     listeners,
-    change(coarse: boolean) {
-      pointer.coarse = coarse;
+    change(next: boolean) {
+      device.coarse = next;
       for (const fn of listeners) fn();
     },
   };
