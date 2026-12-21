@@ -22,7 +22,7 @@ import {
  * ("only full-menu update"). So a product cannot be PUSHED to Keeta: its
  * name, photo and price reach Keeta only through the `Merchant` document the
  * host serves. The adapter is therefore PULL: `menuDocument` builds the menu
- * part of that document (shared with 99Food: every item `UN` with a status,
+ * part of that document (Open Delivery's own: every item `UN` with a status,
  * every offer with `originalValue`, which Keeta requires), and
  * `notifyMenuChanged` sends the empty-body update that makes Keeta pull it.
  *
@@ -40,7 +40,7 @@ import {
  *
  * ESTIMATED: that an update sent with no body (no `Content-Type` either) is
  * read as the documented "empty body"; that the menu is PUBLISHED once Keeta
- * took the notification, not once it read the menu (as for 99Food).
+ * took the notification, not once it read the menu.
  */
 
 const merchantUpdatePath = (merchantId: string): string => `/v1/merchantUpdate/${encodeURIComponent(merchantId)}`;

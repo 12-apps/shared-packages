@@ -71,6 +71,12 @@ export interface UploadAccepted {
   data: { videoKey: string; status: VideoStatus };
 }
 
+/** What the source-URL route takes: `{ sourceUrl }`. Which addresses pass is the route's own check. */
+export const uploadFromUrlSchema = z.strictObject({ sourceUrl: z.string().min(1).max(2048) });
+
+/** The source-URL route's body. */
+export type UploadFromUrl = z.infer<typeof uploadFromUrlSchema>;
+
 /** What the status read answers: `{ data: { videoKey, status, … } }`. */
 export function videoStatusReadSchema(prefix: string) {
   return z.strictObject({

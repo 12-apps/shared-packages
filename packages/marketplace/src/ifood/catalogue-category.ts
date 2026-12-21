@@ -145,7 +145,7 @@ export async function categoryMoved(ctx: CatalogueCallContext, item: CatalogueIt
   if ("kind" in now) return now;
   if (created) return true;
   if (!categoryIdsIn(listed.body).has(now.id)) {
-    await ctx.forgetCategory(item.categoryName, item.hostCategoryId);
+    await ctx.forgetCategory(item.categoryName, item.hostCategoryId, now.id);
     return true;
   }
   const sentId = item.sentItem?.categoryId;
