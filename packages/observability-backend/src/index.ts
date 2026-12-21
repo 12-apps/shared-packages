@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/node';
 import Transport from 'winston-transport';
 
+import { queryRedactorFor } from './redact-query';
+
 /**
  * Error reporting for the one environment nobody can attach a debugger to.
  *
@@ -61,16 +63,37 @@ const PII_KEYS = new Set([
  * site that has not adopted it yet.
  *
  * Redacts by KEY at any depth rather than pattern-matching values: a CPF is
- * eleven digits, and so are plenty of ids worth keeping.
+ * eleven digits, and so are plenty of ids worth keeping. A field that holds a
+ * URL or a query string is redacted inside, by PARAMETER name (`./redact-query`).
  */
 export function scrub(value: unknown, depth = 0): unknown {
   if (depth > 6 || value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((item) => scrub(item, depth + 1));
   const out: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = PII_KEYS.has(key) ? '[redacted]' : scrub(item, depth + 1);
+    out[key] = scrubField(key, item, depth);
   }
   return out;
+}
+
+function scrubField(key: string, item: unknown, depth: number): unknown {
+  if (PII_KEYS.has(key)) return '[redacted]';
+  if (typeof item === 'string') return queryRedactorFor(key)?.(item) ?? item;
+  return scrub(item, depth + 1);
+}
+
+/**
+ * The one step every event passes on its way out, an error or a transaction.
+ *
+ * `sdkProcessingMetadata` is passed through by reference: the SDK reads it
+ * after this hook and deletes it before sending. It holds live scopes and the
+ * client, so walking it costs time on each event and could run a getter that
+ * throws, which would drop the event.
+ */
+function scrubEvent<T extends Sentry.Event>(event: T): T {
+  const { sdkProcessingMetadata, ...sent } = event;
+  const scrubbed = scrub(sent) as T;
+  return sdkProcessingMetadata ? { ...scrubbed, sdkProcessingMetadata } : scrubbed;
 }
 
 /** Whether reporting is configured for this process. */
@@ -98,7 +121,9 @@ function initSentry(): void {
     // The SDK's own PII switch, held OFF regardless of DSN: it is what decides
     // whether request bodies, cookies and IPs ride along with an event.
     sendDefaultPii: false,
-    beforeSend: (event) => scrub(event) as typeof event,
+    beforeSend: scrubEvent,
+    // Sentry does not run `beforeSend` for a transaction.
+    beforeSendTransaction: scrubEvent,
   });
 }
 

@@ -1,0 +1,78 @@
+/* eslint-disable test-flakiness/no-test-isolation --
+ * the SDK initialises once per process, so its loopback ingest is shared by
+ * design; `beforeEach` empties it and the breadcrumbs before every case. */
+import * as Sentry from '@sentry/node';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { attributeOf, CLIENTS, expectOneRedacted, secretsIn, SECRET_QUERY, startLoopback } from './loopback-sentry';
+
+/**
+ * Unit (FUT-7893): with tracing on, each outgoing call is also a span whose
+ * attributes hold the full URL. Sentry does not run `beforeSend` for a
+ * transaction, so it needs the same redaction through its own hook.
+ */
+
+const loopback = await startLoopback('1');
+
+afterAll(() => loopback.stop());
+
+beforeEach(() => {
+  Sentry.getIsolationScope().clearBreadcrumbs();
+  loopback.reset();
+});
+
+/** The attributes each client's span is known to hold a query in. */
+const SPAN_KEYS = {
+  fetch: ['url.full', 'url.query', 'http.query'],
+  'node:http': ['url.full', 'http.query', 'http.url', 'http.target'],
+} as const;
+
+describe('a transaction with an outgoing call, with traces at 1', () => {
+  it.each(CLIENTS)('redacts the secrets of a %s call made inside a span', async (client) => {
+    await Sentry.startSpan({ name: 'sync orders' }, () => loopback.call(client, SECRET_QUERY));
+
+    const { event, raw } = await loopback.delivered('transaction');
+
+    for (const key of SPAN_KEYS[client]) {
+      expectOneRedacted(attributeOf(event.spans ?? [], key));
+    }
+    expectOneRedacted(attributeOf(event.breadcrumbs ?? [], 'http.query'));
+    expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it('redacts the root span, whose attributes leave on the trace context', async () => {
+    const attributes = Object.fromEntries(
+      ['url.full', 'http.url', 'http.target'].map((key) => [key, `http://127.0.0.1/orders?${SECRET_QUERY}`]),
+    );
+
+    Sentry.startSpan({ name: 'sync orders', attributes: { ...attributes, 'url.query': SECRET_QUERY } }, () => undefined);
+
+    const { event, raw } = await loopback.delivered('transaction');
+    const root = [event.contexts?.trace ?? {}];
+    for (const key of [...Object.keys(attributes), 'url.query']) {
+      expectOneRedacted(attributeOf(root, key));
+    }
+    expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it.each(CLIENTS)('redacts the breadcrumb of an error raised beside a %s call', async (client) => {
+    await loopback.call(client, SECRET_QUERY);
+    await loopback.warn('the provider refused the call');
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expectOneRedacted(attributeOf(event.breadcrumbs ?? [], 'http.query'));
+    expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it.each(CLIENTS)('still delivers the transaction when the query of a %s call is malformed', async (client) => {
+    await Sentry.startSpan({ name: 'sync orders' }, () =>
+      loopback.call(client, 'order_id=1&auth%5Ftoke%6E%ZZ=made-up-token'),
+    );
+
+    const { event, raw } = await loopback.delivered('transaction');
+
+    expect(attributeOf(event.spans ?? [], 'url.full')).toEqual([expect.stringMatching(/\/order\/detail\?\[redacted\]$/)]);
+    expect(secretsIn(raw)).toEqual([]);
+  });
+});
