@@ -15,6 +15,7 @@
   "form/Input": "src/components/form/Input/index.native.ts",
   "form/InputOTP": "src/components/form/InputOTP/index.native.ts",
   "form/Select": "src/components/form/Select/index.native.ts",
+  "form/Slider": "src/components/form/Slider/index.native.ts",
   "form/Switch": "src/components/form/Switch/index.native.ts",
   "icons": "src/icons/index.native.ts",
   "layout/Box": "src/components/layout/Box/index.native.ts",
