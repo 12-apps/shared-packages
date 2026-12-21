@@ -137,11 +137,14 @@ function CheckboxRow({
       })}
       style={[styles.option, covering ? styles.touchOption : null]}
     >
-      <Icon
-        name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
-        size={glyphSize('small')}
-        color={checked ? primary.main : text.secondary}
-      />
+      {/* On the web an svg shrinks beside long words; a view keeps its size. */}
+      <View>
+        <Icon
+          name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
+          size={glyphSize('small')}
+          color={checked ? primary.main : text.secondary}
+        />
+      </View>
       <RNText style={[filterText(theme, TABLE_FILTER.optionFont, text.primary), styles.optionText]}>
         {option.count == null ? option.label : `${option.label} `}
         {option.count == null ? null : <RNText style={{ color: text.secondary }}>{`(${option.count})`}</RNText>}

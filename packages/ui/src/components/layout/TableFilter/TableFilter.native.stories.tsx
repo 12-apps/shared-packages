@@ -39,7 +39,7 @@ function Shop({ open: startOpen = true, keyword: startKeyword = '', range = {}, 
     setSelected((before) => new Set(checked ? [...before, value] : [...before].filter((one) => one !== value)));
   return (
     <View style={{ height, backgroundColor: palette.background.default }}>
-      <View style={{ alignItems: 'flex-end', padding: 8 }}>
+      <View style={{ padding: 8 }}>
         <Button testID="trigger" aria-expanded={open} onClick={() => setOpen(!open)}>Filtros</Button>
       </View>
       <TableFilter copy={PT_BR_TABLE_FILTER_COPY} open={open} onOpenChange={setOpen}>
