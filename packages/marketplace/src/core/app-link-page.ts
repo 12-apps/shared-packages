@@ -44,6 +44,12 @@ export const servedPage = (linking: MarketplaceAppLinking, row: AttemptPageRow):
 /** Whose attempt a page is asked for: named in the log line of an adapter that throws. */
 type PageOwner = Pick<AttemptPageRow, "clientId" | "provider">;
 
+/** An adapter that threw instead of answering: a bug, reported once by whoever asked. */
+interface Thrown {
+  kind: "thrown";
+  error: unknown;
+}
+
 /**
  * The page a new attempt opens: the adapter's per-attempt page, asked now, or
  * the static portal. A refusal, a lost answer or a page that is not https is
@@ -52,15 +58,24 @@ type PageOwner = Pick<AttemptPageRow, "clientId" | "provider">;
  * before the person is asked to try again.
  */
 export async function attemptPage(ctx: EngineContext, ready: PageReady, owner: PageOwner): Promise<string | LinkFailure> {
+  const page = await askPage(ready);
+  return typeof page !== "string" && page.kind === "thrown" ? reportThrow(ctx, owner, page.error) : page;
+}
+
+/** The adapter's answer for a page, with a throw kept apart so it is reported exactly once. */
+async function askPage(ready: PageReady): Promise<string | LinkFailure | Thrown> {
   if (!ready.linking.portalUrlFor) return ready.linking.portalUrl;
-  const answer = await ready.linking.portalUrlFor(ready.call).catch((error: unknown): LinkFailure => {
-    ctx.ports.logger.error(`marketplace.link: ${owner.provider} authorization page of ${owner.clientId} threw`, error);
-    return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
-  });
-  if (answer.kind === "retry") return answer;
+  const answer = await ready.linking.portalUrlFor(ready.call).catch((error: unknown): Thrown => ({ kind: "thrown", error }));
+  if (answer.kind === "thrown" || answer.kind === "retry") return answer;
   if (answer.kind === "refused") return refusedPage(answer.status, answer.message);
   if (!isHttps(answer.value)) return refusedPage(null, "the authorization page is not https");
   return answer.value;
+}
+
+/** Report an adapter's throw to the host's logger at error, once, and answer the retry the person sees. */
+function reportThrow(ctx: EngineContext, owner: PageOwner, error: unknown): LinkFailure {
+  ctx.ports.logger.error(`marketplace.link: ${owner.provider} authorization page of ${owner.clientId} threw`, error);
+  return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
 }
 
 function isHttps(url: string): boolean {
@@ -74,17 +89,21 @@ function isHttps(url: string): boolean {
 /**
  * The attempt with a page still valid: a per-attempt page older than the
  * adapter's `portalUrlLifeMs` is asked again and stored on THAT attempt. A
- * renewal that fails keeps the old page, logged, for the next read.
+ * renewal that fails keeps the old page for the next read, logged once: a
+ * throw at error (a bug), a refusal or a lost answer at warn.
  */
 export async function withFreshPage<R extends AttemptPageRow>(ctx: EngineContext, ready: PageReady, row: R): Promise<R> {
   const life = ready.linking.portalUrlLifeMs;
   if (!ready.linking.portalUrlFor || life === undefined || !row.createdAt) return row;
   const now = ready.call.now;
   if (now.getTime() - row.createdAt.getTime() < life) return row;
-  const page = await attemptPage(ctx, ready, row);
+  const page = await askPage(ready);
   if (typeof page !== "string") {
-    const why = page.kind === "retry" ? page.reason : page.code;
-    ctx.ports.logger.warn(`marketplace.link: ${row.provider} authorization page of ${row.clientId} not renewed: ${why}`);
+    if (page.kind === "thrown") reportThrow(ctx, row, page.error);
+    else {
+      const why = page.kind === "retry" ? page.reason : page.code;
+      ctx.ports.logger.warn(`marketplace.link: ${row.provider} authorization page of ${row.clientId} not renewed: ${why}`);
+    }
     return row;
   }
   const data = { verificationUrl: page, verificationUrlComplete: page, createdAt: now };

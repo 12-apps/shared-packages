@@ -129,20 +129,29 @@ describe("a per-attempt authorization page", () => {
     laterKeptAlive(h, DAY);
     expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toMatchObject([{ verificationUrl: "https://page.test/authorize?attempt=1" }]);
-    expect(messagesAt(h, "warn")).toEqual([expect.stringContaining("not renewed: MARKETPLACE_REFUSED")]);
+    expect(h.logged).toEqual([{ level: "warn", message: expect.stringContaining("not renewed: MARKETPLACE_REFUSED") }]);
   });
 
-  it("a renewal that fails keeps the old page, logged", async () => {
-    const { adapter } = adapterWith([page(1), new Error("socket hang up")], DAY);
+  it("a renewal whose adapter throws keeps the old page, reported once at error", async () => {
+    const { adapter } = adapterWith([page(1), new TypeError("cannot read properties of undefined")], DAY);
     const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
     await start(h);
 
     laterKeptAlive(h, DAY);
 
     expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
-    expect(messagesAt(h, "warn")).toEqual([
-      expect.stringContaining("not renewed: socket hang up"),
-    ]);
+    expect(h.logged).toEqual([{ level: "error", message: expect.stringContaining(`authorization page of ${TENANT} threw`) }]);
+  });
+
+  it("a renewal whose answer is lost keeps the old page, one warning", async () => {
+    const { adapter } = adapterWith([page(1), { kind: "retry", reason: "socket hang up" }], DAY);
+    const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
+    await start(h);
+
+    laterKeptAlive(h, DAY);
+
+    expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
+    expect(h.logged).toEqual([{ level: "warn", message: expect.stringContaining("not renewed: socket hang up") }]);
   });
 
   it("[T14] a refused page opens no attempt", async () => {
@@ -168,7 +177,7 @@ describe("a per-attempt authorization page", () => {
 
     expect(await start(h)).toEqual({ kind: "retry", reason: "cannot read properties of undefined" });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toEqual([]);
-    expect(messagesAt(h, "error")).toEqual([expect.stringContaining(`authorization page of ${TENANT} threw`)]);
+    expect(h.logged).toEqual([{ level: "error", message: expect.stringContaining(`authorization page of ${TENANT} threw`) }]);
   });
 
   it("[T14] a page that is not https opens no attempt", async () => {
