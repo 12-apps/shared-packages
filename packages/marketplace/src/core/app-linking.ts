@@ -51,6 +51,10 @@ interface AttemptRow {
   expiresAt: Date;
   seenAt?: Date | null;
   checkedAt?: Date | null;
+  /** The page this attempt opens (FUT-7703: the adapter's per-attempt page, when it gives one). */
+  verificationUrl?: string;
+  /** When the attempt, and its page, were opened. */
+  createdAt?: Date;
 }
 
 interface Ready {
@@ -88,7 +92,8 @@ async function readyOf(ctx: EngineContext, provider: MarketplaceProvider, enviro
 }
 
 const pendingOf = (linking: MarketplaceAppLinking, row: AttemptRow): AppLinkPendingView => ({
-  portalUrl: linking.portalUrl,
+  // A per-attempt page is the attempt's own (FUT-7703); otherwise the static portal, as ever.
+  portalUrl: linking.portalUrlFor && row.verificationUrl ? row.verificationUrl : linking.portalUrl,
   expiresAt: row.expiresAt,
   seenAt: row.seenAt ?? null,
   checkedAt: row.checkedAt ?? null,
@@ -171,7 +176,7 @@ export async function appLinkState(
   const listed = stale ? await listFor(ctx, ready, { ...input, addresses: false }) : null;
   // An automatic check that fails changes nothing on the screen but the renewal (FUT-5798 E15).
   const checked = Array.isArray(listed) ? await stamp(ready, row, pickable(listed), true) : await renew(ready, row);
-  return { available: true, pending: pendingOf(ready.linking, checked) };
+  return { available: true, pending: pendingOf(ready.linking, await withFreshPage(ctx, ready, checked)) };
 }
 
 /** Renew a live attempt read with no list asked: only that attempt, as {@link stamp} does. */
@@ -181,7 +186,55 @@ async function renew(ready: Ready, row: AttemptRow): Promise<AttemptRow> {
   return { ...row, ...data };
 }
 
-/** Open (or open again) this store's attempt: Conectar, Reconectar. Asks nothing of the marketplace. */
+/**
+ * The page a new attempt opens: the adapter's per-attempt page (FUT-7703),
+ * asked now, or the static portal. A refusal, a lost answer or a page that is
+ * not https is the failure that opens no attempt.
+ */
+async function attemptPage(ready: Ready): Promise<string | LinkFailure> {
+  if (!ready.linking.portalUrlFor) return ready.linking.portalUrl;
+  const answer = await ready.linking.portalUrlFor(ready.call).catch(
+    (error: unknown): LinkFailure => ({ kind: "retry", reason: error instanceof Error ? error.message : String(error) }),
+  );
+  if (answer.kind === "retry") return answer;
+  if (answer.kind === "refused") return refused("MARKETPLACE_REFUSED", answer.status, answer.message);
+  if (!isHttps(answer.value)) return refused("MARKETPLACE_REFUSED", null, "the authorization page is not https");
+  return answer.value;
+}
+
+function isHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The attempt with a page still valid (FUT-7703): a per-attempt page older
+ * than the adapter's `portalUrlLifeMs` is asked again and stored on THAT
+ * attempt. A renewal that fails keeps the old page, logged, for the next read.
+ */
+async function withFreshPage(ctx: EngineContext, ready: Ready, row: AttemptRow): Promise<AttemptRow> {
+  const life = ready.linking.portalUrlLifeMs;
+  if (!ready.linking.portalUrlFor || life === undefined || !row.createdAt) return row;
+  const now = ready.call.now;
+  if (now.getTime() - row.createdAt.getTime() < life) return row;
+  const page = await attemptPage(ready);
+  if (typeof page !== "string") {
+    ctx.ports.logger.warn(`marketplace.link: ${row.provider} authorization page of ${row.clientId} not renewed: ${page.kind === "retry" ? page.reason : page.code}`);
+    return row;
+  }
+  const data = { verificationUrl: page, verificationUrlComplete: page, createdAt: now };
+  await ready.attempts.updateMany?.({ where: { clientId: row.clientId, provider: row.provider, verifier: row.verifier }, data });
+  return { ...row, ...data };
+}
+
+/**
+ * Open (or open again) this store's attempt: Conectar, Reconectar. Asks the
+ * marketplace nothing, unless the adapter gives each attempt its own page
+ * (FUT-7703): then that page is asked first, and its failure opens nothing.
+ */
 export async function startAppLink(
   ctx: EngineContext,
   input: { clientId: string; provider: MarketplaceProvider; environment?: Environment },
@@ -189,7 +242,8 @@ export async function startAppLink(
   const environment = input.environment ?? "PRODUCTION";
   const ready = await readyOf(ctx, input.provider, environment);
   if (!ready) return refused("UNAVAILABLE");
-  const portal = ready.linking.portalUrl;
+  const portal = await attemptPage(ready);
+  if (typeof portal !== "string") return portal;
   const row = {
     environment,
     // No secret travels in a centralized link: the column keeps a fresh nonce, so each attempt tells itself from a later one.
@@ -200,6 +254,8 @@ export async function startAppLink(
     expiresAt: renewed(ready.call.now),
     seenAt: null,
     checkedAt: null,
+    // A per-attempt page's age is its attempt's: a Reconectar opens both anew (FUT-7703).
+    ...(ready.linking.portalUrlFor ? { createdAt: ready.call.now } : {}),
   };
   await ready.attempts.upsert({
     where: keyOf(input.clientId, input.provider),
@@ -228,7 +284,7 @@ export async function checkAppLink(
   const merchants = await listFor(ctx, ready, { ...input, addresses: true });
   if (!Array.isArray(merchants)) return merchants;
   const row = isLive(stored, ready.call.now) ? await stamp(ready, stored, pickable(merchants), true) : null;
-  return { kind: "checked", pending: row ? pendingOf(ready.linking, row) : null, merchants };
+  return { kind: "checked", pending: row ? pendingOf(ready.linking, await withFreshPage(ctx, ready, row)) : null, merchants };
 }
 
 /** Cancelar: end this store's attempt. Nothing else changes; a linked connection stays linked. */

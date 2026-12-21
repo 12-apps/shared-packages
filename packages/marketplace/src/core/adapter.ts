@@ -100,6 +100,14 @@ export interface MarketplaceCapabilities {
    */
   webhookAnswerStatus?: 200 | 202;
   /**
+   * OPTIONAL (FUT-7702). The body every 2xx answer to a delivery carries
+   * (recorded, a duplicate, or ignored as unreadable), for a marketplace that
+   * redelivers unless it reads its own acknowledgement (99Food's
+   * `{"errno":0,"errmsg":"ok"}`). Absent: `{ received: true, … }`. Refusals,
+   * failures and presence answers keep theirs.
+   */
+  webhookAnswerBody?: Readonly<Record<string, string | number | boolean | null>>;
+  /**
    * OPTIONAL. The marketplace announces that the store accepted an order in the
    * marketplace's own app (`NormalizedEvent.marketplaceConfirmed`, FUT-5653).
    * Its ingest then applies a confirmation that arrived before the order.
@@ -205,6 +213,15 @@ export interface AdapterCallContext {
   now: Date;
   /** Present for a linked connection: the token comes from here, never from a client-credentials grant. */
   grant?: AdapterGrant;
+  /**
+   * OPTIONAL (FUT-7701). The store's own id at the marketplace, as its
+   * connection states it (`externalMerchantId`; 99Food's `app_shop_id`).
+   * Present whenever the connection names one, never an empty string. A
+   * marketplace whose every call names the store (a per-store token bought
+   * with the app's credentials) reads it with `callMerchantId`, which refuses
+   * a call that has none.
+   */
+  merchantId?: string;
 }
 
 /** One outbound call's answer, in the three shapes the engine acts on. */
@@ -249,6 +266,13 @@ export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
   readSignature(header: (name: string) => string | null): string | null;
   /** Is this delivery's signature the one this store's secret would produce? */
   verifySignature(rawBody: string, signature: string | null, secret: string | null): boolean;
+  /**
+   * OPTIONAL (FUT-7702). Read a delivery's raw body, for a marketplace whose
+   * JSON `JSON.parse` would misread (64-bit ids: `parseJsonSafeIntegers`).
+   * Throws on a body that is not its format: the delivery is refused as
+   * invalid JSON. Absent: `JSON.parse`.
+   */
+  parseDelivery?(rawBody: string): unknown;
   /**
    * The marketplace's documented reasons, static and offline: a dialog never
    * waits on the network. With `orderCancellationReasons`, the fallback of an
