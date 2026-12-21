@@ -128,8 +128,10 @@ describe("the connection hands its merchant id to every call", () => {
 
   async function connectionWith(externalMerchantId: string | null) {
     const memory = createMemoryDb();
-    await memory.db.marketplaceIntegration.create({
-      data: {
+    await memory.db.marketplaceIntegration.upsert({
+      where: { clientId_provider: { clientId: "tenant-1", provider: "IFOOD" } },
+      update: {},
+      create: {
         clientId: "tenant-1",
         provider: "IFOOD",
         environment: "PRODUCTION",
