@@ -1,0 +1,196 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { BackHandler, Platform, View } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import * as folderEntry from './index.native';
+import { MenuSelect } from './menu.native';
+import { splitNaming, triggerNaming } from './Select.naming.native';
+import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
+
+/**
+ * THE NATIVE `MenuSelect`, and what it shares with the native `Select`: the
+ * name on the trigger, Android's Back and the focus. The look and the picks are
+ * covered by `Select.native.test.tsx`: it is the same component.
+ */
+const OPTIONS = [
+  { value: 'seg', label: 'Segunda-feira' },
+  { value: 'ter', label: 'Terça-feira' },
+  { value: 'qua', label: 'Quarta-feira', disabled: true },
+];
+
+const trigger = (): HTMLElement => screen.getByRole('combobox');
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('MenuSelect (native): the second entry', () => {
+  it('is the native Select, from its own entry and from the folder', () => {
+    expect(folderEntry.MenuSelect).toBe(MenuSelect);
+    expect(MenuSelect).toBe(folderEntry.Select);
+  });
+
+  it('opens, picks and reports as Select does, and never searches', async () => {
+    const onChange = vi.fn();
+    const many = Array.from({ length: 12 }, (_, i) => ({ value: i, label: `Opção ${i}` }));
+    render(<MenuSelect dataTestId="m" options={many} onChange={onChange} />);
+    fireEvent.click(screen.getByTestId('m-select'));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(12);
+    fireEvent.click(screen.getByTestId('m-option-7'));
+    expect(onChange).toHaveBeenCalledWith({ target: { value: 7 } }, many[7]);
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+  });
+
+  it('opens an empty list with no option, and closes it again', async () => {
+    render(<MenuSelect options={[]} aria-label="Dia" />);
+    fireEvent.click(trigger());
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    fireEvent.click(trigger());
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+  });
+
+  it('shows nothing chosen for a value that is not among the options', () => {
+    render(<MenuSelect options={OPTIONS} value="dom" aria-label="Dia" />);
+    expect(trigger()).toHaveTextContent('');
+    fireEvent.click(trigger());
+    for (const option of screen.getAllByRole('option')) {
+      expect(option).toHaveAttribute('aria-selected', 'false');
+    }
+  });
+
+  it('does not pick a disabled option, and the list stays open', () => {
+    const onChange = vi.fn();
+    render(<MenuSelect dataTestId="m" options={OPTIONS} onChange={onChange} />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByTestId('m-option-qua'));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+});
+
+describe('MenuSelect (native): the name is on the trigger', () => {
+  it('puts the aria-label on the combobox, and not on the box around it', () => {
+    render(<MenuSelect dataTestId="m" options={OPTIONS} aria-label="Dia" />);
+    expect(screen.getByRole('combobox', { name: 'Dia' })).toBe(screen.getByTestId('m-select'));
+    expect(screen.getByTestId('m')).not.toHaveAttribute('aria-label');
+  });
+
+  it('lets the aria-label win over the visible label, as the web does', () => {
+    render(<MenuSelect options={OPTIONS} label="Dia" aria-label="Filtro 1: dia" />);
+    expect(screen.getByRole('combobox', { name: 'Filtro 1: dia' })).not.toHaveAttribute('aria-labelledby');
+    expect(screen.getByText('Dia')).toBeInTheDocument();
+  });
+
+  it("joins the caller's aria-describedby after the helper text's own id", () => {
+    render(
+      <>
+        <MenuSelect dataTestId="m" options={OPTIONS} aria-label="Dia" helperText="Ajuda" aria-describedby="erro" />
+        <View id="erro" />
+      </>,
+    );
+    const helperId = screen.getByText('Ajuda').id;
+    expect(helperId).toBeTruthy();
+    expect(trigger()).toHaveAttribute('aria-describedby', `${helperId} erro`);
+    expect(screen.getByTestId('m')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('carries no empty description when there is none', () => {
+    render(<MenuSelect options={OPTIONS} aria-label="Dia" />);
+    expect(trigger()).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('speaks the words on a device, where ids say nothing', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const base = { labelId: 'l', helperId: 'h', display: 'Terça-feira' };
+    // A label replaces the text inside the control, so the choice travels as the value.
+    expect(
+      triggerNaming({ ...base, caller: { 'aria-label': 'Filtro' }, label: 'Dia', helperText: 'Ajuda' }),
+    ).toEqual({
+      accessibilityLabel: 'Filtro',
+      accessibilityValue: { text: 'Terça-feira' },
+      accessibilityHint: 'Ajuda',
+    });
+    // The visible label names it when the caller gives none; the caller's hint wins.
+    expect(
+      triggerNaming({ ...base, caller: { accessibilityHint: 'Dica' }, label: 'Dia', helperText: 'Ajuda' }),
+    ).toMatchObject({ accessibilityLabel: 'Dia', accessibilityHint: 'Dica' });
+    // Unnamed: the text inside is read, and is not said twice.
+    expect(triggerNaming({ ...base, caller: {} })).toEqual({ accessibilityHint: undefined });
+  });
+
+  it("takes React Native's own accessibilityLabel for the name too", () => {
+    const [caller, rest] = splitNaming({ accessibilityLabel: 'Dia', id: 'x' });
+    expect(caller['aria-label']).toBe('Dia');
+    expect(rest).toEqual({ id: 'x' });
+  });
+});
+
+describe('MenuSelect (native): Back', () => {
+  /** Android with a Back stack of our own: the last to subscribe answers first. */
+  const android = (): { press: () => boolean; listening: () => number } => {
+    const handlers: (() => boolean | null | undefined)[] = [];
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.push(handler);
+      return { remove: () => void handlers.splice(handlers.indexOf(handler), 1) };
+    });
+    return {
+      press: () => [...handlers].reverse().some((handler) => handler() === true),
+      listening: () => handlers.length,
+    };
+  };
+
+  it('closes the open list, once, and is consumed', async () => {
+    const back = android();
+    const onClose = vi.fn();
+    render(<MenuSelect options={OPTIONS} onClose={onClose} />);
+    fireEvent.click(trigger());
+    let consumed = false;
+    act(() => {
+      consumed = back.press();
+    });
+    expect(consumed).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    // Closed again: the next Back is the screen's.
+    expect(back.press()).toBe(false);
+  });
+
+  it('is left to the screen while the list is closed, and after an unmount', () => {
+    const back = android();
+    const { unmount } = render(<MenuSelect options={OPTIONS} />);
+    expect(back.press()).toBe(false);
+    fireEvent.click(trigger());
+    expect(back.listening()).toBe(1);
+    unmount();
+    expect(back.listening()).toBe(0);
+  });
+
+  it('is not subscribed to in a browser, where react-native-web logs an error for it', () => {
+    const add = vi.spyOn(BackHandler, 'addEventListener');
+    render(<MenuSelect options={OPTIONS} />);
+    fireEvent.click(trigger());
+    expect(add).not.toHaveBeenCalled();
+  });
+});
+
+describe('MenuSelect (native): focus', () => {
+  it('focuses the trigger through inputRef, and keeps ref on the root View', () => {
+    const inputRef = React.createRef<Focusable>();
+    const ref = React.createRef<View>();
+    render(<MenuSelect dataTestId="m" ref={ref} inputRef={inputRef} options={OPTIONS} />);
+    expect(ref.current).toBe(screen.getByTestId('m'));
+    act(() => inputRef.current?.focus());
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('leaves the focus where it was while disabled', () => {
+    const inputRef = React.createRef<Focusable>();
+    render(<MenuSelect inputRef={inputRef} options={OPTIONS} disabled />);
+    act(() => inputRef.current?.focus());
+    expect(trigger()).not.toHaveFocus();
+  });
+});

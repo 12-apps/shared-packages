@@ -26,14 +26,17 @@ import {
   inputVariantFor,
   selectInputSize,
 } from './Select.metrics';
+import { splitNaming, triggerNaming } from './Select.naming.native';
 import type { SelectProps, SelectValue } from './Select.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeyDown, webRole, type WebKeyEvent } from '../../../platform/aria';
+import { focusOn } from '../../../platform/focus.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
+import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
 
 /** MUI's halo on the outlined input, painted as a shadow. */
@@ -95,8 +98,9 @@ interface TriggerProps {
   error: boolean;
   glow: boolean;
   display: string;
-  labelId?: string;
-  helperId?: string;
+  /** Its accessible name and description, from `triggerNaming`. */
+  naming: object;
+  triggerRef: React.Ref<View>;
   onToggle: () => void;
   onKey: (event: WebKeyEvent) => void;
 }
@@ -111,10 +115,11 @@ interface TriggerProps {
  */
 function SelectTrigger(props: TriggerProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { testID, look, open, disabled, error, glow, display, labelId, helperId } = props;
+  const { testID, look, open, disabled, error, glow, display } = props;
 
   return (
     <Pressable
+      ref={props.triggerRef}
       testID={testID}
       role="combobox"
       tabIndex={disabled ? -1 : 0}
@@ -126,9 +131,8 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       {...webAria({
         'aria-haspopup': 'listbox',
         'aria-invalid': error,
-        ...(labelId === undefined ? {} : { 'aria-labelledby': labelId }),
-        ...(helperId === undefined ? {} : { 'aria-describedby': helperId }),
       })}
+      {...props.naming}
       {...webKeyDown(props.onKey)}
     >
       <RNText style={look.display} numberOfLines={1}>
@@ -155,6 +159,30 @@ function useSelectValue(
 ): [SelectValue, (next: SelectValue) => void] {
   const [own, setOwn] = React.useState<SelectValue>(defaultValue ?? '');
   return [value ?? own, setOwn];
+}
+
+/** What `inputRef` hands out: a `focus()` that lands on the trigger, or nowhere while disabled. */
+function useTriggerFocus(inputRef: SelectProps['inputRef'], disabled: boolean): React.RefObject<View | null> {
+  const triggerRef = React.useRef<View | null>(null);
+  React.useImperativeHandle(
+    inputRef,
+    () => ({
+      focus: () => {
+        if (!disabled) focusOn(triggerRef.current);
+      },
+    }),
+    [disabled],
+  );
+  return triggerRef;
+}
+
+/**
+ * Android's Back closes an open list instead of leaving the screen, and is left
+ * alone while the list is closed. A browser has Escape, on the trigger's own key
+ * events, and react-native-web logs an error when `BackHandler` is subscribed to.
+ */
+function useBackCloses(open: boolean, close: () => void): void {
+  useEscapeKey(close, { active: open && Platform.OS !== 'web' });
 }
 
 /** The pulse bar, at the field's own height and corner. */
@@ -198,7 +226,7 @@ function rootStyle(theme: UiTheme, fullWidth: boolean | undefined, open: boolean
 export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   const {
     variant, options, label, helperText, fullWidth, size, placeholder, error, glow, pulse,
-    disabled, value, defaultValue, onChange, onOpen, onClose, style, ...others
+    disabled, value, defaultValue, onChange, onOpen, onClose, inputRef, style, ...others
   } = resolveSelectProps(rawProps);
 
   const theme = useUiTheme();
@@ -208,7 +236,9 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   const helperId = React.useId();
 
   const items = selectItems(options, placeholder);
-  const ids = selectTestIds(resolveTestId(others));
+  const display = displayLabel(items, current);
+  const [caller, rest] = splitNaming(others);
+  const ids = selectTestIds(resolveTestId(rest));
   const state: FieldState = { focused: open && !disabled, error, disabled };
   const look = selectLook(theme, variant, size, state);
 
@@ -217,6 +247,9 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
     setOpen(next);
     (next ? onOpen : onClose)?.();
   };
+
+  const triggerRef = useTriggerFocus(inputRef, disabled);
+  useBackCloses(open, () => setOpenState(false));
 
   const handleKey = (event: WebKeyEvent): void => {
     if (event.key === 'Escape') setOpenState(false);
@@ -235,7 +268,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
       ref={ref}
       testID={ids.root}
       style={[rootStyle(theme, fullWidth, open), style]}
-      {...withoutTestIdProps(others)}
+      {...withoutTestIdProps(rest)}
     >
       {pulse ? <SelectPulse theme={theme} size={size} testID={`${ids.trigger}-pulse`} /> : null}
       {label === undefined ? null : (
@@ -251,9 +284,9 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
           disabled={disabled}
           error={error}
           glow={glow}
-          display={displayLabel(items, current)}
-          labelId={label === undefined ? undefined : labelId}
-          helperId={helperText === undefined ? undefined : helperId}
+          display={display}
+          naming={triggerNaming({ caller, label, labelId, helperText, helperId, display })}
+          triggerRef={triggerRef}
           onToggle={() => setOpenState(!open)}
           onKey={handleKey}
         />

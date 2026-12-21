@@ -1,5 +1,6 @@
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Input } from '@12-apps/ui/form/Input';
+import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
 import { Icon } from '@12-apps/ui/icons';
@@ -65,6 +66,7 @@ export function SelectSection(): React.JSX.Element {
       <Text testID="select-uf-value">{`Escolhido: ${String(uf)}`}</Text>
       <Select label="Com erro" options={UF_OPTIONS} error helperText="Escolha um estado" testID="select-error" />
       <Select label="Desabilitado" options={UF_OPTIONS} disabled testID="select-disabled" />
+      <MenuSelect aria-label="Estado da entrega" options={UF_OPTIONS} testID="menu-select-uf" />
     </Section>
   );
 }
