@@ -9,6 +9,7 @@ import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSect
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RecordSections } from './RecordSections';
 import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
@@ -159,6 +160,7 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <PortableEntriesSection />
+      <RecordSections />
       <HeadingSection />
       <ParagraphSection />
       <ButtonSection onCount={onCount} presses={presses} />
