@@ -9,6 +9,9 @@ import type { MarketplaceAvailability } from "./pause-port";
 import type { MarketplaceEventsPolling } from "./events-polling-port";
 import type { MarketplaceDeliveredBy, MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 
+// How an HTTP answer reads as an outcome lives in `./outbound-result.ts`; re-exported where adapters have always imported it.
+export { answered, outboundResultOf, tokenGrantResultOf } from "./outbound-result";
+
 /**
  * The adapter port: everything one marketplace is, behind one shape.
  *
@@ -99,6 +102,14 @@ export interface MarketplaceCapabilities {
    * iFood wants `202 Accepted`). Absent: 200. Refusals and failures keep theirs.
    */
   webhookAnswerStatus?: 200 | 202;
+  /**
+   * OPTIONAL (FUT-7702). The body every 2xx answer to a delivery carries
+   * (recorded, a duplicate, or ignored as unreadable), for a marketplace that
+   * redelivers unless it reads its own acknowledgement (99Food's
+   * `{"errno":0,"errmsg":"ok"}`). Absent: `{ received: true, … }`. Refusals,
+   * failures and presence answers keep theirs.
+   */
+  webhookAnswerBody?: Readonly<Record<string, string | number | boolean | null>>;
   /**
    * OPTIONAL. The marketplace announces that the store accepted an order in the
    * marketplace's own app (`NormalizedEvent.marketplaceConfirmed`, FUT-5653).
@@ -205,6 +216,21 @@ export interface AdapterCallContext {
   now: Date;
   /** Present for a linked connection: the token comes from here, never from a client-credentials grant. */
   grant?: AdapterGrant;
+  /**
+   * OPTIONAL (FUT-7701). The store's own id at the marketplace, as its
+   * connection states it (`externalMerchantId`; 99Food's `app_shop_id`).
+   * Present whenever the connection names one, never an empty string. A
+   * marketplace whose every call names the store (a per-store token bought
+   * with the app's credentials) reads it with `callMerchantId`, which refuses
+   * a call that has none.
+   */
+  merchantId?: string;
+  /**
+   * OPTIONAL (FUT-7704). The marketplace says the store no longer authorizes
+   * us, on whatever call: the connection reads FAILED, so the store links it
+   * again. Judges only the credentials this call was made with. Never throws.
+   */
+  connectionRefused?: () => Promise<void>;
 }
 
 /** One outbound call's answer, in the three shapes the engine acts on. */
@@ -249,6 +275,13 @@ export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
   readSignature(header: (name: string) => string | null): string | null;
   /** Is this delivery's signature the one this store's secret would produce? */
   verifySignature(rawBody: string, signature: string | null, secret: string | null): boolean;
+  /**
+   * OPTIONAL (FUT-7702). Read a delivery's raw body, for a marketplace whose
+   * JSON `JSON.parse` would misread (64-bit ids: `parseJsonSafeIntegers`).
+   * Throws on a body that is not its format: the delivery is refused as
+   * invalid JSON. Absent: `JSON.parse`.
+   */
+  parseDelivery?(rawBody: string): unknown;
   /**
    * The marketplace's documented reasons, static and offline: a dialog never
    * waits on the network. With `orderCancellationReasons`, the fallback of an
@@ -356,44 +389,4 @@ export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
   readonly disputes?: MarketplaceDisputeApi;
   /** Where "open it on the marketplace" goes: the order when `perOrderAppLink`, else the portal. Always https. */
   appLink(order: Pick<OutboundOrderRef, "externalOrderId" | "externalDisplayId">): string;
-}
-
-/**
- * The 4xx statuses that are NOT a refusal: a request timeout (408), "too
- * early" (425) and a rate limit (429) say "ask again later" by HTTP's own
- * semantics, and a marketplace rate-limits its merchant API.
- */
-const TRANSIENT_CLIENT_STATUSES = new Set([408, 425, 429]);
-
-/**
- * Read one HTTP answer the way the engine acts on it. Shared by every adapter
- * whose API speaks plain status codes, so the rule is one rule rather than one
- * per marketplace: 2xx accepted; a 4xx other than 408/425/429 refused and
- * final; everything else (408, 425, 429, 5xx, anything unexpected) retried.
- */
-export function outboundResultOf(response: MarketplaceHttpResponse): OutboundResult {
-  if (response.status >= 200 && response.status < 300) return { kind: "accepted" };
-  const message = response.body.slice(0, 300);
-  const refusal = response.status >= 400 && response.status < 500 && !TRANSIENT_CLIENT_STATUSES.has(response.status);
-  if (refusal) return { kind: "refused", status: response.status, message };
-  return { kind: "retry", reason: `status ${response.status}: ${message}` };
-}
-
-/**
- * {@link outboundResultOf} for a token grant: a final 4xx there says our
- * credentials were not accepted, never a judgement of any order, so it is an
- * `own` refusal.
- */
-export function tokenGrantResultOf(response: MarketplaceHttpResponse): OutboundResult {
-  const result = outboundResultOf(response);
-  return result.kind === "refused" ? { ...result, own: true } : result;
-}
-
-/** A call that never got an answer is a retry, with the reason a log can read. */
-export async function answered(call: () => Promise<OutboundResult>): Promise<OutboundResult> {
-  try {
-    return await call();
-  } catch (error) {
-    return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
-  }
 }

@@ -110,6 +110,20 @@ export type MarketplaceAppCredentialsPort = (
 export interface MarketplaceAppLinking {
   /** The portal page where the store authorizes the app. Always https. */
   readonly portalUrl: string;
+  /**
+   * OPTIONAL (FUT-7703). The authorization page for ONE attempt, asked of the
+   * marketplace when the store presses Conectar (99Food's
+   * `authorizationpage/getUrl`, valid 7 days). The engine stores it on the
+   * attempt and serves it instead of `portalUrl`; a refusal or a lost answer
+   * opens no attempt. Must be https. Absent: `portalUrl`, for every attempt.
+   */
+  portalUrlFor?(ctx: AppLinkCallContext): Promise<LinkResult<string>>;
+  /**
+   * OPTIONAL (FUT-7703). How long a `portalUrlFor` page stays valid, in
+   * milliseconds: an attempt read after it gets a fresh page. Absent: the
+   * page lives as long as its attempt.
+   */
+  readonly portalUrlLifeMs?: number;
   /** Every store the app is authorized for, through the app's own token. */
   merchants(ctx: AppLinkCallContext): Promise<LinkResult<LinkedMerchant[]>>;
   /** One line of a store's address, for the person to recognise it; null when the detail carries none. */

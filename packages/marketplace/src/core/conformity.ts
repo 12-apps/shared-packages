@@ -24,6 +24,10 @@ interface Attempt {
 export interface MarketplaceConformityEngine {
   /** The status a recorded delivery is answered with: the adapter's, else 200. */
   answerStatus(provider: string): number;
+  /** The body a 2xx answer to a delivery carries: the adapter's (FUT-7702), else null for the engine's own. */
+  answerBody(provider: string): Readonly<Record<string, string | number | boolean | null>> | null;
+  /** A delivery's raw body, read the adapter's way (FUT-7702), else `JSON.parse`. Throws when it is not readable. */
+  parseDelivery(provider: string, rawBody: string): unknown;
   /** The delivery is the marketplace's presence heartbeat, not an event, or null. */
   presence(provider: string, payload: unknown): PresenceProbe | null;
   /**
@@ -45,6 +49,11 @@ export interface MarketplaceConformityEngine {
 export function conformityEngine(ctx: EngineContext): MarketplaceConformityEngine {
   return {
     answerStatus: (provider) => ctx.registry.get(provider)?.capabilities.webhookAnswerStatus ?? 200,
+    answerBody: (provider) => ctx.registry.get(provider)?.capabilities.webhookAnswerBody ?? null,
+    parseDelivery: (provider, rawBody) => {
+      const adapter = ctx.registry.get(provider);
+      return adapter?.parseDelivery ? adapter.parseDelivery(rawBody) : (JSON.parse(rawBody) as unknown);
+    },
     presence: (provider, payload) => ctx.registry.get(provider)?.presence?.(payload) ?? null,
     signedByApp: async (provider, rawBody, signature) => {
       const adapter = ctx.registry.has(provider) ? ctx.registry.get(provider) : null;

@@ -1,4 +1,5 @@
-import type { AdapterGrant, MarketplaceCredentials } from "./adapter";
+import type { AdapterCallContext, MarketplaceCredentials } from "./adapter";
+import { markCredentialsRefused } from "./connection-stamp";
 import { appCredentialsOf, isAppLinkBlob, linkGrant, openLinkRefreshToken, type MarketplaceAuthMode } from "./link-store";
 import { assertMerchantFree } from "./merchant-claim";
 import type { EngineContext, MarketplaceDb } from "./ports";
@@ -339,12 +340,7 @@ export async function markMarketplaceEventSeen(
 }
 
 /** What the outbound engine needs to talk to a marketplace for one store. */
-export interface OutboundConnection {
-  environment: "SANDBOX" | "PRODUCTION";
-  credentials: MarketplaceCredentials;
-  /** A linked connection's token source (FUT-5613); absent for the store's own credentials. */
-  grant?: AdapterGrant;
-}
+export type OutboundConnection = Pick<AdapterCallContext, "environment" | "credentials" | "grant" | "merchantId" | "connectionRefused">;
 
 /**
  * The opened connection for one (tenant, marketplace), or null when there is
@@ -374,18 +370,25 @@ export async function readSealedOutboundConnection(
   const db = await ctx.ports.db();
   const row = (await db.marketplaceIntegration.findUnique({
     where: { clientId_provider: { clientId, provider } },
-    select: { environment: true, credentials: true, authMode: true },
-  })) as { environment: string; credentials: string; authMode?: string } | null;
+    select: { environment: true, credentials: true, authMode: true, externalMerchantId: true },
+  })) as { environment: string; credentials: string; authMode?: string; externalMerchantId?: string | null } | null;
   if (!row || row.credentials === "") return null;
   const sealed = row.credentials;
   const environment = environmentOf(row.environment);
-  if (row.authMode !== "LINKED") return { connection: { environment, credentials: openCredentials(ctx, sealed) }, sealed };
+  // Both ride with every call: the store's id at the marketplace (FUT-7701, no key when it names none) and its flag (FUT-7704).
+  const connectionRefused = () => markCredentialsRefused(ctx, { clientId, provider, sealed });
+  const shared = { environment, connectionRefused, ...merchantOf(row.externalMerchantId) };
+  if (row.authMode !== "LINKED") return { connection: { ...shared, credentials: openCredentials(ctx, sealed) }, sealed };
   // Linked: the software's app speaks for the store, with the store's refresh token.
   const app = await appCredentialsOf(ctx, provider, environment);
   if (!app) throw new Error(`No app credentials are configured for ${provider}.`);
   // Linked through the CENTRALIZED app (FUT-5798): the app's own token speaks for every store that authorized it.
-  if (isAppLinkBlob(ctx, sealed)) return { connection: { environment, credentials: app }, sealed };
+  if (isAppLinkBlob(ctx, sealed)) return { connection: { ...shared, credentials: app }, sealed };
   const refreshToken = openLinkRefreshToken(ctx, sealed);
   const link = { clientId, provider, environment, refreshToken, app, sealed };
-  return { connection: { environment, credentials: app, grant: linkGrant(ctx, link) }, sealed };
+  return { connection: { ...shared, credentials: app, grant: linkGrant(ctx, link) }, sealed };
 }
+
+/** `{ merchantId }` when the connection names a merchant, else nothing: never an empty id. */
+const merchantOf = (id: string | null | undefined): { merchantId?: string } =>
+  typeof id === "string" && id.trim() !== "" ? { merchantId: id } : {};

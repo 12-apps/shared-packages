@@ -1,0 +1,62 @@
+{
+  "name": "@12-apps/video-upload",
+  "version": "1.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "description": "Video uploads for any host. Isomorphic core: the format allowlist read from the bytes (MP4, MOV including HEVC, WebM, Matroska), the limits every host must state (size, duration, output height, videos per scope), the object-key grammar with its tenant scope, the processing lifecycle, the refusal taxonomy with pt-BR and en-US packs, and the wire schemas. The server, its Hono mount, the conversion and the React half arrive as their own subpaths. Adoption contract in ADOPTING.md.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules coverage",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test:watch": "vitest watch",
+    "lint": "eslint src --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.3.5"
+  },
+  "peerDependencies": {
+    "@12-apps/wiring": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@12-apps/wiring": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@12-apps/eslint-config": "workspace:*",
+    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/wiring": "workspace:*",
+    "@types/node": "^22.15.3",
+    "eslint": "^9.39.1",
+    "eslint-plugin-test-flakiness": "^1.4.0",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/12-apps/shared-packages.git",
+    "directory": "packages/video-upload"
+  },
+  "files": [
+    "src",
+    "*.md",
+    "!eslint.config.js",
+    "!**/__tests__/**",
+    "!**/*.test.*",
+    "!**/*.spec.*"
+  ]
+}

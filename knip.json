@@ -236,6 +236,13 @@
         "src/manifest/web.ts"
       ]
     },
+    "packages/video-upload": {
+      "entry": [
+        "src/index.ts",
+        "// The published manifest subpath, reached only by a host's wiring import.",
+        "src/manifest/index.ts"
+      ]
+    },
     "packages/postal-code": {
       "entry": [
         "src/index.ts",

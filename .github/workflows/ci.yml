@@ -81,6 +81,7 @@ env:
     packages/integration-log
     packages/integration-log-ui
     packages/postal-code
+    packages/video-upload
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────
