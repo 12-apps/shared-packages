@@ -7,6 +7,7 @@ import type { StatCardDelta, StatCardDeltaDirection, StatCardProps } from './Sta
 import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -18,12 +19,6 @@ const DIRECTION_ICON = {
   down: 'ArrowDownward',
   neutral: 'Remove',
 } as const satisfies Record<StatCardDeltaDirection, string>;
-
-/**
- * `data-*` for the shared stories and a script in a browser. react-native-web
- * takes them only through `dataSet`, which a device ignores.
- */
-const webData = (dataSet: Record<string, string>): object => ({ dataSet });
 
 const captionStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'caption'),

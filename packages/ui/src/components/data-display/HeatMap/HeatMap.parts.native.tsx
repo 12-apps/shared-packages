@@ -9,6 +9,7 @@ import { readHeatMapCell } from './heat-map-reading';
 import { HEAT_MAP_METRICS as M } from './HeatMap.metrics';
 import { axisTextStyle, cellStyle, COLUMN_STYLE, figureStyle, ringStyle, weightOf } from './HeatMap.styles.native';
 import type { HeatMapCell, HeatMapLabels, HeatMapProps } from './HeatMap.types.native';
+import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 
@@ -16,14 +17,6 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 export interface HeatMapDraw {
   fit: HeatMapFit;
   scale: (px: number) => number;
-}
-
-/**
- * `data-*` for the shared stories and a script in a browser. react-native-web
- * takes them only through `dataSet`, which a device ignores.
- */
-export function webData(dataSet: Record<string, string>): object {
-  return { dataSet };
 }
 
 /** The unmeasured ring's distance from the cell's edge: the web's outline, whose offset is to its INNER edge. */
