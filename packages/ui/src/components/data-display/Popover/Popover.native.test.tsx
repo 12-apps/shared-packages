@@ -131,6 +131,11 @@ describe('Popover (native)', () => {
       await landsAt(60, 228);
     });
 
+    it('lands on a whole pixel beside an anchor at a fraction of one', async () => {
+      render(<Popover open anchorEl={anchorAt(60.4, 200.6)}><Text>Conteúdo</Text></Popover>);
+      await landsAt(60, 201);
+    });
+
     it('is measured again each time it opens and when its anchor changes', async () => {
       const first = anchorAt(60, 200);
       const draw = (open: boolean, anchorEl = first) => (

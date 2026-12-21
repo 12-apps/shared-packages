@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize } from './anchor-placement';
 
@@ -71,6 +71,9 @@ export interface AnchoredPanel {
 const OFF_WINDOW = -100000;
 const NO_SIZE: BoxSize = { width: 0, height: 0 };
 
+/** A transform is not snapped to the screen's pixels as a layout position is: a fraction would blur the edges. */
+const snapped = (length: number): number => PixelRatio.roundToNearestPixel(length);
+
 /**
  * A panel beside its anchor. It is laid out at the window's corner and moved by
  * a transform, so the width its content takes never depends on where it lands.
@@ -106,7 +109,12 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
         });
   return {
     measured: rect !== null,
-    style: { position: 'absolute', left: 0, top: 0, transform: [{ translateX: at.x }, { translateY: at.y }] },
+    style: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      transform: [{ translateX: snapped(at.x) }, { translateY: snapped(at.y) }],
+    },
     onLayout,
   };
 }
