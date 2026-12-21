@@ -342,9 +342,13 @@ town/state`, the code in bold; a stretch already in parentheses gets one
 pair, an empty `()` none.
 
 For the form's own submit rule: `postalCodeRequiredProblem(address, rule,
-{ missing }, country)` returns the field to mark with the host's sentence (or
-`null`), `postalCodeRequiredMet` the same as a boolean, `noPostalCodeTicked`
-and `tickNoPostalCode` the box. `candidateLine`, `candidatePatch`,
+{ missing, doubted? }, country)` returns the field to mark with the host's
+sentence (or `null`), `postalCodeRequiredMet` the same as a boolean,
+`noPostalCodeTicked` and `tickNoPostalCode` the box. A host with the CEP doubt
+passes the doubted code as `rule.doubt`: that code counts as none (the address
+is saved without it, `withoutDoubtedPostalCode(address, doubt)`), and is marked
+with `doubted` when the host gave it, else `missing`. With no `doubt` the rule
+is unchanged. `candidateLine`, `candidatePatch`,
 `addressQuestion` and `requiredBlockTestIds(prefix)` (`<prefix>-cep-required`,
 `-cep-line`, `-cep-candidates`, `-cep-pick-<code>`, `-no-cep`,
 `-no-cep-warning`) are exported for a host that draws its own block. None of

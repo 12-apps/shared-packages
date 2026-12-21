@@ -33,8 +33,10 @@ export {
   postalCodeRequiredMet,
   postalCodeRequiredProblem,
   tickNoPostalCode,
+  withoutDoubtedPostalCode,
   type NoPostalCodeChoice,
   type PostalCodeProblem,
+  type PostalCodeRequiredWords,
   type PostalCodeRule,
 } from './required';
 export { searchStepTestIds } from './search-step';
