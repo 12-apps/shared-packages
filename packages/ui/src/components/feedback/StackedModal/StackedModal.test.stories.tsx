@@ -569,6 +569,38 @@ export const DisabledFocusTrapStillFocuses: Story = {
   },
 };
 
+const KeptMounted = () => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <TestWrapper>
+      <Button onClick={() => setOpen(true)}>open the kept panel</Button>
+      <StackedModal keepMounted open={open} onClose={() => setOpen(false)} navigationTitle="Kept" backLabel="Back" modalId="kept">
+        <StackedModalContent>
+          <Button>inside the kept panel</Button>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
+export const KeepMountedReopenFocusesAgain: Story = {
+  render: () => <KeptMounted />,
+  play: async ({ canvasElement }) => {
+    const page = within(document.body);
+    const opener = within(canvasElement).getByRole('button', { name: 'open the kept panel' });
+
+    for (const time of ['first', 'second']) {
+      await userEvent.click(opener);
+      const dialog = await page.findByRole('dialog', { name: 'Kept' });
+      const firstControl = must(dialog.querySelector('button'), `a control, ${time} time`);
+      await waitFor(() => expect(firstControl).toHaveFocus(), { timeout: 3000 });
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(opener).toHaveFocus(), { timeout: 3000 });
+      await afterTheSlide();
+    }
+  },
+};
+
 /** Three panels, each opened by a control inside the one below. */
 const ThreeDeep = () => {
   const [depth, setDepth] = React.useState(0);
