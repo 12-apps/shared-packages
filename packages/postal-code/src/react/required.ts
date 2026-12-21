@@ -74,8 +74,20 @@ export function withoutDoubtedPostalCode<A extends Pick<PostalCodeAddress, 'post
 }
 
 /**
+ * How many digits a whole code has, per country. The format's own `isValid`
+ * reads only the first digits (forms-core `cepDigits` cuts a BR code to
+ * eight), so a raw "123456789" passes it; a courier then refuses it (FUT-7655).
+ */
+const WHOLE_DIGITS: Readonly<Record<PostalFormatCode, number>> = { BR: 8 };
+
+/** A code the rule counts as present: valid for the country, with exactly its digits and no more. */
+function wholePostalCode(postalCode: string, country: PostalFormatCode): boolean {
+  return postalCode.replace(/\D/g, '').length === WHOLE_DIGITS[country] && postalFormat(country).isValid(postalCode);
+}
+
+/**
  * The code's gap: `null` when the rule is off, the code is complete for the
- * country and not in doubt, or "no postal code" is ticked; else the field to
+ * country (a BR code: exactly eight digits) and not in doubt, or "no postal code" is ticked; else the field to
  * mark with the host's sentence: `doubted` for a doubted code when the host
  * gave one, else `missing`.
  */
@@ -87,7 +99,7 @@ export function postalCodeRequiredProblem(
 ): PostalCodeProblem | null {
   if (!rule.required || noPostalCodeTicked(address, rule.noPostalCode)) return null;
   const judged = withoutDoubtedPostalCode(address, rule.doubt);
-  if (postalFormat(country).isValid(judged.postalCode)) return null;
+  if (wholePostalCode(judged.postalCode, country)) return null;
   const message = judged !== address && words.doubted !== undefined ? words.doubted : words.missing;
   return { field: 'postalCode', kind: 'missing', message };
 }

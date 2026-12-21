@@ -344,7 +344,9 @@ pair, an empty `()` none.
 For the form's own submit rule: `postalCodeRequiredProblem(address, rule,
 { missing, doubted? }, country)` returns the field to mark with the host's
 sentence (or `null`), `postalCodeRequiredMet` the same as a boolean,
-`noPostalCodeTicked` and `tickNoPostalCode` the box. A host with the CEP doubt
+`noPostalCodeTicked` and `tickNoPostalCode` the box. A BR code counts as
+present only with exactly 8 digits: 9 or more, raw or masked, is `missing`.
+A host with the CEP doubt
 passes the doubted code as `rule.doubt`: that code counts as none (the address
 is saved without it, `withoutDoubtedPostalCode(address, doubt)`), and is marked
 with `doubted` when the host gave it, else `missing`. With no `doubt` the rule

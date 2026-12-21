@@ -32,6 +32,32 @@ describe('postalCodeRequiredProblem', () => {
     expect(postalCodeRequiredMet({ postalCode: '01310-100' }, { required: true }, 'BR')).toBe(true);
   });
 
+  // FUT-7655: the format's check cuts a BR code to eight digits, so a raw
+  // "123456789" read as whole; a courier then refuses it.
+  it('marks a BR code of nine or more digits, raw or masked, as missing', () => {
+    const problem = { field: 'postalCode', kind: 'missing', message: WORDS.missing };
+    for (const postalCode of ['123456789', '1234567890', '12345-6789', '01310-1000']) {
+      expect(postalCodeRequiredProblem({ postalCode }, { required: true }, WORDS, 'BR')).toEqual(problem);
+      expect(postalCodeRequiredMet({ postalCode }, { required: true }, 'BR')).toBe(false);
+    }
+  });
+
+  it('lets an eight-digit BR code on, raw or masked', () => {
+    for (const postalCode of ['12345678', '12345-678', '01310100', '01310-100']) {
+      expect(postalCodeRequiredProblem({ postalCode }, { required: true }, WORDS, 'BR')).toBeNull();
+      expect(postalCodeRequiredMet({ postalCode }, { required: true }, 'BR')).toBe(true);
+    }
+  });
+
+  it('asks nothing of a nine-digit code while the rule is off', () => {
+    expect(postalCodeRequiredProblem({ postalCode: '123456789' }, { required: false }, WORDS, 'BR')).toBeNull();
+  });
+
+  it('gives a doubted nine-digit code the doubt\'s sentence', () => {
+    const both = { ...WORDS, doubted: 'This code does not match the street.' };
+    expect(postalCodeRequiredProblem({ postalCode: '123456789' }, { required: true, doubt: '123456789' }, both, 'BR')).toEqual({ field: 'postalCode', kind: 'missing', message: both.doubted });
+  });
+
   it('lets an empty code on while "no postal code" is ticked', () => {
     expect(postalCodeRequiredMet({ postalCode: '' }, { required: true, noPostalCode: TICKED }, 'BR')).toBe(true);
     expect(postalCodeRequiredMet({ postalCode: '' }, { required: true, noPostalCode: null }, 'BR')).toBe(false);
