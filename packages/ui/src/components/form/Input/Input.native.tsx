@@ -165,6 +165,19 @@ function useFocusState(
 }
 
 /**
+ * The field's own ref, handed on to the caller's, and the label's press: the web
+ * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
+ */
+function useLabelledField(
+  ref: React.ForwardedRef<RNTextInput>,
+  inactive: boolean,
+): { field: React.RefObject<RNTextInput | null>; pressLabel: (() => void) | undefined } {
+  const field = React.useRef<RNTextInput>(null);
+  React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
+  return { field, pressLabel: inactive ? undefined : () => field.current?.focus() };
+}
+
+/**
  * The native `Input`.
  *
  * The label sits ABOVE the field rather than floating into a notch in its
@@ -181,10 +194,9 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
-  const field = React.useRef<RNTextInput>(null);
-  React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = disabled || loading;
+  const { field, pressLabel } = useLabelledField(ref, inactive);
   const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
@@ -215,8 +227,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
       <Line
         text={labelText(label, required)}
         style={labelStyle(theme, variant, size, state)}
-        // The web label is an `htmlFor`: pressing it focuses the field, unless the field is inert.
-        onPress={inactive ? undefined : () => field.current?.focus()}
+        onPress={pressLabel}
       />
       <View style={[look.box, glow ? glowStyle(theme.palette.primary.main, state.focused) : null]}>
         <Slot side="start" ink={adornmentInk}>{startAdornment}</Slot>

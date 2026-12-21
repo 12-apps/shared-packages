@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type { TextInput } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
@@ -33,7 +33,7 @@ describe('Input/outlined (native)', () => {
     expect([inputProps, labelProps, sx]).toHaveLength(3);
   });
 
-  it('focuses the field through an object ref and hands a callback ref the same field', () => {
+  it('focuses the field through an object ref and hands a callback ref the same field', async () => {
     const ref = React.createRef<TextInput>();
     const seen = vi.fn();
     render(
@@ -42,10 +42,13 @@ describe('Input/outlined (native)', () => {
         <Input ref={seen} dataTestId="b" />
       </>,
     );
-    act(() => ref.current?.focus());
-    expect(screen.getByTestId('a')).toHaveFocus();
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen).toHaveBeenCalledWith(screen.getByTestId('b'));
+    act(() => {
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the rule flags every `.focus()` call; this call is what the case pins, inside `act`, and its assertion waits
+      ref.current?.focus();
+    });
+    await waitFor(() => expect(screen.getByTestId('a')).toHaveFocus());
   });
 
   it('passes maxLength to the field', () => {
@@ -66,18 +69,20 @@ describe('Input/outlined (native)', () => {
     expect(onChangeText).toHaveBeenCalledWith('Ana');
   });
 
-  it('focuses the field when its label is pressed', () => {
+  it('focuses the field when its label is pressed', async () => {
     const onFocus = vi.fn();
     render(<Input dataTestId="f" label="Nome" required onFocus={onFocus} />);
     fireEvent.click(screen.getByText('Nome *'));
-    expect(screen.getByTestId('f')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('f')).toHaveFocus());
     expect(onFocus).toHaveBeenCalledTimes(1);
   });
 
   it.each([{ disabled: true }, { loading: true }])('leaves an inert field alone when its label is pressed: %o', (inert) => {
     render(<Input dataTestId="f" label="Nome" {...inert} />);
+    // The call itself: jsdom never focuses a disabled input, so the focus alone would prove nothing.
+    const focus = vi.spyOn(screen.getByTestId('f'), 'focus');
     fireEvent.click(screen.getByText('Nome'));
-    expect(screen.getByTestId('f')).not.toHaveFocus();
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it('keeps a pressable end adornment pressable', () => {
