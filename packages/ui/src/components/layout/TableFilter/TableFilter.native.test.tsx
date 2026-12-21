@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { AccessibilityInfo, Animated, BackHandler, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
@@ -39,9 +39,10 @@ function Shell({ open = true, onOpenChange = () => undefined, onClearAll = () =>
 
 const panel = (): HTMLElement => screen.getByLabelText('Filtros');
 const input = (id: string): HTMLInputElement => screen.getByTestId<HTMLInputElement>(id);
-const type = (id: string, value: string): void => {
+const change = (id: string, value: string): void => {
   fireEvent.change(input(id), { target: { value } });
 };
+const shows = (id: string, value: string): Promise<void> => waitFor(() => expect(input(id)).toHaveValue(value));
 
 describe('TableFilter (native) panel', () => {
   it('draws text given to any slot inside a Text, as React Native requires', () => {
@@ -83,12 +84,12 @@ describe('TableFilter (native) panel', () => {
     expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it.each([PHONE, DESKTOP])('is out of reach while closed, at %i', (width) => {
+  it.each([PHONE, DESKTOP])('is out of reach while closed, at %i', async (width) => {
     windowOf(width);
     render(<Shell open={false} />);
     expect(panel()).toHaveAttribute('aria-hidden', 'true');
     expect(panel()).toHaveStyle({ pointerEvents: 'none' });
-    expect(screen.getByTestId('clear-all')).not.toBeVisible();
+    await waitFor(() => expect(screen.getByTestId('clear-all')).not.toBeVisible());
     expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).toBeNull();
   });
 
@@ -99,7 +100,7 @@ describe('TableFilter (native) panel', () => {
       start: (end?: Animated.EndCallback) => { slide.end = end; },
       stop: () => undefined,
     }) as unknown as Animated.CompositeAnimation);
-    const settle = (): Promise<void> => act(async () => { await Promise.resolve(); });
+    const settle = async (): Promise<void> => { await act(async () => { await Promise.resolve(); }); };
 
     const { rerender, unmount } = render(<Shell />);
     await settle();
@@ -107,7 +108,7 @@ describe('TableFilter (native) panel', () => {
     expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 300 }));
     expect(screen.getByTestId('clear-all')).toBeVisible();
     act(() => slide.end?.({ finished: true }));
-    expect(screen.getByTestId('clear-all')).not.toBeVisible();
+    await waitFor(() => expect(screen.getByTestId('clear-all')).not.toBeVisible());
     unmount();
 
     vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
@@ -116,7 +117,7 @@ describe('TableFilter (native) panel', () => {
     timing.mockClear();
     still.rerender(<Shell open={false} />);
     expect(timing).not.toHaveBeenCalled();
-    expect(screen.getByTestId('clear-all')).not.toBeVisible();
+    await waitFor(() => expect(screen.getByTestId('clear-all')).not.toBeVisible());
     expect(panel()).toHaveStyle({ width: '0px' });
   });
 
@@ -184,7 +185,7 @@ describe('TableFilter.Keyword (native)', () => {
   it('commits on blur and never on a keystroke', () => {
     const { onChange } = setup();
     expect(screen.getByRole('textbox', { name: 'Palavra-chave' })).toBe(input('kw'));
-    type('kw', 'arroz');
+    change('kw', 'arroz');
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.blur(input('kw'));
     expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
@@ -192,7 +193,7 @@ describe('TableFilter.Keyword (native)', () => {
 
   it('commits on Enter, and not a value it already has', () => {
     const { onChange, show } = setup();
-    type('kw', 'arroz');
+    change('kw', 'arroz');
     fireEvent.keyDown(input('kw'), { key: 'Enter' });
     expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
     show('arroz');
@@ -213,15 +214,16 @@ describe('TableFilter.Keyword (native)', () => {
 
   it('takes a value changed from outside over the draft', () => {
     const { show } = setup('arroz');
-    type('kw', 'arroz inte');
+    change('kw', 'arroz inte');
     show('feijão');
     expect(input('kw').value).toBe('feijão');
   });
 
   it('commits its draft when the panel closes under it', () => {
     const { onChange, show } = setup();
-    act(() => input('kw').focus());
-    type('kw', 'arroz');
+    // A focused field answers blur() with the event; the one here was never focused, so the test sends it.
+    vi.spyOn(input('kw'), 'blur').mockImplementation(() => { fireEvent.blur(input('kw')); });
+    change('kw', 'arroz');
     show('', false);
     expect(onChange).toHaveBeenCalledExactlyOnceWith('arroz');
   });
@@ -276,45 +278,45 @@ describe('TableFilter.RangeField (native)', () => {
   }
   beforeEach(() => onChange.mockClear());
 
-  it('names both ends, and hands over numbers', () => {
+  it('names both ends, and hands over numbers', async () => {
     render(<Price />);
     expect(screen.getByText('Preço (R$)')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Preço Mínimo' })).toHaveAttribute('placeholder', 'Mínimo');
     expect(screen.getByRole('textbox', { name: 'Preço Máximo' })).toBe(input('price-max'));
-    type('price-min', '10');
-    type('price-max', '20');
-    expect(onChange).toHaveBeenLastCalledWith({ min: 10, max: 20 });
-    type('price-min', '');
-    expect(onChange).toHaveBeenLastCalledWith({ min: undefined, max: 20 });
+    change('price-min', '10');
+    change('price-max', '20');
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ min: 10, max: 20 }));
+    change('price-min', '');
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ min: undefined, max: 20 }));
   });
 
-  it('keeps a number on its way, comma included, and drops what is none', () => {
+  it('keeps a number on its way, comma included, and drops what is none', async () => {
     render(<Price />);
-    type('price-min', '1,');
-    expect(input('price-min').value).toBe('1,');
-    type('price-min', '1,5');
-    expect(onChange).toHaveBeenLastCalledWith({ min: 1.5 });
+    change('price-min', '1,');
+    await shows('price-min', '1,');
+    change('price-min', '1,5');
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ min: 1.5 }));
     fireEvent.blur(input('price-min'));
-    expect(input('price-min').value).toBe('1,5');
-    type('price-max', '-');
-    expect(input('price-max').value).toBe('-');
+    await shows('price-min', '1,5');
+    change('price-max', '-');
+    await shows('price-max', '-');
     fireEvent.blur(input('price-max'));
-    expect(input('price-max').value).toBe('');
+    await shows('price-max', '');
   });
 
-  it('follows a clear from outside', () => {
+  it('follows a clear from outside', async () => {
     render(<Price start={{ min: 3, max: 9 }} />);
-    expect(input('price-min').value).toBe('3');
+    await shows('price-min', '3');
     fireEvent.click(screen.getByTestId('clear-all'));
-    expect(input('price-min').value).toBe('');
-    expect(input('price-max').value).toBe('');
+    await shows('price-min', '');
+    await shows('price-max', '');
   });
 
-  it('announces an inverted range', () => {
+  it('announces an inverted range', async () => {
     render(<Price start={{ min: 9 }} />);
     expect(screen.queryAllByRole('alert')).toHaveLength(0);
-    type('price-max', '3');
-    expect(screen.getByRole('alert')).toBe(screen.getByTestId('price-error'));
+    change('price-max', '3');
+    await waitFor(() => expect(screen.getByRole('alert')).toBe(screen.getByTestId('price-error')));
     expect(screen.getByRole('alert')).toHaveTextContent(copy.invalidRange);
     expect(input('price-min')).toHaveAttribute('aria-invalid', 'true');
   });
