@@ -89,9 +89,7 @@ type AxisPair = ResolvedAxes<string | undefined>;
 
 /** {@link placeholderAxis} in CSS: the theme's field height, and `'auto'` for the axis CSS derives. */
 const cssPlaceholderAxis = (theme: Theme, width: Length, height: Length, resolve: LengthResolver): AxisPair =>
-  placeholderAxis({
-    width,
-    height,
+  placeholderAxis(width, height, {
     resolve: (value) => resolve(theme, value),
     field: fieldHeight(theme),
     auto: 'auto',

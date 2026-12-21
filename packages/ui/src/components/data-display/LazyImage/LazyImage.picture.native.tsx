@@ -23,13 +23,16 @@ interface LoadedEvent {
   nativeEvent?: { source?: PictureSize; target?: { naturalWidth?: number; naturalHeight?: number } };
 }
 
-/** react-native-web reports the DOM image the event came from. */
-const domSize = ({ naturalWidth = 0, naturalHeight = 0 }: { naturalWidth?: number; naturalHeight?: number } = {}) => ({
-  width: naturalWidth,
-  height: naturalHeight,
+/** A web event may still hold the DOM image it came from. */
+const domSize = (target: { naturalWidth?: number; naturalHeight?: number } | null | undefined) => ({
+  width: target?.naturalWidth ?? 0,
+  height: target?.naturalHeight ?? 0,
 });
 
-/** The loaded file's own size: React Native reports it as `source`. */
+/**
+ * The loaded file's own size: React Native reports it as `source`. A browser's
+ * event often holds neither that nor the image, and the answer is then `null`.
+ */
 export function pictureSize(event: unknown): PictureSize | null {
   const native = (event as LoadedEvent | undefined)?.nativeEvent;
   const { width, height } = native?.source ?? domSize(native?.target);
@@ -72,16 +75,31 @@ const nameProps = (name: string, role: string | undefined) =>
     ? ({ accessible: false, 'aria-hidden': true } as const)
     : ({ accessible: true, alt: name, 'aria-label': name, role: role as 'img' | undefined } as const);
 
+/**
+ * One handler identity for the picture's whole life. react-native-web starts
+ * the request again when `onLoad` or `onError` changes, so a fresh closure per
+ * render would fetch the picture for ever.
+ */
+function useStableHandler<E>(handler: ((event: E) => void) | undefined): (event: E) => void {
+  const latest = React.useRef(handler);
+  React.useLayoutEffect(() => {
+    latest.current = handler;
+  });
+  return React.useCallback((event: E) => latest.current?.(event), []);
+}
+
 export function Picture({ uri, alt, label, objectFit, role, testID, shown, fadeMs, onLoad, onError }: PictureProps) {
   const opacity = useFade(shown, fadeMs);
+  const handleLoad = useStableHandler(onLoad);
+  const handleError = useStableHandler(onError);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity }]}>
       <RNImage
         source={{ uri }}
         {...nameProps(label || alt, role)}
         resizeMode={LAZY_IMAGE_RESIZE_MODE[objectFit]}
-        onLoad={onLoad}
-        onError={onError}
+        onLoad={handleLoad}
+        onError={handleError}
         testID={testID}
         style={styles.fill}
       />

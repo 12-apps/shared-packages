@@ -27,7 +27,8 @@ vi.mock('react-native', async (importOriginal) => {
     requests.set(props.testID, props);
     return React.createElement(actual.View, { testID: props.testID });
   };
-  return { ...actual, Image };
+  const getSize = (_uri: string, success: (width: number, height: number) => void) => success(300, 150);
+  return { ...actual, Image: Object.assign(Image, { getSize }) };
 });
 
 const layout: { notify?: ResizeObserverCallback } = {};
@@ -80,6 +81,12 @@ describe('LazyImage (native) rendering and props', () => {
     await waitFor(() => expect(screen.queryByTestId('lazy-image-skeleton')).not.toBeInTheDocument());
     expect(onLoad).toHaveBeenCalledTimes(1);
     expect(request('img').resizeMode).toBe('contain');
+  });
+
+  it('asks for the size of a picture whose load event carries none', async () => {
+    render(<LazyImage src="a.png" alt="Banana" />);
+    act(() => request('img').onLoad?.({ nativeEvent: { target: null } }));
+    await waitFor(() => expect(screen.getByTestId('lazy-image')).toHaveStyle({ width: '300px', aspectRatio: '2' }));
   });
 
   it('borrows the field height until loaded, then takes the picture own shape', () => {

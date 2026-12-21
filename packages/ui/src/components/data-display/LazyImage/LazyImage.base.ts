@@ -342,19 +342,11 @@ export interface ResolvedAxes<T> {
  * (on the web never `undefined` — `Skeleton`'s own default, a fixed `40`,
  * would silently win otherwise).
  */
-export function placeholderAxis<T>({
-  width,
-  height,
-  resolve,
-  field,
-  auto,
-}: {
-  width: LazyImageLength;
-  height: LazyImageLength;
-  resolve: (value: LazyImageLength) => T;
-  field: T;
-  auto: T;
-}): ResolvedAxes<T> {
+export function placeholderAxis<T>(
+  width: LazyImageLength,
+  height: LazyImageLength,
+  { resolve, field, auto }: { resolve: (value: LazyImageLength) => T; field: T; auto: T },
+): ResolvedAxes<T> {
   const w = emptyToUnset(width);
   // `height` always arrives defaulted to the literal `'auto'` when unset
   // (`LAZY_IMAGE_DEFAULTS`) — indistinguishable from an explicit `"auto"`,

@@ -37,9 +37,7 @@ function boxStyle(theme: UiTheme, props: ResolvedNativeProps, failed: boolean, s
       aspectRatio: size.width / size.height,
     };
   }
-  const axes = placeholderAxis<Axis>({
-    width,
-    height,
+  const axes = placeholderAxis<Axis>(width, height, {
     resolve: axisLength,
     field: fieldHeightPx(theme.fieldHeight),
     auto: undefined,

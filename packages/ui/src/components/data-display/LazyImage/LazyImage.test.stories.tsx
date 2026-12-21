@@ -199,6 +199,8 @@ async function loadedImageRect(canvasElement: HTMLElement, testId: string): Prom
 }
 
 export const WidthOnlyLoadedImageSizesNaturally: Story = {
+  // DOM-only proof: it reads the web `<img>`. The native sizes have their own tests.
+  tags: ['native-skip'],
   // FUT-2805's Decision applies the new default to the PLACEHOLDER only —
   // never the loaded real image, which keeps sizing from `metrics` exactly
   // as before (FUT-2774's `emptyToUnset`): an unset height stays `auto` and
@@ -227,6 +229,8 @@ export const WidthOnlyLoadedImageSizesNaturally: Story = {
 };
 
 export const HeightOnlyLoadedImageSizesNaturally: Story = {
+  // DOM-only proof: it reads the web `<img>`. The native sizes have their own tests.
+  tags: ['native-skip'],
   name: '🔬 FUT-2805: height-only caller, loaded image keeps its natural aspect',
   args: {
     src: LOADS_IMMEDIATELY,
@@ -249,6 +253,8 @@ export const HeightOnlyLoadedImageSizesNaturally: Story = {
 };
 
 export const NeitherSetLoadedImageSizesIntrinsically: Story = {
+  // DOM-only proof: it reads the web `<img>`. The native sizes have their own tests.
+  tags: ['native-skip'],
   // The sharpest proof: with NEITHER axis set, the placeholder default would
   // be a `fieldHeight` square — but the loaded real image is sized from its
   // own intrinsic 120×80, not forced to that square, once it has loaded.

@@ -5,6 +5,7 @@
  */
 import * as React from 'react';
 import {
+  Image as RNImage,
   PixelRatio,
   type ImageErrorEventData,
   type ImageLoadEventData,
@@ -59,8 +60,15 @@ export function useLazyImageRequest(props: ResolvedNativeProps) {
     onLoadStart?.();
   }, [lazy, uri, onLoadStart]);
 
+  const requested = uri === null ? null : retryUri(uri, request.attempt);
+
   const handleLoad = (event: NativeSyntheticEvent<ImageLoadEventData>): void => {
-    setRequest((previous) => ({ ...previous, status: 'loaded', size: pictureSize(event) }));
+    // Read now: the event is not ours to keep for the state updater.
+    const size = pictureSize(event);
+    setRequest((previous) => ({ ...previous, status: 'loaded', size }));
+    if (!size && requested) {
+      RNImage.getSize(requested, (width, height) => setRequest((previous) => ({ ...previous, size: { width, height } })));
+    }
     phase.retirePlaceholderAfterFade();
     onLoad?.(event);
   };
@@ -81,7 +89,7 @@ export function useLazyImageRequest(props: ResolvedNativeProps) {
 
   return {
     ...request,
-    uri: uri === null ? null : retryUri(uri, request.attempt),
+    uri: requested,
     loadingState,
     showPlaceholder: phase.showPlaceholder,
     retirePlaceholder: phase.retirePlaceholder,
