@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import * as React from 'react';
 import { Keyboard, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerProps } from './Drawer.types.native';
@@ -247,40 +247,25 @@ describe('Drawer (native) safe area', () => {
 describe('Drawer (native) under the soft keyboard', () => {
   const WINDOW = 640;
   const KEYBOARD = 300;
-  const listeners = new Map<string, (event: KeyboardEvent) => void>();
-  const layout: { notify?: ResizeObserverCallback } = {};
 
-  /** react-native-web builds one observer for every `onLayout`, on first use. */
-  class LayoutObserver {
-    constructor(notify: ResizeObserverCallback) {
-      layout.notify = notify;
-    }
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-
-  beforeAll(() => {
-    vi.stubGlobal('ResizeObserver', LayoutObserver);
-  });
-
-  afterAll(() => {
+  afterEach(() => {
+    vi.mocked(Keyboard.addListener).mockRestore();
     vi.unstubAllGlobals();
   });
 
-  beforeEach(() => {
-    listeners.clear();
+  it('lifts a bottom paper by the keyboard, whose own height replaces the bottom inset', async () => {
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
     vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
       listeners.set(name, listener);
       return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
     });
-  });
-
-  afterEach(() => {
-    vi.mocked(Keyboard.addListener).mockRestore();
-  });
-
-  it('lifts a bottom paper by the keyboard, whose own height replaces the bottom inset', async () => {
+    /** react-native-web builds one observer for every `onLayout`, on first use. */
+    const observed = vi.fn((_notify: ResizeObserverCallback) => ({
+      observe: vi.fn(),
+      unobserve: vi.fn(),
+      disconnect: vi.fn(),
+    }));
+    vi.stubGlobal('ResizeObserver', observed);
     render(
       onPhone(
         <Drawer open onClose={vi.fn()} anchor="bottom" height="auto" dataTestId="d">
@@ -293,7 +278,8 @@ describe('Drawer (native) under the soft keyboard', () => {
     const layer = screen.getByTestId('d');
     Object.defineProperty(layer, 'offsetHeight', { configurable: true, value: WINDOW });
     act(() => {
-      layout.notify?.([{ target: layer } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      const [notify] = observed.mock.calls[0]!;
+      notify([{ target: layer } as unknown as ResizeObserverEntry], {} as ResizeObserver);
     });
     const endCoordinates = { screenX: 0, screenY: WINDOW - KEYBOARD, width: 360, height: KEYBOARD };
     act(() => {
