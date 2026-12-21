@@ -22,6 +22,7 @@ import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -100,12 +101,18 @@ function Slot({
 function Line({
   text,
   style,
+  onPress,
 }: {
   text: string | undefined;
   style: StyleProp<TextStyle>;
+  onPress?: () => void;
 }): React.JSX.Element | null {
   if (text === undefined) return null;
-  return <RNText style={style}>{text}</RNText>;
+  return (
+    <RNText style={style} onPress={onPress} suppressHighlighting>
+      {text}
+    </RNText>
+  );
 }
 
 /** MUI's 20px `CircularProgress` in the end slot; the platform's own arc on a device. */
@@ -170,10 +177,12 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, onClick, onPress, onFocus, onBlur, ...others
+    style, inputStyle, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
+  const field = React.useRef<RNTextInput>(null);
+  React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = disabled || loading;
   const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
@@ -203,11 +212,16 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           testID={idFor('pulse')}
         />
       ) : null}
-      <Line text={labelText(label, required)} style={labelStyle(theme, variant, size, state)} />
+      <Line
+        text={labelText(label, required)}
+        style={labelStyle(theme, variant, size, state)}
+        // The web label is an `htmlFor`: pressing it focuses the field, unless the field is inert.
+        onPress={inactive ? undefined : () => field.current?.focus()}
+      />
       <View style={[look.box, glow ? glowStyle(theme.palette.primary.main, state.focused) : null]}>
         <Slot side="start" ink={adornmentInk}>{startAdornment}</Slot>
         <RNTextInput
-          ref={ref}
+          ref={field}
           testID={resolveTestId(others, 'input')}
           style={[look.value, inputStyle]}
           placeholderTextColor={look.placeholder}
@@ -226,6 +240,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           {...webAria({ 'aria-invalid': error, 'aria-required': required })}
           {...typeProps(type)}
           {...withoutTestIdProps(others)}
+          onChange={textChangeHandler(onChange)}
         />
         <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
