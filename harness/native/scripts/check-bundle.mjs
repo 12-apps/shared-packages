@@ -43,6 +43,9 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // The native management screen names its list with this test id; the web page
+  // has no such literal.
+  ['the native @12-apps/feature-flags/react page', 'ff-flag-list'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
@@ -58,6 +61,8 @@ const MUST_NOT_CONTAIN = [
   // native root reaches holds it. Metro does not tree-shake, so the key shows
   // up if Metro ever falls back to the web root.
   ['the web app-shell root (chunk recovery)', 'spa:chunk-reload-at'],
+  // The web management screen's table class.
+  ['the web @12-apps/feature-flags/react page', 'ff-grants-table'],
 ];
 
 let failed = false;

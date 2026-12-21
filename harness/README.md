@@ -24,7 +24,8 @@ node scripts/harness-install.mjs                    # every harness, as CI does
 node scripts/harness-install.mjs --only harness/native   # one of them
 ```
 
-`harness/native` installs `@12-apps/ui`, plus the four packages whose portable
+`harness/native` installs `@12-apps/ui`, `@12-apps/feature-flags` for the native
+build of its management screen (`?view=feature-flags`), plus the four packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `entitlements/react/plan-compare`, `observability-frontend/report`,
 `rbac/react/labels`), and no other (its `harnessPackages` in
