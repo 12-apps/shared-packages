@@ -42,6 +42,12 @@ const require = createRequire(join(PACKAGE_ROOT, 'package.json'));
 /** @type {string[]} */
 const names = JSON.parse(readFileSync(GLYPHS, 'utf8'));
 
+/** @mui/icons-material names left out of both lists on purpose, each with why. */
+const OMITTED = {
+  Restaurant:
+    'the vocabulary-portability gate refuses its name in shipped source (`restaurant` is a domain noun); an exemption is the repo owner\'s to give',
+};
+
 /**
  * The icon module is CJS that calls `createSvgIcon(<path d="…"/>, 'Name')`.
  * Loading it would need React and JSX runtime; reading the shapes out of the
@@ -158,6 +164,11 @@ if (repeated.length > 0) {
   throw new Error(`generate-icon-paths: listed twice across glyphs.json and importable-glyphs.json: ${repeated.join(', ')}`);
 }
 
+const refused = [...names, ...importable].filter((name) => Object.hasOwn(OMITTED, name));
+if (refused.length > 0) {
+  throw new Error(`generate-icon-paths: ${refused.map((name) => `${name} is left out: ${OMITTED[name]}`).join('; ')}`);
+}
+
 /** Every generated file: its path -> what it must hold. */
 const files = new Map([
   [OUTPUT, expected],
@@ -169,6 +180,7 @@ const stale = (existsSync(GLYPH_DIR) ? readdirSync(GLYPH_DIR) : [])
   .map((file) => join(GLYPH_DIR, file))
   .filter((file) => !files.has(file));
 
+const omitted = Object.entries(OMITTED).map(([name, why]) => `\n  left out: ${name}, ${why}`).join('');
 const summary = `${names.length} glyphs by name, ${files.size - 1} importable`;
 
 if (check) {
@@ -184,10 +196,10 @@ if (check) {
     );
     process.exit(1);
   }
-  console.log(`ui icons: ${summary}, in sync.`);
+  console.log(`ui icons: ${summary}, in sync.${omitted}`);
 } else {
   mkdirSync(GLYPH_DIR, { recursive: true });
   for (const file of stale) rmSync(file);
   for (const [file, content] of files) writeFileSync(file, content);
-  console.log(`ui icons: wrote ${summary}.`);
+  console.log(`ui icons: wrote ${summary}.${omitted}`);
 }
