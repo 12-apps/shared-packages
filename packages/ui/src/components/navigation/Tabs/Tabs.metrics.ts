@@ -69,8 +69,8 @@ export const COUNT_PILL = {
 /** The floating badge, in px. */
 export const TAB_BADGE = { right: -6, top: 4, fontSize: 12, size: 16 } as const;
 
-/** The close affordance: `size` in px, `ml` and `p` in spacing units. */
-export const TAB_CLOSE = { size: 20, ml: 0.5, p: 0.25, hoverWash: 0.1 } as const;
+/** The close affordance: `size` and its touch `target` in px, `ml` and `p` in spacing units. */
+export const TAB_CLOSE = { size: 20, target: 40, ml: 0.5, p: 0.25, hoverWash: 0.1 } as const;
 
 /** Between a tab's icon, text, count and close affordance, in spacing units. */
 export const TAB_LABEL_GAP = 1;

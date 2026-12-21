@@ -96,7 +96,7 @@ function CloseButton({ label, disabled, onClose }: { label: string; disabled: bo
       aria-label={label}
       disabled={disabled}
       onPress={onClose}
-      hitSlop={theme.spacing(1)}
+      hitSlop={(TAB_CLOSE.target - TAB_CLOSE.size) / 2}
       style={({ pressed }) => [
         styles.close,
         {

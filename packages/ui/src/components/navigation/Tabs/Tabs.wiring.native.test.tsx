@@ -14,7 +14,8 @@ vi.mock('react-native', async (importOriginal) => {
   const native = await importOriginal<typeof import('react-native')>();
   const { createElement, forwardRef } = await import('react');
   const Pressable = forwardRef<View, PressableProps>(function Pressable(props, ref) {
-    if (props.testID) pressables.set(props.testID, props as Record<string, unknown>);
+    const name = props.testID ?? props['aria-label'];
+    if (name) pressables.set(name, props as Record<string, unknown>);
     return createElement(native.Pressable, { ...props, ref });
   });
   return { ...native, Pressable };
@@ -108,6 +109,11 @@ describe('Tabs (native): acting', () => {
     rerender(strip({ onChange, items: items.map((item) => ({ ...item, disabled: item.id === 'b' })) }));
     fireEvent.keyDown(screen.getByTestId('strip-tab-1'), { key: ' ' });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('gives the small close button a 40dp touch target', () => {
+    render(strip({ items: [{ id: 'a', label: 'Itens', content: null, closable: true }] }));
+    expect((pressables.get('Fechar') as PressableProps).hitSlop).toBe(10);
   });
 
   it('closes through the accessibility action a screen reader offers', () => {
