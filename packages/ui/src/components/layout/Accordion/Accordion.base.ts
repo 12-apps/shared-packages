@@ -18,6 +18,8 @@ export interface AccordionBaseProps {
   defaultExpanded?: boolean;
   /** Controlled: the caller answers `onChange`. */
   expanded?: boolean;
+  /** The open header keeps the closed one's height, with no margin around the open panel. */
+  disableGutters?: boolean;
   'data-testid'?: string;
 }
 

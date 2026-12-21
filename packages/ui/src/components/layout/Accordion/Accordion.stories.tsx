@@ -49,6 +49,9 @@ const meta: Meta<typeof Accordion> = {
     defaultExpanded: {
       control: { type: 'boolean' },
     },
+    disableGutters: {
+      control: { type: 'boolean' },
+    },
   },
 };
 

@@ -38,6 +38,7 @@ const nativeDriver = Platform.OS !== 'web';
 
 /** What an accordion tells its parts, and what its summary tells it back. */
 interface AccordionContextValue extends AccordionState {
+  disableGutters: boolean;
   toggle: (event: GestureResponderEvent) => void;
   setPressed: (pressed: boolean) => void;
 }
@@ -46,6 +47,7 @@ const AccordionContext = React.createContext<AccordionContextValue>({
   expanded: false,
   pressed: false,
   disabled: false,
+  disableGutters: false,
   toggle: () => undefined,
   setPressed: () => undefined,
 });
@@ -77,6 +79,7 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
     variant = 'default',
     disabled = false,
     defaultExpanded = false,
+    disableGutters = false,
     expanded: controlled,
     onChange,
     style,
@@ -90,7 +93,7 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
   const state = { expanded, pressed: pressed && !disabled, disabled };
 
   return (
-    <AccordionContext.Provider value={{ ...state, toggle, setPressed }}>
+    <AccordionContext.Provider value={{ ...state, disableGutters, toggle, setPressed }}>
       <View
         ref={ref}
         testID={resolveTestId(others, 'accordion')}
@@ -150,11 +153,12 @@ function isFocusVisible(event: FocusEvent): boolean {
 export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((props, ref) => {
   const { children, expandIcon, disabled: ownDisabled = false, style, onPress, onPressIn, onPressOut, onFocus, onBlur, ...others } = props;
   const theme = useUiTheme();
-  const { expanded, pressed, disabled: panelDisabled, toggle, setPressed } = React.useContext(AccordionContext);
+  const { expanded, pressed, disabled: panelDisabled, disableGutters, toggle, setPressed } = React.useContext(AccordionContext);
   const [focusVisible, setFocusVisible] = React.useState(false);
   const turn = useTurn(expanded);
   const disabled = panelDisabled || ownDisabled;
   const state = { expanded, pressed: pressed && !disabled, disabled };
+  const roomy = expanded && !disableGutters;
   const icon = inkedIcon(expandIcon, iconInk(theme, state));
 
   return (
@@ -165,7 +169,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
       disabled={disabled}
       aria-disabled={disabled}
       aria-expanded={expanded}
-      style={[summaryLook(theme, { ...state, focusVisible }), style]}
+      style={[summaryLook(theme, { ...state, roomy, focusVisible }), style]}
       onPress={(event) => {
         onPress?.(event);
         toggle(event);
@@ -188,7 +192,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
       }}
       {...withoutTestIdProps(others)}
     >
-      <View style={summaryContentLook(expanded, React.Children.toArray(children).length)}>
+      <View style={summaryContentLook(roomy, React.Children.toArray(children).length)}>
         {renderTextChildren(children, accordionTextLook(theme))}
       </View>
       {icon ? (

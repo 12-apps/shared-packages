@@ -5,7 +5,6 @@ import {
   ACCORDION_ACTIONS,
   ACCORDION_BORDERED,
   ACCORDION_DETAILS,
-  ACCORDION_ELEVATION,
   ACCORDION_GLASS,
   ACCORDION_HAIRLINE,
   ACCORDION_HOVER_ALPHA,
@@ -15,6 +14,7 @@ import {
   ACCORDION_SUMMARY,
 } from './Accordion.metrics';
 import { alpha } from '../../../tokens/color';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -33,7 +33,7 @@ interface VariantLook {
   expanded: ViewStyle | null;
 }
 
-const elevated = (step: keyof typeof ACCORDION_ELEVATION): ViewStyle => ({ boxShadow: ACCORDION_ELEVATION[step] });
+const elevated = (step: keyof typeof ELEVATION_SHADOWS): ViewStyle => ({ boxShadow: ELEVATION_SHADOWS[step] });
 
 function glassLook(theme: UiTheme): VariantLook {
   const { primary, background } = theme.palette;
@@ -101,23 +101,28 @@ const VARIANT_LOOK: Record<AccordionVariant, (theme: UiTheme) => VariantLook> = 
   separated: separatedLook,
 };
 
-/** The panel. The open state is laid over the pressed one, the order of the web's two selectors. */
+/**
+ * The panel, laid in the order the web's selectors win. MUI's disabled ground
+ * beats a variant's ground at rest and loses to its open one, which only
+ * `glass` has.
+ */
 export function accordionLook(theme: UiTheme, variant: AccordionVariant, state: AccordionState): ViewStyle {
   const look = VARIANT_LOOK[variant](theme);
   return {
     ...look.rest,
     ...(state.pressed ? look.pressed : null),
-    ...(state.expanded ? look.expanded : null),
     ...(state.disabled ? { backgroundColor: theme.palette.action.disabledBackground } : null),
+    ...(state.expanded ? look.expanded : null),
   };
 }
 
-export function summaryLook(theme: UiTheme, state: AccordionState & { focusVisible: boolean }): ViewStyle {
+/** `roomy` is the taller header of an open panel that keeps its gutters. */
+export function summaryLook(theme: UiTheme, state: AccordionState & { roomy: boolean; focusVisible: boolean }): ViewStyle {
   const { focusRing, minHeight } = ACCORDION_SUMMARY;
   return {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: state.expanded ? ACCORDION_MUI.expandedMinHeight : minHeight,
+    minHeight: state.roomy ? ACCORDION_MUI.expandedMinHeight : minHeight,
     paddingHorizontal: ACCORDION_MUI.paddingX,
     ...(state.disabled ? { opacity: ACCORDION_MUI.disabledOpacity } : null),
     ...(state.focusVisible
@@ -137,12 +142,12 @@ export function summaryLook(theme: UiTheme, state: AccordionState & { focusVisib
  * The header's content. MUI lays it out as a row; a text in a native row does
  * not wrap unless it may shrink, so a lone child is a column's, which wraps it.
  */
-export function summaryContentLook(expanded: boolean, childCount: number): ViewStyle {
+export function summaryContentLook(roomy: boolean, childCount: number): ViewStyle {
   const { contentMarginY } = ACCORDION_MUI;
   return {
     flex: 1,
     minWidth: 0,
-    marginVertical: expanded ? contentMarginY.expanded : contentMarginY.rest,
+    marginVertical: roomy ? contentMarginY.expanded : contentMarginY.rest,
     ...(childCount > 1 ? { flexDirection: 'row' } : { alignItems: 'flex-start' }),
   };
 }

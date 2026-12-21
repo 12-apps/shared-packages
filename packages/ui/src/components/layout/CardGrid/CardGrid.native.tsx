@@ -10,26 +10,12 @@ import {
   scrollCardWidth,
   type CardColumns,
 } from "./CardGrid.metrics";
+import { flatChildren, type FlatChild } from "../../../platform/flat-children";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasure } from "../WidthQuery/useMeasure.native";
 
-interface Cell {
-  key: string;
-  card: React.ReactNode;
-}
-
-/** The cards, one cell each. A fragment's cards are the grid's own, as they are for CSS grid. */
-function cellsOf(children: React.ReactNode, prefix = ""): Cell[] {
-  return React.Children.toArray(children).flatMap((card, index) => {
-    const key = `${prefix}${React.isValidElement(card) && card.key !== null ? card.key : index}`;
-    return React.isValidElement<{ children?: React.ReactNode }>(card) && card.type === React.Fragment
-      ? cellsOf(card.props.children, `${key}/`)
-      : [{ key, card }];
-  });
-}
-
 interface LayoutProps {
-  cells: Cell[];
+  cells: FlatChild[];
   cardWidth: number;
   /** The type scale: the web draws every length here through `rem`. */
   scale: number;
@@ -60,7 +46,7 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
   return (
     <View testID={testID} onLayout={onLayout} style={{ paddingBottom: GRID.paddingBottomPx * scale }}>
       <View style={row}>
-        {cells.map(({ key, card: child }) => (
+        {cells.map(({ key, child }) => (
           <View key={key} style={{ width: columns.cardWidth, flexShrink: 0 }}>
             {child}
           </View>
@@ -92,9 +78,9 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutP
       style={{ flexGrow: 0 }}
       contentContainerStyle={{ columnGap: gap, paddingBottom: GRID.paddingBottomPx * scale }}
     >
-      {cells.map(({ key, card }) => (
+      {cells.map(({ key, child }) => (
         <View key={key} style={{ width: track }}>
-          {card}
+          {child}
         </View>
       ))}
     </ScrollView>
@@ -107,7 +93,7 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutP
  */
 export function CardGrid({ cardWidth, maxCardWidth, variant = "fixed", gridTestId, children }: CardGridBaseProps): React.JSX.Element {
   const { factor: scale } = useUiTheme().density;
-  const shared = { cells: cellsOf(children), cardWidth, scale, testID: gridTestId };
+  const shared = { cells: flatChildren(children), cardWidth, scale, testID: gridTestId };
   if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} />;
   return <WrappingGrid {...shared} columnsFor={variant === "fluid" ? fluidColumns : fixedColumns} />;
 }

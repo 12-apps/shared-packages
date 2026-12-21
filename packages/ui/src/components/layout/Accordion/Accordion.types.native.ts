@@ -16,8 +16,8 @@ type NativePartProps<Base, Host = ViewProps> = Base &
   Omit<Host, keyof Base | keyof TestIdProps | 'style'> & { style?: StyleProp<ViewStyle> };
 
 /**
- * The native `Accordion`. What only MUI has (`sx`, `slots`, `slotProps`,
- * `TransitionProps`, `square`) is not here; `style` places the panel.
+ * The native `Accordion`. What only MUI has is not here (`NATIVE-NOTES.md`
+ * lists it); `style` places the panel.
  */
 export type AccordionProps = NativePartProps<AccordionBaseProps> & {
   /** Fired by a press on the summary, with the state being asked for. */

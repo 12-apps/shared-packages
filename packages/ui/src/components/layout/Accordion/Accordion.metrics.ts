@@ -1,7 +1,3 @@
-import { alpha } from '../../../tokens/color';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import type { UiShadow } from '../../../tokens/shadow';
-
 /**
  * THE NUMBERS BOTH `Accordion` RENDERERS DRAW WITH.
  *
@@ -34,7 +30,7 @@ export const ACCORDION_BORDERED = {
   ring: { spread: 1, alpha: 0.1 },
 } as const;
 
-/** `elevation` is MUI's `theme.shadows` index; {@link ACCORDION_ELEVATION} holds the same shadows for native. */
+/** `elevation` is MUI's `theme.shadows` index; native reads the same steps of `ELEVATION_SHADOWS`. */
 export const ACCORDION_SEPARATED = {
   radiusUnits: 1.5,
   gapUnits: 2,
@@ -77,26 +73,4 @@ export const ACCORDION_MUI = {
   contentMarginY: { rest: 12, expanded: 20 },
   disabledOpacity: 0.38,
   actionsGap: 8,
-} as const;
-
-/** The three shadows MUI stacks for one elevation: `[offsetY, blur, spread]` each. */
-type Layer = readonly [offsetY: number, blurRadius: number, spreadDistance: number];
-
-const LAYER_ALPHAS = [0.2, 0.14, 0.12] as const;
-
-const elevation = (...layers: readonly [Layer, Layer, Layer]): UiShadow[] =>
-  layers.map(([offsetY, blurRadius, spreadDistance], index) => ({
-    offsetX: 0,
-    offsetY,
-    blurRadius,
-    spreadDistance,
-    color: alpha(ABSOLUTE_INK.black, LAYER_ALPHAS[index] ?? 0),
-  }));
-
-/** MUI's `theme.shadows` at the elevations an accordion shows; `1` is `Paper`'s own. */
-export const ACCORDION_ELEVATION = {
-  1: elevation([2, 1, -1], [1, 1, 0], [1, 3, 0]),
-  2: elevation([3, 1, -2], [2, 2, 0], [1, 5, 0]),
-  4: elevation([2, 4, -1], [4, 5, 0], [1, 10, 0]),
-  6: elevation([3, 5, -1], [6, 10, 0], [1, 18, 0]),
 } as const;
