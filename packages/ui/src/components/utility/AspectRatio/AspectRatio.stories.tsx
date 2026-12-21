@@ -57,6 +57,8 @@ const DemoContent = ({ title, color }: { title: string; color: string }) => (
 );
 
 export const Default: Story = {
+  // `centered` shrinks to the content, and the absolutely placed content has no width.
+  parameters: { layout: 'padded' },
   args: {
     variant: '16:9',
     maxWidth: 400,
@@ -117,6 +119,8 @@ export const Ultrawide21x9: Story = {
 };
 
 export const CustomRatio: Story = {
+  // `centered` shrinks to the content, and the absolutely placed content has no width.
+  parameters: { layout: 'padded' },
   args: {
     variant: 'custom',
     ratio: 2.5,
