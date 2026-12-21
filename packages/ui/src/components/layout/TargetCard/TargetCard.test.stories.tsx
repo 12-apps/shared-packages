@@ -19,6 +19,8 @@ const onOpen = fn();
 
 /** The browser's own hit test: every point of the card lands on the heading's button. */
 export const WholeCardIsTheTarget: Story = {
+  // Asserts the browser's hit test on the stretched `::after`, a `<button>` named by the heading alone and a heading element. A native card is one `Pressable` with no heading rank, named by all its text (TargetCard.native.test.tsx covers the one target, the press anywhere and the name).
+  tags: ['native-skip'],
   render: () => (
     <Box width={240}>
       <TargetCard heading="Printers" onClick={onOpen} dataTestId="card">
@@ -48,6 +50,8 @@ export const WholeCardIsTheTarget: Story = {
 
 /** A heading of several lines is taller than the target: it overlaps neither neighbour. */
 export const WrappingHeading: Story = {
+  // Asserts the CSS box of a heading element round its words: the native card has neither the element nor the 40px button whose margins could pull neighbours in (TargetCard.native.test.tsx covers the name and the content read after it).
+  tags: ['native-skip'],
   render: () => (
     <Box width={180}>
       <TargetCard heading="Screens at the counter and in the dining room" onClick={onOpen} icon={<Box width={24} height={24} bg="primary" />}>
