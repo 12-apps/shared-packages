@@ -19,6 +19,12 @@ const show = (props: Partial<AsyncStateContainerProps> = {}) =>
 
 const box = () => screen.getByTestId('async-state-container');
 
+/** The box holds this element and nothing else, so no other state or child was drawn beside it. */
+const expectOnly = (id: string) => {
+  expect(box().children).toHaveLength(1);
+  expect(box().firstElementChild).toBe(screen.getByTestId(id));
+};
+
 describe('AsyncStateContainer (native)', () => {
   it('shows the children when nothing else applies', () => {
     show({ error: null });
@@ -33,19 +39,18 @@ describe('AsyncStateContainer (native)', () => {
   ] as const)('draws the default %s state in place of the children', (state, props, id) => {
     show(props);
     expect(box()).toHaveAttribute('data-state', state);
-    expect(box()).toContainElement(screen.getByTestId(id));
-    expect(screen.queryByTestId('content')).toBeNull();
+    expectOnly(id);
   });
 
   it('puts loading before error before empty', () => {
     const all = { isLoading: true, error: 'Falhou', isEmpty: true };
     const { unmount } = show(all);
     expect(box()).toHaveAttribute('data-state', 'loading');
-    expect(screen.queryByTestId('error-state')).toBeNull();
+    expectOnly('loading-state');
     unmount();
     show({ ...all, isLoading: false });
     expect(box()).toHaveAttribute('data-state', 'error');
-    expect(screen.queryByTestId('empty-state')).toBeNull();
+    expectOnly('error-state');
   });
 
   it('says the empty title, and the message of a string or an Error', () => {
@@ -66,13 +71,12 @@ describe('AsyncStateContainer (native)', () => {
   ] as const)('takes the %s component over the render function, and that over the default', (state, props, node, draw) => {
     const renderFn = vi.fn((_message?: string) => <View testID="drawn" />);
     const { unmount } = show({ ...props, [draw]: renderFn });
-    expect(screen.getByTestId('drawn')).toBeInTheDocument();
-    expect(screen.queryByTestId(`${state}-state`)).toBeNull();
+    expectOnly('drawn');
     if (state === 'error') expect(renderFn).toHaveBeenCalledWith('Falhou');
     unmount();
     renderFn.mockClear();
     show({ ...props, [draw]: renderFn, [node]: <View testID="given" /> });
-    expect(screen.getByTestId('given')).toBeInTheDocument();
+    expectOnly('given');
     expect(renderFn).not.toHaveBeenCalled();
   });
 
