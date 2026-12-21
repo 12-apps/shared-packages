@@ -18,9 +18,10 @@ import {
   stepIsClickable,
 } from './Stepper.metrics';
 import type { Step, StepItemProps, StepperProps } from './Stepper.types';
-import { neutralTones } from '../../../tokens/ink';
+import { inkPair } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
+import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 
 
 
@@ -56,42 +57,43 @@ const StepItem = styled(Box, {
 }));
 
 
+/** The circle's fill and digit ink, at rest and under the pointer. */
+function circlePaint(theme: Theme, lit: boolean) {
+  const { primary, text } = theme.palette;
+  const fills = lit ? { idle: primary.main, hover: primary.dark } : stepFills(theme);
+  const ink = lit ? primary.contrastText : text.primary;
+  const inkOn = (fill: string) => stepInkOver(theme, fill, ink, inkPair(theme));
+  return {
+    rest: { backgroundColor: fills.idle, color: lit ? ink : inkOn(fills.idle) },
+    hover: { backgroundColor: fills.hover, color: inkOn(fills.hover) },
+  };
+}
+
 const StepButton = styled(Button, {
   shouldForwardProp: (prop) =>
     !['isActive', 'isCompleted', 'clickable', 'stepSize'].includes(prop as string),
 })<{ isActive: boolean; isCompleted: boolean; clickable: boolean; stepSize: SizeValue }>(
-  ({ theme, isActive, isCompleted, clickable, stepSize }) => ({
-    minWidth: rem(theme, CIRCLE_SIZE[stepSize]),
-    width: rem(theme, CIRCLE_SIZE[stepSize]),
-    height: rem(theme, CIRCLE_SIZE[stepSize]),
-    borderRadius: '50%',
-    padding: 0,
-    backgroundColor: isCompleted
-      ? theme.palette.primary.main
-      : isActive
-      ? theme.palette.primary.main
-      : neutralTones(theme).track,
-    color: isCompleted || isActive ? theme.palette.primary.contrastText : theme.palette.text.primary,
-    cursor: clickable ? 'pointer' : 'default',
-    pointerEvents: clickable ? 'auto' : 'none',
-    transition: theme.transitions.create(['background-color', 'transform'], {
-      duration: theme.transitions.duration.short,
-    }),
-    '&:hover': clickable
-      ? {
-          backgroundColor: isCompleted
-            ? theme.palette.primary.dark
-            : isActive
-            ? theme.palette.primary.dark
-            : neutralTones(theme).subtle,
-          transform: 'scale(1.05)',
-        }
-      : {},
-    '&:disabled': {
-      backgroundColor: neutralTones(theme).track,
-      color: theme.palette.text.disabled,
-    },
-  }),
+  ({ theme, isActive, isCompleted, clickable, stepSize }) => {
+    const paint = circlePaint(theme, isActive || isCompleted);
+    return {
+      minWidth: rem(theme, CIRCLE_SIZE[stepSize]),
+      width: rem(theme, CIRCLE_SIZE[stepSize]),
+      height: rem(theme, CIRCLE_SIZE[stepSize]),
+      borderRadius: '50%',
+      padding: 0,
+      ...paint.rest,
+      cursor: clickable ? 'pointer' : 'default',
+      pointerEvents: clickable ? 'auto' : 'none',
+      transition: theme.transitions.create(['background-color', 'transform'], {
+        duration: theme.transitions.duration.short,
+      }),
+      '&:hover': clickable ? { ...paint.hover, transform: 'scale(1.05)' } : {},
+      '&:disabled': {
+        backgroundColor: stepFills(theme).idle,
+        color: theme.palette.text.disabled,
+      },
+    };
+  },
 );
 
 const StepConnector = styled(Box, {
@@ -99,7 +101,7 @@ const StepConnector = styled(Box, {
     !['orientation', 'isCompleted', 'size'].includes(prop as string),
 })<{ orientation: 'horizontal' | 'vertical'; isCompleted: boolean; size: SizeValue }>(
   ({ theme, orientation, isCompleted, size }) => ({
-    backgroundColor: isCompleted ? theme.palette.primary.main : neutralTones(theme).track,
+    backgroundColor: isCompleted ? theme.palette.primary.main : stepFills(theme).idle,
     transition: theme.transitions.create('background-color', {
       duration: theme.transitions.duration.short,
     }),

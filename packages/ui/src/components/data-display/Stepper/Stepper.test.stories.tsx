@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Stepper } from './Stepper';
 import type { Step } from './Stepper.types';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 const meta: Meta<typeof Stepper> = {
   title: 'Navigation/Stepper/Tests',
@@ -600,5 +601,68 @@ export const Integration: Story = {
     // Verify step 2 content shows
     const step2Content = canvas.getByTestId('step2-content');
     await expect(step2Content).toHaveTextContent('Welcome, John Doe!');
+  },
+};
+
+/** One step of each grey or lit kind: done, current, idle, disabled. */
+const toneSteps: Step[] = [
+  { id: 'done', label: 'Done' },
+  { id: 'current', label: 'Current' },
+  { id: 'idle', label: 'Idle' },
+  { id: 'off', label: 'Off', disabled: true },
+];
+
+const toneArgs = {
+  steps: toneSteps,
+  activeId: 'current',
+  completed: new Set(['done']),
+  variant: 'non-linear' as const,
+};
+
+/** A circle's computed fill and ink, and their ratio with the ink's alpha composited. */
+const paintOf = (canvasElement: HTMLElement, index: number) => {
+  const style = getComputedStyle(within(canvasElement).getByTestId(`stepper-step-icon-${index}`));
+  const [fill, ink] = [style.backgroundColor, style.color];
+  const seen = blend(fill, ink, decomposeColor(ink).values[3] ?? 1);
+  return { fill, ink, ratio: getContrastRatio(seen, fill) };
+};
+
+const idleConnectorOf = (canvasElement: HTMLElement): string =>
+  getComputedStyle(within(canvasElement).getByTestId('stepper-connector-2')).backgroundColor;
+
+/** FUT-7124: light mode keeps the grey fills and inks it always had. */
+export const LightTones: Story = {
+  // Reads the web button's computed colours; `Stepper.native.test.tsx` pins native's.
+  tags: ['native-skip'],
+  globals: { theme: 'light' },
+  args: toneArgs,
+  play: async ({ canvasElement }) => {
+    await expect(paintOf(canvasElement, 2)).toMatchObject({ fill: 'rgb(224, 224, 224)', ink: 'rgba(0, 0, 0, 0.87)' });
+    await expect(paintOf(canvasElement, 3)).toMatchObject({ fill: 'rgb(224, 224, 224)', ink: 'rgba(0, 0, 0, 0.38)' });
+    await expect(idleConnectorOf(canvasElement)).toBe('rgb(224, 224, 224)');
+  },
+};
+
+/**
+ * FUT-7124: every digit reads on its circle in dark mode. The hovered states
+ * need a real pointer, so `.storybook/test-runner.ts` asserts them
+ * (`trustedStepHover`).
+ */
+export const DarkContrast: Story = {
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  parameters: { trustedStepHover: true },
+  args: toneArgs,
+  play: async ({ canvasElement }) => {
+    const idle = paintOf(canvasElement, 2);
+    const disabled = paintOf(canvasElement, 3);
+    await expect(paintOf(canvasElement, 1).ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(idle.ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(disabled.fill).toBe(idle.fill);
+    await expect(disabled.ratio).toBeGreaterThanOrEqual(2.5);
+    await expect(disabled.ratio).toBeLessThan(idle.ratio);
+    // The idle line is the circle's own grey, never light mode's glaring one.
+    await expect(idleConnectorOf(canvasElement)).toBe(idle.fill);
+    await expect(idle.fill).not.toBe('rgb(224, 224, 224)');
   },
 };
