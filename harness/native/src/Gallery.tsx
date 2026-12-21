@@ -6,7 +6,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSection } from './DataSections';
-import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { InputSection, SelectSection, SliderSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
@@ -179,6 +179,7 @@ export function Gallery(): React.JSX.Element {
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
+      <SliderSection />
       <OverlaySections />
     </Stack>
   );

@@ -5,7 +5,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  *
  * Read off the react-native-web render of the PUBLISHED native build and
  * compared with the tables the web MUI build reads (`Input.metrics.ts`,
- * `Select.metrics.ts`, `Switch.metrics.ts`, `Checkbox.metrics.ts`).
+ * `Select.metrics.ts`, `Switch.metrics.ts`, `Checkbox.metrics.ts`,
+ * `Slider.metrics.ts`).
  *
  * The interaction tests pin the CONTRACT as well as the paint: a native
  * `Switch` and `Checkbox` call `onChange(event, checked)` with
@@ -25,10 +26,25 @@ const SWITCH_SIZES = {
   xl: { width: 66, height: 34 },
 } as const;
 
+const SLIDER_RAILS = { xs: 4, sm: 6, md: 8, lg: 10, xl: 12 } as const;
+
 const DANGER = 'rgb(211, 47, 47)';
 
 const px = async (locator: Locator, property: string): Promise<number> =>
   Number.parseFloat(await locator.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property));
+
+/** Presses on the middle of `target` and carries the pointer `share` of the rail along it. */
+async function dragBy(page: Page, target: Locator, share: number, rail: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
+  const [from, along] = [await target.boundingBox(), await rail.boundingBox()];
+  if (!from || !along) throw new Error('the slider is not on the page');
+  const x = from.x + from.width / 2;
+  const y = from.y + from.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + share * along.width, y, { steps: 8 });
+  await page.mouse.up();
+}
 
 async function openGallery(page: Page): Promise<void> {
   await page.goto('/');
@@ -38,12 +54,13 @@ async function openGallery(page: Page): Promise<void> {
 test.describe('the form components of the native build', () => {
   test('renders every form section', async ({ page }) => {
     await openGallery(page);
-    for (const section of ['section-input', 'section-select', 'section-toggles']) {
+    for (const section of ['section-input', 'section-select', 'section-toggles', 'section-slider']) {
       await expect(page.getByTestId(section)).toBeVisible();
     }
     await page.getByTestId('section-input').screenshot({ path: 'test-results/form-input.png' });
     await page.getByTestId('section-select').screenshot({ path: 'test-results/form-select.png' });
     await page.getByTestId('section-toggles').screenshot({ path: 'test-results/form-toggles.png' });
+    await page.getByTestId('section-slider').screenshot({ path: 'test-results/form-slider.png' });
   });
 
   test('Input takes what is typed and shows its label and helper', async ({ page }) => {
@@ -129,6 +146,41 @@ test.describe('the form components of the native build', () => {
     expect(await px(page.getByTestId('checkbox-basic'), 'padding-top')).toBe(9);
     await expect(page.getByTestId('checkbox-error-helper')).toHaveText('Obrigatório');
     await expect(page.getByTestId('checkbox-disabled')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('Slider draws each size’s track, and a thumb a finger can hit', async ({ page }) => {
+    await openGallery(page);
+    for (const [size, height] of Object.entries(SLIDER_RAILS)) {
+      expect(await px(page.getByTestId(`slider-size-${size}-track`), 'height'), size).toBe(height);
+      const thumb = await page.getByTestId(`slider-size-${size}-thumb`).boundingBox();
+      expect(thumb?.width, size).toBe(44);
+      expect(thumb?.height, size).toBe(44);
+    }
+  });
+
+  test('Slider follows a drag, a tap and a key through onChange(event, value)', async ({ page }) => {
+    await openGallery(page);
+    const thumb = page.getByTestId('slider-basic-thumb');
+    const rail = page.getByTestId('slider-basic-slider');
+    await expect(thumb).toHaveAttribute('aria-valuenow', '50');
+    await dragBy(page, thumb, 0.25, rail);
+    await expect(thumb).toHaveAttribute('aria-valuenow', '75');
+    await expect(page.getByTestId('slider-basic-value-label')).toHaveText('75%');
+    const width = (await rail.boundingBox())?.width ?? 0;
+    await rail.click({ position: { x: width * 0.1, y: 22 } });
+    await expect(thumb).toHaveAttribute('aria-valuenow', '10');
+    await thumb.press('ArrowRight');
+    await expect(thumb).toHaveAttribute('aria-valuenow', '11');
+  });
+
+  test('Slider moves one end of a range, and nothing while disabled', async ({ page }) => {
+    await openGallery(page);
+    await dragBy(page, page.getByTestId('slider-range-thumb').first(), 0.2, page.getByTestId('slider-range-slider'));
+    await expect(page.getByTestId('slider-range-text')).toHaveText('Faixa: 40 a 80');
+    const disabled = page.getByTestId('slider-disabled-thumb');
+    await dragBy(page, disabled, 0.2, page.getByTestId('slider-disabled-slider'));
+    await expect(disabled).toHaveAttribute('aria-valuenow', '30');
+    await expect(disabled).toHaveAttribute('aria-disabled', 'true');
   });
 
   test('a disabled control never fires its handler', async ({ page }) => {
