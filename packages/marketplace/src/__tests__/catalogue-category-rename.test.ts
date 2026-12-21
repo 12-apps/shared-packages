@@ -70,6 +70,57 @@ describe("a renamed host category met by two publishes at once (FUT-7680)", () =
     expect(table.rows[0]).toMatchObject({ name: "Lanches", externalId: "cat-new", claimedAt: null });
   });
 
+  it("a publish holding a name the category no longer has retries, and never stores its id on the renamed row", async () => {
+    const { ctx, table, signals } = engine();
+    // Y read the row under its old name X, then the host renamed it to Z and a Z publish resolved it.
+    const y = resolveCategory(ctx, CONNECTION, "Y", async () => ({ id: "cat-y" }), undefined, "hc-1");
+    const z = await resolveCategory(ctx, CONNECTION, "Z", async () => ({ id: "cat-z" }), undefined, "hc-1");
+    signals.emit("a-claimed");
+
+    expect(z).toEqual({ id: "cat-z" });
+    expect(await y).toMatchObject({ kind: "retry" });
+    expect(table.rows[0]).toMatchObject({ name: "Z", externalId: "cat-z" });
+  });
+
+  it("a rename while a publish holds the claim keeps the old name's id off the renamed row", async () => {
+    const { ctx, table, signals } = engine({ gated: false });
+    const yHolds = once(signals, "y-holds");
+    const y = resolveCategory(
+      ctx,
+      CONNECTION,
+      "Y",
+      async () => {
+        signals.emit("y-holds");
+        await once(signals, "y-may-store");
+        return { id: "cat-y" };
+      },
+      undefined,
+      "hc-1",
+    );
+    await yHolds;
+    const zHolds = once(signals, "z-holds");
+    const z = resolveCategory(
+      ctx,
+      CONNECTION,
+      "Z",
+      async () => {
+        signals.emit("z-holds");
+        await once(signals, "z-may-store");
+        return { id: "cat-z" };
+      },
+      undefined,
+      "hc-1",
+    );
+    await zHolds;
+    signals.emit("y-may-store");
+    await y;
+    signals.emit("z-may-store");
+
+    expect(await z).toEqual({ id: "cat-z" });
+    expect(table.rows).toHaveLength(1);
+    expect(table.rows[0]).toMatchObject({ name: "Z", externalId: "cat-z", claimedAt: null });
+  });
+
   it("finds the new name's id stored by the publish that renamed it", async () => {
     const { ctx, table } = engine({ gated: false });
     const first = await resolveCategory(ctx, CONNECTION, "Lanches", async () => ({ id: "cat-new" }), undefined, "hc-1");

@@ -63,7 +63,8 @@ async function claim(table: CategoryTable, key: CategoryKey, name: string, row: 
   }
   const stale = new Date(now.getTime() - CLAIM_STALE_MS);
   const moved = await table.updateMany({
-    where: { ...key, externalId: null, OR: [{ claimedAt: null }, { claimedAt: { lt: stale } }] },
+    // Under this name only: a row renamed since is not this publish's to claim (FUT-7680).
+    where: { ...key, name, externalId: null, OR: [{ claimedAt: null }, { claimedAt: { lt: stale } }] },
     data: { claimedAt: now },
   });
   return moved.count > 0;
@@ -74,12 +75,13 @@ async function claim(table: CategoryTable, key: CategoryKey, name: string, row: 
  * publish's own claim (`claimedAt` it set) is released: one taken over
  * meanwhile stays its new holder's.
  */
-async function release(table: CategoryTable, key: CategoryKey, claimedAt: Date, id: string | null): Promise<void> {
+async function release(table: CategoryTable, key: CategoryKey, name: string, claimedAt: Date, id: string | null): Promise<void> {
   if (id !== null) {
-    await table.updateMany({ where: { ...key, externalId: null }, data: { externalId: id, claimedAt: null } });
+    // Under this name only: a row renamed meanwhile never takes this name's id (FUT-7680).
+    await table.updateMany({ where: { ...key, name, externalId: null }, data: { externalId: id, claimedAt: null } });
     return;
   }
-  await table.updateMany({ where: { ...key, externalId: null, claimedAt }, data: { claimedAt: null } });
+  await table.updateMany({ where: { ...key, name, externalId: null, claimedAt }, data: { claimedAt: null } });
 }
 
 /**
@@ -91,16 +93,21 @@ async function release(table: CategoryTable, key: CategoryKey, claimedAt: Date, 
  * would let two publishes create the category. One that loses that race reads
  * the row again and goes on from it (claim or retry).
  */
-async function storedRow(table: CategoryTable, key: CategoryKey, name: string): Promise<CategoryRow | null> {
+async function storedRow(table: CategoryTable, key: CategoryKey, name: string): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
   const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
   const row = await read();
   if (!row || row.name === name) return row;
   const reset = await table.updateMany({ where: { ...key, name: row.name }, data: { name, externalId: null, claimedAt: null } });
   if (reset.count > 0) return { name, externalId: null };
   const again = await read();
-  // Renamed again meanwhile: no id of this name is known; the claim decides.
-  return again && again.name === name ? again : { name, externalId: null };
+  // Renamed again meanwhile (the item this publish holds was read before the
+  // second rename): it must not claim the row, or it would store its name's
+  // id on a row now under another name. Its job retries with the item as it is.
+  return again && again.name === name ? again : RENAMED_MEANWHILE;
 }
+
+/** {@link storedRow}'s answer when the row is under a name this publish does not hold. */
+const RENAMED_MEANWHILE = "renamed meanwhile" as const;
 
 /**
  * The category's id: the stored one, else `resolve()` (the adapter's find or
@@ -120,6 +127,7 @@ export async function resolveCategory(
   const key = keyOf(connection, name, hostCategoryId);
   const trimmed = name.trim();
   const row = await storedRow(table, key, trimmed);
+  if (row === RENAMED_MEANWHILE) return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
   if (row?.externalId) return { id: row.externalId };
   const now = ctx.ports.clock.now();
   if (!(await claim(table, key, trimmed, row, now))) {
@@ -135,7 +143,7 @@ export async function resolveCategory(
   } finally {
     // The claim is released whatever happened, so the next attempt (this
     // publish's or another's) goes on at once instead of waiting it out.
-    await release(table, key, now, "id" in result ? result.id : null);
+    await release(table, key, trimmed, now, "id" in result ? result.id : null);
   }
   return result;
 }
