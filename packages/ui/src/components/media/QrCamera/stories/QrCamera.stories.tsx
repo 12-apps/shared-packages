@@ -63,12 +63,13 @@ function LongVerdict(): JSX.Element {
  * `belowAim` in a short, wide pane (390x318, the width of a phone): there is
  * no room under the frame for three lines, so the verdict rides up over the
  * frame's lower edge and stays whole inside the pane. Below 390 the pane takes
- * the viewport's width.
+ * the viewport's width; `fullscreen`, so a 320 viewport shows it whole.
  */
 export const BelowAimShortPane: Story = {
+  parameters: { layout: 'fullscreen' },
   args: { aimRatio: 0.5, dataTestId: 'short-pane-scanner', belowAim: <LongVerdict /> },
   render: (args) => (
-    <Box width={390} maxWidth="100%" height={318}>
+    <Box width="100%" maxWidth={390} height={318}>
       <QrCamera {...args} />
     </Box>
   ),
@@ -76,9 +77,10 @@ export const BelowAimShortPane: Story = {
 
 /** `belowAim` in a tall pane: the verdict sits under the frame, on its lower edge. */
 export const BelowAimTallPane: Story = {
+  parameters: { layout: 'fullscreen' },
   args: { dataTestId: 'tall-pane-scanner', belowAim: <LongVerdict /> },
   render: (args) => (
-    <Box width={360} maxWidth="100%" height={640}>
+    <Box width="100%" maxWidth={360} height={640}>
       <QrCamera {...args} />
     </Box>
   ),
@@ -86,9 +88,10 @@ export const BelowAimTallPane: Story = {
 
 /** `belowAim` under the 1D band, in the same short pane. */
 export const BelowAimBand: Story = {
+  parameters: { layout: 'fullscreen' },
   args: { formats: PRODUCT_CODE_FORMATS, dataTestId: 'band-scanner', belowAim: <LongVerdict /> },
   render: (args) => (
-    <Box width={390} maxWidth="100%" height={318}>
+    <Box width="100%" maxWidth={390} height={318}>
       <QrCamera {...args} />
     </Box>
   ),
