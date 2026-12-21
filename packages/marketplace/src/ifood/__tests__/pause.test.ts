@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import { createNinetyNineFoodAdapter } from "../../99food";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../../99food/en-US";
-import { API_BASE as OD_BASE, PORTAL as OD_PORTAL } from "../../99food/__tests__/fixtures";
+import { API_BASE as OD_BASE } from "../../99food/__tests__/fixtures";
 import { createRappiAdapter } from "../../rappi";
 import { RAPPI_ADAPTER_COPY_EN_US } from "../../rappi/en-US";
 import { API_BASE as RAPPI_BASE, PORTAL as RAPPI_PORTAL, TOKEN_URL as RAPPI_TOKEN } from "../../rappi/__tests__/fixtures";
@@ -200,7 +200,7 @@ describe("iFood assigning its own ids (B1): a lost create answer never makes a s
 
 describe("the switches: offered only when the host opts in", () => {
   const rappiConfig = { copy: RAPPI_ADAPTER_COPY_EN_US, apiBaseUrl: RAPPI_BASE, tokenUrl: RAPPI_TOKEN, portalUrl: RAPPI_PORTAL, amountUnit: "MINOR_UNITS" as const };
-  const odConfig = { copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: OD_BASE, portalUrl: OD_PORTAL };
+  const odConfig = { copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US };
 
   it("has no capability by default", () => {
     expect(createRappiAdapter(rappiConfig).availability).toBeUndefined();
@@ -234,8 +234,8 @@ describe("the switches: offered only when the host opts in", () => {
     expect(await od.availability!.pause(ctx, request)).toEqual({ kind: "paused", externalId: null, until: UNTIL });
     expect(await od.availability!.resume(ctx, { merchantId: "merchant-1", externalId: null, key: null, sent: null })).toEqual({ kind: "accepted" });
     expect(sent().map((req) => [req.method, req.url, JSON.parse(req.body!)])).toEqual([
-      ["POST", `${OD_BASE.SANDBOX}/v1/merchantUpdate`, { merchantStatus: "UNAVAILABLE" }],
-      ["POST", `${OD_BASE.SANDBOX}/v1/merchantUpdate`, { merchantStatus: "AVAILABLE" }],
+      ["POST", `${OD_BASE}/v1/merchantUpdate`, { merchantStatus: "UNAVAILABLE" }],
+      ["POST", `${OD_BASE}/v1/merchantUpdate`, { merchantStatus: "AVAILABLE" }],
     ]);
   });
 });
