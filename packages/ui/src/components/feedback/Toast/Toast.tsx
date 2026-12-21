@@ -18,49 +18,13 @@ import React, { createContext, useCallback,useContext, useState } from 'react';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { rem } from '../../../tokens/relative';
 
-import type { ToastContainerProps, ToastContextType, ToastItem,ToastProps } from './Toast.types';
+import type { PromiseToastOptions, ToastItem } from './Toast.base';
+import { TOAST_MAX, toastLifetime, toastSeverity, toToastItem, trackPromiseWithToasts } from './Toast.core';
+import { TOAST, TOAST_GLASS } from './Toast.metrics';
+import type { ToastContainerProps, ToastContextType, ToastProps } from './Toast.types';
+import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 
 const ToastContext = createContext<ToastContextType | null>(null);
-
-type PromiseToastOptions<T> = {
-  loading: string;
-  success: string | ((data: T) => string);
-  error: string | ((error: unknown) => string);
-};
-
-// success/error may be a literal or a formatter over the settled value.
-const resolveToastMessage = <T,>(message: string | ((value: T) => string), value: T): string =>
-  typeof message === 'function' ? message(value) : message;
-
-// Shows a persistent "loading" toast for the life of a promise, then swaps it
-// for a success or error one. Lives outside the provider so the provider body
-// stays readable; it takes add/remove rather than reaching for context.
-const trackPromiseWithToasts = async <T,>(
-  promiseToResolve: Promise<T>,
-  options: PromiseToastOptions<T>,
-  addToast: (toast: Omit<ToastProps, 'id'>) => string,
-  removeToast: (id: string) => void,
-): Promise<T> => {
-  const toastId = addToast({
-    message: options.loading,
-    variant: 'promise',
-    persistent: true,
-  });
-
-  try {
-    const data = await promiseToResolve;
-
-    removeToast(toastId);
-    addToast({ message: resolveToastMessage(options.success, data), variant: 'success' });
-
-    return data;
-  } catch (error) {
-    removeToast(toastId);
-    addToast({ message: resolveToastMessage(options.error, error), variant: 'error' });
-
-    throw error;
-  }
-};
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -71,20 +35,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addToast = useCallback(
     (toast: Omit<ToastProps, 'id'>): string => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const newToast: ToastItem = {
-        ...toast,
-        id,
-        timestamp: Date.now(),
-      };
+      const newToast = toToastItem(toast);
+      const { id } = newToast;
 
       setToasts((prev) => [...prev, newToast]);
 
-      if (!toast.persistent && toast.duration !== 0) {
-        const duration = toast.duration ?? 5000;
+      const lifetime = toastLifetime(toast);
+      if (lifetime !== null) {
         window.setTimeout(() => {
           removeToast(id);
-        }, duration);
+        }, lifetime);
       }
 
       return id;
@@ -132,19 +92,15 @@ const renderVariantIcon = (theme: Theme, variant: ToastProps['variant']) => {
     case 'info':
       return <InfoIcon />;
     case 'promise':
-      return <CircularProgress size={rem(theme, 20)} />;
+      return <CircularProgress size={rem(theme, TOAST.spinner)} />;
     default:
       return null;
   }
 };
 
-// 'default' and 'promise' have no MUI severity of their own; both read as info.
-const toAlertSeverity = (variant: ToastProps['variant']) =>
-  variant === 'default' || variant === 'promise' ? 'info' : variant;
-
 const buildToastStyles = (theme: Theme, glass: boolean) => {
   const baseStyles = {
-    borderRadius: theme.spacing(1.5),
+    borderRadius: theme.spacing(TOAST.radiusUnits),
     transition: theme.transitions.create(['background-color', 'backdrop-filter'], {
       duration: theme.transitions.duration.standard,
     }),
@@ -153,9 +109,9 @@ const buildToastStyles = (theme: Theme, glass: boolean) => {
   if (glass) {
     return {
       ...baseStyles,
-      backgroundColor: alpha(theme.palette.background.paper, 0.1),
-      backdropFilter: `blur(${rem(theme, 20)})`,
-      border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+      backgroundColor: alpha(theme.palette.background.paper, TOAST_GLASS.paperAlpha),
+      backdropFilter: `blur(${rem(theme, TOAST_GLASS.blur)})`,
+      border: `${TOAST_GLASS.borderWidth}px solid ${alpha(theme.palette.primary.main, TOAST_GLASS.borderAlpha)}`,
     };
   }
 
@@ -185,10 +141,10 @@ export const Toast: React.FC<ToastProps> = ({
     <Alert
       data-testid={dataTestId}
       icon={renderVariantIcon(theme, variant)}
-      severity={toAlertSeverity(variant)}
+      severity={toastSeverity(variant)}
       onClose={closable ? handleClose : undefined}
       action={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: TOAST.actionGapUnits }}>
           {action && (
             <Button
               data-testid={`${dataTestId}-action`}
@@ -222,7 +178,7 @@ export const Toast: React.FC<ToastProps> = ({
 export const ToastContainer: React.FC<ToastContainerProps> = ({
   closeLabel,
   position = 'top-right',
-  maxToasts = 5,
+  maxToasts = TOAST_MAX,
   gap,
   className,
   dataTestId = 'toast-container',
@@ -239,12 +195,12 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
   const getPositionStyles = (): React.CSSProperties => {
     const baseStyles: React.CSSProperties = {
       position: 'fixed',
-      zIndex: 9999,
+      zIndex: TOAST_HOST.zIndex,
       display: 'flex',
       flexDirection: 'column',
       // `gap` is design px (default 8), read through the type scale.
-      gap: rem(theme, gap ?? 8),
-      padding: rem(theme, 16),
+      gap: rem(theme, gap ?? TOAST_HOST.gap),
+      padding: rem(theme, TOAST_HOST.padding),
       pointerEvents: 'none',
     };
 
@@ -280,7 +236,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
             key={toast.id}
             direction={position.includes('left') ? 'right' : 'left'}
             in={true}
-            timeout={300}
+            timeout={TOAST_HOST.slideMs}
             style={{ pointerEvents: 'auto' }}
           >
             <Box data-testid={`${dataTestId}-item-${index}`}>
