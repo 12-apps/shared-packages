@@ -137,6 +137,18 @@ function InviteRefusal({
   );
 }
 
+/** The role ticked on opening. null is an answer (nothing); a host that has not answered falls back. */
+function openingRole({ opening, system }: InviteRoleOptions): string | null {
+  return opening === null ? null : opening || (system[0] ?? '');
+}
+
+/** Whether the dialog is a sheet right now: the host asked, and this is a phone. */
+function usePhoneSheet(options?: TeamInviteOptions): boolean {
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  return phone && options?.phoneSheet === true;
+}
+
 /** The invite popup, opened from the header action. */
 export function InviteDialog({
   actions,
@@ -153,11 +165,7 @@ export function InviteDialog({
   options?: TeamInviteOptions;
   refusalAction?: RefusalAction;
 }): JSX.Element {
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'));
-  const sheet = phone && options?.phoneSheet === true;
-  // null is an answer (nothing ticked); a host that has not answered falls back.
-  const opening = roles.opening === null ? null : roles.opening || (roles.system[0] ?? '');
+  const sheet = usePhoneSheet(options);
   const byEmail = (
     <TeamInviteForm
       formKey={actions.formKey}
@@ -165,7 +173,7 @@ export function InviteDialog({
       labels={labels}
       systemRoles={roles.system}
       customRoles={roles.custom}
-      defaultRole={opening}
+      defaultRole={openingRole(roles)}
       roleSelect={options?.roleSelect}
       listAbove={sheet}
       onSubmit={actions.invite}

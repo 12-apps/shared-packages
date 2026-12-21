@@ -5,8 +5,12 @@
  * that passes none of it keeps the dialog it had.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DEMO_CATALOG } from '../../__tests__/demo-catalog';
+
+import { createWebRbac } from '../create-web-rbac';
 import { createRbacLabels } from '../labels';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 import {
@@ -14,6 +18,7 @@ import {
   type InviteRoleOptions,
   type TeamInviteOptions,
 } from '../team-invite-dialog';
+import type { RbacTransport } from '../transport';
 import type { TeamActions } from '../use-team-actions';
 
 const labels = () => createRbacLabels({ roles: { MANAGER: 'Manager' } });
@@ -24,6 +29,14 @@ const ALTERNATIVE: TeamInviteOptions = {
     emailLabel: 'By e-mail',
     label: 'With a code',
     content: () => <p>the code</p>,
+  },
+};
+
+const FIELD: TeamInviteOptions = {
+  roleSelect: {
+    title: 'What will they do?',
+    placeholder: 'Choose roles',
+    sameName: (name) => `${name} (yours)`,
   },
 };
 
@@ -41,7 +54,7 @@ function draw(
     toggleForm: vi.fn(),
     invite,
   } as unknown as TeamActions;
-  render(
+  const { unmount } = render(
     <InviteDialog
       actions={actions}
       copy={PT_BR_RBAC_WEB_COPY}
@@ -50,7 +63,7 @@ function draw(
       options={options}
     />,
   );
-  return { invite };
+  return { invite, unmount };
 }
 
 const email = (): HTMLInputElement =>
@@ -119,13 +132,6 @@ describe('the role ticked on opening', () => {
 });
 
 describe('the role field', () => {
-  const FIELD: TeamInviteOptions = {
-    roleSelect: {
-      title: 'What will they do?',
-      placeholder: 'Choose roles',
-      sameName: (name) => `${name} (yours)`,
-    },
-  };
   // Hidden too: while the list is open, everything behind it is.
   const field = (): HTMLElement =>
     screen.getByRole('combobox', { name: 'What will they do?', hidden: true });
@@ -180,7 +186,10 @@ describe('the sheet on a phone', () => {
     }));
   const risesFromTheEdge = (): boolean =>
     getComputedStyle(screen.getByRole('dialog')).marginTop === 'auto';
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('rises from the bottom edge for a host that asks', () => {
     onAPhone();
@@ -188,9 +197,75 @@ describe('the sheet on a phone', () => {
     expect(risesFromTheEdge()).toBe(true);
   });
 
+  it('grows the role list up from its field, and down where the dialog floats', () => {
+    onAPhone();
+    // jsdom lays nothing out: a field in mid-screen, and a list 100 px tall.
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 100,
+      y: 400,
+      left: 100,
+      top: 400,
+      right: 100,
+      bottom: 400,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    });
+    const growsFrom = (options: TeamInviteOptions): string => {
+      const view = draw(options, null);
+      fireEvent.mouseDown(screen.getByRole('combobox', { hidden: true }));
+      const paper = screen.getByRole('listbox').closest<HTMLElement>('.MuiPopover-paper');
+      const origin = paper?.style.transformOrigin ?? '';
+      view.unmount();
+      return origin;
+    };
+    expect(growsFrom({ ...FIELD, phoneSheet: true })).toBe('0px 100px');
+    expect(growsFrom(FIELD)).toBe('0px 0px');
+  });
+
   it('stays centred for a host that does not', () => {
     onAPhone();
     draw();
     expect(risesFromTheEdge()).toBe(false);
+  });
+});
+
+describe('through the host’s config', () => {
+  it('hands the options and the opening role to the dialog, in the host’s words', async () => {
+    const answers: Record<string, unknown> = {
+      '/x/permissions': { data: { permissions: ['team:manage'] } },
+      '/x/team/context': {
+        data: {
+          customRolesByMember: [],
+          assignableRoles: [],
+          pendingInvites: [],
+          invitesEnabled: true,
+        },
+      },
+    };
+    const roster = { data: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
+    const surface = createWebRbac({
+      apiBase: '/x',
+      tenantSlug: 'x',
+      catalog: DEMO_CATALOG,
+      copy: PT_BR_RBAC_WEB_COPY,
+      formatters: { date: String, dateTime: String },
+      transport: {
+        get: async (path: string) => answers[path] ?? roster,
+      } as unknown as RbacTransport,
+      defaultInviteRole: null,
+      inviteOptions: { ...ALTERNATIVE, ...FIELD },
+    });
+    render(
+      <MemoryRouter>
+        <surface.TeamScreen inviteRequested onInviteRequestHandled={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('button', { name: 'With a code' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'What will they do?' }).textContent).toBe(
+      'Choose roles',
+    );
+    expect(screen.getByRole('button', { name: PT_BR_RBAC_WEB_COPY.closeLabel })).toBeTruthy();
   });
 });
