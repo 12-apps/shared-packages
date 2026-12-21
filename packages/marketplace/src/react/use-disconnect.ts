@@ -34,6 +34,15 @@ export function useBoundDisconnect(
     config.reportError(error);
     notify({ message: copy.failed, variant: 'error', dataTestId: 'marketplace-connection-failed' });
   };
+  // The change already happened: a re-read that fails is reported, and never hides the
+  // Desfazer that undoes it nor becomes an unhandled rejection.
+  const reread = async (): Promise<void> => {
+    try {
+      await refresh();
+    } catch (error) {
+      config.reportError(error);
+    }
+  };
   return async (provider) => {
     try {
       await config.api.archive(tenantSlug, provider, 'archive');
@@ -41,7 +50,7 @@ export function useBoundDisconnect(
       failed(error);
       return;
     }
-    await refresh();
+    await reread();
     focusRow(provider, 'connect');
     notify({
       message: copy.disconnected(providerName(config.providers, provider)),
@@ -50,7 +59,7 @@ export function useBoundDisconnect(
         label: copy.undo,
         onClick: () =>
           void config.api.archive(tenantSlug, provider, 'unarchive').then(async () => {
-            await refresh();
+            await reread();
             focusRow(provider, 'menu');
           }, failed),
       },

@@ -71,4 +71,42 @@ describe('useDisconnect', () => {
     await waitFor(() => expect(document.activeElement).toBe(button));
     button.remove();
   });
+  it('moves focus back to the row ⋮ once Desfazer drew it again', async () => {
+    const { web, toasts } = host();
+    const menu = document.createElement('button');
+    menu.dataset.testid = 'marketplace-connection-IFOOD-menu';
+    const refresh = vi.fn<() => Promise<void>>().mockResolvedValueOnce(undefined).mockImplementationOnce(async () => {
+      document.body.append(menu);
+    });
+    const { result } = renderHook(() => web.useDisconnect('cantina', refresh));
+    await result.current('IFOOD');
+    toasts[0]!.action?.onClick();
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+    menu.remove();
+  });
+
+  it('reports a re-read that fails after the archive, and still offers Desfazer', async () => {
+    const stale = new Error('re-read 500');
+    const { web, api, toasts, reported } = host();
+    const refresh = vi.fn<() => Promise<void>>().mockRejectedValueOnce(stale);
+    const { result } = renderHook(() => web.useDisconnect('cantina', refresh));
+    await result.current('RAPPI');
+    expect(api.archive).toHaveBeenCalledWith('cantina', 'RAPPI', 'archive');
+    expect(reported).toEqual([stale]);
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]!.dataTestId).toBe('marketplace-disconnected-toast');
+    expect(toasts[0]!.action?.label).toBe('Desfazer');
+  });
+
+  it('reports a re-read that fails after Desfazer, and says nothing failed to change', async () => {
+    const stale = new Error('re-read 500');
+    const { web, api, toasts, reported } = host();
+    const refresh = vi.fn<() => Promise<void>>().mockResolvedValueOnce(undefined).mockRejectedValueOnce(stale);
+    const { result } = renderHook(() => web.useDisconnect('cantina', refresh));
+    await result.current('RAPPI');
+    toasts[0]!.action?.onClick();
+    await waitFor(() => expect(reported).toEqual([stale]));
+    expect(api.archive).toHaveBeenLastCalledWith('cantina', 'RAPPI', 'unarchive');
+    expect(toasts).toHaveLength(1);
+  });
 });
