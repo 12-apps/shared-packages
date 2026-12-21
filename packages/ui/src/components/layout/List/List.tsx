@@ -1,7 +1,8 @@
 import MuiBox from '@mui/material/Box/index.js';
 import * as React from 'react';
 
-import { LIST_BULLET_INDENT, LIST_TEST_ID } from './List.base';
+import { LIST_TEST_ID } from './List.base';
+import { LIST_BULLET_INDENT } from './List.metrics';
 import type { ListItemProps, ListProps } from './List.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';

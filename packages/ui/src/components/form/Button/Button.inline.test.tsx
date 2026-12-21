@@ -61,14 +61,14 @@ describe('Button inline (web)', () => {
   });
 
   it('moves with the window and the pointer, keeping the same element', () => {
-    const device = mockDevice({ width: 1280, coarse: false });
+    const { change } = mockDevice({ width: 1280, coarse: false });
     render(inlineButton);
     const button = screen.getByTestId('fix');
-    act(() => device.change({ coarse: true }));
+    act(() => change({ coarse: true }));
     expect(button).toHaveStyle(OWN_LINE);
-    act(() => device.change({ coarse: false }));
+    act(() => change({ coarse: false }));
     expect(button).toHaveStyle(IN_LINE);
-    act(() => device.change({ width: 390 }));
+    act(() => change({ width: 390 }));
     expect(button).toHaveStyle(OWN_LINE);
     expect(screen.getByTestId('fix')).toBe(button);
   });

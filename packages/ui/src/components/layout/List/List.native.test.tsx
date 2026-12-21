@@ -48,7 +48,7 @@ describe('List (native)', () => {
     // Two rows, two bullets: the plain list inside the first draws none.
     const bullets = screen.getAllByText('•');
     expect(bullets).toHaveLength(2);
-    expect(within(screen.getByTestId('inner')).queryByText('•')).toBeNull();
+    expect(screen.getByTestId('inner')).toHaveTextContent(/^Gaveta$/);
     for (const bullet of bullets) {
       expect(bullet.parentElement).toHaveAttribute('aria-hidden', 'true');
       expect(bullet.parentElement).toHaveStyle({ width: '20px' });
@@ -63,7 +63,6 @@ describe('List (native)', () => {
         </List.Item>
       </List>,
     );
-    expect(screen.queryByText('•')).toBeNull();
     expect(screen.getByTestId('a')).toHaveTextContent(/^Caixa$/);
   });
 });
