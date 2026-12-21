@@ -1,6 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Portal, PortalHost } from './index.native';
@@ -48,11 +48,13 @@ describe('Portal (native)', () => {
   });
 
   it('follows its content, keeps its state and leaves the host on unmount', () => {
-    let press = () => {};
     function Counter({ label }: { label: string }) {
       const [count, setCount] = React.useState(0);
-      press = () => setCount((n) => n + 1);
-      return <Text testID="count">{`${label} ${count}`}</Text>;
+      return (
+        <Pressable testID="add" onPress={() => setCount((n) => n + 1)}>
+          <Text testID="count">{`${label} ${count}`}</Text>
+        </Pressable>
+      );
     }
     const tree = (label: string | null) => (
       <PortalHost>
@@ -64,12 +66,13 @@ describe('Portal (native)', () => {
       </PortalHost>
     );
     const view = render(tree('um'));
-    act(() => press());
+    fireEvent.click(screen.getByTestId('add'));
     expect(screen.getByTestId('count')).toHaveTextContent('um 1');
     view.rerender(tree('dois'));
     expect(screen.getByTestId('count')).toHaveTextContent('dois 1');
     view.rerender(tree(null));
-    expect(screen.queryByTestId('count')).toBeNull();
+    expect(view.container).not.toHaveTextContent('dois');
+    expect(layer()).toBeNull();
   });
 
   it('keeps portals in the order they mounted, and draws a nested one', () => {

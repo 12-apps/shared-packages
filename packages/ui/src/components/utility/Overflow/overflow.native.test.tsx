@@ -28,11 +28,11 @@ function layOut(element: HTMLElement, width: number): void {
   });
 }
 
-const PARTS = ['Itens', 'Serviço', 'Gorjeta', 'Desconto', 'Entrega', 'Taxa'];
+const PARTS = 'Itens Serviço Gorjeta Desconto Entrega Taxa';
 
 function Row({ spread }: { spread: boolean }) {
   const { width, onLayout, measureProps } = useMeasuredWidth();
-  const split = splitToFit(PARTS, {
+  const split = splitToFit(PARTS.split(' '), {
     widthOf: () => 70,
     keyOf: (part) => part,
     gap: 8,
@@ -55,7 +55,7 @@ describe('Overflow (native)', () => {
   it('is 0 wide until the first layout, so nothing is degraded', () => {
     render(<Row spread={false} />);
     expect(screen.getByTestId('width')).toHaveTextContent('0');
-    expect(screen.getByTestId('inline')).toHaveTextContent(PARTS.join(' '));
+    expect(screen.getByTestId('inline')).toHaveTextContent(PARTS);
   });
 
   it.each([
