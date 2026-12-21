@@ -30,8 +30,9 @@ const styles = StyleSheet.create({
 
 const TONES = ['#d98a5f', '#8fa98c', '#7f9bb5', '#a68bb0'];
 
+// `charset=utf-8`, not `utf8`: react-native-web encodes a `;utf8,` address a second time and draws nothing.
 const photo = (fill: string): string =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${fill}"/><circle cx="400" cy="300" r="180" fill="#ffffff" fill-opacity="0.35"/></svg>`,
   )}`;
 
@@ -44,7 +45,7 @@ const PHOTOS: CarouselItem[] = TONES.map((tone, index) => ({
 
 const WORDS: CarouselItem[] = [
   { id: 'a', title: 'Peça pela mesa', description: 'O pedido chega à cozinha na hora.', content: null },
-  { id: 'b', title: 'Pague sem fila', description: 'Divida a conta entre todos da mesa.', content: null },
+  { id: 'b', title: 'Pague sem fila', description: 'Divida a conta.', content: null },
 ];
 
 const base = { copy: PT_BR_CAROUSEL_COPY, autoPlay: false } satisfies Partial<CarouselProps>;
@@ -127,6 +128,9 @@ export const ProductGallery: Story = {
     const box = frame.getBoundingClientRect();
     await expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
 
+    // The photo is drawn: react-native-web adds its hidden `img` only once it has loaded.
+    await waitFor(() => expect(gallery.getByTestId('carousel-slide-0').querySelector('img')).not.toBeNull());
+
     // The browser keeps the vertical drag, so the page scrolls under a finger.
     await expect(getComputedStyle(frame).touchAction).toContain('pan-y');
 
@@ -182,7 +186,7 @@ export const LooksAndStates: Story = {
         />
       </Case>
       <Case title="thumbnails, frame left open by the host" id="thumbnails">
-        <Carousel {...base} items={PHOTOS} showThumbnails showIndicators={false} showArrows={false} height={160} style={styles.thumbnails} />
+        <Carousel {...base} items={PHOTOS.slice(0, 3)} animation="fade" showThumbnails showIndicators={false} showArrows={false} height={160} style={styles.thumbnails} />
       </Case>
       <Case title="disabled" id="disabled">
         <Carousel {...base} items={PHOTOS} disabled height={120} />
