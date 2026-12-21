@@ -3,7 +3,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
-import { useBreakpointDown, useBreakpointUp } from '@12-apps/ui/provider';
+import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -29,10 +29,12 @@ const DEVICE_GLYPHS = [
 function BreakpointReadout(): React.JSX.Element {
   const phone = useBreakpointDown('sm');
   const desktop = useBreakpointUp('md');
+  const touch = useCoarsePointer();
   return (
     <Stack direction="row" gap={2} testID="pieces-breakpoints">
       <Text testID="pieces-down-sm">{`down sm: ${phone ? 'yes' : 'no'}`}</Text>
       <Text testID="pieces-up-md">{`up md: ${desktop ? 'yes' : 'no'}`}</Text>
+      <Text testID="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
   );
 }
@@ -62,6 +64,9 @@ export function LayoutPiecesSection(): React.JSX.Element {
   return (
     <Section title="Layout pieces" testID="section-layout-pieces">
       <BreakpointReadout />
+      <Box maxWidth={240}>
+        <Text balance testID="pieces-balanced">A heading long enough to wrap over two even lines</Text>
+      </Box>
       <Columns columns={[3, 2]} from={760} gap={2} align="start" testID="pieces-columns">
         <Card title="Install the device" testID="pieces-col-a" />
         <Card title="Waiting devices" testID="pieces-col-b" />

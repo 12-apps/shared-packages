@@ -251,8 +251,8 @@ describe("iFood catalogue, publish", () => {
         ...fake.ctx,
         // The engine's store: the old id until it is forgotten, then the adapter's find or create.
         category: async (_name, resolve) => (forgotten.length === 0 ? { id: "cat-gone" } : resolve()),
-        forgetCategory: async (name) => {
-          forgotten.push(name);
+        forgetCategory: async (name, _hostCategoryId, staleId) => {
+          forgotten.push(`${name} ${staleId}`);
         },
       };
       return { ctx, requests: fake.requests, forgotten, puts: () => puts };
@@ -264,7 +264,7 @@ describe("iFood catalogue, publish", () => {
       const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null });
 
       expect(result).toMatchObject({ kind: "published", externalId: ifoodItemId("pub-1"), categoryId: "cat-fresh" });
-      expect(forgotten).toEqual(["Burgers"]);
+      expect(forgotten).toEqual(["Burgers cat-gone"]);
       const sentInto = requests
         .filter((request) => request.method === "PUT")
         .map((request) => (json(request) as { item: { categoryId: string } }).item.categoryId);
@@ -274,7 +274,7 @@ describe("iFood catalogue, publish", () => {
     it("recovers when the body does not name the id, as long as the list no longer has it", async () => {
       const { ctx, forgotten } = recreated({ status: 400, body: "invalid item" });
       expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toMatchObject({ kind: "published", categoryId: "cat-fresh" });
-      expect(forgotten).toEqual(["Burgers"]);
+      expect(forgotten).toEqual(["Burgers cat-gone"]);
     });
 
     it("creates the category again when iFood's list has none of that name", async () => {
@@ -304,7 +304,7 @@ describe("iFood catalogue, publish", () => {
       const edge = { status: 403, body: "<html>Access Denied</html>" };
       const { ctx, forgotten } = recreated({ status: 400, body: '{"message":"category cat-gone does not exist"}' }, { catalogs: [edge] });
       expect(await IFOOD_CATALOGUE.publishItem(ctx, { ...ITEM, imageUrl: null })).toMatchObject({ kind: "published", categoryId: "cat-fresh" });
-      expect(forgotten).toEqual(["Burgers"]);
+      expect(forgotten).toEqual(["Burgers cat-gone"]);
     });
 
     it("answers iFood's refusal of the item when the find again is refused too", async () => {
@@ -318,7 +318,7 @@ describe("iFood catalogue, publish", () => {
         status: 400,
         message: '{"message":"category cat-gone does not exist"}',
       });
-      expect(forgotten).toEqual(["Burgers"]);
+      expect(forgotten).toEqual(["Burgers cat-gone"]);
     });
 
     it("keeps the refusal when the list cannot be read and the refusal does not name the id", async () => {

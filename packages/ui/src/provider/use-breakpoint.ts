@@ -12,7 +12,7 @@ import type { UiBreakpoint } from '../tokens/breakpoints';
  * Without `matchMedia` (a server render, a test DOM that lacks it) the answer
  * is `false`, MUI's own `noSsr: false` default.
  */
-function useMediaMatch(query: string): boolean {
+export function useMediaMatch(query: string): boolean {
   const subscribe = React.useCallback(
     (onChange: () => void) => {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};

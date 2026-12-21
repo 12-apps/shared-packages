@@ -5,7 +5,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
-import { useBreakpointDown, useBreakpointUp } from '@12-apps/ui/provider';
+import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useMemo, useState } from 'react';
 
@@ -32,10 +32,12 @@ const DEVICE_GLYPHS = [
 function BreakpointReadout() {
   const phone = useBreakpointDown('sm');
   const desktop = useBreakpointUp('md');
+  const touch = useCoarsePointer();
   return (
     <Stack direction="row" gap={2} dataTestId="pieces-breakpoints">
       <Text dataTestId="pieces-down-sm">{`down sm: ${phone ? 'yes' : 'no'}`}</Text>
       <Text dataTestId="pieces-up-md">{`up md: ${desktop ? 'yes' : 'no'}`}</Text>
+      <Text dataTestId="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
   );
 }
@@ -66,6 +68,9 @@ function Pieces() {
     <Box gap={3} p={2} bg="default" dataTestId="ui-layout-pieces-page">
       <Text variant="heading" size="lg">Layout pieces</Text>
       <BreakpointReadout />
+      <Box maxWidth={240}>
+        <Text balance dataTestId="pieces-balanced">A heading long enough to wrap over two even lines</Text>
+      </Box>
       <Columns columns={[3, 2]} from={760} gap={2} align="start" dataTestId="pieces-columns">
         <Card title="Install the device" testId="pieces-col-a" />
         <Card title="Waiting devices" testId="pieces-col-b" />

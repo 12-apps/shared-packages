@@ -2,7 +2,7 @@ import { EventEmitter, once } from "node:events";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { resolveCategory } from "../core/catalogue-category";
+import { forgetCategory, resolveCategory } from "../core/catalogue-category";
 import type { EngineContext } from "../core/ports";
 import { createMemoryDb } from "./memory-db";
 
@@ -18,6 +18,26 @@ import { createMemoryDb } from "./memory-db";
    publishes is that case's own: nothing is shared between cases. */
 
 const CONNECTION = { clientId: "t-1", provider: "IFOOD" } as const;
+
+const NOW = new Date("2026-12-21T12:00:00.000Z");
+
+/** A publish that claims `name` and holds the claim until "may-store". */
+function held(ctx: EngineContext, signals: EventEmitter, name: string, id: string) {
+  const claimed = once(signals, "claimed");
+  const answer = resolveCategory(
+    ctx,
+    CONNECTION,
+    name,
+    async () => {
+      signals.emit("claimed");
+      await once(signals, "may-store");
+      return { id };
+    },
+    undefined,
+    "hc-1",
+  );
+  return { claimed, answer };
+}
 
 function engine({ gated = true }: { gated?: boolean } = {}) {
   const memory = createMemoryDb();
@@ -37,7 +57,7 @@ function engine({ gated = true }: { gated?: boolean } = {}) {
     ...memory.db,
     marketplaceCatalogueCategory: { findFirst, create: (args: unknown) => table.create(args), updateMany: (args: unknown) => table.updateMany(args) },
   };
-  const ctx = { ports: { db: async () => db, clock: { now: () => new Date("2026-12-21T12:00:00.000Z") } } } as unknown as EngineContext;
+  const ctx = { ports: { db: async () => db, clock: { now: () => NOW } } } as unknown as EngineContext;
   return { ctx, table, signals };
 }
 
@@ -82,42 +102,51 @@ describe("a renamed host category met by two publishes at once (FUT-7680)", () =
     expect(table.rows[0]).toMatchObject({ name: "Z", externalId: "cat-z" });
   });
 
-  it("a rename while a publish holds the claim keeps the old name's id off the renamed row", async () => {
+  it("a rename while a publish holds the claim waits for it, then finds the new name's id (FUT-7700)", async () => {
     const { ctx, table, signals } = engine({ gated: false });
-    const yHolds = once(signals, "y-holds");
-    const y = resolveCategory(
-      ctx,
-      CONNECTION,
-      "Y",
-      async () => {
-        signals.emit("y-holds");
-        await once(signals, "y-may-store");
-        return { id: "cat-y" };
-      },
-      undefined,
-      "hc-1",
-    );
-    await yHolds;
-    const zHolds = once(signals, "z-holds");
-    const z = resolveCategory(
-      ctx,
-      CONNECTION,
-      "Z",
-      async () => {
-        signals.emit("z-holds");
-        await once(signals, "z-may-store");
-        return { id: "cat-z" };
-      },
-      undefined,
-      "hc-1",
-    );
-    await zHolds;
-    signals.emit("y-may-store");
-    await y;
-    signals.emit("z-may-store");
+    const holding = held(ctx, signals, "Y", "cat-y");
+    await holding.claimed;
+    const createZ = vi.fn(async () => ({ id: "cat-z" }));
+    const state = { waited: false };
+    const early = await resolveCategory(ctx, CONNECTION, "Z", createZ, state, "hc-1");
 
-    expect(await z).toEqual({ id: "cat-z" });
+    expect(early).toMatchObject({ kind: "retry" });
+    expect(state.waited).toBe(true);
+    expect(createZ).not.toHaveBeenCalled();
+
+    signals.emit("may-store");
+    expect(await holding.answer).toEqual({ id: "cat-y" });
+    expect(table.rows[0]).toMatchObject({ name: "Y", externalId: "cat-y", claimedAt: null });
+
+    expect(await resolveCategory(ctx, CONNECTION, "Z", createZ, undefined, "hc-1")).toEqual({ id: "cat-z" });
     expect(table.rows).toHaveLength(1);
+    expect(table.rows[0]).toMatchObject({ name: "Z", externalId: "cat-z", claimedAt: null });
+  });
+
+  it("a publish still holding the old name never wipes the claim on the new one (FUT-7700)", async () => {
+    const { ctx, table, signals } = engine({ gated: false });
+    const holding = held(ctx, signals, "Lanches", "cat-new");
+    await holding.claimed;
+    const findOld = vi.fn(async () => ({ id: "cat-1" }));
+    const state = { waited: false };
+    const late = await resolveCategory(ctx, CONNECTION, "Burgers", findOld, state, "hc-1");
+
+    expect(late).toMatchObject({ kind: "retry" });
+    expect(state.waited).toBe(true);
+    expect(findOld).not.toHaveBeenCalled();
+    expect(table.rows[0]).toMatchObject({ name: "Lanches", externalId: null, claimedAt: NOW });
+
+    signals.emit("may-store");
+    expect(await holding.answer).toEqual({ id: "cat-new" });
+    expect(table.rows).toHaveLength(1);
+    expect(table.rows[0]).toMatchObject({ name: "Lanches", externalId: "cat-new", claimedAt: null });
+  });
+
+  it("a rename takes over the claim of a publish that died", async () => {
+    const { ctx, table } = engine({ gated: false });
+    Object.assign(table.rows[0] ?? {}, { name: "Y", externalId: null, claimedAt: new Date(NOW.getTime() - 4 * 60_000) });
+
+    expect(await resolveCategory(ctx, CONNECTION, "Z", async () => ({ id: "cat-z" }), undefined, "hc-1")).toEqual({ id: "cat-z" });
     expect(table.rows[0]).toMatchObject({ name: "Z", externalId: "cat-z", claimedAt: null });
   });
 
@@ -129,5 +158,52 @@ describe("a renamed host category met by two publishes at once (FUT-7680)", () =
     expect(first).toEqual({ id: "cat-new" });
     expect(second).toEqual({ id: "cat-new" });
     expect(table.rows).toHaveLength(1);
+  });
+});
+
+describe("forgetting a category the marketplace no longer has (FUT-7698)", () => {
+  it("drops the stale id, so the next publish resolves the category again", async () => {
+    const { ctx, table } = engine({ gated: false });
+    await forgetCategory(ctx, CONNECTION, "Burgers", "hc-1", "cat-1");
+
+    expect(table.rows[0]).toMatchObject({ externalId: null, claimedAt: null });
+    expect(await resolveCategory(ctx, CONNECTION, "Burgers", async () => ({ id: "cat-2" }), undefined, "hc-1")).toEqual({ id: "cat-2" });
+  });
+
+  it("leaves a live claim alone: the category is created once", async () => {
+    const { ctx, table, signals } = engine({ gated: false });
+    await forgetCategory(ctx, CONNECTION, "Burgers", "hc-1", "cat-1");
+    const holding = held(ctx, signals, "Burgers", "cat-2");
+    await holding.claimed;
+    // Another item of the same gone category was refused too, and forgets it late.
+    await forgetCategory(ctx, CONNECTION, "Burgers", "hc-1", "cat-1");
+    const createAgain = vi.fn(async () => ({ id: "cat-3" }));
+
+    expect(table.rows[0]).toMatchObject({ externalId: null, claimedAt: NOW });
+    expect(await resolveCategory(ctx, CONNECTION, "Burgers", createAgain, undefined, "hc-1")).toMatchObject({ kind: "retry" });
+    expect(createAgain).not.toHaveBeenCalled();
+    signals.emit("may-store");
+    expect(await holding.answer).toEqual({ id: "cat-2" });
+  });
+
+  it("without the stale id, forgets the stored id but never a live claim", async () => {
+    const { ctx, table } = engine({ gated: false });
+    await forgetCategory(ctx, CONNECTION, "Burgers", "hc-1");
+    expect(table.rows[0]).toMatchObject({ externalId: null, claimedAt: null });
+
+    Object.assign(table.rows[0] ?? {}, { claimedAt: NOW });
+    await forgetCategory(ctx, CONNECTION, "Burgers", "hc-1");
+    expect(table.rows[0]).toMatchObject({ externalId: null, claimedAt: NOW });
+  });
+
+  it("leaves an id stored since alone, for a category keyed by name too", async () => {
+    const { ctx, table } = engine({ gated: false });
+    table.rows.push({ id: "row-2", clientId: "t-1", provider: "IFOOD", hostCategoryId: null, name: "Outros", externalId: "cat-8", claimedAt: null });
+    await forgetCategory(ctx, CONNECTION, "Burgers", "hc-1", "cat-0");
+    await forgetCategory(ctx, CONNECTION, " Outros ", null, "cat-7");
+    expect(table.rows.map((row) => row.externalId)).toEqual(["cat-1", "cat-8"]);
+
+    await forgetCategory(ctx, CONNECTION, " Outros ", null, "cat-8");
+    expect(table.rows.map((row) => row.externalId)).toEqual(["cat-1", null]);
   });
 });
