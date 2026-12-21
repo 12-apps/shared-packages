@@ -31,7 +31,7 @@ function builtFile(subpath, native) {
   const isGlyph = `/${subpath}`.startsWith(star);
   const target = EXPORTS[isGlyph ? `.${star}*` : `./${subpath}`];
   const file = (native && target['react-native']?.default) || target.default;
-  return join(ROOT, isGlyph ? file.replace('*', subpath.slice(star.length - 1)) : file);
+  return join(ROOT, isGlyph ? file.replaceAll('*', () => subpath.slice(star.length - 1)) : file);
 }
 
 /** Bundles `source` and says which of the package's files went in, and their size. */

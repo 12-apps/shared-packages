@@ -104,7 +104,7 @@ if (check) {
   const leaves = (target) =>
     typeof target === 'string'
       ? target.includes('*')
-        ? glyphNames.map((name) => target.replace('*', name))
+        ? glyphNames.map((name) => target.replaceAll('*', () => name))
         : [target]
       : Object.values(target).flatMap(leaves);
   const missing = Object.entries(expected)
