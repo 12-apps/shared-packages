@@ -68,7 +68,7 @@ describe('LazyImage (native) rendering and props', () => {
   it('asks for the picture at once, under a skeleton, named by its alt', () => {
     const onLoadStart = vi.fn();
     render(<LazyImage src="a.png" alt="Banana prata" width={120} height={80} onLoadStart={onLoadStart} />);
-    expect(screen.getByTestId('lazy-image')).toHaveStyle({ width: '120px', height: '80px' });
+    expect(screen.getByTestId('lazy-image')).toHaveStyle({ width: '120px', height: '80px', maxWidth: '100%' });
     expect(screen.getByTestId('lazy-image-skeleton')).toBeInTheDocument();
     expect(request('img')).toMatchObject({ source: { uri: 'a.png' }, alt: 'Banana prata', resizeMode: 'cover' });
     expect(onLoadStart).toHaveBeenCalledTimes(1);
@@ -168,6 +168,13 @@ describe('LazyImage (native) errors', () => {
     render(<LazyImage src="a.png" alt="Banana" fallback="broken.png" />);
     fail('img');
     expect(request('fallback')).toMatchObject({ source: { uri: 'broken.png' }, alt: 'Banana (fallback)' });
+  });
+
+  it('names a string fallback that cannot be read either', () => {
+    render(<LazyImage src="a.png" alt="Banana" width={96} fallback="broken.png" />);
+    fail('img');
+    fail('fallback');
+    expect(screen.getByTestId('lazy-image-fallback')).toHaveTextContent('Banana (fallback)');
   });
 
   it('shows a fallback element in a box of its own', () => {

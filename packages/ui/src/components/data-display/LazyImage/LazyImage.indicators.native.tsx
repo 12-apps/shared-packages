@@ -73,39 +73,47 @@ export function Loading({ props, kind, onPlaceholderSize, onPlaceholderError }: 
   );
 }
 
-/**
- * A `string` fallback is a picture's address. Anything else is the caller's own
- * content, on a ground of its own; bare text in it (a number, a list of
- * strings) gets its `Text`, which React Native requires.
- */
-export function Fallback({ props, onSize }: { props: ResolvedNativeProps; onSize: (size: PictureSize | null) => void }) {
+/** The caller's content, or the fallback's name, on a ground of its own. */
+function FallbackGround({ testID, children }: { testID: string; children: React.ReactNode }) {
   const theme = useUiTheme();
-  const { fallback } = props;
-  const testID = `${props['data-testid']}-fallback`;
-  if (!fallback) return null;
-  if (typeof fallback === 'string') {
-    return (
-      <Picture
-        uri={fallback}
-        alt={props.fallbackAlt ?? EN_US_UI_LABELS.lazyImage.fallbackAlt(props.alt)}
-        objectFit={props.objectFit}
-        testID={testID}
-        shown
-        fadeMs={0}
-        onLoad={(event) => onSize(pictureSize(event))}
-      />
-    );
-  }
   return (
     <View testID={testID} style={[StyleSheet.absoluteFill, { backgroundColor: theme.palette.background.paper }]}>
       <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.palette.action.disabledBackground }]}>
-        {renderTextChildren(fallback, {
+        {renderTextChildren(children, {
           color: theme.palette.text.primary,
           fontSize: theme.typography.sizes.sm.fontSize,
           textAlign: 'center',
         })}
       </View>
     </View>
+  );
+}
+
+/**
+ * A `string` fallback is a picture's address; one that cannot be read leaves its
+ * name, as a browser does. Anything else is the caller's own content; bare text
+ * in it (a number, a list of strings) gets its `Text`, which React Native
+ * requires.
+ */
+export function Fallback({ props, onSize }: { props: ResolvedNativeProps; onSize: (size: PictureSize | null) => void }) {
+  const [broken, setBroken] = React.useState(false);
+  const { fallback } = props;
+  const testID = `${props['data-testid']}-fallback`;
+  if (!fallback) return null;
+  if (typeof fallback !== 'string') return <FallbackGround testID={testID}>{fallback}</FallbackGround>;
+  const alt = props.fallbackAlt ?? EN_US_UI_LABELS.lazyImage.fallbackAlt(props.alt);
+  if (broken) return <FallbackGround testID={testID}>{alt}</FallbackGround>;
+  return (
+    <Picture
+      uri={fallback}
+      alt={alt}
+      objectFit={props.objectFit}
+      testID={testID}
+      shown
+      fadeMs={0}
+      onLoad={(event) => onSize(pictureSize(event))}
+      onError={() => setBroken(true)}
+    />
   );
 }
 

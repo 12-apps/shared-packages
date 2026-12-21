@@ -355,6 +355,7 @@ const HOVER_RADIUS = 12;
 // rounded to match (FUT-2657).
 const hoverFrameSx: SxProps<Theme> = {
   display: 'inline-flex',
+  maxWidth: '100%',
   borderRadius: (theme) => theme.typography.pxToRem(HOVER_RADIUS),
   transition: 'transform 0.3s, box-shadow 0.3s',
   cursor: 'pointer',

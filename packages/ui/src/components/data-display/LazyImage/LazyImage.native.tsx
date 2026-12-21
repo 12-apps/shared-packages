@@ -18,7 +18,8 @@ const axisLength = (value: string | number | undefined): Axis =>
   isFraction(value) ? `${value * 100}%` : nativeLength(value);
 
 /**
- * The box's own size. Set lengths rule. A picture that loaded gives the box its
+ * The box's own size. Set lengths rule, never wider than the parent (the web's
+ * container has `max-width: 100%`). A picture that loaded gives the box its
  * shape, and its size when neither axis is set. Until then (and behind a
  * `ReactNode` fallback) the box borrows the set axis, or the field height, so
  * the request and what stands for it have somewhere to be. A failure with no
@@ -33,7 +34,7 @@ function boxStyle(theme: UiTheme, props: ResolvedNativeProps, failed: boolean, s
     const unset = width === undefined && height === undefined;
     return {
       ...set,
-      ...(unset ? { width: size.width, maxWidth: '100%' } : null),
+      ...(unset ? { width: size.width } : null),
       aspectRatio: size.width / size.height,
     };
   }
@@ -59,7 +60,7 @@ function LazyImageBox({ props }: { props: ResolvedNativeProps }): React.JSX.Elem
       testID={props['data-testid']}
       onLayout={request.onLayout}
       style={[
-        { overflow: 'hidden', borderRadius: nativeLength(props.borderRadius) as number | undefined },
+        { maxWidth: '100%', overflow: 'hidden', borderRadius: nativeLength(props.borderRadius) as number | undefined },
         boxStyle(theme, props, failed, shape),
         props.style,
       ]}
