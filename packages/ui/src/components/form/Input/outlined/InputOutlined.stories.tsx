@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
 import { Input, type InputProps } from './index';
+import { Box } from '../../../layout/Box/Box';
 import { Stack } from '../../../layout/Stack/Stack';
 import { Text } from '../../../typography/Text/Text';
 import { Button } from '../../Button/Button';
@@ -22,6 +23,14 @@ const meta: Meta<typeof Input> = {
     },
   },
   tags: ['autodocs', 'component:Input'],
+  // The theme's own ground: the native Storybook leaves the page white in dark mode.
+  decorators: [
+    (Story) => (
+      <Box bg="default" p={1}>
+        <Story />
+      </Box>
+    ),
+  ],
   argTypes: {
     variant: { control: 'select', options: ['outlined', 'glass', 'gradient'] },
     size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
@@ -35,7 +44,7 @@ type Story = StoryObj<typeof meta>;
 function Controlled({ initial = '', ...props }: InputProps & { initial?: string }): React.ReactElement {
   const [value, setValue] = useState(initial);
   return (
-    <Stack spacing={1}>
+    <Stack gap={1}>
       <Input fullWidth {...props} value={value} onChange={(event) => setValue(event.target.value)} />
       <Text dataTestId="reported">{`value: ${value}`}</Text>
     </Stack>
@@ -48,7 +57,7 @@ export const Default: Story = {
 
 export const Variants: Story = {
   render: () => (
-    <Stack spacing={3}>
+    <Stack gap={3}>
       <Input fullWidth label="Outlined" defaultValue="Ana Souza" />
       <Input fullWidth variant="glass" label="Glass" defaultValue="Ana Souza" />
       <Input fullWidth variant="gradient" label="Gradient" defaultValue="Ana Souza" />
@@ -58,7 +67,7 @@ export const Variants: Story = {
 
 export const States: Story = {
   render: () => (
-    <Stack spacing={3}>
+    <Stack gap={3}>
       <Input fullWidth label="Vazio" placeholder="Como na comanda" />
       <Input fullWidth label="Preenchido" defaultValue="Ana Souza" />
       <Input fullWidth label="Com erro" defaultValue="Ana" error helperText="Informe o sobrenome" />
@@ -103,12 +112,12 @@ export const Typing: Story = {
   },
 };
 
-/** Pressing the label focuses the field: an `htmlFor` on the web, the native label's own press there. */
+/** Pressing the label focuses the field: `htmlFor` on the web, the label's own press on native. Filled, because the web's resting label lets the pointer through to the field. */
 export const LabelFocus: Story = {
-  render: () => <Controlled label="Nome" dataTestId="name" />,
+  render: () => <Controlled label="Nome" initial="Ana" dataTestId="name" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByText('Nome', { selector: 'label, div, span:not(legend span)' }));
+    await userEvent.click(canvas.getByText('Nome', { selector: 'label, div' }));
     await expect(canvas.getByTestId('name')).toHaveFocus();
   },
 };
