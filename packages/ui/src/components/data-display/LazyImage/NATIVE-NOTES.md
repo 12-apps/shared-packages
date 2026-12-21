@@ -1,0 +1,9 @@
+- `lazy`, `rootMargin` and `threshold` do nothing: the file is requested on mount. A long list mounts only what is near the screen through its list component. `onLoadStart` still fires when the request starts, unless `lazy` is `false`, as on the web.
+- `decoding`, `fetchPriority`, `loading` and `sizes` do nothing. `srcSet` is picked from the box's measured width times the screen's pixel density (the smallest file that covers it, else the largest); a box with no `width` takes the largest.
+- `objectPosition` does nothing: `react-native` centres. `objectFit="none"` and `"scale-down"` both shrink a larger picture and never grow a smaller one.
+- A length is a number (dp), a fraction or a percentage. Any other CSS string (`10rem`, `calc(...)`) is read as unset.
+- A device has no layout from a picture's own size, so until it loads an unsized axis borrows the set one (or the field height) under every loading state, `none` included; then the box takes the picture's shape.
+- No `sx` or `className`; `style` styles the box. No other `<img>` attribute is forwarded, `aria-describedby` included.
+- `onLoad` and `onError` receive React Native's events.
+- `spinnerProps.thickness` does nothing and `size` must be a number. The spinner stands on a disc of the page's paper colour, not a white sheen, so it keeps its contrast in dark mode.
+- Text handed to `fallback` as content (a number, a list of strings) is drawn in the body text colour on an opaque ground; a `string` is a picture's address, as on the web. Elements inside a `fallback` do not inherit a text colour.
