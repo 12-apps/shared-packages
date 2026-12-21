@@ -162,6 +162,21 @@ describe("the native add form", () => {
     await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(2));
   });
 
+  it("names both fields and the list of people", async () => {
+    await openFlag();
+    expect(screen.getByLabelText(COPY.addEmailLabel, { exact: false })).toBe(screen.getByTestId("ff-add-email"));
+    expect(screen.getByLabelText(COPY.addNoteLabel, { exact: false })).toBe(screen.getByTestId("ff-add-note"));
+    expect(screen.getByRole("list", { name: COPY.thUser }).textContent).toContain("ana@example.com");
+  });
+
+  it("submits from the address field's keyboard too", async () => {
+    const api = await openFlag();
+    type("ff-add-email", "bia@example.com");
+    fireEvent.keyDown(screen.getByTestId("ff-add-email"), { key: "Enter" });
+    expect(api.grantByEmail).toHaveBeenCalledWith("beta", { email: "bia@example.com" });
+    await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(2));
+  });
+
   it("sends the note, and submits from the keyboard", async () => {
     const api = await openFlag();
     type("ff-add-email", "bia@example.com");
