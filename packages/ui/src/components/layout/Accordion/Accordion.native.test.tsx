@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -30,12 +30,12 @@ const body = () => screen.getByText('De segunda a sábado');
 const icon = () => screen.getByTestId('accordion-icon').querySelector('svg');
 
 describe('Accordion (native) state', () => {
-  it('starts collapsed with its content mounted and hidden, and opens and closes on a press', () => {
+  it('starts collapsed with its content mounted and hidden, and opens and closes on a press', async () => {
     const onChange = vi.fn();
     render(panel({ onChange }));
     expect(header()).toHaveAttribute('aria-expanded', 'false');
-    expect(body()).not.toBeVisible();
-    expect(screen.queryByRole('region')).toBeNull();
+    await waitFor(() => expect(body()).not.toBeVisible());
+    await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
 
     fireEvent.click(header());
     expect(header()).toHaveAttribute('aria-expanded', 'true');
@@ -44,7 +44,7 @@ describe('Accordion (native) state', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.anything(), true);
 
     fireEvent.click(header());
-    expect(screen.queryByRole('region')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
     expect(onChange).toHaveBeenLastCalledWith(expect.anything(), false);
     expect(onChange).toHaveBeenCalledTimes(2);
   });
@@ -94,9 +94,9 @@ describe('Accordion (native) state', () => {
 });
 
 describe('AccordionSummary (native)', () => {
-  it('draws no icon for null, and inks a house icon but not one with its own colour', () => {
+  it('draws no icon for null, and inks a house icon but not one with its own colour', async () => {
     const { rerender } = render(panel({}, { expandIcon: null }));
-    expect(screen.queryByTestId('accordion-icon')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('accordion-icon')).toBeNull());
     rerender(panel({}, { expandIcon: <Icon name="Add" /> }));
     expect(icon()).toHaveAttribute('fill', theme.palette.text.secondary);
     rerender(panel({ expanded: true }));
@@ -105,20 +105,25 @@ describe('AccordionSummary (native)', () => {
     expect(icon()).toHaveAttribute('fill', '#123456');
   });
 
+  /** jsdom does not work out `:focus-visible` from the pointer: the browser's verdict is supplied. */
+  const focusAs = (visible: boolean) => {
+    vi.spyOn(header(), 'matches').mockImplementation((selector) => visible && selector === ':focus-visible');
+    fireEvent.focusIn(header());
+  };
+
   it('shows the focus ring for a keyboard focus and drops it on blur', () => {
     render(panel());
-    act(() => header().focus());
+    focusAs(true);
     expect(header()).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid' });
-    act(() => header().blur());
+    fireEvent.focusOut(header());
     expect(header()).not.toHaveStyle({ outlineWidth: '2px' });
   });
 
   it('shows no ring for the focus a press brings', () => {
-    render(panel());
-    // The browser's own verdict, which jsdom does not work out from the pointer.
-    vi.spyOn(header(), 'matches').mockReturnValue(false);
-    act(() => header().focus());
-    expect(header()).toHaveFocus();
+    const onFocus = vi.fn();
+    render(panel({}, { onFocus }));
+    focusAs(false);
+    expect(onFocus).toHaveBeenCalledTimes(1);
     expect(header()).not.toHaveStyle({ outlineWidth: '2px' });
   });
 

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -22,14 +22,13 @@ class LayoutObserver {
 beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
 afterAll(() => vi.unstubAllGlobals());
 
-async function layOut(width: number): Promise<void> {
+/** react-native-web measures on the next timer, so what follows a call is waited for. */
+function layOut(width: number): void {
   const grid = screen.getByTestId('grid');
   Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: width });
   Object.defineProperty(grid, 'offsetHeight', { configurable: true, value: 200 });
-  await act(async () => {
+  act(() => {
     layout.notify?.([{ target: grid } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    // react-native-web measures on the next timer.
-    await new Promise((done) => setTimeout(done, 0));
   });
 }
 
@@ -65,36 +64,36 @@ describe('CardGrid (native)', () => {
   it('fixed is the default: cards keep their width while the gutters follow the box', async () => {
     render(<CardGrid cardWidth={130} gridTestId="grid">{cards(3)}</CardGrid>);
     expect(cell()).toHaveStyle({ width: '130px' });
-    await layOut(358);
+    layOut(358);
+    await waitFor(() => expect(cell().parentElement).toHaveStyle({ columnGap: '57px', rowGap: '16px', paddingLeft: '20.5px', flexWrap: 'wrap' }));
     expect(cell()).toHaveStyle({ width: '130px' });
-    expect(cell().parentElement).toHaveStyle({ columnGap: '57px', rowGap: '16px', paddingLeft: '20.5px', flexWrap: 'wrap' });
     expect(screen.getByTestId('grid')).toHaveStyle({ paddingBottom: '2px' });
   });
 
   it('fluid cards grow, a lone one to one track, and stay mounted as the columns change', async () => {
     render(<CardGrid cardWidth={130} variant="fluid" gridTestId="grid">{cards(1)}</CardGrid>);
     const card = screen.getByTestId('card-0');
-    await layOut(358);
-    expect(cell()).toHaveStyle({ width: '171px' });
-    await layOut(800);
-    expect(px(cell().style.width || getComputedStyle(cell()).width)).toBeCloseTo((800 - 4 * 16) / 5, 3);
+    layOut(358);
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '171px' }));
+    layOut(800);
+    await waitFor(() => expect(px(cell().style.width || getComputedStyle(cell()).width)).toBeCloseTo((800 - 4 * 16) / 5, 3));
     expect(screen.getByTestId('card-0')).toBe(card);
   });
 
   it('scroll cards leave a peek, snap at each start, and take 1.6 of cardWidth at most', async () => {
     render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
-    await layOut(358);
-    expect(cell()).toHaveStyle({ width: '149px' });
+    layOut(358);
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '149px' }));
     expect(getComputedStyle(screen.getByTestId('grid')).getPropertyValue('scroll-snap-type')).toBe('x mandatory');
     expect(getComputedStyle(cell().parentElement as HTMLElement).getPropertyValue('scroll-snap-align')).toBe('start');
-    await layOut(1200);
-    expect(cell()).toHaveStyle({ width: '264px' });
+    layOut(1200);
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '264px' }));
   });
 
   it('honours maxCardWidth on the rail', async () => {
     render(<CardGrid cardWidth={165} maxCardWidth={140} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
-    await layOut(358);
-    expect(cell()).toHaveStyle({ width: '140px' });
+    layOut(358);
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '140px' }));
   });
 
   it("scales its lengths with the theme's density", () => {
