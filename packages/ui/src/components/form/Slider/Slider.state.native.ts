@@ -105,24 +105,24 @@ interface Landing {
   onThumb: boolean;
 }
 
-/** The finger: a drag over the area, a tap on the rail, a touch on a thumb. */
-function useTouch(
-  { props, rules, vertical, length }: SliderStateInput,
+/** What `distance` along the rail is worth. */
+const worthOf = ({ rules, length }: SliderStateInput, distance: number): number =>
+  length.current > 0 ? (distance / length.current) * (rules.max - rules.min) : 0;
+
+/** A drag over the area, from where the finger landed. */
+function useDrag(
+  input: SliderStateInput,
   { current, beginDrag, move, commit }: Values,
-): Pick<SliderState, 'dragged' | 'panHandlers' | 'surfaceHandlers' | 'thumbHandlers'> {
+  landing: React.RefObject<Landing | null>,
+): Pick<SliderState, 'dragged' | 'panHandlers'> {
+  const { props, rules, vertical } = input;
   const { disabled = false } = props;
-  const { min, max } = rules;
-
   const [dragged, setDragged] = React.useState(-1);
-  const landing = React.useRef<Landing | null>(null);
   /** The thumb being dragged, and the unrounded value it was dragged from. */
-  const held = React.useRef({ from: min, thumb: 0 });
+  const held = React.useRef({ from: rules.min, thumb: 0 });
 
-  /** What `distance` along the rail is worth. */
-  const worth = (distance: number): number =>
-    length.current > 0 ? (distance / length.current) * (max - min) : 0;
   /** The value under a finger that has moved by `offset`; up is more on a vertical slider. */
-  const under = ({ dx, dy }: DragOffset): number => held.current.from + worth(vertical ? -dy : dx);
+  const under = ({ dx, dy }: DragOffset): number => held.current.from + worthOf(input, vertical ? -dy : dx);
   const follow = (offset: DragOffset): void => {
     const thumb = move(held.current.thumb, snap(under(offset), rules));
     held.current.thumb = thumb;
@@ -138,7 +138,7 @@ function useTouch(
     axis: vertical ? 'y' : 'x',
     onStart: (offset) => {
       const direction = vertical ? -offset.dy : offset.dx;
-      const { at, onThumb } = landing.current ?? { at: min, onThumb: false };
+      const { at, onThumb } = landing.current ?? { at: rules.min, onThumb: false };
       const thumb = thumbAt(current.current, at, direction);
       // A thumb is dragged from where it is, so one taken off its middle does not jump.
       held.current = { from: onThumb ? (current.current[thumb] ?? at) : at, thumb };
@@ -154,14 +154,28 @@ function useTouch(
     onCancel: finish,
   });
 
+  return { dragged: disabled ? -1 : dragged, panHandlers };
+}
+
+/** The finger: a drag over the area, a tap on the rail, a touch on a thumb. */
+function useTouch(
+  input: SliderStateInput,
+  values: Values,
+): Pick<SliderState, 'dragged' | 'panHandlers' | 'surfaceHandlers' | 'thumbHandlers'> {
+  const { props, rules, vertical, length } = input;
+  const { disabled = false } = props;
+  const { min } = rules;
+  const { current, move, commit } = values;
+  const landing = React.useRef<Landing | null>(null);
+  const drag = useDrag(input, values, landing);
+
   const press = (event: GestureResponderEvent): void => {
     props.onClick?.(event);
     props.onPress?.(event);
   };
 
   return {
-    dragged: disabled ? -1 : dragged,
-    panHandlers,
+    ...drag,
     // One view takes every touch, so a mouse that leaves the thumb between two
     // moves is still over the view that took it, and the nearest thumb is chosen
     // by where the finger is and not by which of two thumbs is drawn on top.
@@ -173,7 +187,7 @@ function useTouch(
       onStartShouldSetResponder: ({ nativeEvent: { locationX, locationY } }) => {
         if (disabled) return false;
         const along = vertical ? length.current - locationY : locationX;
-        landing.current ??= { at: min + worth(along), onThumb: false };
+        landing.current ??= { at: min + worthOf(input, along), onThumb: false };
         return true;
       },
       onResponderRelease: (event) => {
@@ -190,7 +204,7 @@ function useTouch(
       // under the finger, so only the thumb can say where on itself it landed.
       onStartShouldSetResponder: ({ nativeEvent: { locationX, locationY } }) => {
         const offMiddle = vertical ? TOUCH_TARGET / 2 - locationY : locationX - TOUCH_TARGET / 2;
-        landing.current = { at: (current.current[index] ?? min) + worth(offMiddle), onThumb: true };
+        landing.current = { at: (current.current[index] ?? min) + worthOf(input, offMiddle), onThumb: true };
         return false;
       },
     }),

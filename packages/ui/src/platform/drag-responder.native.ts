@@ -59,84 +59,90 @@ export function startsDrag(axis: 'x' | 'y' | 'both', offset: DragOffset): boolea
   return pastSlop(offset) && (axis === 'both' || (axis === 'x' ? sideways > 0 : sideways < 0));
 }
 
+/** The drag itself, made once for a component: its state is one finger's. */
+function createDrag(latest: React.RefObject<DragResponderOptions>): {
+  handlers: GestureResponderHandlers;
+  cancel: () => void;
+} {
+  /** The finger that landed first, where it landed, and how far it has gone. */
+  let first: Pick<NativeTouchEvent, 'identifier' | 'target' | 'pageX' | 'pageY'> | undefined;
+  let offset: DragOffset = { dx: 0, dy: 0 };
+  let active = false;
+  // This touch set off across the axis: it is the scroll's until it lifts.
+  let passed = false;
+
+  // Read off the finger itself: PanResponder's own `dx` averages every touch.
+  const follow = ({ nativeEvent }: GestureResponderEvent): DragOffset => {
+    const now = [...nativeEvent.touches, ...nativeEvent.changedTouches].find(
+      ({ identifier }) => identifier === first?.identifier,
+    );
+    if (first && now) offset = { dx: now.pageX - first.pageX, dy: now.pageY - first.pageY };
+    return offset;
+  };
+  const end = (event: GestureResponderEvent): void => {
+    if (!active) return;
+    active = false;
+    latest.current.onEnd?.(follow(event));
+  };
+  const cancelDrag = (): void => {
+    if (!active) return;
+    active = false;
+    latest.current.onCancel?.();
+  };
+
+  const { panHandlers } = PanResponder.create({
+    // The capture is asked on every touch, even one a child then takes.
+    onStartShouldSetPanResponderCapture: ({ nativeEvent }) => {
+      const landed = nativeEvent.changedTouches[0] ?? nativeEvent;
+      // The target tells this view's first finger from one resting elsewhere
+      // that was given the same number after the first had lifted.
+      const second = nativeEvent.touches.some(
+        ({ identifier, target }) =>
+          identifier !== landed.identifier && identifier === first?.identifier && target === first.target,
+      );
+      if (second) return false;
+      // Copied: React Native may write the next event over this one.
+      const { identifier, target, pageX, pageY } = landed;
+      first = { identifier, target, pageX, pageY };
+      offset = { dx: 0, dy: 0 };
+      passed = false;
+      return false;
+    },
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (event) => {
+      const { enabled: on = true, axis = 'both' } = latest.current;
+      if (!on || passed) return false;
+      const claimed = startsDrag(axis, follow(event));
+      passed = !claimed && pastSlop(offset);
+      return claimed;
+    },
+    onPanResponderGrant: () => {
+      active = true;
+      latest.current.onStart?.(offset);
+    },
+    onPanResponderMove: (event) => {
+      if (active) latest.current.onMove(follow(event));
+    },
+    // Heard for every finger that lifts. With no finger left, what follows says
+    // whether it is a release or the system taking the touch.
+    onPanResponderEnd: (event) => {
+      const { touches } = event.nativeEvent;
+      if (touches.length > 0 && !touches.some(({ identifier }) => identifier === first?.identifier)) end(event);
+    },
+    onPanResponderRelease: end,
+    onPanResponderTerminate: cancelDrag,
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
+  });
+  return { handlers: panHandlers, cancel: cancelDrag };
+}
+
 /** The handlers to spread on the view the drag happens over. */
 export function useDragResponder(options: DragResponderOptions): GestureResponderHandlers {
   const latest = React.useRef(options);
   latest.current = options;
 
-  const [{ handlers, cancel }] = React.useState(() => {
-    /** The finger that landed first, where it landed, and how far it has gone. */
-    let first: Pick<NativeTouchEvent, 'identifier' | 'target' | 'pageX' | 'pageY'> | undefined;
-    let offset: DragOffset = { dx: 0, dy: 0 };
-    let active = false;
-    // This touch set off across the axis: it is the scroll's until it lifts.
-    let passed = false;
-
-    // Read off the finger itself: PanResponder's own `dx` averages every touch.
-    const follow = ({ nativeEvent }: GestureResponderEvent): DragOffset => {
-      const now = [...nativeEvent.touches, ...nativeEvent.changedTouches].find(
-        ({ identifier }) => identifier === first?.identifier,
-      );
-      if (first && now) offset = { dx: now.pageX - first.pageX, dy: now.pageY - first.pageY };
-      return offset;
-    };
-    const end = (event: GestureResponderEvent): void => {
-      if (!active) return;
-      active = false;
-      latest.current.onEnd?.(follow(event));
-    };
-    const cancelDrag = (): void => {
-      if (!active) return;
-      active = false;
-      latest.current.onCancel?.();
-    };
-
-    const { panHandlers } = PanResponder.create({
-      // The capture is asked on every touch, even one a child then takes.
-      onStartShouldSetPanResponderCapture: ({ nativeEvent }) => {
-        const landed = nativeEvent.changedTouches[0] ?? nativeEvent;
-        // The target tells this view's first finger from one resting elsewhere
-        // that was given the same number after the first had lifted.
-        const second = nativeEvent.touches.some(
-          ({ identifier, target }) =>
-            identifier !== landed.identifier && identifier === first?.identifier && target === first.target,
-        );
-        if (second) return false;
-        // Copied: React Native may write the next event over this one.
-        const { identifier, target, pageX, pageY } = landed;
-        first = { identifier, target, pageX, pageY };
-        offset = { dx: 0, dy: 0 };
-        passed = false;
-        return false;
-      },
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (event) => {
-        const { enabled: on = true, axis = 'both' } = latest.current;
-        if (!on || passed) return false;
-        const claimed = startsDrag(axis, follow(event));
-        passed = !claimed && pastSlop(offset);
-        return claimed;
-      },
-      onPanResponderGrant: () => {
-        active = true;
-        latest.current.onStart?.(offset);
-      },
-      onPanResponderMove: (event) => {
-        if (active) latest.current.onMove(follow(event));
-      },
-      // Heard for every finger that lifts. With no finger left, what follows says
-      // whether it is a release or the system taking the touch.
-      onPanResponderEnd: (event) => {
-        const { touches } = event.nativeEvent;
-        if (touches.length > 0 && !touches.some(({ identifier }) => identifier === first?.identifier)) end(event);
-      },
-      onPanResponderRelease: end,
-      onPanResponderTerminate: cancelDrag,
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-    });
-    return { handlers: panHandlers, cancel: cancelDrag };
-  });
+  const [{ handlers, cancel }] = React.useState(() => createDrag(latest));
 
   const { enabled = true } = options;
   React.useLayoutEffect(() => {
