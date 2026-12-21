@@ -14,13 +14,20 @@ import {
 } from './StackedModal.stack';
 import type { ModalPanelRole } from './StackedModal.types';
 
+/** Focus on something else on the page (an overlay above the panel) is left alone. */
+const focusUnlessElsewhere = (root: HTMLElement): void => {
+  const { activeElement, body } = root.ownerDocument;
+  if (activeElement !== body && !root.contains(activeElement)) return;
+  focusDialogOnEntered(root);
+};
+
 /**
  * WHERE FOCUS GOES (FUT-7378). MUI's own trap cycles Tab and gives focus back to
  * the opener, but on open it focuses `.MuiDialog-container`, outside the dialog
  * (see `Dialog.focus.ts`). Its children are portalled, so no mount effect here
  * can reach them: the panel is focused from the transition's `onEntered`, and
- * again when it is back on top with the focus left outside it (an opener that
- * is gone). Both back off from a focus already inside the dialog.
+ * again when it is back on top with the focus left outside its dialog (an
+ * opener that is gone). Both back off from a focus already inside the dialog.
  */
 const useDialogFocus = (
   ref: RefObject<HTMLElement | null>,
@@ -33,18 +40,12 @@ const useDialogFocus = (
     primaryNow.current = isPrimary;
     const returned = isPrimary && !wasPrimary.current;
     wasPrimary.current = isPrimary;
-    const root = ref.current;
-    if (!returned || !root) return;
-
-    // Focus on something else on the page (an overlay above) is left alone.
-    const { activeElement, body } = root.ownerDocument;
-    if (activeElement !== body && !root.contains(activeElement)) return;
-    focusDialogOnEntered(root);
+    if (returned && ref.current) focusUnlessElsewhere(ref.current);
   }, [ref, isPrimary]);
 
   // A panel already covered when its slide ends must not take the focus.
   return useCallback((node: HTMLElement) => {
-    if (primaryNow.current) focusDialogOnEntered(node);
+    if (primaryNow.current) focusUnlessElsewhere(node);
   }, []);
 };
 

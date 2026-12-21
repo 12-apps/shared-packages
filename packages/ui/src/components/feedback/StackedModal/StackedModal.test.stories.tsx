@@ -601,6 +601,44 @@ export const KeepMountedReopenFocusesAgain: Story = {
   },
 };
 
+const OpenedFromOutside = () => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <TestWrapper>
+      <Button onClick={() => setOpen(true)}>open the panel</Button>
+      <Button>somewhere else</Button>
+      <StackedModal
+        open={open}
+        onClose={() => setOpen(false)}
+        disableFocusTrap
+        navigationTitle="Slow"
+        backLabel="Back"
+        modalId="slow"
+      >
+        <StackedModalContent>
+          <Button>in the panel</Button>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
+export const FocusTakenDuringTheSlideStays: Story = {
+  render: () => <OpenedFromOutside />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const elsewhere = must(canvas.getByText('somewhere else').closest('button'), 'the other button');
+
+    await userEvent.click(canvas.getByRole('button', { name: 'open the panel' }));
+    await within(document.body).findByRole('dialog', { name: 'Slow' });
+    // The panel is still sliding in; what takes the focus now stands for an overlay above it.
+    // eslint-disable-next-line test-flakiness/no-focus-check -- userEvent cannot make a bare focus call
+    elsewhere.focus();
+    await afterTheSlide();
+    await waitFor(() => expect(elsewhere).toHaveFocus());
+  },
+};
+
 /** Three panels, each opened by a control inside the one below. */
 const ThreeDeep = () => {
   const [depth, setDepth] = React.useState(0);
