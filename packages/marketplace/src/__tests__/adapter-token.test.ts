@@ -15,10 +15,10 @@ import { createMemoryDb } from "./memory-db";
  * the connection's merchant id handed to every call.
  */
 
-const NOW = new Date("2026-12-21T12:00:00.000Z");
+const T0 = Date.parse("2026-12-21T12:00:00.000Z");
 const APP = { clientId: "app-id", clientSecret: "app-secret", webhookSecret: null };
 
-function call(tokens: AdapterTokenCache, now = NOW): Pick<AdapterCallContext, "tokens" | "now" | "environment" | "credentials"> {
+function call(tokens: AdapterTokenCache, now = new Date(T0)): Pick<AdapterCallContext, "tokens" | "now" | "environment" | "credentials"> {
   return { tokens, now, environment: "PRODUCTION", credentials: APP };
 }
 
@@ -26,7 +26,7 @@ function call(tokens: AdapterTokenCache, now = NOW): Pick<AdapterCallContext, "t
 function seller(lifeMs = 60_000) {
   const bought: string[] = [];
   const waiting: (() => void)[] = [];
-  const buy = (merchantId: string, now = NOW) => async (): Promise<TokenPurchase> => {
+  const buy = (merchantId: string, now = new Date(T0)) => async (): Promise<TokenPurchase> => {
     bought.push(merchantId);
     await new Promise<void>((resolve) => waiting.push(resolve));
     return { token: `token-${merchantId}-${bought.length}`, expiresAt: now.getTime() + lifeMs };
@@ -56,18 +56,18 @@ describe("a token per merchant", () => {
   it("[T2] a valid token is served from the cache; one past its expiry is bought again", async () => {
     const tokens: AdapterTokenCache = new Map();
     const key = merchantTokenKey("NINETY_NINE", call(tokens), "m-1");
-    let buys = 0;
+    const buys: Date[] = [];
     const buy = (now: Date) => async (): Promise<TokenPurchase> => {
-      buys += 1;
-      return { token: `token-${buys}`, expiresAt: now.getTime() + 60_000 };
+      buys.push(now);
+      return { token: `token-${buys.length}`, expiresAt: now.getTime() + 60_000 };
     };
 
-    expect(await cachedToken(call(tokens), key, buy(NOW))).toEqual({ token: "token-1" });
-    const almost = new Date(NOW.getTime() + 59_999);
+    expect(await cachedToken(call(tokens), key, buy(new Date(T0)))).toEqual({ token: "token-1" });
+    const almost = new Date(T0 + 59_999);
     expect(await cachedToken(call(tokens, almost), key, buy(almost))).toEqual({ token: "token-1" });
-    const expired = new Date(NOW.getTime() + 60_000);
+    const expired = new Date(T0 + 60_000);
     expect(await cachedToken(call(tokens, expired), key, buy(expired))).toEqual({ token: "token-2" });
-    expect(buys).toBe(2);
+    expect(buys).toHaveLength(2);
   });
 
   it("[T3] concurrent asks for one merchant run ONE buy and share its answer", async () => {
@@ -99,14 +99,14 @@ describe("a token per merchant", () => {
       }),
     ).toEqual({ kind: "retry", reason: "socket hang up" });
     expect(tokens.size).toBe(0);
-    expect(await cachedToken(ctx, key, async () => ({ token: "fresh", expiresAt: NOW.getTime() + 1 }))).toEqual({ token: "fresh" });
+    expect(await cachedToken(ctx, key, async () => ({ token: "fresh", expiresAt: T0 + 1 }))).toEqual({ token: "fresh" });
   });
 
   it("the single flight is per engine: two caches never share a buy", async () => {
-    let calls = 0;
+    const calls: number[] = [];
     const buy = async () => {
-      calls += 1;
-      return { token: `t-${calls}` };
+      calls.push(calls.length);
+      return { token: `t-${calls.length}` };
     };
     const [a, b] = await Promise.all([singleFlightToken(new Map(), "k", buy), singleFlightToken(new Map(), "k", buy)]);
     expect([a, b]).toEqual([{ token: "t-1" }, { token: "t-2" }]);
