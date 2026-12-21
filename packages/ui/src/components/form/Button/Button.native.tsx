@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { fullWidthStyle } from './Button.full-width.native';
+import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
@@ -314,7 +314,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
-      fullWidth ? fullWidthStyle(style) : null,
+      fullWidth ? styles.fullWidth : null,
       style,
     ],
   };
@@ -385,6 +385,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 });
 
 Button.displayName = 'Button';
+(Button as FillsRow).fillsRow = true;
 
 const styles = StyleSheet.create({
   base: {
@@ -394,5 +395,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     position: 'relative',
   },
+  fullWidth: { alignSelf: 'stretch' },
   icon: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -73,12 +73,13 @@ export interface ButtonBaseProps {
   disabled?: boolean;
 
   /**
-   * Fills the room across its container, in a column and in a row. Web: MUI's
-   * `fullWidth` (`width: 100%`). Native: stretched in a column; in a row it
-   * takes the room its siblings leave (siblings that do not shrink, React
-   * Native's default) and two such buttons share it. With a horizontal margin
-   * in `style`, native only stretches in a column: space it with the
-   * container's padding or `gap` to have it fill a row too.
+   * Fills the room across its container. Web: MUI's `fullWidth` (`width:
+   * 100%`). Native: stretched in a column. In a row it fills only as a direct
+   * child of a `Box` or `Stack` laid out as a row, where it grows from its
+   * label's width into the room nothing else holds, and two such buttons share
+   * that room. It keeps its label's width where a sibling asks for the room
+   * itself (`flex` or `grow`), where it has a `width` of its own, and in a row
+   * drawn by anything else (a bare `View`).
    */
   fullWidth?: boolean;
 

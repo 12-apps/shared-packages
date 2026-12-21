@@ -3,11 +3,13 @@ import ArrowForward from '@mui/icons-material/ArrowForward';
 import Delete from '@mui/icons-material/Delete';
 import Save from '@mui/icons-material/Save';
 import Stack from '@mui/material/Stack/index.js';
+import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from './Button';
 import { Box } from '../../layout/Box/Box';
 import { Input } from '../Input/Input';
+import { Stack as SharedStack } from '../../layout/Stack/Stack';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Button> = {
@@ -397,21 +399,26 @@ export const Responsive: Story = {
       },
     },
   },
-  render: () => (
-    <Stack spacing={2} sx={{ width: '100%', maxWidth: '600px' }}>
-      <Stack spacing={2} direction={{ xs: 'column', sm: 'row' }}>
-        <Button fullWidth>Responsive Button 1</Button>
-        <Button fullWidth variant="outline">
-          Responsive Button 2
-        </Button>
+  render: function Render() {
+    // The library's own Stack, so the native storybook draws the row a native
+    // app would: `fullWidth` fills it there only under a shared `Box`/`Stack`.
+    const wide = useMediaQuery('(min-width:600px)');
+    return (
+      <Stack spacing={2} sx={{ width: '100%', maxWidth: '600px' }}>
+        <SharedStack gap={2} direction={wide ? 'row' : 'column'}>
+          <Button fullWidth>Responsive Button 1</Button>
+          <Button fullWidth variant="outline">
+            Responsive Button 2
+          </Button>
+        </SharedStack>
+        <Stack spacing={2} direction={{ xs: 'column', md: 'row' }}>
+          <Button size="sm">Small on Mobile</Button>
+          <Button size="md">Medium on Tablet</Button>
+          <Button size="lg">Large on Desktop</Button>
+        </Stack>
       </Stack>
-      <Stack spacing={2} direction={{ xs: 'column', md: 'row' }}>
-        <Button size="sm">Small on Mobile</Button>
-        <Button size="md">Medium on Tablet</Button>
-        <Button size="lg">Large on Desktop</Button>
-      </Stack>
-    </Stack>
-  ),
+    );
+  },
 };
 
 /**
