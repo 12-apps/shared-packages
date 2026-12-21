@@ -34,7 +34,7 @@ describe('Link (native)', () => {
     const { navigate, wrapper } = fakeRouter();
     const onClick = vi.fn();
     render(
-      <Link to="/loja/a/produtos" replace onClick={onClick}>
+      <Link to="/loja/a/produtos" replace state={{ from: 'x' }} onClick={onClick}>
         Produtos
       </Link>,
       { wrapper },
@@ -44,7 +44,7 @@ describe('Link (native)', () => {
     expect(link).toHaveAttribute('href', '/base/loja/a/produtos');
     fireEvent.click(link);
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('/loja/a/produtos', { replace: true, state: undefined });
+    expect(navigate).toHaveBeenCalledWith('/loja/a/produtos', { replace: true, state: { from: 'x' } });
   });
 
   it('as a button, is the house button announced as a link', () => {
