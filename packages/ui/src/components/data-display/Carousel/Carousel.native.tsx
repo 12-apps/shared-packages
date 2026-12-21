@@ -121,7 +121,6 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
     onSwipe: (direction) => (direction === 'left' ? handleNext : handlePrev)(),
   });
   const keys = webKeyDown((event) => {
-    swipe.clearDrag();
     const action = carouselKeyAction(event, { enabled: swipeable, onPrev: handlePrev, onNext: handleNext, onActivate });
     if (!action) return;
     event.preventDefault();

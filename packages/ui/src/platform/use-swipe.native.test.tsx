@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { Pressable, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -126,6 +126,25 @@ describe('useSwipe', () => {
     vi.advanceTimersByTime(301);
     fireEvent.click(tap());
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets a drag the browser cancelled, as when the page scrolls', () => {
+    vi.useFakeTimers();
+    render(<Surface />);
+    touch(tap(), 'touchstart', [100, 300], 1000);
+    touch(tap(), 'touchmove', [100, 200], 1100);
+    touch(tap(), 'touchcancel', [100, 200], 1200);
+    vi.advanceTimersByTime(301);
+    fireEvent.click(tap());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the vertical pan to the browser while it is on', () => {
+    const input = { onSwipe, axis: 'x', slop: 8, distance: 50 } as const;
+    const { result, rerender } = renderHook((enabled: boolean) => useSwipe({ ...input, enabled }), { initialProps: true });
+    expect(result.current.swipeStyle).toMatchObject({ touchAction: 'pan-y pinch-zoom' });
+    rerender(false);
+    expect(result.current.swipeStyle).toBeUndefined();
   });
 
   it('guards the press of a view that mounted after the hook', () => {

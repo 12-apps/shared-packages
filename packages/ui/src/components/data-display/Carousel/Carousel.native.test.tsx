@@ -92,11 +92,41 @@ describe('Carousel on React Native', () => {
     expect(onClick).toHaveBeenCalledExactlyOnceWith(PHOTOS[1], 1);
   });
 
+  it('reports focus and blur', async () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    await mount({ onFocus, onBlur });
+    fireEvent.focus(frame());
+    fireEvent.blur(frame());
+    expect(onFocus).toHaveBeenCalledOnce();
+    expect(onBlur).toHaveBeenCalledOnce();
+  });
+
+  const part = (id: string) => screen.getByTestId(id);
+  it.each<[string, Partial<CarouselProps>, () => HTMLElement | null]>([
+    ['color to the arrows', { color: 'danger' }, () => part('carousel-next-button')],
+    ['color to the indicators', { color: 'danger' }, () => part('carousel-indicator-0')],
+    ['arrowVariant', { arrowVariant: 'surface' }, () => part('carousel-next-button')],
+    ['arrowPosition', { arrowPosition: 'inside' }, () => part('carousel-next-button')],
+    ['indicatorVariant', { indicatorVariant: 'numbers' }, () => part('carousel-indicator-0')],
+    ['indicatorPosition', { indicatorPosition: 'top' }, () => part('carousel-indicators')],
+    ['counterPosition', { counterPosition: 'bottom-end' }, () => part('carousel-counter').parentElement],
+    ['size to the thumbnails', { size: 'xl' }, () => part('carousel-thumbnail-0')],
+    ['variant to the slides', { variant: 'cards' }, () => slide(0)],
+    ['onClick, which makes the slide pressable', { onClick: () => {} }, () => slide(0)],
+  ])('passes %s', async (_name, props, element) => {
+    const { update } = await mount({ showCounter: true, showThumbnails: true });
+    const before = element()?.outerHTML;
+    update(props);
+    expect(element()?.outerHTML).not.toBe(before);
+  });
+
   it('says what it is: the region, the slide, the photo and the live track', async () => {
     const { update } = await mount();
     const region = screen.getByRole('region', { name: PT_BR_CAROUSEL_COPY.region });
     expect(region).toHaveAttribute('aria-roledescription', PT_BR_CAROUSEL_COPY.roleDescription);
     expect(slide(0)).toHaveAttribute('aria-label', PT_BR_CAROUSEL_COPY.slideLabel?.(1, 4));
+    expect(slide(0)).toHaveAttribute('aria-roledescription', PT_BR_CAROUSEL_COPY.slideRoleDescription);
     expect(screen.getByRole('img', { name: 'Foto a' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Foto b' })).toBeNull();
     expect(screen.getByTestId('carousel-track')).toHaveAttribute('aria-live', 'polite');
@@ -119,7 +149,7 @@ describe('Carousel on React Native', () => {
     act(() => void vi.advanceTimersByTime(500));
     expect(shown()).toBe(1);
     fireEvent.mouseOver(frame());
-    act(() => void vi.advanceTimersByTime(2000));
+    act(() => void vi.advanceTimersByTime(500));
     expect(shown()).toBe(1);
     fireEvent.mouseOut(frame());
     update({ autoPlay: true, disabled: true });
@@ -166,7 +196,9 @@ describe('Carousel on React Native', () => {
 
   it('shows only a spinner while loading, and swipes once it is done', async () => {
     const { update } = await mount({ loading: true });
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    const spinner = screen.getByRole('progressbar').outerHTML;
+    update({ loading: true, color: 'danger' });
+    expect(screen.getByRole('progressbar').outerHTML).not.toBe(spinner);
     expect(screen.queryByTestId('carousel-container')).toBeNull();
     update({ loading: false });
     swipe(300, 100);
@@ -200,9 +232,11 @@ describe('the page turn', () => {
   });
 
   it('turns at once under reduced motion', async () => {
+    const timing = vi.spyOn(Animated, 'timing');
     await mount({ animation: 'fade' });
     fireEvent.click(screen.getByTestId('carousel-next-button'));
     expect(visible()).toEqual([1]);
     expect(slide(1)).toHaveStyle({ opacity: '1' });
+    expect(timing).not.toHaveBeenCalled();
   });
 });

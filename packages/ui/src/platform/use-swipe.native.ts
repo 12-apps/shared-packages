@@ -40,8 +40,8 @@ interface ClickEvent {
 
 /**
  * Whether the last touch was a drag, so the press that ends it is not a tap.
- * It holds while the finger is down and for a moment after, and a new touch, a
- * key, or the press it swallowed clears it.
+ * It holds while the finger is down and for a moment after, and a new touch or
+ * the press it swallowed clears it.
  */
 function useDragFlag() {
   const drag = React.useRef<{ endedAt: number | null } | null>(null);
@@ -107,8 +107,6 @@ export interface Swipe {
   swipeStyle: ViewStyle | undefined;
   /** Whether a press arriving now is the end of a drag, and so not a tap. */
   isDrag: () => boolean;
-  /** A key press is a new intention: it forgets the drag. */
-  clearDrag: () => void;
 }
 
 /**
@@ -191,6 +189,5 @@ export function useSwipe({ enabled, onSwipe, axis, slop, distance }: SwipeInput)
     swipeProps: { ...panHandlers, onTouchEnd: drag.end, onTouchCancel: drag.end, ref },
     swipeStyle: enabled ? webStyle(axis) : undefined,
     isDrag: drag.isDrag,
-    clearDrag: drag.clear,
   };
 }
