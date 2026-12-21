@@ -77,11 +77,19 @@ function stretch(look: SliderLook, start: number, end: number): ViewStyle {
     : { ...base, width: `${end - start}%`, top: offAxis, height: heightPx };
 }
 
+/** Where the marks' words start, across the slider. */
+const wordsTop = (look: SliderLook): number =>
+  crossSize(look) / 2 +
+  Math.max(look.geometry.thumbSizePx, look.geometry.markHeightPx) / 2 +
+  look.theme.spacing(1);
+
 /** The area the finger works in, with room under it for the marks' words. */
-export function areaStyle(look: SliderLook, labelled: boolean): ViewStyle {
+export function areaStyle(look: SliderLook, labelled: boolean, wordsHeight = 0): ViewStyle {
   const cross = crossSize(look);
   if (look.vertical) return { width: cross, minHeight: TOUCH_TARGET, marginRight: labelled ? cross : 0 };
-  return { height: cross, marginBottom: labelled ? 20 : 0 };
+  // Words that wrap push what follows the slider down instead of covering it.
+  const words = Math.max(20, wordsTop(look) + wordsHeight - cross);
+  return { height: cross, marginBottom: labelled ? words : 0 };
 }
 
 export function railStyle(look: SliderLook): ViewStyle {
@@ -165,12 +173,10 @@ export function markStyle(look: SliderLook, percent: number, active: boolean): V
 
 /** The box a mark's words wrap in: as wide as the marks are apart. */
 export function markLabelBox(look: SliderLook, percent: number, gap: number): ViewStyle {
-  const { geometry, theme, vertical } = look;
-  const beyond = crossSize(look) / 2 + Math.max(geometry.thumbSizePx, geometry.markHeightPx) / 2;
-  if (vertical) {
+  if (look.vertical) {
     return {
       ...centredAt(look, percent, TOUCH_TARGET, 0),
-      left: beyond + theme.spacing(1),
+      left: wordsTop(look),
       width: MARK_LABEL_MIN,
       justifyContent: 'center',
       pointerEvents: 'none',
@@ -180,7 +186,7 @@ export function markLabelBox(look: SliderLook, percent: number, gap: number): Vi
   return {
     position: 'absolute',
     left: `${percent}%`,
-    top: beyond + theme.spacing(1),
+    top: wordsTop(look),
     width,
     marginLeft: -width / 2,
     alignItems: 'center',
@@ -204,30 +210,91 @@ export function markLabelStyle(look: SliderLook, active: boolean): TextStyle {
 
 /** The bubble's fill: the accent, or the gradient's first stop. */
 function bubbleFill({ flags, main, light }: SliderLook): string {
-  if (flags.gradient) return light;
-  return flags.glass ? alpha(main, 0.9) : main;
+  return flags.gradient ? light : main;
 }
 
-/** The value bubble over the thumb: a teardrop, or a plain rounded box with `gradient`. */
-export function bubbleStyle(look: SliderLook): ViewStyle {
-  const { flags, main, geometry } = look;
+/** The room a bubble may be drawn in, and where in it the thumb's middle is. */
+export interface BubbleRoom {
+  width: number;
+  thumb: number;
+}
+
+/**
+ * The strip over the slider the bubble lies in: as wide as the slider itself,
+ * so a long value has the room to stay on one line and never leaves the page.
+ */
+export function bubbleRoomStyle(look: SliderLook, room: BubbleRoom): ViewStyle {
+  const { flags, geometry } = look;
   const { boxPx } = labelScaleFor(flags.size);
-  const { gradient } = flags;
   // The teardrop's point is its corner: half a diagonal below its middle.
-  const gap = gradient ? boxPx / 2 : boxPx * (Math.SQRT1_2 - 0.5);
+  const gap = flags.gradient ? boxPx / 2 : boxPx * (Math.SQRT1_2 - 0.5);
   return {
     position: 'absolute',
     bottom: (TOUCH_TARGET + geometry.thumbSizePx) / 2 + gap,
-    left: (TOUCH_TARGET - boxPx) / 2,
-    width: boxPx,
+    left: TOUCH_TARGET / 2 - room.thumb,
+    width: room.width,
+    pointerEvents: 'none',
+  };
+}
+
+/** Where a bubble `width` wide starts: over the thumb, moved in at the ends when it is long. */
+function bubbleStart(look: SliderLook, { width: room, thumb }: BubbleRoom, width: number): number {
+  const centred = thumb - width / 2;
+  if (width <= labelScaleFor(look.flags.size).boxPx) return centred;
+  return Math.max(0, Math.min(centred, room - width));
+}
+
+/** Half the width of the point, which is a square of half the disc turned on its corner. */
+const pointHalf = (radius: number): number => radius * Math.SQRT1_2;
+
+/** The corner under a long bubble's end: squarer as the thumb nears it, so the point never sticks out. */
+function cornerNear(radius: number, distance: number): number {
+  const half = pointHalf(radius);
+  const roundness = Math.max(0, Math.min(1, (distance - half) / (radius - half)));
+  return 4 + (radius - 4) * roundness;
+}
+
+/** The value bubble: a disc as wide as its text, or a rounded box with `gradient`. */
+export function bubbleStyle(look: SliderLook, room: BubbleRoom, width: number): ViewStyle {
+  const { flags, main, theme } = look;
+  const { boxPx } = labelScaleFor(flags.size);
+  const start = bubbleStart(look, room, width);
+  const toLeft = room.thumb - start;
+  return {
+    alignSelf: 'flex-start',
+    // Moved, not given a margin: a margin would take its width from the text.
+    left: start,
+    minWidth: boxPx,
     height: boxPx,
+    paddingHorizontal: theme.spacing(0.75),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: gradient ? 8 : boxPx / 2,
+    borderRadius: flags.gradient ? 8 : boxPx / 2,
+    ...(!flags.gradient && width > boxPx && {
+      borderBottomLeftRadius: cornerNear(boxPx / 2, toLeft),
+      borderBottomRightRadius: cornerNear(boxPx / 2, width - toLeft),
+    }),
     backgroundColor: bubbleFill(look),
     boxShadow: `${ELEVATION_SHADOWS[2]}, 0 0 10px ${alpha(main, 0.2)}`,
-    pointerEvents: 'none',
-    ...(!gradient && { borderBottomLeftRadius: 0, transform: [{ rotate: '-45deg' }] }),
+    // On the whole, or the point would show through the disc it overlaps.
+    ...(flags.glass && !flags.gradient && { opacity: 0.9 }),
+  };
+}
+
+/** The corner that makes the disc a teardrop, and stays over the thumb. */
+export function bubblePointStyle(look: SliderLook, room: BubbleRoom, width: number): ViewStyle {
+  const radius = labelScaleFor(look.flags.size).boxPx / 2;
+  const half = pointHalf(radius);
+  const toLeft = room.thumb - bubbleStart(look, room, width);
+  const middle = Math.max(half, Math.min(toLeft, Math.max(width, 2 * radius) - half));
+  return {
+    position: 'absolute',
+    left: middle - radius / 2,
+    top: radius * (0.5 + Math.SQRT1_2),
+    width: radius,
+    height: radius,
+    backgroundColor: bubbleFill(look),
+    transform: [{ rotate: '45deg' }],
   };
 }
 
@@ -240,12 +307,14 @@ export function bubbleTextStyle(look: SliderLook): TextStyle {
     fontSize: fontPx,
     lineHeight: fontPx * 1.2,
     fontWeight: '600',
-    ...(!flags.gradient && { transform: [{ rotate: '45deg' }] }),
   };
 }
 
-/** MUI's `body2`: the label in the primary ink at 500, the value in the secondary at 400. */
-export function headerTextStyle(theme: UiTheme, part: 'label' | 'value'): TextStyle {
+/**
+ * MUI's `body2`: the label in the primary ink at 500, the value in the secondary
+ * at 400. `beside` is a value that shares its row with a label.
+ */
+export function headerTextStyle(theme: UiTheme, part: 'label' | 'value', beside = false): TextStyle {
   const label = part === 'label';
   return {
     color: label ? theme.palette.text.primary : theme.palette.text.secondary,
@@ -253,7 +322,8 @@ export function headerTextStyle(theme: UiTheme, part: 'label' | 'value'): TextSt
     fontSize: 14,
     lineHeight: 14 * 1.43,
     fontWeight: label ? '500' : '400',
-    // A long label wraps beside the value instead of pushing it off the row.
-    flexShrink: label ? 1 : 0,
+    // A long label wraps beside the value instead of pushing it off the row. The
+    // value keeps to one line until it needs three fifths of the row, then wraps too.
+    ...(label ? { flexShrink: 1 } : { flexShrink: 0, maxWidth: beside ? '60%' : '100%', textAlign: 'right' }),
   };
 }

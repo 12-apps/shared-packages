@@ -11,8 +11,11 @@ import {
 import type { SliderBaseProps } from './Slider.base';
 import {
   areaStyle,
+  bubblePointStyle,
+  bubbleRoomStyle,
   bubbleStyle,
   bubbleTextStyle,
+  crossSize,
   headerTextStyle,
   markLabelBox,
   markLabelStyle,
@@ -22,6 +25,7 @@ import {
   thumbHitStyle,
   thumbStyle,
   trackStyle,
+  type BubbleRoom,
   type SliderLook,
 } from './Slider.look.native';
 import { useSliderState, type SliderState } from './Slider.state.native';
@@ -64,6 +68,9 @@ const DEFAULTS = {
 type Resolved = SliderProps & {
   [K in keyof typeof DEFAULTS]-?: NonNullable<SliderBaseProps[K]> | (K extends 'step' ? null : never);
 } & { 'data-testid'?: string };
+
+/** The thumb's square hears the touch, never the disc drawn in it. */
+const PASS_THROUGH = { pointerEvents: 'none' } as const;
 
 const SURFACE = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -120,7 +127,7 @@ const Header = ({ props, text }: { props: Resolved; text: string }): React.JSX.E
         </RNText>
       ) : null}
       {showValue ? (
-        <RNText testID={testId('value-label')} style={headerTextStyle(theme, 'value')}>
+        <RNText testID={testId('value-label')} style={headerTextStyle(theme, 'value', Boolean(label))}>
           {text}
         </RNText>
       ) : null}
@@ -143,7 +150,13 @@ const Marks = ({
   percentOf,
   marks,
   railLength,
-}: PartProps & { marks: ReturnType<typeof marksOf>; railLength: number }): React.JSX.Element => {
+  onWordsHeight,
+}: PartProps & {
+  marks: ReturnType<typeof marksOf>;
+  railLength: number;
+  onWordsHeight: (height: number) => void;
+}): React.JSX.Element => {
+  const heights = React.useRef(new Map<number, number>());
   const labelled = marks.filter(({ label }) => label !== undefined && label !== null);
   const at = labelled.map(({ value }) => percentOf(value)).sort((a, b) => a - b);
   const closest = Math.min(100, ...at.slice(1).map((percent, index) => percent - (at[index] ?? 0)));
@@ -159,7 +172,14 @@ const Marks = ({
         />
       ))}
       {labelled.map(({ value, label }) => (
-        <View key={value} style={markLabelBox(look, percentOf(value), roomFor(percentOf(value)))}>
+        <View
+          key={value}
+          onLayout={({ nativeEvent }) => {
+            heights.current.set(value, nativeEvent.layout.height);
+            onWordsHeight(Math.max(...labelled.map((one) => heights.current.get(one.value) ?? 0)));
+          }}
+          style={markLabelBox(look, percentOf(value), roomFor(percentOf(value)))}
+        >
           <RNText style={markLabelStyle(look, isMarkActive(value, values, props.track))}>{label}</RNText>
         </View>
       ))}
@@ -184,17 +204,41 @@ function thumbAria(props: Resolved, value: number, index: number): object {
   };
 }
 
+/** The value over a thumb, on one line however long it is. */
+const Bubble = ({
+  look,
+  room,
+  children,
+}: React.PropsWithChildren<{ look: SliderLook; room: BubbleRoom }>): React.JSX.Element => {
+  const [width, setWidth] = React.useState(0);
+  return (
+    <View style={bubbleRoomStyle(look, room)}>
+      <View
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        style={bubbleStyle(look, room, width)}
+      >
+        {look.flags.gradient ? null : <View style={bubblePointStyle(look, room, width)} />}
+        <RNText numberOfLines={1} style={bubbleTextStyle(look)}>
+          {children}
+        </RNText>
+      </View>
+    </View>
+  );
+};
+
 const Thumb = ({
   props,
   look,
   value,
   index,
   percent,
+  room,
   state,
 }: Omit<PartProps, 'values' | 'percentOf'> & {
   value: number;
   index: number;
   percent: number;
+  room: BubbleRoom;
   state: SliderState;
 }): React.JSX.Element => {
   const [focused, setFocused] = React.useState(false);
@@ -226,11 +270,11 @@ const Thumb = ({
       testID={dataTestId ? `${dataTestId}-thumb` : undefined}
       style={[thumbHitStyle(look, percent), active && { zIndex: 1 }]}
     >
-      <View style={thumbStyle(look, active)} />
+      <View style={[thumbStyle(look, active), PASS_THROUGH]} />
       {bubble ? (
-        <View style={bubbleStyle(look)}>
-          <RNText style={bubbleTextStyle(look)}>{bubbleContent(props, value, index)}</RNText>
-        </View>
+        <Bubble look={look} room={room}>
+          {bubbleContent(props, value, index)}
+        </Bubble>
       ) : null}
     </View>
   );
@@ -240,11 +284,17 @@ const Thumb = ({
 function useSliderValue({ value, defaultValue, min, max }: Resolved): {
   values: number[];
   range: boolean;
+  controlled: boolean;
   setValue: (next: number | number[]) => void;
 } {
   const [own, setOwn] = React.useState(defaultValue);
   const shown = value ?? own;
-  return { values: thumbValues(shown, min, max), range: typeof shown === 'object', setValue: setOwn };
+  return {
+    values: thumbValues(shown, min, max),
+    range: typeof shown === 'object',
+    controlled: value !== undefined,
+    setValue: setOwn,
+  };
 }
 
 /** The `View` props a caller may still put on the slider's area. */
@@ -267,7 +317,7 @@ export const Slider = React.forwardRef<View, SliderProps>((given, ref) => {
   const props = withDefaults(given, DEFAULTS as Partial<SliderProps>) as Resolved;
   const { min, max, step, shiftStep, disableSwap, dataTestId, style, onLayout, track } = props;
   const look = sliderLook(useUiTheme(), props);
-  const { values, range, setValue } = useSliderValue(props);
+  const { values, range, controlled, setValue } = useSliderValue(props);
 
   const marks = marksOf(props, { min, max, step });
   const stops = marks.map(({ value }) => value).sort((a, b) => a - b);
@@ -275,18 +325,29 @@ export const Slider = React.forwardRef<View, SliderProps>((given, ref) => {
 
   const length = React.useRef(0);
   const [railLength, setRailLength] = React.useState(0);
+  const [slider, setSlider] = React.useState(0);
+  const [wordsHeight, setWordsHeight] = React.useState(0);
   const state = useSliderState({
-    props, values, range, rules, length, setValue, vertical: look.vertical,
+    props, values, range, controlled, rules, length, setValue, vertical: look.vertical,
   });
 
   const percentOf = (value: number): number => valueToPercent(value, min, max);
   const span = trackSpan(values.map(percentOf));
   const parts = { props, look, values, percentOf };
+  const inset = look.theme.spacing(1);
+  /** From the slider's left edge to its right one; the rail is `inset` in from both. */
+  const roomFor = (percent: number): BubbleRoom => ({
+    width: look.vertical ? slider : railLength + 2 * inset,
+    thumb: inset + (look.vertical ? crossSize(look) / 2 : (percent / 100) * railLength),
+  });
 
   return (
     <View testID={dataTestId} style={{ width: '100%' }}>
       <Header props={props} text={readAll(props, values, range)} />
-      <View style={{ paddingHorizontal: look.theme.spacing(1) }}>
+      <View
+        onLayout={({ nativeEvent }) => setSlider(nativeEvent.layout.width)}
+        style={{ paddingHorizontal: inset }}
+      >
         <View
           {...areaProps(props)}
           {...state.panHandlers}
@@ -298,28 +359,30 @@ export const Slider = React.forwardRef<View, SliderProps>((given, ref) => {
             setRailLength(length.current);
             onLayout?.(event);
           }}
-          style={[areaStyle(look, marks.some(({ label }) => label !== undefined && label !== null)), style]}
+          style={[areaStyle(look, marks.some(({ label }) => label !== undefined && label !== null), wordsHeight), style]}
         >
-          <View style={SURFACE} {...state.surfaceHandlers} />
-          <View style={railStyle(look)} />
-          {track === false ? null : (
-            <View
-              testID={dataTestId ? `${dataTestId}-track` : undefined}
-              style={trackStyle(look, span.start, span.end)}
-            />
-          )}
-          <Marks {...parts} marks={marks} railLength={railLength} />
-          {values.map((value, index) => (
-            <Thumb
-              key={index}
-              props={props}
-              look={look}
-              value={value}
-              index={index}
-              percent={percentOf(value)}
-              state={state}
-            />
-          ))}
+          <View style={SURFACE} {...state.surfaceHandlers}>
+            <View style={railStyle(look)} />
+            {track === false ? null : (
+              <View
+                testID={dataTestId ? `${dataTestId}-track` : undefined}
+                style={trackStyle(look, span.start, span.end)}
+              />
+            )}
+            <Marks {...parts} marks={marks} railLength={railLength} onWordsHeight={setWordsHeight} />
+            {values.map((value, index) => (
+              <Thumb
+                key={index}
+                props={props}
+                look={look}
+                value={value}
+                index={index}
+                percent={percentOf(value)}
+                room={roomFor(percentOf(value))}
+                state={state}
+              />
+            ))}
+          </View>
         </View>
       </View>
     </View>

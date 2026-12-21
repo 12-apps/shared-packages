@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { adjustActions, Slider } from './Slider.native';
 import type { SliderProps } from './Slider.types.native';
-import { Finger } from '../../../__tests__/finger';
+import { Finger, Hand } from '../../../__tests__/finger';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -28,12 +28,15 @@ class LayoutObserver {
 
 beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
 let finger: Finger;
+let hand: Hand;
 beforeEach(() => {
   vi.useFakeTimers();
   finger = new Finger();
+  hand = new Hand();
 });
 afterEach(() => {
   finger.lift();
+  hand.lift();
   vi.useRealTimers();
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -52,30 +55,40 @@ const thumb = (index = 0): HTMLElement => {
 };
 const shown = (): string[] => thumbs().map((one) => one.getAttribute('aria-valuenow') ?? '');
 
+/** What react-native-web measures of `element`, one timer later. */
+function measure(element: Element, size: { offsetWidth?: number; offsetHeight?: number }): void {
+  for (const [name, value] of Object.entries(size)) {
+    Object.defineProperty(element, name, { configurable: true, value });
+  }
+  act(() => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    vi.runAllTimers();
+  });
+}
+
 function renderSlider(props: SliderProps = {}, laidOut = true): ReturnType<typeof render> {
   const result = render(<Slider dataTestId="s" {...props} />);
   if (laidOut) {
-    const { width, height } =
-      props.orientation === 'vertical' ? { width: 48, height: RAIL } : { width: RAIL, height: 48 };
-    Object.defineProperty(area(), 'offsetWidth', { configurable: true, value: width });
-    Object.defineProperty(area(), 'offsetHeight', { configurable: true, value: height });
-    act(() => {
-      layout.notify?.([{ target: area() } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-      vi.runAllTimers();
-    });
+    const across = { offsetWidth: RAIL, offsetHeight: 48 };
+    measure(area(), props.orientation === 'vertical' ? { offsetWidth: 48, offsetHeight: RAIL } : across);
   }
   return result;
 }
 
-function drag(from: HTMLElement, path: Array<[number, number]>, release = true): void {
+/** Lands on `from`; every move and the release are heard by `over`. */
+function drag(from: HTMLElement, path: Array<[number, number]>, release = true, over = from): void {
   const [start, ...rest] = path;
   if (!start) return;
   finger.down(from, ...start);
-  for (const point of rest) finger.move(from, ...point);
-  if (release) finger.up(from, ...(path[path.length - 1] ?? start));
+  for (const point of rest) finger.move(over, ...point);
+  if (release) finger.up(over, ...(path[path.length - 1] ?? start));
 }
 const tap = (target: HTMLElement, x: number, y = 24): void => drag(target, [[x, y]]);
 const taken = (target: Element): void => finger.taken(target);
+/** Two fingers on the rail, by number: each lands on a thumb, moves and lifts. */
+const land = (id: number, on: Element, x: number): void => hand.down(id, on, x, 24);
+const slideTo = (id: number, x: number): void => hand.move(id, x, 24);
+const lift = (id: number): void => hand.up(id);
 
 describe('Slider (native) drawing', () => {
   it('puts every web test id on its part', () => {
@@ -345,5 +358,159 @@ describe('Slider (native) taps and keys', () => {
     expect(shown()).toEqual(['50', '100']);
     fireEvent.keyDown(thumb(1), { key: 'Tab' });
     expect(onChangeCommitted).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * Where the thumbs are drawn on the 200 long rail, which jsdom does not know:
+ * a touch is then measured from the thumb it lands on, as on a phone.
+ */
+function placeThumbs(): void {
+  for (const one of thumbs()) {
+    one.getBoundingClientRect = () => new DOMRect((parseFloat(one.style.left) / 100) * RAIL - 22, 2, 44, 44);
+  }
+}
+/** A finger on the thumb drawn on top at `from`, slid to `to`. */
+function slide(index: number, from: number, ...to: number[]): string[] {
+  placeThumbs();
+  drag(thumb(index), [from, ...to].map((x) => [x, 24]));
+  return shown();
+}
+
+describe('Slider (native) thumbs that overlap', () => {
+  it.each([false, true])('moves the nearest end, whichever is on top (disableSwap: %s)', (disableSwap) => {
+    renderSlider({ defaultValue: [45, 50], disableSwap });
+    // 45 is drawn at 90 and 50 at 100, over it: a finger at 88 is on the second one's square.
+    expect(slide(1, 88, 68, 48)).toEqual(['25', '50']);
+  });
+
+  it.each([false, true])('moves the upper end from its own side (disableSwap: %s)', (disableSwap) => {
+    renderSlider({ defaultValue: [45, 50], disableSwap });
+    expect(slide(1, 102, 122, 142)).toEqual(['45', '70']);
+  });
+
+  it.each([false, true])('lets the first direction choose at one same value (disableSwap: %s)', (disableSwap) => {
+    renderSlider({ defaultValue: [50, 50], disableSwap });
+    expect(slide(1, 104, 84)).toEqual(['40', '50']);
+    expect(slide(1, 100, 120)).toEqual(['40', '60']);
+  });
+
+  it.each([[0, 10, ['0', '10']], [100, -10, ['90', '100']]] as const)(
+    'has neither end stuck when both are at %s',
+    (value, by, after) => {
+      renderSlider({ defaultValue: [value, value], disableSwap: true });
+      expect(slide(1, value * 2, value * 2 + by * 2)).toEqual(after);
+    },
+  );
+});
+
+describe('Slider (native) the finger', () => {
+  it('follows the first finger alone, and commits when that one lifts', () => {
+    const onChangeCommitted = vi.fn();
+    renderSlider({ defaultValue: [20, 60], onChangeCommitted });
+    placeThumbs();
+    land(0, thumb(0), 40);
+    slideTo(0, 60);
+    land(1, thumb(1), 120);
+    slideTo(1, 180);
+    expect(shown()).toEqual(['30', '60']);
+    lift(0);
+    expect(onChangeCommitted).toHaveBeenCalledExactlyOnceWith(expect.anything(), [30, 60]);
+    slideTo(1, 190);
+    lift(1);
+    expect(shown()).toEqual(['30', '60']);
+    expect(onChangeCommitted).toHaveBeenCalledOnce();
+  });
+
+  it('starts a drag when the first move has already left the thumb', () => {
+    renderSlider({ defaultValue: 50 });
+    placeThumbs();
+    drag(thumb(), [[100, 24], [140, 24]], true, surface());
+    expect(shown()).toEqual(['70']);
+  });
+
+  it('commits the value at once when it is disabled under the finger', () => {
+    const onChangeCommitted = vi.fn();
+    const { rerender } = renderSlider({ defaultValue: 50, onChangeCommitted });
+    drag(thumb(), [[100, 24], [140, 24]], false);
+    rerender(<Slider dataTestId="s" defaultValue={50} disabled onChangeCommitted={onChangeCommitted} />);
+    expect(onChangeCommitted).toHaveBeenCalledExactlyOnceWith(expect.anything(), 70);
+  });
+});
+
+describe('Slider (native) under a host that refuses', () => {
+  const Held = ({ start, allow, ...props }: SliderProps & {
+    start: number | number[];
+    allow: (next: number | number[]) => number | number[];
+  }): React.JSX.Element => {
+    const [value, setValue] = React.useState(start);
+    return (
+      <Slider
+        dataTestId="s"
+        {...props}
+        value={value}
+        onChange={(event, next, active) => {
+          props.onChange?.(event, next, active);
+          setValue(allow(next));
+        }}
+      />
+    );
+  };
+
+  it('counts a key from the value the host gave, after a drag it capped', () => {
+    const onChange = vi.fn();
+    render(<Held start={40} allow={(next) => Math.min(50, Number(next))} onChange={onChange} />);
+    measure(area(), { offsetWidth: RAIL });
+    drag(thumb(), [[80, 24], [120, 24], [160, 24]]);
+    expect(onChange).toHaveBeenLastCalledWith(expect.anything(), 80, 0);
+    expect(shown()).toEqual(['50']);
+    for (const x of [160, 160]) tap(surface(), x);
+    fireEvent.keyDown(thumb(), { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.anything(), 49, 0);
+    expect(shown()).toEqual(['49']);
+  });
+
+  it('does not hand the focus over when the host refuses the swap', async () => {
+    render(<Held start={[50, 50]} allow={() => [50, 50]} />);
+    vi.useRealTimers();
+    fireEvent.keyDown(thumb(0), { key: 'ArrowRight' });
+    expect(shown()).toEqual(['50', '50']);
+    await waitFor(() => expect(thumb(1)).not.toHaveFocus());
+  });
+});
+
+describe('Slider (native) long words', () => {
+  it.each([
+    [100, 1250000, { left: '116px' }],
+    [0, 80, { left: '0px' }],
+  ])('keeps the bubble at %s on one line, as wide as its text, within the slider', (value, text, place) => {
+    renderSlider({ value, valueLabelDisplay: 'on', valueLabelFormat: () => `R$ ${text}` });
+    const words = screen.getByText(`R$ ${text}`);
+    const bubble = words.parentElement as HTMLElement;
+    expect(words).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(bubble.style.width).toBe('');
+    measure(bubble, { offsetWidth: 100 });
+    // The slider is the 200 long rail and 8 either side of it.
+    expect(bubble.parentElement).toHaveStyle({ width: '216px' });
+    expect(bubble).toHaveStyle(place);
+    // Its point, half a diagonal (11.3) in from the end, stays inside it.
+    const point = bubble.firstElementChild as HTMLElement;
+    const middle = parseFloat(point.style.left) + 8;
+    expect(Math.min(middle, 100 - middle)).toBeGreaterThan(11);
+  });
+
+  it('gives a long value at most three fifths of its row, and lets it wrap', () => {
+    renderSlider({ label: 'Faixa de faturamento mensal', showValue: true, value: [1, 8] });
+    expect(screen.getByTestId('s-value-label')).toHaveStyle({ maxWidth: '60%', textAlign: 'right' });
+    expect(screen.getByTestId('s-label')).toHaveStyle({ flexShrink: '1' });
+  });
+
+  it('makes room under the slider for the words of a mark that wrap', () => {
+    const customMarks = [{ value: 0, label: 'Um nome que ocupa duas linhas' }, { value: 100, label: 'B' }];
+    renderSlider({ variant: 'marks', customMarks });
+    expect(area()).toHaveStyle({ marginBottom: '20px' });
+    const words = screen.getByText(/duas linhas/).parentElement as HTMLElement;
+    measure(words, { offsetWidth: 64, offsetHeight: 51 });
+    expect(parseFloat(area().style.marginBottom)).toBeGreaterThan(40);
   });
 });

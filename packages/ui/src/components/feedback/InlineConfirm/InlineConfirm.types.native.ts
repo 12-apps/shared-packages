@@ -1,6 +1,5 @@
-import type { AccessibilityInfo } from 'react-native';
-
 import type { InlineConfirmBaseProps } from './InlineConfirm.base';
+import type { FocusTarget } from '../../../platform/focus-on.native';
 
 export type { InlineConfirmBaseProps } from './InlineConfirm.base';
 
@@ -11,7 +10,7 @@ export type { InlineConfirmBaseProps } from './InlineConfirm.base';
  * `AccessibilityInfo.sendAccessibilityEvent`, and the keyboard's with its
  * `focus()` where the host has one (react-native-web, a hardware keyboard).
  */
-export type InlineConfirmFocusTarget = Parameters<typeof AccessibilityInfo.sendAccessibilityEvent>[0];
+export type InlineConfirmFocusTarget = FocusTarget;
 
 /** The native `InlineConfirm`: the shared contract, with a host view to hand focus back to. */
 export interface InlineConfirmProps extends InlineConfirmBaseProps {

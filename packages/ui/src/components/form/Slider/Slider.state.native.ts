@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { GestureResponderEvent, GestureResponderHandlers, View } from 'react-native';
 
+import { TOUCH_TARGET } from './Slider.look.native';
 import type { SliderChangeEvent, SliderProps } from './Slider.types.native';
 import {
   keyTarget,
@@ -12,6 +13,7 @@ import {
   type SliderRules,
 } from './Slider.values';
 import { useDragResponder, type DragOffset } from '../../../platform/drag-responder.native';
+import { focusOn } from '../../../platform/focus-on.native';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /** The rail's drawn length; `onLayout` fills it in. */
@@ -28,6 +30,8 @@ export interface SliderStateInput {
   values: number[];
   /** Whether the caller's value is a list, so changes are reported as one. */
   range: boolean;
+  /** Whether the caller holds the value, and so may refuse a new one. */
+  controlled: boolean;
   rules: SliderRules;
   vertical: boolean;
   length: RailLength;
@@ -39,9 +43,9 @@ export interface SliderState {
   dragged: number;
   /** For the area: the drag. */
   panHandlers: GestureResponderHandlers;
-  /** For the surface behind the thumbs: a tap moves the nearest thumb there. */
+  /** For the surface that holds the rail and the thumbs: every touch is its own. */
   surfaceHandlers: GestureResponderHandlers;
-  /** For each thumb: a touch on it drags it without a jump, and a tap leaves it. */
+  /** For each thumb: tells the surface that the finger landed on a thumb. */
   thumbHandlers: (index: number) => GestureResponderHandlers;
   onAdjust: (index: number, direction: 1 | -1) => void;
   onKey: (index: number, event: WebKeyEvent) => void;
@@ -49,16 +53,21 @@ export interface SliderState {
 }
 
 /**
- * The values a gesture works on. They follow the screen, and run ahead of it
- * between two renders: a finger moves more often than React paints.
+ * The values the next step counts from. During a drag they are the drag's own,
+ * which run ahead of the screen: a finger moves more often than React paints.
+ * Outside one they are what the caller gave, even when it refused the last step.
  */
-function useValues({ props, values, range, rules, setValue }: SliderStateInput): {
+function useValues({ props, values, range, controlled, rules, setValue }: SliderStateInput): {
   current: React.RefObject<number[]>;
+  beginDrag: () => void;
   move: (index: number, next: number) => number;
   commit: () => void;
 } {
+  const given = React.useRef(values);
   const current = React.useRef(values);
-  current.current = values;
+  const dragging = React.useRef(false);
+  given.current = values;
+  if (!dragging.current) current.current = values;
 
   const report = (): { event: SliderChangeEvent; value: number | number[] } => {
     const value = range ? current.current : (current.current[0] ?? rules.min);
@@ -67,6 +76,9 @@ function useValues({ props, values, range, rules, setValue }: SliderStateInput):
 
   return {
     current,
+    beginDrag: () => {
+      dragging.current = true;
+    },
     move: (index, next) => {
       const placed = placeThumb(current.current, index, next, rules.disableSwap);
       if (sameValues(placed.values, current.current)) return placed.index;
@@ -78,6 +90,8 @@ function useValues({ props, values, range, rules, setValue }: SliderStateInput):
     },
     commit: () => {
       const { event, value } = report();
+      dragging.current = false;
+      if (controlled) current.current = given.current;
       props.onChangeCommitted?.(event, value);
     },
   };
@@ -85,26 +99,33 @@ function useValues({ props, values, range, rules, setValue }: SliderStateInput):
 
 type Values = ReturnType<typeof useValues>;
 
-/** The finger: a drag over the area, a tap on its surface, a touch on a thumb. */
+/** Where a finger landed, as an unrounded value, and whether that was on a thumb. */
+interface Landing {
+  at: number;
+  onThumb: boolean;
+}
+
+/** The finger: a drag over the area, a tap on the rail, a touch on a thumb. */
 function useTouch(
   { props, rules, vertical, length }: SliderStateInput,
-  { current, move, commit }: Values,
+  { current, beginDrag, move, commit }: Values,
 ): Pick<SliderState, 'dragged' | 'panHandlers' | 'surfaceHandlers' | 'thumbHandlers'> {
   const { disabled = false } = props;
   const { min, max } = rules;
 
   const [dragged, setDragged] = React.useState(-1);
-  /** The unrounded value the touch began at, and the thumb it moves. */
-  const touch = React.useRef({ from: min, thumb: 0 });
+  const landing = React.useRef<Landing | null>(null);
+  /** The thumb being dragged, and the unrounded value it was dragged from. */
+  const held = React.useRef({ from: min, thumb: 0 });
 
+  /** What `distance` along the rail is worth. */
+  const worth = (distance: number): number =>
+    length.current > 0 ? (distance / length.current) * (max - min) : 0;
   /** The value under a finger that has moved by `offset`; up is more on a vertical slider. */
-  const under = ({ dx, dy }: DragOffset): number => {
-    const share = length.current > 0 ? (vertical ? -dy : dx) / length.current : 0;
-    return touch.current.from + share * (max - min);
-  };
+  const under = ({ dx, dy }: DragOffset): number => held.current.from + worth(vertical ? -dy : dx);
   const follow = (offset: DragOffset): void => {
-    const thumb = move(touch.current.thumb, snap(under(offset), rules));
-    touch.current.thumb = thumb;
+    const thumb = move(held.current.thumb, snap(under(offset), rules));
+    held.current.thumb = thumb;
     setDragged(thumb);
   };
   const finish = (): void => {
@@ -117,7 +138,11 @@ function useTouch(
     axis: vertical ? 'y' : 'x',
     onStart: (offset) => {
       const direction = vertical ? -offset.dy : offset.dx;
-      touch.current.thumb = thumbAt(current.current, touch.current.from, direction);
+      const { at, onThumb } = landing.current ?? { at: min, onThumb: false };
+      const thumb = thumbAt(current.current, at, direction);
+      // A thumb is dragged from where it is, so one taken off its middle does not jump.
+      held.current = { from: onThumb ? (current.current[thumb] ?? at) : at, thumb };
+      beginDrag();
       follow(offset);
     },
     onMove: follow,
@@ -137,30 +162,37 @@ function useTouch(
   return {
     dragged: disabled ? -1 : dragged,
     panHandlers,
+    // One view takes every touch, so a mouse that leaves the thumb between two
+    // moves is still over the view that took it, and the nearest thumb is chosen
+    // by where the finger is and not by which of two thumbs is drawn on top.
     surfaceHandlers: {
-      onStartShouldSetResponder: (event) => {
+      onStartShouldSetResponderCapture: () => {
+        landing.current = null;
+        return false;
+      },
+      onStartShouldSetResponder: ({ nativeEvent: { locationX, locationY } }) => {
         if (disabled) return false;
-        const { locationX, locationY } = event.nativeEvent;
         const along = vertical ? length.current - locationY : locationX;
-        touch.current.from = length.current > 0 ? min + (along / length.current) * (max - min) : min;
+        landing.current ??= { at: min + worth(along), onThumb: false };
         return true;
       },
       onResponderRelease: (event) => {
-        const { from } = touch.current;
-        if (length.current > 0) {
-          move(thumbAt(current.current, from), snap(from, rules));
+        if (landing.current && !landing.current.onThumb && length.current > 0) {
+          const { at } = landing.current;
+          move(thumbAt(current.current, at), snap(at, rules));
           commit();
         }
         press(event);
       },
     },
     thumbHandlers: (index) => ({
-      onStartShouldSetResponder: () => {
-        if (disabled) return false;
-        touch.current.from = current.current[index] ?? min;
-        return true;
+      // Asked before the surface is. A device measures the touch from the view
+      // under the finger, so only the thumb can say where on itself it landed.
+      onStartShouldSetResponder: ({ nativeEvent: { locationX, locationY } }) => {
+        const offMiddle = vertical ? TOUCH_TARGET / 2 - locationY : locationX - TOUCH_TARGET / 2;
+        landing.current = { at: (current.current[index] ?? min) + worth(offMiddle), onThumb: true };
+        return false;
       },
-      onResponderRelease: press,
     }),
   };
 }
@@ -173,25 +205,37 @@ export function useSliderState(input: SliderStateInput): SliderState {
   const { current, move, commit } = values;
   const touch = useTouch(input, values);
   const thumbRefs = React.useRef<Array<View | null>>([]);
+  /** The value a key or a reader has just carried past the other thumb. */
+  const carried = React.useRef<{ index: number; value: number | undefined } | null>(null);
+
+  /** Moves the thumb the user is on, and stays with it when it changes places. */
+  const step = (index: number, next: number): void => {
+    const moved = move(index, next);
+    carried.current = moved === index ? null : { index: moved, value: current.current[moved] };
+    commit();
+  };
+
+  // After the render, once the caller has had its say: the focus follows the
+  // value to its new thumb, and stays where it was when the step was refused.
+  const { values: shown } = input;
+  React.useEffect(() => {
+    const target = carried.current;
+    carried.current = null;
+    if (target && shown[target.index] === target.value) focusOn(thumbRefs.current[target.index]);
+  }, [shown]);
 
   return {
     ...touch,
     thumbRefs,
     onAdjust: (index, direction) => {
-      if (disabled) return;
-      move(index, stepFrom(current.current[index] ?? rules.min, direction, rules));
-      commit();
+      if (!disabled) step(index, stepFrom(current.current[index] ?? rules.min, direction, rules));
     },
     onKey: (index, event) => {
       const value = current.current[index] ?? rules.min;
       const next = disabled ? null : keyTarget(event.key, event.shiftKey ?? false, value, rules);
       if (next === null) return;
       event.preventDefault();
-      const moved = move(index, next);
-      // A thumb that passed its neighbour took the neighbour's place, so the
-      // focus goes with the value the user is holding.
-      if (moved !== index) thumbRefs.current[moved]?.focus();
-      commit();
+      step(index, next);
     },
   };
 }
