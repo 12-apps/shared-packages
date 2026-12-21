@@ -136,15 +136,23 @@ export function DrawerSection(): React.JSX.Element {
         onClose={() => setOpen(false)}
         anchor="bottom"
         height="auto"
-        paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: '92dvh' }}
+        paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: 600 }}
         dataTestId="gaveta"
+        aria-label="Mesa 12"
       >
-        <DrawerHeader onClose={() => setOpen(false)} closeLabel="Fechar gaveta" dataTestId="gaveta-header">
-          Mesa 12
-        </DrawerHeader>
-        <DrawerContent dataTestId="gaveta-content">
-          <Text>Escolha o que fazer com a mesa.</Text>
-        </DrawerContent>
+        <Stack grow={1} shrink={1} minHeight={0}>
+          <DrawerHeader onClose={() => setOpen(false)} closeLabel="Fechar gaveta" dataTestId="gaveta-header">
+            Mesa 12
+          </DrawerHeader>
+          <DrawerContent dataTestId="gaveta-content">
+            {Array.from({ length: 40 }, (_, index) => (
+              <Text key={index}>{`${index + 1}. Escolha o que fazer com a mesa.`}</Text>
+            ))}
+          </DrawerContent>
+          <Stack p={2} dataTestId="gaveta-foot">
+            <Button onClick={() => setOpen(false)}>Pronto</Button>
+          </Stack>
+        </Stack>
       </Drawer>
     </Section>
   );

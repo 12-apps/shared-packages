@@ -124,13 +124,36 @@ test.describe('the overlays of the native build', () => {
       ];
       for (const close of closers) {
         await page.getByTestId('drawer-open').click();
-        await expect(page.getByRole('heading', { name: 'Mesa 12' })).toBeVisible();
+        // The dialog role, not the paper: react-native-web hears Escape only once the modal is active.
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('group', { name: 'Mesa 12' })).toBeVisible();
         const box = await sheet.boundingBox();
         expect(box).toMatchObject(paper);
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(900);
         await close();
         await expect(sheet).toHaveCount(0);
       }
+    }
+  });
+
+  test('Drawer scrolls its content alone, and its 600px limit never passes a shorter window', async ({ page }) => {
+    for (const height of [480, 900]) {
+      await openOverlays(page, 390);
+      await page.setViewportSize({ width: 390, height });
+      await page.getByTestId('drawer-open').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      const paper = await page.getByTestId('gaveta-paper').boundingBox();
+      expect(paper?.height).toBe(Math.min(600, height));
+      expect((paper?.y ?? -1) + (paper?.height ?? 0)).toBe(height);
+
+      const header = page.getByTestId('gaveta-header');
+      const foot = page.getByTestId('gaveta-foot');
+      const before = [await header.boundingBox(), await foot.boundingBox()];
+      expect(before[0]?.y).toBe(paper?.y);
+      expect((before[1]?.y ?? 0) + (before[1]?.height ?? 0)).toBe(height);
+      await page.getByText('40. Escolha o que fazer com a mesa.').scrollIntoViewIfNeeded();
+      await expect(page.getByText('40. Escolha o que fazer com a mesa.')).toBeInViewport();
+      expect([await header.boundingBox(), await foot.boundingBox()]).toEqual(before);
     }
   });
 
