@@ -1,7 +1,7 @@
 import MuiBox from '@mui/material/Box/index.js';
 import * as React from 'react';
 
-import { LIST_TEST_ID } from './List.base';
+import { LIST_BULLET_INDENT, LIST_TEST_ID } from './List.base';
 import type { ListItemProps, ListProps } from './List.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
@@ -12,10 +12,10 @@ function ListItem({ children, ...ids }: ListItemProps): React.JSX.Element {
 }
 
 /**
- * A plain list: the `<ul>` with no bullets, indent or margin, its rows in a
- * column `gap` spacing units apart.
+ * A plain list: the `<ul>` with no margin, its rows in a column `gap` spacing
+ * units apart; no bullets and no indent unless `bullets` asks for them.
  */
-function ListRoot({ children, gap = 0, 'aria-label': ariaLabel, ...ids }: ListProps): React.JSX.Element {
+function ListRoot({ children, gap = 0, bullets = false, 'aria-label': ariaLabel, ...ids }: ListProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <MuiBox
@@ -25,7 +25,8 @@ function ListRoot({ children, gap = 0, 'aria-label': ariaLabel, ...ids }: ListPr
       sx={{
         margin: 0,
         padding: 0,
-        listStyle: 'none',
+        ...(bullets ? { paddingLeft: `${theme.spacing(LIST_BULLET_INDENT)}px` } : {}),
+        listStyle: bullets ? 'disc' : 'none',
         display: 'flex',
         flexDirection: 'column',
         gap: `${theme.spacing(gap)}px`,
