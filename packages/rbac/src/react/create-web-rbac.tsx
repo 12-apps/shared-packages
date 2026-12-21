@@ -39,8 +39,6 @@ export type { RbacWebConfig, RbacLocaleHook } from './web-config';
  * affordance the same way the endpoints gate every write.
  */
 
-
-
 /** The "no locale wired" implementation: nobody said, on every render. */
 const noLocale: RbacLocaleHook = () => undefined;
 
@@ -211,6 +209,7 @@ function BoundTeamScreen({
       ownerRoles={parts.ownerRoles}
       managePermission={parts.manageTeam}
       defaultInviteRole={parts.config.defaultInviteRole}
+      inviteOptions={parts.config.inviteOptions}
       copy={parts.copy}
       breadcrumb={parts.config.breadcrumbs?.team}
       onOpenMember={parts.config.navigate?.member}
@@ -278,9 +277,7 @@ function RbacAdminTabs({ parts }: { parts: SurfaceParts }): JSX.Element {
   );
 }
 
-export function createWebRbac<P extends string = string>(
-  config: RbacWebConfig<P>,
-): WebRbac {
+export function createWebRbac<P extends string = string>(config: RbacWebConfig<P>): WebRbac {
   const parts = surfaceParts(config);
   const { formatters } = config;
   return {

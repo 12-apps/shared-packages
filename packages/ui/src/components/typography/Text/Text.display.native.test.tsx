@@ -77,3 +77,19 @@ describe('Text (native): a fixed step and the page ground (FUT-7083)', () => {
   });
 });
 
+
+describe('Text (native): balance', () => {
+  it('is a no-op: the same style as without it, and no prop reaches React Native', () => {
+    render(
+      <>
+        <Text dataTestId="plain">Desconectar a impressora 1?</Text>
+        <Text balance dataTestId="balanced">Desconectar a impressora 1?</Text>
+      </>,
+    );
+    const plain = screen.getByTestId('plain');
+    const balanced = screen.getByTestId('balanced');
+    expect(balanced.getAttribute('style')).toBe(plain.getAttribute('style'));
+    expect(balanced.getAttribute('class')).toBe(plain.getAttribute('class'));
+    expect(balanced).not.toHaveAttribute('balance');
+  });
+});

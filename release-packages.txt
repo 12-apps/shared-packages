@@ -78,9 +78,11 @@ packages/onboarding
 packages/product-research-ui
 packages/report-builder
 packages/notifications
-packages/mcp
 packages/prisma
 packages/shared-helpers
+# `@12-apps/mcp` depends on shared-helpers (the address guard of its outbound
+# fetch), so it is released after it.
+packages/mcp
 packages/discounts
 # `@12-apps/marketplace` needs nothing here at runtime (zod only; wiring and
 # hono are optional peers), so its position is free. It sits last because it is
@@ -111,6 +113,7 @@ packages/integration-log-ui
 # the state list), so it is released after it. It sits last because it is the
 # newest.
 packages/postal-code
-# `@12-apps/video-upload` has no runtime workspace dependency (zod only; the
-# wiring contract is an optional peer). It sits last because it is the newest.
+# `@12-apps/video-upload` depends on storage (its driver, its key rules) and on
+# shared-helpers (the address guard), so it is released after both. It sits last
+# because it is the newest.
 packages/video-upload

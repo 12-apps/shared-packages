@@ -22,6 +22,7 @@ import { POSTAL_CODE_MOUNT_PATH } from './postal-code-host';
 import { mountPaymentsControls, PAYMENTS_MOUNT_PATH } from './payments-host';
 import { REALTIME_MOUNT_PATH } from './realtime-host';
 import { savedReportDb } from './saved-report-db';
+import { VIDEO_UPLOAD_MOUNT_PATH } from './video-upload-host';
 
 /**
  * Every package's surface, in MOUNT ORDER — the half of `createHarnessBackend`
@@ -161,6 +162,8 @@ function mountAccountSurfaces(app: Hono, hosts: Hosts): void {
   app.route(HEALTH_MOUNT_PATH, hosts.health.router);
   // @12-apps/postal-code (FUT-7333): /api/postal-code/:postalCode and /api/postal-code-search.
   app.route(POSTAL_CODE_MOUNT_PATH, hosts.postalCode.router);
+  // @12-apps/video-upload (FUT-7762): /api/uploads/video/**, beside storage's /api/uploads/image.
+  app.route(VIDEO_UPLOAD_MOUNT_PATH, hosts.videoUpload.router);
   /**
    * @12-apps/auth (12-25). Three mounts, and the split between them is the
    * point:

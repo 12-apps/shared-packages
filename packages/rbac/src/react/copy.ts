@@ -166,7 +166,7 @@ export interface TeamScreenCopy {
    */
   inviteRoleLabel: string;
   inviteCustomRolesTitle: string;
-  /** The warning while an invite's role checklist is empty. */
+  /** The warning while an invite grants no role. */
   inviteNoRole: string;
   /** The success banner shown when a grant was DEFERRED to the person's signup. */
   inviteDeferredTitle: string;
