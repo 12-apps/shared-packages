@@ -63,8 +63,6 @@ function laterKeptAlive(h: Harness, ms: number) {
   row!.expiresAt = new Date(h.clock.at.getTime() + 30 * 60_000);
 }
 
-const messagesAt = (h: Harness, level: string) => h.logged.filter((entry) => entry.level === level).map((entry) => entry.message);
-
 describe("a per-attempt authorization page", () => {
   it("[T12] Conectar asks the page, stores it on the attempt and serves it", async () => {
     const { adapter, asked } = adapterWith([page(1)]);
@@ -154,12 +152,24 @@ describe("a per-attempt authorization page", () => {
     expect(h.logged).toEqual([{ level: "warn", message: expect.stringContaining("not renewed: socket hang up") }]);
   });
 
+  it("a renewal the marketplace refuses keeps the old page, one warning", async () => {
+    const { adapter } = adapterWith([page(1), { kind: "refused", status: 403, message: "app not allowed" }], DAY);
+    const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
+    await start(h);
+
+    laterKeptAlive(h, DAY);
+
+    expect(await state(h)).toMatchObject({ pending: { verificationUrl: "https://page.test/authorize?attempt=1" } });
+    expect(h.logged).toEqual([{ level: "warn", message: expect.stringContaining("not renewed: MARKETPLACE_REFUSED") }]);
+  });
+
   it("[T14] a refused page opens no attempt", async () => {
     const { adapter } = adapterWith([{ kind: "refused", status: 403, message: "app not allowed" }]);
     const h = createHarness({ http: http(), appCredentials, adapters: [adapter] });
 
     expect(await start(h)).toMatchObject({ kind: "refused", code: "MARKETPLACE_REFUSED" });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toEqual([]);
+    expect(h.logged).toEqual([]);
   });
 
   it("[T14] a lost answer opens no attempt and is a retry", async () => {
@@ -168,7 +178,7 @@ describe("a per-attempt authorization page", () => {
 
     expect(await start(h)).toEqual({ kind: "retry", reason: "socket hang up" });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toEqual([]);
-    expect(messagesAt(h, "error")).toEqual([]);
+    expect(h.logged).toEqual([]);
   });
 
   it("an adapter that throws at Conectar opens no attempt, and its error reaches the host's logger", async () => {
@@ -186,5 +196,6 @@ describe("a per-attempt authorization page", () => {
 
     expect(await start(h)).toMatchObject({ kind: "refused", code: "MARKETPLACE_REFUSED" });
     expect(h.memory.tables.marketplaceLinkAttempt.rows).toEqual([]);
+    expect(h.logged).toEqual([]);
   });
 });
