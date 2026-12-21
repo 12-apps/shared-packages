@@ -1,0 +1,23 @@
+# Adopting @12-apps/media-player
+
+A **leaf library**, not a plugin: no manifest, no routes, no tables, no env.
+Adopting it is an import and a sized parent.
+
+| Surface | Export | What the host does |
+|---|---|---|
+| **Slot** | `@12-apps/media-player/react` | renders `<MediaSlot kind src poster fit stallSeconds onFail />` inside a parent that has a size |
+| **Guard** | `@12-apps/media-player` | `guardVideo(element, src, { stallMs, onFail })` for a host that draws its own `<video>` |
+| **Prisma / manifest** | none | deliberate: nothing to mount or migrate; an argued exemption in `.wiring-conformance.json` |
+
+## Host rules
+
+1. **You own the clock.** The slot never ends a slide. Unmount it when the slide's
+   time is up; that stops the video and releases the element.
+2. **Handle `onFail`.** It is the only signal that a slide is empty or stuck:
+   skip the slide, log the reason, show the next. It fires once per source.
+3. **Give the slot a size.** It fills its parent; a parent with no height shows
+   nothing. Never size it with viewport or container units on an old TV box.
+4. **Pass a poster for a video.** It is the blur's source and the failure picture.
+5. **Pick `stallSeconds` for your network.** There is no default.
+6. **Say what the picture is.** `alt` is yours and in your language; empty is decorative.
+7. **Serve a format the box decodes.** A source the engine cannot decode is an `error`.
