@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { AccessibilityInfo, Animated, BackHandler, Dimensions, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TableFilter, type TableFilterRange } from './index.native';
 import { PT_BR_TABLE_FILTER_COPY as copy } from '../../../pt-BR';
@@ -170,17 +170,39 @@ describe('TableFilter (native) and the back button', () => {
 });
 
 describe('TableFilter (native) under the soft keyboard', () => {
+  /** react-native-web builds one observer for every `onLayout`, on first use; jsdom has none. */
+  const layout: { notify?: ResizeObserverCallback } = {};
+  class LayoutObserver {
+    constructor(notify: ResizeObserverCallback) {
+      layout.notify = notify;
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('ends where the keyboard starts, and takes the room back after', () => {
     const listeners = new Map<string, (event: KeyboardEvent) => void>();
     vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
       listeners.set(name, listener);
       return { remove: () => undefined } as EmitterSubscription;
     });
-    vi.spyOn(UIManager, 'measureInWindow').mockImplementation((_node, done) => done(0, 120, 390, 680));
+    let height = 680;
+    vi.spyOn(UIManager, 'measureInWindow').mockImplementation((_node, done) => done(0, 120, 390, height));
     windowOf(PHONE);
     render(<Shell />);
     act(() => listeners.get('keyboardDidShow')?.({ endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 } } as KeyboardEvent));
     expect(panel()).toHaveStyle({ paddingBottom: '300px' });
+    // The panel is laid out again while the keyboard stays up, as when a bar opens under it.
+    height = 600;
+    act(() => layout.notify?.([{ target: panel() } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    expect(panel()).toHaveStyle({ paddingBottom: '220px' });
     act(() => listeners.get('keyboardDidHide')?.({} as KeyboardEvent));
     expect(panel()).toHaveStyle({ paddingBottom: '0px' });
   });
@@ -276,10 +298,10 @@ describe('TableFilter.Section and CheckboxField (native)', () => {
 
 describe('TableFilter.RangeField (native)', () => {
   const onChange = vi.fn();
-  function Price({ start = {} }: { start?: TableFilterRange }): React.JSX.Element {
+  function Price({ start = {}, open }: { start?: TableFilterRange; open?: boolean }): React.JSX.Element {
     const [value, setValue] = React.useState(start);
     return (
-      <Shell onClearAll={() => setValue({})}>
+      <Shell open={open} onClearAll={() => setValue({})}>
         <TableFilter.RangeField
           label="Preço"
           unit="R$"
@@ -324,6 +346,14 @@ describe('TableFilter.RangeField (native)', () => {
     fireEvent.click(screen.getByTestId('clear-all'));
     await shows('price-min', '');
     await shows('price-max', '');
+  });
+
+  it('gives the keyboard back when the panel closes over a bound', () => {
+    const { rerender } = render(<Price />);
+    act(() => input('price-max').focus());
+    expect(input('price-max')).toHaveFocus();
+    rerender(<Price open={false} />);
+    expect(input('price-max')).not.toHaveFocus();
   });
 
   it('announces an inverted range', async () => {
