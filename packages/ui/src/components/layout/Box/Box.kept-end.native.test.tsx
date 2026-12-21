@@ -35,16 +35,15 @@ function scroller() {
   const viewport = screen.getByTestId('body-viewport');
   const content = viewport.firstElementChild as HTMLElement;
   const scroll = vi.fn();
-  const height = { value: 0 };
-  Object.defineProperty(viewport, 'scrollHeight', { configurable: true, get: () => height.value });
+  const contentIs = (value: number) => Object.defineProperty(viewport, 'scrollHeight', { configurable: true, value });
   Object.defineProperty(viewport, 'scroll', { configurable: true, value: scroll });
   const grow = async (next: number) => {
-    height.value = next;
+    contentIs(next);
     scroll.mockClear();
     layOut(content, next);
     await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ top: next, left: 0, behavior: 'auto' }));
   };
-  return { viewport, scroll, height, grow };
+  return { viewport, scroll, contentIs, grow };
 }
 
 /** The props the native `Box` handed its `ScrollView`. */
@@ -75,8 +74,8 @@ describe('Box scroll="end" (native)', () => {
 
   it('jumps to the end when the box itself is laid out, as with a keyboard opening', async () => {
     render(<Box scroll="end" dataTestId="body" />);
-    const { viewport, scroll, height } = scroller();
-    height.value = 700;
+    const { viewport, scroll, contentIs } = scroller();
+    contentIs(700);
     layOut(viewport, 150);
     await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ top: 700, left: 0, behavior: 'auto' }));
   });

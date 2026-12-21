@@ -1,6 +1,7 @@
+/* eslint-disable test-flakiness/no-viewport-dependent -- jsdom lays nothing out: every height and scrollTop here is supplied by the test */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box';
 
@@ -30,6 +31,8 @@ const resized = () =>
     for (const { notify, seen } of observers) if (seen.size > 0) notify([], {} as ResizeObserver);
   });
 
+const isWatched = (element: Element) => observers.some(({ seen }) => seen.has(element));
+
 /** Gives `element` a layout: its own height, its content's, and a `scrollTop` that holds what is written. */
 function layOut(element: HTMLElement, content: number, height = 200): void {
   Object.defineProperty(element, 'scrollHeight', { configurable: true, value: content });
@@ -42,6 +45,9 @@ function layOut(element: HTMLElement, content: number, height = 200): void {
 
 beforeAll(() => vi.stubGlobal('ResizeObserver', SizeObserver));
 afterAll(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  observers.length = 0;
+});
 
 describe('Box scroll="end" (web)', () => {
   it('scrolls itself to the end, without a smooth scroll', () => {
@@ -83,7 +89,7 @@ describe('Box scroll="end" (web)', () => {
       </Box>,
     );
     await waitFor(() => expect(box.scrollTop).toBe(640));
-    expect(observers.some(({ seen }) => seen.has(screen.getByTestId('alert')))).toBe(true);
+    expect(isWatched(screen.getByTestId('alert'))).toBe(true);
   });
 
   it('leaves the person where they scrolled when no height changes', async () => {
