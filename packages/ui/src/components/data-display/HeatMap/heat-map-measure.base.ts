@@ -8,14 +8,23 @@
 export type TextMeasure = (text: string, px: number, weight: number) => number;
 
 export const DIGITS = '0123456789';
-// The estimate's per-character widths, in em, for a bold figure.
-const ESTIMATE_DIGIT_EM = 0.62;
-const ESTIMATE_OTHER_EM = 0.6;
+/** The characters about as wide as the type is tall. */
+const WIDE = '%—mMwW@';
+// The estimate's per-character widths, in em, for a bold figure: what the
+// widest system face takes ("0" 0.68, "%" 0.95), rounded up.
+const ESTIMATE_DIGIT_EM = 0.68;
+const ESTIMATE_WIDE_EM = 1;
+const ESTIMATE_OTHER_EM = 0.66;
+
+function characterEm(char: string): number {
+  if (DIGITS.includes(char)) return ESTIMATE_DIGIT_EM;
+  return WIDE.includes(char) ? ESTIMATE_WIDE_EM : ESTIMATE_OTHER_EM;
+}
 
 /** The estimated width, as if the text were bold whatever its weight. */
 export function estimateText(text: string, px: number): number {
   let em = 0;
-  for (const char of text) em += DIGITS.includes(char) ? ESTIMATE_DIGIT_EM : ESTIMATE_OTHER_EM;
+  for (const char of text) em += characterEm(char);
   return em * px;
 }
 

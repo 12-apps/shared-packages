@@ -1,5 +1,6 @@
 - There is no `<table>`: rows are `View`s with the table roles. A browser still reads a table; a device has no header association, so each cell's own label says its row, its column, the whole figure and its side's words ("Ter, 15h, 54% acima da meta").
 - Nothing on a device can measure text before it is drawn: the step is picked from the shared width estimate (generous, so a figure is never clipped) where the web measures its font. Near a step's limit a device can take the next, denser step, or turn round, a few px before the web does.
+- With a fixed `transpose` that does not fit, a figure is cut at its cell's edge as on the web; react-native-web alone draws an ellipsis there (it ignores `ellipsizeMode="clip"`).
 - The grid learns its width from `onLayout`. The first frame uses the window's width, so a grid in a much narrower parent can settle one frame after it appears.
 - The reader's font scale takes `rem`'s place: cells, gaps and label columns grow with it, and so the fit moves to a tighter step as it would for a larger root font.
 - The legend is hidden from a screen reader, as on the web: every cell already says its side.

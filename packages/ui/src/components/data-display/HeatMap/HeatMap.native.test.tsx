@@ -3,6 +3,7 @@ import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { estimateText } from './heat-map-measure.base';
 import { HeatMap } from './HeatMap.native';
 import type { HeatMapProps } from './HeatMap.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -165,11 +166,21 @@ describe('HeatMap (native)', () => {
     expect(cell('Seg, 16h, 902% acima da meta')).toHaveTextContent(/^902$/);
   });
 
+  it.each([
+    ['902%', 27.1],
+    ['58%', 20.8],
+    ['0h', 11.7],
+    ['16:00', 24.9],
+    ['—', 9],
+  ])('estimates %s no narrower than a system font draws it at 9px bold (%d px)', (text, drawn) => {
+    expect(estimateText(text, 9)).toBeGreaterThanOrEqual(drawn);
+  });
+
   it('thins the dense labels it draws, never the ones it reads', async () => {
     windowOf(1280);
     const columns = DAY.columns.map(({ key }) => ({ key, label: `${key.padStart(2, '0')}:00` }));
     draw({ ...DAY, columns, transpose: 'auto', formatValueDense: (value) => `${Math.round(value * 100)}` });
-    await layOut(500);
+    await layOut(530);
     const headers = screen.getAllByRole('columnheader');
     expect(headers.map((header) => header.getAttribute('aria-label'))).toEqual(columns.map(({ label }) => label));
     const drawn = headers.filter((header) => header.textContent !== '');

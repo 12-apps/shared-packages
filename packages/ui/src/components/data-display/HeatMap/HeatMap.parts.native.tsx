@@ -31,22 +31,18 @@ const RING_INSET = -(M.unmeasuredRingInset + M.unmeasuredRing);
 
 /**
  * A dense column label, centred on its column whatever its width: it may reach
- * over the columns beside it, whose own labels are not drawn.
+ * over the columns beside it, whose own labels are not drawn. Its box is twice
+ * the estimate, so a device's wider font never cuts it.
  */
 function DenseLabel({ label, draw: { fit, scale } }: { label: string; draw: HeatMapDraw }): React.JSX.Element {
   const theme = useUiTheme();
-  const width = Math.ceil(estimateText(label, scale(M.denseFontSize)));
+  const width = Math.ceil(2 * estimateText(label, scale(M.denseFontSize)));
   return (
-    <Text
-      numberOfLines={1}
-      ellipsizeMode="clip"
-      style={[
-        axisTextStyle(theme, fit),
-        { position: 'absolute', top: 0, left: '50%', width, marginLeft: -width / 2, textAlign: 'center' },
-      ]}
-    >
-      {label}
-    </Text>
+    <View style={{ position: 'absolute', top: 0, left: '50%', width, marginLeft: -width / 2 }}>
+      <Text numberOfLines={1} ellipsizeMode="clip" style={[axisTextStyle(theme, fit), { textAlign: 'center' }]}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
