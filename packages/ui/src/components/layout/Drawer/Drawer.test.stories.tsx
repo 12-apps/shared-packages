@@ -20,6 +20,10 @@ import { must } from '../../../test-utils/must';
 
 import { Drawer, DrawerContent,DrawerHeader } from './Drawer';
 
+// The same part under either renderer: MUI's class on the web, the drawer's own test id on native.
+const BACKDROP = '.MuiBackdrop-root, [data-testid$="-backdrop"]';
+const PAPER = '.MuiDrawer-paper, [data-testid$="-paper"]';
+
 const meta: Meta<typeof Drawer> = {
   title: 'Overlays/Drawer/Tests',
   component: Drawer,
@@ -108,7 +112,7 @@ export const BasicInteraction: Story = {
 
     // Test that MUI backdrop is rendered (drawer is open)
     await waitFor(() => {
-      const backdrop = document.querySelector('.MuiBackdrop-root');
+      const backdrop = document.querySelector(BACKDROP);
       expect(backdrop).toBeInTheDocument();
     });
 
@@ -196,7 +200,7 @@ export const KeyboardNavigation: Story = {
 
     // Test that backdrop appears (drawer is open)
     await waitFor(() => {
-      const backdrop = document.querySelector('.MuiBackdrop-root');
+      const backdrop = document.querySelector(BACKDROP);
       expect(backdrop).toBeInTheDocument();
     });
 
@@ -210,7 +214,7 @@ export const KeyboardNavigation: Story = {
 
     // Verify drawer is closed (no backdrop)
     await waitFor(() => {
-      const backdrop = document.querySelector('.MuiBackdrop-root');
+      const backdrop = document.querySelector(BACKDROP);
       expect(backdrop).not.toBeInTheDocument();
     });
   },
@@ -218,6 +222,9 @@ export const KeyboardNavigation: Story = {
 
 // Screen Reader Accessibility Tests
 export const ScreenReader: Story = {
+  // `role` and `aria-labelledby` as DOM attributes on the drawer's root, and `id`s inside it: a
+  // native drawer forwards no DOM attribute.
+  tags: ['native-skip'],
   name: '🔊 Screen Reader',
   render: () => {
     const ScreenReaderComponent = () => {
@@ -270,7 +277,7 @@ export const ScreenReader: Story = {
     // Wait for drawer to be rendered (check for backdrop first, then content)
     await waitFor(
       () => {
-        const backdrop = document.querySelector('.MuiBackdrop-root');
+        const backdrop = document.querySelector(BACKDROP);
         expect(backdrop).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -317,6 +324,9 @@ export const ScreenReader: Story = {
 
 // Focus Management Tests
 export const FocusManagement: Story = {
+  // Tab order inside MUI's focus trap: a native drawer is a `Modal`, a window of its own, and
+  // react-native-web brackets it with its own tab stops.
+  tags: ['native-skip'],
   name: '🎯 Focus Management',
   render: () => {
     const FocusManagementComponent = () => {
@@ -473,7 +483,7 @@ export const ResponsiveDesign: Story = {
     // Wait for drawer to be rendered
     await waitFor(
       () => {
-        const backdrop = document.querySelector('.MuiBackdrop-root');
+        const backdrop = document.querySelector(BACKDROP);
         expect(backdrop).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -482,7 +492,7 @@ export const ResponsiveDesign: Story = {
     // Test drawer renders properly (look in document since MUI renders in portal)
     const drawer = document.querySelector('[data-testid="responsive-drawer"]');
     expect(drawer).toBeInTheDocument();
-    const drawerPaper = must(drawer).querySelector('.MuiDrawer-paper');
+    const drawerPaper = must(drawer).querySelector(PAPER);
     expect(drawerPaper).toBeInTheDocument();
 
     // Test drawer content is accessible (look in document since it's in portal)
@@ -598,7 +608,7 @@ export const ThemeVariations: Story = {
     // Wait for default theme drawer to render
     await waitFor(
       () => {
-        const backdrop = document.querySelector('.MuiBackdrop-root');
+        const backdrop = document.querySelector(BACKDROP);
         expect(backdrop).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -633,7 +643,7 @@ export const ThemeVariations: Story = {
 
     // Test glass drawer styling
     const glassDrawerElement = document.querySelector('[data-testid="theme-glass-drawer"]');
-    const glassDrawerPaper = must(glassDrawerElement).querySelector('.MuiDrawer-paper');
+    const glassDrawerPaper = must(glassDrawerElement).querySelector(PAPER);
     expect(glassDrawerPaper).toBeInTheDocument();
   },
 };
@@ -749,7 +759,7 @@ export const VisualStates: Story = {
     // Wait for left drawer to render (initially open)
     await waitFor(
       () => {
-        const backdrop = document.querySelector('.MuiBackdrop-root');
+        const backdrop = document.querySelector(BACKDROP);
         expect(backdrop).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -861,7 +871,7 @@ export const Performance: Story = {
     // Wait for performance drawer to render
     await waitFor(
       () => {
-        const backdrop = document.querySelector('.MuiBackdrop-root');
+        const backdrop = document.querySelector(BACKDROP);
         expect(backdrop).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -905,6 +915,9 @@ export const Performance: Story = {
 
 // Edge Cases Tests
 export const EdgeCases: Story = {
+  // It ends on a `persistent` drawer drawn inside the page: every native drawer is modal, so
+  // nothing of it is in the canvas.
+  tags: ['native-skip'],
   name: '🧩 Edge Cases',
   render: () => {
     const EdgeCasesComponent = () => {
@@ -1034,7 +1047,7 @@ export const EdgeCases: Story = {
     // Wait for empty drawer to render
     await waitFor(
       () => {
-        const backdrop = document.querySelector('.MuiBackdrop-root');
+        const backdrop = document.querySelector(BACKDROP);
         expect(backdrop).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -1095,7 +1108,7 @@ export const EdgeCases: Story = {
       const persistentDrawer = document.querySelector('[data-testid="edge-persistent-drawer"]');
       // For persistent drawers, check if it's hidden rather than removed from DOM
       if (persistentDrawer) {
-        const drawerPaper = persistentDrawer.querySelector<HTMLElement>('.MuiDrawer-paper');
+        const drawerPaper = persistentDrawer.querySelector<HTMLElement>(PAPER);
         const isHidden =
           drawerPaper &&
           (drawerPaper.style.visibility === 'hidden' ||

@@ -24,6 +24,7 @@ import type { DrawerVariant } from './Drawer.types';
 import { Text } from '../../typography/Text';
 import { Button as UiButton } from '../../form/Button';
 import { Input } from '../../form/Input';
+import { Stack as UiStack } from '../Stack';
 
 const meta: Meta<typeof Drawer> = {
   title: 'Overlays/Drawer',
@@ -692,9 +693,11 @@ export const LongContent: Story = {
         Histórico da mesa
       </DrawerHeader>
       <DrawerContent dataTestId="long-content">
-        {Array.from({ length: 12 }, (_, index) => (
-          <Text key={index}>{`${index + 1}. ${LONG_TEXT}`}</Text>
-        ))}
+        <UiStack gap={2}>
+          {Array.from({ length: 12 }, (_, index) => (
+            <Text key={index}>{`${index + 1}. ${LONG_TEXT}`}</Text>
+          ))}
+        </UiStack>
       </DrawerContent>
     </Drawer>
   ),
@@ -703,19 +706,21 @@ export const LongContent: Story = {
 const WithFieldComponent = () => {
   const [reason, setReason] = useState('');
   return (
-    <Drawer open onClose={() => {}} anchor="right" width={390}>
+    <Drawer open onClose={() => {}} anchor="right" width={390} paperStyle={{ maxWidth: '100%' }}>
       <DrawerHeader onClose={() => {}} closeLabel="Fechar">
         Recusar pedido
       </DrawerHeader>
       <DrawerContent>
-        <Input label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} />
-        <UiButton fullWidth>Recusar</UiButton>
+        <UiStack gap={2}>
+          <Input label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} />
+          <UiButton fullWidth>Recusar</UiButton>
+        </UiStack>
       </DrawerContent>
     </Drawer>
   );
 };
 
-/** A field and its action inside a drawer as wide as a phone. */
+/** A field and its action in a drawer 390 wide that never passes the screen's own width. */
 export const WithField: Story = {
   render: () => <WithFieldComponent />,
 };
