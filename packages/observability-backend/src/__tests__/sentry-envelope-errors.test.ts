@@ -4,7 +4,16 @@
 import * as Sentry from '@sentry/node';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { attributeOf, CLIENTS, expectOneRedacted, secretsIn, SECRET_QUERY, startLoopback } from './loopback-sentry';
+import {
+  attributeOf,
+  CLIENTS,
+  expectOneRedacted,
+  expectRequestWithoutCredentials,
+  secretsIn,
+  SECRET_QUERY,
+  SIGNED_IN_HEADERS,
+  startLoopback,
+} from './loopback-sentry';
 
 /**
  * Unit (FUT-7893): an error event carries a breadcrumb for each outgoing call,
@@ -86,5 +95,51 @@ describe('an error event after an outgoing call, with traces at 0', () => {
     const { event } = await loopback.delivered('event');
 
     expect(event).toMatchObject({ environment: 'loopback', release: 'loopback-1.0.0' });
+  });
+
+  it.each(CLIENTS)("redacts the breadcrumb of a %s call on the SDK's own report of a broken processor", async (client) => {
+    await loopback.call(client, SECRET_QUERY);
+    await Sentry.withScope(async (scope) => {
+      scope.addEventProcessor(() => {
+        throw new Error('the processor broke');
+      });
+      await loopback.warn('the provider refused the call');
+    });
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expect(event.exception?.values?.[0]?.value).toBe('the processor broke');
+    expectOneRedacted(attributeOf(event.breadcrumbs ?? [], 'http.query'));
+    expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it("reports the secret's own length, though a breadcrumb is redacted twice", async () => {
+    await loopback.call('fetch', 'order_id=1&auth_token=made-up-token');
+    await loopback.warn('the provider refused the call');
+
+    const { event } = await loopback.delivered('event');
+
+    expect(attributeOf(event.breadcrumbs ?? [], 'http.query')).toEqual(['?order_id=1&auth_token=[redacted:secret:len=13]']);
+  });
+
+  it('never walks a live object in a breadcrumb, where a getter may throw in the host', () => {
+    const logged = {
+      nested: {
+        get state(): string {
+          throw new Error('not ready');
+        },
+      },
+    };
+
+    expect(() => Sentry.addBreadcrumb({ category: 'console', data: { arguments: [logged] } })).not.toThrow();
+  });
+
+  it('sends no cookie and no credential header of the request being served', async () => {
+    await loopback.receive(SIGNED_IN_HEADERS);
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expectRequestWithoutCredentials(event);
+    expect(raw).not.toContain('made-up');
   });
 });

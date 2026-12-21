@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Worker } from 'node:worker_threads';
 
 import { expect, vi } from 'vitest';
@@ -16,6 +17,9 @@ interface SentryEvent {
   type?: string;
   environment?: string;
   release?: string;
+  message?: string;
+  exception?: { values?: { value?: string }[] };
+  request?: { headers?: Record<string, string>; cookies?: unknown };
   breadcrumbs?: { data?: Record<string, unknown> }[];
   contexts?: { trace?: { data?: Record<string, unknown> } };
   spans?: { data?: Record<string, unknown> }[];
@@ -37,10 +41,10 @@ export const SECRET_QUERY = [
   'page=2',
 ].join('&');
 
-function getOverHttp(url: string): Promise<void> {
+function getOverHttp(url: string, headers: http.OutgoingHttpHeaders = {}): Promise<void> {
   return new Promise((resolve, reject) => {
     // eslint-disable-next-line test-flakiness/no-unmocked-network -- the SDK instruments the real client; the server is on loopback
-    const request = http.get(url, (response) => {
+    const request = http.get(url, { headers }, (response) => {
       response.resume();
       response.on('end', () => resolve());
     });
@@ -53,6 +57,8 @@ interface Loopback {
   call(client: Client, query: string): Promise<void>;
   /** Log a warning through the package's own transport, as a host does. */
   warn(message: string): Promise<void>;
+  /** Serve one request with these headers, and log a warning while serving it. */
+  receive(headers: http.OutgoingHttpHeaders): Promise<void>;
   /** The one event of this kind that arrived, and every byte that arrived with it. */
   delivered(type: 'event' | 'transaction'): Promise<{ event: SentryEvent; raw: string }>;
   reset(): void;
@@ -79,14 +85,27 @@ export async function startLoopback(tracesSampleRate: string): Promise<Loopback>
       return matches ? [{ event: JSON.parse(payload ?? '{}') as SentryEvent, raw }] : [];
     });
 
+  const warn = (message: string): Promise<void> =>
+    new Promise((resolve) => transport.log?.({ level: 'warn', message }, () => resolve()));
+
   return {
+    async receive(headers) {
+      const server = http.createServer((_request, response) => {
+        void warn('the request could not be served').then(() => response.end('ok'));
+      });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const { port } = server.address() as AddressInfo;
+      await getOverHttp(`http://127.0.0.1:${port}/panel`, headers);
+      server.close();
+    },
     async call(client, query) {
       const url = `http://127.0.0.1:${providerPort}/order/detail?${query}`;
       if (client === 'node:http') return getOverHttp(url);
       // eslint-disable-next-line test-flakiness/no-unmocked-network -- the SDK instruments the real client; the server is on loopback
       await (await fetch(url)).text();
     },
-    warn: (message) => new Promise((resolve) => transport.log?.({ level: 'warn', message }, () => resolve())),
+    warn,
     async delivered(type) {
       await flushReporter(4000);
       await vi.waitFor(() => expect(eventsOf(type)).toHaveLength(1));
@@ -116,4 +135,27 @@ export function expectOneRedacted(values: readonly string[]): void {
   expect(value).toContain('order_id=1');
   expect(value).toContain('page=2');
   for (const name of SECRET_NAMES) expect(value).toMatch(new RegExp(`(?:^|[?&])${name}=\\[redacted`));
+}
+
+/** What a browser sends with a signed-in request; the values that may never leave start with `made-up`. */
+export const SIGNED_IN_HEADERS = {
+  Cookie: 'app.session_token=made-up-session; visitor=made-up-visitor',
+  Authorization: 'Bearer made-up-bearer',
+  'Proxy-Authorization': 'Basic made-up-proxy',
+  Referer: 'http://127.0.0.1/start?page=2&token=made-up-referer',
+  'X-Forwarded-Uri': '/panel?page=2&token=made-up-forwarded',
+  'User-Agent': 'loopback-browser/1',
+};
+
+/** The request on an event kept what helps and lost every credential. */
+export function expectRequestWithoutCredentials(event: SentryEvent): void {
+  expect(event.request).not.toHaveProperty('cookies');
+  expect(event.request?.headers).toMatchObject({
+    cookie: '[redacted]',
+    authorization: '[redacted]',
+    'proxy-authorization': '[redacted]',
+    referer: expect.stringMatching(/^http:\/\/127\.0\.0\.1\/start\?page=2&token=\[redacted/) as string,
+    'x-forwarded-uri': expect.stringMatching(/^\/panel\?page=2&token=\[redacted/) as string,
+    'user-agent': 'loopback-browser/1',
+  });
 }

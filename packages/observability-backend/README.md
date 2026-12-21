@@ -76,7 +76,16 @@ undiagnosable.
 It is not defensive decoration. The leak it was written for is a provider error
 that retains the upstream response body, which on a rejected payment carries the
 payer's name, e-mail and tax id. `sendDefaultPii` is held off regardless of DSN
-on top of that, so request bodies, cookies and IPs never ride along.
+on top of that, so a request body and the visitor's address headers do not ride
+along. With tracing on, a span still names the socket's peer (`net.peer.ip`).
+
+**A cookie never leaves.** `sendDefaultPii` does not hold back the headers of the
+request being served, so the package does: `request.cookies` is dropped, and the
+value of `cookie`, `set-cookie`, `authorization` and `proxy-authorization` is
+`[redacted]` in any letter case, in errors and in transactions, and so is each
+cookie a span lists. `referer` and `x-forwarded-uri` keep their address and lose
+the secrets in their query. Every other header is sent as it came, `user-agent`
+for one: a credential in a header of your own (`x-api-key`) is not covered.
 
 **A credential in a query string is redacted by parameter name.** The SDK records
 each outgoing `fetch` and `node:http` call as a breadcrumb, and as a span when
@@ -84,7 +93,8 @@ tracing is on, with the raw query on both. `url`, `url.full`, `http.url`,
 `http.target`, `http.query`, `url.query` and `query_string` keep their readable
 parameters (`?order_id=1&auth_token=[redacted:secret:len=40]`), and a query that
 does not decode leaves as `[redacted]`. Errors and transactions pass the same
-step. Which names are secret is decided by `createRedactor` from
+step, and a breadcrumb also passes it when it is recorded: if an event processor
+throws, the SDK reports that in an event of its own, which skips `beforeSend`. Which names are secret is decided by `createRedactor` from
 `@12-apps/integration-log`; it also removes values that look like a credential
 or a personal identifier, in the path too. It is bundled into `dist`, so it adds
 no runtime dependency.

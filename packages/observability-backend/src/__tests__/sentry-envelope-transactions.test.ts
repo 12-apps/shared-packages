@@ -4,7 +4,16 @@
 import * as Sentry from '@sentry/node';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { attributeOf, CLIENTS, expectOneRedacted, secretsIn, SECRET_QUERY, startLoopback } from './loopback-sentry';
+import {
+  attributeOf,
+  CLIENTS,
+  expectOneRedacted,
+  expectRequestWithoutCredentials,
+  secretsIn,
+  SECRET_QUERY,
+  SIGNED_IN_HEADERS,
+  startLoopback,
+} from './loopback-sentry';
 
 /**
  * Unit (FUT-7893): with tracing on, each outgoing call is also a span whose
@@ -74,5 +83,37 @@ describe('a transaction with an outgoing call, with traces at 1', () => {
 
     expect(attributeOf(event.spans ?? [], 'url.full')).toEqual([expect.stringMatching(/\/order\/detail\?\[redacted\]$/)]);
     expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it.each(CLIENTS)("redacts the breadcrumb of a %s call on the SDK's own report of a broken processor", async (client) => {
+    await loopback.call(client, SECRET_QUERY);
+    await Sentry.withScope(async (scope) => {
+      scope.addEventProcessor(() => {
+        throw new Error('the processor broke');
+      });
+      await loopback.warn('the provider refused the call');
+    });
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expect(event.exception?.values?.[0]?.value).toBe('the processor broke');
+    expectOneRedacted(attributeOf(event.breadcrumbs ?? [], 'http.query'));
+    expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it('sends no cookie and no credential header of the request being served', async () => {
+    await loopback.receive(SIGNED_IN_HEADERS);
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expectRequestWithoutCredentials(event);
+    const transaction = await loopback.delivered('transaction');
+    expectRequestWithoutCredentials(transaction.event);
+    const root = [transaction.event.contexts?.trace ?? {}];
+    expect(attributeOf(root, 'http.request.header.cookie.visitor')).toEqual(['[redacted]']);
+    expect(attributeOf(root, 'http.request.header.referer')).toEqual([expect.stringMatching(/\?page=2&token=\[redacted/)]);
+    expect(attributeOf(root, 'http.request.header.user_agent')).toEqual(['loopback-browser/1']);
+    expect(transaction.raw).not.toContain('made-up');
+    expect(raw).not.toContain('made-up');
   });
 });
