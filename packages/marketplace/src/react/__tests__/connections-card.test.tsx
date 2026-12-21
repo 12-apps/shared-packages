@@ -128,3 +128,32 @@ describe('the rows', () => {
     expect(writeText).toHaveBeenCalledWith('https://loja.test/api/webhooks/marketplace/cantina/IFOOD');
   });
 });
+
+/**
+ * On a phone or a touch screen the copy action takes a 40px line of its own and
+ * the ` · ` before it leaves; elsewhere both follow the meta as text.
+ */
+describe('the copy action beside the meta', () => {
+  const rulesFor = (element: Element): string => {
+    const classes = Array.from(element.classList).filter((c) => c.startsWith('css-'));
+    return Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .map((rule) => rule.cssText)
+      .filter((text) => classes.some((c) => text.includes(`.${c}`)))
+      .join('\n');
+  };
+
+  it('is an inline action that takes its own 40px line on a phone or a touch screen', () => {
+    draw([CONNECTION]);
+    const copy = screen.getByTestId('marketplace-connection-IFOOD-copy');
+    expect(getComputedStyle(copy).verticalAlign).toBe('baseline');
+    expect(rulesFor(copy)).toMatch(/@media \(max-width:899\.95px\), ?\(pointer: coarse\) ?\{[^}]*min-height:\s*2\.5rem/u);
+  });
+
+  it('drops the separator on a phone or a touch screen', () => {
+    draw([CONNECTION]);
+    const separator = screen.getByTestId('marketplace-connection-IFOOD-copy').previousElementSibling;
+    expect(separator?.textContent).toBe(' · ');
+    expect(rulesFor(separator!)).toMatch(/@media \(max-width:899\.95px\), ?\(pointer: coarse\) ?\{ ?\.[\w-]+ ?\{ ?display:\s*none;/u);
+  });
+});
