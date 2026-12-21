@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderTextChildren } from './text-children';
@@ -63,6 +63,25 @@ describe('renderTextChildren', () => {
       </Host>,
     );
     expect(screen.getByTestId('host').childElementCount).toBe(4);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('draws no leftover when a mapped list gains a lead and then loses an item', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = (lead: string | null, names: string[]): React.JSX.Element => (
+      <Host>
+        {lead}
+        {names.map((name) => <React.Fragment key={name}><Text>{name}</Text>, </React.Fragment>)}
+      </Host>
+    );
+    const { rerender } = render(view(null, ['A', 'B']));
+    const host = screen.getByTestId('host');
+    expect(host.textContent).toBe('A, B, ');
+    rerender(view('Marcas: ', ['A', 'B']));
+    expect(host.textContent).toBe('Marcas: A, B, ');
+    rerender(view(null, ['B']));
+    expect(host.textContent).toBe('B, ');
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
   });
