@@ -11,8 +11,7 @@ test('the whole card is the heading button’s target, with one tab stop', async
   await page.getByTestId('pieces-target-presses').click({ force: true });
   await expect(page.getByTestId('pieces-target-presses')).toHaveText('Opened 1 times');
 
-  await card.getByRole('button', { name: 'Printers' }).focus();
-  await page.keyboard.press('Enter');
+  await card.getByRole('button', { name: 'Printers' }).press('Enter');
   await expect(page.getByTestId('pieces-target-presses')).toHaveText('Opened 2 times');
   await expect(card).toHaveCSS('outline-style', 'solid');
 });
