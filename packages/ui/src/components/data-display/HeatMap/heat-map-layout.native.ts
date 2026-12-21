@@ -30,7 +30,7 @@ export function useHeatMapLayout(measured: number | null, data: HeatMapData): Na
   const scale = (px: number): number => px * window.fontScale;
   const layout = heatMapLayout(
     data,
-    { width: measured ?? window.width, narrow },
+    { available: measured ?? window.width, narrow },
     { scale, measure: estimateText, boldWeight: bold, mediumWeight: medium },
   );
   return { ...layout, scale };

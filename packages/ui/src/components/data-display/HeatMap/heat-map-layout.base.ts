@@ -20,9 +20,9 @@ export interface HeatMapDrawing {
   mediumWeight: number;
 }
 
-/** Where the grid is drawn: its width (0 until known) and whether the screen is below `md`. */
+/** Where the grid is drawn: the width it has, in px (0 until known), and whether the screen is below `md`. */
 export interface HeatMapPlace {
-  width: number;
+  available: number;
   narrow: boolean;
 }
 
@@ -81,14 +81,14 @@ function figureWidths(data: HeatMapData, drawing: HeatMapDrawing): FigureWidths 
  * moves to the compact step, then the dense one, and only then to the other
  * way round, before it would clip a figure.
  */
-function fitOf(data: HeatMapData, { width, narrow }: HeatMapPlace, drawing: HeatMapDrawing): HeatMapFit {
+function fitOf(data: HeatMapData, { available, narrow }: HeatMapPlace, drawing: HeatMapDrawing): HeatMapFit {
   const { scale } = drawing;
   // Nothing is measured until there is a width: the fit keeps its preference then.
-  const figures = width > 0 ? figureWidths(data, drawing) : UNMEASURED;
+  const figures = available > 0 ? figureWidths(data, drawing) : UNMEASURED;
   const { transpose } = data;
   const fixed = transpose === true || transpose === false;
   return heatMapFit(
-    width,
+    available,
     data.rows.length,
     data.columns.length,
     {
@@ -114,7 +114,7 @@ export function heatMapLayout(data: HeatMapData, place: HeatMapPlace, drawing: H
   const labels = data.columns.map((column) => column.label);
   return {
     fit,
-    labelEvery: denseLabelEvery(place.width, data.columns.length, {
+    labelEvery: denseLabelEvery(place.available, data.columns.length, {
       labelPx: scale(M.denseLabelColumn),
       spacingPx: scale(M.denseGap),
       labelTextPx: widestText(labels, measure, scale(M.denseFontSize), mediumWeight),

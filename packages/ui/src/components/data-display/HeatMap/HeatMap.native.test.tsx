@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,13 +23,16 @@ class LayoutObserver {
 /** Gives the grid a width, as a device's layout pass does: react-native-web reads the box a tick later. */
 async function layOut(width: number): Promise<void> {
   const element = screen.getByTestId('hm');
-  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+  const readWidth = vi.fn(() => width);
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 300 });
-  await act(async () => {
-    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
+  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+  await waitFor(() => expect(readWidth).toHaveBeenCalled());
 }
+
+/** The heat map's own blocks, top to bottom: what is drawn, and so what is not. */
+const blocks = (): string[] =>
+  Array.from(screen.getByTestId('hm').children, (block) => block.getAttribute('data-testid') ?? 'caption');
 
 const windowOf = (width: number, fontScale = 1) =>
   vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width, height: 800, scale: 1, fontScale });
@@ -123,7 +126,7 @@ describe('HeatMap (native)', () => {
     const unmeasured = screen.getByTestId('hm-cell-2-10');
     expect(unmeasured).toHaveAccessibleName('Ter, 10h, —');
     expect(unmeasured).toHaveAttribute('data-reason', 'unmeasured');
-    expect(screen.queryByTestId('hm-legend-unmeasured')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hm-legend').textContent).toBe('abaixo da metaacima da meta— sem venda na hora');
     cleanup();
     draw({ labels: { ...LABELS, unmeasured: 'sem custo na hora' } });
     expect(cell('Ter, 10h, — sem custo na hora')).toBeInTheDocument();
@@ -215,6 +218,7 @@ describe('HeatMap (native)', () => {
 
   it('draws the legend for the eye only, and not at all when told', () => {
     draw();
+    expect(blocks()).toEqual(['caption', 'hm-table', 'hm-legend']);
     const legend = screen.getByTestId('hm-legend');
     expect(legend).toHaveAttribute('aria-hidden', 'true');
     for (const words of ['abaixo da meta', 'acima da meta', '— sem venda na hora']) {
@@ -222,7 +226,7 @@ describe('HeatMap (native)', () => {
     }
     cleanup();
     draw({ legend: false });
-    expect(screen.queryByTestId('hm-legend')).not.toBeInTheDocument();
+    expect(blocks()).toEqual(['caption', 'hm-table']);
   });
 
   it.each(['light', 'dark'] as const)('reads every figure at 4.5:1 on its cell in %s', (mode) => {

@@ -22,7 +22,7 @@ export function useHeatMapLayout(
   const measure = React.useMemo(() => createTextMeasure(element), [element, width]);
   return heatMapLayout(
     data,
-    { width, narrow },
+    { available: width, narrow },
     {
       scale: (px) => remPx(theme, px),
       measure,
