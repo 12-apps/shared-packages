@@ -6,24 +6,30 @@ import {
   ARROW_ALPHA,
   ARROW_OFFSET,
   ARROWS_DEFAULTS,
-  COUNTER_SCRIM_ALPHA,
   DOT,
   INDICATORS_DEFAULTS,
   LINE,
   NUMBER,
   PILL,
-  PILL_ON_PHOTO,
   THUMBNAIL,
   thumbnailSide,
 } from './Carousel.metrics';
+import {
+  arrowPaint,
+  indicatorGround,
+  markPaint,
+  PHOTO_SCRIM,
+  thumbnailPaint,
+  type ArrowPaint,
+  type MarkPaint,
+} from './Carousel.paint.native';
 import type { CarouselArrowsProps, CarouselIndicatorsProps, CarouselThumbnailsProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
 import { Icon } from '../../../icons/Icon.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { BLACK, WHITE } from '../../../tokens/shadow';
-import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { WHITE } from '../../../tokens/shadow';
+import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { withDefaults } from '../../../utils/withDefaults';
 
@@ -37,7 +43,7 @@ const ARROW_SIDES: Record<SizeValue, number> = { xs: 34, sm: 34, md: 40, lg: 48,
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
   middle: { alignItems: 'center', justifyContent: 'center' },
-  number: { borderWidth: 1 },
+  outline: { borderWidth: 1 },
   arrow: { position: 'absolute', top: '50%', zIndex: 3 },
   counter: { position: 'absolute', zIndex: 2 },
   counterText: { fontWeight: '600', color: WHITE },
@@ -49,37 +55,35 @@ const styles = StyleSheet.create({
 interface MarkProps {
   index: number;
   isActive: boolean;
-  accent: UiPaletteColor;
-  /** Drawn over the photo rather than on the page. */
-  onPhoto: boolean;
+  paint: MarkPaint;
 }
 
-function LineMark({ isActive, accent }: MarkProps): React.JSX.Element {
+function LineMark({ isActive, paint }: MarkProps): React.JSX.Element {
   return (
     <View
       style={{
         width: isActive ? LINE.activeWidth : LINE.width,
         height: LINE.height,
         borderRadius: LINE.height / 2,
-        backgroundColor: isActive ? accent.main : alpha(accent.main, LINE.idleAlpha),
+        backgroundColor: paint.fill,
       }}
     />
   );
 }
 
-function NumberMark({ index, isActive, accent }: MarkProps): React.JSX.Element {
+function NumberMark({ index, isActive, paint }: MarkProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View
       style={[
         styles.middle,
-        styles.number,
+        styles.outline,
         {
           width: NUMBER.side,
           height: NUMBER.side,
           borderRadius: NUMBER.side / 2,
-          borderColor: accent.main,
-          backgroundColor: isActive ? accent.main : 'transparent',
+          borderColor: paint.edge,
+          backgroundColor: paint.fill,
         },
       ]}
     >
@@ -88,7 +92,7 @@ function NumberMark({ index, isActive, accent }: MarkProps): React.JSX.Element {
           fontFamily: theme.typography.fontFamily,
           fontSize: NUMBER.fontSize,
           fontWeight: isActive ? 'bold' : 'normal',
-          color: isActive ? accent.contrastText : accent.main,
+          color: paint.ink,
         }}
       >
         {index + 1}
@@ -97,35 +101,32 @@ function NumberMark({ index, isActive, accent }: MarkProps): React.JSX.Element {
   );
 }
 
-function DotMark({ isActive, accent }: MarkProps): React.JSX.Element {
+function DotMark({ isActive, paint }: MarkProps): React.JSX.Element {
   return (
     <View
-      style={{
-        width: DOT_SIDE,
-        height: DOT_SIDE,
-        borderRadius: DOT_SIDE / 2,
-        backgroundColor: isActive ? accent.main : alpha(accent.main, DOT.idleAlpha),
-        transform: [{ scale: isActive ? DOT.activeScale : 1 }],
-      }}
+      style={[
+        styles.outline,
+        {
+          width: DOT_SIDE,
+          height: DOT_SIDE,
+          borderRadius: DOT_SIDE / 2,
+          borderColor: paint.edge,
+          backgroundColor: paint.fill,
+          transform: [{ scale: isActive ? DOT.activeScale : 1 }],
+        },
+      ]}
     />
   );
 }
 
-/** Ink on the page; light on the scrim chip over a photo. */
-const pillColour = (theme: UiTheme, isActive: boolean, onPhoto: boolean): string => {
-  const ink = onPhoto ? WHITE : theme.palette.text.primary;
-  return isActive ? ink : alpha(ink, onPhoto ? PILL_ON_PHOTO.idleAlpha : PILL.idleAlpha);
-};
-
-function PillMark({ isActive, onPhoto }: MarkProps): React.JSX.Element {
-  const theme = useUiTheme();
+function PillMark({ isActive, paint }: MarkProps): React.JSX.Element {
   return (
     <View
       style={{
         width: isActive ? PILL.activeWidth : PILL.width,
         height: PILL.height,
         borderRadius: PILL.radius,
-        backgroundColor: pillColour(theme, isActive, onPhoto),
+        backgroundColor: paint.fill,
       }}
     />
   );
@@ -133,12 +134,20 @@ function PillMark({ isActive, onPhoto }: MarkProps): React.JSX.Element {
 
 type IndicatorVariant = NonNullable<CarouselIndicatorsBaseProps['variant']>;
 
-/** Each look: its mark, the box a finger hits, and how far past it a tap still counts. */
-const INDICATORS: Record<IndicatorVariant, { Mark: React.FC<MarkProps>; target: ViewStyle; hitSlop?: number }> = {
-  lines: { Mark: LineMark, target: { height: LINE.height }, hitSlop: 10 },
-  numbers: { Mark: NumberMark, target: { width: NUMBER.side, height: NUMBER.side } },
-  dots: { Mark: DotMark, target: { width: DOT_TARGET, height: DOT_TARGET } },
-  pills: { Mark: PillMark, target: { width: PILL.target, height: PILL.target } },
+interface IndicatorLook {
+  Mark: React.FC<MarkProps>;
+  /** The box a finger hits, and how far past it a tap still counts. */
+  target: ViewStyle;
+  hitSlop?: number;
+  /** The chip's padding around the row over a photo, in spacing units. */
+  chip: { x: number; y: number };
+}
+
+const INDICATORS: Record<IndicatorVariant, IndicatorLook> = {
+  lines: { Mark: LineMark, target: { height: LINE.height }, hitSlop: 10, chip: { x: 1, y: 1 } },
+  numbers: { Mark: NumberMark, target: { width: NUMBER.side, height: NUMBER.side }, chip: { x: 0.5, y: 0.5 } },
+  dots: { Mark: DotMark, target: { width: DOT_TARGET, height: DOT_TARGET }, chip: { x: 0.5, y: 0 } },
+  pills: { Mark: PillMark, target: { width: PILL.target, height: PILL.target }, chip: { x: 0.5, y: 0 } },
 };
 
 type IndicatorPosition = NonNullable<CarouselIndicatorsBaseProps['position']>;
@@ -161,11 +170,12 @@ const indicatorPlace = (theme: UiTheme, position: IndicatorPosition): ViewStyle 
   }
 };
 
-/** Pills over the photo sit on a scrim chip so they hold contrast on any picture. */
-const pillChip = (theme: UiTheme): ViewStyle => ({
-  backgroundColor: alpha(BLACK, PILL_ON_PHOTO.scrimAlpha),
+/** Over a photo the row sits on a chip of its own, so it reads on any picture. */
+const indicatorChip = (theme: UiTheme, variant: IndicatorVariant, { x, y }: IndicatorLook['chip']): ViewStyle => ({
+  backgroundColor: indicatorGround(theme, variant),
   borderRadius: theme.spacing(2),
-  paddingHorizontal: theme.spacing(0.5),
+  paddingHorizontal: theme.spacing(x),
+  paddingVertical: theme.spacing(y),
 });
 
 const activeData = (active: boolean): object => ({ dataSet: { active } });
@@ -176,16 +186,21 @@ export function CarouselIndicators(props: CarouselIndicatorsProps): React.JSX.El
     INDICATORS_DEFAULTS,
   ) as CarouselIndicatorsProps & Required<Pick<CarouselIndicatorsProps, keyof typeof INDICATORS_DEFAULTS>>;
   const theme = useUiTheme();
-  const { Mark, target, hitSlop } = INDICATORS[variant] ?? INDICATORS.dots;
+  const { Mark, target, hitSlop, chip } = INDICATORS[variant] ?? INDICATORS.dots;
   const goToSlide = copy?.goToSlide ?? EN_US_CAROUSEL_COPY.goToSlide;
   const onPhoto = position !== 'below';
-  const pills = variant === 'pills';
 
   return (
     <View
       testID="carousel-indicators"
       // Pills carry their own 24 px target, so their pitch is the target.
-      style={[styles.row, { gap: pills ? 0 : theme.spacing(1) }, pills && onPhoto && pillChip(theme), indicatorPlace(theme, position), style]}
+      style={[
+        styles.row,
+        { gap: variant === 'pills' ? 0 : theme.spacing(1) },
+        onPhoto && indicatorChip(theme, variant, chip),
+        indicatorPlace(theme, position),
+        style,
+      ]}
     >
       {Array.from({ length: count }, (_, index) => {
         const isActive = index === activeIndex;
@@ -201,7 +216,7 @@ export function CarouselIndicators(props: CarouselIndicatorsProps): React.JSX.El
             {...activeData(isActive)}
             style={[styles.middle, target]}
           >
-            <Mark index={index} isActive={isActive} accent={theme.palette[color]} onPhoto={onPhoto} />
+            <Mark index={index} isActive={isActive} paint={markPaint(theme, { variant, color, onPhoto, isActive })} />
           </Pressable>
         );
       })}
@@ -216,13 +231,11 @@ interface ArrowProps {
   disabled: boolean;
   onPress: () => void;
   look: ViewStyle;
-  ink: string;
-  /** At rest; a press brings it to 1. */
-  opacity: number;
+  paint: ArrowPaint;
   style: CarouselArrowsProps['style'];
 }
 
-function Arrow({ side, label, testID, disabled, onPress, look, ink, opacity, style }: ArrowProps): React.JSX.Element {
+function Arrow({ side, label, testID, disabled, onPress, look, paint, style }: ArrowProps): React.JSX.Element {
   return (
     <Pressable
       testID={testID}
@@ -235,11 +248,11 @@ function Arrow({ side, label, testID, disabled, onPress, look, ink, opacity, sty
         styles.arrow,
         styles.middle,
         look,
-        { opacity: disabled ? ARROW_ALPHA.disabled : pressed ? 1 : opacity },
+        { backgroundColor: pressed ? paint.pressedGround : paint.ground, opacity: disabled ? ARROW_ALPHA.disabled : 1 },
         style,
       ]}
     >
-      <Icon name={side === 'left' ? 'ChevronLeft' : 'ChevronRight'} size={ARROW_ICON} color={ink} />
+      <Icon name={side === 'left' ? 'ChevronLeft' : 'ChevronRight'} size={ARROW_ICON} color={paint.ink} />
     </Pressable>
   );
 }
@@ -260,13 +273,8 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
     height: diameter,
     borderRadius: diameter / 2,
     transform: [{ translateY: -diameter / 2 }],
-    backgroundColor: alpha(theme.palette.background.paper, surface ? ARROW_ALPHA.surfaceGround : ARROW_ALPHA.ground),
   };
-  const shared = {
-    ink: surface ? theme.palette.text.primary : theme.palette[color].main,
-    opacity: position === 'overlay' && !surface ? ARROW_ALPHA.overlay : 1,
-    style,
-  };
+  const shared = { paint: arrowPaint(theme, color, surface), style };
 
   return (
     // No box of its own: the arrows are placed against the frame, as on the web.
@@ -311,7 +319,7 @@ export function CarouselCounter({ text, position = 'top-end' }: {
           paddingHorizontal: theme.spacing(1),
           paddingVertical: theme.spacing(0.25),
           borderRadius: theme.spacing(2),
-          backgroundColor: alpha(BLACK, COUNTER_SCRIM_ALPHA),
+          backgroundColor: PHOTO_SCRIM,
         },
       ]}
     >
@@ -330,6 +338,7 @@ function Thumbnail({ item, index, isActive, side, onSelect }: {
   onSelect: () => void;
 }): React.JSX.Element {
   const theme = useUiTheme();
+  const paint = thumbnailPaint(theme);
   return (
     <Pressable
       testID={`carousel-thumbnail-${index}`}
@@ -344,8 +353,9 @@ function Thumbnail({ item, index, isActive, side, onSelect }: {
           width: side,
           height: side,
           borderRadius: theme.radius.md,
-          borderColor: isActive ? theme.palette.primary.main : 'transparent',
-          opacity: isActive ? 1 : THUMBNAIL.idleOpacity,
+          borderColor: isActive ? paint.edge : 'transparent',
+          // Only a photo is dimmed: a number has to stay readable.
+          opacity: isActive || !item.image ? 1 : THUMBNAIL.idleOpacity,
         },
       ]}
     >
@@ -353,8 +363,8 @@ function Thumbnail({ item, index, isActive, side, onSelect }: {
         <Image source={{ uri: item.image }} resizeMode="cover" accessible={false} style={styles.fill} />
       ) : (
         // No image to show, so the slide's number stands in for it.
-        <View style={[styles.fill, styles.middle, { backgroundColor: theme.palette.grey[300] }]}>
-          <Text style={[muiTypeStyle(theme, 'caption'), { color: theme.palette.text.primary }]}>{index + 1}</Text>
+        <View style={[styles.fill, styles.middle, { backgroundColor: paint.tile }]}>
+          <Text style={[muiTypeStyle(theme, 'caption'), { color: paint.ink }]}>{index + 1}</Text>
         </View>
       )}
     </Pressable>
@@ -375,7 +385,7 @@ export function CarouselThumbnails({ items, activeIndex, onSelect, size = 'sm', 
           gap: theme.spacing(1),
           padding: theme.spacing(1),
           borderRadius: theme.radius.md,
-          backgroundColor: alpha(theme.palette.background.paper, THUMBNAIL.groundAlpha),
+          backgroundColor: thumbnailPaint(theme).ground,
         },
         style,
       ]}

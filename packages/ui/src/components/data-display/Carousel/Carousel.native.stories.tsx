@@ -185,6 +185,14 @@ export const LooksAndStates: Story = {
           height={200}
         />
       </Case>
+      <Case title="a white photo and a black one, dots, default arrows, words" id="extremes">
+        <Carousel
+          {...base}
+          items={['#ffffff', '#000000'].map((tone, index) => ({ id: tone, content: null, image: photo(tone), title: 'Prato do dia', description: `Foto ${index + 1}` }))}
+          color="warning"
+          height={200}
+        />
+      </Case>
       <Case title="thumbnails, frame left open by the host" id="thumbnails">
         <Carousel {...base} items={PHOTOS.slice(0, 3)} animation="fade" showThumbnails showIndicators={false} showArrows={false} height={160} style={styles.thumbnails} />
       </Case>

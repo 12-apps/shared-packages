@@ -1,16 +1,19 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Carousel, type CarouselProps } from './index.native';
+import { arrowPaint, indicatorGround } from './Carousel.paint.native';
 import { drag } from '../../../platform/__tests__/touch.fixture';
 import { PT_BR_CAROUSEL_COPY } from '../../../pt-BR';
+import { createUiTheme } from '../../../tokens/theme';
 
-const PHOTOS = ['a', 'b', 'c', 'd'].map((id) => ({ id, content: null, image: `https://x.test/${id}.jpg`, alt: `Foto ${id}` }));
+const photos = (count = 4) =>
+  ['a', 'b', 'c', 'd'].slice(0, count).map((id) => ({ id, content: null, image: `https://x.test/${id}.jpg`, alt: `Foto ${id}` }));
 
 const mount = async (props: Partial<CarouselProps> = {}) => {
-  const all = { items: PHOTOS, copy: PT_BR_CAROUSEL_COPY, ...props };
+  const all = { items: photos(), copy: PT_BR_CAROUSEL_COPY, ...props };
   const view = render(<Carousel {...all} />);
   // The reduced-motion answer arrives a tick after mount.
   await act(async () => {});
@@ -79,7 +82,7 @@ describe('Carousel on React Native', () => {
     drag(photo(), [100, 300], [100, 100]);
     expect(onClick).not.toHaveBeenCalled();
     drag(photo(), [100, 100], [102, 100]);
-    expect(onClick).toHaveBeenCalledExactlyOnceWith(PHOTOS[1], 1);
+    expect(onClick).toHaveBeenCalledExactlyOnceWith(photos()[1], 1);
   });
 
   it('answers the arrow keys and Enter in a browser', async () => {
@@ -89,15 +92,15 @@ describe('Carousel on React Native', () => {
     fireEvent.keyDown(frame(), { key: 'ArrowRight' });
     expect(shown()).toBe(1);
     fireEvent.keyDown(frame(), { key: 'Enter' });
-    expect(onClick).toHaveBeenCalledExactlyOnceWith(PHOTOS[1], 1);
+    expect(onClick).toHaveBeenCalledExactlyOnceWith(photos()[1], 1);
   });
 
   it('reports focus and blur', async () => {
     const onFocus = vi.fn();
     const onBlur = vi.fn();
     await mount({ onFocus, onBlur });
-    fireEvent.focus(frame());
-    fireEvent.blur(frame());
+    fireEvent.focusIn(frame());
+    fireEvent.focusOut(frame());
     expect(onFocus).toHaveBeenCalledOnce();
     expect(onBlur).toHaveBeenCalledOnce();
   });
@@ -107,7 +110,7 @@ describe('Carousel on React Native', () => {
     ['color to the arrows', { color: 'danger' }, () => part('carousel-next-button')],
     ['color to the indicators', { color: 'danger' }, () => part('carousel-indicator-0')],
     ['arrowVariant', { arrowVariant: 'surface' }, () => part('carousel-next-button')],
-    ['arrowPosition', { arrowPosition: 'inside' }, () => part('carousel-next-button')],
+    ['arrowPosition', { arrowPosition: 'outside' }, () => part('carousel-next-button')],
     ['indicatorVariant', { indicatorVariant: 'numbers' }, () => part('carousel-indicator-0')],
     ['indicatorPosition', { indicatorPosition: 'top' }, () => part('carousel-indicators')],
     ['counterPosition', { counterPosition: 'bottom-end' }, () => part('carousel-counter').parentElement],
@@ -128,7 +131,7 @@ describe('Carousel on React Native', () => {
     expect(slide(0)).toHaveAttribute('aria-label', PT_BR_CAROUSEL_COPY.slideLabel?.(1, 4));
     expect(slide(0)).toHaveAttribute('aria-roledescription', PT_BR_CAROUSEL_COPY.slideRoleDescription);
     expect(screen.getByRole('img', { name: 'Foto a' })).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: 'Foto b' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Foto b' })).toBeNull());
     expect(screen.getByTestId('carousel-track')).toHaveAttribute('aria-live', 'polite');
     update({ autoPlay: true });
     expect(screen.getByTestId('carousel-track')).toHaveAttribute('aria-live', 'off');
@@ -138,7 +141,7 @@ describe('Carousel on React Native', () => {
     const { update } = await mount({ startIndex: 9, showCounter: true });
     expect(shown()).toBe(3);
     expect(screen.getByTestId('carousel-counter')).toHaveTextContent(PT_BR_CAROUSEL_COPY.position?.(4, 4) ?? '');
-    update({ items: PHOTOS.slice(0, 2) });
+    update({ items: photos(2) });
     expect(shown()).toBe(1);
   });
 
@@ -158,15 +161,15 @@ describe('Carousel on React Native', () => {
   });
 
   it('draws no chrome for one slide, no arrows while disabled or for touch, and the row below outside the frame', async () => {
-    const { update } = await mount({ items: PHOTOS.slice(0, 1), showCounter: true, showThumbnails: true });
+    const { update } = await mount({ items: photos(1), showCounter: true, showThumbnails: true });
     for (const id of ['carousel-navigation', 'carousel-indicators', 'carousel-counter', 'carousel-thumbnails']) {
-      expect(screen.queryByTestId(id)).toBeNull();
+      await waitFor(() => expect(screen.queryByTestId(id)).toBeNull());
     }
     expect(frame()).not.toHaveAttribute('tabindex');
-    update({ items: PHOTOS, disabled: true });
-    expect(screen.queryByTestId('carousel-navigation')).toBeNull();
-    update({ items: PHOTOS, hideArrowsOnTouch: true, indicatorPosition: 'below' });
-    expect(screen.queryByTestId('carousel-navigation')).toBeNull();
+    update({ items: photos(), disabled: true });
+    await waitFor(() => expect(screen.queryByTestId('carousel-navigation')).toBeNull());
+    update({ items: photos(), hideArrowsOnTouch: true, indicatorPosition: 'below' });
+    await waitFor(() => expect(screen.queryByTestId('carousel-navigation')).toBeNull());
     expect(frame()).not.toContainElement(screen.getByTestId('carousel-indicators'));
   });
 
@@ -194,12 +197,38 @@ describe('Carousel on React Native', () => {
     expect(slide(1)).toContainElement(screen.getByTestId('own'));
   });
 
+  it('puts its words over a photo on a scrim, and a host element beside it', async () => {
+    const [photo] = photos(1);
+    const { update } = await mount({ items: [{ ...photo!, title: 'Promoção', content: 'Leve dois' }] });
+    const caption = () => screen.getByTestId('carousel-caption');
+    expect(caption()).toHaveTextContent('PromoçãoLeve dois');
+    expect(caption()).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.6)' });
+    expect(screen.getByText('Leve dois')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+    update({ items: [{ ...photo!, title: 'Promoção', content: <Text testID="own">Meu slide</Text> }] });
+    expect(caption()).not.toContainElement(screen.getByTestId('own'));
+    update({ items: [{ ...photo!, content: <>Leve {2}</> }] });
+    expect(caption()).toHaveTextContent('Leve 2');
+    update({ items: [{ id: 'w', title: 'Promoção', content: null }] });
+    expect(caption()).not.toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.6)' });
+  });
+
+  it('draws the painted colours: a chip only over the photo, and a number never dimmed', async () => {
+    const theme = createUiTheme();
+    const words = [{ id: 'a', content: 'um' }, { id: 'b', content: 'dois' }];
+    const { update } = await mount({ items: words, showThumbnails: true, indicatorVariant: 'numbers' });
+    expect(part('carousel-indicators')).toHaveStyle({ backgroundColor: indicatorGround(theme, 'numbers') });
+    expect(part('carousel-thumbnail-1')).toHaveStyle({ opacity: '1' });
+    expect(part('carousel-next-button')).toHaveStyle({ backgroundColor: arrowPaint(theme, 'primary', false).ground, opacity: '1' });
+    update({ indicatorPosition: 'below' });
+    expect(part('carousel-indicators')).not.toHaveStyle({ backgroundColor: indicatorGround(theme, 'numbers') });
+  });
+
   it('shows only a spinner while loading, and swipes once it is done', async () => {
     const { update } = await mount({ loading: true });
     const spinner = screen.getByRole('progressbar').outerHTML;
     update({ loading: true, color: 'danger' });
     expect(screen.getByRole('progressbar').outerHTML).not.toBe(spinner);
-    expect(screen.queryByTestId('carousel-container')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('carousel-container')).toBeNull());
     update({ loading: false });
     swipe(300, 100);
     expect(shown()).toBe(1);
@@ -207,18 +236,13 @@ describe('Carousel on React Native', () => {
 });
 
 describe('the page turn', () => {
-  const visible = () => PHOTOS.flatMap((_, i) => (getComputedStyle(slide(i)).display === 'none' ? [] : [i]));
+  const visible = () => photos().flatMap((_, i) => (getComputedStyle(slide(i)).display === 'none' ? [] : [i]));
 
   it('keeps the photo it leaves under the new one until the turn ends', async () => {
     reduceMotion(false);
     // react-native-web ends every animation at once under a test runner, so the end is ours to call.
-    let end: Animated.EndCallback = () => {};
-    const timing = vi.spyOn(Animated, 'timing').mockReturnValue({
-      start: (callback: Animated.EndCallback) => {
-        end = callback;
-      },
-      stop: () => {},
-    } as Animated.CompositeAnimation);
+    const start = vi.fn<(end: Animated.EndCallback) => void>();
+    const timing = vi.spyOn(Animated, 'timing').mockReturnValue({ start, stop: () => {} } as unknown as Animated.CompositeAnimation);
     await mount({ animation: 'fade' });
     expect(timing).not.toHaveBeenCalled();
 
@@ -227,7 +251,7 @@ describe('the page turn', () => {
     expect(slide(0)).toHaveAttribute('aria-hidden', 'true');
     expect(slide(1)).toHaveStyle({ opacity: '0' });
     expect(timing).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 600 }));
-    act(() => end({ finished: true }));
+    act(() => start.mock.calls[0]?.[0]({ finished: true }));
     expect(visible()).toEqual([1]);
   });
 

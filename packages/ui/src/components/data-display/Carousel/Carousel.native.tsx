@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useCarouselNavigation, useItemClick } from './Carousel.hooks';
 import { carouselKeyAction } from './Carousel.keys';
@@ -97,6 +97,19 @@ function Indicators({ props, nav }: { props: ResolvedCarouselProps; nav: Navigat
   );
 }
 
+function LoadingFrame({ color, style }: { color: ResolvedCarouselProps['color']; style: StyleProp<ViewStyle> }): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View style={[styles.frame, styles.loading, style]}>
+      <ActivityIndicator size={Platform.OS === 'ios' ? 'large' : 40} color={theme.palette[color].main} />
+    </View>
+  );
+}
+
+/** The indicators take a row under the frame, outside it. */
+const hasRowBelow = ({ items, showIndicators, indicatorPosition }: ResolvedCarouselProps): boolean =>
+  items.length > 1 && showIndicators && indicatorPosition === 'below';
+
 /**
  * The native carousel: the web's contract on React Native primitives. A swipe
  * is read when the finger lifts and then turns the page; the slides do not
@@ -129,15 +142,9 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
 
   const frame = frameStyle(theme, resolved);
 
-  if (loading) {
-    return (
-      <View style={[styles.frame, frame, styles.loading, style]}>
-        <ActivityIndicator size={Platform.OS === 'ios' ? 'large' : 40} color={theme.palette[color].main} />
-      </View>
-    );
-  }
+  if (loading) return <LoadingFrame color={color} style={[frame, style]} />;
 
-  const below = many && resolved.showIndicators && resolved.indicatorPosition === 'below';
+  const below = hasRowBelow(resolved);
   const body = (
     <View
       testID="carousel-container"

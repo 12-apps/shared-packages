@@ -1,15 +1,16 @@
 import * as React from 'react';
-import { Animated, Image, Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import type { CarouselBaseProps, CarouselItem } from './Carousel.base';
+import { PHOTO_SCRIM } from './Carousel.paint.native';
 import { enteringStyle, useSlideTurn, type TrackSize } from './Carousel.transition.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { BLACK, WHITE } from '../../../tokens/shadow';
+import { WHITE } from '../../../tokens/shadow';
+import type { UiTheme } from '../../../tokens/theme';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -20,37 +21,60 @@ const styles = StyleSheet.create({
   over: { zIndex: 1 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   caption: { zIndex: 1, padding: 24, alignItems: 'center' },
+  words: { alignItems: 'center' },
   centred: { textAlign: 'center' },
 });
 
-/** White over a photo, with a shadow so it reads on any picture. */
-const onPhoto = (offset: number, blur: number): TextStyle => ({
-  color: WHITE,
-  textShadowColor: alpha(BLACK, 0.5),
-  textShadowOffset: { width: 0, height: offset },
-  textShadowRadius: blur,
-});
+/** Text the carousel wraps itself, alone, in a fragment or among a host's own elements. */
+const hasOwnText = (content: React.ReactNode): boolean =>
+  React.Children.toArray(content).some((child) =>
+    React.isValidElement<React.PropsWithChildren>(child)
+      ? child.type === React.Fragment && hasOwnText(child.props.children)
+      : child !== '',
+  );
 
-function SlideCaption({ title, description, content, image }: CarouselItem): React.JSX.Element | null {
+/** The ground and the inks of a slide's words: white on a scrim over a photo, the theme's text on the page. */
+function wordsLook(theme: UiTheme, overPhoto: boolean): { ground?: ViewStyle; primary: string; secondary: string } {
+  if (!overPhoto) return theme.palette.text;
+  const ground = {
+    backgroundColor: PHOTO_SCRIM,
+    borderRadius: theme.spacing(2),
+    paddingHorizontal: theme.spacing(2),
+    paddingVertical: theme.spacing(1),
+  };
+  return { ground, primary: WHITE, secondary: WHITE };
+}
+
+function SlideWords({ title, description, image, children }: Omit<CarouselItem, 'content'> & { children?: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
-  const { primary, secondary } = theme.palette.text;
-  if (!title && !description && (content === null || content === undefined || content === '')) return null;
-
+  const { ground, primary, secondary } = wordsLook(theme, Boolean(image));
   return (
-    <View style={styles.caption}>
+    <View testID="carousel-caption" style={[styles.words, ground]}>
       {title ? (
         <Text
           role="heading"
           {...webAria({ 'aria-level': 5 })}
-          style={[muiTypeStyle(theme, 'h5'), styles.centred, { marginBottom: theme.spacing(1) }, image ? onPhoto(2, 4) : { color: primary }]}
+          style={[muiTypeStyle(theme, 'h5'), styles.centred, { marginBottom: theme.spacing(1), color: primary }]}
         >
           {title}
         </Text>
       ) : null}
-      {description ? (
-        <Text style={[muiTypeStyle(theme, 'body1'), styles.centred, image ? onPhoto(1, 2) : { color: secondary }]}>{description}</Text>
-      ) : null}
-      {renderTextChildren(content, { ...muiTypeStyle(theme, 'body1'), textAlign: 'center', color: primary })}
+      {description ? <Text style={[muiTypeStyle(theme, 'body1'), styles.centred, { color: secondary }]}>{description}</Text> : null}
+      {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), textAlign: 'center', color: primary })}
+    </View>
+  );
+}
+
+/** What a slide says over its photo; a host's own elements stay off the scrim. */
+function SlideCaption({ content, ...item }: CarouselItem): React.JSX.Element | null {
+  const ownText = hasOwnText(content);
+  const worded = Boolean(item.title || item.description) || ownText;
+  if (!worded && !content) return null;
+
+  return (
+    <View style={styles.caption}>
+      {worded ? <SlideWords {...item}>{ownText ? content : null}</SlideWords> : null}
+      {ownText ? null : content}
     </View>
   );
 }
