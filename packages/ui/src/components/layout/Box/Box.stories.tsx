@@ -451,7 +451,7 @@ export const ActionGrounds: Story = {
 function KeptEndLog() {
   const [lines, setLines] = React.useState(8);
   return (
-    <Box gap={1} width={240}>
+    <Box gap={1} width={300}>
       <Box scroll="end" height={160} p={1} gap={1} bordered dataTestId="log">
         {Array.from({ length: lines }, (_, index) => (
           <Box key={index} p={1} bg="paper" radius="sm" bordered>
