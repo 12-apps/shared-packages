@@ -48,7 +48,7 @@ describe("the store token", () => {
 
     expect(await ninetyNineFoodStoreToken(shop.at(0))).toEqual({
       kind: "retry",
-      reason: "99Food store token expired and is being refreshed: the next get is allowed in 30 s",
+      reason: "99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in 30 s",
     });
     expect(await ninetyNineFoodStoreToken(shop.at(10 * SECOND))).toEqual({
       kind: "retry",
@@ -151,6 +151,19 @@ describe("the store token", () => {
     const ctx = { ...store(platform.http).at(0), merchantId: undefined };
     expect(await ninetyNineFoodStoreCall(ctx, { method: "GET", path: "/v1/x", fields: {} })).toEqual(refused("the connection names no merchant"));
     expect(platform.requests).toEqual([]);
+  });
+
+  it("[T13] after a refresh that failed, never says one is under way, and still waits out its 2 minutes", async () => {
+    for (const failed of [new Error("timeout"), answer(10103, "said")]) {
+      const platform = openPlatform({ get: [EXPIRED], refresh: [failed] });
+      const shop = store(platform.http);
+      await ninetyNineFoodStoreToken(shop.at(0));
+      expect(await ninetyNineFoodStoreToken(shop.at(31 * SECOND))).toEqual({
+        kind: "retry",
+        reason: "99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in 30 s",
+      });
+      expect(platform.paths()).toEqual(["get", "refresh", "get"]);
+    }
   });
 });
 

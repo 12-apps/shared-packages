@@ -33,8 +33,8 @@ export interface NinetyNineFoodRequest {
 }
 
 const MESSAGE_LIMIT = 300;
-/** Fields that grant access: a text that repeats one is never handed on. */
-const SECRET_FIELDS = ["app_secret", "auth_token"];
+/** Fields that grant access, or prove it: a text that repeats one is never handed on. */
+const SECRET_FIELDS = ["app_secret", "auth_token", "sign"];
 
 /** One flat JSON object; a `bigint` is written digit by digit, as an integer. */
 function jsonBody(fields: NinetyNineFoodFields): string {

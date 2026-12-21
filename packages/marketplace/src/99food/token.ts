@@ -90,8 +90,9 @@ async function buyToken(ctx: AdapterCallContext, key: string, merchantId: string
   if (answer.kind !== "errno" || answer.errno !== TOKEN_EXPIRED) return stopOf(ctx, answer);
   const stop = await refresh(ctx, key, merchantId);
   if (stop) return stop;
+  // The refresh asked for may have failed, now or before: say that it was asked, never that it is under way.
   const seconds = Math.ceil(paceWaitMs(ctx, `${key}:get`) / 1000);
-  return { kind: "retry", reason: `99Food store token expired and is being refreshed: the next get is allowed in ${seconds} s` };
+  return { kind: "retry", reason: `99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in ${seconds} s` };
 }
 
 /** The store's token: the cached one while it lasts, else one bought for every call that asks at once. */

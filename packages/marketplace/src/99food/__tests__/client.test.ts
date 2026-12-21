@@ -92,4 +92,24 @@ describe("ninetyNineFoodCall", () => {
     const said = await get(openPlatform({ other: [answer(10001, "x".repeat(5000))] }));
     expect(said).toEqual({ kind: "errno", errno: 10001, message: "x".repeat(300) });
   });
+
+  it("[N6] never hands on the signature that an error text repeats", async () => {
+    const signed = async (reply: (sign: string) => ReturnType<typeof answer>) => {
+      const sent: string[] = [];
+      const { at } = store(async (request) => {
+        const { sign } = JSON.parse(request.body ?? "{}") as { sign: string };
+        sent.push(sign);
+        return reply(sign);
+      });
+      const said = await ninetyNineFoodSignedCall(at(0), { path: "/v1/x", fields: { page_no: 1 }, appId: "string" });
+      expect(sent).toEqual([expect.stringMatching(/^[0-9a-f]{32}$/)]);
+      return said;
+    };
+    const safe = "bad sign [redacted]";
+    expect(await signed((sign) => answer(10104, `bad sign ${sign}`))).toEqual({ kind: "errno", errno: 10104, message: safe });
+    const lost = (sign: string): never => {
+      throw new Error(`bad sign ${sign}`);
+    };
+    expect(await signed(lost)).toEqual({ kind: "retry", reason: safe });
+  });
 });
