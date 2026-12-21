@@ -174,4 +174,21 @@ describe('the captions', () => {
     ];
     for (const caption of captions) expect(getComputedStyle(caption).opacity).toBe('1');
   });
+
+  it("draw a linked store's meta at full strength too", () => {
+    draw([{ ...CONNECTION, authMode: 'LINKED' }], ['IFOOD']);
+    const meta = within(screen.getByTestId('marketplace-connection-IFOOD')).getByText(/^Loja cantina0/u);
+    expect(screen.queryAllByTestId('marketplace-connection-IFOOD-copy')).toHaveLength(0);
+    expect(getComputedStyle(meta).opacity).toBe('1');
+  });
+});
+
+describe('the rule between rows', () => {
+  it('draws no rule above the first row and one above each row after it', () => {
+    draw([], ['IFOOD', 'RAPPI']);
+    const [first, second] = ['IFOOD', 'RAPPI'].map((id) => getComputedStyle(screen.getByTestId(`marketplace-connection-${id}`)));
+    expect(first!.borderTopStyle).not.toBe('solid');
+    expect(second!.borderTopStyle).toBe('solid');
+    expect(second!.borderTopWidth).toBe('1px');
+  });
 });
