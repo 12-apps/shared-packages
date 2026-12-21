@@ -61,6 +61,21 @@ describe('useDragResponder', () => {
     expect(outer).toHaveBeenCalledOnce();
   });
 
+  it('stays out of a touch that set off across its axis, until the next touch', () => {
+    const on = spies();
+    render(<Pad axis="x" {...on} />);
+    down(100, 100);
+    move(102, 89);
+    // The page has scrolled with the finger, so on the page only the drift is left.
+    move(120, 100);
+    up(120, 100);
+    expect(on.onStart).not.toHaveBeenCalled();
+
+    down(100, 100);
+    move(120, 100);
+    expect(on.onStart).toHaveBeenCalledOnce();
+  });
+
   it('keeps a drag it claimed, whichever way the finger then goes', () => {
     const on = spies();
     render(<Pad axis="x" {...on} />);
@@ -76,10 +91,12 @@ describe('useDragResponder', () => {
     const { unmount } = render(<Pad axis="y" {...vertical} />);
     down(100, 100);
     move(120, 101);
+    up(120, 101);
     expect(vertical.onStart).not.toHaveBeenCalled();
-    move(120, 140);
+    down(100, 100);
+    move(101, 140);
     expect(vertical.onStart).toHaveBeenCalledOnce();
-    up(120, 140);
+    up(101, 140);
     unmount();
 
     const both = spies();
