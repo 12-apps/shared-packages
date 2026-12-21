@@ -11,7 +11,7 @@ import {
   type QrCameraPalette,
   type ScanFormat,
 } from './QrCamera.base';
-import { AIM, aimSize } from './QrCamera.metrics';
+import { AIM, aimSize, belowAimTop } from './QrCamera.metrics';
 import { useReportCamera } from './use-report-camera';
 
 export type { CameraFault, QrCameraBaseProps, QrCameraPalette, ScanFormat } from './QrCamera.base';
@@ -217,6 +217,33 @@ function AimFrame({
   );
 }
 
+interface BelowAimProps {
+  pane: Size;
+  oneDimensional: boolean;
+  aimRatio: number | undefined;
+  testID: string | undefined;
+  children: React.ReactNode;
+}
+
+/**
+ * The `belowAim` layer: the slot across the pane, its top on the frame's lower
+ * edge while it fits under it, else raised over the frame so it ends
+ * `AIM.belowGap` above the pane's bottom (`belowAimTop`). The slot's height is
+ * its own measured one; before it is measured the slot starts on the edge.
+ */
+function BelowAim({ pane, oneDimensional, aimRatio, testID, children }: BelowAimProps): React.JSX.Element {
+  const [slotHeight, setSlotHeight] = React.useState(0);
+  const aim = aimSize(pane, { oneDimensional, aimRatio });
+  const onLayout = (event: LayoutChangeEvent): void => setSlotHeight(event.nativeEvent.layout.height);
+  return (
+    <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <View onLayout={onLayout} pointerEvents="box-none" style={[styles.below, { top: belowAimTop(pane, aim, slotHeight) }]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 /**
  * The native `QrCamera`: `expo-camera`'s `CameraView`, mounted only while the
  * camera should run. Unmounting it is what releases the camera, so every exit
@@ -235,6 +262,7 @@ export function QrCamera({
   palette,
   children,
   aimChildren,
+  belowAim,
   dataTestId,
 }: QrCameraProps): React.JSX.Element {
   const run = useCameraRun(active, once, { onRead, onFault, onLive });
@@ -274,6 +302,16 @@ export function QrCamera({
           {aimChildren}
         </AimFrame>
       ) : null}
+      {run.fault === null && pane.width > 0 && belowAim !== undefined && belowAim !== null ? (
+        <BelowAim
+          pane={pane}
+          oneDimensional={needsOneDimensional(formats)}
+          aimRatio={aimRatio}
+          testID={testId('below-aim')}
+        >
+          {belowAim}
+        </BelowAim>
+      ) : null}
       {children}
     </View>
   );
@@ -282,4 +320,5 @@ export function QrCamera({
 const styles = StyleSheet.create({
   pane: { flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 },
   aim: { position: 'absolute', borderWidth: AIM.border },
+  below: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });
