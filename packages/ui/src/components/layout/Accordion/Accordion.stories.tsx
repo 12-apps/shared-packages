@@ -707,3 +707,23 @@ export const Responsive: Story = {
     </Box>
   ),
 };
+
+/** Plain strings, long enough to wrap on a phone, in every variant. */
+export const LongText: Story = {
+  render: () => (
+    <>
+      {(['default', 'glass', 'bordered', 'separated'] as const).map((variant) => (
+        <Accordion key={variant} variant={variant} defaultExpanded data-testid={`long-${variant}`}>
+          <AccordionSummary>
+            Informações sobre entrega, retirada no balcão e agendamento para outro dia
+          </AccordionSummary>
+          <AccordionDetails>
+            As entregas são feitas de segunda a sábado, das nove às dezoito horas, e o prazo pode mudar em feriados e em
+            dias de chuva forte.
+          </AccordionDetails>
+          <AccordionActions>Fale com o atendimento</AccordionActions>
+        </Accordion>
+      ))}
+    </>
+  ),
+};

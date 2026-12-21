@@ -1,0 +1,14 @@
+# Accordion on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- Only the shared props, `style` and the host view's own are taken: MUI's `sx`, `slots`, `slotProps`, `TransitionComponent`, `TransitionProps` and `square` are web-only.
+- `glass` and `AccordionActions` paint their paper wash without the backdrop blur — React Native has no backdrop filter.
+- Hover has no touch equivalent: what the web changes on `:hover` (wash, border, shadow, the icon's ink) is applied while the summary is PRESSED, without the lift, and the 1px hover lift of an action is left out.
+- Opening shows the content at full height at once, with the web's 400ms fade and 8px rise; the web also animates the height. Closing is immediate. A panel's border, shadow and wash change without the web's 300ms transition; the icon's half turn keeps it.
+- A view does not know its siblings, and MUI reads them in CSS: a `bordered` or `separated` panel keeps its bottom margin when it is the last one (`style={{ marginBottom: 0 }}` drops it), and `default` panels round all their corners, with no line between two of them and no 16px margin around the open one.
+- The summary is a button with an expanded state and is not wrapped in the web's `h3`.
+- The icon takes the summary's ink only when it is the default one or an `Icon` with no `color`; any other icon keeps its own colour, because React Native inherits none.
+- A summary with several children lays them out in a row, as the web does, and there a caller's own `Text` needs `flexShrink: 1` to wrap; a lone child and bare strings wrap by themselves.
+- `AccordionActions` wraps its buttons onto a new line when they do not fit; the web shrinks them.
+- Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only.
