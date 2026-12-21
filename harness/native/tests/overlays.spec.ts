@@ -112,9 +112,15 @@ test.describe('the overlays of the native build', () => {
       await openOverlays(page, width);
       const sheet = page.getByTestId('gaveta-paper');
       const closers = [
-        () => page.getByRole('button', { name: 'Fechar gaveta' }).click(),
-        () => page.getByTestId('gaveta-backdrop').click({ position: { x: 10, y: 10 } }),
-        () => page.keyboard.press('Escape'),
+        async () => {
+          await page.getByRole('button', { name: 'Fechar gaveta' }).click();
+        },
+        async () => {
+          await page.getByTestId('gaveta-backdrop').click({ position: { x: 10, y: 10 } });
+        },
+        async () => {
+          await page.keyboard.press('Escape');
+        },
       ];
       for (const close of closers) {
         await page.getByTestId('drawer-open').click();
