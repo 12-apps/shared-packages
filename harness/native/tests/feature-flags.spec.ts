@@ -36,13 +36,15 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(page.getByTestId('ff-grant-ana')).toBeVisible();
 
     await expect(page.getByTestId('ff-add-submit')).toBeDisabled();
+    await page.getByTestId('ff-add-email').fill('not-an-email');
+    await expect(page.getByTestId('ff-add-submit')).toBeDisabled();
     await page.getByTestId('ff-add-email').fill('nobody@harness.dev');
     await page.getByTestId('ff-add-submit').click();
     await expect(page.getByTestId('ff-error')).toContainText('No account uses this email.');
 
     await page.getByTestId('ff-add-email').fill('clara@harness.dev');
     await page.getByTestId('ff-add-note').fill('Second cohort');
-    await page.getByTestId('ff-add-note').press('Enter');
+    await page.getByTestId('ff-add-submit').click();
     await expect(page.getByTestId('ff-grant-clara')).toContainText('Second cohort');
     await expect(page.getByTestId('ff-error')).toHaveCount(0);
 

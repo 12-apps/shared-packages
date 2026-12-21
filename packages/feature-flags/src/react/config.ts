@@ -9,7 +9,7 @@ export interface FeatureFlagsWebConfig {
   copy: FeatureFlagsCopy;
 }
 
-/** Refuses a config without the host's client, on both renderers. */
+/** Refuses a config without the host's client. */
 export function requireApi(config: FeatureFlagsWebConfig): FeatureFlagsApiClient {
   if (typeof config.api?.listFlags !== "function") {
     throw new FeatureFlagsError("invalid_config", "api is required — the host's client.");

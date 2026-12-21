@@ -5,10 +5,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * `./react` under the `react-native` condition: same names as the web entry,
- * reaching neither the web page nor a browser global, and drawing only pieces
- * of `@12-apps/ui` that have a native build. What it renders is
- * `page.native.test.tsx`'s, in the native lane.
+ * `./react` is one source for the web and React Native: everything it reaches
+ * draws only pieces of `@12-apps/ui` that have a native build, with no HTML,
+ * browser global or platform branch. What it renders is `page-suite.tsx`'s, in
+ * both lanes.
  */
 
 /* eslint-disable test-flakiness/no-unmocked-fs -- these read committed sources
@@ -40,15 +40,6 @@ function closure(path: string, files = new Set<string>(), bare = new Set<string>
   return { files: [...files], bare: [...bare] };
 }
 
-/** The names an index exports, types included. */
-function exportedNames(path: string): string[] {
-  return [...code(path).matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)]
-    .flatMap((match) => (match[1] ?? "").split(","))
-    .map((name) => name.trim().replace(/^type\s+/, ""))
-    .filter((name) => name !== "")
-    .sort();
-}
-
 /** Whether a `@12-apps/ui` specifier declares the `react-native` condition. */
 function hasNativeBuild(piece: string): boolean {
   const ui = JSON.parse(read("../ui/package.json")) as { exports: Record<string, object> };
@@ -58,43 +49,43 @@ function hasNativeBuild(piece: string): boolean {
 const BROWSER_GLOBAL = /\b(window|document|sessionStorage|localStorage|history|location|navigator)\b/;
 const RAW_HTML = /<(?:div|span|p|h\d|ul|li|table|form|input|button|section|nav|header|label)\b/;
 
-describe("the native ./react entry", () => {
-  const reached = closure("src/react/index.native.ts");
+const PLATFORM_BRANCH = /\bPlatform\b|\bsx=|\bstyle=|\bclassName=/;
 
-  it("exports every name the web entry exports, types included, and nothing more", () => {
-    const names = exportedNames("src/react/index.native.ts");
-    expect(names).toContain("createWebFeatureFlags");
-    expect(names).toEqual(exportedNames("src/react/index.ts"));
+describe("the ./react entry on React Native", () => {
+  const reached = closure("src/react/index.ts");
+
+  it("is the web's own source under both conditions", () => {
+    const pkg = JSON.parse(read("package.json")) as { exports: Record<string, object> };
+    expect(Object.entries(pkg.exports["./react"] ?? {})).toEqual([
+      ["react-native", "./src/react/index.ts"],
+      ["default", "./src/react/index.ts"],
+    ]);
+    expect(reached.files).toContain("src/react/page.tsx");
+    expect(reached.files.filter((file) => file.includes(".native."))).toEqual([]);
   });
 
-  it("reaches the native page, and never the web index, factory or page", () => {
-    expect(reached.files).toContain("src/react/page.native.tsx");
-    for (const web of ["index.ts", "create-feature-flags.tsx", "page.tsx"]) {
-      expect(reached.files).not.toContain(`src/react/${web}`);
-    }
-  });
-
-  it("draws no HTML element and reads no browser global", () => {
-    const offenders = reached.files.filter((f) => RAW_HTML.test(code(f)) || BROWSER_GLOBAL.test(code(f)));
+  it("draws no HTML element, reads no browser global and never asks for the platform", () => {
+    const banned = [RAW_HTML, BROWSER_GLOBAL, PLATFORM_BRANCH];
+    const offenders = reached.files.filter((file) => banned.some((ban) => ban.test(code(file))));
     expect(offenders).toEqual([]);
   });
 
-  it("the guard bites: the web page draws HTML", () => {
-    expect(RAW_HTML.test(code("src/react/page.tsx"))).toBe(true);
+  it("the guard bites on each of them", () => {
+    expect(RAW_HTML.test('<form onSubmit={submit}>')).toBe(true);
+    expect(BROWSER_GLOBAL.test("window.location.href")).toBe(true);
+    expect(PLATFORM_BRANCH.test('Platform.select({ web: 1 })')).toBe(true);
+    expect(PLATFORM_BRANCH.test("<Box sx={{ p: 1 }}>")).toBe(true);
   });
 
   it("imports only React and ui pieces that declare a native build", () => {
     const pieces = reached.bare.filter((spec) => spec !== "react");
-    expect(pieces.length).toBeGreaterThan(0);
+    expect(pieces).toContain("@12-apps/ui/layout/Panel");
     expect(pieces.filter((piece) => !hasNativeBuild(piece))).toEqual([]);
   });
 
-  it("is declared first on ./react, the web build staying the default", () => {
-    const pkg = JSON.parse(read("package.json")) as { exports: Record<string, object> };
-    expect(Object.entries(pkg.exports["./react"] ?? {})).toEqual([
-      ["react-native", "./src/react/index.native.ts"],
-      ["default", "./src/react/index.ts"],
-    ]);
+  it("declares ui as a peer", () => {
+    const pkg = JSON.parse(read("package.json")) as { peerDependencies: Record<string, string> };
+    expect(pkg.peerDependencies).toHaveProperty(["@12-apps/ui"]);
   });
 });
 /* eslint-enable test-flakiness/no-unmocked-fs */

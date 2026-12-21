@@ -1,7 +1,6 @@
 /**
  * What the management screen knows and does, with nothing about how it is
- * drawn: both renderers (`page.tsx` and `page.native.tsx`) read it, so a rule
- * about loading, paging or writing is stated once.
+ * drawn (`page.tsx`).
  */
 
 import { useCallback, useEffect, useState } from "react";

@@ -187,7 +187,6 @@
         "// an import (the report-builder shape).",
         "src/server/index.ts",
         "src/react/index.ts",
-        "src/react/index.native.ts",
         "src/manifest/index.ts",
         "src/manifest/server.ts",
         "src/manifest/web.ts",

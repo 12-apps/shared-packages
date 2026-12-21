@@ -47,7 +47,7 @@ upsold a feature that is not purchasable yet.
 |---|---|---|
 | `.` | `createFlagReader` | the enforcement half — `flagsFor(userId)` for host gates |
 | `./server` | `createApiFeatureFlags` | six framework-neutral route descriptors (WireRoute-shaped) for the superadmin management surface |
-| `./react` | `createWebFeatureFlags` | the management screen, `{ page }`; a native build of it under the `react-native` condition |
+| `./react` | `createWebFeatureFlags` | the management screen, `{ page }`, on the web and on React Native; needs `@12-apps/ui` |
 | `./manifest`, `./manifest/server`, `./manifest/web` | wiring manifests | adopt through `@12-apps/wiring/consumer` |
 
 Deliberate absences in the manifest: **no `mcp`** (the surface is browser-only
@@ -55,20 +55,23 @@ Deliberate absences in the manifest: **no `mcp`** (the surface is browser-only
 and **no `permissions`** (platform authority in the origin host is an env
 allowlist no permission id can express).
 
-## The screen on React Native
+## The screen, on the web and on React Native
 
-`./react` declares a `react-native` export condition, so Metro resolves the
-same import to a native build with the same names, config and test ids. Three
-differences a host should know:
+`./react` is one page for both platforms, with the same states, actions, copy
+and test ids. It draws only with `@12-apps/ui`, so **a host
+that imports `./react` must install `@12-apps/ui`**, web and native alike. The
+peer is marked optional because `.` and `./server` never import it. What a host
+should know:
 
-- It draws with the native pieces of `@12-apps/ui`, an **optional peer**
-  (`>=6.137.0`) that only a React Native host installs. The web build stays plain
-  HTML with the `ff-*` class hooks and never imports it. Mount the page under
-  the kit's `UiProvider`.
-- It draws no scroll container: put it inside the host's own scrolling frame
-  (`@12-apps/ui/layout/Screen`).
-- A native field validates nothing, so the add button stays disabled until the
-  email is well formed, where the web form relies on the browser.
+- On the web the page reads the host's theme; on React Native, mount it under the
+  kit's `UiProvider`.
+- It draws no scroll container: put it inside the host's own scrolling frame.
+- The add button stays disabled until the email is well formed. On the web,
+  Enter in either field submits the form; on React Native, the button does.
+- There are no class hooks to style: the look comes from the kit's theme.
+- On the web, `ff-flag-tally-<key>` carries the counts as `data-enabled-count`
+  and `data-grant-count`, and `ff-grant-<userId>` carries `data-enabled`. The
+  packaged journeys (`./e2e`) read them. React Native has no DOM attributes.
 
 ## Adoption sketch (server)
 

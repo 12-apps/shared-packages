@@ -3,6 +3,6 @@
   "compilerOptions": {
     "customConditions": ["react-native"]
   },
-  "include": ["src/**/*.native.ts", "src/**/*.native.tsx", "src/**/*.native.test.tsx"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/react/**/*"],
+  "exclude": ["node_modules", "dist", "src/react/__tests__/page.web.test.tsx", "src/react/__tests__/page.test.tsx"]
 }

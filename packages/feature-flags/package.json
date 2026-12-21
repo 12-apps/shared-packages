@@ -8,7 +8,7 @@
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts",
     "./react": {
-      "react-native": "./src/react/index.native.ts",
+      "react-native": "./src/react/index.ts",
       "default": "./src/react/index.ts"
     },
     "./manifest": "./src/manifest/index.ts",
