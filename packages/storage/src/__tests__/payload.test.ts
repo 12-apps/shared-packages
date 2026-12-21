@@ -131,5 +131,7 @@ describe('megabytes', () => {
   it('reads as pt-BR, because a store owner reads it', () => {
     expect(megabytes(MAX)).toBe('8 MB');
     expect(megabytes(1.5 * 1024 * 1024)).toBe('1,5 MB');
+    expect(megabytes(1.5 * 1024 * 1024, 'en-US')).toBe('1.5 MB');
+    expect(megabytes(MAX, 'en-US')).toBe('8 MB');
   });
 });

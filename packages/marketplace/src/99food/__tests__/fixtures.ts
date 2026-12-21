@@ -148,5 +148,5 @@ export function specEvent(eventType: string, orderId: string = SPEC_ORDER_ID, ev
   };
 }
 
-export const API_BASE = { SANDBOX: "https://sandbox.od.example.test", PRODUCTION: "https://od.example.test" } as const;
-export const PORTAL = "https://portal.od.example.test/";
+/** The base of the Open Delivery calls, one for both environments. */
+export const API_BASE = "https://openapi.99food.com/v4/opendelivery";

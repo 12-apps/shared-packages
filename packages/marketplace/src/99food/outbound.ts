@@ -1,4 +1,5 @@
-import type { OpenDeliveryApiBaseUrls, OpenDeliveryDialect } from "../open-delivery/client";
+import type { OpenDeliveryDialect } from "../open-delivery/client";
+import { NINETY_NINE_FOOD_API_URL } from "./client";
 import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
 
 /**
@@ -11,21 +12,21 @@ import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
  *   `grant_type=client_credentials`.
  * - Bodies: plain JSON; no request signature.
  *
- * The one thing the spec cannot pin is WHERE: Open Delivery standardizes the
- * paths under each Ordering Application's own base URL, and 99Food gives its
- * base URLs to a partner at onboarding. So the base URL per environment is
- * the adapter's REQUIRED config, never a guessed default.
+ * The base is an assumption. 99Food's documents name only the path
+ * `/v4/opendelivery`; the host is the Open Platform's, and no call under it
+ * has been seen to work. It has a login of its own (its `client_id` joins the
+ * app's id and the store's), never the per-store token of `./token.ts`.
+ * FUT-7706 to FUT-7709 replace every call made through this dialect.
  */
 
-/** Where 99Food serves Open Delivery, per environment (given at partner onboarding). */
-export type NinetyNineFoodApiBaseUrls = OpenDeliveryApiBaseUrls;
+const BASE = `${NINETY_NINE_FOOD_API_URL}/v4/opendelivery`;
 
-/** 99Food's dialect, for the base URLs it was given. */
-export function ninetyNineFoodDialect(bases: NinetyNineFoodApiBaseUrls): OpenDeliveryDialect {
+/** 99Food's dialect. One base: the app's credentials say which environment it is. */
+export function ninetyNineFoodDialect(): OpenDeliveryDialect {
   return {
     provider: NINETY_NINE_FOOD_PROVIDER,
     name: "99Food",
-    bases,
+    bases: { SANDBOX: BASE, PRODUCTION: BASE },
     tokenGrant: (ctx) => ({
       contentType: "application/x-www-form-urlencoded",
       body: new URLSearchParams({

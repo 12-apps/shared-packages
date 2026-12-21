@@ -239,8 +239,12 @@
     "packages/video-upload": {
       "entry": [
         "src/index.ts",
-        "// The published manifest subpath, reached only by a host's wiring import.",
-        "src/manifest/index.ts"
+        "// The published subpaths, each reached only by a host's import.",
+        "src/server/index.ts",
+        "src/server/testing/index.ts",
+        "src/hono/index.ts",
+        "src/manifest/index.ts",
+        "src/manifest/server.ts"
       ]
     },
     "packages/postal-code": {

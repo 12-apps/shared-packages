@@ -1,7 +1,7 @@
 # Adopting @12-apps/video-upload
 
-What a host does to use the core. The server route and the conversion worker
-arrive in later releases; this page grows with them.
+What a host does to take video uploads: state the limits (1-3), mount the routes
+and run the job (4-8), and show the copy (9).
 
 ## 1. Install
 
@@ -9,8 +9,9 @@ arrive in later releases; this page grows with them.
 pnpm add @12-apps/video-upload
 ```
 
-`zod` comes with it. `@12-apps/wiring` is an optional peer, needed only to read
-the manifest.
+`zod`, `@12-apps/storage` and `@12-apps/shared-helpers` come with it. `hono` is an
+optional peer, needed for `./hono`; `@12-apps/wiring` is another, needed only to
+read the manifests.
 
 ## 2. State the limits
 
@@ -54,20 +55,136 @@ throws `VideoUploadConfigError` at start-up, not at the first upload.
   tenant's key, which is how one tenant is kept from pointing at another's
   video.
 
-## 4. The lifecycle
+## 4. Mount the routes
 
-An upload is answered at once with `{ data: { videoKey, status: 'processing' } }`.
-The conversion then moves it to `ready` (with `durationSeconds`, `width`,
-`height`) or to `failed` with a reason (`too_long`, `conversion_failed`,
-`source_unreachable`). The host keeps the state beside the key and serves it
-in the shape `videoUploads.schemas.statusRead` reads.
+```ts
+import { videoUploadRouter } from '@12-apps/video-upload/hono';
+import { VIDEO_UPLOAD_MESSAGES } from '@12-apps/video-upload';
 
-Show a video only when it is `ready`. A `failed` one shows the copy for its
-reason (below) and lets the person send another.
+export const videos = videoUploadRouter({
+  limits, keyPrefix: 'videos',
+  driver,                       // createS3Driver(…) or createLocalDiskDriver(…)
+  records,                      // section 5
+  enqueue, transcoder,          // section 6
+  onSettled,                    // section 7
+  references,                   // section 8
+  fetch: (guarded) => guarded,
+  sourceTimeoutMs: 60_000,
+  messages: VIDEO_UPLOAD_MESSAGES['pt-BR'],
+  logger: { error: (message, context) => reportError(context.error, { message, ...context }) },
+  resolveActor: (c) => actorOf(c), // { scope: tenantId, mayUpload } or null
+  unauthenticatedMessage: 'Entre para enviar vídeos.',
+});
+app.route('/api', videos.router);
+```
 
-## 5. Refusals and copy
+- **`driver`**: a host that wraps its driver must forward `download` too. The
+  conversion reads the original back through it.
+- **`mayUpload`**: roles, plan and read-only sessions, already decided. Any actor
+  of the scope may read a status.
+- **`fetch`**: receives the package's own fetch and returns the one to use. Put
+  the host's outbound-call recorder here: call `guarded` and return its response,
+  or throw its error, unchanged. Never replace it with the global `fetch`: the
+  refusal of private addresses lives in `guarded`.
+- **`messages`** gets the limits and the request's `locale` (from
+  `resolveLocale`), so a host with two languages chooses the pack per request.
+- **`logger.error`** gets every unexpected failure with the video's key. Send it
+  to the host's error tracker; the package logs nowhere else. When a route also
+  throws (the `records` failed), the host's own error handler answers the 500.
+- Both POSTs hold the file in memory up to `maxBytes`, and `from-url` stays open
+  up to `sourceTimeoutMs`: allow both in the proxy in front.
 
-Before storing anything, check the upload:
+## 5. The records port
+
+One row per video, in a table of the host's: `videoKey` (unique), `scope`,
+`contentType`, `byteLength`, the state (`status`, `durationSeconds`, `width`,
+`height`, `reason`) and the creation time.
+
+| method | must do |
+|---|---|
+| `create(record, { maxPerScope })` | insert a `processing` row, or answer `scope_full` and insert nothing. Count and insert **under one lock per scope**, in one transaction |
+| `get(videoKey)` | the row, or `null` |
+| `update(videoKey, state)` | settle a row **only while it is `processing`**, in one statement, and answer whether it did |
+| `countActive(scope)` | rows in `processing` or `ready`; a `failed` one does not count |
+| `listStale(before)` | every row created before `before`, whatever its state |
+| `retire(videoKey)` | turn the row `failed` (`conversion_failed`) **whatever its state**: it is about to be deleted. One already `failed`, or gone, is success |
+| `remove(videoKey)` | delete the row; one already gone is success |
+
+The three with bold text close races the package cannot close from outside: two
+uploads that arrive together with one place left, a job delivered twice, and a
+video deleted while its job runs. With Postgres:
+
+```sql
+-- create: serialises the uploads of one scope, until the transaction ends
+SELECT pg_advisory_xact_lock(hashtext('video_uploads:' || $scope));
+-- then SELECT count(*) … and INSERT
+
+-- update: the affected-row count is the answer
+UPDATE video_uploads SET status = $2, reason = $3 … WHERE video_key = $1 AND status = 'processing';
+
+-- retire: a job still converting it can no longer settle it
+UPDATE video_uploads SET status = 'failed', reason = 'conversion_failed' … WHERE video_key = $1 AND status <> 'failed';
+```
+
+`createMemoryVideoRecords()` in `./server/testing` is the same contract in
+memory, for the host's tests.
+
+## 6. The job port and the transcoder
+
+```ts
+const enqueue = async ({ videoKey }) => {
+  const { enqueued } = await queue.enqueue('video.process', { videoKey }, { dedupeKey: videoKey });
+  return { enqueued };
+};
+
+// in the worker
+queue.handle('video.process', ({ videoKey }) => videos.processVideo(videoKey));
+```
+
+- The conversion never runs in the request. `enqueued: false` and a throw both
+  refuse the upload and remove its file.
+- `processVideo` settles its own failures, a storage read that failed included: the
+  video ends `failed`, and no retry converts it again.
+- It rejects in two cases, and **the queue must retry a rejected job**: `records`
+  failed, or the objects of a video that is failed or already reclaimed would not
+  go. In the second the row may be gone, so the sweep cannot find them.
+- The transcoder gets `{ original, contentType, limits }` and answers the MP4, the
+  WebP poster and the converted file's numbers, or `{ ok: false, reason, detail }`.
+  `detail` goes to the logger, never to a person. A throw is a
+  `conversion_failed`.
+
+## 7. `onSettled`
+
+Called with `(videoKey, result)` once a video turns `ready` or `failed`, by the
+job or by the sweep. `result` is the state the row now holds. Use it to push an
+event to an open screen or to write a denormalised status. If it throws, the
+error is logged and the video stays settled. It is not called for an upload the
+route itself refused, nor for a video being deleted.
+
+## 8. References and the sweep
+
+A stored video is deleted only when nothing needs it, and only the host knows
+that. State each reason as a probe:
+
+```ts
+references: [
+  { name: 'products', referenced: (scope, key) => productUsesVideo(scope, key) },
+],
+```
+
+- After a write that replaced or removed a video **has committed**, call
+  `videos.reclaim.deleteIfOrphaned(tenantId, oldKey)`.
+- Once a day, from a job the host already runs, call
+  `videos.reclaim.sweep(new Date(Date.now() - 24 * 60 * 60 * 1000))`. It fails a
+  video whose job was lost, and deletes one that was uploaded and never saved.
+
+Both log their failures and never throw. A row that attaches a key between the
+last probe and the delete loses its video; that case is logged.
+
+## 9. Refusals and copy
+
+The routes answer each refusal worded. A host that checks a file before sending it
+uses the same core:
 
 ```ts
 const check = videoUploads.checkUpload({ head: firstBytes, byteLength: file.size });
@@ -92,8 +209,32 @@ copy.too_large; // names the limit in megabytes
 
 `VIDEO_UPLOAD_PROBLEM_STATUS` gives the HTTP status for each problem.
 
-## 6. Wiring
+## 10. The lifecycle
 
-`@12-apps/video-upload/manifest` exports `videoUploadManifest`. V1 declares no
-route, table, job or setting; the `./server` release adds its routes to the
-manifest.
+An upload is answered at once with `{ data: { videoKey, status: 'processing' } }`.
+The conversion then moves it to `ready` (with `durationSeconds`, `width`,
+`height`) or to `failed` with a reason (`too_long`, `conversion_failed`,
+`source_unreachable`). The status route
+answers it in the shape `videoUploads.schemas.statusRead` reads; ask for it at
+`videoStatusPath(videoKey)`.
+
+Show a video only when it is `ready`. A `failed` one shows the copy for its
+reason (section 9) and lets the person send another.
+
+## 11. Wiring
+
+`@12-apps/video-upload/manifest` exports `videoUploadManifest`, which inventories
+the routes and files their failures under `video-upload`.
+`@12-apps/video-upload/manifest/server` exports `videoUploadServerManifest`; a
+wired host binds its `http.create` to the config of section 4, without the three
+Hono fields. The package declares no table, job or setting.
+
+## 12. Coming from 1.0
+
+Two exports of the root entry are gone, each replaced by the one in
+`@12-apps/storage`:
+
+| 1.0 | now |
+|---|---|
+| `isLegalVideoScope(scope)` | `isLegalScope(scope)` |
+| `megabytesOf(bytes)`, a number | `megabytes(bytes, locale)`, a string in the locale's format |

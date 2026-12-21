@@ -179,7 +179,7 @@ export async function catalogueConnection(
       externalMerchantId: merchantId,
       loadImage: (url) => (catalogue ? catalogue.image(url) : Promise.resolve(null)),
       category: (name, resolve, hostCategoryId) => resolveCategory(ctx, { clientId, provider }, name, resolve, categoryState, hostCategoryId),
-      forgetCategory: (name, hostCategoryId) => forgetCategory(ctx, { clientId, provider }, name, hostCategoryId),
+      forgetCategory: (name, hostCategoryId, staleId) => forgetCategory(ctx, { clientId, provider }, name, hostCategoryId, staleId),
     };
   } catch (error) {
     ctx.ports.logger.error(
