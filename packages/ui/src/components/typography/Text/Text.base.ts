@@ -118,6 +118,14 @@ export interface TextBaseProps {
    * `<span>` does not have), which the native Text already is.
    */
   align?: TextAlign;
+  /**
+   * Even out the lines of a wrapping text, so the last one is not left with a
+   * lone word: `text-wrap: balance` on a block of its own on the web, since a
+   * browser balances only a block container and the default `<span>` is not
+   * one. A one-line text (`noWrap`, `truncate`) has nothing to balance and
+   * stays one line. A no-op on native, where React Native has no equivalent.
+   */
+  balance?: boolean;
   /** Draw every digit the same width, so a code or a count does not jitter as it changes. */
   tabularNums?: boolean;
   /**
