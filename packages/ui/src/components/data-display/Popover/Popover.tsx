@@ -132,7 +132,7 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       customVariant: variant,
       glow,
       pulse,
-      sx: [...paperOf({ variant, maxWidth, paperStyle }), ...sxList(callerPaper?.sx)],
+      sx: [...paperOf({ variant, cap: maxWidth, paperStyle }), ...sxList(callerPaper?.sx)],
     } as PaperProps & { customVariant?: string; glow?: boolean; pulse?: boolean };
     const testId = dataTestId || POPOVER_TEST_ID;
 

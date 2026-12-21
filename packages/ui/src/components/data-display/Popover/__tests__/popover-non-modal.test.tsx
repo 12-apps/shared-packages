@@ -78,6 +78,7 @@ describe('Popover nonModal', () => {
     const root = screen.getByTestId('popover-content');
     expect(root).toHaveAttribute('aria-hidden', 'true');
     expect(root).toHaveStyle({ pointerEvents: 'none' });
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(document.querySelector('.MuiBackdrop-root')).toBeNull();
     expect(container).not.toHaveAttribute('aria-hidden');
     const button = screen.getByRole('button', { name: 'Mais' });
@@ -100,7 +101,7 @@ describe('Popover nonModal', () => {
     await waitFor(() => expect(screen.queryByText('Aviso')).toBeNull());
     rerender(draw(false, true));
     const kept = screen.getByText('Aviso');
-    expect(kept).not.toBeVisible();
+    await waitFor(() => expect(kept).not.toBeVisible());
     rerender(draw(true, true));
     expect(screen.getByText('Aviso')).toBe(kept);
     expect(kept).toBeVisible();

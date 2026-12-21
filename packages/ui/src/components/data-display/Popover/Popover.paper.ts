@@ -51,20 +51,21 @@ const BARE = {
 
 export interface PopoverPaperArgs {
   variant: PopoverVariant;
-  maxWidth: number | undefined;
+  /** The `maxWidth` prop, in design px. */
+  cap: number | undefined;
   paperStyle: PopoverPaperStyle | undefined;
 }
 
 /** What the neutral props say about MUI's paper, for the modal popover. */
-export function modalPaperSx({ variant, maxWidth, paperStyle }: PopoverPaperArgs): SxProps<Theme>[] {
+export function modalPaperSx({ variant, cap, paperStyle }: PopoverPaperArgs): SxProps<Theme>[] {
   const look = variant === 'bare' ? [BARE] : [];
-  if (paperStyle === undefined) return [...look, { maxWidth: (theme: Theme) => popoverCap(theme, maxWidth) }];
+  if (paperStyle === undefined) return [...look, { maxWidth: (theme: Theme) => popoverCap(theme, cap) }];
   const { maxWidth: width, maxHeight: height, overflow, marginTop } = paperStyle;
   return [
     ...look,
     (theme: Theme) => ({
       ...corners(theme, paperStyle),
-      maxWidth: narrowest(popoverCap(theme, maxWidth), ...(width === undefined ? [] : [lengthOf(theme, width)])),
+      maxWidth: narrowest(popoverCap(theme, cap), ...(width === undefined ? [] : [lengthOf(theme, width)])),
       ...(height !== undefined && {
         maxHeight: narrowest(windowRoom(theme, '100%'), lengthOf(theme, height)),
       }),
@@ -78,7 +79,7 @@ export function modalPaperSx({ variant, maxWidth, paperStyle }: PopoverPaperArgs
 const ofWindow = (length: string, unit: 'vw' | 'vh'): string => length.replace(/%$/, unit);
 
 /** The same for the non-modal paper. Its `marginTop` is not here: it moves the popper, not the paper inside it. */
-export function noticePaperSx({ variant, maxWidth, paperStyle = {} }: PopoverPaperArgs): SxProps<Theme>[] {
+export function noticePaperSx({ variant, cap, paperStyle = {} }: PopoverPaperArgs): SxProps<Theme>[] {
   const { maxWidth: width, maxHeight: height, overflow } = paperStyle;
   return [
     ...(variant === 'bare' ? [BARE] : []),
@@ -86,7 +87,7 @@ export function noticePaperSx({ variant, maxWidth, paperStyle = {} }: PopoverPap
       ...corners(theme, paperStyle),
       maxWidth: narrowest(
         windowRoom(theme, '100vw'),
-        ofWindow(popoverCap(theme, maxWidth), 'vw'),
+        ofWindow(popoverCap(theme, cap), 'vw'),
         ...(width === undefined ? [] : [ofWindow(lengthOf(theme, width), 'vw')]),
       ),
       maxHeight: narrowest(

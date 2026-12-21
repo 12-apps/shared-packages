@@ -56,6 +56,7 @@ describe('Popover (native)', () => {
   it('draws its children only while it is open', async () => {
     const props = { anchorEl: anchorAt(20, 40) };
     const { rerender } = render(<Popover {...props} open={false}><Text>Conteúdo</Text></Popover>);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByText('Conteúdo')).toBeNull();
     rerender(<Popover {...props} open><Text>Conteúdo</Text></Popover>);
     expect(screen.getByText('Conteúdo')).toBeTruthy();
@@ -246,7 +247,9 @@ describe('Popover (native), nonModal', () => {
   it('has no dialog, no backdrop and no touch, and assistive technology does not see it', async () => {
     render(<Popover nonModal open anchorEl={anchor} anchorOrigin={UNDER}><Text>Aviso</Text></Popover>);
     await landsAt(60, 220);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByRole('dialog')).toBeNull();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('popover-content-backdrop')).toBeNull();
     const root = screen.getByTestId('popover-content');
     expect(root).toHaveAttribute('aria-hidden', 'true');
@@ -254,16 +257,19 @@ describe('Popover (native), nonModal', () => {
     await waitFor(() => expect(getComputedStyle(root).opacity).toBe('1'));
   });
 
-  it('does not take the focus', () => {
-    render(
+  it('does not take the focus', async () => {
+    const draw = (open: boolean) => (
       <>
-        <input aria-label="Quantidade" />
-        <Popover nonModal open anchorEl={anchor}><Text>Aviso</Text></Popover>
-      </>,
+        <input autoFocus aria-label="Quantidade" />
+        <Popover nonModal open={open} anchorEl={anchor}><Text>Aviso</Text></Popover>
+      </>
     );
+    const { rerender } = render(draw(false));
     const field = screen.getByLabelText('Quantidade');
-    act(() => field.focus());
-    expect(document.activeElement).toBe(field);
+    await waitFor(() => expect(field).toHaveFocus());
+    rerender(draw(true));
+    expect(screen.getByText('Aviso')).toBeTruthy();
+    await waitFor(() => expect(field).toHaveFocus());
   });
 
   it('unmounts when closed, unless keepMounted, which keeps it out of sight', async () => {
@@ -272,7 +278,7 @@ describe('Popover (native), nonModal', () => {
     );
     const { rerender } = render(draw(true, false));
     rerender(draw(false, false));
-    expect(screen.queryByText('Aviso')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Aviso')).toBeNull());
     rerender(draw(false, true));
     const kept = screen.getByText('Aviso');
     const root = screen.getByTestId('popover-content');

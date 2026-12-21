@@ -59,6 +59,7 @@ export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(funct
   const { anchorOrigin = TOP_LEFT, transformOrigin = TOP_LEFT, paperStyle } = props;
   const theme = useTheme();
   const marginTop = paperStyle?.marginTop === undefined ? 0 : remPx(theme, paperStyle.marginTop);
+  const edgeGap = remPx(theme, POPOVER_EDGE_GAP);
   const { vertical: anchorY, horizontal: anchorX } = anchorOrigin;
   const { vertical: paperY, horizontal: paperX } = transformOrigin;
   // By value: `Popper` builds its popper again whenever this array is a new one.
@@ -75,9 +76,9 @@ export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(funct
         },
       },
       { name: 'flip', enabled: false },
-      { name: 'preventOverflow', options: { padding: POPOVER_EDGE_GAP, altAxis: true } },
+      { name: 'preventOverflow', options: { padding: edgeGap, altAxis: true } },
     ],
-    [anchorY, anchorX, paperY, paperX, marginTop],
+    [anchorY, anchorX, paperY, paperX, marginTop, edgeGap],
   );
   return (
     <Popper
