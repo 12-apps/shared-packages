@@ -11,4 +11,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The icon takes the summary's ink only when it is the default one or an `Icon` with no `color`; any other icon keeps its own colour, because React Native inherits none.
 - A summary with several children lays them out in a row, as the web does, and there a caller's own `Text` needs `flexShrink: 1` to wrap; a lone child and bare strings wrap by themselves.
 - `AccordionActions` wraps its buttons onto a new line when they do not fit; the web shrinks them.
-- Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only.
+- Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only. A bare string in the web's summary is smaller: the browser gives the `button` its own 13.33px font there.
