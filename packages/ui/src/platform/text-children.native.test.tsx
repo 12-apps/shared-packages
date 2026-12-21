@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderTextChildren } from './text-children';
@@ -65,6 +65,26 @@ describe('renderTextChildren', () => {
     expect(screen.getByTestId('host').childElementCount).toBe(4);
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
+  });
+
+  it('keeps the state of an element while the text before it comes and goes', () => {
+    function Field(): React.JSX.Element {
+      const [value, setValue] = React.useState('');
+      return <TextInput testID="field" value={value} onChangeText={setValue} />;
+    }
+    const view = (words: string | false, inFragment: boolean): React.JSX.Element => {
+      const count = words ? 2 : null;
+      return <Host>{inFragment ? <>{words} {count}<Field /></> : [words, count, <Field key="field" />]}</Host>;
+    };
+    for (const inFragment of [false, true]) {
+      const { rerender, unmount } = render(view('Total', inFragment));
+      fireEvent.change(screen.getByTestId('field'), { target: { value: 'arroz' } });
+      rerender(view(false, inFragment));
+      expect(screen.getByTestId('field')).toHaveValue('arroz');
+      rerender(view('Outro total', inFragment));
+      expect(screen.getByTestId('field')).toHaveValue('arroz');
+      unmount();
+    }
   });
 
   it('renders nothing for no children', () => {
