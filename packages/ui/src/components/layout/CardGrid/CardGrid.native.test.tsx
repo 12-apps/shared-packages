@@ -94,6 +94,13 @@ describe('CardGrid (native)', () => {
     expect(screen.getByTestId('card-0')).toBe(card);
   });
 
+  it('gives the fluid row 1px more than its box, so a width measured rounded up does not wrap a full row early', async () => {
+    render(<CardGrid cardWidth={130} variant="fluid" gridTestId="grid">{cards(3)}</CardGrid>);
+    layOut(289);
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '136.5px' }));
+    expect(cell().parentElement).toHaveStyle({ flexWrap: 'wrap', marginRight: '-1px' });
+  });
+
   it('scroll cards leave a peek, snap at each start, and take 1.6 of cardWidth at most', async () => {
     render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
     layOut(358);
