@@ -779,6 +779,12 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
   "PaymentListStates/ChargeUnresolved": {
     testIds: ["payment-list", "list-card-vault_1"],
   },
+  // A new buyer (no CPF on file, no saved card): once a way is chosen the CPF
+  // block opens in the bar, tall enough to cover a refusal at 320x568 (FUT-7610).
+  "PaymentListStates/ChargeRefusedNewBuyer": {
+    testIds: ["payment-list", "list-option-CARD"],
+    absentTestIds: ["list-card-vault_1"],
+  },
   "PaymentListStates/DoorOnly": {
     testIds: ["payment-list", "list-door-cash", "list-door-reader"],
     absentTestIds: ["list-option-PIX", "list-option-CARD"],

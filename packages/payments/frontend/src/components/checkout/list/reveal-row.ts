@@ -37,13 +37,6 @@ function barOf(doc: Document): HTMLElement | null {
   return doc.querySelector<HTMLElement>('[data-testid="list-pay-bar"]');
 }
 
-/**
- * Scroll `row` into view clear of the bar: its bottom, gap included, above
- * the bar's top (no scroll for a row already there) — or, for a row taller
- * than the room above the bar, its top at the top of the screen.
- * `viewportHeight` defaults to the row's window's. Absent where there is no
- * layout (jsdom, a host's own tests): nothing.
- */
 /** The row's box, or null where there is nothing to scroll: no row, no scrolling, or no layout (jsdom, a hidden row). */
 function laidOutBox(row: HTMLElement | null): DOMRect | null {
   if (!row || typeof row.scrollIntoView !== "function") return null;
@@ -51,26 +44,80 @@ function laidOutBox(row: HTMLElement | null): DOMRect | null {
   return box.width === 0 && box.height === 0 ? null : box;
 }
 
-export function revealRow(row: HTMLElement | null, viewportHeight?: number): void {
-  const box = laidOutBox(row);
-  if (!row || !box) return;
-  const height = viewportHeight ?? row.ownerDocument.defaultView?.innerHeight;
-  if (height === undefined) return;
-  const bar = barOf(row.ownerDocument);
-  const clearance = barClearance(box, bar?.getBoundingClientRect() ?? null, height);
-  if (box.bottom - box.top + ROW_TO_BAR_GAP > height - clearance) {
-    // A row taller than the room above the bar: its top at the top of the screen.
-    row.scrollIntoView({ block: "start" });
-  } else {
-    const previous = row.style.scrollMarginBottom;
-    row.style.scrollMarginBottom = `${clearance + ROW_TO_BAR_GAP}px`;
-    row.scrollIntoView({ block: "nearest" });
-    row.style.scrollMarginBottom = previous;
+/** Where an element sits against the list's bar: its box, the screen's height and what the bar hides of it. */
+interface BarPlacement {
+  box: DOMRect;
+  viewportHeight: number;
+  /** {@link barClearance} of the bar as it is measured now. */
+  clearance: number;
+}
+
+/**
+ * The ONE measure of the list's bar against `element` (FUT-7610, FUT-7620):
+ * how much of the bottom of the screen the bar hides over it, measured now —
+ * never a fixed margin, since the bar is as tall as the CPF block, the host's
+ * lines and its notes make it. `viewportHeight` defaults to the element's
+ * window's. Null where there is no layout (jsdom, a host's own tests).
+ */
+export function placeAgainstBar(element: HTMLElement | null, viewportHeight?: number): BarPlacement | null {
+  const box = laidOutBox(element);
+  if (!element || !box) return null;
+  const height = viewportHeight ?? element.ownerDocument.defaultView?.innerHeight;
+  if (height === undefined) return null;
+  const bar = barOf(element.ownerDocument);
+  return { box, viewportHeight: height, clearance: barClearance(box, bar?.getBoundingClientRect() ?? null, height) };
+}
+
+/** Whether the element, gap included, fits in the room the bar leaves above it. */
+export function fitsAboveBar(at: BarPlacement): boolean {
+  return at.box.bottom - at.box.top + ROW_TO_BAR_GAP <= at.viewportHeight - at.clearance;
+}
+
+/**
+ * Scroll `element` into view clear of the bar, as `at` measured it: its
+ * bottom, gap included, above the bar's top (no scroll for one already there)
+ * — or, for one taller than the room above the bar, its top at the top of the
+ * screen. `behavior` is passed on only when given.
+ */
+export function scrollClearOfBar(element: HTMLElement, at: BarPlacement, behavior?: ScrollBehavior): void {
+  const how = behavior ? { behavior } : {};
+  if (!fitsAboveBar(at)) {
+    element.scrollIntoView({ block: "start", ...how });
+    return;
   }
-  // The focus a choice put in the bar (the CPF after Pix, Pagar after the CVV)
-  // is what the buyer types or taps next: with the bar in the page flow the row's
-  // scroll can push it below the fold, so it is brought back last (FUT-7560 R3 U3-1).
-  if (bar) revealFocusIn(bar);
+  const previous = element.style.scrollMarginBottom;
+  element.style.scrollMarginBottom = `${at.clearance + ROW_TO_BAR_GAP}px`;
+  element.scrollIntoView({ block: "nearest", ...how });
+  element.style.scrollMarginBottom = previous;
+}
+
+/** What {@link revealRow} is told about the press. */
+interface RevealOptions {
+  /**
+   * The choice put the buyer in a field of the bar — the row's own field, the
+   * CPF after Pix. Only then is the focus in the bar brought back into view
+   * after the row: a focus the buyer left there before tapping another row is
+   * not the row's, and scrolling back to it undid the row's reveal (FUT-7620).
+   */
+  focusAsked?: boolean;
+  /** The screen's height; defaults to the row's window's. */
+  viewportHeight?: number;
+}
+
+/**
+ * Scroll `row` into view clear of the bar ({@link scrollClearOfBar}), then —
+ * when the choice asked for it — the focus in the bar. Absent where there is
+ * no layout (jsdom, a host's own tests): nothing.
+ */
+export function revealRow(row: HTMLElement | null, options: RevealOptions = {}): void {
+  const at = placeAgainstBar(row, options.viewportHeight);
+  if (!row || !at) return;
+  scrollClearOfBar(row, at);
+  // The focus a choice put in the bar (the CPF after Pix) is what the buyer
+  // types next: with the bar in the page flow the row's scroll can push it
+  // below the fold, so it is brought back last (FUT-7560 R3 U3-1) — only then.
+  const bar = barOf(row.ownerDocument);
+  if (bar && options.focusAsked === true) revealFocusIn(bar);
 }
 
 /** How long after a press the row is kept clear while the bar settles. */

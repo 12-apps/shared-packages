@@ -54,6 +54,15 @@ export const ChargeUnresolved: StoryObj = scene(
   { taxIdOnFile: true, buyer: ON_FILE },
 );
 
+/**
+ * A new buyer's card the provider refuses: the CPF block in the bar makes it
+ * tall, and the refusal notice is brought into view clear of it (FUT-7610).
+ */
+export const ChargeRefusedNewBuyer: StoryObj = scene(
+  { chain: [{ ...ON_PAGE, declines: true }], amountCents: CART_CENTS.before },
+  { taxIdOnFile: false, buyer: { name: "Ana Teste" } },
+);
+
 /** A store that takes nothing online: the door options alone, under no online heading. */
 export const DoorOnly: StoryObj = scene(
   { chain: [{ ...ON_PAGE, methods: [] }], amountCents: CART_CENTS.before },

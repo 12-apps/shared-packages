@@ -15,7 +15,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 
 import { CHARGE_WINDOW_MS } from "../list/use-list-charge";
 import type { ChargeOutcome, CreateOrderRequest, CreateOrderResult } from "../types";
-import { SAVED_VISA, onPageStore, orderFor, renderList, stubClient } from "./list-harness";
+import { SAVED_VISA, installApple, onPageStore, orderFor, renderList, stubClient, uninstallWallets, walletStore } from "./list-harness";
 
 const payButton = (): HTMLButtonElement => screen.getByTestId("list-pay") as HTMLButtonElement;
 const field = (testId: string): HTMLInputElement => {
@@ -43,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  uninstallWallets();
   cleanup();
 });
 
@@ -309,5 +310,121 @@ describe("the other endings of the card submit (FUT-4401)", () => {
     const back = screen.getByTestId("payment-back-to-menu") as HTMLButtonElement;
     expect(back.disabled).toBe(false);
     expect(screen.getByTestId("payment-check-again")).toBeTruthy();
+  });
+});
+
+/**
+ * FUT-7610: the refusal must be readable on a phone, clear of the pay bar as
+ * MEASURED. The CPF block in the bar (FUT-7528) makes the bar ~390 px tall at
+ * 320x568, and the fixed 96 px scroll margin the notice had left it behind
+ * the bar. jsdom has no layout: the boxes are placed by test id.
+ */
+describe("the refusal kept clear of the pinned bar (FUT-7610)", () => {
+  const SCREEN = 568;
+  const restores: (() => void)[] = [];
+  afterEach(() => restores.splice(0).forEach((restore) => restore()));
+  function laidOut(bar: { top: number; bottom: number; left: number; right: number }, notice = { top: 400, bottom: 500, left: 16, right: 304 }) {
+    const height = vi.spyOn(window, "innerHeight", "get").mockReturnValue(SCREEN);
+    restores.push(() => height.mockRestore());
+    const boxes = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const id = this.getAttribute("data-testid");
+      const at = id === "list-pay-bar" ? bar : id === "charge-failure" ? notice : null;
+      if (!at) return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      return { ...at, width: at.right - at.left, height: at.bottom - at.top, x: at.left, y: at.top, toJSON: () => ({}) } as DOMRect;
+    });
+    restores.push(() => boxes.mockRestore());
+  }
+  /** The scroll calls made on the notice, each with the bottom margin it had then. */
+  function noticeScrolls(): { options: unknown; margin: string }[] {
+    const notice = screen.getByTestId("charge-failure");
+    return scrolled.mock.calls.flatMap((call, index) =>
+      scrolled.mock.contexts[index] === notice ? [{ options: call[0], margin: margins[index] ?? "" }] : [],
+    );
+  }
+  const margins: string[] = [];
+  beforeEach(() => {
+    margins.length = 0;
+    scrolled.mockImplementation(function (this: HTMLElement) {
+      margins.push(this.style.scrollMarginBottom);
+    });
+  });
+
+  it("at 320x568 the notice's bottom is scrolled above the measured bar's top, smoothly", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 });
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    // The bar hides the bottom 390 px; the notice keeps the 8 px gap above it.
+    expect(noticeScrolls()).toEqual([{ options: { block: "nearest", behavior: "smooth" }, margin: "398px" }]);
+    expect(screen.getByTestId("charge-failure").style.scrollMarginBottom).toBe("");
+  });
+
+  it("with the bar beside it (a computer's column) the notice is centred as before", async () => {
+    laidOut({ top: 120, bottom: SCREEN, left: 800, right: 1256 });
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    expect(noticeScrolls()).toEqual([{ options: { block: "center", behavior: "smooth" }, margin: "" }]);
+  });
+
+  /** The refusal as tall as it draws at 320 px (264 px), and the room above the bar only 178 px. */
+  const TALL_NOTICE = { top: 400, bottom: 664, left: 16, right: 304 };
+
+  it("at 320x568 a notice taller than the room above the bar lets the bar go, and is centred whole", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    const bar = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("sticky"));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    // In the page flow, the bar covers nothing: the notice is centred as it was before the CPF moved into the bar.
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await waitFor(() => expect(noticeScrolls()).toEqual([{ options: { block: "center", behavior: "smooth" }, margin: "" }]));
+  });
+
+  // 390 px (69% of the screen) and 428 px (75%: between the 72% re-stick share and the 80% unstick one, as the bar is with the host's lines).
+  it.each([178, 140])("pins the bar again on the buyer's next choice (bar top %i)", async (top) => {
+    laidOut({ top, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    const bar = screen.getByTestId("list-pay-bar");
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("sticky"));
+  });
+
+  it("leaves a bar the share had already let go in the page flow after the buyer's choice (82% of the screen)", async () => {
+    laidOut({ top: 100, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    await typedCard(refusedWith({ declineReason: "CARD_DECLINED", retriable: true }));
+    const bar = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await press();
+    await refusedBesideTheCard("Seu banco não autorizou o pagamento e nada foi cobrado.");
+    fireEvent.click(screen.getByTestId("list-option-PIX-radio"));
+    await screen.findByTestId("list-option-PIX-radio");
+    expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("static");
+  });
+
+  it("pins the bar again when a wallet's refusal is cleared by a fresh press, with nothing typed", async () => {
+    laidOut({ top: 178, bottom: SCREEN, left: 0, right: 320 }, TALL_NOTICE);
+    const { sessions } = installApple();
+    const client = stubClient();
+    client.chargeWallet.mockRejectedValue(new Error("Failed to fetch"));
+    const raise = vi.fn(async (input: CreateOrderRequest): Promise<CreateOrderResult> => ({ ok: true, data: orderFor(input.method) }));
+    renderList({ config: walletStore(["APPLE_PAY"]), client, createOrder: raise, list: { totalCents: 2700 }, validateApplePayMerchant: vi.fn(async () => ({ merchantSession: "ok" })) });
+    const apple = await screen.findByRole("button", { name: "Pagar com Apple Pay" });
+    await act(async () => {
+      fireEvent.click(apple);
+    });
+    await act(async () => sessions[0]?.onpaymentauthorized?.({ payment: { token: { paymentData: {} } } }));
+    await screen.findByText(/^Não foi possível concluir o pagamento com o Apple Pay/);
+    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("static"));
+    // The press clears the refusal before the sheet opens: nothing is left to read above the bar.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pagar com Apple Pay" }));
+    });
+    await waitFor(() => expect(screen.queryByTestId("charge-failure")).toBeNull());
+    await waitFor(() => expect(getComputedStyle(screen.getByTestId("list-pay-bar")).position).toBe("sticky"));
   });
 });

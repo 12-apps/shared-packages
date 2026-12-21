@@ -194,10 +194,10 @@ const typePhone = (field: HTMLInputElement, value: string): void => {
   fireEvent.change(field, { target: { value } });
 };
 
-/** The hook alone, on a bar with one field in a <label>: the effect re-runs when `enabled` flips. */
-function HeldBar({ enabled }: { enabled: boolean }): JSX.Element {
+/** The hook alone, on a bar with one field in a <label>: the effect re-runs when `enabled` or `letGo` flips. */
+function HeldBar({ enabled, letGo = false }: { enabled: boolean; letGo?: boolean }): JSX.Element {
   const body = useRef<HTMLDivElement>(null);
-  const stuck = useBarStuck(body, "list-pay-bar", enabled);
+  const stuck = useBarStuck(body, "list-pay-bar", enabled, letGo);
   return (
     <div data-testid="list-pay-bar" data-stuck={String(stuck)}>
       <div ref={body}>
@@ -209,6 +209,35 @@ function HeldBar({ enabled }: { enabled: boolean }): JSX.Element {
     </div>
   );
 }
+
+describe("the bar after a refusal's let-go ends (FUT-7610)", () => {
+  it("decides a bar in the page flow when the let-go began as in the flow, even under the line it shrank to — 75% of 568", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(568, 500); // 88%: in the page flow by the share
+    const { rerender } = render(<HeldBar enabled />);
+    const held = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(held.dataset.stuck).toBe("false"));
+    rerender(<HeldBar enabled letGo />);
+    await barResized(428); // 75%: between the two lines while let go
+    rerender(<HeldBar enabled />);
+    await waitFor(() => expect(held.dataset.stuck).toBe("false"));
+  });
+
+  it("forgets the let-go that ended while the computer's column was shown — back on the phone at 75% the bar pins", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(568, 500); // 88%: in the page flow by the share when the refusal lets it go
+    const { rerender } = render(<HeldBar enabled />);
+    const held = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(held.dataset.stuck).toBe("false"));
+    rerender(<HeldBar enabled letGo />);
+    rerender(<HeldBar enabled={false} letGo />);
+    await waitFor(() => expect(held.dataset.stuck).toBe("true"));
+    rerender(<HeldBar enabled={false} />); // the buyer acts while the column is shown
+    await barResized(428); // 75%: the column's pinned bar keeps its pin under BAR_MAX_SHARE
+    rerender(<HeldBar enabled />);
+    await waitFor(() => expect(held.dataset.stuck).toBe("true"));
+  });
+});
 
 describe("the bar holds its place while the field in it is typed (FUT-7528 R2 U3)", () => {
   it("stays pinned while the focused Celular gains and loses its message — 320x380", async () => {
@@ -404,6 +433,35 @@ describe("the last scroll after a choice with the bar in the page flow (FUT-7560
       const last = scrolled.mock.contexts.at(-1) as Element | undefined;
       expect(last && (last === cpfInput() || last.contains(cpfInput()))).toBe(true);
     });
+  });
+});
+
+/**
+ * FUT-7620 (FUT-7610 R1 U4-1): iOS keeps the focus in a text field when a
+ * radio is tapped (jsdom's click does not move it either). With the CPF
+ * focused after Pix, a tap on "Cartão de crédito" — which asks for nothing in
+ * the bar — must leave the card's row the last thing scrolled: bringing the
+ * CPF back after it scrolled the row off the screen.
+ */
+describe("a choice that asks nothing of the bar, with the CPF still focused (FUT-7620)", () => {
+  it("leaves the card's row in view: the CPF is not scrolled back after the row's reveal", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(380, 444); // 320x380: the bar is in the flow
+    renderList({ config: onPageStore(), client: stubClient([]), taxIdOnFile: false });
+    const bar = await screen.findByTestId("list-pay-bar");
+    await waitFor(() => expect(getComputedStyle(bar).position).toBe("static"));
+    await screen.findByTestId("list-option-PIX-radio");
+    tap("list-option-PIX");
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+    tap("list-option-CARD");
+    const row = screen.getByTestId("list-option-CARD");
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(row));
+    // Whatever re-reveals the row while the bar settles: nothing scrolls the CPF after it.
+    await barResized(452);
+    await waitFor(() => expect(document.activeElement).toBe(cpfInput()));
+    const contexts = scrolled.mock.contexts as Element[];
+    const afterRow = contexts.slice(contexts.lastIndexOf(row) + 1);
+    expect(afterRow.filter((element) => element === cpfInput() || element.contains(cpfInput()))).toEqual([]);
   });
 });
 

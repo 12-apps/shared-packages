@@ -8,6 +8,7 @@ import { UNRESOLVED_CODE } from "../failure-codes";
 import type { useCheckoutController } from "../use-checkout-controller";
 
 import { BarPayer, payingHere, raisedOf } from "./bar-cpf";
+import { BarLetGoContext, useBarLetGo } from "./bar-fit";
 import { blockedReason, cardName } from "./choice";
 import { chosenPrice, columnPrice, raisedAs, shownNudges, walletCents, walletTotal } from "./choice-price";
 import { barWallet, buttonFacts, chosenDoor, coveredByHost, inFlight, onlineTotal, unpricedTotal, walletName, type ListFaceProps } from "./face-facts";
@@ -365,8 +366,11 @@ export function ListFace(props: ListFaceProps): JSX.Element {
   const facts = barFacts(props, door, reason);
   const rowsShown = useRef(false);
   const top = <ListTop props={props} held={wallets.held} waiting={wallets.waiting} failure={wallets.failure} onGoogle={wallets.onGoogle} onApple={wallets.onApple} rowsShown={rowsShown} />;
+  // A refusal too tall for the room above the pinned bar lets it go; the buyer's next choice or keystroke pins it again (FUT-7610).
+  const letGo = useBarLetGo(failure, wallets.failure);
   return (
-    <Box ref={root} data-testid="payment-list-step" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    <BarLetGoContext.Provider value={letGo}>
+    <Box ref={root} data-testid="payment-list-step" onChange={letGo.onAct} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {shown ? (
         <TopAndRows rowsShown={rowsShown} drawn={state.settled}>
           <ChoiceList copy={list.copy} prices={list.prices} state={state} door={list.door ?? []} ungrouped={list.ungrouped} provider={props.provider} failure={failure} locked={facts.locked} covered={coveredByHost(list)} buyerPending={(choice) => buyerPendingBy(state, c.buyer, props.config, props.cap.offered, choice)} top={top} />
@@ -380,5 +384,6 @@ export function ListFace(props: ListFaceProps): JSX.Element {
         </ListBar>
       ) : null}
     </Box>
+    </BarLetGoContext.Provider>
   );
 }
