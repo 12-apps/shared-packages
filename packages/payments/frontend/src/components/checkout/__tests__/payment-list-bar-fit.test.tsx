@@ -194,10 +194,10 @@ const typePhone = (field: HTMLInputElement, value: string): void => {
   fireEvent.change(field, { target: { value } });
 };
 
-/** The hook alone, on a bar with one field in a <label>: the effect re-runs when `enabled` flips. */
-function HeldBar({ enabled }: { enabled: boolean }): JSX.Element {
+/** The hook alone, on a bar with one field in a <label>: the effect re-runs when `enabled` or `letGo` flips. */
+function HeldBar({ enabled, letGo = false }: { enabled: boolean; letGo?: boolean }): JSX.Element {
   const body = useRef<HTMLDivElement>(null);
-  const stuck = useBarStuck(body, "list-pay-bar", enabled);
+  const stuck = useBarStuck(body, "list-pay-bar", enabled, letGo);
   return (
     <div data-testid="list-pay-bar" data-stuck={String(stuck)}>
       <div ref={body}>
@@ -209,6 +209,35 @@ function HeldBar({ enabled }: { enabled: boolean }): JSX.Element {
     </div>
   );
 }
+
+describe("the bar after a refusal's let-go ends (FUT-7610)", () => {
+  it("decides a bar in the page flow when the let-go began as in the flow, even under the line it shrank to — 75% of 568", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(568, 500); // 88%: in the page flow by the share
+    const { rerender } = render(<HeldBar enabled />);
+    const held = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(held.dataset.stuck).toBe("false"));
+    rerender(<HeldBar enabled letGo />);
+    await barResized(428); // 75%: between the two lines while let go
+    rerender(<HeldBar enabled />);
+    await waitFor(() => expect(held.dataset.stuck).toBe("false"));
+  });
+
+  it("forgets the let-go that ended while the computer's column was shown — back on the phone at 75% the bar pins", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    liveScreen(568, 500); // 88%: in the page flow by the share when the refusal lets it go
+    const { rerender } = render(<HeldBar enabled />);
+    const held = screen.getByTestId("list-pay-bar");
+    await waitFor(() => expect(held.dataset.stuck).toBe("false"));
+    rerender(<HeldBar enabled letGo />);
+    rerender(<HeldBar enabled={false} letGo />);
+    await waitFor(() => expect(held.dataset.stuck).toBe("true"));
+    rerender(<HeldBar enabled={false} />); // the buyer acts while the column is shown
+    await barResized(428); // 75%: the column's pinned bar keeps its pin under BAR_MAX_SHARE
+    rerender(<HeldBar enabled />);
+    await waitFor(() => expect(held.dataset.stuck).toBe("true"));
+  });
+});
 
 describe("the bar holds its place while the field in it is typed (FUT-7528 R2 U3)", () => {
   it("stays pinned while the focused Celular gains and loses its message — 320x380", async () => {

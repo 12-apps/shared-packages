@@ -217,6 +217,8 @@ export function useBarStuck(content: RefObject<HTMLElement | null>, testId: stri
     const view = element?.ownerDocument.defaultView;
     if (!enabled || !element || !view) {
       stuckNow.current = true;
+      // The column's bar is pinned: a let-go that ends here leaves nothing for the phone's next measure.
+      beforeLetGo.current = null;
       setStuck(true);
       return undefined;
     }
