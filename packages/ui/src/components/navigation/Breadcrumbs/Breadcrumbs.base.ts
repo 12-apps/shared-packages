@@ -5,7 +5,7 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
 /**
  * The contract both `Breadcrumbs` renderers honour: no MUI, no react-native.
- * A crumb's `onClick` and its `tooltip` are each renderer's own.
+ * A crumb's `onClick` is each renderer's own, and its `tooltip` is the web's alone.
  */
 export interface BreadcrumbItemBase {
   /**

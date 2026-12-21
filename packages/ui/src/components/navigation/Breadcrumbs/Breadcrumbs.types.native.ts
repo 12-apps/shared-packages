@@ -18,12 +18,6 @@ export interface BreadcrumbItem extends BreadcrumbItemBase {
    * `event.preventDefault()` cancels that move.
    */
   onClick?: (event: BreadcrumbPressEvent) => void;
-
-  /**
-   * Accepted so one trail serves both renderers, and not drawn: a touch screen
-   * has no hover to show a tooltip on.
-   */
-  tooltip?: string;
 }
 
 export interface BreadcrumbsProps extends BreadcrumbsBaseProps<BreadcrumbItem> {

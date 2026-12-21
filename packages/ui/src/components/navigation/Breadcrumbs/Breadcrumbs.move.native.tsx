@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { Linking } from 'react-native';
 
 import type { BreadcrumbItem, BreadcrumbPressEvent } from './Breadcrumbs.types.native';
 import { isRouterClick } from '../Link/Link.helpers';
 import { isOpenable } from '../Link/Link.safe';
-import { useExternalOpener, useHref, useNavigate } from '../Link/navigation-context';
+import { useHref } from '../Link/navigation-context';
+import { useMove, type Move } from '../Link/useMove.native';
 
 /** Where a crumb goes: a path of the app, or an address outside it. */
 export interface CrumbTarget {
@@ -22,8 +22,6 @@ export function crumbTarget(href: string | undefined): CrumbTarget | undefined {
   return isOpenable(href, { external: true }) ? { to: href, external: true } : undefined;
 }
 
-export type Move = (target: CrumbTarget) => void;
-
 interface MoveScopeProps {
   /** Whether anything inside has somewhere to go. */
   needed: boolean;
@@ -32,16 +30,9 @@ interface MoveScopeProps {
   children: (move: Move | undefined, href: string | undefined) => React.ReactNode;
 }
 
-/** The host's navigator for in-app paths, and its opener, or the OS, for the rest. */
 function BoundMove({ path, children }: Omit<MoveScopeProps, 'needed'>): React.JSX.Element {
-  const navigate = useNavigate();
-  const openExternal = useExternalOpener();
+  const move = useMove();
   const bound = useHref(path ?? '/');
-  const move: Move = ({ to, external }) => {
-    if (!external) navigate(to);
-    else if (openExternal) openExternal(to);
-    else Linking.openURL(to).catch(() => undefined);
-  };
   return <>{children(move, path === undefined ? undefined : bound)}</>;
 }
 
@@ -66,7 +57,7 @@ export function pressCrumb(
   item.onClick?.(event);
   if (target === undefined || move === undefined || !isRouterClick(event)) return;
   event.preventDefault();
-  move(target);
+  move(target.to, target.external);
 }
 
 /** The event a hidden crumb's `onClick` receives: the menu hands its items none. */

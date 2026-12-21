@@ -166,12 +166,11 @@ function CollapsedCrumbs({ items, look, copy, testId }: { items: BreadcrumbItem[
 }
 
 function EllipsisCrumb({ label, look, copy, testID }: { label: string; look: CrumbLook; copy: BreadcrumbCopy; testID: string }) {
-  const { theme } = look;
   return (
     <Text
       testID={testID}
       aria-label={copy.moreItems}
-      style={{ ...crumbTextStyle(look, false), color: theme.palette.text.disabled, paddingHorizontal: theme.spacing(1) }}
+      style={{ ...crumbTextStyle(look, false), paddingHorizontal: look.theme.spacing(1) }}
     >
       {label}
     </Text>

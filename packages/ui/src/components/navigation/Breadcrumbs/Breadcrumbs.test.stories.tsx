@@ -551,7 +551,7 @@ export const ThemeVariations: Story = {
 
 //
 export const VisualStates: Story = {
-  // Forces a hover with `data-hover`, which only the web's CSS answers: a touch screen has no hover. The rest of the state look is in Breadcrumbs.native.test.tsx.
+  // Forces a hover with `data-hover`, which only the web's CSS answers: a touch screen has no hover. Breadcrumbs.wires.native.test.tsx checks an `active` crumb in the middle, the current crumb's weight and the link's ink.
   tags: ['native-skip'],
   name: '👁️ Visual States Test',
   args: {
