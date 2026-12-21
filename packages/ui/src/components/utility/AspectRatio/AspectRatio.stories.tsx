@@ -107,7 +107,7 @@ export const Classic4x3: Story = {
   },
   render: (args) => (
     <AspectRatio {...args}>
-      <DemoContent title="4:3 Classic" color="#f57c00" />
+      <DemoContent title="4:3 Classic" color="#e65100" />
     </AspectRatio>
   ),
 };
