@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PRODUCT_CODE_FORMATS } from './QrCamera.base';
 import { AIM, belowAimTop } from './QrCamera.metrics';
@@ -12,8 +12,11 @@ import { QrCamera } from './QrCamera.native';
  * react-native-web is read from ONE shared ResizeObserver, created on the first
  * `onLayout` rendered, and this file stubs it before that.
  */
+/** What the device holds for the camera permission: none asked yet, unless a case sets it. */
+const device = vi.hoisted(() => ({ permission: null as { granted: boolean; canAskAgain: boolean } | null }));
+
 vi.mock('expo-camera', () => ({
-  useCameraPermissions: () => [null, async () => ({ granted: false, canAskAgain: false })],
+  useCameraPermissions: () => [device.permission, async () => ({ granted: false, canAskAgain: false })],
   CameraView: () => null,
 }));
 
@@ -37,6 +40,9 @@ function layOut(element: Element, width: number, height: number): void {
 }
 
 beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+beforeEach(() => {
+  device.permission = null;
+});
 afterAll(() => vi.unstubAllGlobals());
 
 const slot = (): HTMLElement => {
@@ -100,6 +106,22 @@ describe('QrCamera (native): belowAim', () => {
     layOut(screen.getByTestId('cam'), 390, 318);
     // 88% of 390 is 343.2 across, 137.28 high: (318 + 137.28) / 2.
     await waitFor(() => expect(Number.parseFloat(slot().style.top)).toBeCloseTo(227.64, 5));
+  });
+
+  it('goes with the frame on a fault', async () => {
+    device.permission = { granted: false, canAskAgain: false };
+    const onFault = vi.fn();
+    const { rerender } = render(
+      <QrCamera active={false} onRead={() => undefined} onFault={onFault} dataTestId="cam" belowAim="x" />,
+    );
+    layOut(screen.getByTestId('cam'), 390, 318);
+    await waitFor(() => expect(screen.getByTestId('cam-below-aim')).toBeTruthy());
+    rerender(<QrCamera active onRead={() => undefined} onFault={onFault} dataTestId="cam" belowAim="x" />);
+    await waitFor(() => expect(onFault).toHaveBeenCalledWith('denied'));
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- the layer was drawn above, and the fault is reported after the render that drops it.
+    expect(screen.queryByTestId('cam-below-aim')).toBeNull();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- same render as the layer.
+    expect(screen.queryByTestId('cam-reticle')).toBeNull();
   });
 
   it('draws no layer without belowAim', async () => {
