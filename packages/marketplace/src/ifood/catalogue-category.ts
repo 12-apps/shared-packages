@@ -23,7 +23,7 @@ function categoryIdIn(body: string, name: string): string | null {
 }
 
 /** The merchant's DEFAULT catalog id, or the failure that ends the publish. */
-export async function catalogOf(ctx: CatalogueCallContext): Promise<{ catalogId: string } | Failure> {
+async function catalogOf(ctx: CatalogueCallContext): Promise<{ catalogId: string } | Failure> {
   const listed = await call(ctx, "GET", "catalogs");
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
@@ -34,7 +34,7 @@ export async function catalogOf(ctx: CatalogueCallContext): Promise<{ catalogId:
 }
 
 /** The category named `name` in the catalog, or null; the failure that ended the read otherwise. */
-export async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string | null } | Failure> {
+async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string | null } | Failure> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
