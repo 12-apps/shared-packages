@@ -245,6 +245,24 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     await page.getByTestId('section-empty').screenshot({ path: 'test-results/empty-states.png' });
   });
 
+  test('AsyncStateContainer draws the one state it is in', async ({ page }) => {
+    await openGallery(page);
+    for (const [state, text] of [
+      ['error', 'Não foi possível carregar os pedidos.'],
+      ['empty', 'Nenhum pedido'],
+      ['success', 'Três pedidos na fila'],
+    ] as const) {
+      await expect(page.getByTestId(`async-${state}`)).toHaveAttribute('data-state', state);
+      await expect(page.getByTestId(`async-${state}`)).toContainText(text);
+    }
+    await expect(page.getByTestId('async-loading')).toHaveAttribute('data-state', 'loading');
+    await expect(page.getByTestId('async-loading').getByRole('progressbar')).toBeVisible();
+    const before = await page.getByTestId('button-counter-value').textContent();
+    await page.getByTestId('async-error').getByText('Tentar de novo').click();
+    expect(await page.getByTestId('button-counter-value').textContent()).not.toBe(before);
+    await page.getByTestId('section-async-state').screenshot({ path: 'test-results/async-state-container.png' });
+  });
+
   test('nothing from the web renderer reached the bundle', async ({ page }) => {
     await openGallery(page);
     // Emotion registers a <style data-emotion> tag on first paint; MUI cannot render without it.

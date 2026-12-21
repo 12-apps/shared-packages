@@ -4,9 +4,10 @@ Video uploads for any host: the format allowlist read from the bytes, the
 limits the host states, the object-key grammar, the processing lifecycle, the
 refusal taxonomy with its pt-BR and en-US copy, and the zod wire schemas.
 
-This is the core (V1). The server half (`./server`: the upload route and the
-status read) and the conversion worker come in later releases, built on the
-same `createVideoUploadCore` object.
+The server half (`./server`) adds the upload, source-URL and status routes, the
+body of the conversion job and the reclaim. The conversion itself is a port
+(`transcoder`), and so are the rows, the queue and the object store. The ffmpeg
+transcoder and the React half come in later releases.
 
 To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 
@@ -14,8 +15,12 @@ To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 
 | subpath | what it holds |
 |---|---|
-| `@12-apps/video-upload` | everything below; isomorphic, no I/O |
-| `@12-apps/video-upload/manifest` | `videoUploadManifest`, the wiring manifest (`{ name, contract: 1 }`) |
+| `@12-apps/video-upload` | the core: isomorphic, no I/O |
+| `@12-apps/video-upload/server` | `createApiVideoUpload(config)` and the ports it takes |
+| `@12-apps/video-upload/hono` | `videoUploadRouter(config)`, the routes as a Hono router (`hono` is an optional peer) |
+| `@12-apps/video-upload/server/testing` | `createFakeTranscoder`, `FAKE_CONVERSION` and `createMemoryVideoRecords`, for a host's tests |
+| `@12-apps/video-upload/manifest` | `videoUploadManifest`, the wiring manifest |
+| `@12-apps/video-upload/manifest/server` | `videoUploadServerManifest`, the routes for a wired host |
 | `@12-apps/video-upload/package.json` | the package metadata |
 
 ## `createVideoUploadCore(config)`
@@ -43,7 +48,54 @@ the key grammar refuses.
 | `mintKeys(scope)` | `{ videoKey, posterKey }` for a fresh UUID |
 | `parseKey(key, scope)` | the parsed key, or `null` for a malformed key or another scope's |
 | `posterKeyOf(videoKey)` | the poster key beside a video key, or `null` |
-| `schemas` | `videoKey`, `state`, `uploadAccepted`, `statusRead`, bound to the prefix |
+| `stagingKeyOf(videoKey)` | where the original waits for its conversion, or `null` |
+| `schemas` | `videoKey`, `state`, `uploadAccepted`, `uploadFromUrl`, `statusRead`, bound to the prefix |
+
+## Routes
+
+Relative to the host's mount (`VIDEO_UPLOAD_PATHS`). Every one needs a caller:
+none answers 401.
+
+| route | takes | answers |
+|---|---|---|
+| `POST /uploads/video` | the raw bytes | `{ data: { videoKey, status: 'processing' } }` |
+| `POST /uploads/video/from-url` | `{ sourceUrl }`, JSON | the same |
+| `GET /uploads/video/:key/status` | the key URL-encoded, as one segment (`videoStatusPath(videoKey)`) | `{ data: { videoKey, ...state } }` |
+
+- A refusal answers `{ error: <sentence>, problem: <code> }` with the status in
+  the table below. The other answers carry a code only: 403 `forbidden` (the
+  actor may not upload), 400 `invalid_body`, 404 `not_found` (a key that is
+  malformed, unknown or another scope's, all alike).
+- The body is counted as it streams, and reading stops when it passes
+  `maxBytes`. The format is read from the bytes. Nothing is stored before both
+  checks and the scope's quota pass.
+- The source URL must be a complete `https` address with no user or password.
+  The fetch refuses every private, loopback and special-use address, IPv4 or
+  IPv6, at the socket's own DNS lookup, on the first address and on each of at
+  most 5 redirects. The whole download has `sourceTimeoutMs`.
+- An uploaded file is held whole in memory, up to `maxBytes`.
+
+## `createApiVideoUpload(config)`
+
+Every field is required; ADOPTING.md shows each.
+
+| field | what it is |
+|---|---|
+| `driver` | a `@12-apps/storage` driver with `download` (both shipped ones) |
+| `limits`, `keyPrefix` | as in the core |
+| `records` | the host's rows, `VideoRecords` |
+| `enqueue(job)` | queue the conversion; answers `{ enqueued }` |
+| `transcoder` | the conversion, `VideoTranscoder` |
+| `fetch(guarded)` | wrap the package's guarded fetch, to record the call |
+| `sourceTimeoutMs` | how long a source URL has to deliver the whole file |
+| `references` | `@12-apps/storage` probes: what may still need a video |
+| `messages` | the sentences: a locale pack, or a function of `locale` |
+| `onSettled(videoKey, result)` | told once per video, when it turns `ready` or `failed` |
+| `logger.error(message, { videoKey?, scope?, error })` | every unexpected failure |
+
+It returns `core`, `routes`, `processVideo(videoKey)` and `reclaim`.
+`videoUploadRouter` takes the same config plus `resolveActor`,
+`unauthenticatedMessage` and an optional `resolveLocale`, and adds `router`.
 
 ## Formats
 
@@ -76,9 +128,15 @@ a ZIP, or a PNG renamed `.mp4` and sent as `video/mp4`.
 - `scope`: the tenant, `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`.
 - `uuid`: a lowercase UUID.
 
+While a video converts, its original sits beside them at
+`<prefix>/<scope>/<uuid>/original`. The parsers refuse that key. A driver that
+serves objects publicly serves this one too, to whoever can derive it, until
+the conversion ends.
+
 The stored video is always `video.mp4`: the server converts every upload.
 `mintVideoKeys`, `parseVideoKey`, `parseVideoKeyInScope`, `posterKeyOf`,
-`isLegalVideoScope` and `isLegalVideoKeyPrefix` are the free-standing forms.
+`stagingKeyOf` and `isLegalVideoKeyPrefix` are the free-standing forms. A scope is
+judged by `isLegalScope` of `@12-apps/storage`.
 
 ## Lifecycle
 
@@ -87,6 +145,22 @@ The stored video is always `video.mp4`: the server converts every upload.
 | `processing` | nothing more |
 | `ready` | `durationSeconds`, `width`, `height` |
 | `failed` | `reason`: `too_long`, `conversion_failed` or `source_unreachable` |
+
+1. The upload creates the row (`processing`), stores the original and queues one
+   job. If storing or queueing fails, the row turns `failed`, the original is
+   deleted and the caller gets `source_unreachable`.
+2. `processVideo(videoKey)` reads the original back, runs the transcoder, stores
+   `video.mp4` and `poster.webp`, settles the row, deletes the original and calls
+   `onSettled`. On any failure it keeps no object and settles as `failed`.
+3. A job delivered twice settles once. One that finds the video `ready` does
+   nothing; one that finds it `failed` or without a row deletes its objects, and
+   rejects if one would not go.
+4. `reclaim.deleteIfOrphaned(scope, videoKey)` deletes a video no probe claims:
+   it retires the row (`failed`, so a running job can no longer settle it and
+   deletes what it stored), then deletes the objects, then the row. `onSettled` is
+   not called. If an object would not go, the row stays for the next sweep. `reclaim.sweep(before)` goes over every video
+   created before `before`: one still `processing` is failed, an unclaimed one is
+   deleted, and a claimed one loses only what an interrupted job left behind.
 
 `videoStateSchema` reads a state. `uploadAcceptedSchema(prefix)` reads the
 upload answer `{ data: { videoKey, status } }`; `videoStatusReadSchema(prefix)`
@@ -102,7 +176,12 @@ key or another prefix's key as `videoKey`.
 | `too_long` | 422 | over `maxSeconds` |
 | `too_many_videos` | 409 | the scope already holds `maxPerScope` |
 | `conversion_failed` | 422 | the converter could not read or encode it |
-| `source_unreachable` | 502 | the source could not be fetched |
+| `source_unreachable` | 502 | the uploaded file could not be stored, queued or read back |
+| `source_not_https` | 422 | the source URL is not a complete `https` address, or carries a user or password |
+| `source_not_public` | 422 | the source URL is, or resolves to, a private address |
+| `source_redirect_refused` | 422 | it redirects to an address refused for either reason |
+| `source_timeout` | 504 | it did not deliver the file within `sourceTimeoutMs` |
+| `source_unavailable` | 502 | no such host, a broken connection, an error status, or too many redirects |
 
 `VIDEO_UPLOAD_MESSAGES['pt-BR' | 'en-US'](context)` returns the copy for every
 problem, with the host's limits in it (`context`: `maxBytes`, `maxSeconds`,

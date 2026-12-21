@@ -69,9 +69,9 @@ env:
     packages/product-research-ui
     packages/report-builder
     packages/notifications
-    packages/mcp
     packages/prisma
     packages/shared-helpers
+    packages/mcp
     packages/discounts
     packages/marketplace
     packages/messaging

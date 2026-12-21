@@ -19,6 +19,7 @@ import type { RoleMenuContext } from './role-actions-menu';
 import type { RoleSeedDefault } from './role-grid-config';
 import type { RolesScreenProps } from './roles-screen';
 import type { TeamExtraColumn } from './team-grid-config';
+import type { TeamInviteOptions } from './team-invite-dialog';
 import type { RefusalAction } from './team-screen-parts';
 import type { RbacTransport } from './transport';
 
@@ -70,9 +71,15 @@ export interface RbacWebConfig<P extends string = string> {
    * seeing and editing, which is right for a host whose roles are editable
    * rows. See {@link RolesScreenProps.readPermission}.
    */
-  gatePermissions?: { manageRoles?: string; manageTeam?: string; readRoles?: string };
+  gatePermissions?: {
+    manageRoles?: string;
+    manageTeam?: string;
+    readRoles?: string;
+  };
   /** See {@link TeamScreenProps.defaultInviteRole}. */
-  defaultInviteRole?: string;
+  defaultInviteRole?: string | null;
+  /** See {@link TeamScreenProps.inviteOptions}. */
+  inviteOptions?: TeamInviteOptions;
   /** Roster columns this package cannot build — {@link TeamExtraColumn}. */
   teamExtraColumns?: readonly TeamExtraColumn[];
   /** Which ⋮ entries the roster offers, by id. Absent, all of them. */

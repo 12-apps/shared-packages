@@ -10,7 +10,7 @@ import {
   type RbacRoute,
   type RbacServerConfig,
 } from './context';
-import { platformActorOf, type RbacActorTier } from './roster-policy';
+import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-policy';
 import type { GrantGovernance } from './grant-governance';
 import type { RbacGuards } from './guards';
 import type { MemberDetailPayload } from './payloads';
@@ -64,7 +64,12 @@ async function readActorTier<P extends string>(
 ): Promise<RbacActorTier> {
   if (platformActorOf(actor)) return { role: null, isPlatformActor: true, userId: actor.userId };
   const role = actor.userId ? await deps.team.getMemberRole(actor.tenantId, actor.userId) : null;
-  return { role, isPlatformActor: false, userId: actor.userId };
+  return {
+    role,
+    isPlatformActor: false,
+    userId: actor.userId,
+    isBounded: boundedByCeiling(actor),
+  };
 }
 
 export function requirePermission<P extends string>(
@@ -322,7 +327,12 @@ function revokeMemberRoleRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRo
           requireParam(params, 'userId', messages),
           requireParam(params, 'role', messages),
           locale,
-          { role: null, isPlatformActor: platformActorOf(actor), userId: actor.userId },
+          {
+            role: null,
+            isPlatformActor: platformActorOf(actor),
+            userId: actor.userId,
+            isBounded: boundedByCeiling(actor),
+          },
         );
         return ok({ status: 'revoked' as const });
       } catch (error) {

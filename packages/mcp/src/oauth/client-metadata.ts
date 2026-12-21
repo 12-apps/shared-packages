@@ -1,3 +1,5 @@
+export { isNonPublicAddress } from "@12-apps/shared-helpers/requests/public-address";
+
 import { clientFromMetadataDocument } from "./client-metadata-document";
 import { ClientMetadataDocumentError, ClientMetadataUnavailableError } from "./client-metadata-errors";
 import {
@@ -20,7 +22,6 @@ export {
 } from "./client-metadata-fetch";
 export {
   isClientIdMetadataUrl,
-  isNonPublicAddress,
   matchesLoopbackRedirectUri,
   parseClientIdMetadataUrl,
 } from "./client-metadata-url";

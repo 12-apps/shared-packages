@@ -18,7 +18,7 @@ export {
   type StorageLimits,
 } from './create-api-storage';
 
-export type { StorageDriver, StoredObject } from './driver';
+export type { DownloadableStorageDriver, StorageDriver, StoredObject } from './driver';
 
 export {
   createLocalDiskDriver,

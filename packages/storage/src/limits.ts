@@ -29,9 +29,12 @@ export function maxBase64Length(maxBytes: number): number {
   return Math.ceil(maxBytes / 3) * 4 + 1024;
 }
 
-/** `8 MB`, `1,5 MB` — pt-BR decimal comma, for a message a store owner reads. */
-export function megabytes(bytes: number): string {
+/**
+ * `8 MB`, `1,5 MB` — a size for a message a person reads, with `locale`'s decimal
+ * mark. pt-BR when none is named, which is what every caller of this package had.
+ */
+export function megabytes(bytes: number, locale: 'pt-BR' | 'en-US' = 'pt-BR'): string {
   const mb = bytes / 1024 / 1024;
-  const rendered = Number.isInteger(mb) ? String(mb) : mb.toFixed(1).replace('.', ',');
-  return `${rendered} MB`;
+  const rendered = Number.isInteger(mb) ? String(mb) : mb.toFixed(1);
+  return `${locale === 'pt-BR' ? rendered.replace('.', ',') : rendered} MB`;
 }
