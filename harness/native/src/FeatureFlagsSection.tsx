@@ -60,7 +60,7 @@ function memoryApi(): FeatureFlagsApiClient {
       return { grant: added };
     },
     setGrant: async (_key, userId, input) => {
-      grants = grants.map((row) => (row.userId === userId ? { ...row, enabled: input.enabled } : row));
+      grants = grants.map((row) => (row.userId === userId ? { ...row, enabled: input.enabled ?? row.enabled } : row));
       return { grant: grants.find((row) => row.userId === userId) ?? grant(userId) };
     },
     revoke: async (_key, userId) => {
