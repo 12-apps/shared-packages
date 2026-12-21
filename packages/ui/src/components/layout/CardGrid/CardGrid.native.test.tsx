@@ -98,7 +98,7 @@ describe('CardGrid (native)', () => {
     render(<CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(6)}</CardGrid>);
     layOut(358);
     await waitFor(() => expect(cell()).toHaveStyle({ width: '149px' }));
-    expect(rail.props).toMatchObject({ snapToInterval: 149 + 16, snapToAlignment: 'start' });
+    expect(rail.props).toMatchObject({ snapToInterval: 149 + 16, snapToAlignment: 'start', decelerationRate: 'fast' });
     expect(getComputedStyle(screen.getByTestId('grid')).getPropertyValue('scroll-snap-type')).toBe('x mandatory');
     expect(getComputedStyle(cell().parentElement as HTMLElement).getPropertyValue('scroll-snap-align')).toBe('start');
     layOut(1200);
@@ -119,6 +119,18 @@ describe('CardGrid (native)', () => {
     );
     expect(cell()).toHaveStyle({ width: '65px' });
     expect(screen.getByTestId('grid')).toHaveStyle({ paddingBottom: '1px' });
+  });
+
+  it("scales the rail's gap, its snap and its cards too", async () => {
+    render(
+      <UiProvider theme={createUiTheme({ density: 0.5 })}>
+        <CardGrid cardWidth={165} variant="scroll" gridTestId="grid">{cards(2)}</CardGrid>
+      </UiProvider>,
+    );
+    expect(screen.getByTestId('grid').firstElementChild).toHaveStyle({ columnGap: '8px', paddingBottom: '1px' });
+    layOut(208);
+    await waitFor(() => expect(cell()).toHaveStyle({ width: '100px' }));
+    expect(rail.props).toMatchObject({ snapToInterval: 108 });
   });
 
   it("gives a fragment's cards a cell each, skips an absent one, and draws an empty grid", () => {
