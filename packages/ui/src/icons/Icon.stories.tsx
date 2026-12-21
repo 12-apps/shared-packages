@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import LockOpenOutlined from './glyphs/LockOpenOutlined';
-import { Icon } from './Icon';
+import { Icon, type IconGlyphProps } from './Icon';
 import type { IconGlyph } from './Icon.types';
 import { ICON_NAMES } from './paths.generated';
 import { Box } from '../components/layout/Box/Box';
@@ -31,8 +31,7 @@ const meta: Meta<typeof Icon> = {
 };
 
 export default meta;
-// `typeof Icon`, not `typeof meta`: Storybook infers `never` from a meta whose props are a union.
-type Story = StoryObj<typeof Icon>;
+type Story<Shown = typeof meta> = StoryObj<Shown>;
 
 export const Default: Story = {
   args: { name: 'CheckCircle', size: 'md', color: 'success', dataTestId: 'icon' },
@@ -56,7 +55,7 @@ export const Gallery: Story = {
 /** A screen imports each of these by name; the glob is this page's way to show them all. */
 const IMPORTABLE = Object.values(import.meta.glob<IconGlyph>('./glyphs/*.ts', { eager: true, import: 'default' }));
 
-export const ImportedGlyph: Story = {
+export const ImportedGlyph: Story<IconGlyphProps> = {
   args: { glyph: LockOpenOutlined, size: 'md', color: 'primary', dataTestId: 'icon' },
 };
 

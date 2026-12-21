@@ -26,24 +26,6 @@ export interface IconGlyph {
   readonly paths: readonly string[];
 }
 
-/** Which glyph to draw: one of the built-in names, or an imported glyph. Never both. */
-export type IconSource =
-  | {
-      /** A built-in glyph. The list is `src/icons/glyphs.json`; both renderers draw the same paths. */
-      name: IconName;
-      glyph?: undefined;
-    }
-  | {
-      /**
-       * A glyph from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being its
-       * `@mui/icons-material` name. Only the imported glyphs reach the bundle.
-       */
-      glyph: IconGlyph;
-      name?: undefined;
-    };
-
-export type IconBaseProps = IconSource & IconSharedProps;
-
 export interface IconSharedProps {
   /** A step of the house scale, or an exact px size. */
   size?: SizeValue | number;
@@ -61,6 +43,28 @@ export interface IconSharedProps {
   testID?: string;
   dataTestId?: string;
 }
+
+/** `<Icon name>`: a built-in glyph. A host may extend it, so it stays an interface with a required `name`. */
+export interface IconBaseProps extends IconSharedProps {
+  /** Which glyph. The list is `src/icons/glyphs.json`; both renderers draw the same paths. */
+  name: IconName;
+}
+
+/** `<Icon glyph>`: an imported glyph. */
+export interface IconGlyphBaseProps extends IconSharedProps {
+  /**
+   * A glyph from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being its
+   * `@mui/icons-material` name. Only the imported glyphs reach the bundle.
+   */
+  glyph: IconGlyph;
+  name?: undefined;
+}
+
+/** The `name` form as `Icon` takes it: a `glyph` beside the name is refused, not ignored. */
+export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefined };
+
+/** Which glyph to draw, in either form. */
+export type IconSource = IconByName<IconBaseProps> | IconGlyphBaseProps;
 
 /** The px size for either spelling of `size`. */
 export const iconSize = (size: SizeValue | number | undefined): number =>

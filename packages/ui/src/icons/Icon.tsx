@@ -3,22 +3,41 @@ import * as React from 'react';
 
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
-import { iconSize, type IconBaseProps } from './Icon.types';
+import { iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { resolveTestId } from '../platform/test-id';
 import { sxRem } from '../tokens/relative';
 import { useUiTheme } from '../provider/use-ui-theme';
 
-export type IconProps = IconBaseProps & {
+interface IconWebProps {
   className?: string;
   style?: React.CSSProperties;
-};
+}
+
+export interface IconProps extends IconBaseProps, IconWebProps {}
+
+export interface IconGlyphProps extends IconGlyphBaseProps, IconWebProps {}
+
+type NamedProps = IconByName<IconProps>;
+type AnyIconProps = NamedProps | IconGlyphProps;
+type IconRef = React.RefAttributes<SVGSVGElement>;
+type IconStatics = React.ForwardRefExoticComponent<AnyIconProps & IconRef>;
+
+/**
+ * Two signatures, `name` LAST: `ComponentProps<typeof Icon>` and
+ * `Parameters<typeof Icon>` read only the last one, and hosts take the type of
+ * `name` from them to pass it back.
+ */
+interface IconComponent extends Pick<IconStatics, keyof IconStatics> {
+  (props: AnyIconProps & IconRef): React.ReactNode;
+  (props: NamedProps & IconRef): React.ReactNode;
+}
 
 /**
  * The web `Icon`: MUI's `SvgIcon` drawing the generated path, so a glyph named
  * here is pixel-for-pixel the one `@mui/icons-material` would draw — and the one
  * the native `Icon` draws from the same path data.
  */
-export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
+export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>(
   ({ size, color, label, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
     const fill = iconFill(theme, color, 'currentColor');

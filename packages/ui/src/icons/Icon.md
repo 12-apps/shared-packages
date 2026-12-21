@@ -50,6 +50,10 @@ package, one glyph brings another or `Icon` brings any of them.
 | `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |
 | `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |
 
+`IconProps` types the `name` form and `IconGlyphProps` the `glyph` form; both can
+be extended. `ComponentProps<typeof Icon>` is the `name` form, so its `name` is a
+plain `IconName`.
+
 Inside the package, a ported component draws its own glyphs through this
 component rather than importing `@mui/icons-material` directly, so its native
 twin can draw the same one.
