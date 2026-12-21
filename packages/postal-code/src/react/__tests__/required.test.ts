@@ -8,6 +8,7 @@ import {
   postalCodeRequiredMet,
   postalCodeRequiredProblem,
   tickNoPostalCode,
+  withoutDoubtedPostalCode,
 } from '../required';
 import { addressQuestion, streetQueryOf } from '../use-street-search';
 import { EMPTY } from './harness';
@@ -34,6 +35,107 @@ describe('postalCodeRequiredProblem', () => {
   it('lets an empty code on while "no postal code" is ticked', () => {
     expect(postalCodeRequiredMet({ postalCode: '' }, { required: true, noPostalCode: TICKED }, 'BR')).toBe(true);
     expect(postalCodeRequiredMet({ postalCode: '' }, { required: true, noPostalCode: null }, 'BR')).toBe(false);
+  });
+});
+
+/**
+ * The CEP doubt (FUT-7628): moved from the origin host's own copy of the rule,
+ * every case, adapted to this API.
+ */
+describe('withoutDoubtedPostalCode', () => {
+  const place = (patch: Partial<typeof EMPTY>): typeof EMPTY => ({
+    ...EMPTY,
+    postalCode: '01310-100',
+    street: 'Avenida Paulista',
+    number: '1000',
+    neighborhood: 'Bela Vista',
+    city: 'São Paulo',
+    state: 'SP',
+    ...patch,
+  });
+
+  it('leaves the code in doubt out, and keeps the typed street and town', () => {
+    const typed = place({ street: 'Rua Dom Pedro II', city: 'Guarulhos' });
+    expect(withoutDoubtedPostalCode(typed, '01310-100')).toEqual({ ...typed, postalCode: '' });
+  });
+
+  it('keeps a code that is not the one in doubt, and any code when nothing is', () => {
+    const typed = place({ postalCode: '07010-000' });
+    expect(withoutDoubtedPostalCode(typed, '01310-100')).toBe(typed);
+    expect(withoutDoubtedPostalCode(typed, null)).toBe(typed);
+  });
+
+  it('compares the code as typed, so an unmasked code is not the masked one in doubt', () => {
+    const unmasked = place({ postalCode: '01310100' });
+    expect(withoutDoubtedPostalCode(unmasked, '01310-100')).toBe(unmasked);
+  });
+
+  it('keeps an empty code, and any code when the doubt is undefined or empty', () => {
+    const empty = place({ postalCode: '' });
+    expect(withoutDoubtedPostalCode(empty, '')).toBe(empty);
+    const typed = place({});
+    expect(withoutDoubtedPostalCode(typed, undefined)).toBe(typed);
+    expect(withoutDoubtedPostalCode(typed, '')).toBe(typed);
+  });
+});
+
+describe('the rule with the CEP doubt', () => {
+  const DOOR = { ...EMPTY, street: 'Rua Sete', number: '45', neighborhood: 'Jardim Novo', city: 'São Paulo', state: 'SP' };
+  const words = { missing: 'Informe o CEP ou marque “Registrar sem CEP”.' };
+
+  it('asks for the code only while the rule is on, the code is short and the box unticked', () => {
+    expect(postalCodeRequiredProblem(DOOR, { required: false }, words, 'BR')).toBeNull();
+    expect(postalCodeRequiredProblem(DOOR, { required: true }, words, 'BR')).toEqual({ field: 'postalCode', kind: 'missing', message: words.missing });
+    expect(postalCodeRequiredProblem({ ...DOOR, postalCode: '01310-1' }, { required: true }, words, 'BR')?.field).toBe('postalCode');
+    expect(postalCodeRequiredProblem({ ...DOOR, postalCode: '01310-100' }, { required: true }, words, 'BR')).toBeNull();
+    expect(postalCodeRequiredProblem(DOOR, { required: true, noPostalCode: { ticked: true, stash: '' } }, words, 'BR')).toBeNull();
+    expect(postalCodeRequiredMet(DOOR, { required: true }, 'BR')).toBe(false);
+    expect(postalCodeRequiredMet(DOOR, { required: false }, 'BR')).toBe(true);
+  });
+
+  // A doubted code is saved as none (`withoutDoubtedPostalCode`), so the rule judges it as none.
+  it('asks again for a whole code the CEP check doubts, with the doubt\'s own sentence when the host has one', () => {
+    const doubted = { ...DOOR, postalCode: '01310-100' };
+    const both = { ...words, doubted: 'Este CEP não confere com a rua: corrija ou marque “Registrar sem CEP”.' };
+    expect(postalCodeRequiredProblem(doubted, { required: true, doubt: '01310-100' }, both, 'BR')).toEqual({ field: 'postalCode', kind: 'missing', message: both.doubted });
+    expect(postalCodeRequiredProblem(doubted, { required: true, doubt: '01310-100' }, words, 'BR')?.message).toBe(words.missing);
+    expect(postalCodeRequiredMet(doubted, { required: true, doubt: '01310-100' }, 'BR')).toBe(false);
+    expect(postalCodeRequiredMet(doubted, { required: true, doubt: '04538-133' }, 'BR')).toBe(true);
+    expect(postalCodeRequiredMet(doubted, { required: false, doubt: '01310-100' }, 'BR')).toBe(true);
+  });
+
+  it('gives a short code the missing sentence even with a doubted sentence and another code in doubt', () => {
+    const both = { ...words, doubted: 'doubted' };
+    expect(postalCodeRequiredProblem({ ...DOOR, postalCode: '01310-1' }, { required: true, doubt: '04538-133' }, both, 'BR')?.message).toBe(words.missing);
+    expect(postalCodeRequiredProblem(DOOR, { required: true, doubt: '01310-100' }, both, 'BR')?.message).toBe(words.missing);
+  });
+
+  it('counts the box only while the code is empty', () => {
+    const ticked = { ticked: true, stash: '' };
+    expect(postalCodeRequiredMet(DOOR, { required: true, noPostalCode: ticked }, 'BR')).toBe(true);
+    expect(postalCodeRequiredProblem({ ...DOOR, postalCode: '01310-1' }, { required: true, noPostalCode: ticked }, words, 'BR')).toEqual({ field: 'postalCode', kind: 'missing', message: words.missing });
+    expect(postalCodeRequiredMet({ ...DOOR, postalCode: '01310-1' }, { required: true, noPostalCode: ticked }, 'BR')).toBe(false);
+    expect(postalCodeRequiredMet(DOOR, { required: true, noPostalCode: undefined }, 'BR')).toBe(false);
+    expect(postalCodeRequiredMet(DOOR, { required: true, noPostalCode: { ticked: false, stash: '01310-1' } }, 'BR')).toBe(false);
+  });
+
+  it('does not count a ticked box over the code in doubt', () => {
+    const ticked = { ticked: true, stash: '' };
+    expect(postalCodeRequiredMet({ ...DOOR, postalCode: '01310-100' }, { required: true, doubt: '01310-100', noPostalCode: ticked }, 'BR')).toBe(false);
+  });
+
+  it('judges a call with no doubt exactly as before the doubt existed', () => {
+    const both = { ...words, doubted: 'doubted' };
+    for (const postalCode of ['', '0131', '01310-1', '01310-100', '01310100']) {
+      const address = { ...DOOR, postalCode };
+      for (const doubt of [undefined, null]) {
+        expect(postalCodeRequiredProblem(address, { required: true, doubt }, both, 'BR')).toEqual(
+          postalCodeRequiredProblem(address, { required: true }, words, 'BR'),
+        );
+        expect(postalCodeRequiredMet(address, { required: true, doubt }, 'BR')).toBe(postalCodeRequiredMet(address, { required: true }, 'BR'));
+      }
+    }
+    expect(postalCodeRequiredProblem({ ...DOOR, postalCode: '0131' }, { required: true }, both, 'BR')?.message).toBe(words.missing);
   });
 });
 
