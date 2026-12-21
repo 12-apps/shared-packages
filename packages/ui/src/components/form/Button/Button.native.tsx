@@ -16,7 +16,6 @@ import {
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
-  BUTTON_ICON_GAP_UNITS,
   BUTTON_LINE_HEIGHT,
   BUTTON_SIZES,
   BUTTON_WASH_ALPHA,
@@ -35,16 +34,14 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
+import { floorStyle, inlineStyle, sizeStyle } from './Button.native.size';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
-import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { ColorValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
-
-/** MUI's `min-width` for a button that carries a label. */
-const MIN_WIDTH = 64;
 
 interface Paint {
   container: ViewStyle;
@@ -174,23 +171,6 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
   };
 }
 
-function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, hasIcon: boolean): ViewStyle {
-  const metrics = BUTTON_SIZES[size];
-  // The theme's field height for the size, as on the web: a button stands
-  // level with the field beside it, and an icon-only one is that square.
-  const height = fieldHeightPx(theme.fieldHeight, size);
-  if (iconOnly) {
-    return { padding: 0, minWidth: height, minHeight: height };
-  }
-  return {
-    minHeight: height,
-    paddingVertical: 0,
-    paddingHorizontal: metrics.paddingHorizontal,
-    minWidth: MIN_WIDTH,
-    gap: hasIcon ? theme.spacing(BUTTON_ICON_GAP_UNITS) : undefined,
-  };
-}
-
 function glowStyle(palette: UiPaletteColor): ViewStyle {
   return Platform.select<ViewStyle>({
     android: { elevation: 8 },
@@ -276,7 +256,7 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, fullWidth, style } = props;
+  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -287,8 +267,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
   const metrics = BUTTON_SIZES[size];
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
-  // `minTapHeight`: a floor under the size's own height, never below it (the web's `max()`).
-  const floor = minTapHeight === undefined ? null : { minHeight: Math.max(fieldHeightPx(theme.fieldHeight, size), minTapHeight) };
+  const floor = floorStyle(theme, size, minTapHeight);
+  const ownLine = inlineStyle(inline, variant, minTapHeight);
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -310,10 +290,11 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       { borderRadius: radius, overflow },
       sized,
       floor,
+      ownLine,
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
-      fullWidth ? styles.fullWidth : null,
+      fullWidth && !ownLine ? styles.fullWidth : null,
       style,
     ],
   };
@@ -345,7 +326,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, fullWidth: _f, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {

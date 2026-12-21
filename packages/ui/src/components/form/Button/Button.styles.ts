@@ -2,7 +2,7 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
-import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX } from './Button.metrics';
+import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, inlineTapHeight } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -285,3 +285,20 @@ export const buttonEmphasis =
       ? {}
       : { minHeight: `max(${fieldHeight(theme, asFieldSize(size))}, ${rem(theme, minTapHeight)})` }),
   });
+
+/** Where an `inline` text button stands: in the sentence's line, or on a line of its own under it. */
+export type InlinePlace = 'sentence' | 'ownLine';
+
+/**
+ * `inline` over the size's own styles: no padding and no minimum size, on the
+ * text's baseline; on its own line, a block as high as a finger needs and as
+ * wide as its label (`fit-content`: a link-shaped button would stretch).
+ */
+export const buttonInline =
+  (place: InlinePlace | undefined, minTapHeight: number | undefined) =>
+  (theme: Theme): CSSObject => {
+    if (place === undefined) return {};
+    const bare: CSSObject = { padding: 0, minWidth: 0, minHeight: 0, verticalAlign: 'baseline' };
+    if (place === 'sentence') return { ...bare, width: 'auto' };
+    return { ...bare, display: 'flex', width: 'fit-content', minHeight: rem(theme, inlineTapHeight(minTapHeight)) };
+  };

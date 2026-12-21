@@ -124,3 +124,9 @@ export function gradientStops(
       return [palette.main, palette.dark];
   }
 }
+
+/** The height of an `inline` text button where a finger may press it, in design px. */
+export const INLINE_TAP_HEIGHT = 40;
+
+/** That height, or the caller's `minTapHeight` when it is larger. */
+export const inlineTapHeight = (minTapHeight: number | undefined): number => Math.max(INLINE_TAP_HEIGHT, minTapHeight ?? 0);

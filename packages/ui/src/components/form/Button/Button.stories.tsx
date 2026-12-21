@@ -7,6 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from './Button';
 import { Box } from '../../layout/Box/Box';
+import { Text } from '../../typography/Text/Text';
 import { Input } from '../Input/Input';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
@@ -384,6 +385,23 @@ export const InteractiveStates: Story = {
         </Button>
       </Stack>
     </Stack>
+  ),
+};
+
+/**
+ * `inline`: the action that closes a sentence. In the line with a mouse on a
+ * wide window; on a 40px line of its own below `md`, on a touch screen and on
+ * a device.
+ */
+export const Inline: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <Box dataTestId="inline-sentence">
+      <Text>The printer has been offline since 9:40. </Text>
+      <Button variant="text" size="sm" underline inline dataTestId="inline-button">
+        Reconnect it
+      </Button>
+    </Box>
   ),
 };
 

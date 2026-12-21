@@ -106,6 +106,18 @@ export interface ButtonBaseProps {
    */
   minTapHeight?: number;
 
+  /**
+   * `variant="text"` only (any other variant ignores it): the button closes a
+   * sentence instead of standing beside it. With a mouse on a window from `md`
+   * up it sits in the line — no padding, no minimum size, on the text's
+   * baseline — and `minTapHeight` does not apply. Below `md`, or on a coarse
+   * pointer, it takes a line of its own under the sentence, 40px high (or
+   * `minTapHeight`, when that is larger). A device is always touched, so on
+   * native it is always that line. As wide as its label either way:
+   * `fullWidth` does not apply.
+   */
+  inline?: boolean;
+
   children?: React.ReactNode;
 
   /**

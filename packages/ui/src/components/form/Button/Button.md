@@ -69,6 +69,7 @@ import { Button } from '@procurement/ui';
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
 | `minTapHeight` | `number`                                                                    | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size |
+| `inline`     | `boolean`                                                                     | `false`     | `variant="text"` only: closes a sentence. In the line with a mouse from `md` up, on a 40px line of its own otherwise (always, on native). See [In a sentence](#in-a-sentence) |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Makes button take full width of container (web: MUI `fullWidth`; native: `alignSelf: stretch`) |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -161,6 +162,26 @@ own ink.
 
 Stories: `Form/Button` › "Underline"; `Form/Button/Tests` › "underline keeps the
 label type".
+
+## In a sentence
+
+A text action that closes a sentence takes `inline`:
+
+```tsx
+<Text>The printer has been offline since 9:40. </Text>
+<Button variant="text" size="sm" underline inline onClick={reconnect}>Reconnect it</Button>
+```
+
+- **Web, a mouse, from `md` (900px) up:** in the line, with no padding and no
+  minimum size, on the text's baseline. `minTapHeight` does not apply.
+- **Web, below `md` or on a coarse pointer (`useCoarsePointer`):** a line of its
+  own under the sentence, 40px high, or `minTapHeight` when that is larger.
+- **React Native:** always that line of its own. Put the button after the
+  sentence's `Text`, not inside it.
+
+It is as wide as its label, so `fullWidth` does not apply, and every variant
+but `text` ignores it. A server render draws the first form; a phone moves to
+the second as it hydrates.
 
 ## Keyboard focus ring
 
