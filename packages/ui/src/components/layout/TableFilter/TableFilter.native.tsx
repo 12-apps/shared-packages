@@ -48,7 +48,8 @@ TableFilter.displayName = 'TableFilter';
 const TableFilterLayout = ({ children, style }: TableFilterLayoutProps): React.JSX.Element => {
   const { open } = useTableFilterContext();
   const theme = useUiTheme();
-  const beside = open && !useCovering();
+  const covering = useCovering();
+  const beside = open && !covering;
   return <View style={[styles.layout, { gap: beside ? theme.spacing(2) : 0 }, style]}>{renderTextChildren(children, slotText(theme))}</View>;
 };
 TableFilterLayout.displayName = 'TableFilter.Layout';

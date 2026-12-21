@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
-import { AccessibilityInfo, Animated, BackHandler, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Dimensions, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TableFilter, type TableFilterRange } from './index.native';
@@ -119,6 +119,20 @@ describe('TableFilter (native) panel', () => {
     expect(timing).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByTestId('clear-all')).not.toBeVisible());
     expect(panel()).toHaveStyle({ width: '0px' });
+  });
+
+  it('follows the window through open and closed, and lets go of it at the end', () => {
+    vi.mocked(ReactNative.useWindowDimensions).mockRestore(); // the real hook: its state and its listener are the point
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const added = vi.spyOn(Dimensions, 'addEventListener');
+    const removed = vi.spyOn(Dimensions as unknown as { removeEventListener: () => void }, 'removeEventListener');
+    const { rerender, unmount } = render(<Shell open={false} />);
+    rerender(<Shell />);
+    rerender(<Shell open={false} />);
+    unmount();
+    expect(errors.mock.calls.filter(([message]) => /Hooks/.test(String(message)))).toEqual([]);
+    expect(added).toHaveBeenCalled();
+    expect(removed).toHaveBeenCalledTimes(added.mock.calls.length);
   });
 
   it('clears every filter', () => {
