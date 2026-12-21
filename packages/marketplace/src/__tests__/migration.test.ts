@@ -531,6 +531,8 @@ describe("the catalogue migration", () => {
           categoryName: "Burgers",
           imageUrl: null,
           groups: [{ ref: "extras", name: "Adicionais", min: 0, max: 1, options: [{ ref: "bacon", name: "Bacon", imageUrl: null }] }],
+          // The iFood category id the item went into (FUT-7680).
+          categoryId: "cat-1",
         },
       },
     ]);
@@ -554,6 +556,47 @@ describe("the catalogue migration", () => {
       { status: "PUBLISHED", sent_options: { bacon: { imageRef: null, imageSourceUrl: null, priceCents: 500, available: false } } },
     ]);
     expect(await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] })).toEqual([{ provider: "IFOOD", productId: "p-1", status: "PUBLISHED", changes: [] }]);
+    await db.close();
+  });
+});
+
+describe("the category mapping's key (FUT-7680)", () => {
+  const insertCategory = (id: string, hostCategoryId: string | null, name: string) =>
+    `INSERT INTO marketplace_catalogue_categories (id, client_id, provider, name, host_category_id, updated_at)
+     VALUES ('${id}', 't', 'IFOOD', '${name}', ${hostCategoryId === null ? "NULL" : `'${hostCategoryId}'`}, now())`;
+
+  it("keys a row by its host category: two categories of one name have a row each, one category has one", async () => {
+    const db = new PGlite();
+    await applyAll(db);
+
+    await db.exec(insertCategory("a", "hc-1", "Burgers"));
+    await expect(db.exec(insertCategory("b", "hc-2", "Burgers"))).resolves.toBeDefined();
+    await expect(db.exec(insertCategory("c", "hc-1", "Lanches"))).rejects.toThrow(/host_category_key/);
+    await db.close();
+  });
+
+  it("keys a row with no host category by name, apart from the keyed rows", async () => {
+    const db = new PGlite();
+    await applyAll(db);
+
+    await db.exec(insertCategory("a", "hc-1", "Outros"));
+    await expect(db.exec(insertCategory("b", null, "Outros"))).resolves.toBeDefined();
+    await expect(db.exec(insertCategory("c", null, "Outros"))).rejects.toThrow(/unkeyed_name_key/);
+    await db.close();
+  });
+
+  it("keeps a host's existing name-keyed rows, now unkeyed, through the upgrade", async () => {
+    const { before, target } = migrationsUpTo("20261221120000_marketplace_catalogue_category_host_id");
+    const db = new PGlite();
+    for (const sql of before) await db.exec(sql);
+    await db.exec(`INSERT INTO marketplace_catalogue_categories (id, client_id, provider, name, external_id, updated_at)
+                   VALUES ('old', 't', 'IFOOD', 'Burgers', 'cat-1', now())`);
+
+    await db.exec(target);
+    await db.exec(target);
+
+    const rows = await db.query("SELECT name, external_id, host_category_id FROM marketplace_catalogue_categories");
+    expect(rows.rows).toEqual([{ name: "Burgers", external_id: "cat-1", host_category_id: null }]);
     await db.close();
   });
 });

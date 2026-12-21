@@ -155,6 +155,7 @@ describe("iFood catalogue, an item with option groups", () => {
       externalId: ifoodItemId("pub-1"),
       sku: "p-1",
       image: { ref: "m-1/x.png", sourceUrl: "https://img.test/x.png" },
+      categoryId: "cat-9",
       options: {
         bacon: { imageRef: "m-1/bacon.png", imageSourceUrl: "https://img.test/bacon.png", priceCents: 400, available: true },
         egg: { imageRef: "m-1/egg.png", imageSourceUrl: "https://img.test/egg.png", priceCents: 250, available: false },

@@ -1,9 +1,4 @@
-import {
-  answered,
-  outboundResultOf,
-  type MarketplaceHttpResponse,
-  type OutboundResult,
-} from "../core/adapter";
+import { answered, outboundResultOf, type MarketplaceHttpResponse, type OutboundResult } from "../core/adapter";
 import { stableUuid } from "../core/catalogue-ids";
 import type {
   CatalogueCallContext,
@@ -15,10 +10,10 @@ import type {
   CatalogueWarningCode,
   PushCatalogue,
 } from "../core/catalogue-port";
-import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
+import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
+import { categoryId, categoryMoved, categoryWentStale } from "./catalogue-category";
 import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
 import { afterApplied, atSentState, partly, patchOnly, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
-import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /**
  * The iFood adapter's CATALOGUE half: iFood's Catalog API v2.0, push (FUT-4768).
@@ -70,114 +65,9 @@ import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
  * back AVAILABLE with the same id).
  */
 
-const catalogUrl = (merchantId: string, path: string): string =>
-  `${IFOOD_API}/catalog/v2.0/merchants/${encodeURIComponent(merchantId)}/${path}`;
-
 /** The item's and its product's ids, stable per publication. */
 export const ifoodItemId = (ref: string): string => stableUuid(`${ref}:item`);
 export const ifoodProductId = (ref: string): string => stableUuid(`${ref}:product`);
-
-type Failure = Exclude<OutboundResult, { kind: "accepted" }>;
-
-/** One authenticated call to the catalogue: the raw answer, or the failure that ends it. */
-async function call(
-  ctx: CatalogueCallContext,
-  method: "GET" | "POST" | "PUT" | "PATCH",
-  path: string,
-  body?: unknown,
-): Promise<MarketplaceHttpResponse | Failure> {
-  const auth = await bearer(ctx);
-  if (!("token" in auth)) return auth.kind === "accepted" ? { kind: "retry", reason: "unexpected token answer" } : auth;
-  const response = await ctx.http({
-    method,
-    url: catalogUrl(ctx.externalMerchantId, path),
-    headers: {
-      Authorization: `Bearer ${auth.token}`,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (response.status !== 401) return response;
-  ctx.tokens.delete(ifoodTokenKey(ctx));
-  return { kind: "retry", reason: "iFood refused the token" };
-}
-
-/** A non-2xx answer as the failure it is (never `accepted`). */
-function failureOf(response: MarketplaceHttpResponse): Failure {
-  const result = outboundResultOf(response);
-  return result.kind === "accepted" ? { kind: "retry", reason: "unexpected answer" } : result;
-}
-
-const ok = (response: MarketplaceHttpResponse): boolean => response.status >= 200 && response.status < 300;
-
-function parse(body: string): unknown {
-  try {
-    return JSON.parse(body) as unknown;
-  } catch {
-    return null;
-  }
-}
-
-/** The id of the category named `name`, from a category list. ESTIMATED: the list answers an array of `{ id, name }`. */
-function categoryIdIn(body: string, name: string): string | null {
-  const parsed = parse(body);
-  if (!Array.isArray(parsed)) return null;
-  const wanted = name.trim().toLowerCase();
-  const found = parsed.find(
-    (entry: unknown) =>
-      typeof entry === "object" && entry !== null && String((entry as { name?: unknown }).name ?? "").trim().toLowerCase() === wanted,
-  ) as { id?: unknown } | undefined;
-  return typeof found?.id === "string" ? found.id : null;
-}
-
-/** The merchant's DEFAULT catalog id, or the failure that ends the publish. */
-async function catalogOf(ctx: CatalogueCallContext): Promise<{ catalogId: string } | Failure> {
-  const listed = await call(ctx, "GET", "catalogs");
-  if ("kind" in listed) return listed;
-  if (!ok(listed)) return failureOf(listed);
-  const catalogId = defaultCatalogIdIn(listed.body);
-  return catalogId === null
-    ? { kind: "refused", status: listed.status, message: `no DEFAULT catalog: ${listed.body.slice(0, 200)}` }
-    : { catalogId };
-}
-
-/** The category named `name` in the catalog, or null; the failure that ended the read otherwise. */
-async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string | null } | Failure> {
-  const listed = await call(ctx, "GET", categoriesPath(catalogId));
-  if ("kind" in listed) return listed;
-  if (!ok(listed)) return failureOf(listed);
-  return { id: categoryIdIn(listed.body, name) };
-}
-
-/**
- * Find the category by name, else create it, then read the list again and
- * adopt the first of that name: a POST whose answer was lost and was retried
- * is found rather than created twice. The engine runs this once per
- * (connection, name) at a time and stores the id (`ctx.category`). A
- * `catalogId` this publish already read is reused rather than read again.
- */
-async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, catalogId?: string): Promise<{ id: string } | Failure> {
-  const catalog = catalogId === undefined ? await catalogOf(ctx) : { catalogId };
-  if ("kind" in catalog) return catalog;
-  const found = await findCategoryIn(ctx, catalog.catalogId, name);
-  if ("kind" in found) return found;
-  return found.id ? { id: found.id } : createCategoryIn(ctx, catalog.catalogId, name);
-}
-
-/** Create the category in the catalog, then adopt the first of that name the list answers. */
-async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string } | Failure> {
-  const created = await call(ctx, "POST", categoriesPath(catalogId), { name, status: "AVAILABLE", template: "DEFAULT" });
-  if ("kind" in created) return created;
-  if (!ok(created)) return failureOf(created);
-  const id = (parse(created.body) as { id?: unknown } | null)?.id;
-  if (typeof id !== "string") return { kind: "retry", reason: "iFood created the category without an id" };
-  // ESTIMATED: the list answers categories in creation order, so the first match is the oldest.
-  const again = await findCategoryIn(ctx, catalogId, name);
-  return "id" in again && again.id ? { id: again.id } : { id };
-}
-
-const categoryId = (ctx: CatalogueCallContext, name: string, catalogId?: string): Promise<{ id: string } | Failure> =>
-  ctx.category(name, () => findOrCreateCategory(ctx, name, catalogId));
 
 /** The photo the item goes out with, and what the publish could not do about it. */
 interface PhotoOutcome {
@@ -280,25 +170,9 @@ export function ifoodItemBody(
   };
 }
 
-/**
- * Whether a refused PUT was refused because the stored category is gone (the
- * store deleted it on iFood's portal): iFood's 400 and 404 do not say which id
- * was unknown, so the list is read again, and a category of that name with
- * another id, or none at all, means the stored one is stale. Answers the
- * catalog it read when it is, so the find again reads no second `/catalogs`
- * (FUT-6257); null otherwise. ESTIMATED that a deleted category answers 400 or 404.
- */
-async function categoryWentStale(
-  ctx: CatalogueCallContext,
-  put: MarketplaceHttpResponse,
-  name: string,
-  used: string,
-): Promise<{ catalogId: string } | null> {
-  if (put.status !== 400 && put.status !== 404) return null;
-  const catalog = await catalogOf(ctx);
-  if ("kind" in catalog) return null;
-  const found = await findCategoryIn(ctx, catalog.catalogId, name);
-  return !("kind" in found) && found.id !== used ? catalog : null;
+interface PutAnswer {
+  response: MarketplaceHttpResponse;
+  categoryId: string;
 }
 
 /** `PUT /items`, once more with the category found or created again when the stored one went stale. */
@@ -307,17 +181,35 @@ async function putItem(
   item: CatalogueItemOut,
   image: string | null,
   optionImages: ReadonlyMap<string, string | null>,
-): Promise<MarketplaceHttpResponse | Failure> {
-  const category = await categoryId(ctx, item.categoryName);
+): Promise<PutAnswer | Failure> {
+  const category = await categoryId(ctx, item);
   if ("kind" in category) return category;
   const put = await call(ctx, "PUT", "items", ifoodItemBody(item, category.id, image, optionImages));
-  if ("kind" in put || ok(put)) return put;
+  if ("kind" in put) return put;
+  if (ok(put)) return { response: put, categoryId: category.id };
   const stale = await categoryWentStale(ctx, put, item.categoryName, category.id);
-  if (stale === null) return put;
-  await ctx.forgetCategory(item.categoryName);
-  const again = await categoryId(ctx, item.categoryName, stale.catalogId);
-  if ("kind" in again) return again;
-  return call(ctx, "PUT", "items", ifoodItemBody(item, again.id, image, optionImages));
+  if (stale === null) return { response: put, categoryId: category.id };
+  await ctx.forgetCategory(item.categoryName, item.hostCategoryId);
+  const again = await categoryId(ctx, item, stale.catalogId);
+  // A find again that could not finish: a retry is worth taking; a refusal of
+  // the category calls answers iFood's refusal of the item, in its own words.
+  if ("kind" in again) return again.kind === "retry" ? again : { response: put, categoryId: category.id };
+  const retried = await call(ctx, "PUT", "items", ifoodItemBody(item, again.id, image, optionImages));
+  return "kind" in retried ? retried : { response: retried, categoryId: again.id };
+}
+
+type SendPlan = ReturnType<typeof planOf>;
+
+/**
+ * The plan, with a PATCH-only one sent whole first when the item's category
+ * moved since it was last sent (FUT-7680, `categoryMoved`).
+ */
+async function sendPlanOf(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<SendPlan | Failure> {
+  const plan = planOf(item);
+  if (plan.kind !== "patch") return plan;
+  const moved = await categoryMoved(ctx, item);
+  if (typeof moved !== "boolean") return moved;
+  return moved ? { kind: "wholeThenPatch", changes: plan.changes } : plan;
 }
 
 /**
@@ -326,19 +218,37 @@ async function putItem(
  * so it answers no `image` and the stored photo and its warning stay.
  */
 async function publish(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult> {
-  const plan = planOf(item);
+  const plan = await sendPlanOf(ctx, item);
+  if (plan.kind === "retry" || plan.kind === "refused") return plan;
   if (plan.kind === "whole") return putWhole(ctx, item);
   const itemId = item.externalId ?? ifoodItemId(item.ref);
   const patch: PatchCall = (path, body) => call(ctx, "PATCH", path, body);
   if (plan.kind === "patch") return patchOnly(patch, item, itemId, plan.changes, failureOf);
+  return putThenPatch(ctx, item, itemId, plan.changes, patch);
+}
+
+/** The whole item at what was last sent for prices and availability, then the PATCHes that move them to now. */
+async function putThenPatch(
+  ctx: CatalogueCallContext,
+  item: CatalogueItemOut,
+  itemId: string,
+  changes: Parameters<typeof sendPatches>[3],
+  patch: PatchCall,
+): Promise<CataloguePublishResult> {
   const atSent = atSentState(item);
   const put = await putWhole(ctx, atSent);
   if (put.kind !== "published") return put;
-  const sent = await sendPatches(patch, item, itemId, plan.changes, item.live === false, failureOf);
+  const sent = await sendPatches(patch, item, itemId, changes, item.live === false, failureOf);
   // The PUT landed (the item's words and photo, at the last-sent prices): it and the PATCHes before the failure stay sent.
   if (sent.failure) {
     const image = put.image === undefined ? {} : { image: put.image };
-    return partly(sent.failure, { externalId: put.externalId, ...image, ...afterApplied(atSent.priceCents, put.options, sent.applied) });
+    const category = put.categoryId === undefined ? {} : { categoryId: put.categoryId };
+    return partly(sent.failure, {
+      externalId: put.externalId,
+      ...image,
+      ...category,
+      ...afterApplied(atSent.priceCents, put.options, sent.applied),
+    });
   }
   if (put.options === undefined) return put;
   // The PUT kept the last price and availability of each option; the PATCHes moved them to now.
@@ -359,13 +269,14 @@ async function putWhole(ctx: CatalogueCallContext, item: CatalogueItemOut): Prom
   const optionImages = new Map([...optionPhotos.images].map(([ref, image]) => [ref, image?.ref ?? null]));
   const put = await putItem(ctx, item, photo.image?.ref ?? null, optionImages);
   if ("kind" in put) return put;
-  if (!ok(put)) return failureOf(put);
+  if (!ok(put.response)) return failureOf(put.response);
   // iFood's orders carry the item's `externalCode` as the line's SKU (the order normalizer reads it).
   const published = {
     kind: "published" as const,
     externalId: ifoodItemId(item.ref),
     sku: item.productId,
     image: photo.image,
+    categoryId: put.categoryId,
     // A host that states no option groups (one before FUT-7395) leaves the stored state as it is.
     ...(item.optionGroups === undefined ? {} : { options: sentOptionsOf(item, optionPhotos) }),
   };

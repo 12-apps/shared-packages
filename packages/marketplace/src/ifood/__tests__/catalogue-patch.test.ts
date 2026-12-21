@@ -228,3 +228,56 @@ describe("iFood catalogue, a change to an item already published (FUT-7396)", ()
     expect(result).not.toHaveProperty("partial");
   });
 });
+
+describe("iFood catalogue, a PATCH-only change into a category re-created since (FUT-7680)", () => {
+  /** The context, with the category the engine stores now and a record of each forget. */
+  function storing(storedId: string) {
+    const fake = context();
+    const ctx: CatalogueCallContext = { ...fake.ctx, category: async () => ({ id: storedId }) };
+    return { ctx, requests: fake.requests };
+  }
+
+  it("PATCHes only when the item was last sent into the category id stored now", async () => {
+    const { ctx, requests } = storing("cat-9");
+    const item = changed({ priceCents: 2790 });
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-9" } });
+    expect(calls(requests)).toEqual([["PATCH items/price", { itemId: ITEM_ID, price: { value: 27.9 } }]]);
+    expect(result).toMatchObject({ kind: "published", externalId: ITEM_ID });
+  });
+
+  it("sends the whole item into the stored category first when the item was last sent into another id, then PATCHes", async () => {
+    const { ctx, requests } = storing("cat-new");
+    const item = changed({ priceCents: 2790 });
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-gone" } });
+    const made = calls(requests);
+    expect(made.map(([what]) => what)).toEqual(["PUT items", "PATCH items/price"]);
+    expect((made[0]?.[1] as { item: { categoryId: string } }).item.categoryId).toBe("cat-new");
+    expect(result).toMatchObject({ kind: "published", externalId: ITEM_ID, categoryId: "cat-new" });
+  });
+
+  it("keeps the PATCH-only plan for an item sent before FUT-7680 (no category id kept)", async () => {
+    const { ctx, requests } = storing("cat-new");
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, changed({ priceCents: 2790 }));
+    expect(calls(requests)).toEqual([["PATCH items/price", { itemId: ITEM_ID, price: { value: 27.9 } }]]);
+    expect(result).toMatchObject({ kind: "published" });
+  });
+
+  it("answers the category's failure, and sends nothing, when the category cannot be resolved", async () => {
+    const fake = context();
+    const ctx: CatalogueCallContext = { ...fake.ctx, category: async () => ({ kind: "retry", reason: "another publish is creating it" }) };
+    const item = changed({ priceCents: 2790 });
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-9" } });
+    expect(result).toEqual({ kind: "retry", reason: "another publish is creating it" });
+    expect(calls(fake.requests)).toEqual([]);
+  });
+
+  it("keeps the category id of a whole PUT that landed when a later PATCH failed", async () => {
+    const fake = context((request) =>
+      request.method === "PATCH" ? { status: 422, body: "price refused" } : ifood(request),
+    );
+    const ctx: CatalogueCallContext = { ...fake.ctx, category: async () => ({ id: "cat-new" }) };
+    const item = changed({ priceCents: 2790 });
+    const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-gone" } });
+    expect(result).toMatchObject({ kind: "refused", status: 422, partial: { externalId: ITEM_ID, categoryId: "cat-new" } });
+  });
+});
