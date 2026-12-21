@@ -30,6 +30,7 @@ vi.mock('react-native', async (importOriginal) => {
 });
 
 const theme = createUiTheme({ mode: 'light' });
+const { spacing } = createUiTheme({ mode: 'light' });
 const navigate = vi.fn();
 const binding = {
   useNavigate: () => navigate,
@@ -100,7 +101,7 @@ describe('Breadcrumbs wires (native)', () => {
     const slopOf = (testID: string): unknown => recorded(testID)?.hitSlop;
     const look: CrumbLook = { theme, size: 'md', variant: 'default', narrow: true };
     const y = tapReach(crumbHeight(look));
-    const x = tapReach(iconSize('md') + 2 * theme.spacing(0.5));
+    const x = tapReach(iconSize('md') + 2 * spacing(0.5));
     expect(crumbHeight(look)).toBeLessThan(CRUMB_TAP_FLOOR_PX);
     expect(slopOf('t-link-0')).toEqual({ top: y, bottom: y });
     expect(slopOf('t-collapsed-menu')).toEqual({ top: y, bottom: y, left: x, right: x });
@@ -120,7 +121,7 @@ describe('Breadcrumbs wires (native)', () => {
       const box = mark.parentElement!;
       expect(box).toHaveAttribute('aria-hidden', 'true');
       expect(Number(styleOf(box).opacity)).toBeCloseTo(SEPARATOR_ALPHA ** 2);
-      expect(styleOf(box).marginLeft).toBe(`${theme.spacing(1)}px`);
+      expect(styleOf(box).marginLeft).toBe(`${spacing(1)}px`);
     }
   });
 
