@@ -36,6 +36,12 @@ export function createMemoryVideoRecords(now: () => Date = () => new Date()): Me
       rows.set(videoKey, { ...row, record: { ...row.record, state } });
       return true;
     },
+    async retire(videoKey) {
+      const row = rows.get(videoKey);
+      if (!row || row.record.state.status === 'failed') return;
+      const state = { status: 'failed', reason: 'conversion_failed' } as const;
+      rows.set(videoKey, { ...row, record: { ...row.record, state } });
+    },
     countActive: async (scope) => active(scope),
     listStale: async (before) =>
       [...rows.values()].filter(({ createdAt }) => createdAt < before).map(({ record }) => record),

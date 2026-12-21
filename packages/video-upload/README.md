@@ -152,10 +152,13 @@ judged by `isLegalScope` of `@12-apps/storage`.
 2. `processVideo(videoKey)` reads the original back, runs the transcoder, stores
    `video.mp4` and `poster.webp`, settles the row, deletes the original and calls
    `onSettled`. On any failure it keeps no object and settles as `failed`.
-3. A job delivered twice settles once. One whose row is no longer `processing`
-   does nothing.
+3. A job delivered twice settles once. One that finds the video `ready` does
+   nothing; one that finds it `failed` or without a row deletes its objects, and
+   rejects if one would not go.
 4. `reclaim.deleteIfOrphaned(scope, videoKey)` deletes a video no probe claims:
-   its objects, then its row. `reclaim.sweep(before)` goes over every video
+   it retires the row (`failed`, so a running job can no longer settle it and
+   deletes what it stored), then deletes the objects, then the row. `onSettled` is
+   not called. If an object would not go, the row stays for the next sweep. `reclaim.sweep(before)` goes over every video
    created before `before`: one still `processing` is failed, an unclaimed one is
    deleted, and a claimed one loses only what an interrupted job left behind.
 

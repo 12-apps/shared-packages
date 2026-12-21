@@ -1,6 +1,8 @@
+import { once } from 'node:events';
+
 import { describe, expect, it, vi } from 'vitest';
 
-import { createMemoryVideoRecords } from '../testing';
+import { FAKE_CONVERSION, createFakeTranscoder, createMemoryVideoRecords } from '../testing';
 import { CREATED_AT, SCOPE, failsWith, harness, memoryDriver, uploaded } from './fixtures';
 
 const claims = (answer: boolean) => ({ name: 'announcements', referenced: async () => answer });
@@ -48,6 +50,80 @@ describe('reclaim.deleteIfOrphaned', () => {
     const late = harness({ references: [{ name: 'announcements', referenced }] });
     await late.api.reclaim.deleteIfOrphaned(SCOPE, await uploaded(late.api));
     expect((late.logged.mock.calls[0]?.[1] as { error: Error }).error.message).toContain('announcements');
+  });
+});
+
+/** Records that run `meanwhile` once the objects are deleted and before the row is. */
+function beforeRemove(meanwhile: (videoKey: string) => Promise<void>) {
+  const inner = createMemoryVideoRecords(() => CREATED_AT);
+  const remove = async (videoKey: string): Promise<void> => {
+    await meanwhile(videoKey);
+    await inner.remove(videoKey);
+  };
+  return { ...inner, remove };
+}
+
+/** A transcoder whose calls wait for `finish()`, except the first `free` ones. */
+function heldTranscoder(free = 0) {
+  const release = new AbortController();
+  const transcoder = createFakeTranscoder(async () => {
+    if (transcoder.calls.length > free && !release.signal.aborted) await once(release.signal, 'abort');
+    return FAKE_CONVERSION;
+  });
+  return { transcoder, finish: () => release.abort() };
+}
+
+describe('a reclaim and a conversion at once', () => {
+  it('leaves nothing, and announces nothing, when the job ends between the deletes and the row remove', async () => {
+    const { transcoder, finish } = heldTranscoder();
+    let job = Promise.resolve();
+    const rows = beforeRemove(async () => {
+      finish();
+      await job;
+    });
+    const { api, leaves, onSettled } = harness({ transcoder, records: rows });
+    const videoKey = await uploaded(api);
+    job = api.processVideo(videoKey);
+    await vi.waitFor(() => expect(transcoder.calls).toHaveLength(1));
+    await api.reclaim.deleteIfOrphaned(SCOPE, videoKey);
+    expect([rows.all(), leaves(), onSettled.mock.calls]).toEqual([[], [], []]);
+  });
+
+  it('leaves nothing when a duplicate delivery rewrites a ready video in the same window', async () => {
+    const { transcoder, finish } = heldTranscoder(1);
+    let duplicate = Promise.resolve();
+    const rows = beforeRemove(async () => {
+      finish();
+      await duplicate;
+    });
+    const { api, leaves, onSettled } = harness({ transcoder, records: rows });
+    const videoKey = await uploaded(api);
+    const first = api.processVideo(videoKey);
+    duplicate = api.processVideo(videoKey);
+    await first;
+    expect((await rows.get(videoKey))?.state.status).toBe('ready');
+    await api.reclaim.deleteIfOrphaned(SCOPE, videoKey);
+    expect([rows.all(), leaves()]).toEqual([[], []]);
+    expect(onSettled).toHaveBeenCalledOnce();
+  });
+
+  it('leaves nothing when a job died after storing and is delivered again before the row goes', async () => {
+    const rows = beforeRemove(async (videoKey) => {
+      await driver.put(videoKey, new Uint8Array(1), 'video/mp4');
+      await api.processVideo(videoKey);
+    });
+    const { api, driver, leaves } = harness({ records: rows });
+    await api.reclaim.deleteIfOrphaned(SCOPE, await uploaded(api));
+    expect([rows.all(), leaves()]).toEqual([[], []]);
+  });
+
+  it('deletes nothing when the row could not be retired', async () => {
+    const rows = { ...createMemoryVideoRecords(), retire: failsWith('db down') };
+    const { api, leaves, logged } = harness({ records: rows });
+    const videoKey = await uploaded(api);
+    await api.reclaim.deleteIfOrphaned(SCOPE, videoKey);
+    expect([rows.all().length, leaves()]).toEqual([1, ['original']]);
+    expect(logged.mock.calls[0]?.[1]).toMatchObject({ videoKey, scope: SCOPE });
   });
 });
 

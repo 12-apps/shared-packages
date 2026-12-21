@@ -22,16 +22,17 @@ import {
   createMemoryVideoRecords,
 } from '@12-apps/video-upload/server/testing';
 import { createWiringHost } from '@12-apps/wiring/consumer';
-import { Hono } from 'hono';
 
 import { harnessLoggerFor, honoRouterFor } from './wire-hono';
 
-const MOUNT_PATH = '/api';
+/** Where `mount-surfaces.ts` hangs the package's router. */
+export const VIDEO_UPLOAD_MOUNT_PATH = '/api';
 
 /** The surface, adopted through `@12-apps/wiring/consumer`. */
-export function createVideoUploadHost() {
+export function videoUploadHost() {
   const root = mkdtempSync(join(tmpdir(), 'harness-video-'));
   const jobs: string[] = [];
+  const records = createMemoryVideoRecords();
   const host = createWiringHost({
     name: 'harness-backend',
     kind: 'server',
@@ -42,10 +43,10 @@ export function createVideoUploadHost() {
     server: videoUploadServerManifest,
     bindings: {
       http: {
-        mountPath: MOUNT_PATH,
+        mountPath: VIDEO_UPLOAD_MOUNT_PATH,
         config: {
           driver: createLocalDiskDriver({ root, publicPathPrefix: '/api/uploads/image' }),
-          records: createMemoryVideoRecords(),
+          records,
           enqueue: async ({ videoKey }: { videoKey: string }) => {
             jobs.push(videoKey);
             return { enqueued: true };
@@ -64,23 +65,21 @@ export function createVideoUploadHost() {
     },
   });
   const wired = host.assemble();
-  const app = new Hono();
-  app.route(
-    MOUNT_PATH,
-    honoRouterFor(wired.routes, (c) => {
-      const scope = c.req.header('x-scope');
-      return scope ? { scope, mayUpload: true } : null;
-    }),
-  );
+  const router = honoRouterFor(wired.routes, (c) => {
+    const scope = c.req.header('x-video-scope');
+    return scope ? { scope, mayUpload: true } : null;
+  });
   const api = wired.http[videoUploadManifest.name] as ReturnType<typeof createWireApiVideoUpload>;
-  const send = async (path: string, init: RequestInit = {}) =>
-    app.request(`${MOUNT_PATH}${path}`, { ...init, headers: { 'x-scope': 'store-a' } });
   return {
     api,
-    app,
+    router,
     jobs,
     report: wired.report,
-    send,
+    /** No rows and no queued jobs, for the suite between cases. */
+    reset: async () => {
+      jobs.length = 0;
+      for (const { videoKey } of records.all()) await records.remove(videoKey);
+    },
     close: () => rmSync(root, { recursive: true, force: true }),
   };
 }

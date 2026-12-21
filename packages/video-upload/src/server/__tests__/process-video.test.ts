@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MP4_H264 } from '../../__tests__/fixtures';
 import type { TranscodeResult } from '../ports';
@@ -94,6 +94,48 @@ describe('processVideo', () => {
     reclaimed.now = () => api.reclaim.deleteIfOrphaned('tenant-a', videoKey);
     await api.processVideo(videoKey);
     expect([records.all(), leaves(), onSettled.mock.calls]).toEqual([[], [], []]);
+  });
+
+  it('deletes what it stored on the retry that finds no row', async () => {
+    const memory = createMemoryVideoRecords();
+    const get = vi.fn(memory.get);
+    const transcoder = createFakeTranscoder(async () => {
+      await memory.remove(videoKey);
+      get.mockRejectedValueOnce(new Error('db down'));
+      return FAKE_CONVERSION;
+    });
+    const { api, leaves, onSettled } = harness({ transcoder, records: { ...memory, get } });
+    const videoKey = await uploaded(api);
+    await expect(api.processVideo(videoKey)).rejects.toThrow('db down');
+    expect(leaves()).toContain('video.mp4');
+    await api.processVideo(videoKey);
+    expect([leaves(), onSettled.mock.calls]).toEqual([[], []]);
+  });
+
+  it('rejects until the objects of a reclaimed video are gone', async () => {
+    const memory = memoryDriver();
+    const remove = vi.fn(memory.delete).mockRejectedValueOnce(new Error('bucket down'));
+    const { api, records } = harness({ driver: { ...memory, delete: remove } });
+    const videoKey = await uploaded(api);
+    await records.remove(videoKey);
+    await memory.put(videoKey, new Uint8Array(1), 'video/mp4');
+    await expect(api.processVideo(videoKey)).rejects.toThrow('still in storage');
+    await api.processVideo(videoKey);
+    expect([...memory.objects.keys()]).toEqual([]);
+  });
+
+  it('waits for a write still in flight before it cleans up after a failed one', async () => {
+    const memory = memoryDriver();
+    const put: typeof memory.put = async (key, ...rest) => {
+      if (key.endsWith('.webp')) throw new Error('bucket full');
+      // Slower than the other write's refusal and the clean-up after it.
+      if (key.endsWith('.mp4')) await new Promise((resolve) => setImmediate(resolve));
+      await memory.put(key, ...rest);
+    };
+    const { api } = harness({ driver: { ...memory, put } });
+    await api.processVideo(await uploaded(api));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect([...memory.objects.keys()]).toEqual([]);
   });
 
   it('does nothing for a key it holds no row for', async () => {

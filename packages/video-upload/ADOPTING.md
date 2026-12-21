@@ -107,10 +107,12 @@ One row per video, in a table of the host's: `videoKey` (unique), `scope`,
 | `update(videoKey, state)` | settle a row **only while it is `processing`**, in one statement, and answer whether it did |
 | `countActive(scope)` | rows in `processing` or `ready`; a `failed` one does not count |
 | `listStale(before)` | every row created before `before`, whatever its state |
+| `retire(videoKey)` | turn the row `failed` (`conversion_failed`) **whatever its state**: it is about to be deleted. One already `failed`, or gone, is success |
 | `remove(videoKey)` | delete the row; one already gone is success |
 
-The two in bold are races the package cannot close from outside: two uploads that
-arrive together with one place left, and a job delivered twice. With Postgres:
+The three with bold text close races the package cannot close from outside: two
+uploads that arrive together with one place left, a job delivered twice, and a
+video deleted while its job runs. With Postgres:
 
 ```sql
 -- create: serialises the uploads of one scope, until the transaction ends
@@ -119,6 +121,9 @@ SELECT pg_advisory_xact_lock(hashtext('video_uploads:' || $scope));
 
 -- update: the affected-row count is the answer
 UPDATE video_uploads SET status = $2, reason = $3 … WHERE video_key = $1 AND status = 'processing';
+
+-- retire: a job still converting it can no longer settle it
+UPDATE video_uploads SET status = 'failed', reason = 'conversion_failed' … WHERE video_key = $1 AND status <> 'failed';
 ```
 
 `createMemoryVideoRecords()` in `./server/testing` is the same contract in
@@ -138,9 +143,11 @@ queue.handle('video.process', ({ videoKey }) => videos.processVideo(videoKey));
 
 - The conversion never runs in the request. `enqueued: false` and a throw both
   refuse the upload and remove its file.
-- `processVideo` settles its own failures, so the job needs no retry for them. It
-  rejects only when `records` failed; the row is then still `processing`, and a
-  retry or the sweep takes it up.
+- `processVideo` settles its own failures, a storage read that failed included: the
+  video ends `failed`, and no retry converts it again.
+- It rejects in two cases, and **the queue must retry a rejected job**: `records`
+  failed, or the objects of a video that is failed or already reclaimed would not
+  go. In the second the row may be gone, so the sweep cannot find them.
 - The transcoder gets `{ original, contentType, limits }` and answers the MP4, the
   WebP poster and the converted file's numbers, or `{ ok: false, reason, detail }`.
   `detail` goes to the logger, never to a person. A throw is a
@@ -152,7 +159,7 @@ Called with `(videoKey, result)` once a video turns `ready` or `failed`, by the
 job or by the sweep. `result` is the state the row now holds. Use it to push an
 event to an open screen or to write a denormalised status. If it throws, the
 error is logged and the video stays settled. It is not called for an upload the
-route itself refused.
+route itself refused, nor for a video being deleted.
 
 ## 8. References and the sweep
 

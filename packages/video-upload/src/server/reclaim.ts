@@ -33,8 +33,15 @@ async function claimedBy(deps: ServerDeps, scope: string, videoKey: string): Pro
   return null;
 }
 
-/** Delete an unclaimed video: its objects, then its row. */
+/**
+ * Delete an unclaimed video: retire its row, then its objects, then the row.
+ *
+ * A job may be converting it meanwhile. Whatever the job stored before the row was
+ * retired goes with the purge below; whatever it stores later it deletes itself,
+ * because it cannot settle a retired row (see `process-video.ts`).
+ */
 async function reclaim(deps: ServerDeps, scope: string, videoKey: string): Promise<void> {
+  await deps.records.retire(videoKey);
   // A row outlives objects that would not go, so that the next sweep finds them.
   if (!(await purge(deps, videoKey, Object.values(objectsOf(deps.core, videoKey))))) return;
   await deps.records.remove(videoKey);

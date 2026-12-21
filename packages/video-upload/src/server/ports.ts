@@ -32,7 +32,7 @@ export interface VideoRecord {
 export type VideoSettlement = Exclude<VideoState, { status: 'processing' }>;
 
 /**
- * The host's rows. Two of these methods decide races, so they must be atomic in
+ * The host's rows. Three of these methods decide races, so they must be atomic in
  * the host's database, not a read followed by a write:
  *
  *   - {@link create} counts and inserts under one lock per scope. With a plain
@@ -41,7 +41,9 @@ export type VideoSettlement = Exclude<VideoState, { status: 'processing' }>;
  *   - {@link update} writes only a row still in `processing`
  *     (`UPDATE … WHERE video_key = $1 AND status = 'processing'`), and answers
  *     whether it did. A job delivered twice, or one overtaken by the sweep,
- *     then settles its video once.
+ *     then settles its video once;
+ *   - {@link retire} is one statement too, and unconditional: it is what stops a
+ *     running job from settling a video that is being deleted.
  */
 export interface VideoRecords {
   /**
@@ -59,6 +61,12 @@ export interface VideoRecords {
   countActive(scope: string): Promise<number>;
   /** Every row created before `before`, whatever its state. */
   listStale(before: Date): Promise<readonly VideoRecord[]>;
+  /**
+   * Turn the row `failed` (`conversion_failed`) whatever its state, because the video
+   * is about to be deleted: from here no job can settle it, and it no longer counts.
+   * One already `failed`, or gone, is success.
+   */
+  retire(videoKey: string): Promise<void>;
   /** Delete the row. One already gone is success. */
   remove(videoKey: string): Promise<void>;
 }

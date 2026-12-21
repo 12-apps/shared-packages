@@ -10,6 +10,10 @@ import type { TranscodeResult, VideoRecord, VideoSettlement } from './ports';
  * `records.update` moved the row settles the video, and the staged original goes
  * only AFTER that: deleted first, a second delivery already running would find it
  * gone and could record a failure over a good conversion.
+ *
+ * A delivery that did not settle the video, and finds it `failed` or without a row,
+ * deletes every object it may have. When one would not go the job rejects: the row
+ * may be gone, so no sweep would find that object, and only a retry can.
  */
 
 function failed(reason: VideoFailureReason): VideoSettlement {
@@ -82,10 +86,12 @@ async function convert(
   const state = judge(deps, videoKey, result);
   if (state.status === 'failed') return state;
   try {
-    await Promise.all([
+    // Both are waited for: a write still in flight would land after the clean-up.
+    const stored = await Promise.allSettled([
       deps.driver.put(objects.video, result.video, 'video/mp4'),
       deps.driver.put(objects.poster, result.poster, 'image/webp'),
     ]);
+    for (const put of stored) if (put.status === 'rejected') throw put.reason;
     return state;
   } catch (error) {
     deps.logger.error('[video-upload] could not store the converted video', { videoKey, error });
@@ -93,10 +99,18 @@ async function convert(
   }
 }
 
+/** Keep no object of a video that did not end `ready`. Rejects when one stays. */
+async function discard(deps: ServerDeps, videoKey: string, objects: VideoObjects): Promise<void> {
+  if (await purge(deps, videoKey, Object.values(objects))) return;
+  throw new Error('Objects of a discarded video are still in storage.');
+}
+
 async function run(deps: ServerDeps, videoKey: string): Promise<void> {
-  const record = await deps.records.get(videoKey);
-  if (record?.state.status !== 'processing') return;
   const objects = objectsOf(deps.core, videoKey);
+  const record = await deps.records.get(videoKey);
+  if (record?.state.status === 'ready') return;
+  // Failed or reclaimed: an earlier delivery may have died after storing.
+  if (record?.state.status !== 'processing') return discard(deps, videoKey, objects);
   const state = await convert(deps, record, objects);
   if (await deps.records.update(videoKey, state)) {
     await purge(deps, videoKey, state.status === 'ready' ? [objects.staging] : Object.values(objects));
@@ -106,12 +120,12 @@ async function run(deps: ServerDeps, videoKey: string): Promise<void> {
   // Someone else settled it, or it was reclaimed. A `ready` video is made of the
   // objects this run may just have written again; anything else must keep none.
   const now = await deps.records.get(videoKey);
-  if (now?.state.status !== 'ready') await purge(deps, videoKey, Object.values(objects));
+  if (now?.state.status !== 'ready') await discard(deps, videoKey, objects);
 }
 
 /**
- * Convert one video and settle its row. Rejects only when `records` does: the row
- * is then still `processing`, and a retry or the sweep takes it up.
+ * Convert one video and settle its row. Rejects when `records` does, or when the
+ * objects of a video that is failed or reclaimed would not go: a retry finishes both.
  */
 export async function processVideo(deps: ServerDeps, videoKey: string): Promise<void> {
   try {
