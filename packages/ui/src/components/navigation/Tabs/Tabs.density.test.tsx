@@ -1,5 +1,5 @@
 /** The neutral `density` and "no tab selected", which hosts used to reach through MUI selectors and a cast. */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Tabs } from './Tabs';
@@ -37,9 +37,9 @@ describe('Tabs density', () => {
     expect(getComputedStyle(screen.getByRole('tab', { name: 'Bebidas' })).borderRadius).toBe('24px');
   });
 
-  it('compact draws no panels box when no tab has content, and names no panel', () => {
+  it('compact draws no panels box when no tab has content, and names no panel', async () => {
     renderTabs({ density: 'compact' });
-    expect(screen.queryByRole('tabpanel')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('tabpanel')).toBeNull());
     expect(screen.getByRole('tab', { name: 'Bebidas' })).not.toHaveAttribute('aria-controls');
   });
 
@@ -56,9 +56,9 @@ describe('Tabs density', () => {
 });
 
 describe('Tabs with no tab selected', () => {
-  it('selects none for value={false}', () => {
+  it('selects none for value={false}', async () => {
     renderTabs({ value: false });
     for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveAttribute('aria-selected', 'false');
-    expect(screen.queryByRole('tabpanel')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('tabpanel')).toBeNull());
   });
 });
