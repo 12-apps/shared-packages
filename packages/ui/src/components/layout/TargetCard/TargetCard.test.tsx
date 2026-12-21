@@ -1,3 +1,4 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -102,5 +103,18 @@ describe('TargetCard (web)', () => {
     renderCard();
     expect(screen.getByTestId('icon').parentElement).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('Two connected').closest('[aria-hidden]')).toBeNull();
+  });
+
+  it.each([
+    ['raised', 'rgb(255, 0, 0)'],
+    ['sunken', 'rgb(0, 128, 0)'],
+  ] as const)('paints bg="%s" from the surfaces the host\'s theme names', (bg, colour) => {
+    const theme = createTheme({ uiSurfaces: { raised: 'rgb(255, 0, 0)', sunken: 'rgb(0, 128, 0)' } });
+    render(
+      <ThemeProvider theme={theme}>
+        <TargetCard heading="Printers" onClick={vi.fn()} bg={bg} dataTestId="card" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('card')).toHaveStyle({ backgroundColor: colour });
   });
 });

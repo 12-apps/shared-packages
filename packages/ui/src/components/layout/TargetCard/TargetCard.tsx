@@ -9,7 +9,7 @@ import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { Text } from '../../typography/Text';
-import { layoutToSx } from '../Box/Box';
+import { layoutToSx, surfaceSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
 /** The button's own target, design px a side. */
@@ -68,14 +68,15 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   const uiTheme = useUiTheme();
   const muiTheme = useTheme();
   const { layout } = splitBoxProps(boxProps);
-  const resolved = resolveBoxLayout(targetCardLayout(layout), uiTheme);
+  const own = targetCardLayout(layout);
+  const resolved = resolveBoxLayout(own, uiTheme);
   // Already CSS (the corner in px), so the button's cover can take the card's own.
   const cardSx = layoutToSx(resolved, muiTheme);
   return (
     <MuiBox
       component={as}
       data-testid={resolveTestId(layout)}
-      sx={[CORNER_SX, cardSx, STATES] as SxProps<Theme>}
+      sx={[CORNER_SX, cardSx, ...surfaceSx(own, muiTheme), STATES] as SxProps<Theme>}
     >
       {icon ? (
         <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
