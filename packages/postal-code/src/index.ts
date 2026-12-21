@@ -57,3 +57,17 @@ export {
   viaCepProvider,
   viaCepStreetSearchProvider,
 } from './countries/br';
+
+// The required rule is pure (no React, no renderer): hosts whose core logic
+// must not load the field's renderer import it from here. `./react` keeps it.
+export {
+  noPostalCodeTicked,
+  postalCodeRequiredMet,
+  postalCodeRequiredProblem,
+  tickNoPostalCode,
+  withoutDoubtedPostalCode,
+  type NoPostalCodeChoice,
+  type PostalCodeProblem,
+  type PostalCodeRequiredWords,
+  type PostalCodeRule,
+} from './react/required';
