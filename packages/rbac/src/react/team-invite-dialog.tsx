@@ -75,7 +75,6 @@ function InviteWays({
         <ToggleGroup
           variant="exclusive"
           look="segmented"
-          selection="quiet"
           partMinHeight={44}
           fullWidth
           aria-label={alternative.choiceLabel}
