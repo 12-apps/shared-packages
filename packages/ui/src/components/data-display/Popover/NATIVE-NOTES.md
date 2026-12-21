@@ -1,0 +1,6 @@
+- `PaperProps`, `sx`, `className`, `style`, `container`, `disablePortal`, the transition and the other MUI `Popover` and `Modal` props are web-only. `paperStyle` (corners, `maxWidth`, `maxHeight`, `overflow`, `marginTop`) is the neutral way to change the paper, and `variant="bare"` the way to draw your own.
+- `anchorEl` is a mounted host view (a ref's `current`, or a press event's `currentTarget`), measured with `measureInWindow` when the popover opens and when the window changes; it does not follow an anchor that scrolls under it.
+- `anchorOrigin` and `transformOrigin` take the corners only: `top` or `bottom`, `left` or `right`; no `center` and no number.
+- `glow`, `pulse` and `arrow` are absent. `default`, `glass` and `arrow` draw the same solid paper, which is what the web paints for the three.
+- The modal popover opens in a transparent `Modal`: a tap outside and the Android Back button call `onClose`. The focus is not moved in or given back on a device, where the screen reader keeps its own cursor.
+- `nonModal` has no portal to go to: it draws inside the view it is written in, over what comes before it. Write it at the end of the screen's root view; a parent with `overflow: 'hidden'` clips it, and it does not follow a scroll.

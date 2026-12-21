@@ -192,6 +192,7 @@ function useMenuState(props: DropdownMenuProps): MenuState {
     transformOrigin: FROM_TOP,
     edgeGap: MENU_EDGE_GAP,
     flip: FLIP,
+    eager: true,
   });
   // Focus moves into the menu the moment its first enabled item mounts, as the web's does; an effect would
   // leave a tick in which Escape still lands on the trigger, outside the `Modal`.

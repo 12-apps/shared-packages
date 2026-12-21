@@ -36,6 +36,7 @@
   "navigation/DropdownMenu": "src/components/navigation/DropdownMenu/index.native.ts",
   "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",
   "data-display/Banner": "src/components/data-display/Banner/index.native.ts",
+  "data-display/Popover": "src/components/data-display/Popover/index.native.ts",
   "data-display/Stepper": "src/components/data-display/Stepper/index.native.ts",
   "form/NumberField": "src/components/form/NumberField/index.native.ts",
   "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",

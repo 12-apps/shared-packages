@@ -51,6 +51,12 @@ export interface AnchoredPanelOptions {
   edgeGap: number;
   offsetY?: number | undefined;
   flip?: { vertical?: boolean; horizontal?: boolean } | undefined;
+  /**
+   * Draw the panel at its anchor before its own size is known, instead of
+   * holding it out of sight: for one that grows down and right from its anchor,
+   * whose first place is its last one unless it flips or meets an edge.
+   */
+  eager?: boolean | undefined;
 }
 
 export interface AnchoredPanel {
@@ -61,15 +67,16 @@ export interface AnchoredPanel {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-/** Past any window: a panel waits here, laid out but not seen, until both boxes are known. */
+/** Past any window: a panel waits here, laid out but not seen, until its place is known. */
 const OFF_WINDOW = -100000;
+const NO_SIZE: BoxSize = { width: 0, height: 0 };
 
 /**
  * A panel beside its anchor. It is laid out at the window's corner and moved by
  * a transform, so the width its content takes never depends on where it lands.
  */
 export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
-  const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip } = options;
+  const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager } = options;
   const { width, height } = useWindowDimensions();
   const rect = useAnchorRect(open, anchor);
   const [panel, setPanel] = React.useState<BoxSize | null>(null);
@@ -83,12 +90,13 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
     );
   }, []);
 
+  const size = panel ?? (eager === true ? NO_SIZE : null);
   const at =
-    rect === null || panel === null
+    rect === null || size === null
       ? { x: OFF_WINDOW, y: OFF_WINDOW }
       : placeByAnchor({
           anchor: rect,
-          panel,
+          panel: size,
           window: { width, height },
           anchorOrigin,
           transformOrigin,

@@ -1,0 +1,279 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import type { View } from 'react-native';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Popover, type PopoverProps } from './index.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { Text } from '../../typography/Text/Text.native';
+
+/** jsdom lays nothing out: the paper's size and the window's are given here. */
+const PAPER = { width: 200, height: 100 };
+const WINDOW = { width: 320, height: 568 };
+
+const anchorAt = (x: number, y: number, width = 40, height = 20) => ({
+  measureInWindow: vi.fn((done: (x: number, y: number, width: number, height: number) => void) => done(x, y, width, height)),
+});
+
+/** Tells the renderer a view was laid out, as a browser does. */
+class LaidOut {
+  constructor(private readonly tell: ResizeObserverCallback) {}
+  observe(target: Element): void {
+    this.tell([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
+  }
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+const setSize = (target: object, sizes: Record<string, number>): void => {
+  for (const [key, value] of Object.entries(sizes)) {
+    Object.defineProperty(target, key, { configurable: true, get: () => value });
+  }
+};
+
+beforeAll(() => {
+  vi.stubGlobal('ResizeObserver', LaidOut);
+  setSize(HTMLElement.prototype, { offsetWidth: PAPER.width, offsetHeight: PAPER.height });
+  setSize(document.documentElement, { clientWidth: WINDOW.width, clientHeight: WINDOW.height });
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+  for (const key of ['offsetWidth', 'offsetHeight']) Reflect.deleteProperty(HTMLElement.prototype, key);
+  for (const key of ['clientWidth', 'clientHeight']) Reflect.deleteProperty(document.documentElement, key);
+});
+
+const paper = (id = 'popover-content'): HTMLElement => screen.getByTestId(`${id}-paper`);
+const landsAt = (x: number, y: number, id?: string): Promise<void> =>
+  waitFor(() => expect(paper(id).style.transform).toBe(`translateX(${x}px) translateY(${y}px)`));
+
+const UNDER = { vertical: 'bottom', horizontal: 'left' } as const;
+
+describe('Popover (native)', () => {
+  it('draws its children only while it is open', async () => {
+    const props = { anchorEl: anchorAt(20, 40) };
+    const { rerender } = render(<Popover {...props} open={false}><Text>Conteúdo</Text></Popover>);
+    expect(screen.queryByText('Conteúdo')).toBeNull();
+    rerender(<Popover {...props} open><Text>Conteúdo</Text></Popover>);
+    expect(screen.getByText('Conteúdo')).toBeTruthy();
+    rerender(<Popover {...props} open={false}><Text>Conteúdo</Text></Popover>);
+    await waitFor(() => expect(screen.queryByText('Conteúdo')).toBeNull());
+  });
+
+  it('draws a string child inside a Text, which a device needs', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<Popover open anchorEl={anchorAt(20, 40)}>Só texto</Popover>);
+    expect(screen.getByText('Só texto')).toBeTruthy();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  describe('closing', () => {
+    it('calls onClose once for a tap outside, and not for a tap on the paper', () => {
+      const onClose = vi.fn();
+      render(<Popover open anchorEl={anchorAt(20, 40)} onClose={onClose}><Text>Conteúdo</Text></Popover>);
+      fireEvent.click(screen.getByText('Conteúdo'));
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId('popover-content-backdrop'));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls onClose for Back, which this renderer sends as Escape', () => {
+      const onClose = vi.fn();
+      render(<Popover open anchorEl={anchorAt(20, 40)} onClose={onClose}><Text>Conteúdo</Text></Popover>);
+      fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays when no onClose was given', () => {
+      render(<Popover open anchorEl={anchorAt(20, 40)}><Text>Conteúdo</Text></Popover>);
+      fireEvent.click(screen.getByTestId('popover-content-backdrop'));
+      fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+      expect(screen.getByText('Conteúdo')).toBeTruthy();
+    });
+  });
+
+  describe('place', () => {
+    it.each([
+      ['the default, top left on top left', undefined, undefined, 60, 200],
+      ['under the anchor', UNDER, undefined, 60, 220],
+      ['above it', { vertical: 'top', horizontal: 'left' }, { vertical: 'bottom', horizontal: 'left' }, 60, 100],
+      ['ending where it ends', { vertical: 'bottom', horizontal: 'right' }, { vertical: 'top', horizontal: 'right' }, 60, 220],
+    ] as const)('%s', async (name, anchorOrigin, transformOrigin, x, y) => {
+      const anchorX = name.startsWith('ending') ? 220 : 60;
+      render(
+        <Popover open anchorEl={anchorAt(anchorX, 200)} anchorOrigin={anchorOrigin} transformOrigin={transformOrigin}>
+          <Text>Conteúdo</Text>
+        </Popover>,
+      );
+      await landsAt(x, y);
+    });
+
+    it.each([
+      ['right', 300, 200, WINDOW.width - PAPER.width - 16, 220],
+      ['left', 0, 200, 16, 220],
+      ['bottom', 60, 548, 60, WINDOW.height - PAPER.height - 16],
+      ['top', 60, -60, 60, 16],
+    ] as const)('stays in the window with the anchor at the %s edge', async (_edge, ax, ay, x, y) => {
+      render(<Popover open anchorEl={anchorAt(ax, ay)} anchorOrigin={UNDER}><Text>Conteúdo</Text></Popover>);
+      await landsAt(x, y);
+    });
+
+    it('moves by paperStyle.marginTop', async () => {
+      render(
+        <Popover open anchorEl={anchorAt(60, 200)} anchorOrigin={UNDER} paperStyle={{ marginTop: 8 }}>
+          <Text>Conteúdo</Text>
+        </Popover>,
+      );
+      await landsAt(60, 228);
+    });
+
+    it('is measured again each time it opens and when its anchor changes', async () => {
+      const first = anchorAt(60, 200);
+      const draw = (open: boolean, anchorEl = first) => (
+        <Popover open={open} anchorEl={anchorEl} anchorOrigin={UNDER}><Text>Conteúdo</Text></Popover>
+      );
+      const { rerender } = render(draw(true));
+      await landsAt(60, 220);
+      rerender(draw(false));
+      first.measureInWindow.mockImplementation((done) => done(80, 300, 40, 20));
+      rerender(draw(true));
+      await landsAt(80, 320);
+      rerender(draw(true, anchorAt(30, 100)));
+      await landsAt(30, 120);
+    });
+
+    it('opens in the corner with no anchor, and is out of sight until its anchor answers', async () => {
+      const { rerender } = render(<Popover open anchorEl={null}><Text>Conteúdo</Text></Popover>);
+      await landsAt(16, 16);
+      rerender(<Popover open={false} anchorEl={null}><Text>Conteúdo</Text></Popover>);
+      rerender(<Popover open anchorEl={{ measureInWindow: () => undefined }}><Text>Conteúdo</Text></Popover>);
+      expect(paper().style.transform).toBe('translateX(-100000px) translateY(-100000px)');
+    });
+  });
+
+  describe('the paper', () => {
+    const draw = (props: Partial<PopoverProps> = {}): CSSStyleDeclaration => {
+      render(<Popover {...({ open: true, anchorEl: anchorAt(60, 200), ...props } as PopoverProps)}><Text>Conteúdo</Text></Popover>);
+      return getComputedStyle(paper());
+    };
+
+    it.each([
+      ['400 by default, less the window gap', {}, 288],
+      ['maxWidth in px', { maxWidth: 260 }, 260],
+      ['maxWidth of 1 or less, a share', { maxWidth: 0.5 }, 160],
+      ['never wider than the window', { maxWidth: 900 }, 288],
+      ['paperStyle.maxWidth narrows', { maxWidth: 260, paperStyle: { maxWidth: '50%' } }, 160],
+      ['paperStyle.maxWidth never widens', { maxWidth: 200, paperStyle: { maxWidth: '90vw' } }, 200],
+    ] as const)('width: %s', (_name, props, width) => {
+      expect(draw(props).maxWidth).toBe(`${width}px`);
+    });
+
+    it.each([
+      ['the window less its gap', {}, WINDOW.height - 32],
+      ['paperStyle.maxHeight narrows', { paperStyle: { maxHeight: '50dvh' } }, WINDOW.height / 2],
+      ['paperStyle.maxHeight never passes the window', { paperStyle: { maxHeight: 9000 } }, WINDOW.height - 32],
+    ] as const)('height: %s', (_name, props, height) => {
+      expect(draw(props).maxHeight).toBe(`${height}px`);
+    });
+
+    it('takes the corners of paperStyle, and nothing it does not name', () => {
+      const style = draw({
+        paperStyle: { borderRadius: 14, borderTopLeftRadius: 2, backgroundColor: 'red' } as PopoverProps['paperStyle'],
+      });
+      expect(style.borderTopLeftRadius).toBe('2px');
+      expect(style.borderBottomRightRadius).toBe('14px');
+      expect(style.backgroundColor).toBe('rgb(255, 255, 255)');
+    });
+
+    it.each(['default', 'glass', 'arrow'] as const)('%s paints a ground, an edge and a shadow', (variant) => {
+      const style = draw({ variant });
+      expect(style.backgroundColor).toBe('rgb(255, 255, 255)');
+      expect(style.borderTopWidth).toBe('1px');
+      expect(style.boxShadow).not.toBe('');
+      expect(style.overflowX).toBe('hidden');
+    });
+
+    it('bare paints nothing and lets a child draw outside', () => {
+      const style = draw({ variant: 'bare' });
+      expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(style.borderTopWidth).toBe('0px');
+      expect(style.boxShadow).toBe('');
+      expect(style.overflowX).toBe('visible');
+    });
+
+    it('paperStyle.overflow decides over the variant', () => {
+      expect(draw({ paperStyle: { overflow: 'visible' } }).overflowX).toBe('visible');
+    });
+
+    it('is lifted off the page at night', () => {
+      render(
+        <UiProvider theme={{ mode: 'dark' }}>
+          <Popover open anchorEl={anchorAt(60, 200)}><Text>Conteúdo</Text></Popover>
+        </UiProvider>,
+      );
+      expect(getComputedStyle(paper()).backgroundColor).toBe('rgb(46, 46, 46)');
+    });
+  });
+
+  it('names the paper, answers to its test id, and gives its ref', () => {
+    const ref = React.createRef<View>();
+    render(
+      <Popover ref={ref} open anchorEl={anchorAt(60, 200)} aria-label="Dica" dataTestId="hint">
+        <Text>Conteúdo</Text>
+      </Popover>,
+    );
+    expect(screen.getByTestId('hint')).toBeTruthy();
+    expect(paper('hint')).toHaveAttribute('aria-label', 'Dica');
+    expect(ref.current).toBe(paper('hint'));
+  });
+});
+
+describe('Popover (native), nonModal', () => {
+  let anchor = anchorAt(60, 200);
+  beforeEach(() => {
+    anchor = anchorAt(60, 200);
+  });
+
+  it('has no dialog, no backdrop and no touch, and assistive technology does not see it', async () => {
+    render(<Popover nonModal open anchorEl={anchor} anchorOrigin={UNDER}><Text>Aviso</Text></Popover>);
+    await landsAt(60, 220);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByTestId('popover-content-backdrop')).toBeNull();
+    const root = screen.getByTestId('popover-content');
+    expect(root).toHaveAttribute('aria-hidden', 'true');
+    expect(getComputedStyle(root).pointerEvents).toBe('none');
+    await waitFor(() => expect(getComputedStyle(root).opacity).toBe('1'));
+  });
+
+  it('does not take the focus', () => {
+    render(
+      <>
+        <input aria-label="Quantidade" />
+        <Popover nonModal open anchorEl={anchor}><Text>Aviso</Text></Popover>
+      </>,
+    );
+    const field = screen.getByLabelText('Quantidade');
+    act(() => field.focus());
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('unmounts when closed, unless keepMounted, which keeps it out of sight', async () => {
+    const draw = (open: boolean, keepMounted: boolean) => (
+      <Popover nonModal open={open} keepMounted={keepMounted} anchorEl={anchor}><Text>Aviso</Text></Popover>
+    );
+    const { rerender } = render(draw(true, false));
+    rerender(draw(false, false));
+    expect(screen.queryByText('Aviso')).toBeNull();
+    rerender(draw(false, true));
+    const kept = screen.getByText('Aviso');
+    const root = screen.getByTestId('popover-content');
+    expect(getComputedStyle(root).opacity).toBe('0');
+    rerender(draw(true, true));
+    await waitFor(() => expect(getComputedStyle(root).opacity).toBe('1'));
+    expect(screen.getByText('Aviso')).toBe(kept);
+  });
+});
