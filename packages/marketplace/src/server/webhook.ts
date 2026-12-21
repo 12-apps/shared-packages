@@ -75,11 +75,9 @@ async function admit(
     config.logger.warn(`marketplace.webhook: ${tenantSlug} ${provider} signature rejected`);
     return UNAUTHORIZED;
   }
-  try {
-    return { ...connection, provider, payload: JSON.parse(rawBody) as unknown };
-  } catch {
-    return { status: 400, body: { error: "invalid_json" } };
-  }
+  const payload = parsedDelivery(config, provider, rawBody);
+  if (payload === undefined) return { status: 400, body: { error: "invalid_json" } };
+  return { ...connection, provider, payload };
 }
 
 interface Admitted {
@@ -120,7 +118,7 @@ async function deliverAdmitted(config: MarketplaceApiConfig, admitted: Admitted)
     // Nothing the adapter can key on. 2xx: redelivering an unreadable payload
     // produces an identical unreadable payload.
     config.logger.warn(`marketplace.webhook: ${provider} payload did not normalize`);
-    return { status, body: { received: true, ignored: "unrecognized_payload" } };
+    return answered(config, provider, status, { received: true, ignored: "unrecognized_payload" });
   }
   const outcome = await engine.deliver({
     clientId,
@@ -133,7 +131,26 @@ async function deliverAdmitted(config: MarketplaceApiConfig, admitted: Admitted)
     return { status: 500, body: { received: true, error: outcome.reason } };
   }
   // After the inbox row is written: iFood's 202 means "recorded" (FUT-5984).
-  return { status, body: { received: true, outcome: outcome.kind } };
+  return answered(config, provider, status, { received: true, outcome: outcome.kind });
+}
+
+/**
+ * A 2xx answer to a delivery: the engine's own body, or the one the adapter
+ * states (`webhookAnswerBody`, FUT-7702: 99Food redelivers unless it reads
+ * `{"errno":0,"errmsg":"ok"}`), the same for a duplicate as for a first delivery.
+ */
+function answered(config: MarketplaceApiConfig, provider: string, status: number, body: Record<string, unknown>): WireResponse {
+  const own = config.engine.answerBody(provider);
+  return { status, body: own ? { ...own } : body };
+}
+
+/** A delivery's body read the adapter's way (FUT-7702), or undefined when it is not readable. */
+function parsedDelivery(config: MarketplaceApiConfig, provider: string, rawBody: string): unknown {
+  try {
+    return config.engine.parseDelivery(provider, rawBody);
+  } catch {
+    return undefined;
+  }
 }
 
 /** A proven delivery to the app's address that no single store holds: recorded with no store, never acted on. */
@@ -201,7 +218,7 @@ async function readAppDelivery(config: MarketplaceApiConfig, request: WireReques
   const raw = request.request;
   if (!raw) return { status: 400, body: { error: "raw_request_required" } };
   const rawBody = await raw.text();
-  const payload = parsedJson(rawBody);
+  const payload = parsedDelivery(config, provider, rawBody);
   if (payload === undefined) return { status: 400, body: { error: "invalid_json" } };
   return { provider, rawBody, payload, signature: config.engine.readSignature(provider, (name) => raw.headers.get(name)) };
 }
@@ -231,19 +248,10 @@ async function deliverUnclaimed(config: MarketplaceApiConfig, unclaimed: Unclaim
   const { provider, payload } = unclaimed;
   const status = config.engine.answerStatus(provider);
   const event = config.engine.normalize(provider, payload);
-  if (!event) return { status, body: { received: true, ignored: "unrecognized_payload" } };
+  if (!event) return answered(config, provider, status, { received: true, ignored: "unrecognized_payload" });
   const outcome = await config.engine.deliver({ clientId: null, event, payload, settings: null });
   if (outcome.kind === "failed") return { status: 500, body: { received: true, error: outcome.reason } };
-  return { status, body: { received: true, outcome: outcome.kind } };
-}
-
-/** A JSON body, or undefined when it is not JSON. */
-function parsedJson(rawBody: string): unknown {
-  try {
-    return JSON.parse(rawBody) as unknown;
-  } catch {
-    return undefined;
-  }
+  return answered(config, provider, status, { received: true, outcome: outcome.kind });
 }
 
 /** The store whose live connection holds the merchant a delivery names, or the 401. */

@@ -1,3 +1,4 @@
+import { attemptPage, servedPage, withFreshPage, type AttemptPageRow } from "./app-link-page";
 import { listMarketplaceIntegrations, type MarketplaceIntegrationView } from "./integration";
 import { appCredentialsOf, sealAppLink } from "./link-store";
 import type { LinkFailure, LinkRefusalCode } from "./linking";
@@ -43,7 +44,8 @@ export interface AppLinkPendingView {
   checkedAt: Date | null;
 }
 
-interface AttemptRow {
+/** An attempt row; its page fields are `./app-link-page.ts`'s (FUT-7703). */
+interface AttemptRow extends AttemptPageRow {
   clientId: string;
   provider: string;
   environment: string;
@@ -88,7 +90,7 @@ async function readyOf(ctx: EngineContext, provider: MarketplaceProvider, enviro
 }
 
 const pendingOf = (linking: MarketplaceAppLinking, row: AttemptRow): AppLinkPendingView => ({
-  portalUrl: linking.portalUrl,
+  portalUrl: servedPage(linking, row),
   expiresAt: row.expiresAt,
   seenAt: row.seenAt ?? null,
   checkedAt: row.checkedAt ?? null,
@@ -171,7 +173,7 @@ export async function appLinkState(
   const listed = stale ? await listFor(ctx, ready, { ...input, addresses: false }) : null;
   // An automatic check that fails changes nothing on the screen but the renewal (FUT-5798 E15).
   const checked = Array.isArray(listed) ? await stamp(ready, row, pickable(listed), true) : await renew(ready, row);
-  return { available: true, pending: pendingOf(ready.linking, checked) };
+  return { available: true, pending: pendingOf(ready.linking, await withFreshPage(ctx, ready, checked)) };
 }
 
 /** Renew a live attempt read with no list asked: only that attempt, as {@link stamp} does. */
@@ -181,7 +183,7 @@ async function renew(ready: Ready, row: AttemptRow): Promise<AttemptRow> {
   return { ...row, ...data };
 }
 
-/** Open (or open again) this store's attempt: Conectar, Reconectar. Asks nothing of the marketplace. */
+/** Open (or open again) this store's attempt: Conectar, Reconectar. Asks the marketplace nothing but a per-attempt page (FUT-7703). */
 export async function startAppLink(
   ctx: EngineContext,
   input: { clientId: string; provider: MarketplaceProvider; environment?: Environment },
@@ -189,7 +191,8 @@ export async function startAppLink(
   const environment = input.environment ?? "PRODUCTION";
   const ready = await readyOf(ctx, input.provider, environment);
   if (!ready) return refused("UNAVAILABLE");
-  const portal = ready.linking.portalUrl;
+  const portal = await attemptPage(ctx, ready, input);
+  if (typeof portal !== "string") return portal;
   const row = {
     environment,
     // No secret travels in a centralized link: the column keeps a fresh nonce, so each attempt tells itself from a later one.
@@ -200,6 +203,7 @@ export async function startAppLink(
     expiresAt: renewed(ready.call.now),
     seenAt: null,
     checkedAt: null,
+    ...(ready.linking.portalUrlFor ? { createdAt: ready.call.now } : {}),
   };
   await ready.attempts.upsert({
     where: keyOf(input.clientId, input.provider),
@@ -228,7 +232,7 @@ export async function checkAppLink(
   const merchants = await listFor(ctx, ready, { ...input, addresses: true });
   if (!Array.isArray(merchants)) return merchants;
   const row = isLive(stored, ready.call.now) ? await stamp(ready, stored, pickable(merchants), true) : null;
-  return { kind: "checked", pending: row ? pendingOf(ready.linking, row) : null, merchants };
+  return { kind: "checked", pending: row ? pendingOf(ready.linking, await withFreshPage(ctx, ready, row)) : null, merchants };
 }
 
 /** Cancelar: end this store's attempt. Nothing else changes; a linked connection stays linked. */

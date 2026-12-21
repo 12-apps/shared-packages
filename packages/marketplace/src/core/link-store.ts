@@ -1,4 +1,5 @@
-import type { AdapterGrant, AdapterTokenCache, MarketplaceCredentials, OutboundResult } from "./adapter";
+import type { AdapterGrant, MarketplaceCredentials, OutboundResult } from "./adapter";
+import { singleFlightToken } from "./adapter-token";
 import type { LinkGrant } from "./linking-port";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -87,9 +88,6 @@ function setToken(ctx: EngineContext, key: string, grant: LinkGrant): void {
   ctx.tokens.set(key, { token: grant.accessToken, expiresAt });
 }
 
-/** One refresh per connection at a time, per token cache (that is, per engine). */
-const inflight = new WeakMap<AdapterTokenCache, Map<string, Promise<{ token: string } | OutboundResult>>>();
-
 /** Who a grant is for. */
 interface LinkedConnection extends LinkVersion {
   clientId: string;
@@ -163,21 +161,8 @@ export function linkGrant(ctx: EngineContext, link: LinkedConnection): AdapterGr
       const cached = ctx.tokens.get(key);
       // Refreshed only once expired, never early (iFood's homologation criteria, FUT-5984).
       if (cached && cached.expiresAt > ctx.ports.clock.now().getTime()) return { token: cached.token };
-      let running = inflight.get(ctx.tokens);
-      if (!running) {
-        running = new Map();
-        inflight.set(ctx.tokens, running);
-      }
-      const pending = running.get(key);
-      if (pending) return pending;
-      const call = refreshOnce(ctx, link, key)
-        .catch((error: unknown): OutboundResult => ({
-          kind: "retry",
-          reason: error instanceof Error ? error.message : String(error),
-        }))
-        .finally(() => running.delete(key));
-      running.set(key, call);
-      return call;
+      // One refresh per connection at a time, per token cache: the engine's one single flight (FUT-7701).
+      return singleFlightToken(ctx.tokens, key, () => refreshOnce(ctx, link, key));
     },
   };
 }
