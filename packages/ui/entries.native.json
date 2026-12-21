@@ -56,5 +56,7 @@
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
-  "media/QrCamera": "src/components/media/QrCamera/index.native.ts"
+  "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
+  "data-display/HeatMap": "src/components/data-display/HeatMap/index.native.ts",
+  "data-display/StatCard": "src/components/data-display/StatCard/index.native.ts"
 }

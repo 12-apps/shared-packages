@@ -205,6 +205,10 @@
       "default": "./dist/data-display/DayRuler.js"
     },
     "./data-display/HeatMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/HeatMap/index.native.d.ts",
+        "default": "./dist/native/data-display/HeatMap.js"
+      },
       "types": "./dist/types/components/data-display/HeatMap/index.d.ts",
       "default": "./dist/data-display/HeatMap.js"
     },
@@ -253,6 +257,10 @@
       "default": "./dist/data-display/SectionOnboarding.js"
     },
     "./data-display/StatCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StatCard/index.native.d.ts",
+        "default": "./dist/native/data-display/StatCard.js"
+      },
       "types": "./dist/types/components/data-display/StatCard/index.d.ts",
       "default": "./dist/data-display/StatCard.js"
     },
