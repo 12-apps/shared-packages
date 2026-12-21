@@ -7,12 +7,12 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { resolveDrawerAnchor, type DrawerAnchor, type DrawerPaperStyle } from './Drawer.base';
+import { DRAWER_CONTENT_PADDING_UNITS, DRAWER_GLASS, DRAWER_HEADER, DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
-
-type DrawerAnchor = 'left' | 'right' | 'top' | 'bottom';
 
 /**
  * A `width`/`height` prop as CSS. `sx` reads a number of 1 or less as a
@@ -24,27 +24,18 @@ const drawerLength = (theme: Theme, value: number | string | undefined): string 
   return value <= 1 && value !== 0 ? `${value * 100}%` : rem(theme, value);
 };
 
-// `variant` doubles as a position preset, but an explicit `anchor` always wins.
-const resolveAnchor = (
-  anchor: DrawerProps['anchor'],
-  variant: DrawerProps['variant'],
-): DrawerAnchor => {
-  if (anchor) return anchor;
-
-  // Map variant to anchor position
-  switch (variant) {
-    case 'right':
-      return 'right';
-    case 'top':
-      return 'top';
-    case 'bottom':
-      return 'bottom';
-    case 'glass':
-      return 'right';
-    case 'left':
-    default:
-      return 'left';
+/**
+ * `paperStyle` as CSS: a number is design px, through the type scale. A capped
+ * `top`/`bottom` paper is centred, which MUI leaves at the left edge.
+ */
+const paperStyleCss = (theme: Theme, anchor: DrawerAnchor, paperStyle: DrawerPaperStyle | undefined) => {
+  if (!paperStyle) return undefined;
+  const css: Record<string, string> = {};
+  for (const [key, value] of Object.entries(paperStyle) as [string, number | string | undefined][]) {
+    if (value !== undefined) css[key] = typeof value === 'number' ? rem(theme, value) : value;
   }
+  const centred = css.maxWidth !== undefined && ['top', 'bottom'].includes(anchor);
+  return centred ? { ...css, marginInline: 'auto' } : css;
 };
 
 const buildDrawerStyles = (
@@ -53,6 +44,7 @@ const buildDrawerStyles = (
   variant: DrawerProps['variant'],
   width: DrawerProps['width'],
   height: DrawerProps['height'],
+  paperStyle: DrawerPaperStyle | undefined,
   // Merged LAST into the surface's own rules, so a caller can shape the sliding
   // surface itself (rounded corners on a bottom sheet, a docked panel's offset)
   // without reaching for the MUI paper class from outside. Undefined by default:
@@ -61,6 +53,7 @@ const buildDrawerStyles = (
 ) => {
   const widthCss = drawerLength(theme, width);
   const heightCss = drawerLength(theme, height);
+  const paperCss = paperStyleCss(theme, anchor, paperStyle);
   const baseStyles = {
     width: ['left', 'right'].includes(anchor) ? widthCss : '100%',
     height: ['top', 'bottom'].includes(anchor) ? heightCss : '100%',
@@ -68,15 +61,17 @@ const buildDrawerStyles = (
   };
 
   if (variant === 'glass') {
+    const { shadow } = DRAWER_GLASS;
     return {
       ...baseStyles,
       '& .MuiDrawer-paper': {
         width: widthCss,
         height: '100%',
-        backgroundColor: alpha(theme.palette.background.paper, 0.1),
-        backdropFilter: `blur(${rem(theme, 20)})`,
-        border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
-        boxShadow: `${rems(theme, 0, 8, 32)} ${shadowInk(theme, 0.1)}`,
+        backgroundColor: alpha(theme.palette.background.paper, DRAWER_GLASS.backgroundAlpha),
+        backdropFilter: `blur(${rem(theme, DRAWER_GLASS.blurPx)})`,
+        border: `1px solid ${alpha(theme.palette.primary.main, DRAWER_GLASS.borderAlpha)}`,
+        boxShadow: `${rems(theme, 0, shadow.offsetY, shadow.blurRadius)} ${shadowInk(theme, shadow.alpha)}`,
+        ...paperCss,
         ...paperSx,
       },
     };
@@ -88,6 +83,7 @@ const buildDrawerStyles = (
       width: ['left', 'right'].includes(anchor) ? widthCss : '100%',
       height: ['top', 'bottom'].includes(anchor) ? heightCss : '100%',
       boxSizing: 'border-box',
+      ...paperCss,
       ...paperSx,
     },
   };
@@ -105,13 +101,14 @@ export const Drawer: React.FC<DrawerProps> = ({
   backdrop = true,
   hideBackdrop = false,
   keepMounted = false,
+  paperStyle,
   paperSx,
   className,
   dataTestId,
   ...rest
 }) => {
   const theme = useTheme();
-  const drawerAnchor = resolveAnchor(anchor, variant);
+  const drawerAnchor = resolveDrawerAnchor(anchor, variant);
 
   return (
     <MuiDrawer
@@ -126,7 +123,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           invisible: !backdrop,
         },
       }}
-      sx={buildDrawerStyles(theme, drawerAnchor, variant, width ?? 280, height, paperSx)}
+      sx={buildDrawerStyles(theme, drawerAnchor, variant, width ?? DRAWER_WIDTH, height, paperStyle, paperSx)}
       className={className}
       data-testid={dataTestId || 'drawer'}
       {...rest}
@@ -151,12 +148,9 @@ export const DrawerHeader: React.FC<DrawerHeaderProps> = ({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        // 12px above and below: the close button is 40px tall, so the header lands on
-        // its own 64px minimum instead of 72 — the height of the page header beside
-        // a docked drawer (FUT-3476).
-        padding: theme.spacing(1.5, 2),
+        padding: theme.spacing(DRAWER_HEADER.paddingUnits.vertical, DRAWER_HEADER.paddingUnits.horizontal),
         borderBottom: `1px solid ${theme.palette.divider}`,
-        minHeight: rem(theme, 64),
+        minHeight: rem(theme, DRAWER_HEADER.minHeight),
         justifyContent: 'space-between',
       }}
     >
@@ -186,7 +180,7 @@ export const DrawerContent: React.FC<DrawerContentProps> = ({ children, padding 
       sx={{
         flex: 1,
         overflow: 'auto',
-        padding: padding ? theme.spacing(2) : 0,
+        padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0,
       }}
     >
       {children}

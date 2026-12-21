@@ -42,6 +42,7 @@
   "form/RadioGroup": "src/components/form/RadioGroup/index.native.ts",
   "layout/Panel": "src/components/layout/Panel/index.native.ts",
   "layout/AppFrame": "src/components/layout/AppFrame/index.native.ts",
+  "layout/Drawer": "src/components/layout/Drawer/index.native.ts",
   "layout/List": "src/components/layout/List/index.native.ts",
   "layout/useCompact": "src/components/layout/useCompact/index.native.ts",
   "data-display/StatusMark": "src/components/data-display/StatusMark/index.native.ts",

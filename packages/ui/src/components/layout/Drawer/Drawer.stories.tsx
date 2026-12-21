@@ -21,6 +21,9 @@ import { useState } from 'react';
 
 import { Drawer, DrawerContent,DrawerHeader } from './Drawer';
 import type { DrawerVariant } from './Drawer.types';
+import { Text } from '../../typography/Text';
+import { Button as UiButton } from '../../form/Button';
+import { Input } from '../../form/Input';
 
 const meta: Meta<typeof Drawer> = {
   title: 'Overlays/Drawer',
@@ -654,4 +657,79 @@ const ResponsiveComponent = () => {
 
 export const Responsive: Story = {
   render: () => <ResponsiveComponent />,
+};
+
+// The states below are written in this package's own components, so both renderers draw them.
+
+const LONG_TEXT =
+  'O pedido de lugar foi feito por alguém que ainda não está na mesa. Se você recusar, a pessoa recebe um aviso no celular e pode escolher outra mesa do salão ou voltar para a fila de espera.';
+
+/** A sheet that hugs its content: rounded top, at most 480 wide and 92% of the window tall. */
+export const BottomSheet: Story = {
+  render: () => (
+    <Drawer
+      open
+      onClose={() => {}}
+      anchor="bottom"
+      height="auto"
+      paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: '92dvh' }}
+    >
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+        Recusar o pedido de lugar da mesa compartilhada do salão principal?
+      </DrawerHeader>
+      <DrawerContent>
+        <Text>{LONG_TEXT}</Text>
+      </DrawerContent>
+    </Drawer>
+  ),
+};
+
+/** Content taller than the window: the header stays, the content scrolls under it. */
+export const LongContent: Story = {
+  render: () => (
+    <Drawer open onClose={() => {}} anchor="bottom" height="auto" paperStyle={{ maxHeight: '92dvh' }}>
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+        Histórico da mesa
+      </DrawerHeader>
+      <DrawerContent dataTestId="long-content">
+        {Array.from({ length: 12 }, (_, index) => (
+          <Text key={index}>{`${index + 1}. ${LONG_TEXT}`}</Text>
+        ))}
+      </DrawerContent>
+    </Drawer>
+  ),
+};
+
+const WithFieldComponent = () => {
+  const [reason, setReason] = useState('');
+  return (
+    <Drawer open onClose={() => {}} anchor="right" width={390}>
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+        Recusar pedido
+      </DrawerHeader>
+      <DrawerContent>
+        <Input label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} />
+        <UiButton fullWidth>Recusar</UiButton>
+      </DrawerContent>
+    </Drawer>
+  );
+};
+
+/** A field and its action inside a drawer as wide as a phone. */
+export const WithField: Story = {
+  render: () => <WithFieldComponent />,
+};
+
+/** The two slots with no `Drawer` around them: the header and body of a docked panel. */
+export const SlotsAlone: Story = {
+  render: () => (
+    <>
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar painel">
+        Comanda
+      </DrawerHeader>
+      <DrawerContent>
+        <Text>{LONG_TEXT}</Text>
+      </DrawerContent>
+    </>
+  ),
 };

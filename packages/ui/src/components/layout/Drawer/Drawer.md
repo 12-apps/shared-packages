@@ -28,31 +28,58 @@ The Drawer component is perfect for:
 | Prop     | Type                                     | Default  | Description                          |
 | -------- | ---------------------------------------- | -------- | ------------------------------------ |
 | `anchor` | `'left' \| 'right' \| 'top' \| 'bottom'` | `'left'` | Position where drawer slides from    |
-| `width`  | `number \| string`                       | `240`    | Drawer width for left/right anchors  |
-| `height` | `number \| string`                       | `300`    | Drawer height for top/bottom anchors |
+| `width`  | `number \| string`                       | `280`    | Drawer width for left/right anchors  |
+| `height` | `number \| string`                       | `100%`   | Drawer height for top/bottom anchors |
 
 ### Behavior Props
 
-| Prop           | Type                                         | Default       | Description                             |
-| -------------- | -------------------------------------------- | ------------- | --------------------------------------- |
-| `variant`      | `'temporary' \| 'persistent' \| 'permanent'` | `'temporary'` | Drawer behavior type                    |
-| `backdrop`     | `boolean`                                    | `true`        | Show backdrop behind drawer             |
-| `hideBackdrop` | `boolean`                                    | `false`       | Hide backdrop (overrides backdrop prop) |
-| `keepMounted`  | `boolean`                                    | `false`       | Keep drawer in DOM when closed          |
+| Prop           | Type                                                | Default  | Description                                                     |
+| -------------- | --------------------------------------------------- | -------- | --------------------------------------------------------------- |
+| `variant`      | `'left' \| 'right' \| 'top' \| 'bottom' \| 'glass'` | `'left'` | The edge (`anchor` wins over it), or the glass look on the right |
+| `persistent`   | `boolean`                                           | `false`  | Not modal: MUI's persistent drawer (web only)                   |
+| `backdrop`     | `boolean`                                           | `true`   | Show backdrop behind drawer                                     |
+| `hideBackdrop` | `boolean`                                           | `false`  | Hide backdrop (overrides backdrop prop)                         |
+| `keepMounted`  | `boolean`                                           | `false`  | Keep drawer in DOM when closed (web only)                       |
 
 ### Styling Props
 
-| Prop        | Type        | Default | Description                                      |
-| ----------- | ----------- | ------- | ------------------------------------------------ |
-| `glass`     | `boolean`   | `false` | Enable glass/blur effect styling                 |
-| `paperSx`   | `CSSObject` | -       | Extra styles for the sliding surface (see below) |
-| `className` | `string`    | -       | Additional CSS class names                       |
+| Prop         | Type               | Default | Description                                                 |
+| ------------ | ------------------ | ------- | ----------------------------------------------------------- |
+| `paperStyle` | `DrawerPaperStyle` | -       | The surface's corners and limits, on both renderers         |
+| `paperSx`    | `CSSObject`        | -       | Extra styles for the sliding surface, web only (see below)  |
+| `className`  | `string`           | -       | Additional CSS class names (web only)                       |
+
+`paperStyle` takes `borderRadius`, the four corner radii, `maxWidth` and
+`maxHeight`. A number is design px; a string is a percentage or a viewport
+length (`'92dvh'`). A `top` or `bottom` drawer with a `maxWidth` is centred:
+
+```tsx
+<Drawer
+  open={open}
+  onClose={close}
+  anchor="bottom"
+  height="auto"
+  paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: '92dvh' }}
+>
+```
 
 `paperSx` is merged after the width/height the drawer derives from its anchor,
 onto MUI's drawer paper. A temporary drawer PORTALS that surface, so a consumer
 cannot reach it with a wrapper's descendant selector — this is how a bottom
 sheet asks for rounded top corners, or a docked panel for its own offset. Omit
 it and the drawer renders exactly as before.
+
+## React Native
+
+Under the `react-native` condition the drawer stands on React Native's own
+`Modal`: Back and a backdrop press call `onClose`, the soft keyboard lifts the
+paper, and the safe area is built in. `DrawerHeader` and `DrawerContent` also
+work outside a `Drawer`, in a panel docked beside a page.
+
+`DrawerContent` scrolls. Children that are neither slot get one scroller from
+the drawer; pass the native-only `scroll={false}` when a child owns scrolling (a
+list, or a wrapper around the two slots). What the web has and native does not
+is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Sub-components
 
@@ -65,6 +92,7 @@ Header section for the drawer with optional close button.
 | `children`        | `ReactNode`  | -       | Header content             |
 | `onClose`         | `() => void` | -       | Close button click handler |
 | `showCloseButton` | `boolean`    | `true`  | Show/hide close button     |
+| `closeLabel`      | `string`     | `'Close drawer'` | The close button's name |
 
 ### DrawerContent
 
@@ -73,7 +101,7 @@ Content area with consistent padding and scrollable behavior.
 | Prop       | Type               | Default | Description       |
 | ---------- | ------------------ | ------- | ----------------- |
 | `children` | `ReactNode`        | -       | Content to render |
-| `padding`  | `number \| string` | `16`    | Content padding   |
+| `padding`  | `boolean`          | `true`  | 16px of padding   |
 
 ## Usage Examples
 
@@ -106,8 +134,7 @@ function NavigationDrawer() {
 <Drawer
   open={filtersOpen}
   onClose={() => setFiltersOpen(false)}
-  anchor="right"
-  glass={true}
+  variant="glass"
   width={320}
 >
   <DrawerHeader onClose={() => setFiltersOpen(false)}>Filters</DrawerHeader>
@@ -123,7 +150,7 @@ function NavigationDrawer() {
 <Drawer
   open={settingsOpen}
   onClose={() => setSettingsOpen(false)}
-  variant="persistent"
+  persistent
   anchor="right"
   hideBackdrop={true}
   width={400}

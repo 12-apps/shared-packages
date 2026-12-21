@@ -1,0 +1,384 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { Keyboard, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DRAWER_WIDTH } from './Drawer.metrics';
+import type { DrawerProps } from './Drawer.types.native';
+import { edgePanelLength } from './EdgePanel.native';
+import { Drawer, DrawerContent, DrawerHeader } from './index.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+
+/**
+ * Rendered through react-native-web: `Modal` becomes the `[role="dialog"]`
+ * overlay, and a resolved style is what the browser would paint. jsdom lays
+ * nothing out, so geometry is asserted as the style that decides it.
+ */
+const PHONE = { top: 24, right: 6, bottom: 34, left: 4 };
+const LONG_TITLE =
+  'Recusar o pedido de lugar da mesa compartilhada do salão principal porque a conta já foi fechada';
+
+const onPhone = (ui: React.ReactElement): React.ReactElement => (
+  <SafeAreaInsetsContext.Provider value={PHONE}>{ui}</SafeAreaInsetsContext.Provider>
+);
+
+function renderDrawer(props: Partial<DrawerProps> = {}): { onClose: ReturnType<typeof vi.fn> } {
+  const onClose = vi.fn();
+  render(
+    <Drawer open onClose={onClose} dataTestId="d" {...props}>
+      {props.children ?? <DrawerContent>corpo</DrawerContent>}
+    </Drawer>,
+  );
+  return { onClose };
+}
+
+const paper = (): HTMLElement => screen.getByTestId('d-paper');
+
+/** Every element that scrolls vertically inside `root`. */
+const scrollers = (root: HTMLElement): Element[] =>
+  [...root.querySelectorAll('*')].filter((node) => getComputedStyle(node).overflowY === 'auto');
+
+describe('Drawer (native)', () => {
+  it('renders nothing while closed, a modal while open, and unmounts again', async () => {
+    const drawer = (open: boolean): React.ReactElement => (
+      <Drawer open={open} onClose={vi.fn()} dataTestId="d" aria-label="Filtros">
+        <DrawerContent>corpo</DrawerContent>
+      </Drawer>
+    );
+    const { rerender } = render(drawer(false));
+    expect(screen.queryAllByRole('dialog')).toHaveLength(0);
+
+    rerender(drawer(true));
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'Filtros');
+    expect(within(paper()).getByText('corpo')).toBeInTheDocument();
+
+    rerender(drawer(false));
+    await waitFor(() => expect(screen.queryAllByTestId('d-paper')).toHaveLength(0));
+  });
+
+  it('closes on a backdrop press, once and with no argument', () => {
+    const { onClose } = renderDrawer();
+    fireEvent.click(screen.getByTestId('d-backdrop'));
+    expect(onClose.mock.calls).toEqual([[]]);
+  });
+
+  it('closes on Back, which the web renders as Escape', () => {
+    const { onClose } = renderDrawer();
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    expect(onClose.mock.calls).toEqual([[]]);
+  });
+
+  it('does not close on a press inside the paper', () => {
+    const { onClose } = renderDrawer();
+    fireEvent.click(screen.getByText('corpo'));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps a see-through backdrop pressable, and draws none when it is hidden', () => {
+    const { onClose } = renderDrawer({ backdrop: false });
+    const clear = screen.getByTestId('d-backdrop');
+    expect(getComputedStyle(clear).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    fireEvent.click(clear);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws no backdrop under hideBackdrop', () => {
+    renderDrawer({ hideBackdrop: true });
+    expect(screen.queryAllByTestId('d-backdrop')).toHaveLength(0);
+  });
+
+  it.each([
+    [{ anchor: 'left' }, { alignItems: 'flex-start' }],
+    [{ anchor: 'right' }, { alignItems: 'flex-end' }],
+    [{ anchor: 'top' }, { justifyContent: 'flex-start' }],
+    [{ anchor: 'bottom' }, { justifyContent: 'flex-end' }],
+    [{ variant: 'bottom' }, { justifyContent: 'flex-end' }],
+    [{ variant: 'glass' }, { alignItems: 'flex-end' }],
+    [{ variant: 'bottom', anchor: 'right' }, { alignItems: 'flex-end' }],
+    [{}, { alignItems: 'flex-start' }],
+  ] as const)('stands %o against its edge', (props, style) => {
+    renderDrawer(props);
+    expect(screen.getByTestId('d')).toHaveStyle(style);
+  });
+
+  it('takes its width on a side and its height on a top or bottom edge', () => {
+    renderDrawer({ anchor: 'right', width: 390, height: 200 });
+    expect(paper()).toHaveStyle({ width: '390px', height: '100%' });
+  });
+
+  it('defaults a side drawer to the web width', () => {
+    renderDrawer({ anchor: 'right' });
+    expect(paper()).toHaveStyle({ width: `${DRAWER_WIDTH}px`, maxWidth: '100%' });
+  });
+
+  it('spans the window at the bottom, hugging its content under height="auto"', () => {
+    renderDrawer({ anchor: 'bottom', height: 'auto', width: 120 });
+    expect(paper()).toHaveStyle({ width: '100%', maxHeight: '100%' });
+    expect(paper().style.height).toBe('');
+  });
+
+  it('fills the window at the bottom under height="100dvh"', () => {
+    renderDrawer({ anchor: 'bottom', height: '100dvh' });
+    expect(paper()).toHaveStyle({ height: '100%' });
+  });
+
+  it('draws the bottom sheet a caller shapes with paperStyle', () => {
+    renderDrawer({
+      anchor: 'bottom',
+      height: 'auto',
+      paperStyle: { borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: '92dvh' },
+    });
+    expect(paper()).toHaveStyle({
+      borderTopLeftRadius: '16px',
+      borderTopRightRadius: '16px',
+      maxWidth: '480px',
+      maxHeight: '92%',
+      alignSelf: 'center',
+    });
+  });
+
+  it('caps a side drawer without moving it off its edge', () => {
+    renderDrawer({ anchor: 'right', paperStyle: { maxWidth: '90vw' } });
+    expect(paper()).toHaveStyle({ maxWidth: '90%' });
+    expect(getComputedStyle(paper()).alignSelf).not.toBe('center');
+  });
+
+  it('washes a glass drawer and rules it with the primary', () => {
+    renderDrawer({ variant: 'glass' });
+    expect(paper()).toHaveStyle({ backgroundColor: 'rgba(255, 255, 255, 0.1)', borderTopWidth: '1px' });
+  });
+
+  it('reads its paper and its text from the dark theme', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    render(
+      <UiProvider theme={dark}>
+        <Drawer open onClose={vi.fn()} dataTestId="d">
+          <DrawerHeader dataTestId="h">Filtros</DrawerHeader>
+        </Drawer>
+      </UiProvider>,
+    );
+    expect(paper()).toHaveStyle({ backgroundColor: dark.palette.background.paper });
+    expect(screen.getByRole('heading', { name: 'Filtros' })).toHaveStyle({
+      color: dark.palette.text.primary,
+    });
+  });
+
+  it('drops MUI focus-trap switches and DOM attributes instead of forwarding them', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const web = { disableEnforceFocus: true, disableAutoFocus: true, className: 'x', id: 'web-id' };
+    renderDrawer(web as Partial<DrawerProps>);
+    expect(screen.getByTestId('d')).not.toHaveClass('x');
+    expect(document.querySelectorAll('#web-id, .x')).toHaveLength(0);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('answers to the web default ids', () => {
+    render(
+      <Drawer open onClose={vi.fn()}>
+        <DrawerHeader onClose={vi.fn()}>Filtros</DrawerHeader>
+        <DrawerContent>corpo</DrawerContent>
+      </Drawer>,
+    );
+    for (const id of ['drawer', 'drawer-header', 'drawer-title', 'drawer-close', 'drawer-content']) {
+      expect(screen.getByTestId(id)).toBeInTheDocument();
+    }
+  });
+});
+
+describe('Drawer (native) scrolling', () => {
+  it('has one scroller around raw children', () => {
+    renderDrawer({ children: 'texto corrido' });
+    expect(scrollers(paper())).toHaveLength(1);
+    expect(within(scrollers(paper())[0] as HTMLElement).getByText('texto corrido')).toBeInTheDocument();
+  });
+
+  it('adds none around DrawerContent, which is one, and keeps the header out of it', () => {
+    renderDrawer({
+      children: [<DrawerHeader key="h">Filtros</DrawerHeader>, <DrawerContent key="c">corpo</DrawerContent>],
+    });
+    expect(scrollers(paper())).toEqual([screen.getByTestId('drawer-content')]);
+    expect(within(screen.getByTestId('drawer-content')).queryAllByText('Filtros')).toHaveLength(0);
+  });
+
+  it('leaves scrolling to a child that owns it under scroll={false}', () => {
+    renderDrawer({ scroll: false, children: <RNText>lista</RNText> });
+    expect(scrollers(paper())).toHaveLength(0);
+    expect(within(paper()).getByText('lista')).toBeInTheDocument();
+  });
+});
+
+describe('Drawer (native) safe area', () => {
+  it.each([
+    ['left', { paddingTop: '24px', paddingBottom: '34px', paddingLeft: '4px', paddingRight: '0px' }],
+    ['right', { paddingTop: '24px', paddingBottom: '34px', paddingLeft: '0px', paddingRight: '6px' }],
+    ['top', { paddingTop: '24px', paddingBottom: '0px', paddingLeft: '4px', paddingRight: '6px' }],
+    ['bottom', { paddingTop: '0px', paddingBottom: '34px', paddingLeft: '4px', paddingRight: '6px' }],
+  ] as const)('pads the edges a %s paper touches', (anchor, padding) => {
+    render(
+      onPhone(
+        <Drawer open onClose={vi.fn()} anchor={anchor} dataTestId="d">
+          <DrawerContent>corpo</DrawerContent>
+        </Drawer>,
+      ),
+    );
+    expect(paper()).toHaveStyle(padding);
+  });
+
+  it('stops a bottom paper under the status bar', () => {
+    render(
+      onPhone(
+        <Drawer open onClose={vi.fn()} anchor="bottom" height="100dvh" dataTestId="d">
+          <DrawerContent>corpo</DrawerContent>
+        </Drawer>,
+      ),
+    );
+    expect(screen.getByTestId('d')).toHaveStyle({ paddingTop: '24px' });
+  });
+
+  it('pads nothing with no provider above', () => {
+    renderDrawer({ anchor: 'bottom' });
+    expect(paper()).toHaveStyle({ paddingBottom: '0px' });
+  });
+});
+
+describe('Drawer (native) under the soft keyboard', () => {
+  const WINDOW = 640;
+  const KEYBOARD = 300;
+  const listeners = new Map<string, (event: KeyboardEvent) => void>();
+  const layout: { notify?: ResizeObserverCallback } = {};
+
+  /** react-native-web builds one observer for every `onLayout`, on first use. */
+  class LayoutObserver {
+    constructor(notify: ResizeObserverCallback) {
+      layout.notify = notify;
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  beforeEach(() => {
+    listeners.clear();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
+    });
+  });
+
+  afterEach(() => {
+    vi.mocked(Keyboard.addListener).mockRestore();
+  });
+
+  it('lifts a bottom paper by the keyboard, whose own height replaces the bottom inset', async () => {
+    render(
+      onPhone(
+        <Drawer open onClose={vi.fn()} anchor="bottom" height="auto" dataTestId="d">
+          <DrawerContent>
+            <input aria-label="Motivo" />
+          </DrawerContent>
+        </Drawer>,
+      ),
+    );
+    const layer = screen.getByTestId('d');
+    Object.defineProperty(layer, 'offsetHeight', { configurable: true, value: WINDOW });
+    act(() => {
+      layout.notify?.([{ target: layer } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
+    const endCoordinates = { screenX: 0, screenY: WINDOW - KEYBOARD, width: 360, height: KEYBOARD };
+    act(() => {
+      listeners.get('keyboardDidShow')?.({ endCoordinates } as KeyboardEvent);
+    });
+
+    await waitFor(() => expect(layer).toHaveStyle({ paddingBottom: `${KEYBOARD}px` }));
+    expect(paper()).toHaveStyle({ paddingBottom: '0px' });
+    expect(layer).toHaveStyle({ paddingTop: '24px' });
+
+    act(() => {
+      listeners.get('keyboardDidHide')?.({ endCoordinates } as KeyboardEvent);
+    });
+    await waitFor(() => expect(paper()).toHaveStyle({ paddingBottom: '34px' }));
+  });
+});
+
+describe('Drawer slots (native) outside a Drawer', () => {
+  it('draws a header whose close button says what it closes', () => {
+    const onClose = vi.fn();
+    render(
+      <DrawerHeader onClose={onClose} closeLabel="Fechar painel" dataTestId="painel">
+        Comanda
+      </DrawerHeader>,
+    );
+    expect(screen.getByRole('heading', { name: 'Comanda', level: 6 })).toBeInTheDocument();
+    const close = screen.getByRole('button', { name: 'Fechar painel' });
+    expect(close).toBe(screen.getByTestId('painel-close'));
+    fireEvent.click(close);
+    expect(onClose.mock.calls).toEqual([[]]);
+  });
+
+  it('names the close button in English by default', () => {
+    render(<DrawerHeader onClose={vi.fn()}>Comanda</DrawerHeader>);
+    expect(screen.getByRole('button', { name: 'Close drawer' })).toBeInTheDocument();
+  });
+
+  it('draws no close button without an onClose, or when told not to', () => {
+    render(
+      <>
+        <DrawerHeader>Um</DrawerHeader>
+        <DrawerHeader onClose={vi.fn()} showCloseButton={false}>
+          Dois
+        </DrawerHeader>
+      </>,
+    );
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('lets a long title wrap beside the close button', () => {
+    render(
+      <DrawerHeader onClose={vi.fn()} dataTestId="h">
+        {LONG_TITLE}
+      </DrawerHeader>,
+    );
+    expect(screen.getByTestId('h-title')).toHaveStyle({ minWidth: '0px', flexShrink: '1' });
+    expect(getComputedStyle(screen.getByText(LONG_TITLE)).whiteSpace).toBe('pre-wrap');
+  });
+
+  it('pads the content inside its scroller, unless padding is off', () => {
+    render(
+      <>
+        <DrawerContent dataTestId="com">um</DrawerContent>
+        <DrawerContent dataTestId="sem" padding={false}>
+          dois
+        </DrawerContent>
+      </>,
+    );
+    expect(screen.getByTestId('com').firstElementChild).toHaveStyle({ paddingTop: '16px' });
+    expect(screen.getByTestId('sem').firstElementChild).toHaveStyle({ paddingTop: '0px' });
+  });
+});
+
+describe('edgePanelLength', () => {
+  it.each([
+    [390, 390],
+    [0, 0],
+    [0.5, '50%'],
+    [1, '100%'],
+    ['100dvh', '100%'],
+    ['92vh', '92%'],
+    ['50%', '50%'],
+    ['auto', undefined],
+    [undefined, undefined],
+  ] as const)('reads %s as %s', (value, expected) => {
+    expect(edgePanelLength(value)).toBe(expected);
+  });
+});

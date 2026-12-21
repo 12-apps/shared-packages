@@ -653,6 +653,10 @@
       "default": "./dist/layout/Dashboard.js"
     },
     "./layout/Drawer": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Drawer/index.native.d.ts",
+        "default": "./dist/native/layout/Drawer.js"
+      },
       "types": "./dist/types/components/layout/Drawer/index.d.ts",
       "default": "./dist/layout/Drawer.js"
     },
