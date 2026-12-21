@@ -7,18 +7,21 @@
  * the whole payload before the 413. A chunked request sends no length at all,
  * which is why the incremental half is not redundant.
  *
+ * It reads a `Request` or a `Response`: a file fetched from an address is held
+ * to the same cap as one a browser sends.
+ *
  * `null` means "too large". A missing body reads as empty (0 bytes), which the
  * caller refuses the same way it refuses any empty file.
  */
 export async function readBodyCapped(
-  request: Request,
+  source: Pick<Request, 'headers' | 'body'>,
   maxBytes: number,
 ): Promise<Uint8Array | null> {
-  const declaredLength = Number(request.headers.get('content-length'));
+  const declaredLength = Number(source.headers.get('content-length'));
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null;
-  if (!request.body) return new Uint8Array(0);
+  if (!source.body) return new Uint8Array(0);
 
-  const reader = request.body.getReader();
+  const reader = source.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {

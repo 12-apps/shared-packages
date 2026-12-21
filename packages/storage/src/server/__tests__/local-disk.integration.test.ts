@@ -55,6 +55,7 @@ describe('read', () => {
     await driver.put(KEY, BYTES, 'image/webp');
 
     expect(await driver.read?.(KEY)).toEqual({ bytes: BYTES, contentType: 'image/webp' });
+    expect(await driver.download?.(KEY)).toEqual({ bytes: BYTES, contentType: 'image/webp' });
   });
 
   it('answers null for an object that is not there', async () => {

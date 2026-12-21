@@ -5,6 +5,7 @@ import { EmptyState } from '../EmptyState/EmptyState';
 import { ErrorState } from '../ErrorState/ErrorState';
 import { LoadingState } from '../LoadingState/LoadingState';
 
+import { errorMessageOf, pickNode, type AsyncState } from './AsyncStateContainer.helpers';
 import type { AsyncStateContainerProps } from './AsyncStateContainer.types';
 
 /**
@@ -41,7 +42,7 @@ import type { AsyncStateContainerProps } from './AsyncStateContainer.types';
 // The four states render the same wrapper, differing only in data-state and
 // what goes inside it.
 const StateBox: React.FC<{
-  state: 'loading' | 'error' | 'empty' | 'success';
+  state: AsyncState;
   className?: string;
   dataTestId?: string;
   children: React.ReactNode;
@@ -54,20 +55,6 @@ const StateBox: React.FC<{
     {children}
   </Box>
 );
-
-const errorMessageOf = (error: unknown): string => {
-  if (!error) return '';
-  if (typeof error === 'string') return error;
-  if (error instanceof Error) return error.message;
-  return 'An unexpected error occurred';
-};
-
-// Each state takes a ready-made node, else a render function, else the default.
-const pickNode = (
-  node: React.ReactNode,
-  render: (() => React.ReactNode) | undefined,
-  fallback: React.ReactNode,
-): React.ReactNode => node || render?.() || fallback;
 
 export const AsyncStateContainer: React.FC<AsyncStateContainerProps> = React.memo(
   ({
