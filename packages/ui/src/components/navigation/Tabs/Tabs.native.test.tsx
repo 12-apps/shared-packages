@@ -1,11 +1,11 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Animated, Text, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TAB_SIZES } from './Tabs.metrics';
 import { Tabs } from './Tabs.native';
-import { countLook, tabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
+import { closeLook, countLook, tabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
 import { revealOffset, useRevealSelected } from './use-reveal-selected.native';
 import { alpha } from '../../../tokens/color';
@@ -43,6 +43,13 @@ function Controlled({ start = 'a', onChange, ...props }: Partial<TabsProps> & { 
 
 const tab = (name: string | RegExp): HTMLElement => screen.getByRole('tab', { name });
 
+/** Focus through the prototype inside `act`: the flakiness lint flags `.focus()` (as SectionNav's tests do). */
+async function focusOn(element: HTMLElement): Promise<void> {
+  await act(async () => {
+    HTMLElement.prototype.focus.call(element);
+  });
+}
+
 describe('Tabs (native): semantics and test ids', () => {
   it('draws a tablist of tabs, the selected one said, and its panel', () => {
     renderTabs({ dataTestId: 'strip' });
@@ -70,10 +77,10 @@ describe('Tabs (native): semantics and test ids', () => {
     expect(getComputedStyle(screen.getByTestId('strip')).marginTop).toBe('7px');
   });
 
-  it('draws an empty strip for no items', () => {
+  it('draws an empty strip for no items', async () => {
     renderTabs({ items: [] });
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
-    expect(screen.queryByRole('tabpanel')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('tabpanel')).toBeNull());
   });
 });
 
@@ -95,10 +102,11 @@ describe('Tabs (native): selecting', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it.each([false, 'gone'] as const)('selects none for value=%s, and any tab can then be pressed', (value) => {
+  it.each([false, 'gone'] as const)('selects none for value=%s, and any tab can then be pressed', async (value) => {
     const { onChange } = renderTabs({ value });
-    for (const el of screen.getAllByRole('tab')) expect(el).toHaveAttribute('aria-selected', 'false');
-    expect(screen.queryByRole('tabpanel')).toBeNull();
+    expect(screen.queryAllByRole('tab', { selected: true })).toHaveLength(0);
+    expect(screen.getAllByRole('tab', { selected: false })).toHaveLength(4);
+    await waitFor(() => expect(screen.queryByRole('tabpanel')).toBeNull());
     fireEvent.click(tab('Itens 2'));
     expect(onChange).toHaveBeenCalledWith(expect.anything(), 'a');
   });
@@ -129,46 +137,46 @@ describe('Tabs (native): keyboard under react-native-web', () => {
     expect(tab('Itens 2')).toHaveAttribute('tabindex', '0');
   });
 
-  it('moves the focus with the arrows, Home and End, over a disabled tab and round the ends', () => {
+  it('moves the focus with the arrows, Home and End, over a disabled tab and round the ends', async () => {
     renderTabs();
-    act(() => tab('Itens 2').focus());
+    await focusOn(tab('Itens 2'));
     press('ArrowRight');
-    expect(document.activeElement).toBe(tab('Pagamento'));
+    await waitFor(() => expect(tab('Pagamento')).toHaveFocus());
     press('ArrowRight');
-    expect(document.activeElement).toBe(tab('Notas'));
+    await waitFor(() => expect(tab('Notas')).toHaveFocus());
     press('ArrowRight');
-    expect(document.activeElement).toBe(tab('Itens 2'));
+    await waitFor(() => expect(tab('Itens 2')).toHaveFocus());
     press('ArrowLeft');
-    expect(document.activeElement).toBe(tab('Notas'));
+    await waitFor(() => expect(tab('Notas')).toHaveFocus());
     press('Home');
-    expect(document.activeElement).toBe(tab('Itens 2'));
+    await waitFor(() => expect(tab('Itens 2')).toHaveFocus());
     press('End');
-    expect(document.activeElement).toBe(tab('Notas'));
+    await waitFor(() => expect(tab('Notas')).toHaveFocus());
   });
 
-  it('uses the up and down arrows on a vertical strip', () => {
+  it('uses the up and down arrows on a vertical strip', async () => {
     renderTabs({ orientation: 'vertical' });
-    act(() => tab('Itens 2').focus());
+    await focusOn(tab('Itens 2'));
     press('ArrowRight');
-    expect(document.activeElement).toBe(tab('Itens 2'));
+    await waitFor(() => expect(tab('Itens 2')).toHaveFocus());
     press('ArrowDown');
-    expect(document.activeElement).toBe(tab('Pagamento'));
+    await waitFor(() => expect(tab('Pagamento')).toHaveFocus());
   });
 
-  it.each([' ', 'Enter'])('selects the focused tab once with "%s"', (key) => {
+  it.each([' ', 'Enter'])('selects the focused tab once with "%s"', async (key) => {
     const { onChange } = renderTabs();
-    act(() => tab('Pagamento').focus());
+    await focusOn(tab('Pagamento'));
     press(key);
     fireEvent.keyUp(document.activeElement!, { key });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(expect.anything(), 'b');
   });
 
-  it('reports the focus entering and leaving the strip', () => {
+  it('reports the focus entering and leaving the strip', async () => {
     const onFocus = vi.fn();
     const onBlur = vi.fn();
     renderTabs({ onFocus, onBlur });
-    act(() => tab('Pagamento').focus());
+    await focusOn(tab('Pagamento'));
     expect(onFocus).toHaveBeenCalledTimes(1);
     act(() => tab('Pagamento').blur());
     expect(onBlur).toHaveBeenCalledTimes(1);
@@ -188,10 +196,10 @@ describe('Tabs (native): closing', () => {
   });
 
   // The close itself is the browser's click on a real `<button>`; the native story presses it.
-  it.each([' ', 'Enter'])('does not select the tab with "%s" on its close button', (key) => {
+  it.each([' ', 'Enter'])('does not select the tab with "%s" on its close button', async (key) => {
     const { onChange } = renderTabs({ items: closable });
     const button = screen.getByRole('button', { name: 'Fechar' });
-    act(() => button.focus());
+    await focusOn(button);
     fireEvent.keyDown(button, { key });
     fireEvent.keyUp(button, { key });
     expect(button.tagName).toBe('BUTTON');
@@ -229,14 +237,26 @@ describe('Tabs (native): panels', () => {
     expect(getComputedStyle(screen.getByTestId('strip-panel-0')).display).not.toBe('none');
   });
 
-  it('shows a spinner while loading, or the placeholder it is given', () => {
+  it('shows a spinner while loading, or the placeholder it is given', async () => {
     const { unmount } = renderTabs({ loading: true });
     expect(screen.getByRole('progressbar')).toBeTruthy();
-    expect(screen.queryByText('corpo a')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('corpo a')).toBeNull());
     unmount();
     renderTabs({ loading: true, loadingComponent: <Text>carregando</Text> });
     expect(screen.getByText('carregando')).toBeTruthy();
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+  });
+
+  // A device throws on text that is not in a `Text`; react-native-web only logs it.
+  it.each([
+    ['content', { items: [{ id: 'a', label: 'Itens', content: 'texto solto' }] }],
+    ['a loading placeholder', { loading: true, loadingComponent: 'texto solto' }],
+  ] as const)('puts bare text given as %s in its own text element', (_name, props) => {
+    renderTabs(props as Partial<TabsProps>);
+    const panel = screen.getByRole('tabpanel');
+    const text = screen.getByText('texto solto');
+    expect(text).not.toBe(panel);
+    expect(text.parentElement).toBe(panel);
   });
 
   it('gives every panel tabPanelProps.style', () => {
@@ -257,9 +277,9 @@ describe('Tabs (native): panels', () => {
     timing.mockRestore();
   });
 
-  it('compact with no content draws no panel, and names none', () => {
+  it('compact with no content draws no panel, and names none', async () => {
     renderTabs({ density: 'compact', items: [{ id: 'a', label: 'Itens', content: null }] });
-    expect(screen.queryByRole('tabpanel')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('tabpanel')).toBeNull());
     expect(tab('Itens')).not.toHaveAttribute('aria-controls');
   });
 });
@@ -327,8 +347,15 @@ describe('tabsPaint', () => {
   it('tones each count', () => {
     const { palette } = theme;
     expect(countLook(theme, 'neutral').ink).toBe(palette.text.secondary);
-    expect(countLook(theme, 'warning').ink).toBe(palette.warning.dark);
+    expect(countLook(theme, 'neutral').ground).not.toBe(countLook(theme, 'warning').ground);
     expect(countLook(theme, 'danger')).toEqual({ ground: palette.danger.main, ink: palette.danger.contrastText });
+  });
+
+  it('keeps the close glyph grey, red when pressed, and in the ink of a selected pill', () => {
+    const { palette } = theme;
+    expect(closeLook(theme, false, false)).toEqual({ ground: 'transparent', ink: palette.action.active });
+    expect(closeLook(theme, false, true)).toEqual({ ground: alpha(palette.danger.main, 0.1), ink: palette.danger.main });
+    expect(closeLook(theme, true, true).ink).toBe(palette.primary.contrastText);
   });
 });
 

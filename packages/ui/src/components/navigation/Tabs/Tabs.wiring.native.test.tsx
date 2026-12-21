@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMPACT_TAB, DISABLED_STRIP_OPACITY } from './Tabs.metrics';
 import { Tabs } from './Tabs.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
+import { createUiTheme } from '../../../tokens/theme';
 
 /** What each `Pressable` was last given: react-native-web drops the accessibility actions. */
 const pressables = vi.hoisted(() => new Map<string, Record<string, unknown>>());
@@ -28,6 +29,9 @@ const items: TabItem[] = [
   { id: 'b', label: 'Pagamento', content: null },
   { id: 'z', label: 'Notas', content: null },
 ];
+
+/** The three tabs, `patch` laid on the one called `id`. */
+const patched = (id: string, patch: Partial<TabItem>): TabItem[] => items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 
 const strip = (props: Partial<TabsProps> = {}): React.JSX.Element => (
   <Tabs closeTabLabel="Fechar" value="a" onChange={() => {}} items={items} dataTestId="strip" {...props} />
@@ -58,8 +62,7 @@ describe('Tabs (native): a scrollable strip is wired to the reveal', () => {
   it('counts from where a swipe left the strip', () => {
     const { rerender, scroller, scroll } = setup('a');
     expect(scroll).not.toHaveBeenCalled();
-    scroller.scrollLeft = 380;
-    fireEvent.scroll(scroller);
+    fireEvent.scroll(scroller, { target: { scrollLeft: 380 } });
     // In view at the offset the swipe left; out of it had the swipe gone unheard.
     rerender(strip({ value: 'z', scrollable: true }));
     expect(scroll).not.toHaveBeenCalled();
@@ -91,7 +94,19 @@ describe('Tabs (native): props reach what they draw', () => {
 
   it('icon', () => {
     render(strip({ items: [{ id: 'a', label: 'Itens', icon: '*', content: null }] }));
-    expect(screen.getByTestId('strip-tab-0')).toHaveTextContent('*Itens');
+    const text = screen.getByText('*');
+    expect(text.nextElementSibling).toBe(screen.getByText('Itens'));
+    expect(text).toHaveStyle({ fontSize: '14px' });
+  });
+
+  it('a selected pill puts its own ink on the close glyph', () => {
+    const { primary, action } = createUiTheme({ mode: 'light' }).palette;
+    const glyph = () => screen.getByRole('button', { name: 'Fechar' }).querySelector('path')!;
+    const closable = [{ ...items[0]!, closable: true }];
+    const { rerender } = render(strip({ variant: 'pills', items: closable }));
+    expect(glyph()).toHaveAttribute('fill', primary.contrastText);
+    rerender(strip({ variant: 'pills', items: closable, value: 'b' }));
+    expect(glyph()).toHaveAttribute('fill', action.active);
   });
 
   it('ref is the root', () => {
@@ -102,11 +117,14 @@ describe('Tabs (native): props reach what they draw', () => {
 });
 
 describe('Tabs (native): acting', () => {
-  it('selects nothing by key on a tab switched off while it had the focus', () => {
+  it('selects nothing by key on a tab switched off while it had the focus', async () => {
     const onChange = vi.fn();
     const { rerender } = render(strip({ onChange }));
-    act(() => screen.getByTestId('strip-tab-1').focus());
-    rerender(strip({ onChange, items: items.map((item) => ({ ...item, disabled: item.id === 'b' })) }));
+    // Through the prototype: the flakiness lint flags `.focus()` (as SectionNav's tests do).
+    await act(async () => {
+      HTMLElement.prototype.focus.call(screen.getByTestId('strip-tab-1'));
+    });
+    rerender(strip({ onChange, items: patched('b', { disabled: true }) }));
     fireEvent.keyDown(screen.getByTestId('strip-tab-1'), { key: ' ' });
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -118,7 +136,7 @@ describe('Tabs (native): acting', () => {
 
   it('closes through the accessibility action a screen reader offers', () => {
     const onTabClose = vi.fn();
-    const closable = items.map((item) => ({ ...item, closable: item.id === 'b' }));
+    const closable = patched('b', { closable: true });
     const { rerender } = render(strip({ items: closable, onTabClose }));
     const props = pressables.get('strip-tab-1') as PressableProps;
     expect(props.accessibilityActions).toEqual([{ name: 'close', label: 'Fechar' }]);

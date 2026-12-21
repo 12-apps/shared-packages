@@ -7,14 +7,20 @@ import {
   ENCLOSED_TAB,
   MUI_TAB,
   PILL_TAB,
+  TAB_CLOSE,
   TAB_DIVIDER_ALPHA,
   TAB_INDICATOR,
   TAB_SIZES,
   UNDERLINE_TAB,
   type TabSizeMetrics,
 } from './Tabs.metrics';
-import { alpha } from '../../../tokens/color';
-import type { UiTheme } from '../../../tokens/theme';
+import { alpha, blend } from '../../../tokens/color';
+import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
+import { fillUnderInk, holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
+
+/** The two ends a colour is stepped towards when its text would read under 4.5:1. */
+const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
 
 /** What one tab is, when it is drawn. */
 export interface TabState {
@@ -30,6 +36,8 @@ export interface TabsPaint {
   label: (state: TabState) => TextStyle;
   /** The selected tab's bar; `null` where the variant marks the tab another way. */
   indicator: ViewStyle | null;
+  /** The selected tab is a solid fill, so what sits on it takes the fill's ink. */
+  solid: boolean;
   /** The rule after a tab that has another after it. */
   divider: ViewStyle | null;
 }
@@ -69,7 +77,7 @@ function tabBox(theme: UiTheme, args: TabsPaintArgs): ViewStyle {
 }
 
 function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { main, dark } = theme.palette.primary;
+  const { main, dark, contrastText } = theme.palette.primary;
   const { y, blur, opacity } = PILL_TAB.shadow;
   const frame: ViewStyle = {
     borderRadius: theme.spacing(PILL_TAB.radius),
@@ -78,7 +86,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   if (!selected) return { ...frame, backgroundColor: pressed ? alpha(main, PILL_TAB.hoverWash) : 'transparent' };
   return {
     ...frame,
-    backgroundColor: pressed ? dark : main,
+    backgroundColor: pressed ? fillUnderInk(dark, contrastText, INK_ENDS) : main,
     boxShadow: `0px ${y}px ${blur}px ${alpha(main, opacity)}`,
   };
 }
@@ -86,6 +94,9 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
 function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   const { action, background, divider } = theme.palette;
   const radius = theme.spacing(ENCLOSED_TAB.radius);
+  // The tokens as they are: the web resets their alpha to a half, which is a
+  // mid grey in both modes and leaves the label under 4.5:1.
+  const idle = pressed ? action.selected : action.hover;
   return {
     borderColor: divider,
     borderWidth: 1,
@@ -96,9 +107,7 @@ function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle
     // Over the list's own hairline, so the selected tab reads as open.
     marginBottom: -1,
     zIndex: selected ? 1 : 0,
-    backgroundColor: selected
-      ? background.paper
-      : alpha(action.hover, pressed ? ENCLOSED_TAB.hoverGround : ENCLOSED_TAB.ground),
+    backgroundColor: selected ? background.paper : idle,
   };
 }
 
@@ -167,16 +176,42 @@ export function tabsPaint(theme: UiTheme, args: TabsPaintArgs): TabsPaint {
       color: labelInk(theme, args, state),
     }),
     indicator: indicatorOf(theme, args),
+    solid: variant === 'pills',
     divider: ruled
       ? { borderRightWidth: 1, borderRightColor: alpha(theme.palette.divider, TAB_DIVIDER_ALPHA) }
       : null,
   };
 }
 
-/** The count pill's ground and ink, by what the count asks for. */
-export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): { ground: string; ink: string } {
-  const { action, danger, text, warning } = theme.palette;
-  if (tone === 'danger') return { ground: danger.main, ink: danger.contrastText };
-  if (tone === 'warning') return { ground: alpha(warning.main, COUNT_PILL.warningWash), ink: warning.dark };
-  return { ground: action.selected, ink: text.secondary };
+/** A ground and the ink on it. */
+export interface Look {
+  ground: string;
+  ink: string;
+}
+
+/** Text on a palette colour's own fill, at 4.5:1: the look a native solid `Button` has at rest. */
+export function solidLook({ main, contrastText }: UiPaletteColor): Look {
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
+  return { ground: fill, ink };
+}
+
+/**
+ * The count pill's ground and ink, by what the count asks for. The two washes
+ * are laid on the paper here, so the pill reads the same on every tab: on a
+ * selected pill the web's translucent ones let the brand colour through.
+ */
+export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): Look {
+  const { action, background, danger, text, warning } = theme.palette;
+  if (tone === 'danger') return solidLook(danger);
+  const warned = tone === 'warning';
+  const ground = warned ? blend(background.paper, warning.main, COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
+  return { ground, ink: holdContrast(warned ? warning.dark : text.secondary, [ground], LABEL_MIN_CONTRAST, INK_ENDS) };
+}
+
+/** The close affordance: `onSolid` is on a selected pill, where a grey or a red glyph is lost in the fill. */
+export function closeLook(theme: UiTheme, onSolid: boolean, pressed: boolean): Look {
+  const { action, danger, primary } = theme.palette;
+  const own = pressed ? danger.main : action.active;
+  const ink = onSolid ? primary.contrastText : own;
+  return { ground: pressed ? alpha(ink, TAB_CLOSE.hoverWash) : 'transparent', ink };
 }

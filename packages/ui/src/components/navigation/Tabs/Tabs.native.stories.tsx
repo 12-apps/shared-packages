@@ -143,7 +143,8 @@ export const VariantsAndStates: Story = {
           dataTestId="enclosed"
           items={[
             { id: 'a', label: 'Aberta', badge: 5, content: 'Painel aberto.' },
-            { id: 'b', label: 'Desligada', disabled: true, content: 'b' },
+            { id: 'b', label: 'Fechada', content: 'b' },
+            { id: 'c', label: 'Desligada', disabled: true, content: 'c' },
           ]}
         />
       </Case>
@@ -158,6 +159,9 @@ export const VariantsAndStates: Story = {
             { id: 'b', label: 'Mesa 2', closable: true, content: 'Mesa 2' },
           ]}
         />
+      </Case>
+      <Case title="pills, counts, loading text">
+        <Strip start="pagamento" items={COUNTED} variant="pills" scrollable loading loadingComponent="Carregando" dataTestId="pill-counts" />
       </Case>
       <Case title="strip disabled">
         <Strip start="itens" items={COUNTED} disabled scrollable dataTestId="off" />

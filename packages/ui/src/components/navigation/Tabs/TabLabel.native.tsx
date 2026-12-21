@@ -3,11 +3,10 @@ import { Pressable, StyleSheet, Text as RNText, View, type TextStyle } from 'rea
 
 import type { TabCount, TabItem } from './Tabs.base';
 import { COUNT_PILL, TAB_BADGE, TAB_CLOSE, TAB_LABEL_GAP } from './Tabs.metrics';
-import { countLook } from './Tabs.paint.native';
+import { closeLook, countLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
@@ -70,15 +69,15 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
   const theme = useUiTheme();
   const text = badgeText(badge);
   if (text === null) return null;
-  const { main, contrastText } = theme.palette.danger;
+  const { ground, ink } = solidLook(theme.palette.danger);
   return (
-    <View style={[styles.badge, { backgroundColor: main }]}>
+    <View style={[styles.badge, { backgroundColor: ground }]}>
       <RNText
         style={{
           fontFamily: theme.typography.fontFamily,
           fontSize: TAB_BADGE.fontSize,
           fontWeight: '500',
-          color: contrastText,
+          color: ink,
         }}
       >
         {text}
@@ -87,9 +86,8 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
   );
 }
 
-function CloseButton({ label, disabled, onClose }: { label: string; disabled: boolean; onClose: () => void }): React.JSX.Element {
+function CloseButton({ label, disabled, onSolid, onClose }: { label: string; disabled: boolean; onSolid: boolean; onClose: () => void }): React.JSX.Element {
   const theme = useUiTheme();
-  const { action, danger } = theme.palette;
   return (
     <Pressable
       role="button"
@@ -101,11 +99,11 @@ function CloseButton({ label, disabled, onClose }: { label: string; disabled: bo
         styles.close,
         {
           marginLeft: theme.spacing(TAB_CLOSE.ml),
-          backgroundColor: pressed ? alpha(danger.main, TAB_CLOSE.hoverWash) : 'transparent',
+          backgroundColor: closeLook(theme, onSolid, pressed).ground,
         },
       ]}
     >
-      {({ pressed }) => <Icon name="Close" size={TAB_CLOSE.size - 2 * theme.spacing(TAB_CLOSE.p)} color={pressed ? danger.main : action.active} />}
+      {({ pressed }) => <Icon name="Close" size={TAB_CLOSE.size - 2 * theme.spacing(TAB_CLOSE.p)} color={closeLook(theme, onSolid, pressed).ink} />}
     </Pressable>
   );
 }
@@ -115,19 +113,21 @@ export interface TabLabelProps {
   /** The strip's own state too: a tab in a disabled strip closes nothing. */
   disabled: boolean;
   closeTabLabel: string;
+  /** The tab is a solid fill: a selected pill. */
+  onSolid: boolean;
   onClose: () => void;
   textStyle: TextStyle;
 }
 
 /** A tab's label: icon, text, count, close affordance, and the badge over its corner. */
-export function TabLabel({ item, disabled, closeTabLabel, onClose, textStyle }: TabLabelProps): React.JSX.Element {
+export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, textStyle }: TabLabelProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>
       {renderTextChildren(item.icon, textStyle)}
       <RNText style={textStyle}>{item.label}</RNText>
       {item.count !== undefined && <Count count={item.count} />}
-      {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onClose={onClose} />}
+      {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onSolid={onSolid} onClose={onClose} />}
       {item.badge !== undefined && <FloatingBadge badge={item.badge} />}
     </View>
   );

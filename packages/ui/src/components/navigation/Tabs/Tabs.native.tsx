@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View, type GestureResponde
 import { TabLabel } from './TabLabel.native';
 import type { TabItem } from './Tabs.base';
 import { DISABLED_STRIP_OPACITY, drawsPanels, PANELS_GAP } from './Tabs.metrics';
-import { tabsPaint, type TabsPaint } from './Tabs.paint.native';
+import { tabsPaint, type TabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabsProps } from './Tabs.types.native';
 import { TabsPanel } from './TabsPanel.native';
 import { useRevealSelected, type RevealSelected } from './use-reveal-selected.native';
@@ -126,6 +126,7 @@ function Tab({ item, selected, disabled, ruled, paint, testID, controls, closeTa
             item={item}
             disabled={disabled}
             closeTabLabel={closeTabLabel}
+            onSolid={selected && paint.solid}
             onClose={onClose}
             textStyle={paint.label({ selected, disabled, pressed })}
           />
@@ -157,14 +158,20 @@ function Track({ scrollable, vertical, reveal, paint, children }: { scrollable: 
   );
 }
 
+/** What a strip is painted from, the props it left out filled in. */
+function paintArgs(props: TabsProps, viewportWidth: number | undefined): TabsPaintArgs {
+  const { variant = 'default', size = 'md', density = 'normal', color = 'primary', orientation = 'horizontal' } = props;
+  const { scrollable = false, centered = false, showDividers, indicatorColor } = props;
+  return { variant, size, density, color, orientation, scrollable, centered, showDividers, indicatorColor, viewportWidth };
+}
+
 function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JSX.Element {
-  const { items, value, onChange, onTabClose, closeTabLabel, disabled = false, scrollable = false, orientation = 'horizontal' } = props;
-  const { variant = 'default', size = 'md', density = 'normal', color = 'primary', showDividers, centered = false, indicatorColor } = props;
+  const { items, value, onChange, onTabClose, closeTabLabel, disabled = false, scrollable = false } = props;
   const theme = useUiTheme();
-  const vertical = orientation === 'vertical';
+  const vertical = props.orientation === 'vertical';
   const reveal = useRevealSelected({ enabled: scrollable, value, vertical });
-  const paint = tabsPaint(theme, { variant, size, density, color, orientation, showDividers, indicatorColor, scrollable, centered, viewportWidth: reveal.viewportWidth });
-  const panels = drawsPanels({ items, density });
+  const paint = tabsPaint(theme, paintArgs(props, reveal.viewportWidth));
+  const panels = drawsPanels(props);
 
   // MUI's rule: `onChange` says the selection moved, so the selected tab is silent.
   const select = (event: GestureResponderEvent, item: TabItem): void => {
