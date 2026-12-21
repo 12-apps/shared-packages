@@ -1,34 +1,48 @@
 import type { TextInputChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
-import { textChangeHandler, toTextChangeEvent } from './text-change.native';
+import { textChangeHandler, toTextChangeEvent, type TextChangeEvent } from './text-change.native';
+
+const yes = (): boolean => true;
+const no = (): boolean => false;
 
 /**
  * React Native's own shape, methods on the prototype as its `SyntheticEvent`
- * keeps them. `target` is a host instance with NO `value`: react-native-web's
- * target is the real `<input>`, which has one and would hide the bug.
+ * keeps them: each one answers by writing on the event it is called on.
+ * `target` is a host instance with NO `value`: react-native-web's target is the
+ * real `<input>`, which has one and would hide the bug.
  */
 class DeviceEvent {
-  stopped = false;
+  isDefaultPrevented = no;
+  isPropagationStopped = no;
+  isPersistent = no;
   target = { _nativeTag: 7 };
-  nativeEvent: { text: string; eventCount: number; target: number };
+  nativeEvent: { text: string; eventCount: number; target: number } | null;
 
   constructor(text: string) {
     this.nativeEvent = { text, eventCount: 1, target: 7 };
   }
 
-  preventDefault(): void {}
-
-  stopPropagation(): void {
-    this.stopped = true;
+  preventDefault(): void {
+    this.isDefaultPrevented = yes;
   }
 
-  isPropagationStopped(): boolean {
-    return this.stopped;
+  stopPropagation(): void {
+    this.isPropagationStopped = yes;
+  }
+
+  persist(): void {
+    this.isPersistent = yes;
   }
 }
 
 const deviceEvent = (text: string): TextInputChangeEvent => new DeviceEvent(text) as unknown as TextInputChangeEvent;
+
+/** Runs a handler as React Native's renderer does: the event goes back to the pool unless IT was persisted. */
+function dispatch(event: DeviceEvent, onChange: (event: TextChangeEvent) => void): void {
+  textChangeHandler(onChange)?.(event as unknown as TextInputChangeEvent);
+  if (!event.isPersistent()) event.nativeEvent = null;
+}
 
 describe('toTextChangeEvent', () => {
   it('answers the text both ways for an event whose target has no value', () => {
@@ -54,6 +68,23 @@ describe('toTextChangeEvent', () => {
     expect(original.isPropagationStopped()).toBe(true);
     expect(event.isPropagationStopped()).toBe(true);
   });
+
+  it('prevents the default of the original event', () => {
+    const original = deviceEvent('oi');
+    const event = toTextChangeEvent(original);
+    event.preventDefault();
+    expect(original.isDefaultPrevented()).toBe(true);
+    expect(event.isDefaultPrevented()).toBe(true);
+  });
+
+  it('answers what was already decided on the original event', () => {
+    const original = deviceEvent('oi');
+    original.preventDefault();
+    original.stopPropagation();
+    const event = toTextChangeEvent(original);
+    expect(event.isDefaultPrevented()).toBe(true);
+    expect(event.isPropagationStopped()).toBe(true);
+  });
 });
 
 describe('textChangeHandler', () => {
@@ -62,6 +93,23 @@ describe('textChangeHandler', () => {
     textChangeHandler(onChange)?.(deviceEvent('Ana'));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]?.[0].target.value).toBe('Ana');
+  });
+
+  it('keeps a persisted event readable after React Native releases it', () => {
+    const kept: TextChangeEvent[] = [];
+    dispatch(new DeviceEvent('Ana'), (event) => {
+      event.persist();
+      kept.push(event);
+    });
+    expect(kept[0]?.nativeEvent?.text).toBe('Ana');
+    expect(kept[0]?.target.value).toBe('Ana');
+  });
+
+  it('lets an event nobody persisted go back to the pool', () => {
+    const kept: TextChangeEvent[] = [];
+    dispatch(new DeviceEvent('Ana'), (event) => kept.push(event));
+    expect(kept[0]?.nativeEvent).toBeNull();
+    expect(kept[0]?.target.value).toBe('Ana');
   });
 
   it('is undefined with no caller', () => {

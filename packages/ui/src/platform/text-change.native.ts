@@ -24,9 +24,13 @@ export type TextChangeEvent = Omit<TextInputChangeEvent, 'target'> & { target: {
 export function toTextChangeEvent(event: TextInputChangeEvent): TextChangeEvent {
   return Object.create(event, {
     target: { value: { value: event.nativeEvent.text }, enumerable: true },
-    // On the original: React asks IT whether propagation stopped, not this copy.
+    // On the original: React asks IT, not this copy, whether propagation stopped
+    // and whether to keep the event. An event nobody persisted goes back to React
+    // Native's pool after the dispatch, with its `nativeEvent` emptied. The
+    // `is...` answers are inherited, so they read the original's state.
     preventDefault: { value: () => event.preventDefault() },
     stopPropagation: { value: () => event.stopPropagation() },
+    persist: { value: () => event.persist() },
   }) as TextChangeEvent;
 }
 
