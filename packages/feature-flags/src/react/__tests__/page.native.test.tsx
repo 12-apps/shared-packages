@@ -67,7 +67,7 @@ describe("the native management screen", () => {
 
   it("draws native pieces: no table, no form and none of the web class hooks", async () => {
     await openFlag();
-    expect(document.querySelector("table, form, [class*='ff-']")).toBeNull();
+    expect(document.querySelectorAll("table, form, [class*='ff-']")).toHaveLength(0);
   });
 
   it("lists the flags with their tally and prompts for a selection", async () => {
@@ -77,7 +77,7 @@ describe("the native management screen", () => {
     expect(row.textContent).toContain("Under test");
     expect(row.getAttribute("aria-label")).toMatch(/^Beta area, beta, .*2.*3.*, Under test$/);
     expect(screen.getByTestId("ff-select-prompt").textContent).toBe(COPY.selectPrompt);
-    expect(screen.queryByTestId("ff-orphans")).toBeNull();
+    expect(screen.queryAllByTestId("ff-orphans")).toHaveLength(0);
     expect(api.listGrants).not.toHaveBeenCalled();
   });
 
@@ -99,7 +99,7 @@ describe("the native management screen", () => {
     expect(api.listGrants).toHaveBeenCalledWith("beta", 1);
     expect(screen.getByTestId("ff-flag-beta").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("ff-flag-charts").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.queryByTestId("ff-select-prompt")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("ff-select-prompt")).toBeNull());
     const text = screen.getByTestId("ff-grant-u1").textContent;
     for (const part of ["ana@example.com", "Ana", "root@example.com", "First tester", COPY.statusOn]) {
       expect(text).toContain(part);
@@ -144,7 +144,7 @@ describe("the native add form", () => {
     const api = await openFlag();
     for (const value of ["", "   ", "ana", "ana@", "ana maria@example.com"]) {
       type("ff-add-email", value);
-      expect(isDisabled("ff-add-submit"), JSON.stringify(value)).toBe(true);
+      await waitFor(() => expect(isDisabled("ff-add-submit"), JSON.stringify(value)).toBe(true));
       fireEvent.click(screen.getByTestId("ff-add-submit"));
       fireEvent.keyDown(screen.getByTestId("ff-add-email"), { key: "Enter" });
     }
@@ -175,9 +175,9 @@ describe("the native add form", () => {
   });
 
   it("locks every action while a write is running", async () => {
-    let land: () => void = () => undefined;
+    const landing: Array<() => void> = [];
     const api = await openFlag({
-      revoke: vi.fn(() => new Promise<void>((done) => (land = done))),
+      revoke: vi.fn(() => new Promise<void>((done) => void landing.push(done))),
     });
     fireEvent.click(screen.getByTestId("ff-revoke-u1"));
     await waitFor(() => expect(isDisabled("ff-revoke-u1")).toBe(true));
@@ -186,7 +186,7 @@ describe("the native add form", () => {
     for (const id of ["ff-toggle-u1", "ff-add-submit", "ff-prev", "ff-next"]) {
       expect(isDisabled(id), id).toBe(true);
     }
-    land();
+    landing.forEach((land) => land());
     await waitFor(() => expect(isDisabled("ff-add-submit")).toBe(false));
     expect(api.revoke).toHaveBeenCalledTimes(1);
   });

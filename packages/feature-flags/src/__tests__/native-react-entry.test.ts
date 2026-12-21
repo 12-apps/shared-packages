@@ -49,6 +49,12 @@ function exportedNames(path: string): string[] {
     .sort();
 }
 
+/** Whether a `@12-apps/ui` specifier declares the `react-native` condition. */
+function hasNativeBuild(piece: string): boolean {
+  const ui = JSON.parse(read("../ui/package.json")) as { exports: Record<string, object> };
+  return "react-native" in (ui.exports[piece.replace("@12-apps/ui", ".")] ?? {});
+}
+
 const BROWSER_GLOBAL = /\b(window|document|sessionStorage|localStorage|history|location|navigator)\b/;
 const RAW_HTML = /<(?:div|span|p|h\d|ul|li|table|form|input|button|section|nav|header|label)\b/;
 
@@ -78,13 +84,9 @@ describe("the native ./react entry", () => {
   });
 
   it("imports only React and ui pieces that declare a native build", () => {
-    const ui = JSON.parse(read("../ui/package.json")) as { exports: Record<string, object> };
     const pieces = reached.bare.filter((spec) => spec !== "react");
     expect(pieces.length).toBeGreaterThan(0);
-    for (const spec of pieces) {
-      const entry = ui.exports[spec.replace("@12-apps/ui", ".")];
-      expect(Object.keys(entry ?? {}), spec).toContain("react-native");
-    }
+    expect(pieces.filter((piece) => !hasNativeBuild(piece))).toEqual([]);
   });
 
   it("is declared first on ./react, the web build staying the default", () => {

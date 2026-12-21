@@ -60,9 +60,11 @@ function FlagRow(props: {
       testID={`ff-flag-${flag.key}`}
     >
       <Text weight="semibold">{flag.label}</Text>
-      <Text variant="code" size="sm">
-        {flag.key}
-      </Text>
+      <Box alignSelf="start">
+        <Text variant="code" size="sm">
+          {flag.key}
+        </Text>
+      </Box>
       <Text size="sm" color="secondary">
         {tally}
       </Text>
