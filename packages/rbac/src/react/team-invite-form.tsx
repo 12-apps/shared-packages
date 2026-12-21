@@ -124,12 +124,13 @@ function RoleChecklist({
 }
 
 /**
- * The open list: bounded, cutting a row in half so it shows it scrolls, and a tick on
+ * The open list: short enough to open under the field on a phone, cutting a row in
+ * half so it shows it scrolls, and a tick on
  * every chosen row, so the choice is never told by the tint alone. The tick is
  * silent (`/ ''`): the row already announces itself as selected.
  */
 const ROLE_MENU: SelectProps['MenuProps'] = {
-  slotProps: { paper: { sx: { maxHeight: 382 } } },
+  slotProps: { paper: { sx: { maxHeight: 294 } } },
   sx: {
     '& .MuiMenuItem-root': { minHeight: 44, whiteSpace: 'normal' },
     '& .MuiMenuItem-root.Mui-selected::after': {
