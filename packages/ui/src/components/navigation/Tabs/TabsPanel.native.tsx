@@ -26,6 +26,18 @@ function PanelSpinner(): React.JSX.Element {
   );
 }
 
+interface PanelBodyProps extends Pick<TabPanelProps, 'children' | 'loadingComponent'> {
+  loading: boolean;
+}
+
+/** What the panel holds. Text, given bare as content or as the placeholder, needs its own `Text` on a device. */
+function PanelBody({ children, loading, loadingComponent }: PanelBodyProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const body = { ...muiTypeStyle(theme, 'body1'), color: theme.palette.text.primary };
+  if (!loading) return <>{renderTextChildren(children, body)}</>;
+  return loadingComponent ? <>{renderTextChildren(loadingComponent, body)}</> : <PanelSpinner />;
+}
+
 /** Fades in when its tab is selected, as the web's `Fade` does; a hidden panel is simply gone. */
 function useFadeIn(enabled: boolean, active: boolean, duration: number): Animated.Value {
   const opacity = React.useRef(new Animated.Value(enabled ? 0 : 1)).current;
@@ -53,12 +65,10 @@ export function TabsPanel({
   style,
   testID,
 }: TabPanelProps & { testID: string }): React.JSX.Element | null {
-  const theme = useUiTheme();
   const active = value === id;
   const opacity = useFadeIn(animate, active, animationDuration);
   if (!active && !persist) return null;
 
-  const body = { ...muiTypeStyle(theme, 'body1'), color: theme.palette.text.primary };
   return (
     <Animated.View
       testID={testID}
@@ -67,7 +77,9 @@ export function TabsPanel({
       aria-labelledby={`tab-${id}`}
       style={[styles.panel, animate ? { opacity } : null, style, active ? null : styles.hidden]}
     >
-      {loading ? loadingComponent || <PanelSpinner /> : renderTextChildren(children, body)}
+      <PanelBody loading={loading} loadingComponent={loadingComponent}>
+        {children}
+      </PanelBody>
     </Animated.View>
   );
 }
