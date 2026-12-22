@@ -93,66 +93,56 @@ describe('TableFilter (native) panel', () => {
     expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).toBeNull();
   });
 
-  it('slides shut before it leaves, and leaves at once under reduced motion', async () => {
-    // react-native-web finishes every animation at once under a test runner, so the test holds the slide itself.
-    const slide: { end?: Animated.EndCallback } = {};
-    const timing = vi.spyOn(Animated, 'timing').mockImplementation(() => ({
-      start: (end?: Animated.EndCallback) => { slide.end = end; },
-      stop: () => undefined,
-    }) as unknown as Animated.CompositeAnimation);
-    const settle = async (): Promise<void> => { await act(async () => { await Promise.resolve(); }); };
-
-    const { rerender, unmount } = render(<Shell />);
-    await settle();
-    rerender(<Shell open={false} />);
-    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 300 }));
-    expect(screen.getByTestId('clear-all')).toBeVisible();
-    act(() => slide.end?.({ finished: true }));
-    await waitFor(() => expect(screen.getByTestId('clear-all')).not.toBeVisible());
-    unmount();
-
-    vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
-    const still = render(<Shell />);
-    await settle();
-    timing.mockClear();
-    still.rerender(<Shell open={false} />);
-    expect(timing).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId('clear-all')).not.toBeVisible());
-    expect(panel()).toHaveStyle({ width: '0px' });
-  });
-
   describe('while the panel slides', () => {
-    // The test ends each slide itself, and closes by a press: React gives a press and an animation's end different priorities.
-    let slides: { end: () => void; stopped: boolean }[];
+    // react-native-web finishes every animation at once under a test runner, so the test moves and ends each slide itself.
+    let slides: { to: number; at: (value: number) => void; end: () => void; stopped: boolean }[];
     let change: (reduced: boolean) => void;
-    const lastEnds = (): void => { act(() => slides.at(-1)?.end()); };
-    const stopped = (): boolean | undefined => slides.at(-1)?.stopped;
+    const typed = (words: string): void => { fireEvent.change(input('kw'), { target: { value: words } }); };
+    const slide = (): (typeof slides)[number] => {
+      const last = slides.at(-1);
+      if (!last) throw new Error('nothing slides');
+      return last;
+    };
+    const halfWay = (): void => { act(() => slide().at(0.5)); };
+    const lastEnds = (): void => { act(() => slide().end()); };
+    const stopped = (): boolean => slide().stopped;
+    const goingTo = (): number => slide().to;
+    const count = (): number => slides.length;
     const setting = (reduced: boolean): void => { act(() => change(reduced)); };
     const press = (): void => { fireEvent.click(screen.getByRole('button', { name: 'Alternar' })); };
-    // The held slides never move the opacity, so this reads `display`, which is what takes the content away.
-    const drawn = (): boolean => {
+    const opacity = (): number => Number(getComputedStyle(panel()).opacity);
+    /** `display: none` is what takes the content from the eye, the tab order and the accessibility tree together. */
+    const inReach = (): boolean => {
       for (let el: Element | null = screen.getByTestId('clear-all'); el; el = el.parentElement) {
         if (getComputedStyle(el).display === 'none') return false;
       }
       return true;
     };
+    const cleared = vi.fn();
     const mount = (opened = false): { unmount: () => void } => {
       function Host(): React.JSX.Element {
         const [open, setOpen] = React.useState(opened);
-        return <><button type="button" onClick={() => setOpen(!open)}>Alternar</button><Shell open={open} /></>;
+        const [keyword, setKeyword] = React.useState('');
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(!open)}>Alternar</button>
+            <Shell open={open} onClearAll={cleared}><TableFilter.Keyword value={keyword} onChange={setKeyword} testId="kw" /></Shell>
+          </>
+        );
       }
       return render(<Host />);
     };
 
     beforeEach(() => {
+      cleared.mockClear();
       slides = [];
-      vi.spyOn(Animated, 'timing').mockImplementation(() => {
-        let done: Animated.EndCallback | undefined;
-        const finish = (finished: boolean): void => { const once = done; done = undefined; once?.({ finished }); };
-        const slide = { end: () => finish(true), stopped: false };
+      vi.spyOn(Animated, 'timing').mockImplementation((value, { toValue }) => {
+        const to = Number(toValue);
+        const move = (next: number): void => { (value as Animated.Value).setValue(next); };
+        const next = { to, at: move, end: () => move(to), stopped: false };
         return {
-          start: (end?: Animated.EndCallback) => { done = end; slides.push(slide); },
-          stop: () => { slide.stopped = true; finish(false); },
+          start: () => { slides.push(next); },
+          stop: () => { next.stopped = true; },
         } as unknown as Animated.CompositeAnimation;
       });
       vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_event, listener) => {
@@ -161,67 +151,113 @@ describe('TableFilter (native) panel', () => {
       });
     });
 
-    it.each([PHONE, DESKTOP])('stays drawn to the end of a close that follows a finished opening, at %i', (width) => {
+    it.each([PHONE, DESKTOP])('takes the content away from the first frame of a close after a finished opening, at %i', (width) => {
       windowOf(width);
       mount();
-      lastEnds();
       press();
       lastEnds();
+      expect(inReach()).toBe(true);
       press();
-      expect(drawn()).toBe(true);
+      expect(inReach()).toBe(false);
+      halfWay();
+      expect(inReach()).toBe(false);
       lastEnds();
-      expect(drawn()).toBe(false);
+      expect(inReach()).toBe(false);
     });
 
-    it('stays drawn when an opening interrupts the close, and through the next close', () => {
-      mount(true);
-      lastEnds();
-      press();
-      press();
-      expect(drawn()).toBe(true);
-      lastEnds();
-      press();
-      expect(drawn()).toBe(true);
-      lastEnds();
-      expect(drawn()).toBe(false);
-    });
-
-    it('stays drawn to the end of a close that interrupts the opening', () => {
+    it.each([PHONE, DESKTOP])('takes the content away from the first frame of a close that interrupts the opening, at %i', (width) => {
+      windowOf(width);
       mount();
-      lastEnds();
       press();
+      halfWay();
+      expect(inReach()).toBe(true);
       press();
-      expect(drawn()).toBe(true);
+      expect(inReach()).toBe(false);
       lastEnds();
-      expect(drawn()).toBe(false);
+      expect(inReach()).toBe(false);
     });
 
-    it('leaves at once when reduced motion comes on in the middle of a close', () => {
+    it.each([PHONE, DESKTOP])('keeps Clear all out of the tab order and the accessibility tree during a close, at %i', (width) => {
+      windowOf(width);
       mount(true);
-      lastEnds();
+      const button = { name: copy.clearAllFilters };
+      expect(screen.getByRole('button', button)).toBe(screen.getByTestId('clear-all'));
       press();
+      halfWay();
+      expect(screen.queryAllByRole('button', button)).toHaveLength(0);
+      expect(inReach()).toBe(false);
+      expect(panel()).toHaveAttribute('aria-hidden', 'true');
+      expect(panel()).toHaveStyle({ pointerEvents: 'none' });
+      expect(screen.getByText('Lista').closest('[aria-hidden="true"]')).toBeNull();
+      expect(cleared).not.toHaveBeenCalled();
+    });
+
+    it('slides its empty frame shut beside the list, with no border', () => {
+      mount(true);
+      press();
+      expect(Animated.timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 300 }));
+      expect(panel()).toHaveStyle({ width: '280px', borderLeftWidth: '0px' });
+      halfWay();
+      expect(panel()).toHaveStyle({ width: '140px' });
+      lastEnds();
+      expect(panel()).toHaveStyle({ width: '0px' });
+    });
+
+    it('fades its empty sheet out over the list', () => {
+      windowOf(PHONE);
+      mount(true);
+      press();
+      expect(opacity()).toBe(1);
+      halfWay();
+      expect(opacity()).toBeCloseTo(0.75);
+      lastEnds();
+      expect(opacity()).toBe(0);
+    });
+
+    it.each([PHONE, DESKTOP])('ends open, with what was typed, after a quick open, close and open, at %i', (width) => {
+      windowOf(width);
+      mount();
+      press();
+      halfWay();
+      typed('arroz');
+      press();
+      halfWay();
+      press();
+      expect(goingTo()).toBe(1);
+      lastEnds();
+      expect(inReach()).toBe(true);
+      expect(input('kw')).toHaveValue('arroz');
+      expect(panel()).not.toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it.each([PHONE, DESKTOP])('leaves at once, frame and all, under reduced motion, at %i', (width) => {
+      windowOf(width);
+      mount(true);
+      setting(true);
+      const before = count();
+      press();
+      expect(count()).toBe(before);
+      expect(inReach()).toBe(false);
+      expect(width === PHONE ? opacity() : panel().style.width).toBe(width === PHONE ? 0 : '0px');
+    });
+
+    it('ends the close at once when reduced motion comes on in the middle, and slides again once it goes off', () => {
+      mount(true);
+      press();
+      halfWay();
       setting(true);
       expect(stopped()).toBe(true);
-      expect(drawn()).toBe(false);
-      press();
-      expect(drawn()).toBe(true);
-      press();
-      expect(drawn()).toBe(false);
-    });
-
-    it('slides shut again once reduced motion goes off', () => {
-      mount(true);
-      setting(true);
+      expect(panel()).toHaveStyle({ width: '0px' });
       setting(false);
       press();
-      expect(drawn()).toBe(true);
+      expect(goingTo()).toBe(1);
+      expect(panel()).toHaveStyle({ width: '0px' });
       lastEnds();
-      expect(drawn()).toBe(false);
+      expect(panel()).toHaveStyle({ width: '280px' });
     });
 
     it('stops the slide of a panel that unmounts', () => {
       const { unmount } = mount(true);
-      lastEnds();
       press();
       unmount();
       expect(stopped()).toBe(true);

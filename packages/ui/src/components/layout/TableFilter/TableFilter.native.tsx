@@ -67,27 +67,15 @@ const TableFilterMain = ({ children, style }: TableFilterMainProps): React.JSX.E
 };
 TableFilterMain.displayName = 'TableFilter.Main';
 
-/** The panel's way from closed (0) to open (1), and whether any of it is still drawn. */
-function usePanelMotion(open: boolean): { progress: Animated.Value; drawn: boolean } {
+/** The panel's way from closed (0) to open (1). */
+function usePanelMotion(open: boolean): Animated.Value {
   const reduced = useReducedMotion();
   const [progress] = React.useState(() => new Animated.Value(open ? 1 : 0));
-  const [leaving, setLeaving] = React.useState(false);
-  const [wasOpen, setWasOpen] = React.useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    setLeaving(!open);
-  }
 
   React.useEffect(() => {
     const toValue = open ? 1 : 0;
-    // Never set while open. React keeps even a set to the same value, and would apply it over the `true` that a press
-    // on close sets above, so the content would go before the slide starts.
-    const arrive = (): void => {
-      if (!open) setLeaving(false);
-    };
     if (reduced) {
       progress.setValue(toValue);
-      arrive();
       return undefined;
     }
     const motion = Animated.timing(progress, {
@@ -97,13 +85,11 @@ function usePanelMotion(open: boolean): { progress: Animated.Value; drawn: boole
       // `width` is a layout property, which the native driver cannot run.
       useNativeDriver: false,
     });
-    motion.start(({ finished }) => {
-      if (finished) arrive();
-    });
+    motion.start();
     return () => motion.stop();
   }, [open, progress, reduced]);
 
-  return { progress, drawn: open || leaving };
+  return progress;
 }
 
 const TableFilterPanel = ({
@@ -112,7 +98,7 @@ const TableFilterPanel = ({
   const { open, onOpenChange, copy } = useTableFilterContext();
   const theme = useUiTheme();
   const covering = useCovering();
-  const { progress, drawn } = usePanelMotion(open);
+  const progress = usePanelMotion(open);
   const panel = React.useRef<View>(null);
   const [clears, setClears] = React.useState(0);
   const clearAll = (): void => {
@@ -141,14 +127,17 @@ const TableFilterPanel = ({
         styles.panel,
         { backgroundColor: theme.palette.background.paper, pointerEvents: open ? 'auto' : 'none' },
         covering
-          ? [styles.covering, { opacity }, drawn ? null : styles.gone]
-          : { width: between(0, TABLE_FILTER.panelWidth), borderLeftWidth: drawn ? 1 : 0, borderLeftColor: theme.palette.divider },
+          ? [styles.covering, { opacity }]
+          : { width: between(0, TABLE_FILTER.panelWidth), borderLeftWidth: open ? 1 : 0, borderLeftColor: theme.palette.divider },
         // iOS moves the scroller itself, below. On Android a shorter scroller brings its focused field into view.
         { paddingBottom: Platform.OS === 'ios' ? 0 : overlap },
       ]}
     >
-      {/* `none` rather than unmounted: a closed panel keeps its drafts and its scroll, and nothing in it can be reached. */}
-      <Animated.View style={[styles.content, covering ? null : [styles.beside, { opacity }], drawn ? null : styles.gone]}>
+      {/*
+        Gone from the first frame of a close, as on the web: only the empty frame slides or fades away, so no key, finger
+        or screen reader reaches a control on its way out. `none` rather than unmounted keeps the drafts and the scroll.
+      */}
+      <Animated.View style={[styles.content, covering ? null : [styles.beside, { opacity }], open ? null : styles.gone]}>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <View style={{ gap: theme.spacing(2.5), padding: theme.spacing(2) }}>
             <Pressable
