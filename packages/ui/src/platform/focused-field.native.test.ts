@@ -1,5 +1,5 @@
 import { TextInput } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { claimFocus, fieldOf, revealBy } from './focused-field.native';
 
@@ -20,15 +20,14 @@ describe('revealBy', () => {
 });
 
 describe('fieldOf', () => {
-  const field = document.createElement('input');
-  const state = TextInput.State as unknown as { currentlyFocusedField: () => unknown };
-  const { currentlyFocusedField } = state;
   afterEach(() => {
-    state.currentlyFocusedField = currentlyFocusedField;
+    vi.restoreAllMocks();
   });
 
   it('is the focused field until the layer around it ends the event there', () => {
-    state.currentlyFocusedField = () => field;
+    const field = document.createElement('input');
+    const state = TextInput.State as unknown as { currentlyFocusedField: () => unknown };
+    vi.spyOn(state, 'currentlyFocusedField').mockReturnValue(field);
     const event = { nativeEvent: {} };
     expect(fieldOf(event)).toBe(field);
     claimFocus(event);

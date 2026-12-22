@@ -337,10 +337,12 @@ describe('Drawer (native) scrolling', () => {
         .mocked(ScrollView as unknown as ReturnType<typeof vi.fn>)
         .mock.calls.filter(([props]) => props.testID === testID)
         .at(-1)?.[0] as Handlers;
-    const lay = (testID: string | undefined, layout: Layout): Promise<void> =>
-      act(async () => handlers(testID).onLayout({ nativeEvent: { layout } }));
-    const needs = (testID: string | undefined, height: number): Promise<void> =>
-      act(async () => handlers(testID).onContentSizeChange(320, height));
+    const lay = async (testID: string | undefined, layout: Layout): Promise<void> => {
+      await act(async () => handlers(testID).onLayout({ nativeEvent: { layout } }));
+    };
+    const needs = async (testID: string | undefined, height: number): Promise<void> => {
+      await act(async () => handlers(testID).onContentSizeChange(320, height));
+    };
     const column = (): HTMLElement => paper().firstElementChild?.firstElementChild as HTMLElement;
     /** Puts `node` at `top` of the window, and records where it is told to scroll. */
     const stand = (node: Element, top: number, height: number): Host =>
@@ -350,6 +352,7 @@ describe('Drawer (native) scrolling', () => {
         scrollTo: vi.fn(),
       });
     const FIELD = 'Motivo';
+    const focus = (field: Host): void => act(() => TextInput.State.focusTextInput(field as never));
     const withField = (
       <>
         <DrawerHeader>Recusar pedido</DrawerHeader>
@@ -392,7 +395,7 @@ describe('Drawer (native) scrolling', () => {
       const field = stand(screen.getByLabelText(FIELD), 500, 40);
       const content = stand(screen.getByTestId('drawer-content'), 64, 120);
       const outer = stand(paper().firstElementChild as Element, 0, 184);
-      act(() => field.focus());
+      focus(field);
       await act(async () => handlers('drawer-content').onScroll({ nativeEvent: { contentOffset: { y: 100 } } }));
 
       await lay(undefined, { height: 184 });
@@ -414,8 +417,8 @@ describe('Drawer (native) scrolling', () => {
       const field = stand(screen.getByLabelText(FIELD), 500, 40);
       const content = stand(screen.getByTestId('drawer-content'), 64, 120);
       stand(paper().firstElementChild as Element, 0, 184);
-      act(() => field.focus());
-      act(() => field.blur());
+      focus(field);
+      act(() => TextInput.State.blurTextInput(field as never));
       await lay(undefined, { height: 184 });
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
@@ -434,7 +437,7 @@ describe('Drawer (native) scrolling', () => {
       const field = stand(screen.getByLabelText(FIELD), 220, 80);
       const content = stand(screen.getByTestId('drawer-content'), 100, 120);
       const outer = stand(paper().firstElementChild as Element, 0, 150);
-      act(() => field.focus());
+      focus(field);
       await lay(undefined, { height: 150 });
       expect(content.scrollTo).not.toHaveBeenCalled();
       expect(outer.scrollTo.mock.calls).toEqual([[{ y: 150, animated: false }]]);
@@ -463,7 +466,7 @@ describe('Drawer (native) scrolling', () => {
       const innerContent = stand(screen.getByTestId('inner-content'), 0, 120);
       await needs('inner-content', 1000);
       for (const id of ['d-paper', 'inner-paper']) stand(screen.getByTestId(id).firstElementChild as Element, 0, 120);
-      act(() => field.focus());
+      focus(field);
       // Both drawers' scrollers are untagged: each hears of the keyboard.
       const rooms = vi
         .mocked(ScrollView as unknown as ReturnType<typeof vi.fn>)

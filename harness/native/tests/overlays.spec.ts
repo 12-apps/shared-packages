@@ -232,7 +232,7 @@ test.describe('the overlays of the native build', () => {
       await expect(page.getByRole('dialog')).toBeVisible();
 
       const field = page.getByTestId('gaveta-field');
-      await field.focus();
+      await field.click();
       await page.keyboard.type('sem');
       for (const height of [430, 180, 150, 220, 900]) {
         await page.setViewportSize({ width: 390, height });
@@ -245,11 +245,13 @@ test.describe('the overlays of the native build', () => {
       await field.blur();
       const line = page.getByText('9. Escolha o que fazer com a mesa.', { exact: true });
       const at = (): Promise<number | undefined> => line.boundingBox().then((box) => box?.y);
-      await page.getByTestId(scroller).evaluate((node) => {
-        const own = getComputedStyle(node).overflowY === 'auto' ? node : node.firstElementChild;
-        if (own) own.scrollTop = 190;
-      });
-      const read = await at();
+      await page.getByTestId(scroller).hover();
+      await page.mouse.wheel(0, -9999);
+      await expect(page.getByText('1. Escolha o que fazer com a mesa.', { exact: true })).toBeInViewport({ ratio: 1 });
+      const top = (await at()) ?? 0;
+      await page.mouse.wheel(0, 190);
+      const read = top - 190;
+      await expect.poll(at).toBe(read);
       await expect(line).toBeInViewport();
       await page.setViewportSize({ width: 390, height: 150 });
       await expect.poll(() => page.getByTestId('gaveta-paper').boundingBox().then((box) => box?.height)).toBe(150);
