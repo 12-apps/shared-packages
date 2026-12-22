@@ -1,18 +1,31 @@
 import type * as React from "react";
+import type { ReactNode } from "react";
 
 import { Box } from "../../layout/Box/index.native";
 import { seenThrough, type InlineLevel } from "../../../platform/inline-level";
 import { webData } from "../../../platform/web-data";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 
-import { DragContainerProvider, DRAG_METRICS, type DragItemProps } from "./data-views-drag.core";
-
-export {
-  DragContainerProvider,
-  useDragItem,
+import {
+  DragContainerProvider as CoreDragContainerProvider,
+  DRAG_METRICS,
   type DragContainerValue,
   type DragItemProps,
 } from "./data-views-drag.core";
+
+export { useDragItem, type DragContainerValue, type DragItemProps } from "./data-views-drag.core";
+
+/**
+ * The native provider: the core's, defined here so its static is set on a
+ * binding this module owns (a write to an imported one is an import-time side
+ * effect a bundler may drop).
+ */
+export function DragContainerProvider(props: {
+  value: DragContainerValue;
+  children: ReactNode;
+}): React.JSX.Element {
+  return <CoreDragContainerProvider {...props} />;
+}
 
 /** The provider draws nothing: a host sees through it to what it holds. */
 (DragContainerProvider as InlineLevel).inlineLevel = seenThrough;
