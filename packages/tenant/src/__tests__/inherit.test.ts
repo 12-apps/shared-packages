@@ -290,6 +290,9 @@ describe('the reach: offeredAt names subtree roots', () => {
     expect(['top', 'east', 'north', 'one', 'two'].map((id) => isOffered(s.source, ids(id)))).toEqual([true, true, true, true, true]);
     expect(isOffered(s.source, ids('three'))).toBe(false);
     expect(at('one', s).offered).toBe(true);
+    const nowhere = { ...SOURCE, offeredAt: [] };
+    expect(['top', 'east', 'one'].map((id) => isOffered(nowhere, ids(id)))).toEqual([true, false, false]);
+    expect(['east', 'three'].map((id) => isOffered(SOURCE, ids(id)))).toEqual([true, true]);
   });
 
   it('a value set at a place under an offered group applies there', () => {
