@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { Row } from "./row";
 import type { BillingAccount, PlanBillingWords } from "./types";
 
-export interface PlanCardProps {
+interface PlanCardProps {
   account: BillingAccount;
   words: PlanBillingWords;
   formatMoney(cents: number): string;

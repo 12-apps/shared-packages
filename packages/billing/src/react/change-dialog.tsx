@@ -19,7 +19,7 @@ const INTERVALS: readonly BillingInterval[] = ["YEAR", "MONTH"];
 
 const valueOf = (option: PlanOption): string => (option.kind === "FREE" ? FREE_VALUE : `plan:${option.id}`);
 
-export interface ChangeDialogProps {
+interface ChangeDialogProps {
   plan: PlanSummary;
   options: readonly PlanOption[];
   words: PlanBillingWords["dialog"];
