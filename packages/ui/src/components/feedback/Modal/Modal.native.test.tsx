@@ -82,6 +82,46 @@ describe('Modal (native)', () => {
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-labelledby', 'titulo');
   });
 
+  it('is a dialog from its first render, before React Native\'s Modal is shown', () => {
+    // An animated modal is shown (`onShow`) only once its animation ends, which
+    // never happens here: the panel is the dialog until then, with its name.
+    render(
+      <Modal open animationType="fade" aria-labelledby="titulo" dataTestId="m">
+        <RNText nativeID="titulo">Título</RNText>
+      </Modal>,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBe(screen.getByTestId('m'));
+    expect(dialog).toHaveAttribute('aria-labelledby', 'titulo');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+  });
+
+  it('hands the dialog role to React Native\'s Modal once shown, so there is only ever one', () => {
+    render(
+      <Modal open aria-labelledby="titulo" dataTestId="m">
+        <RNText nativeID="titulo">Título</RNText>
+      </Modal>,
+    );
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-labelledby', 'titulo');
+  });
+
+  it('puts the focus on the panel when it opens, so Enter does not close it', async () => {
+    const onClose = vi.fn();
+    render(
+      <Modal open onClose={onClose} dataTestId="m">
+        corpo
+      </Modal>,
+    );
+    const panel = screen.getByTestId('m');
+    await waitFor(() => expect(document.activeElement).toBe(panel));
+    expect(screen.getByTestId('m-backdrop')).not.toBe(document.activeElement);
+
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Enter', code: 'Enter' });
+    fireEvent.keyUp(document.activeElement as Element, { key: 'Enter', code: 'Enter' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('closes on Escape unless persistent', () => {
     // React Native routes Escape (and Android's Back) through `onRequestClose`;
     // react-native-web listens for `keyup` on the document.
