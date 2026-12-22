@@ -62,7 +62,7 @@ export const Still = ({ children }: { children: React.ReactNode }): React.JSX.El
 );
 
 const styles = StyleSheet.create({
-  layer: { ...StyleSheet.absoluteFillObject, pointerEvents: 'none' },
-  fill: StyleSheet.absoluteFillObject,
+  layer: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
+  fill: StyleSheet.absoluteFill,
   clip: { overflow: 'hidden' },
 });

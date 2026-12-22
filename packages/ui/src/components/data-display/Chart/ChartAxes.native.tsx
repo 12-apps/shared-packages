@@ -109,6 +109,6 @@ export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxi
 }
 
 const styles = StyleSheet.create({
-  layer: { ...StyleSheet.absoluteFillObject, pointerEvents: 'none' },
+  layer: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   label: { position: 'absolute' },
 });

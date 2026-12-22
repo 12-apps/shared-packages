@@ -169,6 +169,7 @@ function PlotPress({ layout, data, onPick, testID }: { layout: CartesianLayout; 
       testID={testID}
       accessible={false}
       focusable={false}
+      tabIndex={-1}
       onPressIn={(event: GestureResponderEvent) => {
         x.current = plot.left + event.nativeEvent.locationX;
       }}
@@ -286,7 +287,7 @@ export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  fill: StyleSheet.absoluteFillObject,
+  fill: StyleSheet.absoluteFill,
   legend: { position: 'absolute' },
   press: { position: 'absolute' },
 });
