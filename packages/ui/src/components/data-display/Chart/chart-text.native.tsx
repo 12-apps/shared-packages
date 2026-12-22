@@ -1,9 +1,13 @@
 import * as React from 'react';
-import { StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 
+import { presetOf } from './Chart.metrics';
+import type { ChartProps } from './Chart.types.native';
+import { TICK_LINE, tickStyle } from './chart-look.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 
-export interface TextWidths {
+interface TextWidths {
   /** A text's drawn width, or an estimate on the generous side until it is known. */
   measure: (text: string) => number;
   /** Whether every text asked for since this render began has been drawn. Ask it after measuring. */
@@ -12,8 +16,20 @@ export interface TextWidths {
   ruler: () => React.JSX.Element;
 }
 
+/** The chart's type in px as drawn, which is design px at the reader's font scale, and what measures its texts. */
+export function useChartText({ size, variant }: Pick<ChartProps, 'size' | 'variant'>) {
+  const theme = useUiTheme();
+  const { fontScale } = useWindowDimensions();
+  const { fontPx, tickMarginPx } = presetOf(size);
+  const em = fontPx * fontScale;
+  const style = tickStyle(theme, variant, fontPx);
+  return { theme, fontScale, fontPx, em, line: em * TICK_LINE, tickMargin: tickMarginPx * fontScale, style, ...useTextWidths(style, em) };
+}
+
+export type ChartText = ReturnType<typeof useChartText>;
+
 /** Text widths at one type size. A device can only measure a text by drawing it. */
-export function useTextWidths(style: TextStyle, px: number): TextWidths {
+function useTextWidths(style: TextStyle, px: number): TextWidths {
   const [known, setKnown] = React.useState<Record<string, number>>({});
   const asked = new Set<string>();
   const keyOf = (text: string): string => `${px}|${text}`;

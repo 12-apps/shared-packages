@@ -1,5 +1,6 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
+import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
 import { alpha, blend } from '../../../tokens/color';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -8,10 +9,11 @@ import { halo, WHITE } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 /** recharts' own inks, which the web chart leaves as they are. */
-export const RECHARTS_INK = { axis: '#666', axisName: '#808080', dot: '#fff' } as const;
+export const RECHARTS_INK = { axis: '#666', axisName: '#808080', dot: '#fff', slice: '#fff', cursor: '#ccc' } as const;
 
-/** What MUI washes a dark `Paper` with at elevation 1. */
+/** What MUI washes a dark `Paper` with at elevation 1, and at elevation 4. */
 const DARK_PAPER_WASH = 0.051;
+const DARK_RAISED_WASH = 0.092;
 
 export const accentOf = (theme: UiTheme, color: ChartProps['color']): UiPaletteColor => theme.palette[color ?? 'primary'];
 
@@ -24,8 +26,8 @@ export function chartPalette(theme: UiTheme, variant: ChartProps['variant'], col
 }
 
 /** A `Paper`'s colour: a dark one is a step lighter than the palette's. */
-const paper = (theme: UiTheme, ground: string): string =>
-  theme.mode === 'dark' ? blend(ground, WHITE, DARK_PAPER_WASH) : ground;
+const paper = (theme: UiTheme, ground: string, wash = DARK_PAPER_WASH): string =>
+  theme.mode === 'dark' ? blend(ground, WHITE, wash) : ground;
 
 function variantSurface(theme: UiTheme, props: ChartProps): ViewStyle {
   const ground = theme.palette.background.paper;
@@ -67,6 +69,17 @@ export function surfaceStyle(theme: UiTheme, props: ChartProps): ViewStyle {
     ...(props.pulse ? { boxShadow: undefined } : {}),
   };
 }
+
+/** The tooltip's own card, over the chart's. */
+export const tooltipSurface = (theme: UiTheme): ViewStyle => ({
+  backgroundColor: paper(theme, theme.palette.background.paper, DARK_RAISED_WASH),
+  borderRadius: theme.radius.md,
+  borderWidth: 1,
+  borderColor: theme.palette.divider,
+  boxShadow: ELEVATION_SHADOWS[4],
+  paddingHorizontal: theme.spacing(TOOLTIP.acrossUnits),
+  paddingVertical: theme.spacing(TOOLTIP.downUnits),
+});
 
 export function titleStyle(theme: UiTheme, variant: ChartProps['variant']): TextStyle {
   const color = variant === 'neon' ? DATA_VIZ_NEON.accent : theme.palette.text.primary;

@@ -97,3 +97,53 @@ export const CARTESIAN = {
   /** Space between two bars of one category. */
   barGap: 4,
 } as const;
+
+/** A pie's numbers: recharts' own, but for the share of the height. */
+export const PIE = {
+  /** The pie's radius is the plot's height over this. */
+  heightOverRadius: 3,
+  /** Space recharts keeps around a chart that names no margin. */
+  margin: 5,
+  /** Length of the line from a slice to its value. */
+  labelLine: 20,
+  /** The centre's label and value, over the chart's type size. */
+  centreLabelEm: 0.875,
+  centreValueEm: 1.5,
+} as const;
+
+/** A radar's numbers, recharts' own. */
+export const RADAR = {
+  /** The circle's share of the plot's shorter side. */
+  share: 0.8,
+  valueTicks: 5,
+  /** From the circle to a name. */
+  nameGap: 8,
+  /** From a name's point to the middle of its text, in em, over and under the circle. */
+  aboveEm: 0.3415,
+  belowEm: 0.3685,
+} as const;
+
+/** A scatter's numbers: recharts' own, and a finger's reach. */
+export const SCATTER = {
+  /** The value axis' fixed width. */
+  axisWidth: 60,
+  /** A dot of 64 square px, d3's symbol size. */
+  dotRadius: Math.sqrt(64 / Math.PI),
+  /** How far from a dot a press still means it: half of a 44 px target. */
+  reach: 22,
+} as const;
+
+/** The tooltip's numbers: recharts' offset, and the web content's look (`theme.spacing` units and px). */
+export const TOOLTIP = {
+  offset: 10,
+  acrossUnits: 1.5,
+  downUnits: 1,
+  gapUnits: 1,
+  labelGapUnits: 0.5,
+  swatch: 10,
+  swatchRadius: 2,
+  /** A pressed row's points: the ring's width, and the radius with a line chart's own larger one. */
+  dotRing: 2,
+  dotRadius: 4,
+  lineDotRadius: 8,
+} as const;

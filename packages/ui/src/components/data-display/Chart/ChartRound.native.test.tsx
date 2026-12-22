@@ -1,0 +1,453 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactNative from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Chart } from './Chart.native';
+import type { ChartProps } from './Chart.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+
+const layout: { notify?: ResizeObserverCallback } = {};
+
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+/** Gives an element a size, as a device's layout pass does: react-native-web reads the box a tick later. */
+async function layOut(element: Element, width: number, height: number): Promise<void> {
+  const readWidth = vi.fn(() => width);
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+  await waitFor(() => expect(readWidth).toHaveBeenCalled());
+}
+
+/** A quarter, a half and a quarter: their middles are at 45°, 180° and 315°. */
+const shares = (): ChartProps['data'] => [
+  { name: 'Pix', value: 1 },
+  { name: 'Cartão', value: 2 },
+  { name: 'Dinheiro', value: 1 },
+];
+
+const months = (): ChartProps['data'] => [
+  { name: 'Jan', sales: 4000, cost: 2400 },
+  { name: 'Fev', sales: null, cost: null },
+  { name: 'Mar', sales: 2000, cost: 9800 },
+  { name: 'Abr', sales: 3000, cost: 1000 },
+];
+
+const PALETTE = ['#111111', '#222222', '#333333'];
+
+const chartOf = (props: Partial<ChartProps>, mode: 'light' | 'dark' = 'light') => (
+  <UiProvider theme={{ mode }}>
+    <Chart data={props.type === 'pie' ? shares() : months()} colors={PALETTE} animate={false} testID="c" {...props} />
+  </UiProvider>
+);
+
+/** Draws a chart in a box 326 by 400, the plot of a card 390 wide. */
+async function draw(props: Partial<ChartProps>, size: [number, number] = [326, 400], mode?: 'light' | 'dark') {
+  const view = render(chartOf(props, mode));
+  await layOut(screen.getByTestId('c-container'), ...size);
+  return view;
+}
+
+const plot = (): HTMLElement => screen.getByTestId('c-plot');
+const attributes = (match: string, name: string): Array<string | null> =>
+  [...plot().querySelectorAll(`path${match}`)].map((mark) => mark.getAttribute(name));
+/** A text of the plot, by its words. */
+const label = (text: string): HTMLElement => {
+  const node = [...plot().querySelectorAll<HTMLElement>('div')].find((one) => one.textContent === text && one.children.length === 0);
+  if (!node) throw new Error(`no text "${text}" in the plot`);
+  return node;
+};
+const px = (value: string): number => Number.parseFloat(value);
+
+/** Presses a point of the chart's box. */
+function press(x: number, y: number): void {
+  const target = screen.getByTestId('c-press');
+  const at = { clientX: x - px(target.style.left), clientY: y - px(target.style.top) };
+  fireEvent.mouseDown(target, { ...at, buttons: 1 });
+  fireEvent.mouseUp(target, at);
+  fireEvent.click(target, at);
+}
+
+const tooltip = (): HTMLElement | null => screen.queryByTestId('c-tooltip');
+/** Its left and top, in the chart's box. */
+const tooltipAt = (): number[] => (/translateX\((-?[\d.]+)px\) translateY\((-?[\d.]+)px\)/.exec(tooltip()?.style.transform ?? '') ?? []).slice(1).map(Number);
+
+const MIDDLE = 163;
+/** The middle of a circle with the one-row legend under it. */
+const PIE_Y = 186;
+
+describe('Chart (native): pie, radar, scatter and the tooltip', () => {
+  beforeEach(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  describe('a pie', () => {
+    it('gives each row a slice of its colour, with a white edge, and a line of the legend', async () => {
+      await draw({ type: 'pie' });
+      expect(attributes('', 'fill')).toEqual(PALETTE);
+      expect(attributes('', 'stroke')).toEqual(['#fff', '#fff', '#fff']);
+      expect([...screen.getByTestId('c-legend').children].map((entry) => entry.textContent)).toEqual(['Cartão', 'Dinheiro', 'Pix']);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Pix 1; Cartão 2; Dinheiro 1');
+    });
+
+    it('takes its colours round again after the last', async () => {
+      await draw({ type: 'pie', data: [...shares(), { name: 'Vale', value: 1 }] });
+      expect(attributes('', 'fill')).toEqual([...PALETTE, '#111111']);
+    });
+
+    it('reads its category and its value from the keys it is given', async () => {
+      await draw({ type: 'pie', data: [{ forma: 'Pix', total: 7 }], xAxisKey: 'forma', series: [{ dataKey: 'total' }] });
+      expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Pix 7');
+      expect(screen.getByTestId('c-legend').textContent).toBe('Pix');
+    });
+
+    it('writes each value outside its slice when told to, in the caller’s format and the slice’s colour', async () => {
+      const { rerender } = await draw({ type: 'pie' });
+      expect(plot().textContent).toBe('');
+      rerender(chartOf({ type: 'pie', showValues: true, valueFormatter: (value) => `${value * 25}%` }));
+      expect(plot().textContent).toBe('25%50%25%');
+      expect(label('50%').style.color).toBe('rgb(34, 34, 34)');
+      expect(attributes('[fill="none"]', 'stroke')).toEqual(PALETTE);
+      // Its text ends at the left end of the line of the half that faces left.
+      expect(px(label('50%').style.left) + px(label('50%').style.width)).toBeLessThan(MIDDLE - 66);
+    });
+
+    it('makes its circle smaller for a wide value, and cuts one no circle has room for inside the chart', async () => {
+      const wide = { type: 'pie', showValues: true, valueFormatter: (value: number) => `R$ ${value}.000.000.000,00` } as const;
+      const { rerender } = await draw({ type: 'pie', showValues: true });
+      const radius = (): number => Number(/A([\d.]+)/.exec(attributes('', 'd')[0] ?? '')?.[1]);
+      const full = radius();
+      rerender(chartOf(wide));
+      expect(radius()).toBeLessThan(full);
+      expect(radius()).toBeGreaterThanOrEqual(66);
+      const cut = label('R$ 2.000.000.000,00');
+      expect(px(cut.style.left)).toBe(0);
+      expect(getComputedStyle(cut).textOverflow).toBe('ellipsis');
+    });
+
+    it('shows its centre’s words in the hole and says them first, and has none without a hole', async () => {
+      const centerLabel = { label: 'Total', value: 4 };
+      const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel });
+      const centre = screen.getByTestId('c-centre');
+      expect([...centre.children].map((line) => line.textContent)).toEqual(['Total', '4']);
+      expect(getComputedStyle(centre).pointerEvents).toBe('none');
+      expect(px(centre.style.left) + px(centre.style.width) / 2).toBe(MIDDLE);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^Total 4; Pix 1/);
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: 'Hoje' }));
+      expect(screen.getByTestId('c-centre').textContent).toBe('Hoje');
+      rerender(chartOf({ type: 'pie', centerLabel }));
+      expect(screen.queryAllByTestId('c-centre')).toHaveLength(0);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^Pix 1/);
+    });
+
+    it('writes a long centre smaller, never under half of its size', async () => {
+      const size = (value: string): number => px(screen.getByText(value).style.fontSize);
+      const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: '12' } });
+      expect(size('12')).toBe(24);
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: 'R$ 12.345' } }));
+      expect(size('R$ 12.345')).toBeLessThan(24);
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: 'R$ 12.345.678.901.234,00' } }));
+      expect(size('R$ 12.345.678.901.234,00')).toBe(12);
+    });
+
+    it('draws no slice for a zero, a negative or an empty value, and still reads the numbers', async () => {
+      await draw({ type: 'pie', data: [{ name: 'a', value: 0 }, { name: 'b', value: -2 }, { name: 'c', value: null }, { name: 'd', value: 5 }] });
+      expect(attributes('', 'fill')).toEqual(['#111111']);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toBe('a 0; b -2; d 5');
+    });
+
+    it('leaves the drawing out, and keeps its legend, in a box with no height for it', async () => {
+      await draw({ type: 'pie', height: 36 }, [326, 36]);
+      expect(attributes('', 'd')).toHaveLength(0);
+      expect(screen.queryAllByTestId('c-press')).toHaveLength(0);
+      expect(screen.getByTestId('c-legend').textContent).toBe('CartãoDinheiroPix');
+    });
+  });
+
+  describe('a radar', () => {
+    const series = (): NonNullable<ChartProps['series']> => [
+      { dataKey: 'sales', name: 'Vendas', color: '#aa0000' },
+      { dataKey: 'cost', name: 'Custo', color: '#00aa00', fill: '#0000aa', fillOpacity: 0.2 },
+    ];
+
+    it('draws a shape a series, in its own colour, fill and opacity', async () => {
+      await draw({ type: 'radar', series: series() });
+      expect(attributes('[fill-opacity]', 'stroke')).toEqual(['#aa0000', '#00aa00']);
+      expect(attributes('[fill-opacity]', 'fill')).toEqual(['#aa0000', '#0000aa']);
+      expect(attributes('[fill-opacity]', 'fill-opacity')).toEqual(['0.6', '0.2']);
+      expect(screen.getByTestId('c-legend').textContent).toBe('CustoVendas');
+      expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Jan: Vendas 4000, Custo 2400; Mar: Vendas 2000, Custo 9800; Abr: Vendas 3000, Custo 1000');
+    });
+
+    it('names its spokes, and turns the values of its axis in the axis’ format', async () => {
+      await draw({ type: 'radar', series: series(), axisValueFormatter: (value) => `${value / 1000} mil` });
+      expect(plot().textContent).toBe('JanFevMarAbr0 mil2.5 mil5 mil7.5 mil10 mil');
+      expect(getComputedStyle(label('5 mil')).transform).toBe('rotate(90deg)');
+      expect(px(label('Fev').style.left)).toBeGreaterThan(MIDDLE);
+      expect(px(label('Abr').style.left) + px(label('Abr').style.width)).toBeLessThan(MIDDLE);
+    });
+
+    it('takes whole steps, and decimals only when told to', async () => {
+      const data = [{ name: 'a', value: 1 }, { name: 'b', value: 2 }];
+      const { rerender } = await draw({ type: 'radar', data });
+      expect(plot().textContent).not.toContain('1.5');
+      rerender(chartOf({ type: 'radar', data, allowDecimalTicks: true }));
+      expect(plot().textContent).toContain('1.5');
+    });
+
+    it('has a neon grid on a neon card', async () => {
+      await draw({ type: 'radar', series: series(), variant: 'neon' });
+      expect(attributes('[stroke-opacity]', 'stroke')).toEqual(['rgba(0, 255, 255, 0.1)']);
+    });
+  });
+
+  describe('a scatter', () => {
+    it('draws one dot a value of its first series, in the palette’s first colour', async () => {
+      await draw({ type: 'scatter', xAxisLabel: 'Mês', yAxisLabel: 'Reais' });
+      expect(attributes('[fill="#111111"]', 'd').join('').match(/M/g)).toHaveLength(3);
+      expect(screen.getByTestId('c-legend').textContent).toBe('sales');
+      expect(plot().textContent).toContain('JanFevMarAbr');
+      expect(plot().textContent).toContain('MêsReais');
+      expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Mês, Reais; Jan: sales 4000; Mar: sales 2000; Abr: sales 3000');
+    });
+
+    it('starts its plot after the web’s axis of 60 px, and draws no grid when told not to', async () => {
+      const { rerender } = await draw({ type: 'scatter' });
+      expect(attributes('[stroke-opacity]', 'd')[0]).toMatch(/^M80,/);
+      rerender(chartOf({ type: 'scatter', showCartesianGrid: false }));
+      expect(attributes('[stroke-opacity]', 'd')).toHaveLength(0);
+    });
+  });
+
+  describe('the tooltip', () => {
+    const named = [{ dataKey: 'sales', name: 'Vendas', color: '#aa0000' }, { dataKey: 'cost', name: 'Custo', color: '#00aa00' }];
+    const swatches = (): string[] =>
+      [...(tooltip()?.querySelectorAll('div') ?? [])].filter((node) => node.style.backgroundColor).map((node) => node.style.backgroundColor);
+
+    it.each([['line'], ['area'], ['bar'], ['composed'], ['radar']] as const)('of a %s shows every series of the pressed row, in the words its name says', async (type) => {
+      await draw({ type, series: named, valueFormatter: (value) => `R$ ${value}` });
+      expect(tooltip()).toBeNull();
+      press(type === 'radar' ? MIDDLE : 70, 100);
+      expect(tooltip()?.textContent).toBe('JanVendasR$ 4000CustoR$ 2400');
+      expect(swatches()).toEqual(['rgb(170, 0, 0)', 'rgb(0, 170, 0)']);
+      expect(plot().getAttribute('aria-label')).toContain('Jan: Vendas R$ 4000, Custo R$ 2400');
+      expect(tooltip()?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('of a pie shows the slice’s own name, value and colour, with no head', async () => {
+      await draw({ type: 'pie' });
+      press(MIDDLE - 50, PIE_Y);
+      expect(tooltip()?.textContent).toBe('Cartão2');
+      expect(swatches()).toEqual(['rgb(34, 34, 34)']);
+    });
+
+    it('of a scatter shows the row and its series’ name', async () => {
+      await draw({ type: 'scatter', series: named });
+      const [x = 0, y = 0] = (/M([\d.]+),([\d.]+)/.exec(attributes('[fill="#111111"]', 'd')[0] ?? '') ?? []).slice(1).map(Number);
+      press(x, y);
+      expect(tooltip()?.textContent).toBe('JanVendas4000');
+      expect(swatches()).toEqual(['rgb(17, 17, 17)']);
+    });
+
+    it('opens on the same press that gives the row to onClick', async () => {
+      const onClick = vi.fn();
+      await draw({ type: 'pie', onClick });
+      press(MIDDLE - 50, PIE_Y);
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onClick).toHaveBeenCalledWith({ name: 'Cartão', value: 2 });
+      expect(tooltip()).not.toBeNull();
+    });
+
+    it('is off with showTooltip={false}, and onClick still has its row', async () => {
+      const onClick = vi.fn();
+      await draw({ type: 'pie', onClick, showTooltip: false });
+      press(MIDDLE - 50, PIE_Y);
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(tooltip()).toBeNull();
+      expect(screen.queryAllByTestId('c-cursor')).toHaveLength(0);
+    });
+
+    it('moves to another row, and closes on the same one again', async () => {
+      await draw({ type: 'pie' });
+      press(MIDDLE - 50, PIE_Y);
+      press(MIDDLE + 40, PIE_Y - 40);
+      expect(tooltip()?.textContent).toBe('Pix1');
+      press(MIDDLE + 45, PIE_Y - 30);
+      expect(tooltip()).toBeNull();
+    });
+
+    it('closes on a press with no value under it, which gives onClick nothing', async () => {
+      const onClick = vi.fn();
+      await draw({ type: 'pie', innerRadius: 60, onClick });
+      press(MIDDLE - 90, PIE_Y);
+      expect(tooltip()).not.toBeNull();
+      press(MIDDLE, PIE_Y);
+      expect(tooltip()).toBeNull();
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes on a row that has no value, which onClick still gets', async () => {
+      const onClick = vi.fn();
+      await draw({ type: 'line', series: named, onClick });
+      press(300, 100);
+      expect(tooltip()?.textContent).toContain('Abr');
+      const fev = px(label('Fev').style.left) + px(label('Fev').style.width) / 2;
+      press(fev, 100);
+      expect(tooltip()).toBeNull();
+      expect(onClick).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Fev' }));
+    });
+
+    it('closes when a mouse leaves the plot', async () => {
+      await draw({ type: 'pie' });
+      const target = screen.getByTestId('c-press');
+      fireEvent.mouseEnter(target);
+      press(MIDDLE - 50, PIE_Y);
+      expect(tooltip()).not.toBeNull();
+      fireEvent.mouseLeave(target);
+      expect(tooltip()).toBeNull();
+    });
+
+    it('goes with its row when the data no longer has it', async () => {
+      const { rerender } = await draw({ type: 'line', series: named });
+      press(300, 100);
+      expect(tooltip()?.textContent).toContain('Abr');
+      rerender(chartOf({ type: 'line', series: named, data: months().slice(0, 1) }));
+      expect(tooltip()).toBeNull();
+    });
+
+    it('is unseen until its size is known, then stands 10 px off the press', async () => {
+      await draw({ type: 'line', series: named });
+      press(70, 100);
+      const box = tooltip() as HTMLElement;
+      expect(getComputedStyle(box).opacity).toBe('0');
+      expect(getComputedStyle(box).pointerEvents).toBe('none');
+      await layOut(box, 120, 80);
+      await waitFor(() => expect(getComputedStyle(box).opacity).not.toBe('0'));
+      const edge = Number(/M([\d.]+),/.exec(attributes('[stroke-opacity]', 'd')[0] ?? '')?.[1]);
+      expect(tooltipAt()[0]).toBeCloseTo(edge + 10, 1);
+      expect(tooltipAt()[1]).toBeCloseTo(110, 1);
+    });
+
+    it.each([[70], [MIDDLE], [250], [300]])('stays inside a chart 256 wide, the inside of a card at 320, pressed at %i', async (x) => {
+      await draw({ type: 'bar', series: named }, [256, 400]);
+      press(Math.min(x, 230), 60);
+      const box = tooltip() as HTMLElement;
+      expect(box.style.maxWidth).toBe('256px');
+      await layOut(box, 190, 90);
+      await waitFor(() => expect(tooltipAt()[1]).toBeGreaterThan(0));
+      expect(tooltipAt()[0]).toBeGreaterThanOrEqual(0);
+      expect((tooltipAt()[0] ?? NaN) + 190).toBeLessThanOrEqual(256);
+    });
+
+    it('wears the theme’s own paper, light and dark', async () => {
+      await draw({ type: 'pie' });
+      press(MIDDLE - 50, PIE_Y);
+      const light = getComputedStyle(tooltip() as Element).backgroundColor;
+      const ink = getComputedStyle(screen.getByText('2')).color;
+      cleanup();
+      await draw({ type: 'pie' }, [326, 400], 'dark');
+      press(MIDDLE - 50, PIE_Y);
+      expect(getComputedStyle(tooltip() as Element).backgroundColor).not.toBe(light);
+      expect(getComputedStyle(screen.getByText('2')).color).not.toBe(ink);
+    });
+  });
+
+  describe('the pressed row', () => {
+    const marks = (testID: string, name: string): Array<string | null> =>
+      [...(screen.queryByTestId(testID)?.querySelectorAll('path') ?? [])].map((mark) => mark.getAttribute(name));
+
+    it('of a line is a line over the plot, with a ringed dot of 8 px at each value', async () => {
+      await draw({ type: 'line' });
+      press(70, 100);
+      expect(marks('c-cursor', 'stroke')).toEqual(['#ccc', '#fff', '#fff']);
+      expect(marks('c-cursor', 'fill')).toEqual(['none', '#111111', '#222222']);
+      expect(marks('c-cursor', 'd')[1]).toContain('a8,8');
+      expect(plot().compareDocumentPosition(screen.getByTestId('c-cursor'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('has no dot of a series with activeDot={false}', async () => {
+      await draw({ type: 'line', series: [{ dataKey: 'sales', activeDot: false }, { dataKey: 'cost' }] });
+      press(70, 100);
+      expect(marks('c-cursor', 'fill')).toEqual(['none', '#222222']);
+    });
+
+    it('of a bar chart is a band under its bars', async () => {
+      await draw({ type: 'bar' });
+      press(70, 100);
+      expect(marks('c-band', 'fill')).toEqual(['#ccc']);
+      expect(marks('c-cursor', 'fill')).toEqual([]);
+      expect(plot().compareDocumentPosition(screen.getByTestId('c-band'))).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    });
+
+    it('of a radar is its spoke, with a dot of 4 px at each value', async () => {
+      await draw({ type: 'radar' });
+      press(MIDDLE, 150);
+      expect(marks('c-cursor', 'stroke')).toEqual(['#ccc', '#fff', '#fff']);
+      expect(marks('c-cursor', 'd')[1]).toContain('a4,4');
+    });
+
+    it('of a pie is not marked', async () => {
+      await draw({ type: 'pie' });
+      press(MIDDLE - 50, PIE_Y);
+      expect(marks('c-cursor', 'd')).toEqual([]);
+      expect(marks('c-band', 'd')).toEqual([]);
+    });
+  });
+
+  describe('its first drawing', () => {
+    const reduceMotion = (reduced: boolean) => vi.spyOn(ReactNative.AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
+    /** An animation that never moves, so its first frame can be read. */
+    const frozen = () =>
+      vi.spyOn(ReactNative.Animated, 'timing').mockReturnValue({ start: vi.fn(), stop: vi.fn(), reset: vi.fn() } as unknown as ReactNative.Animated.CompositeAnimation);
+    const layers = (): CSSStyleDeclaration[] => [...plot().querySelectorAll<HTMLElement>('div')].map((layer) => layer.style);
+
+    it.each([['pie'], ['radar']] as const)('grows a %s out of its own middle', async (type) => {
+      reduceMotion(false);
+      const timing = frozen();
+      await draw({ type, animate: true });
+      const [, across, down] = /translateX\((-?[\d.]+)px\) translateY\((-?[\d.]+)px\) scale\(0\)/.exec(layers().map(({ transform }) => transform).join(' ')) ?? [];
+      expect(Number(across)).toBe(0);
+      // Scaled around the middle of a box 400 high.
+      expect(Number(down) + 200).toBeCloseTo(type === 'pie' ? 186.04 : 200);
+      expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ duration: 1500 }));
+    });
+
+    it('shows a pie’s values and a scatter’s dots little by little', async () => {
+      reduceMotion(false);
+      frozen();
+      await draw({ type: 'pie', animate: true, showValues: true });
+      expect(layers().filter(({ opacity }) => opacity === '0')).toHaveLength(1);
+      cleanup();
+      await draw({ type: 'scatter', animate: true });
+      expect(layers().filter(({ opacity }) => opacity === '0')).toHaveLength(1);
+    });
+
+    it.each([['pie'], ['radar'], ['scatter']] as const)('of a %s is whole at once under reduced motion', async (type) => {
+      reduceMotion(true);
+      frozen();
+      await draw({ type, animate: true, showValues: true });
+      await waitFor(() => expect(layers().filter(({ opacity, transform }) => opacity === '0' || transform.includes('scale(0)'))).toHaveLength(0));
+    });
+
+    it.each([['pie'], ['radar'], ['scatter']] as const)('of a %s is unseen until its texts and its legend have been drawn once', async (type) => {
+      await draw({ type, showValues: true });
+      const shown = (): boolean => getComputedStyle(plot()).opacity !== '0';
+      expect(shown()).toBe(false);
+      for (const text of [...(plot().nextElementSibling?.children ?? [])]) await layOut(text, 30, 24);
+      expect(shown()).toBe(false);
+      await layOut(screen.getByTestId('c-legend').parentElement as Element, 300, 30);
+      await waitFor(() => expect(shown()).toBe(true));
+    });
+  });
+});

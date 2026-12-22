@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Chart } from './Chart.native';
 import type { ChartProps } from './Chart.types.native';
-import { nearestRow } from './ChartCartesian.native';
+import { nearestRow } from './chart-target.base';
 import { UiProvider } from '../../../provider/UiProvider.native';
 
 // A device's React Native (0.86) has no `absoluteFillObject`; react-native-web still does, and would hide its use.
@@ -411,8 +411,8 @@ describe('Chart (native)', () => {
       expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ name }));
     });
 
-    it('has no target without a handler', async () => {
-      await draw();
+    it('has no target with no tooltip and no handler', async () => {
+      await draw({ showTooltip: false });
       expect(screen.queryAllByTestId('c-press')).toHaveLength(0);
     });
 

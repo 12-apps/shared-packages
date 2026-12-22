@@ -3,7 +3,11 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps, ChartType } from './Chart.types.native';
-import { ChartCartesian, type ChartPlotProps } from './ChartCartesian.native';
+import { ChartCartesian } from './ChartCartesian.native';
+import type { ChartPlotProps } from './ChartFrame.native';
+import { ChartPie } from './ChartPie.native';
+import { ChartRadar } from './ChartRadar.native';
+import { ChartScatter } from './ChartScatter.native';
 import { accentOf, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -17,6 +21,9 @@ const PLOTS: Record<ChartType, React.ComponentType<ChartPlotProps>> = {
   bar: ChartCartesian,
   area: ChartCartesian,
   composed: ChartCartesian,
+  pie: ChartPie,
+  radar: ChartRadar,
+  scatter: ChartScatter,
 };
 
 /** The web's `pulse` keyframes. */
@@ -59,7 +66,7 @@ function ChartBox({ chart, height, testID }: { chart: ChartProps; height: number
   );
 }
 
-/** The native `Chart`: the web's numbers (`chart-cartesian`) drawn with `react-native-svg`. */
+/** The native `Chart`: the web's numbers (`chart-cartesian`, `chart-polar`) drawn with `react-native-svg`. */
 export function Chart(props: ChartProps): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();

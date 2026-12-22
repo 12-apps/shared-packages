@@ -15,6 +15,10 @@ export type ChartPoints = ReadonlyArray<ChartPoint | null>;
 const at = (value: number): string => String(Math.round(value * 1000) / 1000);
 const place = (point: ChartPoint): string => `${at(point.x)},${at(point.y)}`;
 
+/** A circle, as two half turns. */
+export const circlePath = ({ x, y }: ChartPoint, r: number): string =>
+  `M${at(x - r)},${at(y)}a${at(r)},${at(r)} 0 1,0 ${at(r * 2)},0a${at(r)},${at(r)} 0 1,0 ${at(r * -2)},0`;
+
 /** The unbroken runs of a series. */
 export function runsOf(points: ChartPoints): ChartPoint[][] {
   const runs: ChartPoint[][] = [[]];

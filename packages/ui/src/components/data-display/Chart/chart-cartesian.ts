@@ -41,6 +41,10 @@ export interface CartesianInput {
   measure: (text: string) => number;
   /** The value axis' name, which takes its own strip beside the ticks. */
   valueLabel?: string;
+  /** Where the plot starts at the soonest: a value axis of a fixed width. */
+  plotFrom?: number;
+  /** Gives each category a band, as bars have, and its mark the band's middle. */
+  banded?: boolean;
   bar: { radius: number; maxSize: number };
 }
 
@@ -62,6 +66,8 @@ export interface CartesianMark {
   /** What is filled: the area, or every bar. */
   fill: string;
   points: ChartPoint[];
+  /** The same points by row, `null` where a row has none. */
+  byRow: ChartPoints;
 }
 
 export interface CartesianLayout {
@@ -76,6 +82,8 @@ export interface CartesianLayout {
   marks: CartesianMark[];
   /** Each row's place along the category axis, `null` for a row with no category. */
   rows: Array<number | null>;
+  /** The room one category has. */
+  band: number;
 }
 
 /** A cell as a number; `null` for one that holds none. */
@@ -219,7 +227,7 @@ function valueAxisWidth(input: CartesianInput, labels: readonly string[]): numbe
 type PlotBox = CartesianLayout['plot'];
 
 const plotOf = (input: CartesianInput, labels: readonly string[]): PlotBox => ({
-  x0: input.inset.left + valueAxisWidth(input, labels),
+  x0: Math.max(input.inset.left + valueAxisWidth(input, labels), input.plotFrom ?? 0),
   y0: input.inset.top,
   x1: input.width - input.inset.right,
   y1: input.height - input.inset.bottom,
@@ -236,16 +244,16 @@ export function cartesianLayout(input: CartesianInput): CartesianLayout {
   const labels = (domain?.ticks ?? []).map(input.formatValue);
   const plot = plotOf(input, labels);
   const kinds = input.series.map((series) => seriesKind(input.kind, series));
-  const { rows, band } = categoryScale(input, plot.x0, plot.x1, kinds.includes('bar'));
+  const { rows, band } = categoryScale(input, plot.x0, plot.x1, input.banded ?? kinds.includes('bar'));
   if (!plotFits(plot)) {
     const grid = { horizontal: [], vertical: [] };
-    return { plot, valueAxis: null, categoryAxis: [], baseline: plot.y1, grid, marks: [], rows };
+    return { plot, valueAxis: null, categoryAxis: [], baseline: plot.y1, grid, marks: [], rows, band };
   }
   const categories = thinBoth(categoryTicks(input, rows), input.width, input.gridText, [plot.x0, plot.x1]);
   const categoryAxis = categories.labels;
   if (!domain) {
     const grid = { horizontal: [plot.y0, plot.y1], vertical: categories.lines };
-    return { plot, valueAxis: null, categoryAxis, baseline: plot.y1, grid, marks: [], rows };
+    return { plot, valueAxis: null, categoryAxis, baseline: plot.y1, grid, marks: [], rows, band };
   }
 
   const y = (value: number): number =>
@@ -292,6 +300,7 @@ export function cartesianLayout(input: CartesianInput): CartesianLayout {
       line: kind === 'bar' ? '' : linePath(points, input.curved),
       fill: fills[kind](),
       points: runsOf(points).flat(),
+      byRow: points,
     };
   });
 
@@ -302,5 +311,5 @@ export function cartesianLayout(input: CartesianInput): CartesianLayout {
     [plot.y0, plot.y1],
   );
   const grid = { horizontal: values.lines, vertical: categories.lines };
-  return { plot, valueAxis: values.labels, categoryAxis, baseline: y(zero), grid, marks, rows };
+  return { plot, valueAxis: values.labels, categoryAxis, baseline: y(zero), grid, marks, rows, band };
 }
