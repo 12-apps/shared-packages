@@ -45,6 +45,8 @@ export interface WebAria {
    * a list of matches. React Native has no word for it.
    */
   'aria-autocomplete'?: 'none' | 'inline' | 'list' | 'both';
+  /** The id of the list a `combobox` drives, which a browser needs beside `aria-expanded`. */
+  'aria-controls'?: string;
 }
 
 /**

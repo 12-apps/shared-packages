@@ -102,3 +102,28 @@ export class QuotaExceededError<F extends string = string> extends Error {
     };
   }
 }
+
+/**
+ * Thrown when the host's source answers `inheritedPlan: null` — it marks the
+ * tenant as one that inherits its root's plan, and has no root plan to give.
+ *
+ * Resolving such a tenant from its own (or an empty) plan would quietly drop it
+ * to the free tier, so the engine refuses to answer instead. Not a denial: a
+ * host maps it to a server error and reports it, the same as any failure of its
+ * own source.
+ */
+export class InheritedPlanMissingError extends Error {
+  /** The tenant whose state was read, when the caller knows it. */
+  readonly tenantId: string | null;
+
+  constructor(tenantId: string | null) {
+    super(
+      tenantId === null
+        ? 'Inherited plan missing: the source marked the tenant as inheriting its root plan but gave none'
+        : `Inherited plan missing: the source marked tenant "${tenantId}" as inheriting its root plan but gave none`,
+    );
+    this.name = 'InheritedPlanMissingError';
+    this.tenantId = tenantId;
+    Object.setPrototypeOf(this, InheritedPlanMissingError.prototype);
+  }
+}

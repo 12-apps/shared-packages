@@ -20,7 +20,8 @@ const meta: Meta<typeof TableFilter> = {
       },
     },
   },
-  tags: ['autodocs'],
+  // It imports the web-only `ContentToolbar/FilterTrigger`; the native build has its own story.
+  tags: ['autodocs', 'native-skip'],
 };
 
 export default meta;

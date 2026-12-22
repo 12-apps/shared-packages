@@ -5,10 +5,11 @@ import { SequenceResolver } from './SequenceResolver';
 import type { SequenceItem, SequenceOverview, SequenceResolverLabels } from './SequenceResolver.types';
 
 /**
- * The resolver's header in a real browser, at the chrome each phone leaves it
- * (the sheet's inset and padding take 80px: 320 → 240, 360 → 280, 375 → 295,
- * 390 → 310). The dialog is sized to give the chrome exactly that width; the
- * header's layouts are container queries on it.
+ * The resolver's header in a real browser, at set chrome widths: 240, 280, 295
+ * and 310, what an inset sheet left a 320, 360, 375 and 390 phone. A flush
+ * sheet leaves 32px or more above that, so these are the tight cases. The
+ * dialog is sized to give the chrome exactly that width; the header's layouts
+ * are container queries on it.
  *
  * - WITHOUT "Ver todos" (the Estoque resolver, FUT-3672) the header is the one
  *   it always had: Back says its word, the label takes its own row when it

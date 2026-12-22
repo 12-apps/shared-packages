@@ -1,3 +1,4 @@
 - A touch screen has no hover: the wash the web draws under a pointer is drawn while the row is pressed.
 - There is no keyboard focus ring: a native control takes no `:focus-visible`; a screen reader draws its own focus around the row.
 - `pressed` is written twice on the `Pressable`: `aria-selected`, which React Native reads as `accessibilityState.selected` (VoiceOver and TalkBack say "selected" on a pressed row), and `aria-pressed`, which React Native ignores and react-native-web writes for the browser. `focusRing` is not drawn (no `:focus-visible`), as on a `Box`; `plain` drops the pressed wash.
+- In a `ChoiceRow` of two it draws a hidden copy of its children, clipped to nothing, to learn their one-line width (`ChoiceRow/NATIVE-NOTES.md`).

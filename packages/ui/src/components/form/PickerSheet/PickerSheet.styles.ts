@@ -5,51 +5,24 @@ import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldWell, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
+import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndentPx } from './PickerSheet.metrics';
 
-/**
- * The prototype's measurements, verbatim, in the design's px.
- *
- * Each is drawn through `rem()` where it is read, so the sheet follows a
- * density mode the way every other surface in the package does. Colours come
- * from the palette (a white-labelled tenant and dark mode carry through).
+/*
+ * Each px of `PickerSheet.metrics` is drawn through `rem()` where it is read, so
+ * the sheet follows a density mode the way every other surface in the package
+ * does. Colours come from the palette (a white-labelled tenant and dark mode
+ * carry through).
  */
-const METRICS = {
-  dialogWidthPx: 520,
-  dialogMaxHeightPx: 780,
-  dialogRadiusPx: 14,
-  /** The gap a centred dialog keeps from the viewport edge. */
-  dialogMarginPx: 32,
-  sheetRadiusPx: 16,
-  headGapPx: 10,
-  closeButtonPx: 36,
-  controlRadiusPx: 8,
-  bodyPaddingPx: 16,
-  bodyGapPx: 12,
-  listMaxHeightPx: 380,
-  listGapPx: 2,
-  rowPaddingPx: 10,
-  rowMinHeightPx: 44,
-  /** Left padding per level of `indent` (`.pitem.ind{padding-left:28px}` at depth 1). */
-  rowIndentStepPx: 28,
-  checkGlyphPx: 16,
-  closeGlyphPx: 18,
-  searchGlyphPx: 16,
-  /** The magnifier's inset from the field's inner edge, and the gap before the text. */
-  searchGlyphInsetPx: 10,
-  searchGlyphGapPx: 6,
-  /** The prototype's body line-height; the sheet sets it rather than inheriting a host's. */
-  lineHeight: 1.4,
-} as const;
 
 /**
  * A quiet control's hover: the hairline at half strength, a green-grey step
  * (#E9EDE7 on one adopter's raised surface) rather than MUI's black wash.
  */
-const hoverWash = (theme: Theme): string => alpha(theme.palette.divider, 0.5);
+const hoverWash = (theme: Theme): string => alpha(theme.palette.divider, TINT_ALPHA.hoverWash);
 
 /** The panel's shadow: `0 16px 48px` of ink at 0.28. */
 const panelShadow = (theme: Theme): string =>
-  `${rems(theme, 0, 16, 48)} ${alpha(uiInk(theme).panelShadowInk, 0.28)}`;
+  `${rems(theme, 0, PANEL_SHADOW.offsetYPx, PANEL_SHADOW.blurPx)} ${alpha(uiInk(theme).panelShadowInk, PANEL_SHADOW.alpha)}`;
 
 /** The centred dialog's paper, on a pointer. */
 export const dialogPaperSx = (theme: Theme): CSSObject => ({
@@ -70,7 +43,7 @@ export const dialogPaperSx = (theme: Theme): CSSObject => ({
 /** The bottom sheet's paper, on a phone: full width, no grab handle. */
 export const sheetPaperSx = (theme: Theme): CSSObject => ({
   width: '100%',
-  maxHeight: '88%',
+  maxHeight: SHEET_MAX_HEIGHT,
   borderRadius: rems(theme, METRICS.sheetRadiusPx, METRICS.sheetRadiusPx, 0, 0),
   boxShadow: panelShadow(theme),
   // The raised step (`uiSurfaces.raised`): a sheet is nearer than the page.
@@ -86,21 +59,21 @@ export const headSx = (theme: Theme): CSSObject => ({
   display: 'flex',
   alignItems: 'center',
   gap: rem(theme, METRICS.headGapPx),
-  padding: rems(theme, 14, 16),
+  padding: rems(theme, METRICS.headPaddingYPx, METRICS.headPaddingXPx),
   // A shade under the controls' own border: the rule separates, it does not frame.
-  borderBottom: `1px solid ${alpha(theme.palette.divider, 0.66)}`,
+  borderBottom: `1px solid ${alpha(theme.palette.divider, TINT_ALPHA.headRule)}`,
   flex: '0 0 auto',
 });
 
 export const kickerSx = (theme: Theme): CSSObject => ({
-  fontSize: rem(theme, 11.5),
+  fontSize: rem(theme, FONT_PX.kicker),
   color: theme.palette.text.secondary,
   lineHeight: METRICS.lineHeight,
 });
 
 export const titleSx = (theme: Theme): CSSObject => ({
   margin: 0,
-  fontSize: rem(theme, 14),
+  fontSize: rem(theme, FONT_PX.title),
   fontWeight: 700,
   lineHeight: METRICS.lineHeight,
   color: theme.palette.text.primary,
@@ -159,8 +132,14 @@ export const searchFieldSx = (theme: Theme): CSSObject => ({
     width: '100%',
     height: fieldHeight(theme),
     boxSizing: 'border-box',
-    padding: rems(theme, 0, 10, 0, METRICS.searchGlyphInsetPx + METRICS.searchGlyphPx + METRICS.searchGlyphGapPx),
-    fontSize: rem(theme, 14),
+    padding: rems(
+      theme,
+      0,
+      METRICS.searchPaddingRightPx,
+      0,
+      METRICS.searchGlyphInsetPx + METRICS.searchGlyphPx + METRICS.searchGlyphGapPx,
+    ),
+    fontSize: rem(theme, FONT_PX.search),
     border: fieldBorder(theme),
     borderRadius: fieldRadiusPx(theme),
     background: fieldWell(theme),
@@ -168,7 +147,7 @@ export const searchFieldSx = (theme: Theme): CSSObject => ({
     '&:focus': {
       outline: 'none',
       borderColor: theme.palette.primary.main,
-      boxShadow: `0 0 0 ${rem(theme, 3)} ${alpha(theme.palette.primary.main, 0.15)}`,
+      boxShadow: `0 0 0 ${rem(theme, METRICS.focusRingPx)} ${alpha(theme.palette.primary.main, TINT_ALPHA.focusRing)}`,
     },
   },
 });
@@ -189,11 +168,11 @@ export const listSx = (theme: Theme): CSSObject => ({
 
 /** Left padding for a row at `depth` — the row's own 10px at depth 0, 28px per level below it. */
 export const rowPaddingLeft = (theme: Theme, depth: number): string =>
-  rem(theme, depth > 0 ? METRICS.rowIndentStepPx * depth : METRICS.rowPaddingPx);
+  rem(theme, rowIndentPx(depth));
 
 /** Background of a row: selected wins over the keyboard cursor, which wins over rest. */
 function rowBackground(theme: Theme, selected: boolean, active: boolean): string {
-  if (selected) return alpha(theme.palette.primary.main, 0.1);
+  if (selected) return alpha(theme.palette.primary.main, TINT_ALPHA.selectedRow);
   return active ? hoverWash(theme) : 'transparent';
 }
 
@@ -201,7 +180,7 @@ function rowBackground(theme: Theme, selected: boolean, active: boolean): string
 export const rowSx = (theme: Theme, selected: boolean, active: boolean): CSSObject => ({
   display: 'flex',
   alignItems: 'center',
-  gap: rem(theme, 10),
+  gap: rem(theme, METRICS.rowGapPx),
   padding: rem(theme, METRICS.rowPaddingPx),
   minHeight: rem(theme, METRICS.rowMinHeightPx),
   // The list is a capped flex column: without this a row with a meta line
@@ -214,21 +193,21 @@ export const rowSx = (theme: Theme, selected: boolean, active: boolean): CSSObje
   userSelect: 'none',
   color: theme.palette.text.primary,
   background: rowBackground(theme, selected, active),
-  boxShadow: active ? `inset 0 0 0 ${rem(theme, 1)} ${alpha(theme.palette.primary.main, 0.3)}` : 'none',
-  '&:hover': { background: selected ? alpha(theme.palette.primary.main, 0.1) : hoverWash(theme) },
+  boxShadow: active ? `inset 0 0 0 ${rem(theme, 1)} ${alpha(theme.palette.primary.main, TINT_ALPHA.cursorRing)}` : 'none',
+  '&:hover': { background: selected ? alpha(theme.palette.primary.main, TINT_ALPHA.selectedRow) : hoverWash(theme) },
 });
 
 export const rowTextSx: CSSObject = { flex: '1 1 auto', minWidth: 0 };
 
 export const rowLabelSx = (theme: Theme): CSSObject => ({
   display: 'block',
-  fontSize: rem(theme, 14),
+  fontSize: rem(theme, FONT_PX.label),
   lineHeight: METRICS.lineHeight,
 });
 
 export const rowMetaSx = (theme: Theme): CSSObject => ({
   display: 'block',
-  fontSize: rem(theme, 12),
+  fontSize: rem(theme, FONT_PX.small),
   lineHeight: METRICS.lineHeight,
   color: theme.palette.text.secondary,
 });
@@ -248,15 +227,15 @@ export const createLabelSx = (theme: Theme): CSSObject => ({
 });
 
 export const emptySx = (theme: Theme): CSSObject => ({
-  fontSize: rem(theme, 12),
+  fontSize: rem(theme, FONT_PX.small),
   lineHeight: METRICS.lineHeight,
   color: theme.palette.text.secondary,
-  padding: rem(theme, 10),
+  padding: rem(theme, METRICS.emptyPaddingPx),
 });
 
 export const footSx = (theme: Theme): CSSObject => ({
   margin: 0,
-  fontSize: rem(theme, 12),
+  fontSize: rem(theme, FONT_PX.small),
   lineHeight: METRICS.lineHeight,
   color: theme.palette.text.secondary,
 });

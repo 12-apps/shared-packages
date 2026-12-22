@@ -1,6 +1,7 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { DEFAULT_FRAME_HEIGHT, FRAME_HEIGHTS } from './Carousel.metrics';
 import type { CarouselProps } from './Carousel.types';
 import { accentFor, rem, sxRem } from '../../../tokens/scales';
 
@@ -9,11 +10,11 @@ type Size = NonNullable<CarouselProps['size']>;
 type Color = NonNullable<CarouselProps['color']>;
 
 const SIZES: Record<Size, { height: (theme: Theme) => string; fontSize: (theme: Theme) => string }> = {
-  xs: { height: sxRem(200), fontSize: sxRem(12) },
-  sm: { height: sxRem(300), fontSize: sxRem(14) },
-  md: { height: sxRem(400), fontSize: sxRem(16) },
-  lg: { height: sxRem(500), fontSize: sxRem(18) },
-  xl: { height: sxRem(600), fontSize: sxRem(20) },
+  xs: { height: sxRem(FRAME_HEIGHTS.xs), fontSize: sxRem(12) },
+  sm: { height: sxRem(FRAME_HEIGHTS.sm), fontSize: sxRem(14) },
+  md: { height: sxRem(FRAME_HEIGHTS.md), fontSize: sxRem(16) },
+  lg: { height: sxRem(FRAME_HEIGHTS.lg), fontSize: sxRem(18) },
+  xl: { height: sxRem(FRAME_HEIGHTS.xl), fontSize: sxRem(20) },
 };
 
 const sizeStyles = (size: Size) => SIZES[size] ?? SIZES.md;
@@ -33,7 +34,7 @@ export const frameBox = (
 ): { width: string; height: string } => ({
   width: typeof width === 'number' ? rem(theme, width) : width,
   height: typeof height === 'number' || height === undefined
-    ? rem(theme, height ?? 400)
+    ? rem(theme, height ?? DEFAULT_FRAME_HEIGHT)
     : sizeStyles(size).height(theme),
 });
 

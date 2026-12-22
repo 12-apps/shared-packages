@@ -2,7 +2,11 @@ import { createRbac, type Rbac } from '../core/engine';
 import type { AuthzContext, RoleAssignment } from '../core/types';
 
 import { GLOBAL_SCOPE, type RbacServerConfig } from './context';
-import { RESOURCE_ASSIGNMENT_GRANT_SELECT, type RbacDbProvider } from './db';
+import {
+  MEMBERSHIP_ROLE_SELECT,
+  RESOURCE_ASSIGNMENT_GRANT_SELECT,
+  type RbacDbProvider,
+} from './db';
 import { activeResourceIds, type RbacMembershipGrant, type RbacSubjectGrants } from './grants';
 import { parseRolePermissions, tenantRoleKey } from './permissions-format';
 
@@ -97,10 +101,7 @@ async function resolveSubject(
     // string is read inline from its Role row below (one batched read).
     client.membershipRole.findMany({
       where: { membership: { userId: actorId } },
-      select: {
-        membership: { select: { userId: true, clientId: true, role: true } },
-        role: { select: { id: true, name: true } },
-      },
+      select: MEMBERSHIP_ROLE_SELECT,
     }),
     client.roleAssignment.findMany({
       where: { userId: actorId },

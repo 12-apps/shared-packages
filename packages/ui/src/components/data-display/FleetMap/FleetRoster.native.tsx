@@ -21,13 +21,14 @@ import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The roster — which on React Native is the WHOLE component, not half of it.
  *
  * On the web this list sits beside a map and carries the information a picture
- * cannot give a screen reader. Here there is no map to sit beside: `MapPreview`
- * has no React Native build, so the native `FleetMap` renders this and says so
+ * cannot give a screen reader. Here there is no map to sit beside: the
+ * native `FleetMap` draws no `MapPreview` yet, renders this and says so
  * in `NATIVE-NOTES.md`. That is a smaller change than it sounds, because the
  * web half already treats this list as the component's real content — "the
  * accessible representation, not a sidebar" — and every fact a pin carries is
@@ -367,6 +368,8 @@ export function FleetRoster({
     </ScrollView>
   );
 }
+
+(FleetRoster as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   badge: { flexShrink: 0 },

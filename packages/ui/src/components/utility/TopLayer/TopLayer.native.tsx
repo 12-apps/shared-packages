@@ -2,6 +2,8 @@ import * as React from 'react';
 import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+import { claimFocus } from '../../../platform/focused-field.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
 
@@ -54,12 +56,14 @@ export function TopLayer({
     // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
     // so it carries the name.
     <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop} aria-label={label}>
-      <View testID={dataTestId} style={styles.layer}>
+      <View testID={dataTestId} style={styles.layer} onFocus={claimFocus}>
         {children}
       </View>
     </Modal>
   );
 }
+
+(TopLayer as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   layer: { flex: 1, flexDirection: 'column' },

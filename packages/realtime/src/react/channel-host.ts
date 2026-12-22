@@ -1,3 +1,4 @@
+import { onPageHide } from "./platform";
 import { SharedRealtimeChannel } from "./shared-channel";
 import type {
   RealtimeMessage,
@@ -122,13 +123,12 @@ function keepPortAlive(send: (message: TabMessage) => void): {
 } {
   const alive = setInterval(() => send({ type: "alive" }), ALIVE_EVERY_MS);
   const farewell = (): void => send({ type: "bye" });
-  const canListen = typeof window !== "undefined";
-  if (canListen) window.addEventListener("pagehide", farewell);
+  const stopListening = onPageHide(farewell);
   return {
     farewell,
     detach: () => {
       clearInterval(alive);
-      if (canListen) window.removeEventListener("pagehide", farewell);
+      stopListening();
     },
   };
 }

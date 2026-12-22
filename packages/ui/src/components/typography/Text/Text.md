@@ -43,6 +43,7 @@ import { Text } from '@procurement/ui';
 | `color`         | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Text color from theme palette. `secondary` uses muted text color for less emphasis |
 | `size`          | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` or a `number`                           | `'md'`      | A step of the scale, or a size in design px (`88`, `13.5`) for a screen read from afar: `rem` on the web, dp on native, at a 1.2 line height unless `lineHeight` says otherwise |
 | `weight`        | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold' \| 'extrabold' \| 'black'` | `'normal'`  | Font weight; `extrabold` is 800 and `black` 900, for a count or a title on a TV |
+| `family`        | `'mono'`                                                                      | -           | Set the text in a monospace font. Only the family changes: size, weight, line height, tracking and colour stay the variant's or the props', with none of the `code` variant's ground, border or padding. Web: CSS `monospace`; native: the theme's `monospaceFontFamily`, else the platform's own |
 | `as`            | `React.ElementType`                                                           | `'span'`    | HTML element to render                  |
 | `italic`        | `boolean`                                                                     | `false`     | Apply italic styling                    |
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
@@ -110,7 +111,13 @@ the 28px.
 
 ### Code
 
-Monospace text with background styling for inline code snippets.
+Monospace text with background styling for inline code snippets. For a
+monospace font alone, set `family="mono"` on any variant:
+
+```tsx
+// A code read aloud or typed: 28px, bold, on a 1.1 line, spread letters.
+<Text variant="figure" family="mono" tracking={0.12}>7K4P9Q</Text>
+```
 
 ## Accessibility
 
