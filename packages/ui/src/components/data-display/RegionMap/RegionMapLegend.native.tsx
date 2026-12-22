@@ -10,9 +10,9 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 
 const M = REGION_MAP_METRICS.legend;
 
-/** The hatch's stripes, corner to corner: one at each pitch from the top left, along the diagonal. */
-const STRIPES = Array.from({ length: Math.ceil((M.swatch * Math.SQRT2) / M.stripePitch) }, (_, index) => {
-  const reach = Math.SQRT2 * (index * M.stripePitch + M.stripe / 2);
+/** The hatch's lines, corner to corner: one at each pitch from the top left, along the diagonal. */
+const HATCH_LINES = Array.from({ length: Math.ceil((M.swatch * Math.SQRT2) / M.linePitch) }, (_, index) => {
+  const reach = Math.SQRT2 * (index * M.linePitch + M.line / 2);
   return `M${reach} 0L0 ${reach}`;
 }).join('');
 
@@ -48,14 +48,14 @@ export function RegionMapLegend({
           }}
         >
           <Svg {...swatch} viewBox={`0 0 ${M.swatch} ${M.swatch}`}>
-            <Path d={STRIPES} stroke={palette.text.secondary} strokeWidth={M.stripe} />
+            <Path d={HATCH_LINES} stroke={palette.text.secondary} strokeWidth={M.line} />
           </Svg>
         </View>
       </LegendItem>
       {outermostMetres === null ? null : (
         <LegendItem text={copy.legendCircle(outermostMetres)}>
           <View
-            style={{ ...swatch, borderWidth: M.stripe * fontScale, borderStyle: 'dashed', borderColor: palette.info.main, borderRadius: swatch.width / 2 }}
+            style={{ ...swatch, borderWidth: M.line * fontScale, borderStyle: 'dashed', borderColor: palette.info.main, borderRadius: swatch.width / 2 }}
           />
         </LegendItem>
       )}

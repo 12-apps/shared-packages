@@ -14,12 +14,12 @@ export const REGION_MAP_METRICS = {
   ghost: { stroke: 1.5, ringDash: '6 5', lineDash: '4 4', dotStroke: 2, dotDash: '3 2', dotShare: 1 / 110, dotAlpha: 0.7 },
   dot: { stroke: 2, share: 1 / 150 },
   center: { stroke: 2, share: 1 / 90 },
-  /** The excluded hatch: its pitch in the view, the stripe's part of it, the ground's alpha. */
-  hatch: { pitchShare: 1 / 70, stripe: 1 / 3, groundAlpha: 0.1 },
+  /** The excluded hatch: its pitch in the view, a line's part of it, the ground's alpha. */
+  hatch: { pitchShare: 1 / 70, lineShare: 1 / 3, groundAlpha: 0.1 },
   label: { fontSize: 12, lineHeight: 1.1, maxShare: 0.45, halo: 3, gap: 4 },
   pin: { width: 44, height: 48, markWidth: 32, markHeight: 42, stroke: 2, hole: 5, chipLeft: 0.88, chipFontSize: 12, ring: 2 },
   scale: { inset: 10, fontSize: 12, bar: 4, border: 1.5 },
-  legend: { swatch: 14, stripe: 2, stripePitch: 5, dot: 10 },
+  legend: { swatch: 14, line: 2, linePitch: 5, dot: 10 },
   row: { detailFontSize: 11, detailOpacity: 0.75, ring: 2 },
 } as const;
 

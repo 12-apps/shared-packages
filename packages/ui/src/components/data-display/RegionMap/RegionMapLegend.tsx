@@ -26,7 +26,7 @@ export function RegionMapLegend({
 }): React.JSX.Element {
   const swatch = rem(theme, M.swatch);
   const { palette } = theme;
-  const stripe = rem(theme, M.stripe);
+  const line = rem(theme, M.line);
   return (
     <Box
       data-testid={`${testId}-legend`}
@@ -41,7 +41,7 @@ export function RegionMapLegend({
             border: 1,
             borderColor: 'text.secondary',
             borderRadius: 0.5,
-            background: `repeating-linear-gradient(135deg, ${palette.text.secondary} 0 ${stripe}, ${alpha(palette.text.primary, REGION_MAP_METRICS.hatch.groundAlpha)} ${stripe} ${rem(theme, M.stripePitch)})`,
+            background: `repeating-linear-gradient(135deg, ${palette.text.secondary} 0 ${line}, ${alpha(palette.text.primary, REGION_MAP_METRICS.hatch.groundAlpha)} ${line} ${rem(theme, M.linePitch)})`,
           }}
         />
       </LegendItem>
@@ -52,7 +52,7 @@ export function RegionMapLegend({
             sx={{
               width: swatch,
               height: swatch,
-              borderWidth: stripe,
+              borderWidth: line,
               borderStyle: 'dashed',
               borderColor: 'info.main',
               borderRadius: '50%',

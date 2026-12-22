@@ -171,7 +171,7 @@ function Hatch({ id, pitch, theme }: { id: string; pitch: number; theme: UiTheme
     <Defs>
       <Pattern id={id} width={TILE} height={TILE} patternUnits="userSpaceOnUse" patternTransform={`rotate(45) scale(${pitch / TILE})`}>
         <Rect width={TILE} height={TILE} fill={alpha(theme.palette.text.primary, M.hatch.groundAlpha)} />
-        <Rect width={TILE * M.hatch.stripe} height={TILE} fill={theme.palette.text.secondary} />
+        <Rect width={TILE * M.hatch.lineShare} height={TILE} fill={theme.palette.text.secondary} />
       </Pattern>
     </Defs>
   );

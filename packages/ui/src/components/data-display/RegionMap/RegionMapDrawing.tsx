@@ -148,7 +148,7 @@ function Hatch({ id, pitch, theme }: { id: string; pitch: number; theme: Theme }
     <defs>
       <pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width={pitch} height={pitch} fill={alpha(theme.palette.text.primary, M.hatch.groundAlpha)} />
-        <rect width={pitch * M.hatch.stripe} height={pitch} fill={theme.palette.text.secondary} />
+        <rect width={pitch * M.hatch.lineShare} height={pitch} fill={theme.palette.text.secondary} />
       </pattern>
     </defs>
   );
