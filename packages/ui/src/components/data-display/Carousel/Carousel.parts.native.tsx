@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
-import type { CarouselBaseProps, CarouselIndicatorsBaseProps, CarouselItem } from './Carousel.base';
+import type { CarouselIndicatorsBaseProps, CarouselItem } from './Carousel.base';
 import {
   ARROW_ALPHA,
   ARROW_OFFSET,
@@ -18,7 +18,6 @@ import {
   arrowPaint,
   indicatorGround,
   markPaint,
-  PHOTO_SCRIM,
   thumbnailPaint,
   type ArrowPaint,
   type MarkPaint,
@@ -26,9 +25,9 @@ import {
 import type { CarouselArrowsProps, CarouselIndicatorsProps, CarouselThumbnailsProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
 import { Icon } from '../../../icons/Icon.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -45,8 +44,6 @@ const styles = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center' },
   outline: { borderWidth: 1 },
   arrow: { position: 'absolute', top: '50%', zIndex: 3 },
-  counter: { position: 'absolute', zIndex: 2 },
-  counterText: { fontWeight: '600', color: WHITE },
   thumbnails: { position: 'absolute', alignSelf: 'center', flexDirection: 'row' },
   thumbnail: { borderWidth: THUMBNAIL.border, overflow: 'hidden' },
   fill: { flex: 1 },
@@ -301,35 +298,6 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
   );
 }
 
-/** The "n of m" chip over the photo; the slides are the live region, not this. */
-export function CarouselCounter({ text, position = 'top-end' }: {
-  text: string;
-  position?: CarouselBaseProps['counterPosition'];
-}): React.JSX.Element {
-  const theme = useUiTheme();
-  const edge = theme.spacing(1.5);
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        styles.counter,
-        {
-          end: edge,
-          [position === 'top-end' ? 'top' : 'bottom']: edge,
-          paddingHorizontal: theme.spacing(1),
-          paddingVertical: theme.spacing(0.25),
-          borderRadius: theme.spacing(2),
-          backgroundColor: PHOTO_SCRIM,
-        },
-      ]}
-    >
-      <Text testID="carousel-counter" style={[muiTypeStyle(theme, 'caption'), styles.counterText]}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 function Thumbnail({ item, index, isActive, side, onSelect }: {
   item: CarouselItem;
   index: number;
@@ -396,3 +364,7 @@ export function CarouselThumbnails({ items, activeIndex, onSelect, size = 'sm', 
     </View>
   );
 }
+
+(CarouselArrows as InlineLevel).inlineLevel = false;
+(CarouselIndicators as InlineLevel).inlineLevel = ({ position }) => position !== 'below';
+(CarouselThumbnails as InlineLevel).inlineLevel = true;

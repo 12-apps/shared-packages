@@ -161,18 +161,18 @@ test.describe('the form components of the native build', () => {
     test(`fields an inline Form holds through something else take a whole line at ${width}`, async ({ page }) => {
       await openAt(page, width);
       const form = await boxOf(page, 'form-held');
-      let end = form.y;
+      const ends = [form.y];
       for (const held of ['component', 'provider', 'suspense', 'card', 'drawn']) {
         const field = await boxOf(page, `form-held-${held}`);
         // A Card pads its field; the others leave it the form's own width.
         if (held === 'card') expect(field.width, held).toBeGreaterThan(form.width - 60);
         else expect(field.width, held).toBeCloseTo(form.width, 0);
-        expect(field.y, held).toBeGreaterThanOrEqual(end - 1);
-        end = field.y + field.height;
+        expect(field.y, held).toBeGreaterThanOrEqual(ends.at(-1)! - 1);
+        ends.push(field.y + field.height);
       }
       // Buttons with no words still share a line.
       const [search, clear] = [await boxOf(page, 'form-held-search'), await boxOf(page, 'form-held-clear')];
-      expect(search.y).toBeGreaterThanOrEqual(end - 1);
+      expect(search.y).toBeGreaterThanOrEqual(ends.at(-1)! - 1);
       expect(clear.y).toBeCloseTo(search.y, 0);
       expect(clear.x).toBeGreaterThanOrEqual(search.x + search.width);
       const over = await boxOf(page, 'form-held-over');

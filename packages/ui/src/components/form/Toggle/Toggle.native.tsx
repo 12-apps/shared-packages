@@ -5,6 +5,7 @@ import { toggleFrame, toggleLabel, togglePaint } from './Toggle.look.native';
 import { TOGGLE_ICON_GAP_PX, TOGGLE_TOUCH_PX } from './Toggle.metrics';
 import type { ToggleProps } from './Toggle.types.native';
 import { webAria } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -87,4 +88,4 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
 });
 
 Toggle.displayName = 'Toggle';
-Object.assign(Toggle, { inlineLevel: true });
+(Toggle as InlineLevel).inlineLevel = true;

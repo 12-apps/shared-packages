@@ -18,6 +18,7 @@ import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -265,7 +266,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
 });
 
 Card.displayName = 'Card';
-Object.assign(Card, { inlineLevel: false });
+(Card as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   spinner: {

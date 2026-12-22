@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CarouselCounter } from './Carousel.counter.native';
 import { useCarouselNavigation, useItemClick } from './Carousel.hooks';
 import { carouselKeyAction } from './Carousel.keys';
 import { CAROUSEL_DEFAULTS, DEFAULT_FRAME_HEIGHT, FRAME_HEIGHTS, SWIPE, TRANSITION_MS } from './Carousel.metrics';
-import { CarouselArrows, CarouselCounter, CarouselIndicators, CarouselThumbnails } from './Carousel.parts.native';
+import { CarouselArrows, CarouselIndicators, CarouselThumbnails } from './Carousel.parts.native';
 import { CarouselTrack } from './Carousel.slide.native';
 import type { CarouselProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
@@ -185,6 +186,3 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
 }
 
 (Carousel as InlineLevel).inlineLevel = false;
-(CarouselArrows as InlineLevel).inlineLevel = false;
-(CarouselIndicators as InlineLevel).inlineLevel = ({ position }) => position !== 'below';
-(CarouselThumbnails as InlineLevel).inlineLevel = true;
