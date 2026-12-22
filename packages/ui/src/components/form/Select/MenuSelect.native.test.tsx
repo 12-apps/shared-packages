@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { BackHandler, Platform, View } from 'react-native';
+import { BackHandler, Platform, Pressable, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import * as folderEntry from './index.native';
@@ -36,7 +36,7 @@ describe('MenuSelect (native): the second entry', () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ value: i, label: `Opção ${i}` }));
     render(<MenuSelect dataTestId="m" options={many} onChange={onChange} />);
     fireEvent.click(screen.getByTestId('m-select'));
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
     expect(screen.getAllByRole('option')).toHaveLength(12);
     fireEvent.click(screen.getByTestId('m-option-7'));
     expect(onChange).toHaveBeenCalledWith({ target: { value: 7 } }, many[7]);
@@ -47,7 +47,7 @@ describe('MenuSelect (native): the second entry', () => {
     render(<MenuSelect options={[]} aria-label="Dia" />);
     fireEvent.click(trigger());
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
     fireEvent.click(trigger());
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
   });
@@ -138,7 +138,7 @@ describe('MenuSelect (native): Back', () => {
       return { remove: () => void handlers.splice(handlers.indexOf(handler), 1) };
     });
     return {
-      press: () => [...handlers].reverse().some((handler) => handler() === true),
+      press: vi.fn(() => [...handlers].reverse().some((handler) => handler() === true)),
       listening: () => handlers.length,
     };
   };
@@ -148,11 +148,8 @@ describe('MenuSelect (native): Back', () => {
     const onClose = vi.fn();
     render(<MenuSelect options={OPTIONS} onClose={onClose} />);
     fireEvent.click(trigger());
-    let consumed = false;
-    act(() => {
-      consumed = back.press();
-    });
-    expect(consumed).toBe(true);
+    act(() => void back.press());
+    expect(back.press).toHaveLastReturnedWith(true);
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     // Closed again: the next Back is the screen's.
@@ -178,19 +175,29 @@ describe('MenuSelect (native): Back', () => {
 });
 
 describe('MenuSelect (native): focus', () => {
-  it('focuses the trigger through inputRef, and keeps ref on the root View', () => {
-    const inputRef = React.createRef<Focusable>();
-    const ref = React.createRef<View>();
-    render(<MenuSelect dataTestId="m" ref={ref} inputRef={inputRef} options={OPTIONS} />);
-    expect(ref.current).toBe(screen.getByTestId('m'));
-    act(() => inputRef.current?.focus());
-    expect(trigger()).toHaveFocus();
+  /** A form that sends the reader to the field that is wrong. */
+  function Form({ disabled, rootRef }: { disabled?: boolean; rootRef?: React.Ref<View> }): React.JSX.Element {
+    const field = React.useRef<Focusable>(null);
+    return (
+      <>
+        <MenuSelect dataTestId="m" ref={rootRef} inputRef={field} options={OPTIONS} disabled={disabled} />
+        {/* eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- the handle's own synchronous focus(), the call under test; its result is awaited below. */}
+        <Pressable testID="send" onPress={() => field.current?.focus()} />
+      </>
+    );
+  }
+
+  it('focuses the trigger through inputRef, and keeps ref on the root View', async () => {
+    const root = React.createRef<View>();
+    render(<Form rootRef={root} />);
+    fireEvent.click(screen.getByTestId('send'));
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    expect(root.current).toBe(screen.getByTestId('m'));
   });
 
-  it('leaves the focus where it was while disabled', () => {
-    const inputRef = React.createRef<Focusable>();
-    render(<MenuSelect inputRef={inputRef} options={OPTIONS} disabled />);
-    act(() => inputRef.current?.focus());
-    expect(trigger()).not.toHaveFocus();
+  it('leaves the focus where it was while disabled', async () => {
+    render(<Form disabled />);
+    fireEvent.click(screen.getByTestId('send'));
+    await waitFor(() => expect(document.body).toHaveFocus());
   });
 });
