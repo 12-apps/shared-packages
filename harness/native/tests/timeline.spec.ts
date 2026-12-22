@@ -25,11 +25,16 @@ const openTimeline = async (page: Page, name: string): Promise<Locator> => {
   return timeline;
 };
 
+/** The entry that carries this title: its dot, its line and its card. */
+const entryOf = (timeline: Locator, title: string): Locator => timeline.getByTestId('timeline-item-container').filter({ hasText: title });
+
 test.describe('Timeline (native build)', () => {
   test('the line runs from each dot to the next one', async ({ page }) => {
     const rail = await openTimeline(page, 'rail');
-    const line = await boxOf(rail.getByTestId('timeline-connector').first());
-    const [first, second] = [await boxOf(rail.getByTestId('timeline-dot').nth(0)), await boxOf(rail.getByTestId('timeline-dot').nth(1))];
+    const placed = entryOf(rail, 'Pedido recebido');
+    const line = await boxOf(placed.getByTestId('timeline-connector'));
+    const first = await boxOf(placed.getByTestId('timeline-dot'));
+    const second = await boxOf(entryOf(rail, 'Pedido separado').getByTestId('timeline-dot'));
     expect(line.y).toBeCloseTo(first.y + first.height, 0);
     expect(line.y + line.height).toBeCloseTo(second.y, 0);
     expect(line.x + line.width / 2).toBeCloseTo(first.x + first.width / 2, 0);
@@ -40,7 +45,7 @@ test.describe('Timeline (native build)', () => {
     const rail = await openTimeline(page, 'rail');
     const words = rail.getByText('Recebemos o seu pedido e já avisamos a loja');
     await expect(words).toBeHidden();
-    await rail.getByRole('button', { name: 'Mostrar detalhes do item' }).first().click();
+    await entryOf(rail, 'Pedido recebido').getByRole('button', { name: 'Mostrar detalhes do item' }).click();
     await expect(words).toBeVisible();
     await expect(page.getByText('Timeline: Nada tocado')).toBeVisible();
     await rail.getByRole('button', { name: 'Ver pedido' }).click();
@@ -52,8 +57,9 @@ test.describe('Timeline (native build)', () => {
 
   test('alternating puts the second dot past its card', async ({ page }) => {
     const alternating = await openTimeline(page, 'alternating');
-    const dot = await boxOf(alternating.getByTestId('timeline-dot').nth(1));
-    const card = await boxOf(alternating.getByTestId('timeline-card').nth(1));
+    const packed = entryOf(alternating, 'Pedido separado');
+    const dot = await boxOf(packed.getByTestId('timeline-dot'));
+    const card = await boxOf(packed.getByTestId('timeline-card'));
     expect(dot.x).toBeGreaterThan(card.x + card.width);
     await alternating.screenshot({ path: 'test-results/timeline-alternating.png' });
     await (await openTimeline(page, 'compact')).screenshot({ path: 'test-results/timeline-compact.png' });
@@ -61,11 +67,12 @@ test.describe('Timeline (native build)', () => {
 
   test('horizontal keeps 280 px an entry, and opening one moves no card sideways', async ({ page }) => {
     const row = await openTimeline(page, 'horizontal');
-    const [first, second] = [row.getByTestId('timeline-item-container').nth(0), row.getByTestId('timeline-item-container').nth(1)];
-    expect((await boxOf(second)).x - (await boxOf(first)).x).toBeGreaterThanOrEqual(296);
-    const card = row.getByTestId('timeline-card').first();
+    const placed = entryOf(row, 'Pedido recebido');
+    const card = placed.getByTestId('timeline-card');
+    const next = await boxOf(entryOf(row, 'Pedido separado').getByTestId('timeline-card'));
+    expect(next.x - (await boxOf(card)).x).toBeGreaterThanOrEqual(296);
     const before = await boxOf(card);
-    await row.getByRole('button', { name: 'Mostrar detalhes do item' }).first().click();
+    await placed.getByRole('button', { name: 'Mostrar detalhes do item' }).click();
     await expect(row.getByText('Recebemos o seu pedido e já avisamos a loja')).toBeVisible();
     const after = await boxOf(card);
     expect([after.x, after.width]).toEqual([before.x, before.width]);
