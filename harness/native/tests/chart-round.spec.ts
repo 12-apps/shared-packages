@@ -137,9 +137,11 @@ test.describe('the round charts of the native build', () => {
   });
 
   test('a narrow donut keeps its centre in the hole and its tooltip on the card', async ({ page }) => {
+    // Still from the first frame: the slices grow in otherwise, and are measured on the way.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openGallery(page);
     const plot = page.getByTestId('chart-donut-plot');
-    const hole = await plot.locator('path[fill-rule="evenodd"]').evaluateAll((slices) => {
+    const ring = await plot.locator('path[fill-rule="evenodd"]').evaluateAll((slices) => {
       const boxes = slices.map((slice) => slice.getBoundingClientRect());
       return { left: Math.min(...boxes.map(({ left }) => left)), right: Math.max(...boxes.map(({ right }) => right)), top: Math.min(...boxes.map(({ top }) => top)) };
     });
@@ -151,11 +153,11 @@ test.describe('the round charts of the native build', () => {
     });
     expect(said.needed).toBeLessThanOrEqual(said.has + 0.5);
     const centre = await boxOf(total);
-    expect(centre.x).toBeGreaterThan(hole.left);
-    expect(centre.x + centre.width).toBeLessThan(hole.right);
+    expect(centre.x).toBeGreaterThan(ring.left);
+    expect(centre.x + centre.width).toBeLessThan(ring.right);
 
     const box = await boxOf(plot);
-    await pressAt(page, 'chart-donut', (hole.left + hole.right) / 2 - box.x, hole.top - box.y + 6);
+    await pressAt(page, 'chart-donut', (ring.left + ring.right) / 2 - box.x, ring.top - box.y + 6);
     const tooltip = page.getByTestId('chart-donut-tooltip');
     await expect(tooltip).toContainText('Cartão de crédito parcelado');
     const card = await boxOf(page.getByTestId('chart-donut'));
