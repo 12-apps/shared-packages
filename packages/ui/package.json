@@ -249,6 +249,10 @@
       "default": "./dist/data-display/ScheduleGrid.js"
     },
     "./data-display/ShareBar": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/ShareBar/index.native.d.ts",
+        "default": "./dist/native/data-display/ShareBar.js"
+      },
       "types": "./dist/types/components/data-display/ShareBar/index.d.ts",
       "default": "./dist/data-display/ShareBar.js"
     },
