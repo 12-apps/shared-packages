@@ -6,6 +6,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSection } from './DataSections';
+import { OverlayFocusSection } from './FocusSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -193,6 +194,7 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
       <DrawerSection />
