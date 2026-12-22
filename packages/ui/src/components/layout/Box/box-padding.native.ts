@@ -103,6 +103,17 @@ function drawnValue(style: Record<string, unknown>, names: string[]): number | u
   return style[retaken ? 'padding' : name] as number;
 }
 
+/** Puts the `style`'s start or end on the physical `side` it lands on. */
+function settleSide(drawn: Record<string, unknown>, style: Record<string, unknown>, padding: Record<string, unknown>, side: string, names: string[], logicalWins: boolean): void {
+  // Under a percentage the box keeps the string, and the content draws its 0.
+  const value = drawnValue(style, names) ?? drawnValue(padding, names);
+  const physical = typeof style[side] === 'number';
+  if (value === undefined && !physical) return;
+  if (value !== undefined && (!physical || logicalWins)) drawn[side] = value;
+  // The side is settled: a start or end left here would be read as the other one.
+  names.forEach((name) => delete drawn[name]);
+}
+
 /**
  * What a scrolling box's content draws across, for `contentWidth`: the yield,
  * then the `style`, whose start or end is put on the physical side it lands on,
@@ -118,15 +129,8 @@ export function drawnPadding<L extends NativeBoxLayout>(layout: L, padding: View
   const [start, end] = mirrored ? ['paddingRight', 'paddingLeft'] : ['paddingLeft', 'paddingRight'];
   // Without the swap, a device draws the start or end over the physical side it shares.
   const logicalWins = Platform.OS !== 'web' && !I18nManager.doLeftAndRightSwapInRTL;
-  for (const [side, names] of [[start, STARTS], [end, ENDS]] as Array<[string, string[]]>) {
-    // Under a percentage the box keeps the string, and the content draws its 0.
-    const value = drawnValue(style, names) ?? drawnValue(padding as Record<string, unknown>, names);
-    const physical = typeof style[side] === 'number';
-    if (value === undefined && !physical) continue;
-    if (value !== undefined && (!physical || logicalWins)) drawn[side] = value;
-    // The side is settled: a start or end left here would be read as the other one.
-    for (const name of names) delete drawn[name];
-  }
+  settleSide(drawn, style, padding as Record<string, unknown>, start, STARTS, logicalWins);
+  settleSide(drawn, style, padding as Record<string, unknown>, end, ENDS, logicalWins);
   return drawn as ViewStyle;
 }
 
