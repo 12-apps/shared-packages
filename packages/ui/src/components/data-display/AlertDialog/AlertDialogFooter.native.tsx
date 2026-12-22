@@ -22,8 +22,11 @@ interface FooterFocus {
   /** Which button opens with the focus. */
   wanted: AlertDialogButton;
   inactive: Record<AlertDialogButton, boolean>;
-  /** Counts the times the window came up: the screen reader can be moved only then. */
-  shown: number;
+  /**
+   * The window is up. Before that a device cannot move its screen reader, and
+   * in a browser the modal has yet to note who had the focus, to give it back.
+   */
+  shown: boolean;
   /** Where the focus goes when no button can hold it. */
   focusDialog: () => void;
 }
@@ -45,6 +48,7 @@ function useFooterFocus({ wanted, inactive, shown, focusDialog }: FooterFocus) {
   });
   const { cancel, confirm } = refs;
   React.useEffect(() => {
+    if (!shown) return;
     if (latest.current.inactive[wanted]) latest.current.focusDialog();
     else focusOn((wanted === 'cancel' ? cancel : confirm).current);
   }, [cancel, confirm, wanted, shown]);

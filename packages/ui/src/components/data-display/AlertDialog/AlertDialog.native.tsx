@@ -161,7 +161,10 @@ export function AlertDialog({
   const id = React.useId();
   const ids = { title: `${id}-title`, description: `${id}-description` };
   const hasDescription = Boolean(description);
-  const [shown, setShown] = React.useState(0);
+  const [shown, setShown] = React.useState(false);
+  React.useEffect(() => {
+    if (!open) setShown(false);
+  }, [open]);
   const paper = usePaperFocus(open);
   const titleRef = React.useRef<RNText>(null);
   const scroller = useScroller();
@@ -183,8 +186,7 @@ export function AlertDialog({
     <ModalLayer
       open={open}
       onRequestDismiss={() => onClose?.()}
-      // A device can move its screen reader only once the window is up.
-      onShow={Platform.OS === 'web' ? undefined : () => setShown((times) => times + 1)}
+      onShow={() => setShown(true)}
       backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(false) }}
       layerStyle={layerStyle(theme, insets)}
       liftStyle={(overlap) => liftStyle(theme, insets, overlap)}

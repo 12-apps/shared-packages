@@ -272,10 +272,10 @@ describe('AlertDialog (native) for a screen reader', () => {
       expect(announce).not.toHaveBeenCalled();
     });
 
-    it('puts the screen reader on the button that opens focused, again once the window is up', () => {
+    it('puts the screen reader on the button that opens focused, once, when the window is up', () => {
       on('android');
       ask({ initialFocus: 'cancel' });
-      expect(moveReader).toHaveBeenCalledTimes(2);
+      expect(moveReader).toHaveBeenCalledTimes(1);
       expect(moveReader).toHaveBeenLastCalledWith(part('cancel-button'), 'focus');
     });
 
@@ -297,6 +297,24 @@ describe('AlertDialog (native) focus', () => {
   ])('opens on %s', (_name, props, suffix) => {
     ask(props);
     expect(part(suffix)).toHaveFocus();
+  });
+
+  it('gives the focus back to the button that opened it, every time', async () => {
+    const dialog = (open: boolean): React.ReactElement => (
+      <>
+        <button type="button">Abrir</button>
+        {question([], { open })}
+      </>
+    );
+    const { rerender } = render(dialog(false));
+    const opener = screen.getByRole('button', { name: 'Abrir' });
+    opener.focus();
+    for (const _time of [1, 2]) {
+      rerender(dialog(true));
+      expect(part('confirm-button')).toHaveFocus();
+      rerender(dialog(false));
+      await waitFor(() => expect(opener).toHaveFocus());
+    }
   });
 
   it('opens on the dialog when that button is off', () => {
