@@ -31,7 +31,6 @@ export const headerLook: ViewStyle = { flexDirection: 'row', alignItems: 'center
 /** The title and what stands beside it, which drops under it when there is no room. */
 export const titleRowLook = (theme: UiTheme): ViewStyle => ({
   flex: 1,
-  minWidth: 0,
   flexDirection: 'row',
   alignItems: 'center',
   flexWrap: 'wrap',
@@ -39,7 +38,6 @@ export const titleRowLook = (theme: UiTheme): ViewStyle => ({
 });
 
 export const controlLook = (theme: UiTheme): ViewStyle => ({
-  flexShrink: 0,
   flexDirection: 'row',
   alignItems: 'center',
   gap: theme.spacing(SETTING_SPACE.controlGap),

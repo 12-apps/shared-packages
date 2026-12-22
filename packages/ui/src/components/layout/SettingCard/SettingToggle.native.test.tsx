@@ -16,6 +16,8 @@ import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 const light = createUiTheme();
 const dark = createUiTheme({ mode: 'dark' });
 
+const ROW = { flexDirection: 'row', alignItems: 'center' };
+
 const setting = (props: Partial<SettingToggleProps> = {}) => (
   <SettingToggle title="Avisos por e-mail" checked={false} onChange={vi.fn()} copy={COPY} testID="s" {...props} />
 );
@@ -135,8 +137,16 @@ describe('SettingToggle (native) surface', () => {
   it('gives a long title a box that wraps, beside a switch that keeps its size', () => {
     render(setting());
     expect(screen.getByTestId('s-title')).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
-    expect(screen.getByTestId('s-title').parentElement).toHaveStyle({ flexWrap: 'wrap', minWidth: '0px', gap: '8px' });
-    expect(screen.getByTestId('s-switch-container').parentElement).toHaveStyle({ flexShrink: '0', gap: '8px' });
+    expect(screen.getByTestId('s-title').parentElement).toHaveStyle({
+      ...ROW,
+      flexGrow: '1',
+      flexWrap: 'wrap',
+      minWidth: '0px',
+      gap: '8px',
+    });
+    const control = screen.getByTestId('s-switch-container').parentElement;
+    expect(control).toHaveStyle({ ...ROW, flexShrink: '0', gap: '8px' });
+    expect(control?.parentElement).toHaveStyle({ ...ROW, gap: '12px' });
   });
 });
 
@@ -194,6 +204,7 @@ describe('SettingToggle (native) saving', () => {
   it('ignores a second flip while it saves, on the switch and on the row', async () => {
     const { onChange, accept } = renderSaving();
     await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('s')).toHaveStyle({ cursor: 'auto' });
     fireEvent.click(toggle());
     fireEvent.click(screen.getByTestId('s-title'));
     await accept();

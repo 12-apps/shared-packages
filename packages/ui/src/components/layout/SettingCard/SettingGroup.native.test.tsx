@@ -61,10 +61,11 @@ describe('SettingGroup (native)', () => {
       borderLeftColor: theme.palette.divider,
     });
     const hint = screen.getByTestId('r-hint');
-    expect(hint).toHaveStyle({ flexDirection: 'row', gap: '8px' });
-    expect(screen.getByTestId('icon-InfoOutlined')).toHaveStyle({ marginTop: '2px' });
+    expect(hint).toHaveStyle({ flexDirection: 'row', alignItems: 'flex-start', gap: '8px' });
+    expect(screen.getByTestId('icon-InfoOutlined')).toHaveStyle({ marginTop: '2px', flexShrink: '0' });
+    expect(screen.getByTestId('icon-InfoOutlined')).toHaveAttribute('width', '16');
     expect(screen.getByTestId('icon-InfoOutlined').querySelector('path')).toHaveAttribute('fill', theme.palette.text.secondary);
-    expect(screen.getByText(HINT)).toHaveStyle({ color: theme.palette.text.secondary, minWidth: '0px' });
+    expect(screen.getByText(HINT)).toHaveStyle({ color: theme.palette.text.secondary, flexGrow: '1', minWidth: '0px' });
   });
 
   it('dims its rows and says why while the main switch is off, or disabled', () => {

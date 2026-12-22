@@ -83,6 +83,16 @@ describe('a setting on a device', () => {
     expect(claim()).toBe(true);
   });
 
+  it('takes its own focus to the switch, never one that rose from a control inside', () => {
+    render(<SettingToggle title="Avisos" checked={false} onChange={vi.fn()} copy={COPY} testID="s" />);
+    const focus = vi.spyOn(screen.getByTestId('s-switch'), 'focus');
+    const onFocus = byId('s')?.onFocus as (event: object) => void;
+    onFocus({ target: 'control', currentTarget: 'row' });
+    expect(focus).not.toHaveBeenCalled();
+    act(() => onFocus({ target: 'row', currentTarget: 'row' }));
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
   it('hides a group`s dimmed rows, and makes its title a touch and nothing more', () => {
     render(
       <SettingGroup title="Entrega" checked={false} onChange={vi.fn()} copy={COPY} inactiveHint="Ative" testID="g">

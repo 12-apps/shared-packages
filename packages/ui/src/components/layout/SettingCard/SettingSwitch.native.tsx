@@ -142,7 +142,7 @@ export function SettingSwitchBlock(props: SettingSwitchBlockProps): React.JSX.El
   return (
     <>
       <View style={headerLook}>
-        {icon ? <View aria-hidden style={{ flexShrink: 0 }}>{inkedIcon(icon, theme.palette.text.secondary)}</View> : null}
+        {icon ? <View aria-hidden>{inkedIcon(icon, theme.palette.text.secondary)}</View> : null}
         <View style={titleRowLook(theme)}>
           <SettingTitle {...props} theme={theme} />
           {titleAction ? <View {...OWN_TOUCH}>{titleAction}</View> : null}
