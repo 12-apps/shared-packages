@@ -7,6 +7,7 @@ import { Stack } from '../../layout/Stack/Stack';
 import { Text } from '../../typography/Text/Text';
 import { Button } from '../Button/Button';
 import { Input } from '../Input/outlined';
+import { NumberField } from '../NumberField/NumberField';
 
 const LONG_LABEL = 'Nome do cliente que vai ficar responsável pelo pagamento da comanda';
 
@@ -126,6 +127,28 @@ export const Variants: Story = {
       ))}
     </Stack>
   ),
+};
+
+/** Two fields share a row and shrink to fit it, down to a 320 screen. */
+export const SideBySide: Story = {
+  render: () => (
+    <Form>
+      <Stack direction="row" gap={2} dataTestId="pair">
+        <FormField name="pair-first" label="Nome" required dataTestId="first">
+          <Input id="pair-first" fullWidth />
+        </FormField>
+        <FormField name="pair-last" label="Tempo de preparo" helperText="Do pedido até a mesa" dataTestId="last">
+          <NumberField id="pair-last" value={15} suffix="min" onChange={() => undefined} />
+        </FormField>
+      </Stack>
+    </Form>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [pair, first, last] = ['pair', 'first', 'last'].map((id) => canvas.getByTestId(id).getBoundingClientRect());
+    await expect(first.right).toBeLessThanOrEqual(last.left);
+    await expect(last.right).toBeLessThanOrEqual(pair.right + 1);
+  },
 };
 
 /** Pressing a label focuses the field its `htmlFor` names, and one that names nothing does nothing. */

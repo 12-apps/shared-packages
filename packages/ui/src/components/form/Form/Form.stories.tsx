@@ -265,6 +265,8 @@ export const MaxWidthVariations: Story = {
 };
 
 export const ComplexForm: Story = {
+  // The centred canvas sizes itself to its content, so it never tells two fields side by side to fit a phone.
+  parameters: { layout: 'padded' },
   args: {
     variant: 'vertical',
     maxWidth: 'lg',
