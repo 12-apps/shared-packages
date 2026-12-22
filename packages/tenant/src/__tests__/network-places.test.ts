@@ -43,32 +43,32 @@ function place(
 }
 
 function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
-  let committed = new Map(initial.map((row) => [row.id, { ...row }]));
-  const calls: string[] = [];
-  let next = 0;
-  const rowsOf = (tx: FakeTx | undefined) => tx?.rows ?? committed;
+  // One state object, mutated by property: the commit and the id sequence live here.
+  const state = { committed: new Map(initial.map((row) => [row.id, { ...row }])), next: 0 };
+  const callLog: string[] = [];
+  const rowsOf = (tx: FakeTx | undefined) => tx?.rows ?? state.committed;
   const copy = (row: TenantPlace): TenantPlace => ({ ...row });
   const port: TenantPlacesPort<FakeTx> = {
     treeNode: async (id, tx) => {
-      calls.push('treeNode');
+      callLog.push('treeNode');
       const row = rowsOf(tx).get(id);
       return row ? { id: row.id, parentId: row.parentId, path: row.path } : null;
     },
     treeAncestors: async (id, tx) => {
-      calls.push('treeAncestors');
+      callLog.push('treeAncestors');
       const row = rowsOf(tx).get(id);
       if (!row) return [];
       const ids = new Set(row.path.slice(1, -1).split('/'));
       return [...rowsOf(tx).values()].filter((node) => ids.has(node.id)).map(copy);
     },
     treeDescendants: async (id, tx) => {
-      calls.push('treeDescendants');
+      callLog.push('treeDescendants');
       const row = rowsOf(tx).get(id);
       if (!row) return [];
       return [...rowsOf(tx).values()].filter((node) => node.path.startsWith(row.path)).map(copy);
     },
     moveSubtree: async (move, tx) => {
-      calls.push('moveSubtree');
+      callLog.push('moveSubtree');
       const rows = tx.rows;
       const top = rows.get(move.id);
       if (!top || top.path !== move.fromPath) return 0;
@@ -80,22 +80,22 @@ function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
       return moving.length;
     },
     place: async (id, tx) => {
-      calls.push('place');
+      callLog.push('place');
       const row = rowsOf(tx).get(id);
       return row ? copy(row) : null;
     },
     placesBelow: async (id, tx) => {
-      calls.push('placesBelow');
+      callLog.push('placesBelow');
       const row = rowsOf(tx).get(id);
       if (!row) return [];
       return [...rowsOf(tx).values()].filter((node) => node.path.startsWith(row.path)).map(copy);
     },
     placeChildren: async (parentId, tx) => {
-      calls.push('placeChildren');
+      callLog.push('placeChildren');
       return [...rowsOf(tx).values()].filter((node) => node.parentId === parentId).map(copy);
     },
     addressTaken: async (address, at, tx) => {
-      calls.push('addressTaken');
+      callLog.push('addressTaken');
       return [...tx.rows.values()].some(
         (row) =>
           row.id !== at.exceptId &&
@@ -104,9 +104,9 @@ function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
       );
     },
     createPlace: async (draft, tx) => {
-      calls.push('createPlace');
-      next += 1;
-      const id = `new${next}`;
+      callLog.push('createPlace');
+      state.next += 1;
+      const id = `new${state.next}`;
       const row: TenantPlace = {
         id,
         kind: draft.kind,
@@ -120,38 +120,36 @@ function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
       return copy(row);
     },
     renamePlace: async (id, name, tx) => {
-      calls.push('renamePlace');
+      callLog.push('renamePlace');
       const row = tx.rows.get(id);
       if (!row) return 0;
       row.name = name;
       return 1;
     },
     setPlaceCode: async (id, code, tx) => {
-      calls.push('setPlaceCode');
+      callLog.push('setPlaceCode');
       const row = tx.rows.get(id);
       if (!row) return 0;
       row.code = code;
       return 1;
     },
     deletePlaces: async (ids, tx) => {
-      calls.push('deletePlaces');
-      let deleted = 0;
-      for (const id of ids) if (tx.rows.delete(id)) deleted += 1;
-      return deleted;
+      callLog.push('deletePlaces');
+      return ids.filter((id) => tx.rows.delete(id)).length;
     },
   };
   /** Run an act in a transaction: committed only when it resolves. */
   async function inTx<T>(act: (tx: FakeTx) => Promise<T>): Promise<T> {
-    const tx: FakeTx = { rows: new Map([...committed].map(([id, row]) => [id, { ...row }])) };
+    const tx: FakeTx = { rows: new Map([...state.committed].map(([id, row]) => [id, { ...row }])) };
     const result = await act(tx);
-    committed = tx.rows;
+    state.committed = tx.rows;
     return result;
   }
   return {
     port,
-    calls,
+    calls: callLog,
     inTx,
-    rows: () => committed,
+    rows: () => state.committed,
   };
 }
 
@@ -178,9 +176,8 @@ function network() {
 }
 
 function setup(hooks?: TenantPlaceHooks<FakeTx>, scope?: AddressScope) {
-  const host = memoryHost(network(), scope);
-  const places = createTenantPlaces(host.port, hooks === undefined ? {} : { hooks });
-  return { ...host, places };
+  const fake = memoryHost(network(), scope);
+  return { ...fake, places: createTenantPlaces(fake.port, hooks === undefined ? {} : { hooks }) };
 }
 
 async function refusal(promise: Promise<unknown>): Promise<TenantPlaceError> {
