@@ -19,6 +19,12 @@ function resizeTo(room: number): void {
   act(() => browser.resize());
 }
 
+/** The page's own font arrives: the same labels, other widths. */
+function loadFont(fonts: EventTarget, widths: Record<string, number>): void {
+  browser.widths = widths;
+  act(() => void fonts.dispatchEvent(new Event('loadingdone')));
+}
+
 class RowObserver {
   constructor(notify: () => void) {
     browser.resize = notify;
@@ -129,9 +135,8 @@ describe('ChoiceRow (web), measured', () => {
     Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
     try {
       const { unmount } = render(two());
-      browser.widths = { ...browser.widths, B: 197 };
       expect(columns()).toBe(EQUAL_COLUMNS);
-      act(() => void fonts.dispatchEvent(new Event('loadingdone')));
+      loadFont(fonts, { A: 100, B: 197 });
       expect(columns()).toBe(ONE_COLUMN);
 
       const removed = vi.spyOn(fonts, 'removeEventListener');
