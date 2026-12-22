@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { isFractionCap } from '../AspectRatio/AspectRatio.base';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 
@@ -37,7 +38,7 @@ const PX = /^(\d+(?:\.\d+)?)px$/;
  * its parent (`NATIVE-NOTES.md`).
  */
 export function nativeWidth(width: number | string, fontScale: number): DimensionValue | undefined {
-  if (typeof width === 'number') return width <= 1 && width !== 0 ? `${width * 100}%` : width * fontScale;
+  if (typeof width === 'number') return isFractionCap(width) ? `${width * 100}%` : width * fontScale;
   if (PERCENT.test(width)) return width as `${number}%`;
   const px = PX.exec(width);
   return px ? Number(px[1]) : undefined;
