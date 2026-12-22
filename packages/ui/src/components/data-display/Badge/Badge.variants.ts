@@ -14,7 +14,6 @@ import {
   SECONDARY_BORDER_ALPHA,
 } from './Badge.metrics';
 import type { BadgePalette, BadgeSizeStyles } from './Badge.styles';
-import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -56,7 +55,7 @@ const BADGE_VARIANTS: Record<
         padding: sizeStyles.padding,
         borderRadius: sizeStyles.pillRadius }),
   glass: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: alpha(tintOf(colorPalette), GLASS_BACKGROUND_ALPHA),
+        backgroundColor: alpha(colorPalette.main, GLASS_BACKGROUND_ALPHA),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
         WebkitBackdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
         border: `1px solid ${alpha(colorPalette.main, GLASS_BORDER_ALPHA)}`,
@@ -77,7 +76,7 @@ const BADGE_VARIANTS: Record<
         padding: sizeStyles.padding,
         borderRadius: sizeStyles.pillRadius }),
   secondary: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: alpha(tintOf(colorPalette), SECONDARY_BACKGROUND_ALPHA),
+        backgroundColor: alpha(colorPalette.main, SECONDARY_BACKGROUND_ALPHA),
         color: colorPalette.main,
         border: `1px solid ${alpha(colorPalette.main, SECONDARY_BORDER_ALPHA)}`,
         minWidth: sizeStyles.minWidth,

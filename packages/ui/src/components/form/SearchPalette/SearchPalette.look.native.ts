@@ -13,7 +13,6 @@ import {
   TRAILING_FONT_SIZE,
 } from './SearchPalette.metrics';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -105,7 +104,7 @@ export function rowStyle(theme: UiTheme, active: boolean): ViewStyle {
     gap: theme.spacing(RESULT_ROW.gap),
     paddingHorizontal: theme.spacing(RESULT_ROW.px),
     paddingVertical: theme.spacing(RESULT_ROW.py),
-    backgroundColor: active ? alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme)) : undefined,
+    backgroundColor: active ? alpha(theme.palette.primary.main, selectedWashAlpha(theme)) : undefined,
   };
 }
 

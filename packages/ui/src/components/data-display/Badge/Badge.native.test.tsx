@@ -8,7 +8,6 @@ import { Badge } from './Badge.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
-import { tintOf } from '../../../tokens/hover-fill';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -113,9 +112,9 @@ describe('Badge (native)', () => {
     const main = theme.palette.primary.main;
     expect(chip('o').style.borderTopColor).toBe(paint(main));
     expect(chip('o').style.borderTopWidth).toBe('2px');
-    expect(chip('s').style.backgroundColor).toBe(alpha(tintOf(theme.palette.primary), 0.15));
+    expect(chip('s').style.backgroundColor).toBe(alpha(main, 0.15));
     expect(chip('x').style.backgroundColor).toBe(paint(theme.palette.danger.main));
-    expect(chip('g').style.backgroundColor).toBe(alpha(tintOf(theme.palette.primary), 0.1));
+    expect(chip('g').style.backgroundColor).toBe(alpha(main, 0.1));
     const destructive = screen.getByTestId('x-content').firstElementChild as HTMLElement;
     expect(destructive.style.fontWeight).toBe('700');
     const glass = screen.getByTestId('g-content').firstElementChild as HTMLElement;

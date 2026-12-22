@@ -21,7 +21,6 @@ const HOVER_TINT = 0x05 / 0xff;
 const GHOST_HOVER_TINT = 0x08 / 0xff;
 import type { UploadButtonCopy } from '../../../copy';
 import type { UploadButtonProps } from './UploadButton.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 
 /** Shared shape for the two trigger variants. */
@@ -61,12 +60,12 @@ export function UploadDropzone({
         padding: 3,
         textAlign: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        backgroundColor: isDragOver ? alpha(tintOf(theme.palette.primary), DRAG_OVER_TINT) : 'transparent',
+        backgroundColor: isDragOver ? alpha(theme.palette.primary.main, DRAG_OVER_TINT) : 'transparent',
         transition: 'all 0.2s ease-in-out',
         ...(!disabled && {
           '&:hover': {
             borderColor: theme.palette.primary.main,
-            backgroundColor: alpha(tintOf(theme.palette.primary), HOVER_TINT),
+            backgroundColor: alpha(theme.palette.primary.main, HOVER_TINT),
           },
         }),
         opacity: disabled ? 0.6 : 1,
@@ -127,7 +126,7 @@ export function UploadTrigger({
       aria-describedby={describedBy}
       sx={{
         ...(variant === 'ghost' && {
-          '&:hover': { backgroundColor: alpha(tintOf(theme.palette.primary), GHOST_HOVER_TINT) },
+          '&:hover': { backgroundColor: alpha(theme.palette.primary.main, GHOST_HOVER_TINT) },
         }),
       }}
     >

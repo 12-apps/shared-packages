@@ -12,7 +12,6 @@ import {
   TRACK_ALPHA,
   progressPalette,
 } from './Progress.metrics';
-import { tintOf } from '../../../tokens/hover-fill';
 import { MUI_TYPE } from '../../../tokens/mui-type';
 import { alpha } from '../../../tokens/color';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -31,7 +30,7 @@ export function trackStyle(theme: UiTheme, size: ProgressSize, color: ColorValue
     width: '100%',
     height,
     borderRadius: height / 2,
-    backgroundColor: alpha(tintOf(progressPalette(theme, color)), TRACK_ALPHA),
+    backgroundColor: alpha(progressPalette(theme, color).main, TRACK_ALPHA),
     // The bar inherits the track's radius on the web; here it is clipped to it.
     overflow: 'hidden',
   };
@@ -47,7 +46,7 @@ function barPaint(variant: ProgressVariant, palette: UiPaletteColor): ViewStyle 
       return { backgroundColor: palette.main };
     case 'glass':
       return {
-        backgroundColor: alpha(tintOf(palette), GLASS_BAR_ALPHA),
+        backgroundColor: alpha(palette.main, GLASS_BAR_ALPHA),
         borderWidth: 1,
         borderColor: alpha(palette.main, GLASS_BAR_BORDER_ALPHA),
       };
@@ -82,7 +81,7 @@ export function segmentStyle(
     flex: 1,
     height,
     borderRadius: height / 2,
-    backgroundColor: a.filled ? palette.main : alpha(tintOf(palette), TRACK_ALPHA),
+    backgroundColor: a.filled ? palette.main : alpha(palette.main, TRACK_ALPHA),
     ...(a.glow && a.filled ? { boxShadow: glowShadow(palette.main, SEGMENT_GLOW) } : {}),
   };
 }

@@ -13,7 +13,6 @@ import type { SelectVariant } from './Select.base';
 import { INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { fieldLook, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -83,7 +82,7 @@ export function optionStyle(theme: UiTheme, selected: boolean, disabled: boolean
     paddingVertical: SELECT_MENU.itemPaddingVertical,
     paddingHorizontal: SELECT_MENU.itemPaddingHorizontal,
     backgroundColor: selected
-      ? alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme))
+      ? alpha(theme.palette.primary.main, selectedWashAlpha(theme))
       : 'transparent',
     opacity: disabled ? SELECT_MENU.disabledOpacity : 1,
   };

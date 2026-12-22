@@ -15,7 +15,6 @@ import {
   pulseAnimation,
 } from './Progress.styles';
 import type { ProgressProps, ProgressSize, ProgressVariant } from './Progress.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 const StyledLinearProgress = styled(LinearProgress, {
@@ -34,7 +33,7 @@ const StyledLinearProgress = styled(LinearProgress, {
   return {
     height: rem(theme, sizeStyles.heightPx),
     borderRadius: rem(theme, sizeStyles.heightPx / 2),
-    backgroundColor: alpha(tintOf(colorPalette), 0.1),
+    backgroundColor: alpha(colorPalette.main, 0.1),
 
     '& .MuiLinearProgress-bar': {
       borderRadius: 'inherit',
@@ -86,7 +85,7 @@ const SegmentedProgress: React.FC<{
             // In `sx` a numeric radius is a multiple of `shape.borderRadius` — relative already.
             borderRadius: sizeStyles.heightPx / 2,
             backgroundColor:
-              index < filledSegments ? colorPalette.main : alpha(tintOf(colorPalette), 0.1),
+              index < filledSegments ? colorPalette.main : alpha(colorPalette.main, 0.1),
             transition: 'all 0.3s ease',
             ...(glow &&
               index < filledSegments && {

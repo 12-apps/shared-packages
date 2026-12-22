@@ -5,7 +5,6 @@ import type { CommandProps } from './Command.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
 
@@ -77,7 +76,7 @@ const glassGrounds = (theme: Theme): string[] =>
   pageGrounds(theme)
     .map((page) => blend(blend(page, '#000', 0.5), theme.palette.background.paper, 0.1))
     .map((glass) => (theme.palette.mode === 'dark' ? blend(glass, absoluteInk(theme).white, Number(getOverlayAlpha(24))) : glass))
-    .flatMap((glass) => [glass, blend(glass, tintOf(theme.palette.primary), 0.16)]);
+    .flatMap((glass) => [glass, blend(glass, theme.palette.primary.main, 0.16)]);
 
 /** The theme inside the paper: every neutral ink is the gradient's own, or is held on the glass. */
 export const commandInkTheme = (theme: Theme, variant: CommandVariant, color: CommandColor): Theme => {

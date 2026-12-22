@@ -12,7 +12,6 @@ import {
   PULSE,
 } from './Progress.metrics';
 import type { ProgressSize, ProgressVariant } from './Progress.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { softNeutral } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -82,7 +81,7 @@ export const barVariantStyles = (
       };
     case 'glass':
       return {
-        backgroundColor: alpha(tintOf(colorPalette), GLASS_BAR_ALPHA),
+        backgroundColor: alpha(colorPalette.main, GLASS_BAR_ALPHA),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)})`,
         border: `1px solid ${alpha(colorPalette.main, GLASS_BAR_BORDER_ALPHA)}`,
       };

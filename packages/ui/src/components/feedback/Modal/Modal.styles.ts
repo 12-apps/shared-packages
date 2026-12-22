@@ -1,7 +1,6 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { tintOf } from '../../../tokens/hover-fill';
 import { scrim, shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -98,7 +97,7 @@ const surface = (theme: Theme, flags: ModalStyleFlags): CSSObject => {
     border: isGlass ? `1px solid ${alpha(theme.palette.primary.main, 0.2)}` : 'none',
     boxShadow,
     ...(gradient && {
-      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.1)}, ${alpha(tintOf(theme.palette.secondary), 0.1)})`,
+      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)}, ${alpha(theme.palette.secondary.main, 0.1)})`,
     }),
   };
 };

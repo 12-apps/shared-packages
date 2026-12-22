@@ -9,7 +9,6 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React, { cloneElement, isValidElement,useState } from 'react';
 
 import type { ContextMenuItem,ContextMenuProps } from './ContextMenu.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -61,19 +60,17 @@ const StyledMenu = styled(Menu, {
 
 // `color` names a palette key (`success`, `warning`, …) that MUI's Theme type does
 // not index, so it is read structurally and falls back to primary.
-const paletteRole = (theme: Theme, color: string): Theme['palette']['primary'] => {
-  const role = (theme.palette as unknown as Partial<Record<string, Theme['palette']['primary']>>)[color];
-  return role?.main ? role : theme.palette.primary;
-};
+const paletteColor = (theme: Theme, color: string): string =>
+  (theme.palette as unknown as Record<string, { main?: string }>)[color]?.main ||
+  theme.palette.primary.main;
 
 const accentStyles = (theme: Theme, color: string): CSSObject => {
-  const role = paletteRole(theme, color);
-  const { main } = role;
+  const main = paletteColor(theme, color);
 
   return {
     color: main,
     '& .MuiListItemIcon-root': { color: main },
-    '&:hover': { backgroundColor: alpha(tintOf(role), 0.08) },
+    '&:hover': { backgroundColor: alpha(main, 0.08) },
   };
 };
 
@@ -85,7 +82,7 @@ const StyledMenuItem = styled(MenuItem, {
   transition: 'all 0.2s ease',
 
   '&:hover': {
-    backgroundColor: alpha(tintOf(dangerous ? theme.palette.error : theme.palette.primary), 0.08),
+    backgroundColor: alpha(dangerous ? theme.palette.error.main : theme.palette.primary.main, 0.08),
   },
 
   ...(dangerous && {

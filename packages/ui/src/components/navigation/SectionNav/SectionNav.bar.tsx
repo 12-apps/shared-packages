@@ -3,7 +3,6 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
 
@@ -169,7 +168,7 @@ function slotSx(theme: Theme, lit: boolean, compact: boolean): SxProps<Theme> {
     color: lit ? 'primary.main' : 'text.secondary',
     // The current slot is marked by more than its colour: a tinted pill behind
     // its icon and a bolder label, so the state survives a colour-blind reading.
-    '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(tintOf(theme.palette.primary), 0.14) },
+    '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(theme.palette.primary.main, 0.14) },
     '& svg': { fontSize: rem(theme, 22) },
     [NOT_LIVE]: { color: 'text.disabled' },
   } as SxProps<Theme>;

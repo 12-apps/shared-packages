@@ -20,7 +20,6 @@ import { inkOn, pageGrounds, paintedOver } from '../../tokens/hold-contrast';
 import { themeHoverFill } from '../../tokens/scales';
 import { createUiTheme } from '../../tokens/theme';
 import { muiThemeOptionsFrom } from '../mui-bridge';
-import { tintOf } from '../../tokens/hover-fill';
 
 afterEach(cleanup);
 
@@ -82,7 +81,7 @@ describe.each(CASES)('$mode, declared $text, $primary', (one) => {
       const flat = blend(blend(page, '#000', 0.5), background.paper, 0.1);
       // A dark dialog's paper lies under MUI's white elevation overlay.
       const glass = theme.palette.mode === 'dark' ? blend(flat, '#fff', Number(getOverlayAlpha(24))) : flat;
-      for (const ground of [glass, blend(glass, tintOf(primary), 0.16)]) {
+      for (const ground of [glass, blend(glass, primary.main, 0.16)]) {
         for (const ink of [palette.text.primary, palette.text.secondary, palette.action.active]) {
           expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(within(text, ground));
         }

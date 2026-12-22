@@ -1,6 +1,7 @@
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { tintOf } from '../../../tokens/hover-fill';
 import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
 
 import type { SettingsNavStatus, SettingsRailBreakpoint } from './SettingsLayout.types';
@@ -21,7 +22,7 @@ export const OPEN_WASH = { rest: 0.12, hover: 0.18 } as const;
  */
 export function openInk(theme: Theme, washes: readonly number[]): string {
   const { primary, mode } = theme.palette;
-  return inkOnPrimaryWash(theme, mode === 'dark' ? primary.light : primary.dark, washes.map((wash) => [wash]));
+  return inkOnPrimaryWash(theme, mode === 'dark' ? primary.light : primary.dark, washes.map((wash) => [wash]), tintOf(primary));
 }
 
 /** Visually hidden, still read aloud — for text a marker's colour cannot carry. */

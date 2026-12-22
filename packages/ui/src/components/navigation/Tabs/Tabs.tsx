@@ -22,7 +22,6 @@ import { TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -44,7 +43,7 @@ const CloseButton = styled(Box)(({ theme }) => ({
   borderRadius: '50%',
   color: theme.palette.action.active,
   '&:hover': {
-    backgroundColor: alpha(tintOf(theme.palette.error), TAB_CLOSE.hoverWash),
+    backgroundColor: alpha(theme.palette.error.main, TAB_CLOSE.hoverWash),
     color: theme.palette.error.main } }));
 
 const BadgeWrapper = styled(Badge)(({ theme }) => ({
@@ -68,7 +67,7 @@ const CountPill = styled('span', {
   };
   const look = {
     neutral: onPaper(action.selected, text.secondary),
-    warning: onPaper(alpha(tintOf(warning), COUNT_PILL.warningWash), warning.dark),
+    warning: onPaper(alpha(warning.main, COUNT_PILL.warningWash), warning.dark),
     danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
   }[tone];
   return {

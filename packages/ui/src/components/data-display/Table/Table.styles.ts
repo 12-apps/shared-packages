@@ -2,7 +2,6 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { TableDensity, TableStripeColor } from './Table.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -81,7 +80,7 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
   default: ({ theme }) => ({
       backgroundColor: theme.palette.background.paper,
       '& .MuiTableHead-root': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), 0.1) } }),
+        backgroundColor: alpha(theme.palette.primary.main, 0.1) } }),
   striped: ({ theme, stripeColor }) => ({
       backgroundColor: theme.palette.background.paper,
       '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': {
@@ -95,10 +94,10 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
       '& .MuiTableCell-root': {
         borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` } }),
   gradient: ({ theme }) => ({
-      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.05)}, ${alpha(tintOf(theme.palette.secondary), 0.05)})`,
+      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.05)}, ${alpha(theme.palette.secondary.main, 0.05)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
       '& .MuiTableHead-root': {
-        background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.15)}, ${alpha(tintOf(theme.palette.secondary), 0.15)})` },
+        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)}, ${alpha(theme.palette.secondary.main, 0.15)})` },
       '& .MuiTableCell-root': {
         borderBottom: `1px solid ${alpha(theme.palette.divider, 0.15)}` } }) };
 
@@ -151,7 +150,7 @@ const stickyHeaderStyles = (
 
 const hoverableRowStyles = (theme: Theme): CSSObject => ({
       '& .MuiTableBody-root .MuiTableRow-root:hover': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
+        backgroundColor: alpha(theme.palette.primary.main, 0.08),
         cursor: 'pointer',
         transition: 'background-color 0.15s ease-in-out' } });
 
@@ -263,9 +262,9 @@ export const tableStyles = ({
 
     // Selection styles
     '& .MuiTableRow-root.selected': {
-      backgroundColor: alpha(tintOf(theme.palette.primary), 0.12),
+      backgroundColor: alpha(theme.palette.primary.main, 0.12),
       '&:hover': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), 0.16) } },
+        backgroundColor: alpha(theme.palette.primary.main, 0.16) } },
 
     // Glow effect
 

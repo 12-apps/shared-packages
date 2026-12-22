@@ -9,7 +9,6 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import React, { useState } from 'react';
 
 import type { CodeProps } from './Code.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { modeInk, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -59,7 +58,7 @@ const StyledCodeContainer = styled(Box, {
     inline: {
       ...baseStyles,
       display: 'inline',
-      backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
+      backgroundColor: alpha(theme.palette.primary.main, 0.08),
       color: theme.palette.primary.main,
       border: `1px solid ${alpha(theme.palette.primary.main, 0.12)}`,
       ...sizeMap[customSize as keyof typeof sizeMap],
@@ -85,7 +84,7 @@ const StyledCodeContainer = styled(Box, {
     highlight: {
       ...baseStyles,
       display: 'block',
-      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.1)} 0%, ${alpha(tintOf(theme.palette.secondary), 0.1)} 100%)`,
+      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(theme.palette.secondary.main, 0.1)} 100%)`,
       color: theme.palette.text.primary,
       border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
       borderLeft: `${rem(theme, 4)} solid ${theme.palette.primary.main}`,

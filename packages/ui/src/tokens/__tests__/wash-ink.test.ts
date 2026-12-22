@@ -21,7 +21,7 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
   ] as const)('is held where %s is the harder ground', (_name, background, hard) => {
     const theme = themeOn(background);
     const ink = theme.palette.primary.dark;
-    const ground = blend(theme.palette.background[hard], tintOf(theme.palette.primary), 0.1);
+    const ground = blend(theme.palette.background[hard], theme.palette.primary.main, 0.1);
     expect(exactSeen(ink, ground)).toBeLessThan(4.5);
     expect(exactSeen(inkOnPrimaryWash(theme, ink, [[0.1]]), ground)).toBeGreaterThanOrEqual(4.5);
   });
@@ -44,15 +44,15 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
   )('holds a declared $text on the open section and the picked categories, $mode, $primary', ({ mode, text, primary }) => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: primary === undefined ? {} : { primary } })));
     const { background, primary: brand } = theme.palette;
-    const reads = (ink: string, alphas: readonly number[]): number =>
+    const reads = (ink: string, alphas: readonly number[], tint: string): number =>
       Math.min(
         ...[background.default, background.paper].map((page) =>
-          exactSeen(ink, alphas.reduce((ground, alpha) => blend(ground, tintOf(brand), alpha), page)),
+          exactSeen(ink, alphas.reduce((ground, alpha) => blend(ground, tint, alpha), page)),
         ),
       );
     for (const wash of [OPEN_WASH.rest, OPEN_WASH.hover]) {
-      expect(reads(openInk(theme, [OPEN_WASH.rest, OPEN_WASH.hover]), [wash])).toBeGreaterThanOrEqual(text);
+      expect(reads(openInk(theme, [OPEN_WASH.rest, OPEN_WASH.hover]), [wash], tintOf(brand))).toBeGreaterThanOrEqual(text);
     }
-    expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft])).toBeGreaterThanOrEqual(text);
+    expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft], brand.main)).toBeGreaterThanOrEqual(text);
   });
 });

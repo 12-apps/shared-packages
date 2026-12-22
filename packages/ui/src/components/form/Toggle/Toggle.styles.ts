@@ -12,7 +12,6 @@ import { themeContrast, themeHoverFill } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { stopsUnderInk } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -33,7 +32,6 @@ interface TogglePalette {
   light: string;
   contrastText: string;
   hover?: string;
-  declared?: { main: string };
 }
 
 const neutralPalette = (theme: Theme): TogglePalette => controlNeutral(theme);
@@ -67,7 +65,6 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
     hover: palette?.hover,
-    declared: palette?.declared,
   };
 };
 
@@ -100,13 +97,13 @@ export const baseStyles = (
     width: 0,
     height: 0,
     borderRadius: '50%',
-    backgroundColor: alpha(tintOf(colorPalette), 0.2),
+    backgroundColor: alpha(colorPalette.main, 0.2),
     transform: 'translate(-50%, -50%)',
     transition: 'width 0.4s, height 0.4s',
   },
 
   '&:hover': {
-    backgroundColor: alpha(tintOf(colorPalette), 0.08),
+    backgroundColor: alpha(colorPalette.main, 0.08),
     borderColor: colorPalette.main,
     transform: `translateY(${rem(theme, -1)})`,
     boxShadow: `0 ${rems(theme, 4, 8)} ${alpha(colorPalette.main, 0.15)}`,
@@ -176,12 +173,12 @@ export const variantStyles = (
       };
     case 'soft':
       return {
-        backgroundColor: alpha(tintOf(colorPalette), TOGGLE_SOFT_WASH.rest),
+        backgroundColor: alpha(colorPalette.main, TOGGLE_SOFT_WASH.rest),
         border: 'none',
         color: colorPalette.main,
 
         '&.Mui-selected': {
-          backgroundColor: alpha(tintOf(colorPalette), TOGGLE_SOFT_WASH.selected),
+          backgroundColor: alpha(colorPalette.main, TOGGLE_SOFT_WASH.selected),
           color: colorPalette.main,
         },
       };

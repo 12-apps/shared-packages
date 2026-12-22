@@ -23,7 +23,6 @@ import { LimitCounter } from './RichTextEditor.counter';
 import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 
 type ResolvedToolbar = Required<Omit<ToolbarConfig, 'customItems'>> &
@@ -99,7 +98,7 @@ const buttonSx = (active: boolean) => (theme: Theme) => ({
   },
   ...(active && {
     color: theme.palette.primary.main,
-    backgroundColor: alpha(tintOf(theme.palette.primary), theme.palette.action.selectedOpacity),
+    backgroundColor: alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity),
   }),
 });
 

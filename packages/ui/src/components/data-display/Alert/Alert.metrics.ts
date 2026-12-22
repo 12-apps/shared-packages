@@ -1,6 +1,5 @@
 import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
@@ -214,7 +213,6 @@ export interface AlertPalette {
   main: string;
   light?: string;
   dark?: string;
-  declared?: { main: string };
 }
 
 /**
@@ -257,8 +255,8 @@ export function semanticSurface(theme: UiTheme, palette: AlertPalette): AlertSur
   const dark = theme.mode === 'dark';
   return {
     backgroundColor: dark
-      ? darken(tintOf(palette), SEMANTIC_SURFACE.tint.dark)
-      : lighten(tintOf(palette), SEMANTIC_SURFACE.tint.light),
+      ? darken(palette.main, SEMANTIC_SURFACE.tint.dark)
+      : lighten(palette.main, SEMANTIC_SURFACE.tint.light),
     color: dark ? lighten(palette.main, SEMANTIC_SURFACE.ink) : darken(palette.main, SEMANTIC_SURFACE.ink),
     borderColor: alpha(palette.main, SEMANTIC_SURFACE.borderAlpha),
     iconColor: palette.main,

@@ -14,7 +14,6 @@ import { Progress } from './Progress.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, hexToRgb } from '../../../tokens/color';
 import { GREY, createUiTheme } from '../../../tokens/theme';
-import { tintOf } from '../../../tokens/hover-fill';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid`, `role`
@@ -60,7 +59,7 @@ describe('Progress (native)', () => {
     const xs = screen.getByTestId('xs-linear').style;
     expect(xs.height).toBe(`${PROGRESS_SIZES.xs.height}px`);
     expect(xs.borderTopLeftRadius).toBe(`${PROGRESS_SIZES.xs.height / 2}px`);
-    expect(xs.backgroundColor).toBe(alpha(tintOf(theme.palette.primary), 0.1));
+    expect(xs.backgroundColor).toBe(alpha(theme.palette.primary.main, 0.1));
     expect(screen.getByTestId('xl-linear').style.height).toBe(`${PROGRESS_SIZES.xl.height}px`);
     expect(trackStyle(theme, 'md', 'primary')).toMatchObject({ height: 6, borderRadius: 3 });
   });
@@ -161,8 +160,8 @@ describe('Progress (native)', () => {
     const fill = (index: number) => screen.getByTestId(`g-segment-${index}`).style.backgroundColor;
     expect(fill(0)).toBe(paint(theme.palette.primary.main));
     expect(fill(2)).toBe(paint(theme.palette.primary.main));
-    expect(fill(3)).toBe(alpha(tintOf(theme.palette.primary), 0.1));
-    expect(fill(4)).toBe(alpha(tintOf(theme.palette.primary), 0.1));
+    expect(fill(3)).toBe(alpha(theme.palette.primary.main, 0.1));
+    expect(fill(4)).toBe(alpha(theme.palette.primary.main, 0.1));
   });
 
   it('lets a segmented caller name the wrapper, as the web does', () => {
@@ -231,7 +230,7 @@ describe('Progress (native)', () => {
       </>,
     );
     const glass = (screen.getByTestId('glass-linear').firstElementChild as HTMLElement).style;
-    expect(glass.backgroundColor).toBe(alpha(tintOf(theme.palette.primary), 0.8));
+    expect(glass.backgroundColor).toBe(alpha(theme.palette.primary.main, 0.8));
     expect(glass.borderTopColor).toBe(alpha(theme.palette.primary.main, 0.3));
     const gradient = (screen.getByTestId('grad-linear').firstElementChild as HTMLElement).style;
     expect(gradient.backgroundColor).toBe(paint(theme.palette.primary.main));

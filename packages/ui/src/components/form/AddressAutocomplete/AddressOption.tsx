@@ -5,7 +5,6 @@ import type { FC, HTMLAttributes } from 'react';
 import React from 'react';
 
 import type { AddressOptionValue } from './AddressAutocomplete.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem } from '../../../tokens/relative';
 
 // Module-local: styled() components cannot be exported across a module boundary
@@ -18,7 +17,7 @@ const SuggestionItem = styled(Box)(({ theme }) => ({
   cursor: 'pointer',
   transition: theme.transitions.create(['background-color']),
   '&:hover': {
-    backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
+    backgroundColor: alpha(theme.palette.primary.main, 0.08),
   },
 }));
 

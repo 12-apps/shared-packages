@@ -23,7 +23,6 @@ import {
   SuggestionsList } from './PasswordStrength.helpers';
 import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStrength.types';
 import type { PasswordStrengthCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
 interface RequirementIconProps {
@@ -105,7 +104,7 @@ const RequirementItem = styled(Box, {
   padding: theme.spacing(0.75, 1),
   borderRadius: theme.shape.borderRadius,
   background: met
-    ? alpha(tintOf(theme.palette.success), 0.08)
+    ? alpha(theme.palette.success.main, 0.08)
     : alpha(theme.palette.action.disabled, 0.04),
   transition: animated ? 'all 0.3s ease' : 'none',
   animation: animated ? `${slideInAnimation(theme)} 0.3s ease` : 'none',
@@ -126,7 +125,7 @@ const StrengthLabel = styled(Chip, {
   const palette = getColor();
 
   return {
-    background: alpha(tintOf(palette), 0.1),
+    background: alpha(palette.main, 0.1),
     color: palette.main,
     border: `1px solid ${alpha(palette.main, 0.3)}`,
     fontWeight: 600,

@@ -3,7 +3,6 @@ import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import type { LabelProps } from './Label.types';
-import { tintOf } from '../../../tokens/hover-fill';
 import { accentFor, rem } from '../../../tokens/scales';
 
 type Size = NonNullable<LabelProps['size']>;
@@ -83,8 +82,6 @@ interface SurfaceInput {
   flags: LabelStyleFlags;
   /** The resolved text colour, or the primary accent when it resolves to none. */
   accent: string;
-  /** What a wash is painted from: the accent as the host typed it. */
-  tint: string;
 }
 
 /**
@@ -96,17 +93,17 @@ interface SurfaceInput {
  * the `onClick ? {…} : {}` in every arm was saying.
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
-  filled: ({ theme, flags, tint }) => ({
-    backgroundColor: alpha(tint, 0.1),
+  filled: ({ theme, flags, accent }) => ({
+    backgroundColor: alpha(accent, 0.1),
     borderRadius: theme.spacing(0.5),
-    '&:hover': flags.clickable ? { backgroundColor: alpha(tint, 0.15) } : {},
+    '&:hover': flags.clickable ? { backgroundColor: alpha(accent, 0.15) } : {},
   }),
 
-  outlined: ({ theme, flags, accent, tint }) => ({
+  outlined: ({ theme, flags, accent }) => ({
     border: `1px solid ${alpha(accent, 0.5)}`,
     borderRadius: theme.spacing(0.5),
     '&:hover': flags.clickable
-      ? { borderColor: accent, backgroundColor: alpha(tint, 0.05) }
+      ? { borderColor: accent, backgroundColor: alpha(accent, 0.05) }
       : {},
   }),
 
@@ -180,8 +177,6 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
   const { variant, size, clickable } = flags;
   const color = textColor(theme, flags);
   const accent = color || theme.palette.primary.main;
-  const role = flags.error ? theme.palette.error : accentFor(theme, flags.color);
-  const tint = accent === role.main ? tintOf(role) : accent;
 
   return {
     ...textLayout(theme, flags),
@@ -197,7 +192,7 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
       },
     }),
     ...(flags.ripple && clickable && rippleStyles(theme)),
-    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, accent, tint }),
+    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, accent }),
   };
 };
 

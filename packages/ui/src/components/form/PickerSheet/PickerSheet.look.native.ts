@@ -4,7 +4,6 @@ import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndent
 import { alpha, decomposeColor } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
-import { tintOf } from '../../../tokens/hover-fill';
 import { PANEL_SHADOW_INK } from '../../../tokens/ink.core';
 import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -207,7 +206,7 @@ export interface RowState {
 }
 
 function rowGround(theme: UiTheme, { selected, active, pressed }: RowState): string {
-  if (selected) return alpha(tintOf(theme.palette.primary), TINT_ALPHA.selectedRow);
+  if (selected) return alpha(theme.palette.primary.main, TINT_ALPHA.selectedRow);
   return active || pressed ? quietWash(theme) : 'transparent';
 }
 

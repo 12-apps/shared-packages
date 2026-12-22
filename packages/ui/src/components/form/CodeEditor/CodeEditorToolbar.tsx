@@ -12,7 +12,6 @@ import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { CodeEditorCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 
 // Each button repeated the same conditional test id; this is that ternary once.
@@ -36,7 +35,7 @@ const LanguageBadge = styled(Box)(({ theme }) => ({
   gap: theme.spacing(0.5),
   padding: theme.spacing(0.5, 1),
   borderRadius: theme.shape.borderRadius,
-  background: alpha(tintOf(theme.palette.primary), 0.1),
+  background: alpha(theme.palette.primary.main, 0.1),
   color: theme.palette.primary.main,
   fontSize: rem(theme, 12),
   fontWeight: 600,
