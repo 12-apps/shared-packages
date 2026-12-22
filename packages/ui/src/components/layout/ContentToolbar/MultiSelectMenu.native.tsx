@@ -15,9 +15,10 @@ import type { MultiSelectExtraOption, MultiSelectOption } from './MultiSelectDro
 import { menuInks } from './MultiSelectDropdown.look.native';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { Icon } from '../../../icons/Icon.native';
-import { webClick, webKeyDown } from '../../../platform/aria';
+import { webClick } from '../../../platform/aria';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { useAnchorRect, useAnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { popoverPaper } from '../../data-display/Popover/Popover.look.native';
 import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
@@ -75,7 +76,10 @@ function CheckboxRow({ label, count, checked, onToggle, inks }: RowProps): React
       aria-label={count == null ? label : `${label} (${count})`}
       onPress={() => onToggle(!checked)}
       {...webKeyDown((event) => {
-        if (event.key === ' ') onToggle(!checked);
+        if (event.key !== ' ') return;
+        // Or a browser scrolls the list too, and the row leaves the view.
+        event.preventDefault();
+        onToggle(!checked);
       })}
       style={({ pressed }) => [
         styles.row,
@@ -275,8 +279,9 @@ export function MultiSelectMenu<TValue extends string>(props: MultiSelectMenuPro
   const place = useMenuPlace(anchorRef, open, matchAnchorWidth);
   const inks = menuInks(theme, place.surface);
   const part = (name: string): string | undefined => (testId === undefined ? undefined : `${testId}-${name}`);
-  // Back to the trigger on every way out. The `Modal` returns it to what had it
-  // as the menu opened, which with a search field is that field itself. A tick
+  // Back to the trigger on every way out, in a browser: on a device React
+  // Native's `focus()` on a view does nothing. The `Modal` returns it to what had
+  // it as the menu opened, which with a search field is that field itself. A tick
   // later: its focus trap is still up as this runs and would take it back.
   React.useEffect(() => {
     if (!open) return undefined;

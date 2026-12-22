@@ -279,13 +279,16 @@ describe('MultiSelectDropdown (native) menu', () => {
     expect(paper()).toBeInTheDocument();
   });
 
-  it('toggles from a keyboard with Space, and with no other key', () => {
+  it('toggles once from a keyboard with Space, without scrolling the list, and with no other key', () => {
     const onToggle = vi.fn();
     render(<Held onToggle={onToggle} />);
     openMenu();
-    fireEvent.keyDown(option('Lanches'), { key: 'a' });
+    expect(fireEvent.keyDown(option('Lanches'), { key: 'a' })).toBe(true);
     expect(onToggle).not.toHaveBeenCalled();
-    fireEvent.keyDown(option('Lanches'), { key: ' ' });
+    // `false`: the default, a browser scrolling the list, was prevented.
+    expect(fireEvent.keyDown(option('Lanches'), { key: ' ' })).toBe(false);
+    fireEvent.keyUp(option('Lanches'), { key: ' ' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
     expect(onToggle).toHaveBeenCalledWith('lanches', true);
   });
 
