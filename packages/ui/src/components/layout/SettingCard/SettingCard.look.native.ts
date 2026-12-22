@@ -1,6 +1,7 @@
 import type { Insets, TextStyle, ViewStyle } from 'react-native';
 
 import { SETTING_CARD, SETTING_GROUP_INACTIVE_OPACITY, SETTING_HINT_GLYPH_TOP, SETTING_SPACE } from './SettingCard.metrics';
+import { tapReach } from '../../../platform/tap-reach';
 import { resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -52,13 +53,9 @@ export const titleLook = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.primary,
 });
 
-/** How far above and below a target of this height a touch still counts: up to the family's 40 px floor. */
-const tapSlop = (height: number): Insets => {
-  const reach = Math.max(0, (SETTING_CARD.infoTapTarget - height) / 2);
-  return { top: reach, bottom: reach };
-};
+const tapSlop = (height: number): Insets => ({ top: tapReach(height), bottom: tapReach(height) });
 
-/** A group flips from its title and its switch alone, one line high each: their press areas reach the floor. */
+/** A group flips from its title and its switch alone, one line high each: their press areas reach the 40px floor. */
 export const titleSlop = (theme: UiTheme): Insets => tapSlop(muiTypeStyle(theme, 'subtitle1').lineHeight);
 export const SWITCH_SLOP: Insets = tapSlop(geometryOf('md').height);
 
