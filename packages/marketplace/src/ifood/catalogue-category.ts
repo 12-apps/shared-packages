@@ -38,7 +38,7 @@ export async function catalogOf(ctx: CategoryCallContext): Promise<{ catalogId: 
 }
 
 /** The category named `name` in the catalog, or null; the failure that ended the read otherwise. */
-async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held: ReadonlySet<string>): Promise<{ id: string | null } | Failure> {
+async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held: ReadonlySet<string> | undefined): Promise<{ id: string | null } | Failure> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
@@ -52,7 +52,7 @@ async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name
  * (connection, name) at a time and stores the id (`ctx.category`). A
  * `catalogId` this publish already read is reused rather than read again.
  */
-async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, held: ReadonlySet<string>, catalogId?: string): Promise<{ id: string } | Failure> {
+async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, held: ReadonlySet<string> | undefined, catalogId?: string): Promise<{ id: string } | Failure> {
   const catalog = catalogId === undefined ? await catalogOf(ctx) : { catalogId };
   if ("kind" in catalog) return catalog;
   const found = await findCategoryIn(ctx, catalog.catalogId, name, held);
@@ -61,7 +61,7 @@ async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, hel
 }
 
 /** Create the category in the catalog, then adopt the first of that name the list answers. */
-async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held: ReadonlySet<string>): Promise<{ id: string } | Failure> {
+async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held: ReadonlySet<string> | undefined): Promise<{ id: string } | Failure> {
   const created = await call(ctx, "POST", categoriesPath(catalogId), { name, status: "AVAILABLE", template: "DEFAULT" });
   if ("kind" in created) return created;
   if (!ok(created)) return failureOf(created);
