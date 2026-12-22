@@ -103,10 +103,17 @@ test.describe("a Select's open list is above the page", () => {
   test('a tap elsewhere closes it and reaches nothing under it', async ({ page }) => {
     await openPage(page, 390, 844);
     await openList(page, 'last');
-    await page.mouse.click(195, 830);
+    // The middle of a button that opens a dialog, in view beside the list.
+    const box = await page.getByTestId('list-dialog-open').boundingBox();
+    const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+    await page.mouse.click(x, y);
     await expect(page.getByRole('listbox')).toHaveCount(0);
     await expectFocusOn(page, 'last-select');
     await expect(page.getByTestId('last-value')).toHaveText('Escolhido: ');
+    await expect(page.getByTestId('list-dialog')).toHaveCount(0);
+    // The same tap with the list gone presses it.
+    await page.mouse.click(x, y);
+    await expect(page.getByTestId('list-dialog')).toBeVisible();
   });
 
   test('the keyboard opens, picks and comes back to the field', async ({ page }) => {
