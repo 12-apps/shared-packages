@@ -6,12 +6,13 @@ A flexible popover component built on top of Material-UI's Popover, providing en
 
 ### `variant` (optional)
 
-- **Type:** `'default' | 'glass' | 'arrow'`
+- **Type:** `'default' | 'glass' | 'arrow' | 'bare'`
 - **Default:** `'default'`
 - **Description:** The visual variant of the popover
   - `default`: Standard popover with solid background and shadow
   - `glass`: Glassmorphism effect with backdrop blur and transparency
   - `arrow`: Enhanced popover with stronger shadows (intended for arrow variants)
+  - `bare`: no ground, border, corners, shadow or clipping, for content that draws its own box
 
 ### `glow` (optional)
 
@@ -36,6 +37,23 @@ A flexible popover component built on top of Material-UI's Popover, providing en
 - **Type:** `number`
 - **Default:** `400`
 - **Description:** Maximum width of the popover in pixels
+
+### `paperStyle` (optional)
+
+- **Type:** `PopoverPaperStyle`
+- **Description:** The paper's own geometry, with the same meaning on the web and on a device:
+  - `borderRadius` and each corner's radius, in design px
+  - `maxWidth`, `maxHeight`: a number, or a `%`, `vw` or `vh` string; they only narrow the caps the popover already has
+  - `overflow`: `visible` lets a child draw outside the paper
+  - `marginTop`: a gap to the anchor, or an overlap when negative
+
+### `nonModal` (optional)
+
+- **Type:** `boolean`
+- **Default:** `false`
+- **Description:** A notice over a page that keeps working: no backdrop, no focus trap, clicks pass through it, and
+  assistive technology does not see it, so say the same thing in a live region. `onClose` is never called: the caller
+  closes it. It stays inside the window and never flips. With `keepMounted` the content stays mounted while closed.
 
 ### Inherited Props
 
@@ -70,6 +88,14 @@ All other props from Material-UI's `PopoverProps` are supported, including:
 ```tsx
 <Popover glow open={open} anchorEl={anchorEl} onClose={handleClose}>
   <Typography sx={{ p: 2 }}>Glowing popover</Typography>
+</Popover>
+```
+
+### Non-modal Notice
+
+```tsx
+<Popover nonModal open={open} anchorEl={anchorEl} variant="bare" maxWidth={260} paperStyle={{ marginTop: 8 }}>
+  <Notice />
 </Popover>
 ```
 

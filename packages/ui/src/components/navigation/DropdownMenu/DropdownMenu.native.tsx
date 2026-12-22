@@ -6,7 +6,6 @@ import {
   Text,
   View,
   useWindowDimensions,
-  type LayoutChangeEvent,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
@@ -19,24 +18,23 @@ import {
   MENU_MAX_HEIGHT,
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
+import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { resolveTestId } from '../../../platform/test-id';
 import { Modal } from '../../../platform/modal.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 
-interface Anchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** What a trigger node answers: measure and, on a DOM-backed renderer, focus. */
-interface TriggerNode {
-  measureInWindow?: (cb: (x: number, y: number, width: number, height: number) => void) => void;
+/** What a trigger node or an item answers on a DOM-backed renderer. */
+interface FocusableNode {
   focus?: () => void;
 }
+
+/** Under the trigger, from its left edge; above it when it does not fit below and there is more room above. */
+const UNDER: AnchorOrigin = { vertical: 'bottom', horizontal: 'left' };
+const FROM_TOP: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
+const FLIP = { vertical: true };
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFillObject },
@@ -52,24 +50,6 @@ function inkOf(theme: UiTheme, color: DropdownMenuItem['color']): string {
 function lengthOf(value: number | string | undefined, fallback: number, whole: number): number {
   if (typeof value === 'number') return value <= 1 && value !== 0 ? value * whole : value;
   return fallback;
-}
-
-/** Where the paper sits: under the trigger, flipped above it when the window has no room below. */
-function placement(
-  anchor: Anchor,
-  paper: { width: number; height: number },
-  win: { width: number; height: number },
-): ViewStyle {
-  const below = anchor.y + anchor.height;
-  const room = win.height - below - MENU_EDGE_GAP;
-  const flip = paper.height > room && anchor.y > room;
-  const left = Math.max(
-    MENU_EDGE_GAP,
-    Math.min(anchor.x, win.width - paper.width - MENU_EDGE_GAP),
-  );
-  return flip
-    ? { position: 'absolute', left, bottom: win.height - anchor.y }
-    : { position: 'absolute', left, top: below };
 }
 
 interface EntryProps {
@@ -186,7 +166,7 @@ function paperStyle(theme: UiTheme, variant: DropdownMenuProps['variant']): View
 
 interface MenuState {
   open: boolean;
-  anchor: Anchor | null;
+  panel: AnchoredPanel;
   triggerRef: React.RefObject<View | null>;
   focusFirst: (node: View | null) => void;
   toggle: () => void;
@@ -195,27 +175,30 @@ interface MenuState {
   pick: (item: DropdownMenuItem) => void;
 }
 
-/** Open state (ours or the caller's), the trigger's measured anchor, and the submenu trail. */
+/** Open state (ours or the caller's), the panel's place by its trigger, and the submenu trail. */
 function useMenuState(props: DropdownMenuProps): MenuState {
   const { open: controlledOpen, onOpen, onClose, closeOnItemClick = true } = props;
   const [internalOpen, setInternalOpen] = React.useState(false);
-  const [anchor, setAnchor] = React.useState<Anchor | null>(null);
   const [trail, setTrail] = React.useState<DropdownMenuItem[]>([]);
   const triggerRef = React.useRef<View | null>(null);
   const controlled = controlledOpen !== undefined;
   const open = controlled ? controlledOpen : internalOpen;
 
-  React.useEffect(() => {
-    if (!open) return;
-    const node = triggerRef.current as TriggerNode | null;
-    // A trigger that does not take a ref cannot be measured: the menu opens at the window's corner rather than never.
-    if (node?.measureInWindow === undefined) return setAnchor({ x: 0, y: 0, width: 0, height: 0 });
-    node.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }));
-  }, [open]);
+  // A trigger that does not take a ref cannot be measured: the menu opens at the window's corner rather than never.
+  // One that goes away while the menu is open leaves the menu where it is.
+  const panel = useAnchoredPanel({
+    open,
+    anchor: triggerRef,
+    anchorOrigin: UNDER,
+    transformOrigin: FROM_TOP,
+    edgeGap: MENU_EDGE_GAP,
+    flip: FLIP,
+    eager: true,
+  });
   // Focus moves into the menu the moment its first enabled item mounts, as the web's does; an effect would
   // leave a tick in which Escape still lands on the trigger, outside the `Modal`.
   const focusFirst = React.useCallback((node: View | null): void => {
-    (node as TriggerNode | null)?.focus?.();
+    (node as FocusableNode | null)?.focus?.();
   }, []);
 
   const close = (): void => {
@@ -231,7 +214,7 @@ function useMenuState(props: DropdownMenuProps): MenuState {
     wasOpen.current = open;
     if (!returning) return undefined;
     // After the `Modal`'s own restore, which runs a tick behind its unmount.
-    const timer = setTimeout(() => (triggerRef.current as TriggerNode | null)?.focus?.(), 0);
+    const timer = setTimeout(() => (triggerRef.current as FocusableNode | null)?.focus?.(), 0);
     return () => clearTimeout(timer);
   }, [open]);
   const toggle = (): void => {
@@ -247,7 +230,7 @@ function useMenuState(props: DropdownMenuProps): MenuState {
     if ((item.children?.length ?? 0) > 0) return setTrail((now) => [...now, item]);
     if (closeOnItemClick) close();
   };
-  return { open, anchor, triggerRef, focusFirst, toggle, close, trail, pick };
+  return { open, panel, triggerRef, focusFirst, toggle, close, trail, pick };
 }
 
 const BACK_ID = '__back';
@@ -304,32 +287,28 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const { variant = 'default', items, trigger, size = 'md', maxHeight, minWidth, showIconSpace = false } = props;
   const theme = useUiTheme();
   const win = useWindowDimensions();
-  const [paper, setPaper] = React.useState({ width: 0, height: 0 });
-  const { open, anchor, triggerRef, focusFirst, toggle, close, trail, pick } = useMenuState(props);
+  const { open, panel, triggerRef, focusFirst, toggle, close, trail, pick } = useMenuState(props);
   const testID = resolveTestId(props, 'dropdown-menu');
   const rowSize = size === 'sm' || size === 'lg' ? size : 'md';
   const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
   const firstId = levelOf(items, trail).find((it) => isLeaf(it) && !it.disabled)?.id;
-  const placed = anchor === null ? null : placement(anchor, paper, win);
+  // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
+  const maxW = win.width - 2 * MENU_EDGE_GAP;
   const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);
-  const onPaperLayout = (event: LayoutChangeEvent): void => {
-    const { width, height } = event.nativeEvent.layout;
-    setPaper((now) => (now.width === width && now.height === height ? now : { width, height }));
-  };
 
   return (
     <>
       {wrapped}
-      <Modal visible={open && placed !== null} transparent animationType="none" onRequestClose={close}>
+      <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
         <View
           role="menu"
           testID={testID}
-          onLayout={onPaperLayout}
+          onLayout={panel.onLayout}
           style={[
             paperStyle(theme, variant),
-            placed,
-            { minWidth: lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxHeight: maxH },
+            panel.style,
+            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
           ]}
         >
           <ScrollView>
