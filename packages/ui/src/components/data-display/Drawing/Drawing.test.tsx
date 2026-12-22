@@ -101,7 +101,8 @@ describe('Drawing (web)', () => {
 
 describe('svgDocument', () => {
   it('drops the prolog and the trailing comments', () => {
-    const text = '\uFEFF<?xml version="1.0"?>\n<!-- a --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x.dtd">\n<svg></svg>\n<!-- b -->';
+    const text =
+      '\uFEFF<?xml version="1.0"?>\n<!-- a --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x.dtd">\n<svg></svg>\n<!-- b -->';
     expect(svgDocument(text)).toBe('<svg xmlns="http://www.w3.org/2000/svg" color="black"></svg>');
   });
 
