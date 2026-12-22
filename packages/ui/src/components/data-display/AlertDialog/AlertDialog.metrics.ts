@@ -1,0 +1,55 @@
+/** The numbers both `AlertDialog` renderers draw from, in px and `theme.spacing` units. */
+
+/**
+ * Below this width of the space the dialog is given, it lays out for a phone:
+ * the icon above the title, the buttons each across the row. 480px covers
+ * every phone (320–430) and leaves a tablet's dialog as it was.
+ */
+export const ALERT_DIALOG_NARROW_BELOW = 480;
+
+/** The paper: its corners, its hairline, and the error tint `destructive` lays over it. */
+export const ALERT_DIALOG_PAPER = {
+  radiusUnits: 2,
+  borderWidth: 1,
+  borderAlpha: 0.2,
+  destructiveTintAlpha: 0.05,
+} as const;
+
+/** `glass`: a 0.1 wash over a 20px blur. */
+export const ALERT_DIALOG_GLASS = { backgroundAlpha: 0.1, blurPx: 20 } as const;
+
+/** `glow`: a halo of the primary hue all round the paper. */
+export const ALERT_DIALOG_GLOW = { blurPx: 30, spreadPx: 10, alpha: 0.3 } as const;
+
+/** `pulse`: a ring that grows out of the paper's edge and is gone by `fadeAt` of the cycle. */
+export const ALERT_DIALOG_PULSE = { spreadPx: 15, durationMs: 2000, fadeAt: 0.7 } as const;
+
+/** The title row. `closeClearanceUnits` is the end padding that keeps the words off the X. */
+export const ALERT_DIALOG_TITLE = {
+  fontSizePx: 20,
+  fontWeight: 600,
+  gapUnits: 1.5,
+  closeClearanceUnits: 6,
+  endUnits: 3,
+  /** The icon's row in the narrow layout, level with the X. */
+  iconRowPx: 24,
+} as const;
+
+/** The words between the title and the buttons. */
+export const ALERT_DIALOG_CONTENT = { topUnits: 1, bottomUnits: 2 } as const;
+
+/** The action row. */
+export const ALERT_DIALOG_ACTIONS = {
+  topUnits: 2,
+  sideUnits: 3,
+  bottomUnits: 3,
+  columnGapUnits: 2,
+  rowGapUnits: 1,
+  spinnerPx: 16,
+} as const;
+
+/** The X: a 40px square one unit in from the paper's corner. */
+export const ALERT_DIALOG_CLOSE = { sizePx: 40, insetUnits: 1 } as const;
+
+/** The floor a phone's tap needs, under every button of the row (FUT-3269). */
+export const ALERT_DIALOG_BUTTON_HEIGHT = 40;

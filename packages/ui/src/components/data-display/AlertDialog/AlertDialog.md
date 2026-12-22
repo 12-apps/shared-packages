@@ -32,6 +32,7 @@ The AlertDialog component provides a modal dialog for alerts, confirmations, and
 | `confirmText`     | `string`   | 'Confirm' | Text for the confirm button                       |
 | `cancelText`      | `string`   | 'Cancel'  | Text for the cancel button                        |
 | `closeLabel`      | `string`   | `close`   | The corner close button's accessible name; a pt-BR host passes `UI_LABELS['pt-BR'].common.close` or `CHROME_COPY[locale].closePanel` |
+| `showCloseButton` | `boolean`  | true      | Whether the corner X is drawn. `false` gives its room to the title; Escape and the backdrop still call `onClose` |
 | `showCancel`      | `boolean`  | true      | Whether to show the cancel button                 |
 | `confirmDisabled` | `boolean`  | false     | Whether the confirm button is disabled            |
 | `loading`         | `boolean`  | false     | Shows loading state on confirm button             |
