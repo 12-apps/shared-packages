@@ -47,6 +47,7 @@ import {
 import { applyOnboardingMigrations, onboardingHost } from './onboarding-host';
 import { pwaHost } from './pwa-host';
 import { routingHost } from './routing-host';
+import { createTenantNetworkTables, reseedTenantNetwork } from './tenant-network-db';
 import { tenantNetworkHost } from './tenant-network-host';
 import { applyRbacMigrations } from './rbac-db';
 import { rbacHost, reseedRbac } from './rbac-host';
@@ -96,6 +97,9 @@ async function provisionStored(pg: PGlite) {
   // HOST's — the authorization engine behind the permission fan-out.
   await applyNotificationMigrations(pg);
   await createNotificationHostTables(pg);
+  // FUT-8347: the network's places, a host table (the package ships none).
+  await createTenantNetworkTables(pg);
+  await reseedTenantNetwork(pg);
   const notifications = notificationsHost(pg);
   await reseedNotifications(pg, notifications);
   // 12-16: the outbox table, again out of the package's own tarball.
@@ -167,9 +171,9 @@ export async function provisionHosts(pg: PGlite): Promise<Hosts> {
     // No migrations and no table: @12-apps/routing plans and answers, it keeps
     // nothing. Where a planned route is stored is the adopter's business.
     routing: routingHost(),
-    // No migrations and no table yet: the @12-apps/tenant network routes are a
-    // skeleton (FUT-8345); places and their table arrive with the next tickets.
-    tenantNetwork: tenantNetworkHost(),
+    // No migrations: @12-apps/tenant owns no model. The places table is the
+    // HOST's, written by hand with the keys the port requires (tenant-network-db.ts).
+    tenantNetwork: tenantNetworkHost(pg),
     entitlements: createEntitlementsHost(),
     // No migrations and no table: @12-apps/impersonation owns no model. The
     // session IS the cookie, and the trail is a port the host implements —
