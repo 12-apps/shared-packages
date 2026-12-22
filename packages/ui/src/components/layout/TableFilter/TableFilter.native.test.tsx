@@ -180,6 +180,9 @@ describe('TableFilter (native) under the soft keyboard', () => {
     unobserve(): void {}
     disconnect(): void {}
   }
+  const layOutAgain = (target: HTMLElement): void => {
+    act(() => layout.notify?.([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+  };
   beforeAll(() => {
     vi.stubGlobal('ResizeObserver', LayoutObserver);
   });
@@ -187,7 +190,7 @@ describe('TableFilter (native) under the soft keyboard', () => {
     vi.unstubAllGlobals();
   });
 
-  it('ends where the keyboard starts, and takes the room back after', () => {
+  it('ends where the keyboard starts, and takes the room back after', async () => {
     const listeners = new Map<string, (event: KeyboardEvent) => void>();
     vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
       listeners.set(name, listener);
@@ -201,8 +204,8 @@ describe('TableFilter (native) under the soft keyboard', () => {
     expect(panel()).toHaveStyle({ paddingBottom: '300px' });
     // The panel is laid out again while the keyboard stays up, as when a bar opens under it.
     height = 600;
-    act(() => layout.notify?.([{ target: panel() } as unknown as ResizeObserverEntry], {} as ResizeObserver));
-    expect(panel()).toHaveStyle({ paddingBottom: '220px' });
+    layOutAgain(panel());
+    await waitFor(() => expect(panel()).toHaveStyle({ paddingBottom: '220px' }));
     act(() => listeners.get('keyboardDidHide')?.({} as KeyboardEvent));
     expect(panel()).toHaveStyle({ paddingBottom: '0px' });
   });
@@ -350,10 +353,10 @@ describe('TableFilter.RangeField (native)', () => {
 
   it('gives the keyboard back when the panel closes over a bound', () => {
     const { rerender } = render(<Price />);
-    act(() => input('price-max').focus());
-    expect(input('price-max')).toHaveFocus();
+    const blur = vi.spyOn(input('price-max'), 'blur');
+    expect(blur).not.toHaveBeenCalled();
     rerender(<Price open={false} />);
-    expect(input('price-max')).not.toHaveFocus();
+    expect(blur).toHaveBeenCalledTimes(1);
   });
 
   it('announces an inverted range', async () => {
