@@ -708,6 +708,7 @@ Components for structuring and organizing page layouts.
 **Features**: Single/multiple expand, icons, animations
 **Location**: `src/components/layout/Accordion`
 **Docs**: `src/components/layout/Accordion/Accordion.md`
+**Native**: yes — `@12-apps/ui/layout/Accordion` resolves to `Accordion.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### Card
 **Purpose**: Container for grouped content
@@ -715,6 +716,14 @@ Components for structuring and organizing page layouts.
 **Features**: Header, footer, actions, elevation, variants; `accent` (primary, warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `accentSide` (`start` default, `all`: a 2px ring in the tone), `dashed` (the 1px border dashed in `text.secondary`; with `accentSide="all"` the ring dashed), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
 **Location**: `src/components/layout/Card`
 **Docs**: `src/components/layout/Card/Card.md`
+
+### CardGrid
+**Purpose**: Responsive columns of cards, by the grid's own width (web AND React Native)
+**Use Cases**: Product menus, card lists, a swipeable rail of highlights
+**Features**: `cardWidth`, `variant` (`fixed` default: constant width and even gutters; `fluid`: cards grow to fill the row; `scroll`: one snapping row showing two cards and a peek of the next, up to `maxCardWidth`)
+**Location**: `src/components/layout/CardGrid`
+**Docs**: `src/components/layout/CardGrid/CardGrid.md`
+**Native**: yes — `@12-apps/ui/layout/CardGrid` resolves to `CardGrid.native.tsx` under Metro.
 
 ### Collapsible
 **Purpose**: Content that can be collapsed/expanded
