@@ -287,8 +287,8 @@ describe('UploadButton (native): uploading', () => {
 });
 
 describe('UploadButton (native): what it says and draws', () => {
-  it('ties the helper to the button, and the error in its place', () => {
-    const { props, rerender } = setup({ helperText: 'Até 5 MB' });
+  it.each(['default', 'dropzone'] as const)('%s: ties the helper to it, and the error in its place', (variant) => {
+    const { props, rerender } = setup({ variant, helperText: 'Até 5 MB' });
     expect(button()).toHaveAccessibleDescription('Até 5 MB');
     rerender(<UploadButton {...props} errorText="Grande demais" />);
     expect(button()).toHaveAccessibleDescription('Grande demais');
@@ -342,11 +342,17 @@ describe('UploadButton (native): what it says and draws', () => {
   });
 });
 
-describe('UploadButton (native): on iOS', () => {
+describe('UploadButton (native): on a device', () => {
   const web = Platform.OS;
   afterEach(() => void (Platform.OS = web));
 
-  it('speaks the progress by quarters and the error at once', () => {
+  it.each(['default', 'dropzone'] as const)('%s: is unavailable, not only busy, while it uploads', (variant) => {
+    Platform.OS = 'android';
+    setup({ variant, uploading: true });
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('iOS: speaks the progress by quarters and the error at once', () => {
     Platform.OS = 'ios';
     const spoken = vi.fn();
     Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: spoken });
