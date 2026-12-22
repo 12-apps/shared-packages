@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { FormHoldProvider, useFormBusy, useFormHold } from './index.native';
-import { Box } from '../../layout/Box/Box.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Button } from '../Button/Button.native';
@@ -18,6 +19,13 @@ const meta: Meta<typeof FormHoldProvider> = {
 
 export default meta;
 type Story = StoryObj;
+
+const styles = StyleSheet.create({ page: { padding: 16, gap: 16, minHeight: 844 } });
+
+function Page({ children }: React.PropsWithChildren): React.JSX.Element {
+  const theme = useUiTheme();
+  return <View style={[styles.page, { backgroundColor: theme.palette.background.default }]}>{children}</View>;
+}
 
 function Photo(): React.JSX.Element {
   const [sending, setSending] = React.useState(false);
@@ -35,7 +43,7 @@ function Status(): React.JSX.Element {
 
 export const HeldThenReleased: Story = {
   render: () => (
-    <Box bg="background" minHeight={844} p={4}>
+    <Page>
       <FormHoldProvider>
         <Stack gap={3}>
           <Status />
@@ -43,7 +51,7 @@ export const HeldThenReleased: Story = {
           <Button type="submit">Salvar</Button>
         </Stack>
       </FormHoldProvider>
-    </Box>
+    </Page>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

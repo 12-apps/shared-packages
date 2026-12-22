@@ -1,7 +1,9 @@
 import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
+import { FormHoldProvider } from '@12-apps/ui/form/FormHold';
 import { Input } from '@12-apps/ui/form/Input';
+import { Label } from '@12-apps/ui/form/Label';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
@@ -222,6 +224,14 @@ export function FormSection(): React.JSX.Element {
             São oito números
           </FormMessage>
         </FormControl>
+        <FormHoldProvider>
+          <FormControl>
+            <Label htmlFor="form-table" required dataTestId="form-table-label">
+              Mesa
+            </Label>
+            <Input id="form-table" fullWidth testID="form-table-input" />
+          </FormControl>
+        </FormHoldProvider>
       </Form>
       <Stack direction="row" gap={2} dataTestId="form-pair">
         <FormField name="form-first" label="Nome" dataTestId="form-first-field">

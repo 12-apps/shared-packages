@@ -225,6 +225,8 @@ export const TextTransform: Story = {
 };
 
 export const WithTooltip: Story = {
+  // `tooltip` is absent from the native types: a phone has no hover.
+  tags: ['native-skip'],
   args: {
     children: 'Hover for info',
     tooltip: 'This field is required for account creation',

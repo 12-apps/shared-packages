@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Label } from './Label.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { FormControl } from '../Form/index.native';
@@ -22,12 +24,11 @@ type Story = StoryObj<typeof meta>;
 
 const LONG = 'Nome completo do responsável pelo recebimento da encomenda no endereço de entrega';
 
+const styles = StyleSheet.create({ page: { padding: 16, gap: 16, minHeight: 844 } });
+
 function Page({ children }: React.PropsWithChildren): React.JSX.Element {
-  return (
-    <Box bg="background" minHeight={844} p={4}>
-      <Stack gap={4}>{children}</Stack>
-    </Box>
-  );
+  const theme = useUiTheme();
+  return <View style={[styles.page, { backgroundColor: theme.palette.background.default }]}>{children}</View>;
 }
 
 function Fields(): React.JSX.Element {
@@ -102,7 +103,7 @@ export const SurfacesAndStates: Story = {
           {COLORS.map((color) => <Label key={color} variant={variant} color={color} size="sm" required>{variant}</Label>)}
         </Stack>
       ))}
-      <Stack alignItems="flex-start" gap={2}>
+      <Stack align="start" gap={2}>
         <Label variant="outlined" error helperText="CEP inválido">Com erro</Label>
         <Label variant="outlined" disabled>Desabilitado</Label>
         <Label variant="outlined" loading>Carregando</Label>

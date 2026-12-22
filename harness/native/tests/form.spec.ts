@@ -86,6 +86,17 @@ test.describe('the form components of the native build', () => {
     expect(await px(page.getByTestId('form-cep-label'), 'margin-bottom')).toBe(4);
   });
 
+  test('a Label names its Input and focuses it, across two entries of the tarball', async ({ page }) => {
+    await openGallery(page);
+    await page.getByTestId('form-table-label').click();
+    const field = page.getByRole('textbox', { name: 'Mesa *' });
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('data-testid', 'form-table-input');
+    await page.keyboard.type('12');
+    await expect(field).toHaveValue('12');
+  });
+
   // The next seven measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
