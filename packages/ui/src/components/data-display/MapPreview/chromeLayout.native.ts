@@ -10,12 +10,17 @@ export const EDGE = 16;
 /** The press reaches past the face, so the controls start that much nearer the edge. */
 const CONTROLS_EDGE = EDGE - (CONTROL.press - CONTROL.face) / 2;
 
+/** How many controls stand one under another on a map this tall. */
+const controlsPerColumn = (height: number): number =>
+  Math.min(CONTROL.count, Math.max(1, Math.floor((height - CONTROLS_EDGE) / CONTROL.press)));
+
 /** How many columns put every control on a map this tall. */
-export const controlColumns = (height: number | undefined): number => {
-  if (height === undefined) return 1;
-  const perColumn = Math.max(1, Math.floor((height - CONTROLS_EDGE) / CONTROL.press));
-  return Math.ceil(CONTROL.count / perColumn);
-};
+export const controlColumns = (height: number | undefined): number =>
+  height === undefined ? 1 : Math.ceil(CONTROL.count / controlsPerColumn(height));
+
+/** The columns break where the pieces beside them were told they do, not where the layout finds the room to end. */
+export const controlsBox = (height: number | undefined): ViewStyle =>
+  height === undefined ? { bottom: 0 } : { height: controlsPerColumn(height) * CONTROL.press };
 
 /** The clear space a control's press already leaves around its face. */
 const SEARCH_GAP = (CONTROL.press - CONTROL.face) / 2;
@@ -30,7 +35,6 @@ export const LAYOUT = StyleSheet.create({
     position: 'absolute',
     top: CONTROLS_EDGE,
     right: CONTROLS_EDGE,
-    bottom: 0,
     left: 0,
     flexDirection: 'column',
     flexWrap: 'wrap-reverse',

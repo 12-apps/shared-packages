@@ -19,6 +19,7 @@ import { mapHeight } from './mapPosition.native';
 import type { MapPreviewProps } from './MapPreview.types.native';
 import { resolveMapCopy, resolveMapPreviewProps, type ResolvedMapPreviewProps } from './mapProps';
 import { MapSurface } from './MapSurface.native';
+import { useDrawnHeight } from './useDrawnHeight.native';
 import { useMapPreview } from './useMapPreview.native';
 import type { MapPreviewCopy } from '../../../copy/data-display';
 import { useAnnouncement } from '../../../platform/announce.native';
@@ -32,11 +33,15 @@ import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 
 type MapParts = ReturnType<typeof useMapPreview>;
 
+/** The card's corners inside its hairline, where the map is cut. */
+const clipRadius = ({ radius }: ReturnType<typeof useUiTheme>): number => radius.md * 2 - 1;
+
 interface MapFieldProps {
   settings: ResolvedMapPreviewProps;
   copy: Required<MapPreviewCopy>;
   parts: MapParts;
   moving: boolean;
+  fullscreen: boolean;
 }
 
 /** VoiceOver has no live region, so it is told a change of place; the first one is only read. */
@@ -49,8 +54,15 @@ function useMoved(label: string, still: boolean): void {
   useAnnouncement(news, 'polite');
 }
 
+/** The last thing drawn on the map: under the ground it is not seen. Its corners are the card's, or the window's. */
+function MapFocusRing({ square }: { square: boolean }): React.JSX.Element {
+  const theme = useUiTheme();
+  const edge = { borderColor: theme.palette.primary.main, borderRadius: square ? 0 : clipRadius(theme) };
+  return <View testID="map-focus-ring" style={[StyleSheet.absoluteFill, styles.ring, edge]} />;
+}
+
 /** The map itself: one image to a reader, and the markers beside it. */
-function MapField({ settings, copy, parts, moving }: MapFieldProps): React.JSX.Element {
+function MapField({ settings, copy, parts, moving, fullscreen }: MapFieldProps): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const bounce = useBounce(moving);
@@ -74,11 +86,7 @@ function MapField({ settings, copy, parts, moving }: MapFieldProps): React.JSX.E
         {...webAria({ 'aria-atomic': 'true' })}
         tabIndex={0}
         {...handlers}
-        style={[
-          StyleSheet.absoluteFill,
-          styles.ring,
-          { outlineColor: theme.palette.primary.main, outlineWidth: focused ? 2 : 0 },
-        ]}
+        style={StyleSheet.absoluteFill}
       >
         <MapSurface zoom={zoom} mapType={mapType} position={position} panOffset={panOffset} />
         {settings.marker && markers.length === 0 ? <CentreMarker bounce={bounce} /> : null}
@@ -90,32 +98,34 @@ function MapField({ settings, copy, parts, moving }: MapFieldProps): React.JSX.E
         <RouteOverlay color={settings.routeColor || theme.palette.primary.main} moving={moving} />
       ) : null}
       <MapMarkers markers={markers} centre={position} bounce={bounce} copy={copy} />
+      {focused ? <MapFocusRing square={fullscreen} /> : null}
     </View>
   );
 }
 
 interface MapBodyProps extends MapFieldProps {
+  /** The height it should have, where that is a number. */
   height: number | undefined;
-  fullscreen: boolean;
   fullscreenRef: React.Ref<View>;
   onToggleFullscreen: () => void;
   /** What the device's bars cover of a map that fills the window. */
   insets?: ViewStyle;
 }
 
-function MapBody({ height, fullscreen, fullscreenRef, onToggleFullscreen, insets, ...field }: MapBodyProps): React.JSX.Element {
-  const { settings, copy, parts } = field;
+function MapBody({ height, fullscreenRef, onToggleFullscreen, insets, ...field }: MapBodyProps): React.JSX.Element {
+  const { settings, copy, parts, fullscreen } = field;
   const { view, controls, search } = parts;
+  const drawn = useDrawnHeight(height);
   return (
     <>
       <MapField {...field} />
-      <View style={[StyleSheet.absoluteFill, styles.chrome, insets]}>
+      <View testID="map-chrome" {...drawn.box} style={[StyleSheet.absoluteFill, styles.chrome, insets]}>
         <MapChrome
           copy={copy}
           position={view.markerPosition}
           zoom={view.zoom}
           mapType={view.mapType}
-          height={height}
+          height={drawn.height}
           showControls={settings.showControls}
           fullscreen={fullscreen}
           fullscreenRef={fullscreenRef}
@@ -188,7 +198,7 @@ function MapCard({
         style,
       ]}
     >
-      <View style={[styles.clip, { borderRadius: theme.radius.md * 2 - 1 }, inDp ? { height } : styles.fill]}>
+      <View style={[styles.clip, { borderRadius: clipRadius(theme) }, inDp ? { height } : styles.fill]}>
         <GroundFill ground={paper} style={StyleSheet.absoluteFill} />
         {children}
       </View>
@@ -262,8 +272,9 @@ const KEEPS_TOUCH = Platform.OS === 'web' ? ({ touchAction: 'none' } as ViewProp
 
 const styles = StyleSheet.create({
   frame: { width: '100%', borderWidth: 1 },
-  clip: { overflow: 'hidden' },
+  // As tall as the prop says, unless the host's style makes the card another height.
+  clip: { overflow: 'hidden', flexGrow: 1, flexShrink: 1 },
   fill: { flex: 1 },
   chrome: { pointerEvents: 'box-none' },
-  ring: { outlineStyle: 'solid', outlineOffset: -2 },
+  ring: { borderWidth: 2, pointerEvents: 'none' },
 });
