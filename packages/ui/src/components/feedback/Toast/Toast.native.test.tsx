@@ -177,6 +177,13 @@ describe('ToastProvider and ToastContainer (native)', () => {
     expect(messages()).toEqual(['Dois', 'Três']);
   });
 
+  it('stacks at the position it is given, with the gap it is given', () => {
+    setup({ position: 'bottom-left', gap: 24 });
+    const stack = getComputedStyle(screen.getByTestId('toast-container'));
+    expect(stack.bottom).toBe('0px');
+    expect(stack.gap).toBe('24px');
+  });
+
   it('shows five when no limit is given', () => {
     const { api } = setup();
     ['1', '2', '3', '4', '5', '6'].forEach((message) => raise(api, { message }));
