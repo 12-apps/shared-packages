@@ -23,7 +23,7 @@ export const FIRST = { attempt: 1, maxAttempts: 3 };
 export const LAST = { attempt: 3, maxAttempts: 3 };
 export const MINUTE = 60_000;
 
-export type OrderCall = "confirm" | "cancel" | "ready" | "delivered" | "finish";
+type OrderCall = "confirm" | "cancel" | "ready" | "delivered" | "finish";
 type Answer = MarketplaceHttpResponse | Error;
 
 /** 99Food's documented success of each call. */
@@ -78,7 +78,7 @@ export function food(script: Partial<Record<OrderCall, readonly Answer[]>> = {})
   return { ...scripted, calls, bodies, everything };
 }
 
-export type Food = ReturnType<typeof food>;
+type Food = ReturnType<typeof food>;
 
 export function mount(http: Food = food(), options: { queueDown?: boolean } = {}) {
   const h = createHarness({
