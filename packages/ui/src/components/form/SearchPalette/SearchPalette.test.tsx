@@ -77,6 +77,13 @@ describe('SearchPalette on the web: the keys', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('submits the typed query on Enter when there are no results', () => {
+    const { onSelect, onSubmitAll } = show({ value: ' zzz ', items: [] });
+    press('Enter');
+    expect(onSubmitAll).toHaveBeenCalledExactlyOnceWith('zzz');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('does nothing on Enter without a query', () => {
     const { onSelect, onSubmitAll } = show({ value: ' ' });
     press('Enter');

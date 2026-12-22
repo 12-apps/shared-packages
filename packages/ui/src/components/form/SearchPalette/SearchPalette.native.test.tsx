@@ -211,6 +211,16 @@ describe('SearchPalette on React Native: the keys', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(items[0]);
   });
 
+  it('submits all with the typed query on the submit key when there are no results', () => {
+    const onSelect = vi.fn();
+    const onSubmitAll = vi.fn();
+    show({ onSelect, onSubmitAll, value: ' zzz ', items: [] });
+    const { onSubmitEditing } = lastWith('role', 'combobox') as { onSubmitEditing: () => void };
+    onSubmitEditing();
+    expect(onSubmitAll).toHaveBeenCalledExactlyOnceWith('zzz');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('moves with the arrows, stopping at either end', () => {
     const onSelect = vi.fn();
     const onSubmitAll = vi.fn();
