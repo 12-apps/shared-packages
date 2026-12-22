@@ -1448,7 +1448,9 @@ export const FirstFocusIsTheDialogNotBack: Story = {
 };
 
 const saved = fn();
-const LOADED = 'stacked-modal-story-loaded';
+const LOADED = 'loaded';
+/** The story's own channel: it says when the panel has loaded. */
+const loads = new EventTarget();
 
 /** Loading until the story says it has loaded. */
 const Loading = ({ opensLoading = true }: { opensLoading?: boolean }) => {
@@ -1456,8 +1458,8 @@ const Loading = ({ opensLoading = true }: { opensLoading?: boolean }) => {
   const [loading, setLoading] = React.useState(opensLoading);
   React.useEffect(() => {
     const done = () => setLoading(false);
-    window.addEventListener(LOADED, done);
-    return () => window.removeEventListener(LOADED, done);
+    loads.addEventListener(LOADED, done);
+    return () => loads.removeEventListener(LOADED, done);
   }, []);
   return (
     <TestWrapper>
@@ -1495,7 +1497,7 @@ const openedLoading = async () => {
   return dialog;
 };
 const finishLoading = async (dialog: HTMLElement) => {
-  await fireEvent(window, new Event(LOADED));
+  loads.dispatchEvent(new Event(LOADED));
   const veil = () => within(dialog).queryByTestId('loading-focus-modal-loading-overlay');
   await waitFor(() => expect(veil()).not.toBeInTheDocument(), { timeout: 3000 });
 };
@@ -1544,9 +1546,9 @@ export const LoadingEndLeavesAControlFocused: Story = {
   render: () => <Loading />,
   play: async () => {
     const dialog = await openedLoading();
-    // Focused directly: how many Tabs reach it depends on the panel's width.
+    // Clicked: how many Tabs reach it depends on the panel's width.
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
-    cancel.focus();
+    await userEvent.click(cancel);
     await waitFor(() => expect(cancel).toHaveFocus());
     await finishLoading(dialog);
     await afterTheSlide();

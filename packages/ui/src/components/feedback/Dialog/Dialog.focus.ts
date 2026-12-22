@@ -151,6 +151,10 @@ interface PanelState {
   loading: boolean;
 }
 
+/** What takes the focus when no control did: the box that hides it, where it may, else the dialog. */
+const standIn = (dialog: HTMLElement, box: HTMLElement | null, trapped: boolean): HTMLElement =>
+  box && trapped && isDrawn(box) ? box : dialog;
+
 /** Focuses the first control where it may; else what is to take the focus in its place. */
 function focusFirstInPlace(dialog: HTMLElement, trapped: boolean): HTMLElement | undefined {
   const controls = tabbables(dialog);
@@ -164,5 +168,5 @@ function focusFirstInPlace(dialog: HTMLElement, trapped: boolean): HTMLElement |
     control.focus({ preventScroll: true });
     if (dialog.ownerDocument.activeElement === control) return undefined;
   }
-  return box && trapped && isDrawn(box) ? box : dialog;
+  return standIn(dialog, box, trapped);
 }

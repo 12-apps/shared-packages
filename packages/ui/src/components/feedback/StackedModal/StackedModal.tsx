@@ -5,7 +5,7 @@ import type { TransitionProps } from '@mui/material/transitions/index.js';
 import type { FC } from 'react';
 import React, { forwardRef, useId } from 'react';
 import { usePanelChrome } from './StackedModal.hooks';
-import { modalAriaIds, resolveModalContent, useUnnamedDialogWarning, withDefaults } from './StackedModal.content';
+import { modalAriaIds, waitingName, resolveModalContent, useUnnamedDialogWarning, withDefaults } from './StackedModal.content';
 import { ModalPanelContents } from './StackedModal.parts';
 import type { PanelStyleProps } from './StackedModal.styles';
 import { dialogRootStyles, STYLE_ONLY_PROPS } from './StackedModal.styles';
@@ -36,7 +36,6 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     disableFocusTrap, keepMounted, rtl, dataTestId,
     'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, ...otherProps
   } = props;
-
   const {
     dialogRef, focusOnEntered, keyGuard, modalRole, isAnimating, showSkeleton, zIndex, isMobile, canGoBack, isRoot,
     handleBack, handleClose,
@@ -84,9 +83,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
       aria-describedby={descId}
       data-testid={dataTestId}
       sx={{ zIndex }}
-      // With no header, the title `titleId` names is content, which the skeleton
-      // replaces: the dialog that holds the focus is then named by the wait itself.
-      PaperProps={hideHeader && isRoot && showSkeleton ? { 'aria-label': loadingText } : undefined}
+      PaperProps={waitingName(Boolean(hideHeader) && isRoot && showSkeleton, loadingText)}
       {...otherProps}
     >
       <ModalPanelContents
