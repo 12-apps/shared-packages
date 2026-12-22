@@ -8,6 +8,7 @@ import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
+import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -57,26 +58,6 @@ function gridStyle(layout: NativeBoxLayout, cells: BoxGridCell[] | null): ViewSt
   const rowGap = layout.rowGap ?? layout.gap;
   if (cells === null) return { flexDirection: 'column', ...(rowGap === undefined ? {} : { rowGap }) };
   return { flexDirection: 'row', flexWrap: 'wrap', ...(rowGap === undefined ? {} : { rowGap }), columnGap: layout.columnGap ?? layout.gap ?? 0 };
-}
-
-/** One grid item and its cell's key: the child's own key (`Children.toArray` gives every element one), scoped by its Fragment. */
-interface GridItem {
-  key: string;
-  child: React.ReactNode;
-}
-
-/**
- * The grid's items as CSS grid sees them: a Fragment is no box, so its
- * children are items of their own (`<>{cards}</>` lays out one card per cell
- * on the web), where `Children.toArray` would keep the Fragment as one child.
- */
-function gridItems(children: React.ReactNode, scope = ''): GridItem[] {
-  return React.Children.toArray(children).flatMap((child, index) => {
-    const key = `${scope}${React.isValidElement(child) && child.key !== null ? child.key : index}`;
-    return React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? gridItems(child.props.children, `${key}/`)
-      : [{ key, child }];
-  });
 }
 
 /**
@@ -188,7 +169,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
   let column = 0;
-  return gridItems(children).map(({ key, child }) => {
+  return flatChildren(children).map(({ key, child }) => {
     const hidden = hiddenItem(child, widths);
     const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
     if (!hidden) column += 1;

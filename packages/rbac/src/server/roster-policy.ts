@@ -53,6 +53,17 @@ export interface RbacActorTier {
    * not the platform operator: nobody to re-read, so the rules refuse.
    */
   readonly userId?: string | null;
+  /**
+   * The caller acts under a permission ceiling ({@link boundedByCeiling}), so
+   * they take no ownership, whatever their own membership says: a preview may
+   * only subtract. Absent: not bounded, as before this field existed.
+   */
+  readonly isBounded?: boolean;
+}
+
+/** Whether a permission ceiling (an impersonation preview) narrows this caller. */
+export function boundedByCeiling(actor: Pick<RbacActor, 'permissionCeiling'>): boolean {
+  return Boolean(actor.permissionCeiling);
 }
 
 /**
@@ -63,5 +74,5 @@ export interface RbacActorTier {
  * tiers read the caller the same way, so the three can never disagree.
  */
 export function platformActorOf(actor: Pick<RbacActor, 'isSuper' | 'permissionCeiling'>): boolean {
-  return actor.isSuper && !actor.permissionCeiling;
+  return actor.isSuper && !boundedByCeiling(actor);
 }

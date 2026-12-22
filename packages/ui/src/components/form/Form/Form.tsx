@@ -10,6 +10,7 @@ import type {
   FormMessageProps,
   FormProps,
 } from './Form.types';
+import { errorTextInk } from './Form.ink';
 import { rem } from '../../../tokens/relative';
 
 const StyledForm = styled('form', {
@@ -129,12 +130,12 @@ const StyledFormLabel = styled('label', {
 })<{ error?: boolean }>(({ theme, error }) => ({
   fontSize: rem(theme, 14),
   fontWeight: 500,
-  color: error ? theme.palette.error.main : theme.palette.text.primary,
+  color: error ? errorTextInk(theme) : theme.palette.text.primary,
   marginBottom: theme.spacing(0.5),
   display: 'block',
   '&::after': {
     content: '" *"',
-    color: theme.palette.error.main,
+    color: errorTextInk(theme),
     display: 'var(--required-display, none)',
   },
 }));
@@ -167,7 +168,7 @@ const StyledFormMessage = styled('span', {
 })<{ error?: boolean }>(({ theme, error }) => ({
   fontSize: rem(theme, 12),
   marginTop: theme.spacing(0.5),
-  color: error ? theme.palette.error.main : theme.palette.text.secondary,
+  color: error ? errorTextInk(theme) : theme.palette.text.secondary,
   display: 'block',
 }));
 

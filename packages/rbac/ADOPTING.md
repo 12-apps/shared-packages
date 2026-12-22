@@ -213,6 +213,9 @@ the host resolved as `isSuper: true` with no `permissionCeiling`
 compares a membership role against a magic string, so a host may have a role
 literally called `SUPERADMIN` meaning whatever it likes.
 
+A caller with a `permissionCeiling` takes no owner role from anyone, even when
+their own membership is an owner's: a removal and an owner-role revoke answer 403.
+
 ## Effective grants — one read per login, none after it
 
 A person's whole RBAC is kept in `rbac_effective_grants` (migration

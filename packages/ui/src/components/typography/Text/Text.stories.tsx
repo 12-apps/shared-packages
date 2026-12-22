@@ -52,6 +52,10 @@ const meta: Meta<typeof Text> = {
       control: 'boolean',
       description: 'Strikethrough text',
     },
+    balance: {
+      control: 'boolean',
+      description: 'Even out the lines of a wrapping text (web only)',
+    },
     align: {
       control: { type: 'select' },
       options: TEXT_ALIGN_VALUES,
@@ -167,6 +171,18 @@ export const Align: Story = {
         </Text>
       ))}
     </LayoutBox>
+  ),
+};
+
+/** `balance`: in a narrow column the question keeps no lone word on its last line (the web; native changes nothing). */
+export const Balance: Story = {
+  render: () => (
+    <div style={{ width: 240 }}>
+      <Text as="p">Desconectar a impressora do balcão número 1?</Text>
+      <Text as="p" balance dataTestId="balanced">
+        Desconectar a impressora do balcão número 1?
+      </Text>
+    </div>
   ),
 };
 

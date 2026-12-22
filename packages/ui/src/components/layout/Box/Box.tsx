@@ -107,7 +107,7 @@ export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnTy
 }
 
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
-function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
+export function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
   return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
 }
 

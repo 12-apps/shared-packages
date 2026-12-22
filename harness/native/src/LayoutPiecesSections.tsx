@@ -2,7 +2,8 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
 import { Stack } from '@12-apps/ui/layout/Stack';
-import { useBreakpointDown, useBreakpointUp } from '@12-apps/ui/provider';
+import { TargetCard } from '@12-apps/ui/layout/TargetCard';
+import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -28,11 +29,23 @@ const DEVICE_GLYPHS = [
 function BreakpointReadout(): React.JSX.Element {
   const phone = useBreakpointDown('sm');
   const desktop = useBreakpointUp('md');
+  const touch = useCoarsePointer();
   return (
     <Stack direction="row" gap={2} testID="pieces-breakpoints">
       <Text testID="pieces-down-sm">{`down sm: ${phone ? 'yes' : 'no'}`}</Text>
       <Text testID="pieces-up-md">{`up md: ${desktop ? 'yes' : 'no'}`}</Text>
+      <Text testID="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
+  );
+}
+
+/** FUT-7062: a press anywhere on the card is the heading's button's press. */
+function Target(): React.JSX.Element {
+  const [presses, setPresses] = React.useState(0);
+  return (
+    <TargetCard heading="Printers" onClick={() => setPresses((count) => count + 1)} testID="pieces-target">
+      <Text testID="pieces-target-presses">{`Opened ${presses} times`}</Text>
+    </TargetCard>
   );
 }
 
@@ -51,6 +64,9 @@ export function LayoutPiecesSection(): React.JSX.Element {
   return (
     <Section title="Layout pieces" testID="section-layout-pieces">
       <BreakpointReadout />
+      <Box maxWidth={240}>
+        <Text balance testID="pieces-balanced">A heading long enough to wrap over two even lines</Text>
+      </Box>
       <Columns columns={[3, 2]} from={760} gap={2} align="start" testID="pieces-columns">
         <Card title="Install the device" testID="pieces-col-a" />
         <Card title="Waiting devices" testID="pieces-col-b" />
@@ -104,6 +120,7 @@ export function LayoutPiecesSection(): React.JSX.Element {
           483 920
         </Text>
       </Box>
+      <Target />
       <Stack direction="row" gap={1.5} wrap testID="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} testID={`pieces-glyph-${name}`} />
