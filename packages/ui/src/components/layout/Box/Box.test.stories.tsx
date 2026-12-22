@@ -148,8 +148,10 @@ export const RoundedScrollKeepsItsRing: Story = {
     const scroller = [box, ...Array.from(box.children)].find(
       (element) => window.getComputedStyle(element).overflowY === 'auto',
     ) as HTMLElement;
-    scroller.focus();
-    await expect(document.activeElement).toBe(scroller);
+    // A browser tabs to a scroller by itself; `userEvent.tab` only sees a `tabindex`.
+    scroller.tabIndex = 0;
+    await userEvent.tab();
+    await waitFor(() => expect(scroller).toHaveFocus());
     // The scroller is rounded itself, so its content stops at the corner and its ring follows it.
     await expect(parseFloat(window.getComputedStyle(scroller).borderTopLeftRadius)).toBeGreaterThan(0);
     // The ring is drawn outside the scroller: a clip anywhere around it would cut it away.
