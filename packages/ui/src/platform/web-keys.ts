@@ -37,3 +37,8 @@ export function webKeyDown(handler: WebKeyHandler | undefined): object {
 export function webKeyDownCapture(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
   return { onKeyDownCapture: handler };
 }
+
+/** `{ onKeyUp }`, for a key whose release something further out answers: react-native-web's `Modal` closes there. */
+export function webKeyUp(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
+  return { onKeyUp: handler };
+}

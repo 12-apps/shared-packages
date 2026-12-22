@@ -1,0 +1,134 @@
+import * as React from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+
+import { listContentStyle, messageTextStyle, paperStyle, rowStyle } from './field-list.look.native';
+import { FIELD_LIST } from './field-list.metrics';
+import { placeFieldList, type FieldListPlace } from './field-list.place';
+import type { FieldListMessage, FieldListRow, FieldWithListProps } from './FieldWithList.types.native';
+import { webKeepsFocus, webRole } from '../../../platform/aria';
+import { useKeyboardTop } from '../../../platform/keyboard-overlap.native';
+import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useCursorScroll, type CursorScroll } from '../PickerSheet/PickerSheet.cursor.native';
+
+type ListProps = Pick<
+  FieldWithListProps,
+  'listId' | 'label' | 'rows' | 'activeIndex' | 'onHover' | 'message' | 'paperTestID' | 'listTestID'
+> & { onTouchStart: () => void };
+
+interface RowProps {
+  row: FieldListRow;
+  active: boolean;
+  onHover: () => void;
+  /** Set on the row under the cursor alone. */
+  pressRef: React.Ref<View> | undefined;
+}
+
+function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const disabled = row.disabled === true;
+  return (
+    <Pressable
+      ref={pressRef}
+      id={row.id}
+      role="option"
+      aria-selected={row.selected}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={row.onPick}
+      onHoverIn={onHover}
+      testID={row.testID}
+      style={({ pressed }) => rowStyle(theme, { washed: active || pressed, disabled })}
+    >
+      {row.content}
+    </Pressable>
+  );
+}
+
+function Message({ text, busy }: FieldListMessage): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View style={rowStyle(theme, { washed: false, disabled: false })}>
+      {busy === true ? (
+        <ActivityIndicator
+          // iOS has two sizes and no number between them.
+          size={Platform.OS === 'ios' ? 'small' : FIELD_LIST.spinner}
+          color={theme.palette.primary.main}
+        />
+      ) : null}
+      <Text style={messageTextStyle(theme)}>{text}</Text>
+    </View>
+  );
+}
+
+/** The paper and what scrolls in it. It never takes the focus from the field. */
+function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): React.JSX.Element {
+  const { listId, label, rows, activeIndex, onHover, message, scroll, style, onTouchStart } = props;
+  const theme = useUiTheme();
+  return (
+    <View
+      testID={props.paperTestID}
+      onTouchStart={onTouchStart}
+      {...webKeepsFocus()}
+      style={[paperStyle(theme), styles.paper, style]}
+    >
+      <ScrollView
+        ref={scroll.listRef}
+        id={listId}
+        {...webRole('listbox')}
+        aria-label={label}
+        testID={props.listTestID}
+        // The first tap picks: without this it only puts the keyboard away.
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+      >
+        <View ref={scroll.contentRef} style={listContentStyle}>
+          {message === undefined ? null : <Message {...message} />}
+          {rows.map((row, index) => (
+            <Row
+              key={row.key}
+              row={row}
+              active={index === activeIndex}
+              onHover={() => onHover?.(index)}
+              pressRef={index === activeIndex ? scroll.activeRowRef : undefined}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Before it has a place it is laid out and not seen, so the ids the field names are there at once. */
+const UNPLACED: ViewStyle = { opacity: 0, left: 0, top: 0 };
+
+/** The list over the whole page, on its field's edge wherever the field goes. */
+export function FloatingList({ field, ...list }: ListProps & { field: React.RefObject<View | null> }): React.JSX.Element {
+  const layer = React.useRef<View>(null);
+  const [layoutWidth, setLayoutWidth] = React.useState<number | null>(null);
+  const scroll = useCursorScroll(list.activeIndex);
+  const keyboardTop = useKeyboardTop({ alreadyUp: true });
+  const boxes = useFollowedBoxes({ field, layer, content: scroll.contentRef });
+  const place: FieldListPlace | null =
+    boxes && placeFieldList(boxes, { maxHeight: FIELD_LIST.maxHeight, keyboardTop, layoutWidth });
+  return (
+    <View
+      ref={layer}
+      onLayout={(event) => setLayoutWidth(event.nativeEvent.layout.width)}
+      style={[StyleSheet.absoluteFill, styles.layer]}
+    >
+      <Paper {...list} scroll={scroll} style={{ position: 'absolute', ...(place ?? UNPLACED) }} />
+    </View>
+  );
+}
+
+/** With no host there is no "over the page": the list takes its own room under the field. */
+export function InlineList(list: ListProps): React.JSX.Element {
+  const scroll = useCursorScroll(list.activeIndex);
+  return <Paper {...list} scroll={scroll} style={{ maxHeight: FIELD_LIST.maxHeight }} />;
+}
+
+const styles = StyleSheet.create({
+  layer: { pointerEvents: 'box-none' },
+  paper: { overflow: 'hidden' },
+});

@@ -53,9 +53,15 @@ export interface KeyboardOverlap {
  * The keyboard's top edge on the screen, `null` while it is down. Android
  * re-sends `keyboardDidShow` when the keyboard changes height while it stays up
  * (an emoji panel, a suggestion strip), so this follows those too.
+ *
+ * `alreadyUp` also reads the keyboard that is up when the caller mounts, which
+ * sends no event: for what opens while its reader types.
  */
-function useKeyboardTop(): number | null {
-  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(null);
+export function useKeyboardTop({ alreadyUp = false }: { alreadyUp?: boolean } = {}): number | null {
+  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(() =>
+    // react-native-web's `Keyboard` has no `metrics`.
+    alreadyUp ? ((Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null) : null,
+  );
 
   React.useEffect(() => {
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {

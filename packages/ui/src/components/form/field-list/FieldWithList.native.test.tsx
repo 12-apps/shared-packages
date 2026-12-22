@@ -1,0 +1,248 @@
+/**
+ * The list a field being typed in offers: where it is drawn, what closes it and
+ * what it says. jsdom lays nothing out, so the boxes are given by test id.
+ */
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { AccessibilityInfo, BackHandler, Keyboard, Platform, Text, TextInput, View } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { FieldWithList } from './FieldWithList.native';
+import type { FieldListRow, FieldWithListProps } from './FieldWithList.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return { ...actual, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+});
+
+type Box = [x: number, y: number, width: number, height: number];
+let boxes: Record<string, Box>;
+
+/** A view's box: its own when the test gave one, else that of the nearest view inside it that has one. */
+function boxOf(element: Element): Box {
+  const ids = [element, ...element.querySelectorAll('[data-testid]')].map((each) => each.getAttribute('data-testid'));
+  const known = ids.find((id) => id !== null && boxes[id] !== undefined);
+  return known === undefined ? [0, 0, 0, 0] : (boxes[known] as Box);
+}
+
+const backs = new Set<() => boolean | null | undefined>();
+const back = (): boolean => [...backs].reverse().some((handler) => handler() === true);
+
+beforeEach(() => {
+  boxes = { field: [16, 100, 358, 56], 'row-0': [16, 0, 358, 900] };
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box(this: Element) {
+    // The layer holds the paper, and is as large as the window.
+    const isLayer = this.querySelector('[data-testid$="paper"]') !== null;
+    const [x, y, width, height] = isLayer ? [0, 0, 390, 800] : boxOf(this);
+    return { x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON: () => '' };
+  });
+  backs.clear();
+  vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_name, handler) => {
+    backs.add(handler);
+    return { remove: () => void backs.delete(handler) };
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+const picked = vi.fn();
+beforeEach(() => picked.mockReset());
+
+const row = (index: number, extra: Partial<FieldListRow> = {}): FieldListRow => ({
+  key: String(index),
+  id: `opt-${index}`,
+  content: <Text>{`Opção ${index}`}</Text>,
+  selected: false,
+  onPick: () => picked(index),
+  testID: `row-${index}`,
+  ...extra,
+});
+
+function Subject({ name = '', onDismiss, ...props }: Partial<FieldWithListProps> & { name?: string }): React.JSX.Element {
+  const [open, setOpen] = React.useState(true);
+  return (
+    <FieldWithList
+      open={open}
+      onDismiss={() => {
+        onDismiss?.();
+        setOpen(false);
+      }}
+      listId={`${name}list`}
+      rows={[row(0), row(1)]}
+      activeIndex={-1}
+      spoken="2 opções"
+      paperTestID={`${name}paper`}
+      {...props}
+    >
+      <TextInput
+        testID={`${name}field`}
+        onKeyPress={({ nativeEvent }) => {
+          if (nativeEvent.key === 'Escape') setOpen(false);
+        }}
+      />
+    </FieldWithList>
+  );
+}
+
+const draw = (node: React.ReactNode, host = true) =>
+  render(<UiProvider>{host ? <PortalHost>{node}</PortalHost> : node}</UiProvider>);
+const styleOf = (id: string) => screen.getByTestId(id).style;
+const placed = (id = 'paper') => waitFor(() => expect(styleOf(id).opacity).not.toBe('0'));
+const touch = (target: Element) => {
+  const finger = { identifier: 0, target, pageX: 1, pageY: 1, clientX: 1, clientY: 1, force: 0 };
+  fireEvent.touchStart(target, { touches: [finger], changedTouches: [finger], targetTouches: [finger] });
+  fireEvent.touchEnd(target, { touches: [], changedTouches: [finger], targetTouches: [] });
+};
+
+describe('where the list is drawn', () => {
+  it('is over the page, out of a clipping ancestor, on its field', async () => {
+    draw(<View testID="clip" style={{ overflow: 'hidden' }}><Subject /></View>);
+    expect(within(screen.getByTestId('clip')).queryByTestId('paper')).toBeNull();
+    expect(screen.getByTestId('portal-host-layer')).toContainElement(screen.getByTestId('paper'));
+    // The ids a field names exist before the list has a place.
+    expect(document.getElementById('list')).toHaveAttribute('role', 'listbox');
+    expect(document.getElementById('opt-1')).toHaveAttribute('role', 'option');
+    await placed();
+    expect(styleOf('paper')).toMatchObject({ left: '16px', top: '156px', width: '358px', maxHeight: '300px' });
+  });
+
+  it('follows its field, with no event to tell it that the field moved', async () => {
+    draw(<Subject />);
+    await placed();
+    boxes.field = [16, 40, 358, 56];
+    await waitFor(() => expect(styleOf('paper').top).toBe('96px'));
+  });
+
+  it('opens above a keyboard that was already up', async () => {
+    Object.assign(Keyboard, { metrics: () => ({ screenX: 0, screenY: 400, width: 390, height: 400 }) });
+    draw(<Subject />);
+    await placed();
+    expect(styleOf('paper').maxHeight).toBe('236px');
+    Object.assign(Keyboard, { metrics: undefined });
+  });
+
+  it('is under its field in the page where no host is mounted', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { container } = draw(<Subject />, false);
+    expect(container).toContainElement(screen.getByTestId('paper'));
+    expect(styleOf('paper').maxHeight).toBe('300px');
+    expect(styleOf('paper').position).not.toBe('absolute');
+    fireEvent.click(screen.getByTestId('row-1'));
+    expect(picked).toHaveBeenCalledWith(1);
+    act(() => void expect(back()).toBe(true));
+    expect(screen.queryByTestId('paper')).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PortalHost'));
+  });
+
+  it('drops a measure that answers after the list is gone', async () => {
+    const late: Array<() => void> = [];
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void) => late.push(run)) as never);
+    const errors = vi.spyOn(console, 'error');
+    const { unmount } = draw(<Subject />);
+    unmount();
+    vi.mocked(globalThis.setTimeout).mockRestore();
+    expect(late.length).toBeGreaterThan(0);
+    act(() => late.forEach((run) => run()));
+    expect(errors).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('paper')).toBeNull();
+  });
+});
+
+describe('rows', () => {
+  it('picks on the first press and leaves the focus in the field', () => {
+    draw(<Subject />);
+    const field = screen.getByTestId('field');
+    field.focus();
+    const target = screen.getByTestId('row-0');
+    expect(fireEvent.mouseDown(target)).toBe(false);
+    fireEvent.click(target);
+    expect(picked).toHaveBeenCalledExactlyOnceWith(0);
+    expect(field).toHaveFocus();
+  });
+
+  it('says a disabled option is one and never picks it', () => {
+    draw(<Subject rows={[row(0, { disabled: true }), row(1, { selected: true })]} />);
+    const [disabled, chosen] = screen.getAllByRole('option');
+    fireEvent.click(disabled as HTMLElement);
+    expect(picked).not.toHaveBeenCalled();
+    expect(disabled).toHaveAttribute('aria-disabled', 'true');
+    expect(chosen).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('draws a message with no rows', () => {
+    draw(<Subject rows={[]} message={{ text: 'Carregando...', busy: true }} />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(within(screen.getByRole('listbox')).getByText('Carregando...')).toBeInTheDocument();
+  });
+});
+
+describe('ways out', () => {
+  it('stays for a touch in the field or in itself, and closes for one anywhere else', () => {
+    draw(<><Subject /><Text>Outra seção</Text></>);
+    touch(screen.getByTestId('field'));
+    touch(screen.getByTestId('row-0'));
+    expect(screen.getByTestId('paper')).toBeInTheDocument();
+    touch(screen.getByText('Outra seção'));
+    expect(screen.queryByTestId('paper')).toBeNull();
+  });
+
+  it('closes one field list for a touch in another field', () => {
+    draw(<><Subject name="a-" /><Subject name="b-" /></>);
+    touch(screen.getByTestId('b-field'));
+    expect(screen.queryByTestId('a-paper')).toBeNull();
+    expect(screen.getByTestId('b-paper')).toBeInTheDocument();
+  });
+
+  it('takes Back only while it is open', () => {
+    draw(<Subject />);
+    act(() => void expect(back()).toBe(true));
+    expect(screen.queryByTestId('paper')).toBeNull();
+    expect(back()).toBe(false);
+  });
+
+  it('is what one Escape closes in a dialog, and the dialog is what the next one closes', () => {
+    const closeDialog = vi.fn();
+    render(
+      <UiProvider>
+        <Dialog open onClose={closeDialog} title="Editar"><Subject /></Dialog>
+      </UiProvider>,
+    );
+    const field = screen.getByTestId('field');
+    const escape = () => {
+      fireEvent.keyDown(field, { key: 'Escape' });
+      fireEvent.keyUp(field, { key: 'Escape' });
+    };
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByTestId('paper'));
+    escape();
+    expect(screen.queryByTestId('paper')).toBeNull();
+    expect(closeDialog).not.toHaveBeenCalled();
+    escape();
+    expect(closeDialog).toHaveBeenCalledOnce();
+  });
+});
+
+describe('what a screen reader is told', () => {
+  it('is spoken outright on iOS, again when it changes, and not once closed', () => {
+    const announce = vi.fn();
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: announce });
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const { rerender } = draw(<Subject />);
+    expect(announce).toHaveBeenLastCalledWith('2 opções', { queue: true });
+    rerender(<UiProvider><PortalHost><Subject spoken="1 opção" /></PortalHost></UiProvider>);
+    expect(announce).toHaveBeenLastCalledWith('1 opção', { queue: true });
+    touch(screen.getByTestId('portal-host-layer'));
+    expect(announce).toHaveBeenCalledTimes(2);
+  });
+
+  it('is a live region on Android, and no second text in a browser', () => {
+    const os = vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const { unmount } = draw(<Subject />);
+    expect(screen.getByText('2 opções').parentElement).toHaveAttribute('aria-live', 'polite');
+    unmount();
+    os.mockReturnValue('web');
+    draw(<Subject />);
+    expect(screen.queryByText('2 opções')).toBeNull();
+  });
+});
