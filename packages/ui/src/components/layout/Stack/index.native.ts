@@ -1,2 +1,2 @@
 export { Stack } from './Stack.native';
-export type { StackBaseProps, StackProps } from './Stack.types.native';
+export type { StackBaseProps, StackComponent, StackElementProps, StackProps } from './Stack.types.native';
