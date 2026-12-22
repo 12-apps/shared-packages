@@ -30,10 +30,12 @@ class LayoutObserver {
 async function layOut(element: HTMLElement, height: number): Promise<void> {
   Object.defineProperty(element, 'offsetWidth', { configurable: true, value: 390 });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+  vi.useFakeTimers();
   await act(async () => {
     layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.runAllTimersAsync();
   });
+  vi.useRealTimers();
 }
 
 function resizeWindow(width: number): void {
@@ -80,7 +82,7 @@ describe('ToastHost (native)', () => {
     const style = window.getComputedStyle(layer);
     // Drawn in place: no portal and no modal window.
     expect(container.contains(layer)).toBe(true);
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(0);
     expect([style.position, style.top, style.right, style.bottom, style.left]).toEqual([
       'absolute', '0px', '0px', '0px', '0px',
     ]);

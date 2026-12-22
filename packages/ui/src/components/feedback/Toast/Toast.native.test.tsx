@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, BackHandler, Platform, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Toast, ToastContainer, ToastProvider, useToast } from './index.native';
@@ -18,7 +18,7 @@ vi.mock('react-native', async (importOriginal) => {
 const LONG = 'Não foi possível salvar as alterações do cardápio porque a conexão com a internet caiu';
 
 /** Hands the provider's api to the test, the way a screen reaches it. */
-function setup(container: React.ComponentProps<typeof ToastContainer> = {}): {
+function setup(container: React.ComponentProps<typeof ToastContainer> = {}, page: React.ReactNode = null): {
   api: () => ToastContextType;
   unmount: () => void;
 } {
@@ -33,6 +33,7 @@ function setup(container: React.ComponentProps<typeof ToastContainer> = {}): {
   const { unmount } = render(
     <ToastProvider>
       <Screen />
+      {page}
       <ToastContainer {...container} />
     </ToastProvider>,
   );
@@ -40,12 +41,19 @@ function setup(container: React.ComponentProps<typeof ToastContainer> = {}): {
 }
 
 const raise = (api: () => ToastContextType, toast: Omit<ToastProps, 'id'>): string => {
-  let id = '';
+  const ids: string[] = [];
   act(() => {
-    id = api().addToast(toast);
+    ids.push(api().addToast(toast));
   });
-  return id;
+  return ids.join();
 };
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  const held: { resolve?: (value: T) => void } = {};
+  const promise = new Promise<T>((resolve) => {
+    held.resolve = resolve;
+  });
+  return { promise, resolve: (value) => held.resolve?.(value) };
+}
 const advance = (ms: number): void => {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -57,7 +65,7 @@ describe('Toast on its own (native)', () => {
   it('is drawn in place with exactly its props: closable={false} has no close button', () => {
     render(<Toast message={LONG} variant="error" closable={false} persistent />);
     expect(screen.getByRole('alert')).toHaveTextContent(LONG);
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('answers its close button with its id, and names it', () => {
@@ -190,7 +198,7 @@ describe('ToastProvider and ToastContainer (native)', () => {
   it('leaves the button out of a timed toast that asks for none', () => {
     const { api } = setup();
     raise(api, { message: 'Salvo', closable: false });
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('closes the toast that was pressed and only it', () => {
@@ -223,18 +231,17 @@ describe('ToastProvider and ToastContainer (native)', () => {
 
   it('swaps the loading toast for the outcome, and hands the promise back', async () => {
     const { api } = setup();
-    let settle: (name: string) => void = () => {};
-    const work = new Promise<string>((resolve) => {
-      settle = resolve;
-    });
-    let result: Promise<string> = Promise.resolve('');
+    const work = deferred<string>();
+    const results: Promise<string>[] = [];
     act(() => {
-      result = api().promise(work, { loading: 'Enviando', success: (name) => `Enviado: ${name}`, error: 'Falhou' });
+      results.push(
+        api().promise(work.promise, { loading: 'Enviando', success: (name) => `Enviado: ${name}`, error: 'Falhou' }),
+      );
     });
     expect(messages()).toEqual(['Enviando']);
-    await act(async () => settle('cardápio'));
+    await act(async () => work.resolve('cardápio'));
     expect(messages()).toEqual(['Enviado: cardápio']);
-    await expect(result).resolves.toBe('cardápio');
+    await expect(Promise.all(results)).resolves.toEqual(['cardápio']);
   });
 
   it('shows the error, and rejects as the promise did', async () => {
@@ -254,32 +261,15 @@ describe('ToastProvider and ToastContainer (native)', () => {
     const { api } = setup();
     raise(api, { message: 'Salvo', persistent: true });
     expect(listen).not.toHaveBeenCalled();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(0);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(messages()).toEqual(['Salvo']);
   });
 
   it('leaves the screen under it answering presses', () => {
     const onPress = vi.fn();
-    const held: { api?: ToastContextType } = {};
-    function Page(): React.JSX.Element {
-      const api = useToast();
-      React.useEffect(() => {
-        held.api = api;
-      }, [api]);
-      return <Pressable role="button" aria-label="Pagar" onPress={onPress} />;
-    }
-    render(
-      <ToastProvider>
-        <View>
-          <Page />
-          <ToastContainer />
-        </View>
-      </ToastProvider>,
-    );
-    act(() => {
-      held.api?.addToast({ message: 'Salvo' });
-    });
+    const { api } = setup({}, <Pressable role="button" aria-label="Pagar" onPress={onPress} />);
+    raise(api, { message: 'Salvo' });
     fireEvent.click(screen.getByRole('button', { name: 'Pagar' }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(messages()).toEqual(['Salvo']);

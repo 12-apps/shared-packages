@@ -111,7 +111,7 @@ const buildToastStyles = (theme: Theme, glass: boolean) => {
       ...baseStyles,
       backgroundColor: alpha(theme.palette.background.paper, TOAST_GLASS.paperAlpha),
       backdropFilter: `blur(${rem(theme, TOAST_GLASS.blur)})`,
-      border: `${TOAST_GLASS.borderWidth}px solid ${alpha(theme.palette.primary.main, TOAST_GLASS.borderAlpha)}`,
+      border: `1px solid ${alpha(theme.palette.primary.main, TOAST_GLASS.borderAlpha)}`,
     };
   }
 

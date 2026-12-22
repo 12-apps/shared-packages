@@ -159,7 +159,7 @@ export const LimitOfTwo: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText('Um');
     await expect(canvas.getAllByRole('alert')).toHaveLength(2);
-    await userEvent.click(canvas.getAllByRole('button', { name: 'Fechar aviso' })[0]);
+    await userEvent.click(canvas.getByTestId('toast-0-close'));
     await expect(canvas.queryByText('Um')).toBeNull();
     await expect(canvas.getByText('Três')).toBeInTheDocument();
   },

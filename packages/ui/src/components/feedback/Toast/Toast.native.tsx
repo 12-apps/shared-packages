@@ -70,6 +70,25 @@ function CloseButton({ label, ink, testID, onPress }: {
   );
 }
 
+/** Both buttons, at the end of the toast. No `closeLabel`, no close button. */
+function ToastActions({ action, closeLabel, ink, testID, onClose }: {
+  action: ToastBaseProps['action'];
+  closeLabel: string | null;
+  ink: string;
+  testID: string;
+  onClose: () => void;
+}): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View style={[styles.actions, { gap: theme.spacing(TOAST.actionGapUnits) }]}>
+      {action && <ActionButton action={action} ink={ink} testID={`${testID}-action`} />}
+      {closeLabel !== null && (
+        <CloseButton label={closeLabel} ink={ink} testID={`${testID}-close`} onPress={onClose} />
+      )}
+    </View>
+  );
+}
+
 /**
  * The native `Toast`. On its own it is drawn in place, with exactly the props
  * it is given; `ToastContainer` draws the raised ones at the screen's edge.
@@ -107,10 +126,13 @@ export function Toast({
       <View testID={`${testID}-message`} style={styles.message}>
         {renderTextChildren(message, messageTextStyle(theme, look.ink))}
       </View>
-      <View style={[styles.actions, { gap: theme.spacing(TOAST.actionGapUnits) }]}>
-        {action && <ActionButton action={action} ink={look.ink} testID={`${testID}-action`} />}
-        {closable && <CloseButton label={closeLabel} ink={look.ink} testID={`${testID}-close`} onPress={handleClose} />}
-      </View>
+      <ToastActions
+        action={action}
+        closeLabel={closable ? closeLabel : null}
+        ink={look.ink}
+        testID={testID}
+        onClose={handleClose}
+      />
     </View>
   );
 }
