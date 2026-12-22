@@ -214,12 +214,12 @@ describe('Select (native)', () => {
 
   it('reads the provider theme for the box it draws while open', () => {
     render(
-      <UiProvider theme={{ palette: { primary: '#00897b' } }}>
+      <UiProvider theme={{ palette: { primary: '#00695c' } }}>
         <Select dataTestId="t" options={OPTIONS} />
       </UiProvider>,
     );
     openList('t-select');
-    expect(screen.getByTestId('t-select')).toHaveStyle({ borderTopColor: 'rgb(0, 137, 123)' });
+    expect(screen.getByTestId('t-select')).toHaveStyle({ borderTopColor: 'rgb(0, 105, 92)' });
   });
 
   it('lifts the whole field while open, so the next field down cannot cover the list', () => {

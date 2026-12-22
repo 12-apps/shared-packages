@@ -15,7 +15,7 @@ function Probe({ id }: { id: string }): React.JSX.Element {
 }
 
 const page = createUiTheme({ mode: 'light', palette: { primary: '#1565c0' } });
-const tv = createUiTheme({ mode: 'dark', palette: { primary: '#00897b' } });
+const tv = createUiTheme({ mode: 'dark', palette: { primary: '#00695c' } });
 
 describe('ThemeScope (native)', () => {
   it('draws its subtree with the scoped theme, and its siblings keep the outer one', () => {
@@ -28,7 +28,7 @@ describe('ThemeScope (native)', () => {
         <Probe id="after" />
       </UiProvider>,
     );
-    expect(screen.getByTestId('inside')).toHaveTextContent('dark:#00897b');
+    expect(screen.getByTestId('inside')).toHaveTextContent('dark:#00695c');
     expect(screen.getByTestId('before')).toHaveTextContent('light:#1565c0');
     expect(screen.getByTestId('after')).toHaveTextContent('light:#1565c0');
   });
@@ -46,8 +46,8 @@ describe('ThemeScope (native)', () => {
       </UiProvider>,
     );
     expect(screen.getByTestId('inner-scope')).toHaveTextContent('dark:#ff7043');
-    expect(screen.getByTestId('outer-scope')).toHaveTextContent('dark:#00897b');
-    expect(screen.getByTestId('outer-scope-after')).toHaveTextContent('dark:#00897b');
+    expect(screen.getByTestId('outer-scope')).toHaveTextContent('dark:#00695c');
+    expect(screen.getByTestId('outer-scope-after')).toHaveTextContent('dark:#00695c');
   });
 
   it('the components under it paint from the scoped theme', () => {

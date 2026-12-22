@@ -208,12 +208,12 @@ describe('Input (native)', () => {
 
   it('reads the provider theme for its focused outline', () => {
     render(
-      <UiProvider theme={{ palette: { primary: '#00897b' } }}>
+      <UiProvider theme={{ palette: { primary: '#00695c' } }}>
         <Input dataTestId="t" />
       </UiProvider>,
     );
     fireEvent.focusIn(screen.getByTestId('t'));
-    expect(fieldOf('t')).toHaveStyle({ borderTopColor: 'rgb(0, 137, 123)' });
+    expect(fieldOf('t')).toHaveStyle({ borderTopColor: 'rgb(0, 105, 92)' });
   });
 
   it('renders the pulse bar only while pulsing', async () => {
