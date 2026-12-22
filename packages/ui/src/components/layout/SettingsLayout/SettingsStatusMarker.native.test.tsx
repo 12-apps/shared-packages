@@ -85,7 +85,11 @@ describe('SettingsStatusWord (native)', () => {
     const word = screen.getByTestId('w');
     expect(word).toHaveTextContent(/^Pendente$/);
     expect(word).toHaveAttribute('aria-hidden', 'true');
-    expect(statusWordStyle(createUiTheme({ mode: 'light' }))).toMatchObject({ fontSize: 13, fontWeight: '700' });
+    expect(statusWordStyle(createUiTheme({ mode: 'light' }))).toMatchObject({
+      fontSize: 13,
+      fontWeight: '700',
+      letterSpacing: 0,
+    });
     expect(container).toHaveTextContent(/^Pendente$/);
   });
 

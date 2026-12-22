@@ -161,6 +161,7 @@ describe('SettingsSectionChips (native)', () => {
     expect(ink('Horários')).toBe(css(palette.primary[mode === 'dark' ? 'light' : 'dark']));
     expect(ink('Perfil')).toBe(css(palette.text.secondary));
     expect([true, false].map((active) => chipTextStyle(createUiTheme({ mode }), active).fontWeight)).toEqual(['700', '500']);
+    expect(chipTextStyle(createUiTheme({ mode }), true).letterSpacing).toBe(0);
   });
 
   it('washes a chip while it is pressed', () => {

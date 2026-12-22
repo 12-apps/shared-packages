@@ -52,12 +52,17 @@ function softWarning({ palette }: UiTheme): string {
   return blend(palette.background.paper, palette.warning.main, STATUS_MARK_SOFT_OPACITY);
 }
 
+/** 13px body text, with no tracking: the web's chip is a button, which drops the body's letter spacing. */
+function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
+  return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
+}
+
 /** The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. */
 export function statusWordStyle(theme: UiTheme): TextStyle {
   const { palette } = theme;
   const { paper } = palette.background;
   return {
-    ...muiTypeStyle(theme, 'body1', STATUS_WORD.fontSize),
+    ...smallTextStyle(theme, STATUS_WORD.fontSize),
     fontWeight: `${STATUS_WORD.weight}`,
     flexShrink: 0,
     color: readableStatusInk(palette, () => [
@@ -114,7 +119,7 @@ export function chipPillStyle(theme: UiTheme, state: ChipState): ViewStyle {
 export function chipTextStyle(theme: UiTheme, active: boolean): TextStyle {
   const { mode, primary, text } = theme.palette;
   return {
-    ...muiTypeStyle(theme, 'body1', CHIP.fontSize),
+    ...smallTextStyle(theme, CHIP.fontSize),
     fontWeight: `${active ? CHIP.activeWeight : CHIP.weight}`,
     color: active ? primary[mode === 'dark' ? 'light' : 'dark'] : text.secondary,
   };
