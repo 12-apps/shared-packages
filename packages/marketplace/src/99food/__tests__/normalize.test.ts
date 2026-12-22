@@ -186,6 +186,31 @@ describe("money", () => {
     });
   });
 
+  describe("listed discounts that pass items_discount", () => {
+    const store = { promo_type: 10, promo_discount: 1000, shop_subside_price: 1000 };
+    const platform = { promo_type: 11, promo_discount: 1000, shop_subside_price: 0 };
+    const discountsOf = (items_discount: number, promotions: unknown[]) =>
+      must(platformDelivery({ price: { order_price: 5000, items_discount }, promotions })).discounts;
+
+    it.each([
+      ["either could have paid it all", 1000, [store, platform], [{ cents: 1000, sponsor: "OTHER" }]],
+      ["each surely paid a part", 1500, [store, platform], [{ cents: 500, sponsor: "MERCHANT" }, { cents: 500, sponsor: "MARKETPLACE" }, { cents: 500, sponsor: "OTHER" }]],
+      ["one payer paid both", 1500, [store, { ...store, promo_type: 2 }], [{ cents: 1500, sponsor: "MERCHANT" }]],
+      ["a listed one fits, one nobody listed does not", 1400, [platform, { ...store, promo_type: 77 }], [{ cents: 1000, sponsor: "MARKETPLACE" }, { cents: 400, sponsor: "OTHER" }]],
+      ["nothing was taken off the items", 0, [store, platform], []],
+    ])("[guard] the order they come in decides nothing: %s", (_name, stated, promotions, expected) => {
+      expect(discountsOf(stated, promotions)).toEqual(expected);
+      expect(discountsOf(stated, [...promotions].reverse())).toEqual(expected);
+    });
+
+    it("[guard] one coupon cut below its whole names only the payer it is sure of", () => {
+      expect(discountsOf(500, [{ promo_type: 10, promo_discount: 1000, shop_subside_price: 400 }])).toEqual([
+        { cents: 100, sponsor: "MARKETPLACE" },
+        { cents: 400, sponsor: "OTHER" },
+      ]);
+    });
+  });
+
   describe("a stated total of 0", () => {
     const zero = { customer_need_paying_money: 0, real_pay_price: 0 };
 
@@ -253,6 +278,55 @@ describe("payment", () => {
 
   it("names no method when a 99Food delivery states no channel", () => {
     expect(must(platformDelivery({ pay_channel: undefined })).payments?.methods).toMatchObject([{ method: "OTHER", statedMethod: null }]);
+  });
+
+  describe("the total and the cash to collect are two values", () => {
+    /** 5000 of items on a store delivery, and what 99Food says the customer needs to pay. */
+    const owing = (customer_need_paying_money: number | undefined, patch: Record<string, unknown> = {}, price: Record<string, unknown> = {}) =>
+      must(storeDelivery({ change_for: 10000, promotions: [], price: { order_price: 5000, items_discount: 0, real_pay_price: 5000, customer_need_paying_money, ...price }, ...patch }));
+    const cash = { method: "CASH", statedMethod: "Cash", cardBrand: null };
+    const elsewhere = { method: "OTHER", statedMethod: null, prepaid: true, cardBrand: null, changeForCents: null };
+
+    it("[guard] 5000 with 0 to pay: nothing to collect, and no change", () => {
+      const order = owing(0);
+      expect(order.totalCents).toBe(5000);
+      expect(order.payments).toEqual({ prepaidCents: 5000, pendingCents: 0, methods: [{ ...cash, prepaid: true, valueCents: 5000, changeForCents: null }] });
+    });
+
+    it("[guard] 5000 with 1000 to pay: only the 1000 is collected, and the parts add up to the total", () => {
+      const order = owing(1000);
+      expect(order.totalCents).toBe(5000);
+      expect(order.payments).toEqual({
+        prepaidCents: 4000,
+        pendingCents: 1000,
+        methods: [
+          { ...cash, prepaid: false, valueCents: 1000, changeForCents: 10000 },
+          { ...elsewhere, valueCents: 4000 },
+        ],
+      });
+    });
+
+    it("[guard] collects the total when the amount to pay is not stated", () => {
+      expect(owing(undefined)).toMatchObject({ totalCents: 5000, payments: { prepaidCents: 0, pendingCents: 5000, methods: [{ prepaid: false, valueCents: 5000, changeForCents: 10000 }] } });
+    });
+
+    it("[guard] a tip that only the cash holds is in the total and is collected", () => {
+      const order = owing(5300, {}, { others_fees: { total_tip_money: 300 } });
+      expect(order).toMatchObject({ totalCents: 5300, additionalFees: [{ kind: "TOTAL_TIP_MONEY", cents: 300 }], payments: { prepaidCents: 0, pendingCents: 5300 } });
+    });
+
+    it("[guard] with no real_pay_price the amount to pay is the total, and a 0 is not", () => {
+      expect(owing(5000, {}, { real_pay_price: undefined, order_price: 4000 })).toMatchObject({ totalCents: 5000, payments: { prepaidCents: 0, pendingCents: 5000 } });
+      expect(owing(0, {}, { real_pay_price: undefined })).toMatchObject({ totalCents: 5000, payments: { prepaidCents: 5000, pendingCents: 0 } });
+    });
+
+    it.each([154, 262, 263, 264, 777])("[guard] is cash's rule only: channel %i with 0 stated still collects the total", (pay_channel) => {
+      expect(owing(0, { pay_channel })).toMatchObject({ totalCents: 5000, payments: { prepaidCents: 0, pendingCents: 5000, methods: [{ prepaid: false, valueCents: 5000 }] } });
+    });
+
+    it("an order paid online keeps its total, all prepaid", () => {
+      expect(owing(0, { pay_channel: 150 })).toMatchObject({ totalCents: 5000, payments: { prepaidCents: 5000, pendingCents: 0 } });
+    });
   });
 
   it("states no payment when an order the store delivers names no channel", () => {

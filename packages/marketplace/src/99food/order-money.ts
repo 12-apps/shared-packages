@@ -42,33 +42,34 @@ function sharesOf(promotion: unknown): NormalizedOrderDiscount[] {
   return shares.filter((share) => share.cents > 0);
 }
 
-/** The shares that fit in `room`, in order: the one that passes it is cut, and the ones after it go. */
-function within(shares: readonly NormalizedOrderDiscount[], room: number): NormalizedOrderDiscount[] {
-  let left = room;
-  return shares.flatMap((share) => {
-    const cents = Math.min(share.cents, left);
-    left -= cents;
-    return cents > 0 ? [{ ...share, cents }] : [];
+/**
+ * What each payer surely paid of `room`, when the shares claim more: the part
+ * the other payer's shares cannot cover. It does not depend on their order.
+ */
+function surelyPaid(shares: readonly NormalizedOrderDiscount[], room: number): NormalizedOrderDiscount[] {
+  return (["MERCHANT", "MARKETPLACE"] as const).flatMap((sponsor) => {
+    const cents = room - sum(shares.filter((share) => share.sponsor !== sponsor));
+    return cents > 0 ? [{ cents, sponsor }] : [];
   });
 }
 
 /**
  * The discounts on the items, which add up to `items_discount` when it is
- * stated. A part of it that no promotion explains is kept with no known payer.
- * What passes it is cut, unlisted types first: they may be on the delivery,
- * whose fee is already net. Undefined when the order states neither.
+ * stated. When the promotions claim more, the types nobody listed go first:
+ * they may be on the delivery, whose fee is already net. The part whose payer
+ * is not known is `OTHER`. Undefined when the order states neither.
  */
 function readDiscounts(order: unknown): NormalizedOrderDiscount[] | undefined {
   const stated = centsAt(pick(order, "price"), "items_discount");
   if (stated === null && !Array.isArray(pick(order, "promotions"))) return undefined;
   const typed = listAt(order, "promotions").map((promotion) => ({ type: codeAt(promotion, "promo_type"), shares: sharesOf(promotion) }));
-  const listed = typed.filter(({ type }) => ITEM_PROMOTIONS.has(type));
-  const unlisted = typed.filter(({ type }) => !ITEM_PROMOTIONS.has(type) && !DELIVERY_PROMOTIONS.has(type));
-  const claimed = [...listed, ...unlisted].flatMap(({ shares }) => shares);
-  if (stated === null) return claimed;
-  const shares = within(claimed, stated);
-  const unexplained = stated - sum(shares);
-  return unexplained > 0 ? [...shares, { cents: unexplained, sponsor: "OTHER" }] : shares;
+  const listed = typed.filter(({ type }) => ITEM_PROMOTIONS.has(type)).flatMap(({ shares }) => shares);
+  const unlisted = typed.filter(({ type }) => !ITEM_PROMOTIONS.has(type) && !DELIVERY_PROMOTIONS.has(type)).flatMap(({ shares }) => shares);
+  const claimed = [...listed, ...unlisted];
+  if (stated === null || sum(claimed) === stated) return claimed;
+  const known = sum(claimed) < stated ? claimed : sum(listed) <= stated ? listed : surelyPaid(listed, stated);
+  const unexplained = stated - sum(known);
+  return unexplained > 0 ? [...known, { cents: unexplained, sponsor: "OTHER" }] : known;
 }
 
 /** The delivery fee after its promotions. Null when the order states none: a 99Food delivery usually does not. */
@@ -80,14 +81,21 @@ function readDeliveryFee(price: unknown): number | null {
 }
 
 /**
- * What the buyer pays, when stated: a store delivery's cash amount carries the
- * tip, `real_pay_price` does not. 0 is a total of 0, except on a 99Food
- * delivery whose price carries `items_discount`: that price has no total in the
- * docs (Price Model 1), while the legacy one (Model 3) has.
+ * The order's total, when stated: `real_pay_price`. That one leaves the tip
+ * out, and `customer_need_paying_money`, the amount still to pay, may hold it:
+ * the greater of the two is the total. With no `real_pay_price` the amount to
+ * pay stands for it (the homologation page takes either as the total), unless
+ * it is 0: nothing to pay is not a total of 0.
+ *
+ * A total of 0 is one, except on a 99Food delivery whose price carries
+ * `items_discount`: that price has no total in the docs (Price Model 1), while
+ * the legacy one (Model 3) has.
  */
 function statedTotal(price: unknown, deliveredByPlatform: boolean): number | null {
-  const cash = centsAt(price, "customer_need_paying_money");
-  const total = cash || (centsAt(price, "real_pay_price") ?? cash);
+  const paid = centsAt(price, "real_pay_price");
+  const toPay = centsAt(price, "customer_need_paying_money") ?? 0;
+  if (paid === null) return toPay || null;
+  const total = Math.max(paid, toPay);
   const hasNoTotal = deliveredByPlatform && centsAt(price, "items_discount") !== null;
   return total === 0 && hasNoTotal ? null : total;
 }

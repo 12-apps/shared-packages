@@ -1,4 +1,5 @@
-import type { MarketplacePaymentMethod, NormalizedPayments } from "../core/types";
+import { pick } from "../core/payload-read";
+import type { MarketplacePaymentMethod, NormalizedPaymentMethod, NormalizedPayments } from "../core/types";
 import { centsAt, codeAt } from "./order-read";
 
 /**
@@ -60,8 +61,20 @@ function channelOf(code: number | null, onUnknownPayChannel?: (payChannel: numbe
 }
 
 /**
+ * What the store collects when it hands the order over. In cash it is
+ * `customer_need_paying_money`, 0 included; the docs give the other channels
+ * no such rule, so they collect the total.
+ */
+function centsToCollect(order: unknown, channel: Channel, facts: { totalCents: number; deliveredByPlatform: boolean }): number {
+  if (facts.deliveredByPlatform || !channel.atTheDoor) return 0;
+  const toPay = channel.method === "CASH" ? centsAt(pick(order, "price"), "customer_need_paying_money") : null;
+  return toPay ?? facts.totalCents;
+}
+
+/**
  * The order's payment. Undefined when it names no channel, unless 99Food
- * delivers it.
+ * delivers it. 99Food states one channel per order: when that one collects
+ * only a part, the rest is already paid by a method it does not state.
  */
 export function readPayments(
   order: unknown,
@@ -71,25 +84,21 @@ export function readPayments(
   const code = codeAt(order, "pay_channel");
   if (code === null && !facts.deliveredByPlatform) return undefined;
   const channel = channelOf(code, onUnknownPayChannel);
-  const prepaid = facts.deliveredByPlatform || !channel.atTheDoor;
-  const change = !prepaid && channel.method === "CASH" ? centsAt(order, "change_for") : null;
-  return paidAtOnce(channel, facts.totalCents, prepaid, change);
+  const pendingCents = centsToCollect(order, channel, facts);
+  const prepaidCents = facts.totalCents - pendingCents;
+  if (pendingCents === 0) return { prepaidCents, pendingCents, methods: [methodOf(channel, true, prepaidCents)] };
+
+  const change = channel.method === "CASH" ? centsAt(order, "change_for") : null;
+  const collected = methodOf(channel, false, pendingCents, change || null);
+  const rest = prepaidCents > 0 ? [methodOf({ name: null, method: "OTHER" }, true, prepaidCents)] : [];
+  return { prepaidCents, pendingCents, methods: [collected, ...rest] };
 }
 
-/** The whole total by one method: 99Food states one channel per order. */
-function paidAtOnce(channel: Channel, totalCents: number, prepaid: boolean, change: number | null): NormalizedPayments {
-  return {
-    prepaidCents: prepaid ? totalCents : 0,
-    pendingCents: prepaid ? 0 : totalCents,
-    methods: [
-      {
-        method: channel.method,
-        statedMethod: channel.name,
-        prepaid,
-        valueCents: totalCents,
-        cardBrand: null,
-        changeForCents: change || null,
-      },
-    ],
-  };
-}
+const methodOf = (channel: Channel, prepaid: boolean, valueCents: number, changeForCents: number | null = null): NormalizedPaymentMethod => ({
+  method: channel.method,
+  statedMethod: channel.name,
+  prepaid,
+  valueCents,
+  cardBrand: null,
+  changeForCents,
+});
