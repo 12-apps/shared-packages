@@ -288,6 +288,12 @@ describe('SearchPalette on React Native: the results', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(items[1]);
   });
 
+  it('scrolls in what the field and the chips leave, and takes no more than it needs', () => {
+    show();
+    const { style } = lastWith('keyboardShouldPersistTaps', 'handled') as { style: StyleProp<ViewStyle> };
+    expect(StyleSheet.flatten(style)).toMatchObject({ flexShrink: 1, flexGrow: 0 });
+  });
+
   it('answers the first tap with the keyboard still up', () => {
     show();
     expect(lastWith('keyboardShouldPersistTaps', 'handled')).toBeDefined();
@@ -361,6 +367,19 @@ describe('SearchPalette on React Native: the footer', () => {
     expect(getComputedStyle(footer()).borderTopWidth).toBe('1px');
     fireEvent.click(footer());
     expect(onSubmitAll).toHaveBeenCalledExactlyOnceWith('Sab');
+  });
+
+  it('wears the active wash once the arrows pass the last row', () => {
+    show({ onSubmitAll: vi.fn() });
+    const paint = () => {
+      const { style } = lastWith('testID', 'search-palette-submit-all') as {
+        style: (state: { pressed: boolean }) => StyleProp<ViewStyle>;
+      };
+      return StyleSheet.flatten(style({ pressed: false })).backgroundColor;
+    };
+    expect(paint()).toBeUndefined();
+    for (let i = 0; i < items.length; i += 1) press('ArrowDown');
+    expect(paint()).toBe(alpha(light.palette.primary.main, 0.08));
   });
 
   it('is absent without a handler', () => {
