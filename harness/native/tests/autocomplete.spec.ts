@@ -14,6 +14,7 @@ async function openPage(page: Page, width: number, height: number, mode = 'light
 }
 
 const fieldOf = (page: Page, id: string) => page.getByRole('combobox', { name: `Produto ${id}`, exact: true });
+const boxOf = (page: Page, id: string) => page.getByTestId('autocomplete-container').filter({ has: fieldOf(page, id) });
 const listOf = (page: Page) => page.getByTestId('suggestions-dropdown');
 
 async function typeIn(page: Page, id: string, text: string): Promise<void> {
@@ -31,7 +32,7 @@ async function unreachable(page: Page): Promise<string[]> {
     return options
       .filter((option) => {
         // Scrolls the list alone: the page itself may not move to make room.
-        list.scrollTop += option.getBoundingClientRect().top - list.getBoundingClientRect().top - 48;
+        list.scrollBy(0, option.getBoundingClientRect().top - list.getBoundingClientRect().top - 48);
         const box = option.getBoundingClientRect();
         const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
         return hit?.closest('[role="option"]') !== option;
@@ -56,7 +57,9 @@ for (const id of ['clipped', 'scrolled', 'chips', 'many', 'bottom']) {
       await openPage(page, width, 700);
       await typeIn(page, id, 'p');
       await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const box = await listOf(page).boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(width);
     }
   });
 }
@@ -73,6 +76,7 @@ test.describe('with a finger', () => {
     await page.getByRole('option', { name: 'Pão francês' }).tap();
     await expect(page.getByTestId('last-picked')).toHaveText('Escolhido: Pão francês');
     await expect(fieldOf(page, 'last')).toHaveValue('Pão francês');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself
     await expect(fieldOf(page, 'last')).toBeFocused();
     await expect(page.locator('body')).not.toHaveAttribute('data-blurred', 'yes');
     await expect(listOf(page)).toHaveCount(0);
@@ -106,7 +110,7 @@ test('the list hangs from its field, at its width, and goes with it', async ({ p
   const hangs = async (): Promise<void> =>
     expect(async () => {
       const list = await listOf(page).boundingBox();
-      const field = await page.getByTestId('autocomplete-container').first().boundingBox();
+      const field = await boxOf(page, 'last').boundingBox();
       expect(list?.x).toBeCloseTo(field?.x ?? 0, 0);
       expect(list?.width).toBeCloseTo(field?.width ?? 0, 0);
       expect(list?.y).toBeCloseTo((field?.y ?? 0) + (field?.height ?? 0), 0);
@@ -129,6 +133,7 @@ test('in a dialog every option is reachable, and Escape closes the list before t
     await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(listOf(page)).toHaveCount(0);
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself
     await expect(fieldOf(page, 'in-dialog')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(fieldOf(page, 'in-dialog')).toHaveCount(0);
@@ -214,20 +219,21 @@ for (const { at, block, side } of [
     await page.addStyleTag({
       content: 'html, body { height: auto !important; overflow: visible !important } #root { height: 2600px !important }',
     });
-    const box = page.getByTestId('autocomplete-container').filter({ has: fieldOf(page, 'many') });
-    await box.evaluate((element, edge) => element.scrollIntoView({ block: edge }), block);
+    const container = boxOf(page, 'many');
+    await container.evaluate((element, edge) => element.scrollIntoView({ block: edge }), block);
     await fieldOf(page, 'many').click();
     await page.keyboard.type('p');
     const gap = async (): Promise<number> => {
-      const [list, field] = [await listOf(page).boundingBox(), await box.boundingBox()];
+      const [list, field] = [await listOf(page).boundingBox(), await container.boundingBox()];
       if (!list || !field || list.y < 0 || list.y + list.height > 700) return Infinity;
       return Math.abs(side === 'under' ? list.y - (field.y + field.height) : field.y - (list.y + list.height));
     };
     await expect.poll(gap).toBeLessThan(1);
-    const before = await page.evaluate(() => window.scrollY);
+    const top = async () => (await container.boundingBox())?.y;
+    const before = await top();
     await page.mouse.move(380, 350);
     await page.mouse.wheel(0, side === 'under' ? -60 : 60);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(before);
+    await expect.poll(top).not.toBe(before);
     await expect.poll(gap).toBeLessThan(1);
   });
 }

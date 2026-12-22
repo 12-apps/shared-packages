@@ -46,6 +46,17 @@ interface FieldProps<T>
   showGhost: boolean;
 }
 
+function LoadingMark(): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <ActivityIndicator
+      // iOS has two sizes and no number between them.
+      size={Platform.OS === 'ios' ? 'small' : AUTOCOMPLETE_SPINNER}
+      color={theme.palette.primary.main}
+    />
+  );
+}
+
 /** The combobox: a text field, and the ghost text over it. */
 export function AutocompleteField<T>({ rules, listed, placeholder, showGhost, ...props }: FieldProps<T>): React.JSX.Element {
   const theme = useUiTheme();
@@ -82,14 +93,7 @@ export function AutocompleteField<T>({ rules, listed, placeholder, showGhost, ..
         disabled={props.disabled ?? false}
         placeholder={placeholder}
         startAdornment={props.startAdornment}
-        endAdornment={
-          props.isLoading === true ? (
-            <ActivityIndicator
-              size={Platform.OS === 'ios' ? 'small' : AUTOCOMPLETE_SPINNER}
-              color={theme.palette.primary.main}
-            />
-          ) : undefined
-        }
+        endAdornment={props.isLoading === true ? <LoadingMark /> : undefined}
         role="combobox"
         aria-label={props.inputAriaLabel}
         aria-expanded={listed}

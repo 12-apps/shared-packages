@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeFieldList } from './field-list.place';
+import { placeFieldList } from './field-list.place.native';
 
 const LAYER = { x: 0, y: 0, width: 390, height: 800 };
 const field = (y: number) => ({ x: 16, y, width: 358, height: 56 });

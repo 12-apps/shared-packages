@@ -60,7 +60,7 @@ describe.each(MODALS)('the host inside %s (native)', (_name, Shell) => {
   it('draws no layer and closes once on Back when nothing is portalled', () => {
     const onClose = vi.fn();
     render(<Shell onClose={onClose}><Text>corpo</Text></Shell>);
-    expect(screen.queryByTestId('portal-host-layer')).toBeNull();
+    expect(screen.queryAllByTestId('portal-host-layer')).toHaveLength(0);
     back();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -74,7 +74,7 @@ describe.each(MODALS)('the host inside %s (native)', (_name, Shell) => {
     back();
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.queryByText('flutuante')).toBeNull();
+    expect(screen.queryAllByText('flutuante')).toHaveLength(0);
     back();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -94,8 +94,8 @@ it('keeps a persistent dialog open on Back, and still closes what is open over i
 it('tells what is under the host of every touch, after the view it started in', () => {
   const order: string[] = [];
   function Listener() {
-    const host = React.useContext(PortalContext);
-    React.useEffect(() => host?.onTouch(() => order.push('host')), [host]);
+    const above = React.useContext(PortalContext);
+    React.useEffect(() => above?.onTouch(() => order.push('host')), [above]);
     return <View testID="inside" onTouchStart={() => order.push('view')} />;
   }
   render(<PortalHost><Listener /></PortalHost>);

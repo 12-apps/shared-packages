@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, u
 
 import { listContentStyle, messageTextStyle, paperStyle, rowStyle } from './field-list.look.native';
 import { FIELD_LIST } from './field-list.metrics';
-import { placeFieldList, type FieldListPlace } from './field-list.place';
+import { placeFieldList, type FieldListPlace } from './field-list.place.native';
 import type { FieldListMessage, FieldListRow, FieldWithListProps } from './FieldWithList.types.native';
 import { webKeepsFocus, webRole } from '../../../platform/aria';
 import { useKeyboardTop } from '../../../platform/keyboard-overlap.native';

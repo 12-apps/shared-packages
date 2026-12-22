@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import type { AutocompleteBaseProps } from './Autocomplete.base';
 import {
@@ -12,8 +12,7 @@ import {
   type MatchMode,
 } from './Autocomplete.helpers';
 import { handleAutocompleteKey, type AutocompleteKeyEvent, type KeyContext } from './Autocomplete.keys';
-
-type Setter<V> = React.Dispatch<React.SetStateAction<V>>;
+import { setDeliberateClose, useAutocompleteState, type AutocompleteState, type Focusable, type Setter, type Timer } from './Autocomplete.state';
 
 /**
  * THE AUTOCOMPLETE'S RULES, WITH NO RENDERER IN THEM.
@@ -22,78 +21,6 @@ type Setter<V> = React.Dispatch<React.SetStateAction<V>>;
  * ghost text says: `useAutocomplete.ts` puts a browser's events on them and
  * `Autocomplete.native.tsx` a device's, so the two never answer differently.
  */
-
-/** The text field, for all these rules ask of it. */
-interface Focusable {
-  focus: () => void;
-}
-
-type Timer = ReturnType<typeof setTimeout>;
-
-/** All mutable state + refs for one Autocomplete instance. */
-interface AutocompleteState<T, F extends Focusable> {
-  open: boolean;
-  setOpen: Setter<boolean>;
-  activeIndex: number;
-  setActiveIndex: Setter<number>;
-  ghost: string;
-  setGhost: Setter<string>;
-  inputValue: string;
-  setInputValue: Setter<string>;
-  composition: boolean;
-  setComposition: Setter<boolean>;
-  filteredSuggestions: T[];
-  setFilteredSuggestions: Setter<T[]>;
-  isInputFocused: boolean;
-  setIsInputFocused: Setter<boolean>;
-  justCompletedGhost: boolean;
-  setJustCompletedGhost: Setter<boolean>;
-  userClosedDropdown: boolean;
-  setUserClosedDropdown: Setter<boolean>;
-  /**
-   * Mirrors `userClosedDropdown`, set synchronously wherever the state is
-   * (see {@link setDeliberateClose}). An effect scheduled by one render and
-   * flushed after a LATER render has already changed this flag reads a
-   * stale, closed-over `userClosedDropdown` — but `.current` on a ref is
-   * dereferenced live, so it always reflects the latest write regardless of
-   * which render's closure is doing the reading (FUT-2780).
-   */
-  userClosedDropdownRef: React.RefObject<boolean>;
-  inputRef: React.RefObject<F | null>;
-  debounceRef: React.RefObject<Timer | undefined>;
-}
-
-function useAutocompleteState<T, F extends Focusable>(value: string, suggestions: T[]): AutocompleteState<T, F> {
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [ghost, setGhost] = useState('');
-  const [inputValue, setInputValue] = useState(value);
-  const [composition, setComposition] = useState(false);
-  const [filteredSuggestions, setFilteredSuggestions] = useState<T[]>(suggestions);
-  const [isInputFocused, setIsInputFocused] = useState(false);
-  const [justCompletedGhost, setJustCompletedGhost] = useState(false);
-  const [userClosedDropdown, setUserClosedDropdown] = useState(false);
-  const userClosedDropdownRef = useRef(false);
-  const inputRef = useRef<F>(null);
-  const debounceRef = useRef<Timer | undefined>(undefined);
-  return {
-    open, setOpen, activeIndex, setActiveIndex, ghost, setGhost, inputValue, setInputValue,
-    composition, setComposition, filteredSuggestions, setFilteredSuggestions, isInputFocused,
-    setIsInputFocused, justCompletedGhost, setJustCompletedGhost, userClosedDropdown,
-    setUserClosedDropdown, userClosedDropdownRef, inputRef, debounceRef,
-  };
-}
-
-/**
- * Set the "this close was deliberate" flag in both the ref effects read
- * synchronously (live, even from a stale closure) and the state the rest of
- * the component reads for render — every call site that touches
- * `userClosedDropdown` goes through this so the two never drift (FUT-2780).
- */
-function setDeliberateClose<T, F extends Focusable>(s: AutocompleteState<T, F>, closed: boolean): void {
-  s.userClosedDropdownRef.current = closed;
-  s.setUserClosedDropdown(closed);
-}
 
 // ---- effects (one tiny hook each; explicit params keep deps complete) --------
 
@@ -287,6 +214,12 @@ function runSelectItem<T, F extends Focusable>(
   if (isSingleSelectPick) setDeliberateClose(s, true);
 }
 
+function runRemoveItem<T, F extends Focusable>(item: T, p: AutocompleteBaseProps<T>, s: AutocompleteState<T, F>): void {
+  const getKey = p.getKey ?? defaultGetKey;
+  p.onSelectedItemsChange?.((p.selectedItems ?? []).filter((sel) => getKey(sel) !== getKey(item)));
+  s.inputRef.current?.focus();
+}
+
 function buildKeyContext<T, F extends Focusable>(
   p: AutocompleteBaseProps<T>,
   s: AutocompleteState<T, F>,
@@ -382,11 +315,7 @@ export function useAutocompleteRules<T, F extends Focusable>(
     showsNoResults: !p.isLoading && visibleSuggestions.length === 0 && Boolean(s.inputValue.trim()),
     activeDescendant: s.activeIndex >= 0 ? `${optionIdPrefix}-${s.activeIndex}` : undefined,
     selectItem,
-    removeSelectedItem: (item: T): void => {
-      const getKey = p.getKey ?? defaultGetKey;
-      p.onSelectedItemsChange?.((p.selectedItems ?? []).filter((sel) => getKey(sel) !== getKey(item)));
-      s.inputRef.current?.focus();
-    },
+    removeSelectedItem: (item: T): void => runRemoveItem(item, p, s),
     onKeyDown: (event): void =>
       handleAutocompleteKey(event, s.composition, buildKeyContext(p, s, selectItem, debouncedOnChange)),
     onText: (text: string): void => {

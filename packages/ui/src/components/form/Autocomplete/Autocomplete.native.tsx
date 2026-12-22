@@ -70,6 +70,20 @@ function spokenOf<T>(props: AutocompleteProps<T>, rules: AutocompleteRules<T, Te
   return active === undefined ? count : `${count}, ${(props.getLabel ?? defaultGetLabel)(active)}`;
 }
 
+/** What is chosen, in `multiple` mode alone. */
+function SelectedItems<T>({ props, onRemove }: { props: AutocompleteProps<T>; onRemove: (item: T) => void }): React.JSX.Element | null {
+  const items = props.selectedItems ?? [];
+  if (props.multiple !== true || items.length === 0) return null;
+  return (
+    <ChipList
+      items={items}
+      getKey={props.getKey ?? defaultGetKey}
+      getLabel={props.getLabel ?? defaultGetLabel}
+      onRemove={onRemove}
+    />
+  );
+}
+
 /**
  * The native `Autocomplete`: the web's rules (`useAutocompleteRules`) on a
  * device's field, with the list drawn by the nearest `PortalHost`.
@@ -78,21 +92,13 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
   const openLink = useOpenLink();
   const rules = useAutocompleteRules<T, TextInput>(props, { openLink, holdsNewerText: true });
   const { state } = rules;
-  const selected = props.selectedItems ?? [];
   const message = messageOf(props, rules.showsNoResults);
   // With no text and nothing to suggest there is no list to draw, nor to name.
   // A disabled field has none either: the rules open it again while it says it is focused.
   const listed = state.open && props.disabled !== true && (message !== undefined || rules.visibleSuggestions.length > 0);
   return (
     <View testID="autocomplete-container" style={props.style}>
-      {props.multiple === true && selected.length > 0 ? (
-        <ChipList
-          items={selected}
-          getKey={props.getKey ?? defaultGetKey}
-          getLabel={props.getLabel ?? defaultGetLabel}
-          onRemove={rules.removeSelectedItem}
-        />
-      ) : null}
+      <SelectedItems props={props} onRemove={rules.removeSelectedItem} />
       <FieldWithList
         open={listed}
         onDismiss={rules.onClickAway}
