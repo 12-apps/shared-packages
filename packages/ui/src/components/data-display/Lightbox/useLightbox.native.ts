@@ -15,15 +15,12 @@ import type { SwipeDirection } from '../../../utils/swipe';
 
 export type ResolvedLightboxProps = LightboxBaseProps & Required<Pick<LightboxBaseProps, keyof typeof LIGHTBOX_DEFAULTS>>;
 
-/** Past 1x by more than the rounding of a step in and a step out. */
-const isZoomedIn = (zoom: number): boolean => zoom > 1.001;
-
 /** The open item and its zoom, which a page turn puts back to 1x. */
 function useGallery(items: ResolvedLightboxProps['items'], startIndex: number, loop: boolean) {
   const count = items.length;
-  const [view, setView] = React.useState(() => ({ index: clampIndex(startIndex, count), zoom: 1 }));
+  const [view, setView] = React.useState(() => ({ index: startIndex, zoom: 1 }));
 
-  // The list shrank under the open item: the last one left is shown.
+  // It starts outside the list, or the list shrank under it: the nearest one is shown.
   const index = clampIndex(view.index, count);
   if (index !== view.index) setView({ index, zoom: 1 });
 
@@ -119,7 +116,7 @@ export function useLightbox(props: ResolvedLightboxProps, ref: React.ForwardedRe
     answers[direction]?.();
   };
 
-  return { ...gallery, item, canZoom, zoom, isZoomedIn: isZoomedIn(zoom), isPlaying, togglePlaying: toggle, close, onSwipe };
+  return { ...gallery, item, canZoom, zoom, isZoomedIn: zoom > 1, isPlaying, togglePlaying: toggle, close, onSwipe };
 }
 
 export type LightboxState = ReturnType<typeof useLightbox>;

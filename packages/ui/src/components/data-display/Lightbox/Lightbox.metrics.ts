@@ -44,8 +44,8 @@ export const THUMBNAIL = { width: 60, height: 40, border: 2, glyph: 16 } as cons
 /** One zoom step's movement, in ms. */
 export const ZOOM_MS = 200;
 
-/** The icon buttons and their glyph, MUI's `IconButton` sizes. */
-export const CONTROL = { size: 40, glyph: 24, gap: 8 } as const;
+/** The icon buttons, MUI's `IconButton` around a 24 glyph, and the gap between two. */
+export const CONTROL = { size: 40, gap: 8 } as const;
 
 /** The photo at 1x fits in this share of the screen. */
 export const PHOTO_BOX = { width: '90%', height: '80%' } as const;

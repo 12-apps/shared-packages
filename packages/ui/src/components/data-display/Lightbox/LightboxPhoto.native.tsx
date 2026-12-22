@@ -111,15 +111,14 @@ function useZoomAndPan(zoom: number, duration: number) {
 }
 
 interface TouchInput {
-  isZoomedIn: boolean;
   onDoubleTap: () => void;
   at: React.RefObject<Point>;
   panTo: (to: Point) => void;
 }
 
 /**
- * One finger on the photo. Two taps are a double tap, and a drag pans it while
- * it is zoomed in. At 1x a drag belongs to the swipe on the view around, which
+ * One finger on the photo. Two taps are a double tap, and a drag pans it as far
+ * as `panLimit` lets it: nowhere at 1x, where the drag belongs to the swipe on the view around, which
  * takes the touch from here.
  */
 function usePhotoTouch(input: TouchInput) {
@@ -145,7 +144,7 @@ function usePhotoTouch(input: TouchInput) {
       },
       onPanResponderMove: (_event, { dx, dy }) => {
         if (Math.max(Math.abs(dx), Math.abs(dy)) >= TAP_SLOP) isTap = false;
-        if (latest.current.isZoomedIn) latest.current.panTo({ x: from.x + dx, y: from.y + dy });
+        latest.current.panTo({ x: from.x + dx, y: from.y + dy });
       },
       onPanResponderRelease: ({ nativeEvent: { timestamp } }) => {
         const isSecondTap = isTap && lastTapAt !== null && timestamp - lastTapAt < DOUBLE_TAP_MS;
@@ -177,7 +176,6 @@ export interface LightboxPhotoProps {
   src: string;
   label: string;
   zoom: number;
-  isZoomedIn: boolean;
   /** How long a zoom step takes to show, in ms. */
   duration: number;
   testId: TestId;
@@ -185,10 +183,10 @@ export interface LightboxPhotoProps {
 }
 
 /** One photo, from its spinner to what is said when it does not come. A new photo is a new one of these. */
-export function LightboxPhoto({ src, label, zoom, isZoomedIn, duration, testId, onDoubleTap }: LightboxPhotoProps): React.JSX.Element {
+export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap }: LightboxPhotoProps): React.JSX.Element {
   const [status, setStatus] = React.useState<'loading' | 'loaded' | 'failed'>('loading');
   const { style, at, panTo, onLayout, onSize } = useZoomAndPan(zoom, duration);
-  const touch = usePhotoTouch({ isZoomedIn, onDoubleTap, at, panTo });
+  const touch = usePhotoTouch({ onDoubleTap, at, panTo });
 
   // The same functions on every render: react-native-web loads the photo again when one changes.
   const onLoad = React.useCallback(

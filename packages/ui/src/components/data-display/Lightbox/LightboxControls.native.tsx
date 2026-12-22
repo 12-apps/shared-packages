@@ -25,13 +25,12 @@ function Control({ glyph, label, testID, onPress, disabled = false, style }: Con
       testID={testID}
       role="button"
       aria-label={label}
-      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       hitSlop={CONTROL.gap / 2}
       style={({ pressed }) => [styles.control, pressed && styles.pressed, style]}
     >
-      <Icon name={glyph} size={CONTROL.glyph} color={disabled ? DISABLED_INK : GLYPH_INK} />
+      <Icon name={glyph} color={disabled ? DISABLED_INK : GLYPH_INK} />
     </Pressable>
   );
 }

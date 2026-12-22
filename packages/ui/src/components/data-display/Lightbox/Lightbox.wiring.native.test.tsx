@@ -2,15 +2,16 @@
  * What the native viewer hands to React Native where jsdom shows no result: the
  * modal's own options, the picture's, the sizes and places, and the insets.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forgetProps, photoArrives, photoProps, propsOf } from './__tests__/native.fixture';
 import { Lightbox, type LightboxProps } from './index.native';
 import { BACKDROP, CONTROL_GROUND, DISABLED_INK, GLYPH_INK, THUMBNAIL_TILE, WORDS_GROUND, WORDS_INK } from './Lightbox.paint.native';
+import { ICON_PATHS, type IconName } from '../../../icons/paths.generated';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { PT_BR_LIGHTBOX_COPY } from '../../../pt-BR';
 import { decomposeColor } from '../../../tokens/color';
@@ -68,6 +69,8 @@ const asCss = (color: string): string => {
   return `${type}(${values.join(', ')})`;
 };
 
+const drawn = (name: IconName): string => ICON_PATHS[name][0]!;
+
 beforeEach(() => {
   forgetProps();
   reduceMotion(true);
@@ -92,6 +95,13 @@ describe('the modal', () => {
   it('just appears when it is mounted open, and does not start to fade when the answer comes', async () => {
     reduceMotion(false);
     await mount();
+    expect(propsOf('Modal').animationType).toBe('none');
+  });
+
+  it('does not fade before the system answered', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    const { update } = await mount({ isOpen: false });
+    update({ isOpen: true });
     expect(propsOf('Modal').animationType).toBe('none');
   });
 
@@ -147,9 +157,20 @@ describe('the photo', () => {
     timing.mockClear();
     fireEvent.click(screen.getByTestId('lightbox-zoom-in'));
     expect(timing.mock.calls.map(([, config]) => config)).toEqual([
-      expect.objectContaining({ toValue: 1.2, duration, useNativeDriver: false }),
+      expect.objectContaining({ toValue: 1.2, duration, easing: Easing.ease, useNativeDriver: false }),
       expect.objectContaining({ toValue: { x: 0, y: 0 }, duration, useNativeDriver: false }),
     ]);
+  });
+
+  it('drops a zoom step that a new one, or an unmount, cuts short', async () => {
+    const stop = vi.fn();
+    vi.spyOn(Animated, 'parallel').mockReturnValue({ start: vi.fn(), stop, reset: vi.fn() });
+    await mount();
+    stop.mockClear();
+    fireEvent.click(screen.getByTestId('lightbox-zoom-in'));
+    expect(stop).toHaveBeenCalledTimes(1);
+    cleanup();
+    expect(stop).toHaveBeenCalledTimes(2);
   });
 
   it('spins in the middle, out of the way of the finger and of the screen reader', async () => {
@@ -171,7 +192,14 @@ describe('the photo', () => {
     const glyph = screen.getByTestId('lightbox-video').querySelector('svg')!;
     expect(glyph.getAttribute('width')).toBe('64');
     expect(glyph.outerHTML).toContain(WORDS_INK);
+    expect(glyph.innerHTML).toContain(drawn('PlayArrow'));
   });
+});
+
+it('draws a broken picture where the photo did not come', async () => {
+  await mount();
+  act(() => photoProps().onError?.());
+  expect(screen.getByTestId('lightbox-image').innerHTML).toContain(drawn('BrokenImage'));
 });
 
 describe('the swipe', () => {

@@ -46,11 +46,10 @@ function Media({ props: { items, copy }, state, testId, duration }: StageProps &
   return (
     <LightboxPhoto
       // A new photo starts from its own spinner, in its own place.
-      key={`${index}-${item.src}`}
+      key={item.src}
       src={item.src}
       label={item.alt || copy.imageFallback(index + 1, items.length)}
       zoom={zoom}
-      isZoomedIn={state.isZoomedIn}
       duration={duration}
       testId={testId}
       onDoubleTap={() => {

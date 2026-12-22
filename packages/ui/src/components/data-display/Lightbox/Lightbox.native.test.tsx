@@ -101,6 +101,26 @@ describe('Lightbox on React Native: opening and closing', () => {
       expect(screen.getByTestId(`fotos${suffix}`)).toBeInTheDocument();
   });
 
+  it('answers again when it is reopened before it has faded out, and goes once it has', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const { update } = await mount({ isOpen: false });
+    update({ isOpen: true });
+    const leaves = () => {
+      const ended = new Event('animationend', { bubbles: true });
+      act(() => void screen.getByTestId('lightbox').dispatchEvent(ended));
+    };
+    update({ isOpen: false });
+    // Still on its way out.
+    expect(part('image')).toBeInTheDocument();
+    update({ isOpen: true });
+    leaves();
+    pan(-150, 0);
+    expect(shown()).toBe('b');
+    update({ isOpen: false });
+    leaves();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   it('keeps the photo and the zoom over a close and a reopen, and starts again once remounted', async () => {
     const { update, unmount } = await mount();
     press('next');
@@ -249,6 +269,25 @@ describe('Lightbox on React Native: what it is given', () => {
     expect(shown()).toBe('b');
   });
 
+  it('drops the zoom while it is not allowed, and counts no double tap made then', async () => {
+    const { update } = await mount({ items: photos(1) });
+    press('zoom-in');
+    update({ items: photos(1), zoomable: false });
+    expect(zoom()).toBe(1);
+    tap(1000);
+    tap(1150);
+    update({ items: photos(1) });
+    expect(zoom()).toBe(1.2);
+  });
+
+  it('has no filmstrip, no slideshow and no way past the last photo unless asked', async () => {
+    vi.useFakeTimers();
+    await mount();
+    expect([missing('thumbnails'), missing('autoplay')]).toEqual([true, true]);
+    act(() => vi.advanceTimersByTime(20000));
+    expect(shown()).toBe('a');
+  });
+
   it.each([
     ['its alt', { alt: 'Preparo do prato' }, 'Preparo do prato'],
     ['its place', {}, copy.videoFallback(1, 2)],
@@ -323,7 +362,7 @@ describe('Lightbox on React Native: zoom', () => {
   it('does not take two slow taps, a drag and a tap, or two fingers for a double tap', async () => {
     await mount();
     tap(1000);
-    tap(1400);
+    tap(1310);
     expect(zoom()).toBe(1);
     // A drag that ends where a tap follows at once.
     touch(part('image'), 'touchstart', [100, 100], 3000);
@@ -338,6 +377,30 @@ describe('Lightbox on React Native: zoom', () => {
     expect(zoom()).toBe(1);
   });
 
+  it('does not take the end of a pan for a tap', async () => {
+    await mount();
+    press('zoom-in');
+    const slide = (at: number) => {
+      touch(part('image'), 'touchstart', [100, 100], at);
+      touch(part('image'), 'touchmove', [110, 100], at + 10);
+      touch(part('image'), 'touchend', [110, 100], at + 20);
+    };
+    slide(1000);
+    tap(1050);
+    expect(zoom()).toBe(1.2);
+    slide(1150);
+    expect(zoom()).toBe(1.2);
+  });
+
+  it('keeps the zoom at an end of the gallery, and drops it for a thumbnail', async () => {
+    const { ref } = await mount({ thumbnails: true });
+    press('zoom-in');
+    act(() => ref().prev());
+    expect([shown(), zoom()]).toEqual(['a', 1.2]);
+    press('thumbnail-1');
+    expect([shown(), zoom()]).toEqual(['b', 1]);
+  });
+
   it('neither pages nor closes while zoomed in, and does again at 1x', async () => {
     const { onClose } = await mount();
     press('zoom-in');
@@ -345,9 +408,9 @@ describe('Lightbox on React Native: zoom', () => {
     pan(0, 150);
     expect(shown()).toBe('a');
     expect(onClose).not.toHaveBeenCalled();
-    press('zoom-in');
-    press('zoom-out');
-    press('zoom-out');
+    press('zoom-reset');
+    // Steps in and as many out land on 1x again.
+    for (const step of ['zoom-in', 'zoom-in', 'zoom-in', 'zoom-out', 'zoom-out', 'zoom-out']) press(step);
     pan(-150, 0);
     expect(shown()).toBe('b');
   });
@@ -440,6 +503,13 @@ describe('Lightbox on React Native: autoplay', () => {
     update({ autoplay: { interval: 1000 } });
     advance(5000);
     expect(shown()).toBe('b');
+  });
+
+  it('waits for nothing with one photo', async () => {
+    vi.useFakeTimers();
+    await mount({ autoplay: true, items: photos(1) });
+    advance(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('starts the wait again on a page turn', async () => {
