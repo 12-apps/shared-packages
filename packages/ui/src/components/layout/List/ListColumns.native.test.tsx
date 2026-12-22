@@ -254,9 +254,9 @@ describe('List columns (native)', () => {
         </List.Item>
       </List>,
     );
-    expect(screen.queryByText('•')).toBeNull();
+    expect(screen.getByTestId('row')).toHaveTextContent(/^Caixa$/);
     layOut(screen.getByTestId('both'), 1000);
-    expect(screen.queryByText('•')).toBeNull();
+    expect(screen.getByTestId('row')).toHaveTextContent(/^Caixa$/);
     expect(places('row')).toEqual(['text', null]);
   });
 
