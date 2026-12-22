@@ -83,19 +83,29 @@ export function lineOf({ type, props }: InlineElement): Line {
 }
 
 /**
- * The line of a component that may draw nothing, which is given no room while
- * it does: on the web an empty child breaks no line. The margin takes back the
- * line's width rather than the width itself going, so what is measured is laid
- * out the same either way and the measure never undoes itself. Its height is
- * its content's own, never that of a taller child beside it.
+ * The line a child is given. It is the same two elements for the three kinds,
+ * and only their style and value change: a child whose kind changes while it is
+ * mounted (a field whose error appears, a button that turns full width) keeps
+ * its state, its text and its focus. `contents` is a box that lays nothing out.
+ *
+ * What may draw nothing is given no room while it does: on the web an empty
+ * child breaks no line. The margin takes back the line's width rather than the
+ * width itself going, so what is measured is laid out the same either way and
+ * the measure never undoes itself. Its height is its content's own, never that
+ * of a taller child beside it. A whole line is measured too, because one that
+ * comes to be `measured` with the size it already had is not measured again.
  */
-function MeasuredLine({ children }: { children: React.ReactNode }): React.JSX.Element {
+function InlineLine({ line, children }: { line: Line; children: React.ReactNode }): React.JSX.Element {
   const [empty, setEmpty] = React.useState(false);
+  // `contents` is always 0 high, which says nothing of the line that comes after it.
+  if (line === 'shares' && empty) setEmpty(false);
   const measure = (event: LayoutChangeEvent): void => setEmpty(event.nativeEvent.layout.height === 0);
   return (
-    <View onLayout={measure} style={[styles.line, styles.measured, empty ? styles.empty : null]}>
-      {children}
-    </View>
+    <InlineFormContext.Provider value={line === 'shares'}>
+      <View onLayout={measure} style={[styles[line], line === 'measured' && empty ? styles.empty : null]}>
+        {children}
+      </View>
+    </InlineFormContext.Provider>
   );
 }
 
@@ -114,20 +124,10 @@ function inlineItem(child: React.ReactNode, key: string): React.ReactNode {
   }
   const own = styleWithoutShare(child.props);
   const item = React.cloneElement(child, { ...NO_SHARE, ...(own ? { style: own } : {}) });
-  const line = lineOf(child);
-  if (line === 'shares') {
-    return (
-      <InlineFormContext.Provider key={key} value>
-        {item}
-      </InlineFormContext.Provider>
-    );
-  }
-  return line === 'measured' ? (
-    <MeasuredLine key={key}>{item}</MeasuredLine>
-  ) : (
-    <View key={key} style={styles.line}>
+  return (
+    <InlineLine key={key} line={lineOf(child)}>
       {item}
-    </View>
+    </InlineLine>
   );
 }
 
@@ -136,13 +136,17 @@ export function inlineItems(children: React.ReactNode): React.ReactNode[] {
   return flatChildren(children).map(({ key, child }) => inlineItem(child, key));
 }
 
+const WHOLE_LINE = { width: '100%', position: 'static' } as const;
+
+// Static, all of them, so what a container places over the form is still placed against the form.
 const styles = StyleSheet.create({
-  // Static, so what a container places over the form is still placed against the form.
-  line: {
-    width: '100%',
+  shares: {
+    display: 'contents',
     position: 'static',
   },
+  line: WHOLE_LINE,
   measured: {
+    ...WHOLE_LINE,
     alignSelf: 'flex-start',
   },
   empty: {

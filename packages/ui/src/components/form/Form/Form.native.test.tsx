@@ -10,6 +10,7 @@ import { Avatar } from '../../data-display/Avatar/Avatar.native';
 import { Badge } from '../../data-display/Badge/Badge.native';
 import { Chip } from '../../data-display/Chip/Chip.native';
 import { Progress } from '../../data-display/Progress/Progress.native';
+import { ConfirmAction } from '../../feedback/ConfirmAction/ConfirmAction.native';
 import { ToastProvider } from '../../feedback/Toast/index.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
@@ -55,6 +56,11 @@ afterEach(() => {
 
 describe('Form (native)', () => {
   const column = (): HTMLElement => screen.getByTestId('form').firstElementChild as HTMLElement;
+  /** What the column lays out: a `display: contents` box is none, and its children stand in its place. */
+  const laidOut = (): HTMLElement[] =>
+    ([...column().children] as HTMLElement[]).flatMap((item) =>
+      getComputedStyle(item).display === 'contents' ? ([...item.children] as HTMLElement[]) : [item],
+    );
 
   it('is a full-width form that stacks its fields, 24 apart, with no width cap', () => {
     render(<Form dataTestId="form"><FormLabel>A</FormLabel></Form>);
@@ -125,12 +131,12 @@ describe('Form (native)', () => {
 
   it('leaves a box drawn over an inline form against the form, not a line of its own', () => {
     render(<Form dataTestId="form" variant="inline"><Box position="absolute" inset={0} dataTestId="over" /></Form>);
-    expect(screen.getByTestId('over').parentElement).toBe(column());
+    expect(laidOut()[0]).toBe(screen.getByTestId('over'));
   });
 
   it.each([['Box', Box], ['Stack', Stack]] as const)('leaves a %s its style places over an inline form against the form too', (_name, Over) => {
     render(<Form dataTestId="form" variant="inline"><Over style={{ position: 'absolute', top: 0, bottom: 0 }} dataTestId="over" /></Form>);
-    expect(screen.getByTestId('over').parentElement).toBe(column());
+    expect(laidOut()[0]).toBe(screen.getByTestId('over'));
   });
 
   it('is what a box drawn over it deep in a caller\'s component is placed against', () => {
@@ -142,7 +148,7 @@ describe('Form (native)', () => {
   });
 
   /** The item of the inline form that holds a node: the line it was given, or the node itself. */
-  const itemOf = (id: string): Element | undefined => [...column().children].find((item) => item.contains(screen.getAllByTestId(id)[0] ?? null));
+  const itemOf = (id: string): Element | undefined => laidOut().find((item) => item.contains(screen.getAllByTestId(id)[0] ?? null));
   const Theme = React.createContext('');
   const Titled = ({ children }: React.PropsWithChildren): React.JSX.Element => <FormField name="n" label="CEP" dataTestId="f">{children}</FormField>;
   const field = <Titled><Input id="n" /></Titled>;
@@ -179,7 +185,7 @@ describe('Form (native)', () => {
         <Action> <Box /></Action>
       </Form>,
     );
-    expect([...column().children].map((item) => getComputedStyle(item).width === '100%')).toEqual([false, false, false, true]);
+    expect(laidOut().map((item) => getComputedStyle(item).width === '100%')).toEqual([false, false, false, true]);
   });
 
   it('leaves the buttons of an inline form to share a line, an icon beside their words or not', () => {
@@ -196,7 +202,7 @@ describe('Form (native)', () => {
 
   const pair = (one: (id: string) => React.JSX.Element): HTMLElement[] => {
     render(<Form dataTestId="form" variant="inline">{one('a')}{one('b')}</Form>);
-    return [...column().children] as HTMLElement[];
+    return laidOut();
   };
 
   it.each([
@@ -243,7 +249,7 @@ describe('Form (native)', () => {
         <React.Suspense fallback={<><Button>Ver</Button><Box /></>}><Waiting /></React.Suspense>
       </Form>,
     );
-    const whole = [...column().children].map((item) => getComputedStyle(item).width === '100%');
+    const whole = laidOut().map((item) => getComputedStyle(item).width === '100%');
     expect(whole).toEqual([false, true, false, true, false, true]);
   });
 
@@ -267,6 +273,51 @@ describe('Form (native)', () => {
     render(<Form ref={ref} dataTestId="form" style={{ padding: 7 }} aria-label="Cliente">{FIELD}</Form>);
     expect(ref.current).toBe(screen.getByTestId('form'));
     expect(screen.getByRole('form', { name: 'Cliente' })).toHaveStyle({ padding: '7px' });
+  });
+});
+
+describe('what a child of an inline form keeps while the line it is given changes (native)', () => {
+  const COPY = { cancel: 'Cancelar', defaultError: 'Erro', irreversible: 'Sem volta', typeToConfirm: (word: string): string => word };
+  /** A field of the caller's: its line is measured until its children hold words, then shared. */
+  const Noted = ({ children }: React.PropsWithChildren): React.JSX.Element => (
+    <FormField name="n" error={children ? 'Obrigatório' : undefined}><Input id="n" dataTestId="n" /></FormField>
+  );
+  const inline = (child: React.ReactNode): React.JSX.Element => <Form dataTestId="form" variant="inline">{child}</Form>;
+  const input = (): HTMLInputElement => screen.getByRole('textbox');
+
+  it.each([
+    ["a caller's field given words, then none", <Noted key="c">{null}</Noted>, <Noted key="c">Obrigatório</Noted>],
+    ['an Input made as wide as its content, then full', <Input key="c" fullWidth />, <Input key="c" fullWidth={false} />],
+    ['an Input made full width, then not', <Input key="c" fullWidth={false} />, <Input key="c" fullWidth />],
+    ['a Box of a field placed over the form, then not', <Box key="c"><Input /></Box>, <Box key="c" position="absolute"><Input /></Box>],
+  ])('keeps the typed text and the focus of %s', async (_name, before, after) => {
+    const { rerender } = render(inline(before));
+    const typed = input();
+    // Through the prototype: the flakiness lint flags `.focus()` (as the Tabs tests do).
+    act(() => HTMLElement.prototype.focus.call(typed));
+    await waitFor(() => expect(typed).toHaveFocus());
+    fireEvent.change(typed, { target: { value: 'Ana' } });
+    for (const child of [after, before]) {
+      rerender(inline(child));
+      expect(input()).toBe(typed);
+      expect(typed).toHaveValue('Ana');
+      await waitFor(() => expect(typed).toHaveFocus());
+    }
+  });
+
+  it('keeps the dialog of a ConfirmAction open while its trigger turns full width, and back', () => {
+    const guarded = (wide: boolean): React.JSX.Element => inline(
+      <ConfirmAction title="Excluir a mesa?" entityName="Mesa 4" confirmText="Excluir" errorText="Erro" copy={COPY} onConfirm={vi.fn()}>
+        {(ask) => <Button fullWidth={wide} onClick={ask}>Abrir</Button>}
+      </ConfirmAction>,
+    );
+    const { rerender } = render(guarded(false));
+    fireEvent.click(screen.getByText('Abrir'));
+    const dialog = screen.getByText('Excluir a mesa?');
+    for (const wide of [true, false]) {
+      rerender(guarded(wide));
+      expect(screen.getByText('Excluir a mesa?')).toBe(dialog);
+    }
   });
 });
 
@@ -461,6 +512,24 @@ describe('what the form measures (native)', () => {
   const takenBack = (line: HTMLElement): boolean => line.className.includes('marginInlineEnd');
 
   /** What the web gives an empty child is no line: the margin takes back the width of the one it was given. */
+  it('gives an empty line its room back once its child shares a line, and measures it anew after', async () => {
+    const Noted = (_: React.PropsWithChildren): null => null;
+    const form = (child: React.ReactNode): React.JSX.Element => <Form dataTestId="form" variant="inline">{child}</Form>;
+    const { rerender } = render(form(<Noted key="c" />));
+    const line = screen.getByTestId('form').firstElementChild?.firstElementChild as HTMLElement;
+    measure(line);
+    await waitFor(() => expect(takenBack(line)).toBe(true));
+    rerender(form(<Noted key="c">{WORDS}</Noted>));
+    expect(line).toHaveStyle({ display: 'contents' });
+    expect(takenBack(line)).toBe(false);
+    rerender(form(<Noted key="c" />));
+    expect(screen.getByTestId('form').firstElementChild?.firstElementChild).toBe(line);
+    expect(line).toHaveStyle({ width: '100%', position: 'static' });
+    expect(takenBack(line)).toBe(false);
+    measure(line);
+    await waitFor(() => expect(takenBack(line)).toBe(true));
+  });
+
   it("gives a component of the caller's a line of an inline form only while it draws something", async () => {
     const Late = ({ drawn: open }: { drawn: boolean }): React.JSX.Element | null => (open ? <Input id="late" /> : null);
     const form = (open: boolean): React.JSX.Element => <Form dataTestId="form" variant="inline"><Late drawn={open} /></Form>;
