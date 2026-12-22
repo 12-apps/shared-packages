@@ -88,6 +88,11 @@ describe('ToggleGroup look="framed": the parts', () => {
     expect([style.overflow, style.textOverflow, style.minWidth]).toEqual(['hidden', 'ellipsis', '0']);
   });
 
+  it('keep an icon\'s size when the label is cut', () => {
+    const { part } = draw({ options: [{ value: 'linux', label: 'Linux', icon: <svg /> }] });
+    expect(ruleStyle(part('linux').querySelector('svg')!)['flex-shrink']).toBe('0');
+  });
+
   it('take the caller\'s labelWeight, labelSize, partMinHeight and partPaddingX', () => {
     const { part } = draw({ labelWeight: 'semibold', labelSize: 14, partMinHeight: 48, partPaddingX: 1.5 });
     const style = getComputedStyle(part('linux'));
@@ -142,6 +147,7 @@ describe('ToggleGroup look="framed": disabled and busy', () => {
   it('reads a disabled part disabled, on paper', () => {
     const style = getComputedStyle(draw().part('android'));
     expect([style.backgroundColor, style.color]).toEqual([PAPER, 'rgb(160, 168, 160)']);
+    expect(ruleStyle(screen.getByTestId('os-item-android')).border).toBe('0px');
   });
 
   it('greys a disabled chosen part, gradient included, and keeps its place', () => {

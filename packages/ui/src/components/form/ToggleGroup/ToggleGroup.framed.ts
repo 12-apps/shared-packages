@@ -44,7 +44,14 @@ export function framedPartSx(sidePadding: string): Record<string, unknown> {
 }
 
 /** The label row: it never shrinks for the spacers, and never passes its part. */
-export const FRAMED_CONTENT_SX = { flex: '0 0 auto', maxWidth: '100%', minWidth: 0, overflow: 'hidden' } as const;
+export const FRAMED_CONTENT_SX = {
+  flex: '0 0 auto',
+  maxWidth: '100%',
+  minWidth: 0,
+  overflow: 'hidden',
+  // The label is what gives way: an icon keeps its size.
+  '& > svg': { flexShrink: 0 },
+} as const;
 
 /** The label's own box, so a label too long for its part ends in an ellipsis. */
 export const FRAMED_LABEL_SX = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
@@ -62,7 +69,8 @@ export function framedRestSx(theme: Theme): Record<string, unknown> {
 export function framedDisabledSx(theme: Theme): Record<string, unknown> {
   const greyed = surfaceDisabledOf(theme.palette);
   return {
-    '&.Mui-disabled': { background: greyed.ground, color: greyed.ink },
+    // No border: MUI rings a disabled button, which no other part of this frame has.
+    '&.Mui-disabled': { border: 0, background: greyed.ground, color: greyed.ink },
     '&.Mui-selected.Mui-disabled': { background: greyed.chosenGround, color: greyed.chosenInk },
   };
 }
