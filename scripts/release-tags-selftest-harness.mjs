@@ -47,6 +47,8 @@ process.exit(step.status);
 export const REMOTE_HEAD = "0123456789abcdef0123456789abcdef01234567";
 const FAKE_GIT = `#!/usr/bin/env node
 if (process.argv[2] !== "ls-remote") process.exit(2);
+// FAKE_GIT_STATUS plays a remote that cannot be read (128 is git's own fatal).
+if (process.env.FAKE_GIT_STATUS) process.exit(Number(process.env.FAKE_GIT_STATUS));
 process.stdout.write("${REMOTE_HEAD}\\trefs/heads/main\\n");
 `;
 
@@ -72,8 +74,11 @@ function workspace(packages) {
   return { root, bin, dirs };
 }
 
-/** Runs the real scripts/release-tags.mjs over a scripted semantic-release. */
-export function releaseTags(packages, plan) {
+/**
+ * Runs the real scripts/release-tags.mjs over a scripted semantic-release.
+ * `extra` adds to the script's environment (FAKE_GIT_STATUS, for one).
+ */
+export function releaseTags(packages, plan, extra = {}) {
   const { root, bin, dirs } = workspace(packages);
   const calls = join(root, "calls.log");
   const planFile = join(root, "plan.json");
@@ -96,6 +101,7 @@ export function releaseTags(packages, plan) {
       FAKE_PNPM_ARGV: argv,
       GITHUB_STEP_SUMMARY: summary,
       GITHUB_ENV: handoff,
+      ...extra,
     },
   });
 

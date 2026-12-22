@@ -11,6 +11,7 @@ import {
   DELIBERATE_MINOR,
   NOTHING,
   RELEASED,
+  RELEASED_QUOTING_SKIP,
   STALE_REF,
   TLS_BLIP,
 } from "./release-tags-selftest-fixtures.mjs";
@@ -240,6 +241,19 @@ check(
   branchMoved(NOTHING) === false && branchMoved(RELEASED) === false,
   "a package with nothing to release is the normal state; flagging it would fail every run",
 );
+check(
+  "a released package whose commit body quotes the skip line is not read as moved",
+  branchMoved(RELEASED_QUOTING_SKIP) === false,
+  `only semantic-release's own log line is the skip; a quoted commit body is not:\n    ${RELEASED_QUOTING_SKIP}`,
+);
+const quoting = releaseTags(["ui"], { ui: [{ status: 0, out: RELEASED_QUOTING_SKIP }] });
+check(
+  "and that release stays green, counted as tagged",
+  quoting.status === 0 &&
+    /1 of 1 package\(s\) versioned and tagged/.test(quoting.summary) &&
+    !quoting.handoff.includes("RELEASE_BRANCH_MOVED"),
+  `exit ${quoting.status}.\n    Summary: ${quoting.summary}\n    Handoff: ${JSON.stringify(quoting.handoff)}`,
+);
 
 const moved = releaseTags(["auth", "ui", "prisma"], {
   auth: [{ status: 0, out: RELEASED }],
@@ -263,6 +277,21 @@ check(
   "the summary names the main commit whose CD run releases them",
   moved.summary.includes(`The CD run of main at ${REMOTE_HEAD.slice(0, 12)} releases them`),
   `a reader must know the skip resolves itself, and on which run to check it. Summary:\n    ${moved.summary}`,
+);
+
+const unreadable = releaseTags(
+  ["auth", "ui"],
+  { auth: [{ status: 0, out: RELEASED }], ui: [{ status: 0, out: BRANCH_MOVED }] },
+  { FAKE_GIT_STATUS: "128" },
+);
+check(
+  "a remote that cannot be read changes only the sentence, never the outcome",
+  unreadable.status === 1 &&
+    /skipped: main moved during the release\*\*: ui —/.test(unreadable.summary) &&
+    unreadable.summary.includes("The next CD run releases them") &&
+    /^RELEASE_BRANCH_MOVED=ui$/m.test(unreadable.handoff),
+  `git ls-remote exited 128. Exit ${unreadable.status}.\n    Summary: ${unreadable.summary}\n    ` +
+    `Handoff: ${JSON.stringify(unreadable.handoff)}`,
 );
 
 // ── The two copies of the package list must be the same list ───────────────
