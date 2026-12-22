@@ -101,7 +101,7 @@ for (const width of [704, 836]) {
 for (const width of [916, 923, 930, 945, 960, 1035, 1040, 1050, 1070]) {
   test(`every shift's hours are whole in a laptop's pane, ${width} wide`, async ({ page }) => {
     await openGrid(page, width);
-    // The hours are measured in the font the package ships, never in a stand-in.
+    // Inter where the machine has it, else the page's fallback: the package ships no font.
     await page.evaluate(() => document.fonts.ready);
     for (const grid of ['schedule-week', 'schedule-thursday']) {
       await expect(page.locator(`[data-testid="${grid}"] [data-sg-line="label"]`)).toHaveCount(3);
@@ -156,7 +156,12 @@ interface Frame {
   thursday: number;
 }
 
-/** Records every frame in which `grid` shows its people, from before the page's own code runs. */
+/**
+ * Records every frame in which `grid` shows its people, from before the page's
+ * own code runs. A frame is read as it is PAINTED: an animation callback runs
+ * before the browser's resize observers, so one made in it, and so called after
+ * all the others, is the last look before the paint.
+ */
 async function recordFrames(page: Page, grid: string): Promise<void> {
   await page.addInitScript((id) => {
     const frames: Frame[] = [];
@@ -168,7 +173,7 @@ async function recordFrames(page: Page, grid: string): Promise<void> {
       const names = boxes(`[data-testid="${id}"] [role="rowheader"]`);
       const [scroller] = boxes(`[data-testid="${id}-scroll"]`);
       const [thursday] = boxes(`[data-testid="${id}-cell-ana-3"]`);
-      if (names.length > 0) {
+      if (names.length > 0 && whole.width > 0) {
         frames.push({
           names: ends(names),
           days: ends(boxes(`[data-testid^="${id}-row-"]`)),
@@ -176,11 +181,18 @@ async function recordFrames(page: Page, grid: string): Promise<void> {
           thursday: thursday.left - scroller.left,
         });
       }
+    };
+    const watch = (): void => {
+      const last = new ResizeObserver(() => {
+        last.disconnect();
+        sample();
+      });
+      last.observe(document.documentElement);
       // eslint-disable-next-line test-flakiness/no-animation-wait -- not a wait: the recorder takes one sample in each frame
-      requestAnimationFrame(sample);
+      requestAnimationFrame(watch);
     };
     // eslint-disable-next-line test-flakiness/no-animation-wait -- not a wait: the recorder takes one sample in each frame
-    requestAnimationFrame(sample);
+    requestAnimationFrame(watch);
   }, grid);
 }
 
@@ -233,4 +245,44 @@ for (const width of [320, 390, 1280]) {
     const heights = new Set(grown.map(({ names }) => Math.round(names[1] - names[0])));
     expect(heights.size).toBe(2);
   });
+
+  for (const how of ['timer', 'request']) {
+    test(`a week that arrives by a ${how}, then a new person, are never seen half done, ${width} wide`, async ({ page }) => {
+      await recordFrames(page, 'schedule-live');
+      await page.setViewportSize({ width: width + PADDING, height: 900 });
+      await page.goto('/');
+      await page.getByTestId(`schedule-load-${how}`).click();
+      await expect(page.getByTestId('schedule-live-row-bia')).toBeVisible();
+      const opened = await framesOf(page);
+      expect(wrongFrames(opened)).toEqual([]);
+      expect(placesOf(opened)).toHaveLength(1);
+
+      await page.getByTestId('schedule-hire').click();
+      await expect(page.getByTestId('schedule-live-row-caio')).toBeVisible();
+      const hired = await framesOf(page);
+      expect(wrongFrames(hired)).toEqual([]);
+      expect(placesOf(hired)).toHaveLength(2);
+    });
+  }
+
+  for (const [host, show, hide] of [
+    ['tabs', 'schedule-host-tabs-tab-1', 'schedule-host-tabs-tab-0'],
+    ['accordion', 'schedule-host-accordion', 'schedule-host-accordion'],
+  ]) {
+    test(`a grid drawn hidden in ${host}, shown, hidden and shown again is never seen half done, ${width} wide`, async ({ page }) => {
+      await recordFrames(page, `schedule-${host}`);
+      await page.setViewportSize({ width: width + PADDING, height: 900 });
+      await page.goto('/');
+      const grid = page.getByTestId(`schedule-${host}`);
+      await expect(grid).toBeHidden();
+      await page.getByTestId(show).click();
+      const first = await framesOf(page);
+      await page.getByTestId(hide).click();
+      await expect(grid).toBeHidden();
+      await page.getByTestId(show).click();
+      const all = await framesOf(page);
+      expect({ first: wrongFrames(first), again: wrongFrames(all.slice(first.length)) }).toEqual({ first: [], again: [] });
+      expect(placesOf(all)).toHaveLength(1);
+    });
+  }
 }

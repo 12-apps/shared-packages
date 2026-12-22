@@ -1,4 +1,6 @@
-import { ScheduleGrid, type ScheduleGridCell } from '@12-apps/ui/data-display/ScheduleGrid';
+import { ScheduleGrid, type ScheduleGridCell, type ScheduleGridGroup } from '@12-apps/ui/data-display/ScheduleGrid';
+import { Accordion, AccordionDetails, AccordionSummary } from '@12-apps/ui/layout/Accordion';
+import { Tabs } from '@12-apps/ui/navigation/Tabs';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 import { View } from 'react-native';
@@ -39,19 +41,33 @@ const TAKEN: ScheduleGridCell = {
   ],
 };
 
-/** A grid whose week arrives later, whose lines grow, in a pane a phone wide whatever the window. */
+const LATE_ROW: ScheduleGridGroup['rows'][number] = { id: 'caio', label: 'Caio Henrique Vasconcelos de Andrade', meta: 'Contrato de 44 horas' };
+
+/** A grid whose week arrives later, by a tap, a timer or a request, whose lines grow, in a pane a phone wide whatever the window. */
 function LiveGrid(): React.JSX.Element {
   const [ready, setReady] = React.useState(false);
+  const [groups, setGroups] = React.useState<ScheduleGridGroup[]>(GROUPS);
   const [taken, setTaken] = React.useState<string[]>([]);
+  const arrive = (): void => setReady(true);
+  const hire = (): void => setGroups(([group]) => [{ ...group, rows: [LATE_ROW, ...group.rows] }]);
   return (
     <>
-      <Text testID="schedule-load" onPress={() => setReady(true)}>
+      <Text testID="schedule-load" onPress={arrive}>
         carregar
+      </Text>
+      <Text testID="schedule-load-timer" onPress={() => setTimeout(arrive, 50)}>
+        carregar daqui a pouco
+      </Text>
+      <Text testID="schedule-load-request" onPress={() => void fetch('/').then(arrive)}>
+        carregar da rede
+      </Text>
+      <Text testID="schedule-hire" onPress={() => setTimeout(hire, 50)}>
+        contratar
       </Text>
       <View style={{ width: 288 }}>
         <ScheduleGrid
           columns={DAYS}
-          groups={GROUPS}
+          groups={groups}
           loading={!ready}
           cell={(row, day) => (taken.includes(`${row}:${day}`) ? TAKEN : (CELLS[`${row}:${day}`] ?? { blocks: [] }))}
           scrollToDay={3}
@@ -60,6 +76,31 @@ function LiveGrid(): React.JSX.Element {
           dataTestId="schedule-live"
         />
       </View>
+    </>
+  );
+}
+
+const weekIn = (host: string): React.JSX.Element => (
+  <ScheduleGrid columns={DAYS} groups={GROUPS} cell={(row, day) => CELLS[`${row}:${day}`] ?? { blocks: [] }} scrollToDay={3} aria-label={`Escala em ${host}`} dataTestId={`schedule-${host}`} />
+);
+
+/** Two grids drawn while hidden, and shown and hidden by a host that never draws them again. */
+function HiddenGrids(): React.JSX.Element {
+  const [tab, setTab] = React.useState('resumo');
+  const items = React.useMemo(
+    () => [
+      { id: 'resumo', label: 'Resumo', content: 'Resumo da semana' },
+      { id: 'escala', label: 'Escala', content: weekIn('tabs') },
+    ],
+    [],
+  );
+  return (
+    <>
+      <Tabs items={items} value={tab} onChange={(_event, next) => setTab(next)} persistContent closeTabLabel="Fechar" dataTestId="schedule-host-tabs" />
+      <Accordion>
+        <AccordionSummary dataTestId="schedule-host-accordion">Escala</AccordionSummary>
+        <AccordionDetails>{weekIn('accordion')}</AccordionDetails>
+      </Accordion>
     </>
   );
 }
@@ -89,6 +130,7 @@ export function ScheduleGridSection(): React.JSX.Element {
         dataTestId="schedule-thursday"
       />
       <LiveGrid />
+      <HiddenGrids />
     </Section>
   );
 }

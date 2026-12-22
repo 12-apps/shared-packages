@@ -1,7 +1,7 @@
 import type { View } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { laidOutSize } from './laid-out-size.native';
+import { laidOutSize, watchSize } from './laid-out-size.native';
 
 const node = (offset: [number, number], rect: [number, number]): View =>
   ({
@@ -23,5 +23,36 @@ describe('laidOutSize', () => {
     expect(laidOutSize(null)).toBeNull();
     expect(laidOutSize(node([0, 0], [0, 0]))).toBeNull();
     expect(laidOutSize({} as View)).toBeNull();
+  });
+});
+
+describe('watchSize', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('watches the view until it is stopped', () => {
+    const [observe, disconnect, listener] = [vi.fn(), vi.fn(), vi.fn()];
+    const made = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observe;
+        disconnect = disconnect;
+        constructor(notify: () => void) {
+          made(notify);
+        }
+      },
+    );
+    const view = node([390, 0], [390, 0]);
+    const stop = watchSize(view, listener);
+    expect(made).toHaveBeenCalledWith(listener);
+    expect(observe).toHaveBeenCalledWith(view);
+    stop();
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('is quiet with no observer, as on a device, and with no view', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    expect(() => watchSize(node([390, 0], [390, 0]), vi.fn())()).not.toThrow();
+    expect(() => watchSize(null, vi.fn())()).not.toThrow();
   });
 });

@@ -22,3 +22,19 @@ export function laidOutSize(node: View | null): LaidOutSize | null {
   const exact = node.getBoundingClientRect();
   return near(exact.width, width) && near(exact.height, height) ? { width: exact.width, height: exact.height } : { width, height };
 }
+
+/** The one browser class used here, typed by hand: this code is checked with no DOM. */
+type SizeObserver = new (listener: () => void) => { observe: (node: View) => void; disconnect: () => void };
+
+/**
+ * Calls `listener` whenever the view's size changes, being shown again after
+ * being hidden included, BEFORE that size is seen. Only a browser can: a device
+ * has no such observer and says it through `onLayout`. Returns how to stop.
+ */
+export function watchSize(node: View | null, listener: () => void): () => void {
+  const { ResizeObserver: Observer } = globalThis as unknown as { ResizeObserver?: SizeObserver };
+  if (!node || !Observer) return () => {};
+  const observer = new Observer(listener);
+  observer.observe(node);
+  return () => observer.disconnect();
+}

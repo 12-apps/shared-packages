@@ -1,7 +1,7 @@
-import { cleanup, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { at, draw, LayoutObserver, layOut, WEEK, windowOf } from './__tests__/native-grid.native';
+import { at, draw, LayoutObserver, layOut, resized, WEEK, windowOf } from './__tests__/native-grid.native';
 import type { ScheduleGridProps } from './ScheduleGrid.types.native';
 
 const widthOf = (element: Element | null | undefined): string => (element as HTMLElement).style.width;
@@ -15,12 +15,14 @@ const scrollByHand = (left: number): void => {
   // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is scrolling itself: `layOut` pins every width
   scroller().scrollLeft = left;
 };
+/** The view the grid reads its own width on. */
+const ruler = (): Element => at('').firstElementChild as Element;
 const content = (): Element => scroller().firstElementChild as Element;
 /** The days of a week, their gaps and the narrow total: what scrolls. */
 const reachOf = (day: number, total: number, days = 7): number => days * day + total + days * 6;
 /** Whole layout pass of a pane `width` wide, in the order a device may send it. */
 async function settle(width: number, inner: number, viewport = width - 146): Promise<void> {
-  await layOut(at(''), { width, height: 300 });
+  await layOut(ruler(), { width, height: 300 });
   await layOut(scroller(), { width: viewport, height: 300 });
   await layOut(content(), { width: inner, height: 300 });
 }
@@ -59,30 +61,37 @@ describe('ScheduleGrid (native) layout', () => {
       [320, '120px', '136px', '40px'],
     ])('at %i: names %s, days %s (empty: they share what is left)', async (width, name, day, total) => {
       draw();
-      await layOut(at(''), { width, height: 300 });
+      await layOut(ruler(), { width, height: 300 });
       expect(nameWidth()).toBe(name);
       expect(dayWidth()).toBe(day);
       expect(widthOf(screen.getByRole('columnheader', { name: 'horas' }))).toBe(total);
       expect(widthOf(content())).toBe(day ? '' : '100%');
     });
 
-    it('uses the window until the grid has a width of its own, and again when it is hidden', async () => {
+    it('uses the window until the grid has a width of its own', async () => {
       windowOf(390);
       draw();
       expect(dayWidth()).toBe('136px');
-      await layOut(at(''), { width: 0 });
+      await layOut(ruler(), { width: 0 });
       expect(dayWidth()).toBe('136px');
       cleanup();
       windowOf(1280);
       draw();
-      await layOut(at(''), { width: 0 });
+      await layOut(ruler(), { width: 0 });
       expect(nameWidth()).toBe('200px');
+    });
+
+    it('keeps its columns while it is hidden', async () => {
+      draw();
+      await layOut(ruler(), { width: 390 });
+      await layOut(ruler(), { width: 0 });
+      expect([nameWidth(), dayWidth()]).toEqual(['120px', '136px']);
     });
 
     it('fits by the reader’s font scale and the theme’s density, and grows its boxes with them', async () => {
       windowOf(1280, 1.5);
       draw();
-      await layOut(at(''), { width: 1280 });
+      await layOut(ruler(), { width: 1280 });
       // 1280 at 1.5 is a pane of 853: the days scroll.
       expect(nameWidth()).toBe('210px');
       expect(dayWidth()).toBe('228px');
@@ -95,9 +104,9 @@ describe('ScheduleGrid (native) layout', () => {
 
     it('keeps the same scroller when the days stop fitting, so a turned device loses nothing', async () => {
       draw();
-      await layOut(at(''), { width: 1280 });
+      await layOut(ruler(), { width: 1280 });
       const [before, block] = [scroller(), at('block-k1')];
-      await layOut(at(''), { width: 390 });
+      await layOut(ruler(), { width: 390 });
       expect(scroller()).toBe(before);
       expect(at('block-k1')).toBe(block);
     });
@@ -122,6 +131,13 @@ describe('ScheduleGrid (native) layout', () => {
       expect(at('row-ana').style.minHeight).toBe('92px');
       await layOut(name().firstElementChild as Element, { width: 116, height: 40 });
       expect(at('row-ana').style.minHeight).toBe('40px');
+    });
+
+    it('keeps its height while it is hidden', async () => {
+      draw();
+      await layOut(name().firstElementChild as Element, { width: 116, height: 92 });
+      await layOut(name().firstElementChild as Element, { width: 0, height: 0 });
+      expect(at('row-ana').style.minHeight).toBe('92px');
     });
 
     it('keeps two lines of one person apart', async () => {
@@ -152,7 +168,7 @@ describe('ScheduleGrid (native) layout', () => {
     /** Every height of a pane `width` wide, readable in the commit that draws it, and no layout event at all. */
     const pane = (width: number, bia = 40): void =>
       laidOutAtOnce((element) => {
-        if (element === at('')) return { width, height: 400 };
+        if (element === ruler()) return { width, height: 0 };
         if (element.parentElement?.getAttribute('role') === 'rowheader') return { width: 100, height: element.textContent?.startsWith('Ana') ? 92.4 : bia };
         if (element === at('row-ana')) return { width, height: Math.max(56, Number.parseFloat(element.style.minHeight) || 0) };
         return element === at('row-bia') ? { width, height: 120 } : undefined;
@@ -175,12 +191,35 @@ describe('ScheduleGrid (native) layout', () => {
       again({ totalLabel: 'h' });
       expect(at('row-bia').style.minHeight).toBe('150px');
     });
+
+    it('is drawn whole again by the observer itself when it is shown, and not when it is hidden', () => {
+      laidOutAtOnce(() => undefined);
+      draw({ scrollToDay: 2 });
+      act(() => resized(ruler()));
+      expect(nameHeights()).toEqual(['', '']);
+      pane(390);
+      act(() => resized(ruler()));
+      expect([nameWidth(), dayWidth(), ...nameHeights()]).toEqual(['120px', '136px', '92.4px', '120px']);
+      expect(scrolled()).toBe(2 * 142);
+    });
+
+    it('reads a line that changed while it was hidden when it is shown again', () => {
+      pane(390);
+      const { again } = draw();
+      laidOutAtOnce(() => undefined);
+      act(() => resized(ruler()));
+      again({ totalLabel: 'h' });
+      expect(nameHeights()).toEqual(['92.4px', '120px']);
+      pane(390, 150);
+      act(() => resized(ruler()));
+      expect(at('row-bia').style.minHeight).toBe('150px');
+    });
   });
 
   describe('hours on a narrow day', () => {
     const sides = async (width: number): Promise<number[]> => {
       draw();
-      await layOut(at(''), { width });
+      await layOut(ruler(), { width });
       const { paddingLeft, paddingRight } = at('block-k1').style;
       cleanup();
       return [paddingLeft, paddingRight].map(Number.parseFloat);
@@ -210,13 +249,13 @@ describe('ScheduleGrid (native) layout', () => {
       await layOut(content(), { width: WEEK_WIDE });
       await layOut(scroller(), { width: 558 });
       expect(scrolled()).toBe(0);
-      await layOut(at(''), { width: 704 });
+      await layOut(ruler(), { width: 704 });
       expect(scrolled()).toBe(placeOf(2));
     });
 
     it('asks again, once, when a device drops the scroll for days it had not laid out', async () => {
       draw({ scrollToDay: 2 });
-      await layOut(at(''), { width: 704 });
+      await layOut(ruler(), { width: 704 });
       // The device had nothing to scroll yet.
       scrollByHand(0);
       await layOut(scroller(), { width: 558 });

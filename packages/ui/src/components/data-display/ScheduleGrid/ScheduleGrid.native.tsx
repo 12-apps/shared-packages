@@ -61,7 +61,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const hasTotal = props.totalLabel !== undefined || rows.some((row) => row.total !== undefined);
   const { measureProps, width } = useGridWidth();
   const window = useWindowDimensions();
-  // A box with no width yet (a hidden tab) says nothing about its columns: the window stands in.
+  // A box that never had a width (a tab not opened yet) says nothing about its columns: the window stands in.
   const measured = Boolean(width);
   const across = width || window.width;
   const look = useGridLook(across, columns.length, hasTotal);
@@ -96,7 +96,8 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     testId,
   };
   return (
-    <View {...measureProps} testID={testId}>
+    <View testID={testId}>
+      <View {...measureProps} />
       <View role="table" aria-label={props['aria-label']} aria-busy={loading ? true : undefined}>
         <GridPanes draw={draw} corner={corner} groups={groups} lines={lines} across={across} scroll={scroll} />
         {lines === 'none' ? <MessageRow draw={draw}>{props.error ? props.error : props.empty}</MessageRow> : null}

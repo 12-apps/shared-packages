@@ -34,7 +34,7 @@ function createRowHeights(): RowHeights {
     },
     subscribe: (listener) => {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => void listeners.delete(listener);
     },
   };
 }
@@ -54,20 +54,31 @@ export function useRowHeights(): RowHeights {
  * is written from one side only, and the two settle, taller or shorter.
  *
  * A half is read in the very commit that draws it, so its line is level before
- * anyone sees it: opening, when the rows arrive, or when one grows. `onLayout`
- * answers for what changes with no redraw of the grid (a host's own node), one
- * frame later, and where nothing can be read at once.
+ * anyone sees it: opening, when the rows arrive, or when one grows. It follows
+ * the other half from that same commit, and not from an effect after the frame,
+ * so what a new line writes is never missed. `onLayout` answers for what changes
+ * with no redraw of the grid (a host's own node), one frame later, and where
+ * nothing can be read at once. A hidden half has no box: it keeps its height.
  */
 export function useRowHalf(heights: RowHeights, line: string, half: RowHalf): { reach: number | undefined; measureProps: RowHalfProps } {
   const other = `${line}/${half === 'name' ? 'days' : 'name'}`;
   const own = `${line}/${half}`;
   const ref = React.useRef<View | null>(null);
-  const read = (): number | undefined => heights.read(other);
-  const reach = React.useSyncExternalStore(heights.subscribe, read, read);
+  const [reach, setReach] = React.useState(() => heights.read(other));
+  React.useLayoutEffect(() => {
+    const follow = (): void => setReach(heights.read(other));
+    follow();
+    return heights.subscribe(follow);
+  }, [heights, other]);
   React.useLayoutEffect(() => {
     const size = laidOutSize(ref.current);
     if (size) heights.write(own, size.height);
   });
-  const onLayout = React.useCallback((event: LayoutChangeEvent) => heights.write(own, event.nativeEvent.layout.height), [heights, own]);
+  const onLayout = React.useCallback(
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      if (layout.width) heights.write(own, layout.height);
+    },
+    [heights, own],
+  );
   return { reach, measureProps: { ref, onLayout } };
 }

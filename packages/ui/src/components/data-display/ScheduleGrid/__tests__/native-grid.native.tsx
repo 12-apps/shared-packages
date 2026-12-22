@@ -10,24 +10,34 @@ import type { ScheduleGridCell, ScheduleGridColumn, ScheduleGridProps } from '..
 
 type Notify = (entries: readonly { target: Element }[]) => void;
 
-const layout: { notify?: Notify } = {};
+/** What each live observer watches. */
+const watched = new Map<Notify, Set<Element>>();
 
 /** jsdom lays nothing out: `layOut` says what a device's layout pass would. */
 export class LayoutObserver {
-  constructor(notify: Notify) {
-    layout.notify = notify;
+  constructor(private readonly notify: Notify) {
+    watched.set(notify, new Set());
   }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
+  observe(element: Element): void {
+    watched.get(this.notify)?.add(element);
+  }
+  unobserve(element: Element): void {
+    watched.get(this.notify)?.delete(element);
+  }
+  disconnect(): void {
+    watched.get(this.notify)?.clear();
+  }
 }
+
+/** Tells every observer of `element` that its size changed. */
+export const resized = (element: Element): void => watched.forEach((elements, notify) => elements.has(element) && notify([{ target: element }]));
 
 /** Gives `element` a box and reports it; react-native-web reads the box a tick later. */
 export async function layOut(element: Element, box: { width?: number; height?: number }): Promise<void> {
   Object.defineProperty(element, 'offsetWidth', { configurable: true, value: box.width ?? 0 });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: box.height ?? 0 });
   await act(async () => {
-    layout.notify?.([{ target: element }]);
+    resized(element);
     // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
