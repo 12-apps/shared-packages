@@ -25,6 +25,20 @@ async function settle(width: number, inner: number, viewport = width - 146): Pro
   await layOut(content(), { width: inner, height: 300 });
 }
 
+/** Boxes a device can read in the commit that draws them, by element; an `undefined` box is not laid out. */
+function laidOutAtOnce(boxOf: (element: HTMLElement) => { width: number; height: number } | undefined): void {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function read(this: HTMLElement) {
+    return Math.round(boxOf(this)?.width ?? 0);
+  });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function read(this: HTMLElement) {
+    return Math.round(boxOf(this)?.height ?? 0);
+  });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function read(this: HTMLElement) {
+    const { width, height } = boxOf(this) ?? { width: 0, height: 0 };
+    return new DOMRect(0, 0, width, height);
+  });
+}
+
 describe('ScheduleGrid (native) layout', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', LayoutObserver);
@@ -134,33 +148,86 @@ describe('ScheduleGrid (native) layout', () => {
     });
   });
 
+  describe('the first frame', () => {
+    /** Every height of a pane `width` wide, readable in the commit that draws it, and no layout event at all. */
+    const pane = (width: number, bia = 40): void =>
+      laidOutAtOnce((element) => {
+        if (element === at('')) return { width, height: 400 };
+        if (element.parentElement?.getAttribute('role') === 'rowheader') return { width: 100, height: element.textContent?.startsWith('Ana') ? 92.4 : bia };
+        if (element === at('row-ana')) return { width, height: Math.max(56, Number.parseFloat(element.style.minHeight) || 0) };
+        return element === at('row-bia') ? { width, height: 120 } : undefined;
+      });
+    const nameHeights = (): string[] => screen.getAllByRole('rowheader').map((name) => (name as HTMLElement).style.minHeight);
+
+    it('has the columns of its own width, both halves of every line level and its day first', () => {
+      pane(390);
+      draw({ scrollToDay: 2 });
+      expect([nameWidth(), dayWidth()]).toEqual(['120px', '136px']);
+      expect(at('row-ana').style.minHeight).toBe('92.4px');
+      expect(nameHeights()).toEqual(['92.4px', '120px']);
+      expect(scrolled()).toBe(2 * 142);
+    });
+
+    it('is level again in the same frame when a line grows', () => {
+      pane(390);
+      const { again } = draw();
+      pane(390, 150);
+      again({ totalLabel: 'h' });
+      expect(at('row-bia').style.minHeight).toBe('150px');
+    });
+  });
+
+  describe('hours on a narrow day', () => {
+    const sides = async (width: number): Promise<number[]> => {
+      draw();
+      await layOut(at(''), { width });
+      const { paddingLeft, paddingRight } = at('block-k1').style;
+      cleanup();
+      return [paddingLeft, paddingRight].map(Number.parseFloat);
+    };
+
+    it.each([
+      [900, 10, 14],
+      [914, 4, 4],
+      [960, 7.29, 7.29],
+      [1030, 9, 9],
+      [1040, 6.31, 8.83],
+      [1280, 10, 14],
+    ])('at %i a block gives up only the sides whole hours need', async (width, left, right) => {
+      const [start, end] = await sides(width);
+      expect(start).toBeCloseTo(left, 1);
+      expect(end).toBeCloseTo(right, 1);
+    });
+  });
+
   describe('scrollToDay', () => {
     /** Day `day` first after the names, on a 704 pane: 152 and the gap. */
     const placeOf = (day: number): number => day * 158;
     const WEEK_WIDE = reachOf(152, 40);
 
-    it('does nothing until the grid, its scroller and its content are laid out, whichever comes last', async () => {
+    it('waits for the grid’s own width, and opens on the day as soon as it is known', async () => {
       draw({ scrollToDay: 2 });
       await layOut(content(), { width: WEEK_WIDE });
       await layOut(scroller(), { width: 558 });
       expect(scrolled()).toBe(0);
       await layOut(at(''), { width: 704 });
-      expect(scrolled()).toBe(placeOf(2));
-      cleanup();
-      draw({ scrollToDay: 2 });
-      await layOut(at(''), { width: 704 });
-      await layOut(scroller(), { width: 558 });
-      expect(scrolled()).toBe(0);
-      await layOut(content(), { width: WEEK_WIDE });
       expect(scrolled()).toBe(placeOf(2));
     });
 
-    it('waits for the content of THIS width: a scroller still holding the old, shorter days is not scrolled', async () => {
+    it('asks again, once, when a device drops the scroll for days it had not laid out', async () => {
       draw({ scrollToDay: 2 });
-      await settle(704, 558);
+      await layOut(at(''), { width: 704 });
+      // The device had nothing to scroll yet.
+      scrollByHand(0);
+      await layOut(scroller(), { width: 558 });
+      // Still the old, shorter days.
+      await layOut(content(), { width: 558 });
       expect(scrolled()).toBe(0);
       await layOut(content(), { width: WEEK_WIDE });
       expect(scrolled()).toBe(placeOf(2));
+      scrollByHand(20);
+      await layOut(content(), { width: WEEK_WIDE + 40 });
+      expect(scrolled()).toBe(20);
     });
 
     it('stops at the end of the days', async () => {

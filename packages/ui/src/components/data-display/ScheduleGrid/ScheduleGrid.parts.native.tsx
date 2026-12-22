@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { GridCell, type CellContext } from './ScheduleGrid.cells.native';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
@@ -19,7 +19,7 @@ import {
 import type { ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './ScheduleGrid.types';
 import { keepDatesWhole, keepRangesWhole } from './schedule-grid-text';
 import { ScheduleNameCell } from './ScheduleNameCell.native';
-import type { RowHeights } from './useRowHeights.native';
+import type { RowHalfProps, RowHeights } from './useRowHeights.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
 
@@ -35,17 +35,17 @@ export interface GridDraw {
   testId: string;
 }
 
-/** The host's words above the names; `onLayout` reports the height they need, and the box is the header's whole. */
-export function Corner({ children, look, testId, onLayout }: {
+/** The host's words above the names; `measureProps` reports the height they need, and the box is the header's whole. */
+export function Corner({ children, look, testId, measureProps }: {
   children: React.ReactNode;
   look: GridLook;
   testId: string;
-  onLayout: (event: LayoutChangeEvent) => void;
+  measureProps: RowHalfProps;
 }): React.JSX.Element {
   const pad = look.theme.spacing(0.5);
   return (
     <View role="cell" testID={`${testId}-corner`} style={nameColumnStyle(look)}>
-      <View onLayout={onLayout} style={{ paddingTop: pad, paddingRight: pad }}>
+      <View {...measureProps} style={{ paddingTop: pad, paddingRight: pad }}>
         {renderTextChildren(keepRangesWhole(children), headerNoteStyle(look))}
       </View>
     </View>
@@ -86,20 +86,20 @@ export function HeaderDays({ look, columns, totalLabel, testId }: GridDraw): Rea
 
 const NAME_SIZES = { name: M.rowName, meta: M.rowMeta, chipsTop: 0.5 };
 
-/** The first column of a person's line; `onLayout` reports the height its words need. */
-export function NameColumn({ row, look, reach, onLayout }: {
+/** The first column of a person's line; `measureProps` reports the height its words need. */
+export function NameColumn({ row, look, reach, measureProps }: {
   row: ScheduleGridRow;
   look: GridLook;
   /** The height the days came to. */
   reach: number | undefined;
-  onLayout: (event: LayoutChangeEvent) => void;
+  measureProps: RowHalfProps;
 }): React.JSX.Element {
   return (
     <View
       role="rowheader"
       style={[nameColumnStyle(look), { minHeight: reach, justifyContent: 'center', paddingRight: look.theme.spacing(0.5) }]}
     >
-      <View onLayout={onLayout}>
+      <View {...measureProps}>
         <ScheduleNameCell row={row} look={look} sizes={NAME_SIZES} />
       </View>
     </View>

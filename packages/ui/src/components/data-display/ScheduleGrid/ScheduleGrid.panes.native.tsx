@@ -37,10 +37,10 @@ const groupKey = (group: ScheduleGridGroup, index: number): string => `${index}-
 
 function PinnedCorner({ draw, corner }: Pick<PanesProps, 'draw' | 'corner'>): React.JSX.Element {
   const { look, heights, testId } = draw;
-  const { reach, onLayout } = useRowHalf(heights, 'header', 'name');
+  const { reach, measureProps } = useRowHalf(heights, 'header', 'name');
   return (
     <View role="row" style={[headerLineStyle(look), { minHeight: reach }]}>
-      <Corner look={look} testId={testId} onLayout={onLayout}>
+      <Corner look={look} testId={testId} measureProps={measureProps}>
         {corner}
       </Corner>
     </View>
@@ -48,19 +48,19 @@ function PinnedCorner({ draw, corner }: Pick<PanesProps, 'draw' | 'corner'>): Re
 }
 
 function PinnedName({ row, line, draw }: { row: ScheduleGridRow; line: string; draw: GridDraw }): React.JSX.Element {
-  const { reach, onLayout } = useRowHalf(draw.heights, line, 'name');
+  const { reach, measureProps } = useRowHalf(draw.heights, line, 'name');
   return (
     <View role="row" style={personLineStyle(draw.look)}>
-      <NameColumn row={row} look={draw.look} reach={reach} onLayout={onLayout} />
+      <NameColumn row={row} look={draw.look} reach={reach} measureProps={measureProps} />
     </View>
   );
 }
 
 /** A group's title, over the names AND the days: it stays put, so the days pass under none of it. */
 function PinnedTitle({ title, line, draw, across }: { title: string; line: string; draw: GridDraw; across: number }): React.JSX.Element {
-  const { onLayout } = useRowHalf(draw.heights, line, 'name');
+  const { measureProps } = useRowHalf(draw.heights, line, 'name');
   return (
-    <View onLayout={onLayout} style={{ width: across, pointerEvents: 'none' }}>
+    <View {...measureProps} style={{ width: across, pointerEvents: 'none' }}>
       <GroupTitle title={title} look={draw.look} />
     </View>
   );
@@ -73,9 +73,9 @@ function ScrolledLine({ line, draw, pad = 0, children, ...view }: {
   pad?: number;
   children?: React.ReactNode;
 } & Pick<React.ComponentProps<typeof View>, 'role' | 'aria-label' | 'testID' | 'style'>): React.JSX.Element {
-  const { reach, onLayout } = useRowHalf(draw.heights, line, 'days');
+  const { reach, measureProps } = useRowHalf(draw.heights, line, 'days');
   return (
-    <View {...view} onLayout={onLayout} style={[view.style, { minHeight: reach === undefined ? undefined : reach + pad }]}>
+    <View {...view} {...measureProps} style={[view.style, { minHeight: reach === undefined ? undefined : reach + pad }]}>
       {children}
     </View>
   );

@@ -45,8 +45,8 @@ async function scrollDays(page: Page, left: number, grid = 'schedule-week'): Pro
 }
 
 /** The hours that are drawn cut. */
-const cutHours = (page: Page): Promise<string[]> =>
-  page.locator(`${week('')} [data-sg-line="label"]`).evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent ?? ''));
+const cutHours = (page: Page, grid = 'schedule-week'): Promise<string[]> =>
+  page.locator(`[data-testid="${grid}"] [data-sg-line="label"]`).evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent ?? ''));
 /* eslint-enable test-flakiness/no-viewport-dependent */
 
 for (const width of [320, 390]) {
@@ -93,6 +93,23 @@ for (const width of [704, 836]) {
   });
 }
 
+/*
+ * The panes where a day is near its narrowest: 914 to 960 is a laptop's grid
+ * beside the admin's rail and panel, and 1035 to 1070 is the wider step's start.
+ * `schedule-week` also has a totals column, so its days are narrower still.
+ */
+for (const width of [916, 923, 930, 945, 960, 1035, 1040, 1050, 1070]) {
+  test(`every shift's hours are whole in a laptop's pane, ${width} wide`, async ({ page }) => {
+    await openGrid(page, width);
+    // The hours are measured in the font the package ships, never in a stand-in.
+    await page.evaluate(() => document.fonts.ready);
+    for (const grid of ['schedule-week', 'schedule-thursday']) {
+      await expect(page.locator(`[data-testid="${grid}"] [data-sg-line="label"]`)).toHaveCount(3);
+      expect(await cutHours(page, grid), grid).toEqual([]);
+    }
+  });
+}
+
 test('the corner is as tall as the header’s own content', async ({ page }) => {
   await openGrid(page, 390);
   const [corner] = await edges(page, week('-corner'));
@@ -130,3 +147,85 @@ test('scrollToDay opens on its day, and a later resize leaves the person’s scr
   await expect.poll(async () => (await edges(page, '[data-testid="schedule-thursday"]'))[0].right).toBe(360 + PADDING / 2);
   expect(await scrolled(page, 'schedule-thursday')).toBe(40);
 });
+
+/** What one painted frame showed of a grid: each name's top and bottom in it, each line of days', a day's width, and how far Thursday is from the scroller's edge. */
+interface Frame {
+  names: number[];
+  days: number[];
+  dayWidth: number;
+  thursday: number;
+}
+
+/** Records every frame in which `grid` shows its people, from before the page's own code runs. */
+async function recordFrames(page: Page, grid: string): Promise<void> {
+  await page.addInitScript((id) => {
+    const frames: Frame[] = [];
+    Object.assign(window, { gridFrames: frames });
+    const boxes = (selector: string): DOMRect[] => Array.from(document.querySelectorAll(selector), (el) => el.getBoundingClientRect());
+    const sample = (): void => {
+      const [whole] = boxes(`[data-testid="${id}"]`);
+      const ends = (rects: DOMRect[]): number[] => rects.flatMap((rect) => [rect.top - whole.top, rect.bottom - whole.top]);
+      const names = boxes(`[data-testid="${id}"] [role="rowheader"]`);
+      const [scroller] = boxes(`[data-testid="${id}-scroll"]`);
+      const [thursday] = boxes(`[data-testid="${id}-cell-ana-3"]`);
+      if (names.length > 0) {
+        frames.push({
+          names: ends(names),
+          days: ends(boxes(`[data-testid^="${id}-row-"]`)),
+          dayWidth: thursday.width,
+          thursday: thursday.left - scroller.left,
+        });
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  }, grid);
+}
+
+/** The frames so far, once ten more were drawn: by then a late layout event has come and been answered. */
+async function framesOf(page: Page): Promise<Frame[]> {
+  const count = (): Promise<number> => page.evaluate(() => (window as unknown as { gridFrames: Frame[] }).gridFrames.length);
+  const from = await count();
+  await expect.poll(count).toBeGreaterThan(from + 10);
+  return page.evaluate(() => (window as unknown as { gridFrames: Frame[] }).gridFrames);
+}
+
+/** The frames whose names are out of level with their days, or whose days are not the last frame's. */
+function wrongFrames(frames: Frame[]): Frame[] {
+  const last = frames.at(-1);
+  if (!last) throw new Error('no frame showed the grid');
+  const level = ({ names, days }: Frame): boolean => names.length === days.length && names.every((edge, index) => Math.abs(edge - days[index]) < PIXEL);
+  return frames.filter((frame) => !level(frame) || Math.abs(frame.dayWidth - last.dayWidth) >= PIXEL || Math.abs(frame.thursday - last.thursday) >= PIXEL);
+}
+
+for (const width of [320, 390, 1280]) {
+  for (const grid of ['schedule-week', 'schedule-thursday']) {
+    test(`${grid} opens in its place: no frame shows it otherwise, ${width} wide`, async ({ page }) => {
+      await recordFrames(page, grid);
+      await openGrid(page, width, grid);
+      const frames = await framesOf(page);
+      expect(wrongFrames(frames)).toEqual([]);
+      // Nor does a whole line move, names and days together.
+      expect(new Set(frames.map(({ names }) => names.map(Math.round).join())).size).toBe(1);
+      if (grid === 'schedule-thursday' && width < 600) expect(frames[0].thursday).toBeCloseTo(0, 0);
+    });
+  }
+
+  test(`a week that arrives later, then a line that grows, are never seen half done, ${width} wide`, async ({ page }) => {
+    await recordFrames(page, 'schedule-live');
+    await page.setViewportSize({ width: width + PADDING, height: 900 });
+    await page.goto('/');
+    await page.getByTestId('schedule-load').click();
+    const opened = await framesOf(page);
+    expect(wrongFrames(opened)).toEqual([]);
+    expect(opened[0].thursday).toBeCloseTo(0, 0);
+
+    await page.getByRole('button', { name: /Ana Carolina .* Qui 22\/10/ }).last().click();
+    await expect(page.getByTestId('schedule-live-block-n1')).toBeVisible();
+    const grown = await framesOf(page);
+    expect(wrongFrames(grown)).toEqual([]);
+    // The line grew once, in one frame: names and days, and all that is under them.
+    const heights = new Set(grown.map(({ names }) => Math.round(names[1] - names[0])));
+    expect(heights.size).toBe(2);
+  });
+}

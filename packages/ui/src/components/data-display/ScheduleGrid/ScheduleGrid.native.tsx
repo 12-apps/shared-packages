@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
+import { withRoomForHours } from './hours-room.native';
 import { EN_US_SCHEDULE_GRID_LABELS } from './ScheduleGrid.en-US';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import { GridPanes, type GridLines } from './ScheduleGrid.panes.native';
@@ -8,12 +9,12 @@ import { MessageRow, type GridDraw } from './ScheduleGrid.parts.native';
 import type { GridLook } from './ScheduleGrid.styles.native';
 import type { ScheduleGridProps } from './ScheduleGrid.types.native';
 import { scheduleGridLayout, trackCount } from './schedule-grid-layout';
+import { useGridWidth } from './useGridWidth.native';
 import { useRowHeights } from './useRowHeights.native';
 import { useScrollToDay } from './useScrollToDay.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
-import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
 /** How the grid is drawn `width` wide: its columns, and the px of its boxes on this device. */
@@ -21,7 +22,9 @@ function useGridLook(width: number, dayCount: number, hasTotal: boolean): GridLo
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const factor = fontScale * theme.density.factor;
-  return { theme, scale: (px) => px * factor, layout: scheduleGridLayout(width / factor, dayCount, hasTotal) };
+  const across = width / factor;
+  const layout = withRoomForHours(scheduleGridLayout(across, dayCount, hasTotal), across, dayCount, hasTotal);
+  return { theme, scale: (px) => px * factor, layout };
 }
 
 /** The error wins over the skeleton, and both over the rows, as on the web. */
@@ -56,7 +59,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const labels = resolveLabels(EN_US_SCHEDULE_GRID_LABELS, props.labels);
   const rows = groups.flatMap((group) => group.rows);
   const hasTotal = props.totalLabel !== undefined || rows.some((row) => row.total !== undefined);
-  const { measureProps, width } = useMeasure();
+  const { measureProps, width } = useGridWidth();
   const window = useWindowDimensions();
   // A box with no width yet (a hidden tab) says nothing about its columns: the window stands in.
   const measured = Boolean(width);
@@ -72,6 +75,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     measured,
     scrolls: look.layout.scrolls,
     step: look.scale(look.layout.day + M.gap),
+    viewport: across - look.scale(look.layout.name + M.gap),
     contentWidth: look.scale(tracksWidth(look.layout, columns.length, hasTotal)),
   });
 

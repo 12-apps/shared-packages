@@ -15,30 +15,32 @@ interface Anchoring {
   /** From one day's left edge to the next, and the whole of what scrolls. */
   step: number;
   contentWidth: number;
+  /** How much of it shows at once. */
+  viewport: number;
 }
 
 /**
  * The native `scrollToDay`: once per value and day count, at once, as the web's.
- * A device drops a scroll to a place it has not laid out yet, so it waits for
- * the rows, the grid's width, the scroller's box AND its content; whichever
- * comes last anchors. A later resize does not re-anchor. LTR, as the web's.
+ * It opens on the day in the commit that knows the grid's width, before anyone
+ * sees another. A device may drop a scroll to a place it has not laid out yet,
+ * so the same scroll is asked again when the scroller's box AND its content are
+ * known, whichever comes last. A later resize does not re-anchor. LTR, as the web's.
  */
 export function useScrollToDay(anchoring: Anchoring) {
-  const { day, dayCount, drawn, measured, scrolls, step, contentWidth } = anchoring;
+  const { day, dayCount, drawn, measured, scrolls, step, contentWidth, viewport } = anchoring;
   const ref = React.useRef<ScrollView | null>(null);
+  const opened = React.useRef<DayAnchor | null>(null);
   const done = React.useRef<DayAnchor | null>(null);
   const laidOut = React.useRef({ viewport: 0, content: 0 });
 
   const settle = React.useCallback((): void => {
     if (!drawn || !measured || !isColumn(day, dayCount) || sameAnchor(done.current, day, dayCount)) return;
-    if (scrolls) {
-      const { viewport, content } = laidOut.current;
-      // Under a pixel short is the device rounding, not an older layout.
-      if (!ref.current || viewport === 0 || content < contentWidth - 1) return;
-      ref.current.scrollTo({ x: Math.min(day * step, Math.max(0, contentWidth - viewport)), animated: false });
-    }
-    done.current = { day, dayCount };
-  }, [day, dayCount, drawn, measured, scrolls, step, contentWidth]);
+    // Under a pixel short is the device rounding, not an older layout.
+    const known = !scrolls || (laidOut.current.viewport > 0 && laidOut.current.content >= contentWidth - 1);
+    if (!known && sameAnchor(opened.current, day, dayCount)) return;
+    if (scrolls) ref.current?.scrollTo({ x: Math.min(day * step, Math.max(0, contentWidth - viewport)), animated: false });
+    (known ? done : opened).current = { day, dayCount };
+  }, [day, dayCount, drawn, measured, scrolls, step, contentWidth, viewport]);
   React.useLayoutEffect(settle, [settle]);
 
   return {

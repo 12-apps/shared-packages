@@ -1,6 +1,7 @@
 import { ScheduleGrid, type ScheduleGridCell } from '@12-apps/ui/data-display/ScheduleGrid';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
+import { View } from 'react-native';
 
 import { Section } from './Section';
 
@@ -30,6 +31,39 @@ const CELLS: Record<string, ScheduleGridCell> = {
   'bia:5': { blocks: [], blocked: true, blockedLabel: 'Folga' },
 };
 
+/** What a tap on a "+" leaves behind: two shifts, taller than the line they land on. */
+const TAKEN: ScheduleGridCell = {
+  blocks: [
+    { id: 'n1', label: '09:00–12:00', note: 'pausa 10:00–10:15', tone: 'plan' },
+    { id: 'n2', label: '13:00–18:00', note: 'pausa 15:00–15:15', tone: 'plan' },
+  ],
+};
+
+/** A grid whose week arrives later, whose lines grow, in a pane a phone wide whatever the window. */
+function LiveGrid(): React.JSX.Element {
+  const [ready, setReady] = React.useState(false);
+  const [taken, setTaken] = React.useState<string[]>([]);
+  return (
+    <>
+      <Text testID="schedule-load" onPress={() => setReady(true)}>
+        carregar
+      </Text>
+      <View style={{ width: 288 }}>
+        <ScheduleGrid
+          columns={DAYS}
+          groups={GROUPS}
+          loading={!ready}
+          cell={(row, day) => (taken.includes(`${row}:${day}`) ? TAKEN : (CELLS[`${row}:${day}`] ?? { blocks: [] }))}
+          scrollToDay={3}
+          onCreate={(row, days) => setTaken((all) => [...all, ...days.map((day) => `${row}:${day}`)])}
+          aria-label="Escala que chega depois"
+          dataTestId="schedule-live"
+        />
+      </View>
+    </>
+  );
+}
+
 export function ScheduleGridSection(): React.JSX.Element {
   const [last, setLast] = React.useState('nada');
   return (
@@ -49,11 +83,12 @@ export function ScheduleGridSection(): React.JSX.Element {
       <ScheduleGrid
         columns={DAYS}
         groups={GROUPS}
-        cell={() => ({ blocks: [] })}
+        cell={(row, day) => CELLS[`${row}:${day}`] ?? { blocks: [] }}
         scrollToDay={3}
         aria-label="Escala a partir de quinta"
         dataTestId="schedule-thursday"
       />
+      <LiveGrid />
     </Section>
   );
 }

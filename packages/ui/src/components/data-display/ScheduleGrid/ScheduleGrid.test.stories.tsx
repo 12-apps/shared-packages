@@ -260,12 +260,10 @@ async function tabletPane(canvasElement: HTMLElement): Promise<void> {
 const tabletArgs = { cell: (rowId: string, day: number): ScheduleGridCell => TABLET_CELLS[`${rowId}:${day}`] ?? { blocks: [] } };
 
 /** A 768px window: the grid's container is 704px. */
-// Reads boxes in the first frame. React Native reports a box only after it is drawn (`onLayout`), so the pane is settled one frame later; `harness/native/tests/schedule-grid.spec.ts` checks the settled boxes.
-export const TabletPane768: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => tabletPane(canvasElement) };
+export const TabletPane768: Story = { args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => tabletPane(canvasElement) };
 
 /** A 900px window: the grid's container is 836px. */
-// Reads boxes in the first frame. React Native reports a box only after it is drawn (`onLayout`), so the pane is settled one frame later; `harness/native/tests/schedule-grid.spec.ts` checks the settled boxes.
-export const TabletPane900: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => tabletPane(canvasElement) };
+export const TabletPane900: Story = { args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => tabletPane(canvasElement) };
 
 /** A pane `width` wide with room under it, so the page itself can scroll. */
 const laptop = (width: number) => [
@@ -308,15 +306,15 @@ async function laptopPane(canvasElement: HTMLElement, scrolls: boolean): Promise
 }
 
 /** R4-1: the real 1280 admin with an always-visible 17px scrollbar on <main> leaves 923px. */
-// Counts the drag grips and sticks the header to the page: grips are FUT-7828's, and React Native has no `position: sticky`.
+// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
 export const LaptopPane923: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(923), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Counts the drag grips and sticks the header to the page: grips are FUT-7828's, and React Native has no `position: sticky`.
+// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
 export const LaptopPane930: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(930), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Counts the drag grips and sticks the header to the page: grips are FUT-7828's, and React Native has no `position: sticky`.
+// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
 export const LaptopPane960: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(960), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Counts the drag grips and sticks the header to the page: grips are FUT-7828's, and React Native has no `position: sticky`.
+// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
 export const LaptopPane990: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(990), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Counts the drag grips and sticks the header to the page: grips are FUT-7828's, and React Native has no `position: sticky`.
+// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
 export const LaptopPane1030: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(1030), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
 
 /** In the scrolled range (a 900px pane) edge copy is still there. */
@@ -939,13 +937,10 @@ async function cornerMasks(canvasElement: HTMLElement): Promise<void> {
 }
 
 /** Without words: the corner is the row's full height and masks the scrolled days. */
-// Reads boxes in the first frame. React Native reports a box only after it is drawn (`onLayout`), so the pane is settled one frame later; `harness/native/tests/schedule-grid.spec.ts` checks the settled boxes.
-export const CornerMasksWithoutWords: Story = { tags: ['native-skip'], decorators: pane(390), play: async ({ canvasElement }) => cornerMasks(canvasElement) };
+export const CornerMasksWithoutWords: Story = { decorators: pane(390), play: async ({ canvasElement }) => cornerMasks(canvasElement) };
 
 /** With words and adornments taller than the label: the same. */
 export const CornerMasksWithWords: Story = {
-  // Reads boxes in the first frame. React Native reports a box only after it is drawn (`onLayout`), so the pane is settled one frame later; `harness/native/tests/schedule-grid.spec.ts` checks the settled boxes.
-  tags: ['native-skip'],
   decorators: pane(390),
   args: {
     corner: 'Movimento, 11h–23h',
