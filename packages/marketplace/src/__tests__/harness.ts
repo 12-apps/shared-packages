@@ -40,7 +40,7 @@ export { scriptedHttp };
  * asserts `http.requests` is empty.
  */
 
-const NOW = new Date("2026-11-11T12:00:00.000Z");
+export const NOW = new Date("2026-11-11T12:00:00.000Z");
 export const TENANT = "tenant-1";
 
 /** Reversible "sealing", so a test can read what was stored (`open` it back). */

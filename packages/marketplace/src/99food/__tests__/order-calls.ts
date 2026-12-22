@@ -41,28 +41,33 @@ const TOKEN_PATH = "/v1/auth/authtoken/";
 
 /**
  * 99Food: each order call answers from its list, in order (the last repeats), else the documented
- * success. A store's token is `token-<shop>-<n>`, new at every `get`. Any other path is a 404.
+ * success. A store's token is `token-<shop>-<n>`, new at every `get`; `get` and `refresh` take a
+ * list too. Any other path is a 404.
  */
-export function food(script: Partial<Record<OrderCall, readonly Answer[]>> = {}) {
+export function food(script: Partial<Record<OrderCall | "get" | "refresh", readonly Answer[]>> = {}) {
   const asked = new Map<string, number>();
   const turn = (key: string): number => {
     const count = (asked.get(key) ?? 0) + 1;
     asked.set(key, count);
     return count;
   };
+  /** The next answer of a list. */
+  const played = (key: string, list: readonly Answer[]): MarketplaceHttpResponse => {
+    const next = list[Math.min(turn(key), list.length) - 1]!;
+    if (next instanceof Error) throw next;
+    return next;
+  };
   const scripted = scriptedHttp((request) => {
     const { pathname } = new URL(request.url);
-    if (pathname === `${TOKEN_PATH}refresh`) return REFRESHED;
+    if (pathname === `${TOKEN_PATH}refresh`) return played("refresh", script.refresh ?? [REFRESHED]);
     if (pathname === `${TOKEN_PATH}get`) {
+      if (script.get) return played("get", script.get);
       const shop = /"app_shop_id":"([^"]+)"/.exec(request.body ?? "")?.[1] ?? "none";
       return tokenAnswer(`token-${shop}-${turn(`get ${shop}`)}`, FAR);
     }
     const call = pathname.startsWith(ORDER_PATH) ? (pathname.slice(ORDER_PATH.length) as OrderCall) : null;
     if (call === null || !(call in DONE)) return { status: 404, body: "not one of 99Food's order calls" };
-    const list = script[call] ?? [DONE[call]];
-    const next = list[Math.min(turn(call), list.length) - 1]!;
-    if (next instanceof Error) throw next;
-    return next;
+    return played(call, script[call] ?? [DONE[call]]);
   });
   /** Every request that is not about a token, as `METHOD path`. An order call reads as its last word. */
   const calls = (): string[] =>
