@@ -152,8 +152,9 @@ the other kinds, with the poster as the blurred fill.
 - **A live stream has no pass.** Its reported duration is real but does not end it, and
   its playhead goes past it. The poster that goes up before a wrap therefore comes down
   again when no wrap follows within 5 s (or at once, when the playhead is clearly past the
-  duration), and the video is shown 4.5 s later: once, about 10 s of poster at most, never
-  for good. The same holds for a duration that grows or is corrected late.
+  duration), and the video is shown 4.5 s later: once for a fixed duration, about 10 s of poster at
+  most, never for good. A duration that moves with the playhead can repeat this, each time
+  no longer than that.
 - **The frame is 16:9.** It is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
   and crops. A video that is not 16:9 gets YouTube's own black bars inside the frame.
@@ -178,7 +179,8 @@ The package calls these URLs, and a host with a Content-Security-Policy must all
 | `https://i.ytimg.com/vi/<id>/mqdefault.jpg` | the default poster and blurred fill (not used when the host passes a poster) | `img-src https://i.ytimg.com` |
 
 - **YouTube needs a connection.** There is no offline mode and no cache: a device
-  with no route to YouTube gets `offline` at once when the script or the frame is refused, and after `stallSeconds` when nothing answers.
+  with no route to YouTube gets `offline` at once when the script is refused or errors, and after `stallSeconds` when the frame is refused or nothing answers (the guard has no signal for a refused frame).
+- **A stalled network shows YouTube's own screen.** When the network stalls mid-play, YouTube's title, "More videos", logo and spinner can show over the frozen picture until it plays again or the stall window ends. The package does not hide the frame while the player buffers.
 - **Ads and branding.** The package cannot turn them off. A monetised video can
   show ads, and YouTube branding (a logo, the watermark) may appear in the frame.
   Prefer videos the host owns, and know that a looping ad is YouTube's choice.
