@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button } from './Button.native';
 import type { ButtonProps } from './Button.types.native';
@@ -93,7 +93,8 @@ export const HeldByItsForm: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     pressed.mockClear();
-    await expect(canvas.getByTestId('save')).toHaveAttribute('aria-disabled', 'true');
+    // The field registers its hold in an effect, so the first frame is not held yet.
+    await waitFor(() => expect(canvas.getByTestId('save')).toHaveAttribute('aria-disabled', 'true'));
     await expect(canvas.getByTestId('save').getBoundingClientRect().width).toBe(canvas.getByTestId('free').getBoundingClientRect().width);
     await userEvent.click(canvas.getByTestId('cancel'));
     await expect(pressed).toHaveBeenCalledTimes(1);
