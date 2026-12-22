@@ -1,0 +1,4 @@
+- The card is one `Pressable`, role button. It takes no label of its own, so the device names it from its text: the heading first, then what follows it. The `icon` is hidden from that reading.
+- There is no heading rank (the text is inside one button, so `headingLevel` is not drawn) and `as` is ignored.
+- A touch screen has no hover: the primary border the web draws under a pointer is drawn while the card is pressed. There is no keyboard focus ring.
+- A string put straight into `children` is not drawn as text: wrap it in `Text`.

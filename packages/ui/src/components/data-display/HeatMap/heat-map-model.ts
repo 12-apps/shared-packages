@@ -2,7 +2,7 @@
  * The heat map's decisions as pure functions — the tone a value takes and the
  * transposed grid — so they are asserted without rendering.
  */
-import type { HeatMapAxisItem, HeatMapCell, HeatMapScale, HeatMapTone } from './HeatMap.types';
+import type { HeatMapAxisItem, HeatMapCell, HeatMapScale, HeatMapTone } from './HeatMap.base';
 
 /** Which side of the target a value sits on, and how far. */
 export function heatMapTone(value: number | null, scale: HeatMapScale): HeatMapTone {
