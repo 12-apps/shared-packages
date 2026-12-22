@@ -136,6 +136,31 @@ export const ScrollsWhenItOverflows: Story = {
   },
 };
 
+export const RoundedScrollKeepsItsRing: Story = {
+  name: '⭕ Rounded Scroll Keeps Its Ring',
+  render: () => (
+    <Box scroll height={80} width={200} radius={24} bordered dataTestId="round">
+      <Box height={200} bg="primary" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByTestId('round');
+    const scroller = [box, ...Array.from(box.children)].find(
+      (element) => window.getComputedStyle(element).overflowY === 'auto',
+    ) as HTMLElement;
+    // A browser tabs to a scroller by itself; `userEvent.tab` only sees a `tabindex`.
+    scroller.tabIndex = 0;
+    await userEvent.tab();
+    await waitFor(() => expect(scroller).toHaveFocus());
+    // The scroller is rounded itself, so its content stops at the corner and its ring follows it.
+    await expect(parseFloat(window.getComputedStyle(scroller).borderTopLeftRadius)).toBeGreaterThan(0);
+    // The ring is drawn outside the scroller: a clip anywhere around it would cut it away.
+    for (let around = scroller.parentElement; around && around !== canvasElement; around = around.parentElement) {
+      await expect(window.getComputedStyle(around).overflowY).toBe('visible');
+    }
+  },
+};
+
 export const ScrollFitsWhatItHolds: Story = {
   name: '📏 Scroll Fits What It Holds',
   render: () => (
