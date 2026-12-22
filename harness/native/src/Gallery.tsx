@@ -9,6 +9,7 @@ import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
@@ -191,6 +192,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <InputSection />
       <SelectSection />
+      <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />
     </Stack>
