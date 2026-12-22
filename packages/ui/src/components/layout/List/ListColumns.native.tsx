@@ -39,10 +39,10 @@ const sameWidths = (a: readonly (number | undefined)[], b: readonly (number | un
   a.length === b.length && a.every((width, index) => width === b[index]);
 
 /**
- * The widest cell of each column across the rows. A cell reports the width of
- * its CONTENT, which the shared width only ever pads (`minWidth`) and never
- * limits, so no report depends on the last one: the widths settle in one pass
- * and follow a cell that grows, shrinks, comes or goes.
+ * The widest cell of each column across the rows, following a cell that grows,
+ * shrinks, comes or goes. A cell reports the width of its CONTENT, which the
+ * shared width only pads (`minWidth`). Stacked, the list's own width limits it
+ * too: `useContentWidth` keeps that limit from being taken for a narrow cell.
  */
 function useCellWidths(): CellWidths {
   const cells = React.useRef(new Map<string, { column: number; width: number }>());
@@ -134,22 +134,47 @@ export function ColumnsItem({ children, py, bordered, rows, ...ids }: ListItemPr
   );
 }
 
-/** An `'auto'` cell's content at its own width, reported to the list, and forgotten with the cell. */
-function MeasuredContent({ rows, index, children }: { rows: Rows; index: number; children?: React.ReactNode }): React.JSX.Element {
+/**
+ * Reports an `'auto'` cell's content width to the list, and forgets it with the
+ * cell. When the columns did not fit and the row stacks, the list may limit the
+ * content; reported, that width would fit, and the row would flip for ever. So
+ * the cell asks for its stacked width once and says it to nobody: the width it
+ * had in the columns stands until a layout gives another one, which only a new
+ * content or a new list width does.
+ */
+function useContentWidth({ aligned, report }: Rows, index: number) {
   const cell = React.useId();
-  const { report } = rows;
+  const ref = React.useRef<View>(null);
   const last = React.useRef<number | null>(null);
+  const stacked = React.useRef<number | 'asked' | null>(null);
   React.useLayoutEffect(() => {
     // A cell moved to another column keeps its size, so no layout event says it again.
     if (last.current !== null) report(cell, index, last.current);
     return () => report(cell, index, null);
   }, [cell, index, report]);
+  React.useLayoutEffect(() => {
+    // A cell not measured yet has no width from the columns to keep.
+    if (aligned || last.current === null) return;
+    stacked.current = 'asked';
+    ref.current?.measure((_x, _y, width) => {
+      stacked.current = width;
+    });
+  }, [aligned]);
   const onLayout = (event: LayoutChangeEvent) => {
-    last.current = event.nativeEvent.layout.width;
-    report(cell, index, last.current);
+    const { width } = event.nativeEvent.layout;
+    if (stacked.current === 'asked' || stacked.current === width) return;
+    stacked.current = null;
+    last.current = width;
+    report(cell, index, width);
   };
+  return { ref, onLayout };
+}
+
+/** An `'auto'` cell's content at its own width, and never wider than a stacked row. */
+function MeasuredContent({ rows, index, children }: { rows: Rows; index: number; children?: React.ReactNode }): React.JSX.Element {
+  const measured = useContentWidth(rows, index);
   return (
-    <View onLayout={onLayout} style={{ alignSelf: 'flex-start' }}>
+    <View {...measured} style={[{ alignSelf: 'flex-start' }, rows.aligned ? null : { maxWidth: '100%' }]}>
       {children}
     </View>
   );
