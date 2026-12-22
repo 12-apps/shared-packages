@@ -7,10 +7,15 @@ import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { Button } from '../../form/Button/index.native';
+import { Input } from '../../form/Input/index.native';
+import { NumberField } from '../../form/NumberField/index.native';
 import { Toggle } from '../../form/Toggle/index.native';
 import { Avatar } from '../Avatar/index.native';
 import { Chip } from '../Chip/index.native';
+import { Carousel } from '../Carousel/index.native';
+import { Chart, SpecChart, parseChartSpec } from '../Chart/index.native';
 import { StatCard } from '../StatCard/index.native';
+import { Card } from '../../layout/Card/index.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -52,6 +57,9 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
+
+const COPY = { previous: 'Anterior', next: 'Próximo' } as never;
+const SPEC = parseChartSpec({ type: 'line', xAxis: { key: 'name' }, series: [{ key: 'value', label: 'Total' }] });
 
 const row = (): React.JSX.Element => (
   <View>
@@ -513,6 +521,9 @@ describe('Tooltip (native)', () => {
     );
     // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion.
     expect(screen.queryByTestId('tip-cover')).toBeNull();
+    // Its wrapper only holds its place: marked disabled, a screen reader would take that to cover the button.
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never set: a document query for absence.
+    expect(screen.getByText('Fechar conta').closest('[aria-disabled]')).toBeNull();
   });
 
   describe.each(['web', 'android'] as const)('around a control that keeps its press while loading, on %s', (os) => {
@@ -551,6 +562,28 @@ describe('Tooltip (native)', () => {
       expect(screen.queryByTestId('tip-cover')).toBeNull();
       expect(pressables).not.toContainEqual(expect.objectContaining({ testID: 'tip-trigger', 'aria-disabled': true }));
     });
+  });
+
+  /** Each of these refuses a press for a reason of its own, told by its rule and not by `disabled`. */
+  it.each<[string, (onClick: () => void) => React.ReactElement]>([
+    ['Input', (onClick) => <Input label="Nome" loading onClick={onClick} />],
+    ['NumberField', (onClick) => <NumberField label="Pessoas" loading value={2} onChange={onClick} />],
+    ['Card', (onClick) => <Card loading onClick={onClick}>Mesa 4</Card>],
+    ['Carousel', (onClick) => <Carousel loading copy={COPY} items={[{ id: 'a', content: 'Mesa 4' }]} onClick={onClick} />],
+    ['Chart', (onClick) => <Chart loading data={[]} onClick={onClick} />],
+    ['SpecChart', (onClick) => <SpecChart loading spec={SPEC} data={[]} onClick={onClick} />],
+  ])('opens on a press over a loading %s', (_name, control) => {
+    const onClick = vi.fn();
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          {control(onClick)}
+        </Tooltip>,
+      ),
+    );
+    tap(screen.getByTestId('tip-cover'));
+    expect(bubble()?.textContent).toBe(HINT);
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   /** A loading `Avatar` is not off: its spinner takes the pointer, and a keyboard still presses it. */

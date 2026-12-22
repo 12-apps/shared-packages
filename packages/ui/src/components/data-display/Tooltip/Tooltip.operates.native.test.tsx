@@ -168,6 +168,12 @@ describe('Tooltip over a child that operates itself (native)', () => {
       expect(hinted()).toBeGreaterThan(0);
     },
   );
+
+  it('leaves a child that operates itself its own hint', () => {
+    onDevice('ios');
+    wrapped(<Own onChangeText={noop} accessibilityHint="Abre o teclado" />);
+    expect(given.filter((props) => props.testID !== 'tip-trigger').pop()?.accessibilityHint).toBe('Abre o teclado');
+  });
 });
 
 /** An off control is read as its wrapper on a device, so the wrapper says what the control would. */
