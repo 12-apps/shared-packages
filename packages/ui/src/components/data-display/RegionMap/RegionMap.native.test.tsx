@@ -225,6 +225,15 @@ describe('RegionMap (native): the list', () => {
     expect(screen.getByText('Longe')).toHaveStyle({ color: palette.text.secondary });
   });
 
+  it('keeps a long row on one line: the name and the detail give way, never the tick', () => {
+    const long = { id: 'x', name: 'Conjunto Habitacional Professora Maria', rings: [], excluded: true, detail: '1.240 pedidos nos últimos dias' };
+    render(map({ regions: [long], listMode: 'shown' }));
+    for (const text of [long.name, long.detail]) {
+      expect(screen.getByText(text)).toHaveStyle({ whiteSpace: 'nowrap', textOverflow: 'ellipsis', flexShrink: '1' });
+    }
+    expect(screen.getByTestId('map-row-x').querySelector('svg')!.closest('div[style*="flex-shrink"], svg')).toHaveStyle({ flexShrink: '0' });
+  });
+
   it('reports a press and draws what its host answers, on the row and on the map', () => {
     const onToggle = vi.fn();
     const { rerender } = render(map({ regions: REGION_MAP_AREAS, listMode: 'shown', onToggle }));
@@ -254,6 +263,8 @@ describe('RegionMap (native): the list', () => {
       expect(drawn.style.outlineWidth).toBe('');
       await focusOn(stop);
       expect(drawn).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid' });
+      // One ring: a browser paints an `auto` outline of its own whatever the width.
+      expect(stop).toHaveStyle({ outlineWidth: '0px', outlineStyle: 'solid' });
     }
   });
 

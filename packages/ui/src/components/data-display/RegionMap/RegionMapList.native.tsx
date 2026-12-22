@@ -24,6 +24,9 @@ const TOGGLE = { fontSize: 13, lineHeight: 22.75, tracking: 0.02857, minWidth: 6
 /** MUI's `fontSize="small"`. */
 const CHECK_SIZE = 20;
 
+/** The ring is drawn on the inner box. `solid`: a browser paints its own `auto` outline whatever the width. */
+const NO_OUTLINE = { outlineStyle: 'solid', outlineWidth: 0 } as const;
+
 const ringStyle = (theme: UiTheme, offset: number): ViewStyle => ({
   outlineStyle: 'solid',
   outlineWidth: M.ring,
@@ -113,7 +116,7 @@ function ListToggle({
       onPress={onPress}
       testID={`${testId}-list-toggle`}
       {...ring.handlers}
-      style={{ alignSelf: 'flex-start', paddingVertical: missing, marginVertical: -missing, outlineWidth: 0 }}
+      style={{ alignSelf: 'flex-start', paddingVertical: missing, marginVertical: -missing, ...NO_OUTLINE }}
     >
       {({ pressed }) => (
         <View
@@ -184,7 +187,7 @@ function RegionRow({
       testID={testID}
       {...ring.handlers}
       style={({ pressed }) => [
-        { maxWidth: '100%', paddingVertical: slack, outlineWidth: 0 },
+        { maxWidth: '100%', paddingVertical: slack, ...NO_OUTLINE },
         pressed && { opacity: 0.8 },
       ]}
     >
@@ -210,7 +213,7 @@ function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
       ]}
     >
       {excluded ? (
-        <Icon glyph={Check} size={CHECK_SIZE} color={ink} style={{ marginLeft: CHIP.iconMarginLeft, marginRight: CHIP.iconMarginRight }} />
+        <Icon glyph={Check} size={CHECK_SIZE} color={ink} style={{ flexShrink: 0, marginLeft: CHIP.iconMarginLeft, marginRight: CHIP.iconMarginRight }} />
       ) : null}
       <View
         style={{
@@ -224,7 +227,11 @@ function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
         <Text numberOfLines={1} style={[text, { fontSize: CHIP_FONT_SIZE, flexShrink: 1 }]}>
           {region.name}
         </Text>
-        {region.detail ? <Text style={[text, { fontSize: M.detailFontSize, opacity: M.detailOpacity }]}>{region.detail}</Text> : null}
+        {region.detail ? (
+          <Text numberOfLines={1} style={[text, { fontSize: M.detailFontSize, opacity: M.detailOpacity, flexShrink: 1 }]}>
+            {region.detail}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
