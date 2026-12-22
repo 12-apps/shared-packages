@@ -4,7 +4,9 @@ import type { TextStyle } from 'react-native';
 
 import { BUTTON_SPINNER_SIZE } from './Button.metrics';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { childTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { useOptionSlot } from '../../layout/ChoiceRow/option-slot.native';
 
 /**
  * The native Button's loading state (FUT-3646): the label and icon stay laid
@@ -60,23 +62,26 @@ function textOf(children: React.ReactNode): string | undefined {
 }
 
 /** Laid out but unseen under the spinner while loading, so the width holds. */
-export const hiddenWhile = (loading: boolean | undefined) => (loading ? styles.hidden : null);
+const hiddenWhile = (loading: boolean | undefined) => (loading ? styles.hidden : null);
 
 /** The text label; while loading, kept laid out but unseen under the spinner. */
-export function Label({
+function Label({
   loading,
   label,
   testID,
+  wrap,
   children,
 }: {
   loading: boolean | undefined;
   label: TextStyle;
-  testID: string;
+  testID: string | undefined;
+  /** A stacked option of a `ChoiceRow`: the label may take a second line. Elsewhere it is one line. */
+  wrap?: boolean;
   children: React.ReactNode;
 }): React.ReactNode {
-  const text = renderTextChildren(children, label, 1);
+  const text = wrap ? renderTextChildren(children, { ...label, ...styles.wrapping }) : renderTextChildren(children, label, 1);
   return loading ? (
-    <View style={styles.hidden} testID={testID}>
+    <View style={wrap ? [styles.hidden, styles.wrapping] : styles.hidden} testID={testID}>
       {text}
     </View>
   ) : (
@@ -84,11 +89,53 @@ export function Label({
   );
 }
 
+/**
+ * The icon and the label, in the order asked. Kept apart from the button that
+ * holds them because an option of a `ChoiceRow` draws them twice: in the
+ * button, and in the hidden copy its one-line width is read from, which takes
+ * no `testID` and so names nothing.
+ */
+export function ButtonContent({
+  icon,
+  iconPosition,
+  loading,
+  label,
+  testID,
+  children,
+}: {
+  icon: React.ReactNode;
+  iconPosition: 'left' | 'right' | undefined;
+  loading: boolean | undefined;
+  label: TextStyle;
+  testID?: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const slot = useOptionSlot();
+  const idFor = (suffix: string) => (testID === undefined ? undefined : childTestId({ testID }, suffix, 'button'));
+  const iconNode = icon ? (
+    <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
+      {icon}
+    </View>
+  ) : null;
+  return (
+    <>
+      {iconPosition === 'left' ? iconNode : null}
+      <Label loading={loading} label={label} testID={idFor('busy-label')} wrap={slot?.wrap}>
+        {children}
+      </Label>
+      {iconPosition === 'right' ? iconNode : null}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  icon: { alignItems: 'center', justifyContent: 'center' },
   // The label and icon under the spinner: laid out, so the width holds, but unseen.
   hidden: {
     opacity: 0,
   },
+  /** Gives way to the button's own width, so the text breaks into lines inside it. */
+  wrapping: { flexShrink: 1, minWidth: 0 },
   spinner: {
     ...StyleSheet.absoluteFillObject,
     pointerEvents: 'none',
