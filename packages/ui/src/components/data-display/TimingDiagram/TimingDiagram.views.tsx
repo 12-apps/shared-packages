@@ -6,34 +6,28 @@ import type { Theme } from '@mui/material/styles/index.js';
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 
+import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from './timing-diagram-model';
+import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
 import { onMedia, sheen, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
-export type PhaseKey = 'dns' | 'connect' | 'ssl' | 'request' | 'response';
-
 // Each phase's colour, from the theme's named timing set (`uiInk`).
 export const phaseColors = (theme: Theme): Record<PhaseKey, string> => {
   const phases = uiInk(theme).timingPhases;
   return {
-    dns: phases.dns,
-    connect: phases.connect,
-    ssl: phases.tls,
-    request: phases.request,
-    response: phases.response,
+    dns: phases[PHASE_INK.dns],
+    connect: phases[PHASE_INK.connect],
+    ssl: phases[PHASE_INK.ssl],
+    request: phases[PHASE_INK.request],
+    response: phases[PHASE_INK.response],
   };
 };
 
-export interface Phase {
-  key: string;
-  label: string;
-  value?: number;
-}
-
 export interface TimingViewProps {
   phases: Phase[];
-  percentages: Record<string, number>;
+  percentages: Record<PhaseKey, number>;
   data: TimingData;
   copy: TimingDiagramCopy;
   animated: boolean;
@@ -43,14 +37,9 @@ export interface TimingViewProps {
   plotHeightPx: number;
 }
 
-export const formatTime = (ms: number): string => {
-  if (ms < 1000) return `${ms}ms`;
-  return `${(ms / 1000).toFixed(2)}s`;
-};
-
-const colorOf = (theme: Theme, phase: Phase): string => phaseColors(theme)[phase.key as PhaseKey];
-const widthOf = (percentages: Record<string, number>, phase: Phase): number =>
-  percentages[phase.key] ?? 0;
+const colorOf = (theme: Theme, phase: Phase): string => phaseColors(theme)[phase.key];
+const widthOf = (percentages: Record<PhaseKey, number>, phase: Phase): number =>
+  percentages[phase.key];
 
 // Waterfall and stacked both offer the same hover explanation of a segment; only
 // whether tooltips are on at all varies.
@@ -62,7 +51,7 @@ const withTooltip = (
   enabled ? (
     <Tooltip
       key={phase.key}
-      title={`${phase.label}: ${formatTime(phase.value!)}`}
+      title={`${phase.label}: ${formatTime(phase.value)}`}
       placement="top"
       role="tooltip"
       aria-describedby={`tooltip-${phase.key}`}
@@ -89,7 +78,7 @@ const WaterfallBar = styled(Box, {
   animated: boolean;
 }>(({ theme, phaseColor, offset, widthPct, animated }) => ({
   position: 'absolute',
-  height: rem(theme, 32),
+  height: rem(theme, M.waterfall.barHeight),
   left: `${offset}%`,
   width: `${widthPct}%`,
   background: `linear-gradient(90deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.8)} 100%)`,
@@ -98,14 +87,14 @@ const WaterfallBar = styled(Box, {
   alignItems: 'center',
   justifyContent: 'center',
   color: theme.palette.getContrastText(phaseColor),
-  fontSize: rem(theme, 12),
+  fontSize: rem(theme, M.waterfall.fontSize),
   fontWeight: 500,
-  boxShadow: `${rems(theme, 0, 2, 8)} ${alpha(phaseColor, 0.3)}`,
+  boxShadow: `${rems(theme, 0, M.waterfall.shadow.offsetY, M.waterfall.shadow.blurRadius)} ${alpha(phaseColor, M.waterfall.shadow.alpha)}`,
   transition: animated ? 'all 0.5s ease' : 'none',
   animation: animated ? 'slideIn 0.5s ease' : 'none',
   '@keyframes slideIn': {
     from: {
-      transform: `translateX(${rem(theme, -20)})`,
+      transform: `translateX(${rem(theme, M.waterfall.slide.fromX)})`,
       opacity: 0,
     },
     to: {
@@ -125,11 +114,11 @@ const TimelineAxis = styled(Box)(({ theme }) => ({
   justifyContent: 'space-between',
   marginTop: theme.spacing(1),
   paddingTop: theme.spacing(1),
-  borderTop: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+  borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}`,
 }));
 
 const TimeLabel = styled(Typography)(({ theme }) => ({
-  fontSize: rem(theme, 11.2),
+  fontSize: rem(theme, M.waterfall.axisFontSize),
   color: theme.palette.text.secondary,
   fontWeight: 500,
 }));
@@ -148,7 +137,7 @@ export const WaterfallView: FC<TimingViewProps> = ({
   let offset = 0;
 
   return (
-    <WaterfallContainer style={{ height: rem(theme, plotHeightPx + 40) }} data-variant="waterfall">
+    <WaterfallContainer style={{ height: rem(theme, plotHeightPx + M.waterfall.axisRoom) }} data-variant="waterfall">
       {phases.map((phase, index) => {
         const width = widthOf(percentages, phase);
         const currentOffset = offset;
@@ -166,13 +155,13 @@ export const WaterfallView: FC<TimingViewProps> = ({
             animated={animated}
             data-animated={animated.toString()}
             style={{
-              top: rem(theme, index * 8),
+              top: rem(theme, index * M.waterfall.step),
               width: `${width}%`,
               left: `${currentOffset}%`,
             }}
           >
-            {showLabels && width > 10 && (
-              <span data-testid="timing-label">{formatTime(phase.value!)}</span>
+            {showLabels && carriesLabel(width) && (
+              <span data-testid="timing-label">{formatTime(phase.value)}</span>
             )}
           </WaterfallBar>,
         );
@@ -191,7 +180,7 @@ const StackedBar = styled(Box, {
 })<{ animated: boolean }>(({ theme, animated }) => ({
   display: 'flex',
   width: '100%',
-  height: rem(theme, 40),
+  height: rem(theme, M.stacked.barHeight),
   borderRadius: theme.shape.borderRadius,
   overflow: 'hidden',
   boxShadow: theme.shadows[2],
@@ -215,7 +204,7 @@ const StackedSegment = styled(Box, {
   alignItems: 'center',
   justifyContent: 'center',
   color: onMedia(theme),
-  fontSize: rem(theme, 11.2),
+  fontSize: rem(theme, M.stacked.fontSize),
   fontWeight: 600,
   position: 'relative',
   transition: 'all 0.3s ease',
@@ -251,8 +240,8 @@ export const StackedView: FC<TimingViewProps> = ({
               widthPct={width}
               style={{ width: `${width}%` }}
             >
-              {showLabels && width > 10 && (
-                <span data-testid="timing-label">{formatTime(phase.value!)}</span>
+              {showLabels && carriesLabel(width) && (
+                <span data-testid="timing-label">{formatTime(phase.value)}</span>
               )}
             </StackedSegment>,
           );
@@ -288,19 +277,19 @@ const HorizontalSegment = styled(Box, {
   alignItems: 'center',
   gap: theme.spacing(2),
   '& .label': {
-    minWidth: rem(theme, 80),
-    fontSize: rem(theme, 13.6),
+    minWidth: rem(theme, M.horizontal.labelMinWidth),
+    fontSize: rem(theme, M.horizontal.fontSize),
     fontWeight: 500,
     color: theme.palette.text.secondary,
   },
   '& .bar': {
     flex: 1,
-    height: rem(theme, 24),
+    height: rem(theme, M.horizontal.barHeight),
     borderRadius: theme.shape.borderRadius,
     background: `linear-gradient(90deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.7)} 100%)`,
     position: 'relative',
     overflow: 'hidden',
-    boxShadow: `${rems(theme, 0, 2, 6)} ${alpha(phaseColor, 0.25)}`,
+    boxShadow: `${rems(theme, 0, M.horizontal.shadow.offsetY, M.horizontal.shadow.blurRadius)} ${alpha(phaseColor, M.horizontal.shadow.alpha)}`,
     ...(animated && {
       '&::after': {
         content: '""',
@@ -309,7 +298,7 @@ const HorizontalSegment = styled(Box, {
         left: 0,
         right: 0,
         bottom: 0,
-        background: `linear-gradient(90deg, transparent 0%, ${sheen(theme, 0.3)} 50%, transparent 100%)`,
+        background: `linear-gradient(90deg, transparent 0%, ${sheen(theme, M.horizontal.sheen.alpha)} 50%, transparent 100%)`,
         animation: 'shimmer 2s infinite',
       },
       '@keyframes shimmer': {
@@ -319,9 +308,9 @@ const HorizontalSegment = styled(Box, {
     }),
   },
   '& .value': {
-    minWidth: rem(theme, 60),
+    minWidth: rem(theme, M.horizontal.valueMinWidth),
     textAlign: 'right',
-    fontSize: rem(theme, 13.6),
+    fontSize: rem(theme, M.horizontal.fontSize),
     fontWeight: 600,
     color: phaseColor,
   },
@@ -350,11 +339,11 @@ export const HorizontalView: FC<TimingViewProps> = ({
           <Typography className="label">{phase.label}</Typography>
           <Box className="bar" style={{ width: `${percentages[phase.key]}%` }} />
           <Typography className="value" data-testid="timing-label">
-            {formatTime(phase.value!)}
+            {formatTime(phase.value)}
           </Typography>
         </HorizontalSegment>
       ))}
-      <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${alpha(theme.palette.divider, 0.2)}` }}>
+      <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}` }}>
         <Typography variant="body2" fontWeight="bold" color="primary">
           {copy.totalTime(formatTime(data.total))}
         </Typography>

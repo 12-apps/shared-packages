@@ -6,6 +6,7 @@ import { alpha, styled } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
+import { SEARCH_MAX_WIDTH } from './MapPreview.metrics';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { fieldControlStyles } from '../../../tokens/field-height';
 import { rem } from '../../../tokens/relative';
@@ -19,7 +20,7 @@ const SearchBar = styled(Box)(({ theme }) => ({
   transform: 'translateX(-50%)',
   zIndex: 2,
   width: '90%',
-  maxWidth: rem(theme, 400),
+  maxWidth: rem(theme, SEARCH_MAX_WIDTH),
 }));
 
 const SearchField = styled(TextField)(({ theme }) => ({
