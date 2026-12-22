@@ -16,6 +16,7 @@ interface ViewProps {
   javaScriptEnabled?: boolean;
   dataDetectorTypes?: string;
   allowsLinkPreview?: boolean;
+  nestedScrollEnabled?: boolean;
   accessibilityLabel?: string;
   onShouldStartLoadWithRequest: (request: { url: string; navigationType: string }) => boolean;
   onOpenWindow: (event: { nativeEvent: { targetUrl: string } }) => void;
@@ -112,5 +113,9 @@ describe('HtmlFrame (native)', () => {
 
   it('makes no link of a phone number in the text, and previews none', () => {
     expect(device.view).toMatchObject({ dataDetectorTypes: 'none', allowsLinkPreview: false });
+  });
+
+  it('scrolls the document inside a screen that scrolls too', () => {
+    expect(device.view?.nestedScrollEnabled).toBe(true);
   });
 });
