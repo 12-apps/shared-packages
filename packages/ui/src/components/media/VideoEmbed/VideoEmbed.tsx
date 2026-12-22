@@ -26,6 +26,8 @@ export function VideoEmbed({
     latest.current = { onError, onReady };
   });
   const valid = isVideoId(videoId);
+  // One attempt is one loaded address: whatever changes it reloads the player and starts a new watch.
+  const address = playerUrl({ videoId, autoPlay, captionLanguage }, globalThis.location?.origin);
 
   React.useEffect(() => {
     const watch = watchPlayer({
@@ -44,7 +46,7 @@ export function VideoEmbed({
       window.removeEventListener('message', hear);
       watch.stop();
     };
-  }, [videoId, valid]);
+  }, [address, valid]);
 
   React.useEffect(() => {
     if (autoPlay) frame.current?.focus({ preventScroll: true });
@@ -54,9 +56,9 @@ export function VideoEmbed({
     <div data-testid={resolveTestId(ids, VIDEO_TEST_ID)} style={{ width: '100%', aspectRatio: VIDEO_RATIO }}>
       {valid ? (
         <iframe
-          key={videoId}
+          key={address}
           ref={frame}
-          src={playerUrl({ videoId, autoPlay, captionLanguage }, globalThis.location?.origin)}
+          src={address}
           title={title}
           allow={ALLOW}
           allowFullScreen

@@ -110,6 +110,26 @@ describe('VideoEmbed', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it.each([{ captionLanguage: 'pt' }, { autoPlay: true }])('watches the player it reloads for %j', (change) => {
+    const { onError, onReady, rerender } = setup();
+    speak(says('onReady'));
+    const before = player();
+    rerender(<VideoEmbed provider="youtube" videoId={ID} title="How to" onError={onError} onReady={onReady} {...change} />);
+    expect(player()).not.toBe(before);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(onError.mock.calls).toEqual([['offline']]);
+  });
+
+  it('keeps the player and its attempt when only the title changes', () => {
+    const { onError, rerender } = setup();
+    speak(says('onReady'));
+    const before = player();
+    rerender(<VideoEmbed provider="youtube" videoId={ID} title="Renamed" onError={onError} />);
+    expect(screen.getByTitle('Renamed')).toBe(before);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('gives a new id its own attempt, and its own verdict', () => {
     const { onError, rerender } = setup();
     speak(says('onError', 100));

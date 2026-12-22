@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { Linking } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VideoEmbed, type VideoEmbedProps } from './index.native';
@@ -9,8 +10,11 @@ interface ViewProps {
   mediaPlaybackRequiresUserAction?: boolean;
   onMessage: (event: { nativeEvent: { data: string } }) => void;
   onError: () => void;
+  onOpenWindow: (event: { nativeEvent: { targetUrl: string } }) => void;
+  onShouldStartLoadWithRequest: (request: { url: string; isTopFrame: boolean }) => boolean;
 }
 
+const PLAYER = 'https://www.youtube-nocookie.com';
 const device = vi.hoisted(() => ({ view: null as ViewProps | null, injected: [] as string[] }));
 
 vi.mock('react-native-webview', async () => {
@@ -32,6 +36,28 @@ function setup(props: Partial<VideoEmbedProps> = {}) {
 }
 const says = (event: string, info?: number): void => act(() => device.view?.onMessage({ nativeEvent: { data: JSON.stringify({ event, info }) } }));
 
+type Page = Window & typeof globalThis;
+/** The one part of jsdom used here; the package ships no types of its own. */
+interface PageOpener {
+  JSDOM: new (html: string | undefined, options: { url?: string; runScripts: 'dangerously'; beforeParse: (page: Page) => void }) => { window: Page };
+}
+const { JSDOM } = await vi.importActual<PageOpener>('jsdom');
+
+/** The page the web view was given, its own script running, with the app's side of the bridge recorded. */
+function openPage() {
+  const heard: string[] = [];
+  const { window } = new JSDOM(device.view?.source.html, {
+    url: device.view?.source.baseUrl,
+    runScripts: 'dangerously',
+    beforeParse: (page) => void Object.assign(page, { ReactNativeWebView: { postMessage: (data: string) => heard.push(data) } }),
+  });
+  const player = window.document.querySelector('iframe')!.contentWindow!;
+  const deliver = (from: MessageEventInit): void => {
+    window.dispatchEvent(new window.MessageEvent('message', { data: 'word', origin: PLAYER, source: player, ...from }));
+  };
+  return { heard, window, player, deliver };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   device.view = null;
@@ -39,6 +65,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('VideoEmbed on a device', () => {
@@ -84,5 +111,78 @@ describe('VideoEmbed on a device', () => {
     unmount();
     act(() => void vi.advanceTimersByTime(30_000));
     expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([{ captionLanguage: 'pt' }, { autoPlay: true }, { videoId: 'aqz-KE-bpKQ' }])('watches the player it reloads for %j', (change) => {
+    const { onError, rerender } = setup();
+    says('onReady');
+    const before = device.view?.source;
+    rerender(<VideoEmbed provider="youtube" videoId="dQw4w9WgXcQ" title="How to" onError={onError} {...change} />);
+    expect(device.view?.source).not.toBe(before);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(onError.mock.calls).toEqual([['offline']]);
+  });
+
+  it('keeps the page and its attempt when only the title changes', () => {
+    const { onError, rerender } = setup();
+    says('onReady');
+    const before = device.view?.source;
+    rerender(<VideoEmbed provider="youtube" videoId="dQw4w9WgXcQ" title="Renamed" onError={onError} />);
+    expect(device.view?.source).toBe(before);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('opens a link of the player outside the app, and only a web address', () => {
+    const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    setup();
+    const before = device.view?.source;
+    for (const targetUrl of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'intent://x', 'javascript:alert(1)']) {
+      act(() => device.view?.onOpenWindow({ nativeEvent: { targetUrl } }));
+    }
+    expect(open.mock.calls).toEqual([['https://www.youtube.com/watch?v=dQw4w9WgXcQ']]);
+    expect(device.view?.source).toBe(before);
+  });
+
+  it('never lets the page go anywhere else, while its frames load what they need', () => {
+    setup();
+    const may = (url: string, isTopFrame: boolean) => device.view?.onShouldStartLoadWithRequest({ url, isTopFrame });
+    expect([may(PLAYER, true), may(`${PLAYER}/`, true), may(`${PLAYER}/embed/dQw4w9WgXcQ`, false)]).toEqual([true, true, true]);
+    expect([may('https://www.youtube.com/watch?v=dQw4w9WgXcQ', true), may(`${PLAYER}/embed/dQw4w9WgXcQ`, true)]).toEqual([false, false]);
+  });
+});
+
+describe('the page of the web view, its script running', () => {
+  it('hands the app what the player says', () => {
+    setup();
+    const page = openPage();
+    page.deliver({});
+    expect(page.heard).toEqual(['word']);
+  });
+
+  it('ignores another origin', () => {
+    setup();
+    const page = openPage();
+    page.deliver({ origin: 'https://evil.example' });
+    expect(page.heard).toEqual([]);
+  });
+
+  it('ignores another window at the same origin', () => {
+    setup();
+    const page = openPage();
+    page.deliver({ source: page.window });
+    expect(page.heard).toEqual([]);
+  });
+
+  it('gives the player what the app asks, at the player origin only', () => {
+    setup();
+    act(() => void vi.advanceTimersByTime(500));
+    const page = openPage();
+    const post = vi.spyOn(page.player, 'postMessage').mockImplementation(() => undefined);
+    for (const script of device.injected) page.window.eval(script);
+    expect(post.mock.calls).toEqual([
+      [expect.stringContaining('"listening"'), PLAYER],
+      [expect.stringContaining('"addEventListener"'), PLAYER],
+    ]);
   });
 });

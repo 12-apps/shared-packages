@@ -26,13 +26,17 @@ viewer's press and the provider sees no visit from someone who never played.
 | prop | type | default | |
 |---|---|---|---|
 | `provider` | `'youtube'` | | Who hosts the video. |
-| `videoId` | `string` | | The provider's id. A new id is a new attempt. |
+| `videoId` | `string` | | The provider's id. |
 | `title` | `string` | | The player's accessible name. |
 | `autoPlay` | `boolean` | `false` | Start playing on mount. On the web the player also takes the keyboard focus. |
 | `captionLanguage` | `string` | | Show captions in this language when the video has them. |
 | `onError` | `(reason: VideoFailReason) => void` | | The video cannot play; at most once per attempt. |
 | `onReady` | `() => void` | | The player answered; at most once per attempt, never after `onError`. |
 | `dataTestId` | `string` | `video-embed` | |
+
+One attempt is one loaded address: a new `videoId`, `autoPlay` or
+`captionLanguage` reloads the player and starts another. A new `title` or
+callback does not.
 
 ## Why a video did not play
 
@@ -41,7 +45,7 @@ viewer's press and the provider sees no visit from someone who never played.
 | `offline` | No connection when it mounts (web), or no word from the player for 20 s. |
 | `invalid` | Not an 11-character id, or the player's error 2. |
 | `unavailable` | Error 100: removed or private. |
-| `embed-blocked` | Errors 101 and 150: the owner does not allow embedding. |
+| `embed-blocked` | Errors 101 and 150: the owner does not allow embedding, or the video does not exist (YouTube sends 150 for both, so do not word it as the owner's refusal). |
 | `error` | Any other error of the player. |
 
 ## What the host must allow

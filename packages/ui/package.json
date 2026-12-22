@@ -1120,7 +1120,7 @@
     "react-native-safe-area-context": ">=5.0.0",
     "zod": ">=4.0.0",
     "expo-camera": ">=57.0.0",
-    "react-native-webview": ">=13.0.0"
+    "react-native-webview": ">=13.3.0"
   },
   "dependencies": {
     "@12-apps/forms-core": "workspace:*",

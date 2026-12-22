@@ -17,15 +17,16 @@ export type VideoProvider = 'youtube';
  *
  * - `offline`: the device has no connection, or the player stayed silent for 20 s;
  * - `invalid`: the id is not one the provider can have;
- * - `unavailable`: the video was removed or is private;
- * - `embed-blocked`: its owner does not allow it on other sites;
+ * - `unavailable`: the player says the video was removed or is private;
+ * - `embed-blocked`: the player may not show it here. Its owner forbids other
+ *   sites, or the video does not exist: YouTube answers both the same way;
  * - `error`: the player failed for any other reason.
  */
 export type VideoFailReason = 'offline' | 'invalid' | 'unavailable' | 'embed-blocked' | 'error';
 
 export interface VideoEmbedBaseProps {
   provider: VideoProvider;
-  /** The provider's id of the video. A new id is a new attempt. */
+  /** The provider's id of the video. A new id, `autoPlay` or `captionLanguage` reloads the player: a new attempt. */
   videoId: string;
   /** What the video is, in the host's words: the player's accessible name. */
   title: string;

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import { isVideoId, PLAYER_ORIGIN, playerUrl, watchPlayer, type PlayerWatch } from './VideoEmbed.core';
@@ -9,15 +9,30 @@ import type { VideoEmbedProps } from './VideoEmbed.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 
 /** The web's `VideoEmbed` on a device: the same player, in `react-native-webview`. */
-export function VideoEmbed({
+export function VideoEmbed(props: VideoEmbedProps): React.JSX.Element {
+  const address = playerUrl(props, PLAYER_ORIGIN);
+  return <Attempt key={address} address={address} {...props} />;
+}
+
+/** The page itself may load, and what its frames load; the page never goes anywhere else. */
+const staysOnPage = ({ url, isTopFrame }: { url: string; isTopFrame: boolean }): boolean =>
+  !isTopFrame || url.replace(/\/$/, '') === PLAYER_ORIGIN;
+
+/** A link of the player that asks for a new window opens outside the app, or nowhere. */
+function openOutside(url: string): void {
+  if (url.startsWith('https://')) Linking.openURL(url).catch(() => undefined);
+}
+
+/** One loaded address. A new address is a new `key`, so everything here starts over with it. */
+function Attempt({
+  address,
   videoId,
   title,
   autoPlay = false,
-  captionLanguage,
   onError,
   onReady,
   ...ids
-}: VideoEmbedProps): React.JSX.Element {
+}: VideoEmbedProps & { address: string }): React.JSX.Element {
   const view = React.useRef<WebView>(null);
   const watching = React.useRef<PlayerWatch | null>(null);
   const latest = React.useRef({ onError, onReady });
@@ -38,18 +53,15 @@ export function VideoEmbed({
       watching.current = null;
       watch.stop();
     };
-  }, [videoId, valid]);
+  }, [valid]);
 
-  const source = React.useMemo(
-    () => ({ html: playerPage(playerUrl({ videoId, autoPlay, captionLanguage }, PLAYER_ORIGIN), title), baseUrl: PLAYER_ORIGIN }),
-    [videoId, autoPlay, captionLanguage, title],
-  );
+  // Written once: a title that changes later must not reload the player.
+  const [source] = React.useState(() => ({ html: playerPage(address, title), baseUrl: PLAYER_ORIGIN }));
 
   return (
     <View testID={resolveTestId(ids, VIDEO_TEST_ID)} style={{ width: '100%', aspectRatio: VIDEO_RATIO }}>
       {valid ? (
         <WebView
-          key={videoId}
           ref={view}
           source={source}
           originWhitelist={['https://*', 'about:*']}
@@ -58,6 +70,8 @@ export function VideoEmbed({
           allowsFullscreenVideo
           mediaPlaybackRequiresUserAction={!autoPlay}
           scrollEnabled={false}
+          onShouldStartLoadWithRequest={staysOnPage}
+          onOpenWindow={(event) => openOutside(event.nativeEvent.targetUrl)}
           onMessage={(event) => watching.current?.hear(event.nativeEvent.data)}
           onError={() => watching.current?.fail('offline')}
           style={{ flex: 1, backgroundColor: 'transparent' }}
