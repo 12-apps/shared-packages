@@ -140,11 +140,12 @@ export const CustomRatio: Story = {
 };
 
 export const AllVariants: Story = {
+  parameters: fullWidth,
   render: () => {
     const variants: Array<{ variant: AspectRatioVariant; title: string; color: string }> = [
       { variant: '16:9', title: '16:9 Video', color: '#1976d2' },
       { variant: '4:3', title: '4:3 Classic', color: '#388e3c' },
-      { variant: '1:1', title: '1:1 Square', color: '#f57c00' },
+      { variant: '1:1', title: '1:1 Square', color: '#e65100' },
       { variant: '3:2', title: '3:2 Photo', color: '#7b1fa2' },
       { variant: '21:9', title: '21:9 Cinema', color: '#d32f2f' },
     ];
@@ -153,7 +154,7 @@ export const AllVariants: Story = {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))',
           gap: 3,
           width: '100%',
           maxWidth: 1000,
@@ -175,12 +176,14 @@ export const AllVariants: Story = {
 };
 
 export const WithImages: Story = {
+  parameters: fullWidth,
   render: () => (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
         gap: 3,
+        width: '100%',
         maxWidth: 900,
       }}
     >
@@ -226,6 +229,7 @@ export const WithImages: Story = {
 };
 
 export const ResponsiveGallery: Story = {
+  parameters: fullWidth,
   render: () => {
     const images = [
       {
@@ -258,8 +262,9 @@ export const ResponsiveGallery: Story = {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 100%), 1fr))',
           gap: 2,
+          width: '100%',
           maxWidth: 800,
         }}
       >
@@ -336,7 +341,7 @@ export const AllStates: Story = {
           Custom Ratio
         </Typography>
         <AspectRatio variant="custom" ratio={3} maxWidth={250}>
-          <DemoContent title="3:1 Custom" color="#f57c00" />
+          <DemoContent title="3:1 Custom" color="#e65100" />
         </AspectRatio>
       </Box>
     </Box>
@@ -425,7 +430,7 @@ export const Responsive: Story = {
           <AspectRatio key={i} variant="4:3">
             <DemoContent
               title={`Item ${i + 1}`}
-              color={['#1976d2', '#388e3c', '#f57c00', '#7b1fa2', '#d32f2f', '#0288d1'][i] ?? '#1976d2'}
+              color={['#1976d2', '#388e3c', '#e65100', '#7b1fa2', '#d32f2f', '#0288d1'][i] ?? '#1976d2'}
             />
           </AspectRatio>
         ))}
