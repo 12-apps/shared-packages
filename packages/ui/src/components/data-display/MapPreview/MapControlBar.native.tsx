@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { CONTROL, CONTROLS_STYLE } from './chromeLayout.native';
+import { CONTROL, LAYOUT } from './chromeLayout.native';
 import { MAX_ZOOM, MIN_ZOOM } from './MapPreview.constants';
 import type { MapType } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy/data-display';
@@ -94,7 +94,7 @@ export function MapControlBar({
   onToggleFullscreen,
 }: MapControlBarProps): React.JSX.Element {
   return (
-    <View testID="map-controls" style={CONTROLS_STYLE}>
+    <View testID="map-controls" style={LAYOUT.controls}>
       <Control glyph={ZoomIn} label={copy.zoomIn} onPress={onZoomIn} disabled={zoom >= MAX_ZOOM} testID="zoom-in-button" />
       <Control glyph={ZoomOut} label={copy.zoomOut} onPress={onZoomOut} disabled={zoom <= MIN_ZOOM} testID="zoom-out-button" />
       <Control glyph={MyLocation} label={copy.center} onPress={onCenter} testID="center-button" />

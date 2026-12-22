@@ -1,4 +1,4 @@
-import type { ViewStyle } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { COMPASS } from './MapPreview.metrics';
 
@@ -17,28 +17,37 @@ export const controlColumns = (height: number | undefined): number => {
   return Math.ceil(CONTROL.count / perColumn);
 };
 
-/** The controls fill downwards from the top right, and start a column to the left where the map ends. */
-export const CONTROLS_STYLE: ViewStyle = {
-  position: 'absolute',
-  top: CONTROLS_EDGE,
-  right: CONTROLS_EDGE,
-  bottom: 0,
-  left: 0,
-  flexDirection: 'column',
-  flexWrap: 'wrap-reverse',
-  alignContent: 'flex-start',
-  pointerEvents: 'box-none',
-};
-
 /** The clear space a control's press already leaves around its face. */
 const SEARCH_GAP = (CONTROL.press - CONTROL.face) / 2;
 
-/** The search field's box: between the compass and the controls, so it covers neither. */
-export const searchBox = (columns: number): ViewStyle => ({
-  position: 'absolute',
-  top: EDGE,
-  left: EDGE + COMPASS.size + SEARCH_GAP,
+/**
+ * The boxes that place the pieces. `box-none` leaves the map under them to the
+ * finger, and react-native-web knows it only from a sheet, never inline.
+ */
+export const LAYOUT = StyleSheet.create({
+  /** The controls fill downwards from the top right, and start a column to the left where the map ends. */
+  controls: {
+    position: 'absolute',
+    top: CONTROLS_EDGE,
+    right: CONTROLS_EDGE,
+    bottom: 0,
+    left: 0,
+    flexDirection: 'column',
+    flexWrap: 'wrap-reverse',
+    alignContent: 'flex-start',
+    pointerEvents: 'box-none',
+  },
+  /** The search field stands between the compass and the controls, so it covers neither. */
+  search: {
+    position: 'absolute',
+    top: EDGE,
+    left: EDGE + COMPASS.size + SEARCH_GAP,
+    alignItems: 'center',
+    pointerEvents: 'box-none',
+  },
+});
+
+/** Where the search field ends, clear of that many columns of controls. */
+export const searchEnd = (columns: number): ViewStyle => ({
   right: columns === 0 ? EDGE : CONTROLS_EDGE + columns * CONTROL.press,
-  alignItems: 'center',
-  pointerEvents: 'box-none',
 });

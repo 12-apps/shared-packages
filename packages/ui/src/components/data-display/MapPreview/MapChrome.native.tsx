@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { controlColumns, EDGE, searchBox } from './chromeLayout.native';
+import { controlColumns, EDGE, LAYOUT, searchEnd } from './chromeLayout.native';
 import { MapControlBar, type MapControlBarProps } from './MapControlBar.native';
 import { getScaleDistance } from './mapProjection';
 import { COMPASS, SCALE_BAR, SEARCH_MAX_WIDTH } from './MapPreview.metrics';
@@ -158,7 +158,7 @@ export function MapChrome({
       <Compass />
       {showControls ? <MapControlBar {...bar} /> : null}
       {search ? (
-        <View testID="map-search" style={searchBox(showControls ? controlColumns(height) : 0)}>
+        <View testID="map-search" style={[LAYOUT.search, searchEnd(showControls ? controlColumns(height) : 0)]}>
           <SearchBar label={bar.copy.search} search={search} />
         </View>
       ) : null}

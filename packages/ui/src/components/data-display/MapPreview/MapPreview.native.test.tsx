@@ -190,6 +190,13 @@ describe('MapPreview (native)', () => {
       }
     });
 
+    it('leaves the map between the controls, and beside the search, to the finger', () => {
+      draw({ showSearch: true });
+      for (const id of ['map-controls', 'map-search']) {
+        expect(getComputedStyle(screen.getByTestId(id)).pointerEvents).toBe('none');
+      }
+    });
+
     it('leaves them out when the host does', () => {
       draw({ showControls: false });
       expect(screen.queryByRole('button')).toBeNull();
