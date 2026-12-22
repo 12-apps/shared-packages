@@ -25,7 +25,7 @@ import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 | `as` | `'li'`, `'article'`… | the element the card is (web), a `div` by default |
 | `ref` | | the button (native: the `Pressable`), to move the focus to it |
 | `dataTestId` / `testID` | `string` | on the card; the web button takes `<id>-open` |
-| `Box` layout props | | margin, padding, `gap`, `bg`, `radius`, `bordered`, `borderColor`, sizes, flex… |
+| `Box` layout props | | margin, padding, `gap`, `bg`, `radius`, `bordered`, `borderColor`, sizes (not `maxHeight`), flex… |
 
 The card is a bordered column on `background.paper`: a divider border, a corner
 of three times the theme's base radius, padding 2, gap 0.75 and `minWidth: 0`.

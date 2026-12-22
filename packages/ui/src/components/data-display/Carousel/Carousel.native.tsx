@@ -1,13 +1,15 @@
 import * as React from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CarouselCounter } from './Carousel.counter.native';
 import { useCarouselNavigation, useItemClick } from './Carousel.hooks';
 import { carouselKeyAction } from './Carousel.keys';
 import { CAROUSEL_DEFAULTS, DEFAULT_FRAME_HEIGHT, FRAME_HEIGHTS, SWIPE, TRANSITION_MS } from './Carousel.metrics';
-import { CarouselArrows, CarouselCounter, CarouselIndicators, CarouselThumbnails } from './Carousel.parts.native';
+import { CarouselArrows, CarouselIndicators, CarouselThumbnails } from './Carousel.parts.native';
 import { CarouselTrack } from './Carousel.slide.native';
 import type { CarouselProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { webKeyDown } from '../../../platform/web-keys';
@@ -182,3 +184,5 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
     </View>
   );
 }
+
+(Carousel as InlineLevel).inlineLevel = false;

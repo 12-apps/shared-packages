@@ -442,6 +442,10 @@
       "default": "./dist/feedback/InlineConfirm.js"
     },
     "./feedback/Modal": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Modal/index.native.d.ts",
+        "default": "./dist/native/feedback/Modal.js"
+      },
       "types": "./dist/types/components/feedback/Modal/index.d.ts",
       "default": "./dist/feedback/Modal.js"
     },
@@ -550,6 +554,10 @@
       "default": "./dist/form/DateRangePicker.js"
     },
     "./form/Form": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Form/index.native.d.ts",
+        "default": "./dist/native/form/Form.js"
+      },
       "types": "./dist/types/components/form/Form/index.d.ts",
       "default": "./dist/form/Form.js"
     },
@@ -1180,6 +1188,14 @@
       },
       "types": "./dist/types/components/media/VideoEmbed/index.d.ts",
       "default": "./dist/media/VideoEmbed.js"
+    },
+    "./media/HtmlFrame": {
+      "react-native": {
+        "types": "./dist/types-native/components/media/HtmlFrame/index.native.d.ts",
+        "default": "./dist/native/media/HtmlFrame.js"
+      },
+      "types": "./dist/types/components/media/HtmlFrame/index.d.ts",
+      "default": "./dist/media/HtmlFrame.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

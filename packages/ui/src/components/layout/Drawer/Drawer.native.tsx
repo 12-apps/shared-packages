@@ -17,6 +17,7 @@ import { DrawerBody, bodyText } from './DrawerBody.native';
 import { EdgePanel, type EdgePanelBackdrop } from './EdgePanel.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { CloseButton } from '../../../platform/close-button.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -81,6 +82,8 @@ export function Drawer({
 }
 
 Drawer.displayName = 'Drawer';
+// A layer over the screen, open or closed: nothing in place, as `Dialog`.
+(Drawer as InlineLevel).inlineLevel = true;
 
 export function DrawerHeader({
   children,
@@ -128,6 +131,7 @@ export function DrawerHeader({
 }
 
 DrawerHeader.displayName = 'DrawerHeader';
+(DrawerHeader as InlineLevel).inlineLevel = false;
 
 export { DrawerContent } from './DrawerBody.native';
 
