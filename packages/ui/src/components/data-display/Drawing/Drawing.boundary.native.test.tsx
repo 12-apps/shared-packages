@@ -5,12 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Drawing } from './Drawing.native';
 
 /**
- * On a device some attributes are read only while drawing, past `SvgXml`'s own
- * catch; react-native-svg's web build reads none of them, so it is stood in for.
+ * On a device some attributes are read only while drawing; react-native-svg's
+ * web build reads none of them, so it is stood in for.
  */
 vi.mock('react-native-svg', () => ({
-  SvgXml: ({ xml }: { xml: string }) => {
-    if (xml.includes('broken')) throw new Error('transform: expected a function');
+  parse: (xml: string) => ({ xml }),
+  SvgAst: ({ ast }: { ast: { xml: string } }) => {
+    if (ast.xml.includes('broken')) throw new Error('transform: expected a function');
     return <svg />;
   },
 }));
