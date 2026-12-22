@@ -1,5 +1,14 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, Text as RNText, View, type GestureResponderEvent, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text as RNText,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
 import { FRAMED_FRAME, groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
@@ -204,30 +213,44 @@ const styles = StyleSheet.create({
   framedContent: { flexShrink: 0, maxWidth: '100%', overflow: 'hidden', alignItems: 'center' },
   framedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
   framedLabel: { flexShrink: 1, minWidth: 0 },
+  // Out of flow and wider than any label, so a measure reads the label's own width.
+  framedRuler: { position: 'absolute', left: 0, top: 0, width: 10000, flexDirection: 'row' },
+  framedSeat: { maxWidth: '100%', alignItems: 'center' },
 });
+
+/** One label's measure: whether it is being taken, under which signature, and where it reports. */
+interface LabelMeasure {
+  signature: string;
+  report: (width: number) => void;
+}
 
 /**
  * A `framed` part's label, on one line, between two spacers that shrink before
  * the label is cut. A control that hugs its parts holds each label at `width`,
- * the widest one's, so the parts are equal; `onMeasure` reports this one's.
+ * the widest one's, so the parts are equal. While `measure` is set the label is
+ * laid out out of flow, so neither `width` nor a narrow parent limits what it
+ * reports.
  */
-function FramedContent({ option, sidePadding, labelStyle, width, onMeasure }: {
+function FramedContent({ option, sidePadding, labelStyle, width, measure }: {
   option: ToggleOption;
   sidePadding: number;
   labelStyle: TextStyle;
   width: number;
-  onMeasure: ((width: number) => void) | undefined;
+  measure: LabelMeasure | undefined;
 }): React.JSX.Element {
   const spacer = <View style={{ width: sidePadding, flexShrink: 1 }} />;
   return (
     <>
       {spacer}
       <View style={[styles.framedContent, width > 0 ? { width } : null]}>
-        <View style={styles.framedRow} onLayout={onMeasure && ((event) => onMeasure(event.nativeEvent.layout.width))}>
-          {option.icon}
-          <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
-            {option.label}
-          </RNText>
+        <View style={measure ? styles.framedRuler : styles.framedSeat}>
+          {/* A device reports a layout only when it changes: a new signature mounts a new row. */}
+          <View key={measure?.signature} style={styles.framedRow} onLayout={measure && ((event) => measure.report(event.nativeEvent.layout.width))}>
+            {option.icon}
+            <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
+              {option.label}
+            </RNText>
+          </View>
         </View>
       </View>
       {spacer}
@@ -235,20 +258,48 @@ function FramedContent({ option, sidePadding, labelStyle, width, onMeasure }: {
   );
 }
 
+/** What a label's width depends on: the words, an icon's size, the type and the device's font scale. */
+function labelSignature(options: readonly ToggleOption[], type: TextStyle, fontScale: number): string {
+  const iconSize = (icon: React.ReactNode) =>
+    React.isValidElement<{ size?: unknown }>(icon) ? (icon.props.size ?? true) : Boolean(icon);
+  return JSON.stringify([
+    [type.fontSize, type.fontWeight, type.fontFamily, type.letterSpacing, fontScale],
+    options.map((option) => [option.value, option.label, iconSize(option.icon)]),
+  ]);
+}
+
+interface Measured {
+  signature: string;
+  widths: Readonly<Record<string, number>>;
+  /** The last width every label was held at, kept while a new measure is out. */
+  held: number;
+}
+
 /**
- * Each `framed` label's measured width, for a control that hugs its parts: the
- * widest of the options drawn, a point over so a rounded-down measure cuts nothing.
+ * The width a `framed` control that hugs its parts holds every label at: the
+ * widest of the options drawn, a point over so a rounded-down measure cuts
+ * nothing. Each label is measured once per signature, unconstrained, so a parent
+ * that narrows or widens is answered by layout alone.
  */
-function useWidestLabel(options: readonly ToggleOption[], hugs: boolean): {
+function useWidestLabel(options: readonly ToggleOption[], hugs: boolean, type: TextStyle): {
   widest: number;
-  measure: (value: string) => ((width: number) => void) | undefined;
+  measure: (value: string) => LabelMeasure | undefined;
 } {
-  const [widths, setWidths] = React.useState<Readonly<Record<string, number>>>({});
-  const widest = Math.max(0, ...options.map((option) => widths[option.value] ?? 0));
+  const { fontScale } = useWindowDimensions();
+  const [measured, setMeasured] = React.useState<Measured>({ signature: '', widths: {}, held: 0 });
   if (!hugs) return { widest: 0, measure: () => undefined };
+  const signature = labelSignature(options, type, fontScale);
+  const pending = measured.signature !== signature || options.some((option) => measured.widths[option.value] === undefined);
+  const report = (value: string) => (width: number) =>
+    setMeasured((known) => {
+      const widths = { ...(known.signature === signature ? known.widths : {}), [value]: width };
+      const all = options.every((option) => widths[option.value] !== undefined);
+      const held = all ? Math.ceil(Math.max(...options.map((option) => widths[option.value]!))) + 1 : known.held;
+      return { signature, widths, held };
+    });
   return {
-    widest: widest > 0 ? Math.ceil(widest) + 1 : 0,
-    measure: (value) => (width) => setWidths((known) => (known[value] === width ? known : { ...known, [value]: width })),
+    widest: measured.held,
+    measure: (value) => (pending ? { signature, report: report(value) } : undefined),
   };
 }
 
@@ -279,7 +330,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const theme = useUiTheme();
   const multiple = variant === 'multiple';
   const paint = paintFor(theme, props);
-  const labels = useWidestLabel(options, props.look === 'framed' && props.fullWidth === false);
+  const labels = useWidestLabel(options, props.look === 'framed' && props.fullWidth === false, paint.label(false, false));
 
   const press = (option: ToggleOption) => (event: GestureResponderEvent) => {
     if (busy) return;
@@ -324,7 +375,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
                 sidePadding={paint.sidePadding}
                 labelStyle={paint.label(chosen, off)}
                 width={labels.widest}
-                onMeasure={labels.measure(option.value)}
+                measure={labels.measure(option.value)}
               />
             )}
           </Pressable>
