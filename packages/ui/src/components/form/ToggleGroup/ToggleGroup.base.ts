@@ -27,8 +27,12 @@ export interface ToggleOption {
  *   each label on one line — the segmented control (ADR 0190, L-seg).
  * - `'fit'`: the segmented frame with parts sized to their labels, at least
  *   40px square; a long label wraps inside its part (FUT-5017, `.pseg`).
+ * - `'framed'`: the grouped parts inside one hairline frame on the paper
+ *   surface, equal and on one line; the chosen part keeps its fill under the
+ *   pointer and the others keep their ground (FUT-8176). `tone`,
+ *   `groupHeight` and `glass` do not apply.
  */
-export type ToggleGroupLook = 'grouped' | 'segmented' | 'fit';
+export type ToggleGroupLook = 'grouped' | 'segmented' | 'fit' | 'framed';
 
 /**
  * The ground a `segmented` or `fit` control is drawn on.
@@ -59,8 +63,8 @@ export interface ToggleGroupBaseProps {
   /** The ground of a `segmented` or `fit` control (see {@link ToggleGroupTone}). */
   tone?: ToggleGroupTone;
   /**
-   * Span the row. A `segmented` control does by default; `false` makes it as
-   * wide as its parts, still equal parts. A `grouped` one does only when asked,
+   * Span the row. `segmented` and `framed` controls do by default; `false` makes
+   * one as wide as its parts, still equal parts. A `grouped` one does only when asked,
    * its options then sharing the row.
    */
   fullWidth?: boolean;
@@ -71,7 +75,7 @@ export interface ToggleGroupBaseProps {
    * look it replaces the size's field height.
    */
   partMinHeight?: number;
-  /** A part's side padding, in spacing units. On the grouped look it replaces the size's own. */
+  /** A part's side padding, in spacing units. On the grouped and framed looks it replaces the size's own. */
   partPaddingX?: number;
   /**
    * The grouped look's own height, in design px: the parts centre in it with
@@ -79,9 +83,9 @@ export interface ToggleGroupBaseProps {
    * `segmented` and `fit`, whose frame is their parts' height.
    */
   groupHeight?: number;
-  /** The grouped look's label type size, in design px; unset, the size's own. */
+  /** The grouped and framed looks' label type size, in design px; unset, the size's own. */
   labelSize?: number;
-  /** The grouped look's label weight; unset, medium (500). */
+  /** The grouped and framed looks' label weight; unset, medium (500). */
   labelWeight?: ToggleLabelWeight;
   /** Every option takes no input and reads disabled; the chosen one keeps its place. */
   disabled?: boolean;

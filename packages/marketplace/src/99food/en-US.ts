@@ -17,4 +17,21 @@ export const NINETY_NINE_FOOD_ADAPTER_COPY_EN_US = {
     1080: "Another reason",
   },
   missingStreetNumber: "no number",
+  refusalReasonLabels: {
+    preparing: "The order is being prepared",
+    prepared: "The order is ready",
+    "courier arrived": "The courier is already at the store",
+    "courier taken": "The courier already left with the order",
+  },
+  refusalWithoutReason: "Refuse without giving a reason",
+  refundReasonLabels: {
+    430001: "Agreed: a new delivery",
+    430002: "Agreed: another item instead",
+    430003: "The courier already has the order",
+    430004: "The courier made a delivery mistake",
+    430005: "The customer is mistaken",
+    430006: "I want to refund only a part",
+    430007: "Customer information is missing",
+    430008: "Another reason",
+  },
 } as const satisfies NinetyNineFoodAdapterCopy;

@@ -318,6 +318,10 @@
       "default": "./dist/data-display/LazyImage.js"
     },
     "./data-display/Lightbox": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Lightbox/index.native.d.ts",
+        "default": "./dist/native/data-display/Lightbox.js"
+      },
       "types": "./dist/types/components/data-display/Lightbox/index.d.ts",
       "default": "./dist/data-display/Lightbox.js"
     },
@@ -358,10 +362,18 @@
       "default": "./dist/data-display/Table.js"
     },
     "./data-display/Timeline": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Timeline/index.native.d.ts",
+        "default": "./dist/native/data-display/Timeline.js"
+      },
       "types": "./dist/types/components/data-display/Timeline/index.d.ts",
       "default": "./dist/data-display/Timeline.js"
     },
     "./data-display/TimingDiagram": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/TimingDiagram/index.native.d.ts",
+        "default": "./dist/native/data-display/TimingDiagram.js"
+      },
       "types": "./dist/types/components/data-display/TimingDiagram/index.d.ts",
       "default": "./dist/data-display/TimingDiagram.js"
     },
@@ -1012,6 +1024,14 @@
       },
       "types": "./dist/types/components/navigation/Link/index.d.ts",
       "default": "./dist/navigation/Link.js"
+    },
+    "./data-display/Drawing": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Drawing/index.native.d.ts",
+        "default": "./dist/native/data-display/Drawing.js"
+      },
+      "types": "./dist/types/components/data-display/Drawing/index.d.ts",
+      "default": "./dist/data-display/Drawing.js"
     },
     "./data-display/QRCode": {
       "react-native": {
