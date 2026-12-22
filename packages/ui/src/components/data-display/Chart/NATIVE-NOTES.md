@@ -14,3 +14,4 @@
 - Tick, axis, grid and legend colours are the web's values, contrast included; a common contrast rule is FUT-8028's.
 - `formatChartValue`'s `compact` relies on the engine's `Intl` `notation: 'compact'`. Hermes hands it to the system's own ICU; it is not proven on a device here.
 - The reader's font scale takes `rem`'s place: labels, margins, bar limits and the chart's height grow with it.
+- The plot is transparent until the phone has measured its labels and its legend once, so no axis is seen to move. In a unit test `onLayout` never fires by itself: fire it before asserting that something in the plot is visible.
