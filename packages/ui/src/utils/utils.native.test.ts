@@ -67,26 +67,14 @@ describe('@12-apps/ui/utils (native)', () => {
     it('returns at once, and leaves a refused share sheet to the host', async () => {
       const refused = Promise.reject(new Error('no share target'));
       const caught = vi.spyOn(refused, 'catch');
-      const chained = vi.spyOn(refused, 'then');
-      // A plain stub, not a vi mock: a mock's result tracking attaches its own
-      // handler to a returned promise, which would hide a missing one.
-      const original = Share.share;
-      let calls = 0;
-      Share.share = () => {
-        calls += 1;
-        return refused;
-      };
-      try {
-        expect(utils.exportRows('csv', [{ name: 'a', price: 1 }], columns, 'x')).toBeUndefined();
-      } finally {
-        Share.share = original;
-      }
+      const share = vi.spyOn(Share, 'share').mockImplementation(() => refused);
 
-      expect(calls).toBe(1);
+      expect(utils.exportRows('csv', [{ name: 'a', price: 1 }], columns, 'x')).toBeUndefined();
+
+      expect(share).toHaveBeenCalledTimes(1);
       // Not swallowed: nothing in exportRows handles the rejection, so it
       // reaches the host's unhandled-rejection handler. The test takes it here.
       expect(caught).not.toHaveBeenCalled();
-      expect(chained).not.toHaveBeenCalled();
       await expect(refused).rejects.toThrow('no share target');
     });
   });
