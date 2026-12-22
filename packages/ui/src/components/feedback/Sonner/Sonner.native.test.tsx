@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SonnerProvider, toast, Toaster, useSonner } from './index.native';
 import type { SonnerContextType, SonnerProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { Button } from '../../form/Button/Button.native';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -262,6 +263,27 @@ describe('Sonner (native)', () => {
     expect([styleOf(id).minWidth, styleOf(id).maxWidth]).toEqual(['356px', '400px']);
     const content = window.getComputedStyle(screen.getByTestId(`${id}-action`).parentElement?.parentElement as HTMLElement);
     expect([content.flexShrink, content.minWidth]).toEqual(['1', '0px']);
+  });
+
+  it('wraps a long action or cancel label, and sets it as the button sets its own', () => {
+    setup();
+    const id = raise('Sem conexão', {
+      persistent: true,
+      action: { label: 'Abrir configurações de rede', onClick: vi.fn() },
+      cancel: { label: 'Continuar sem conexão até a rede voltar', onClick: vi.fn() },
+    });
+    render(<Button size="xs" color="primary" testID="own">Abrir</Button>);
+    const own = window.getComputedStyle(screen.getByText('Abrir'));
+    for (const text of ['Abrir configurações de rede', 'Continuar sem conexão até a rede voltar']) {
+      const label = window.getComputedStyle(screen.getByText(text));
+      expect([label.textOverflow, label.whiteSpace]).toEqual(['', 'pre-wrap']); // one line is `ellipsis` and `nowrap`
+      expect([label.flexShrink, label.minWidth, label.textAlign]).toEqual(['1', '0px', 'center']);
+      const face = ({ fontFamily, fontSize, fontWeight, lineHeight }: CSSStyleDeclaration) =>
+        [fontFamily, fontSize, fontWeight, lineHeight];
+      expect(face(label)).toEqual(face(own));
+    }
+    expect(window.getComputedStyle(screen.getByText('Abrir configurações de rede')).color).toBe(own.color);
+    expect(screen.getByTestId(`${id}-action`).textContent).toBe('Abrir configurações de rede');
   });
 
   it('stands at the top, clear of the insets of a phone on its side', () => {

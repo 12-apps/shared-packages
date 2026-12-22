@@ -13,6 +13,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `onDismiss` runs when the close button is pressed and `onClose` once a toast has left, for any reason but its provider going away. The web takes both and calls neither.
 - `dismiss()` takes the toasts away at once; the web's leave after 300 ms, along with any toast raised meanwhile.
 - When the toasts are taller than the room for them, clear of the insets and the keyboard, they scroll, starting at the newest. On iOS a touch in the gap between two toasts may stop at the list instead of reaching the screen; not seen on a device.
-- The action and cancel buttons are the native `Button`: its corner, its label held at a readable contrast, on one line and drawn as it is written. The web's follow the MUI theme.
+- The action and cancel buttons are the native `Button`: its corner, its label held at a readable contrast and drawn as it is written; a label longer than its room wraps. The web's follow the MUI theme.
 - An error or an `important` toast interrupts the screen reader and every other waits its turn, by live region on Android and by an announcement on iOS. The announcement reads the text inside `title` and `description`; an element that takes its text by another prop is not spoken.
 - The text sizes are MUI's defaults for `body2`; a host that changes them in its MUI theme changes only the web.

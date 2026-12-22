@@ -169,6 +169,32 @@ export const LongMessageWithActions: Story = {
   },
 };
 
+/** Labels longer than a phone's toast, and than the widest one: they wrap, whole and inside their button. */
+export const LongLabels: Story = {
+  args: {
+    toasts: [
+      {
+        title: 'Sem conexão',
+        type: 'error',
+        action: { label: 'Abrir configurações de rede', onClick: retry },
+        cancel: { label: 'Continuar sem conexão até a internet voltar e enviar depois', onClick: fn() },
+      },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    await expectInside(canvasElement, args);
+    for (const button of within(canvasElement).getAllByTestId(/-(action|cancel)$/)) {
+      const words = document.createRange();
+      words.selectNodeContents(button);
+      const label = button.firstElementChild as HTMLElement;
+      await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth); // cut text is wider than its box
+      const [text, box] = [words.getBoundingClientRect(), button.getBoundingClientRect()];
+      await expect([text.left >= box.left, text.right <= box.right]).toEqual([true, true]);
+      await expect([text.top >= box.top, text.bottom <= box.bottom]).toEqual([true, true]);
+    }
+  },
+};
+
 /** Seven raised: the five newest, and how many wait. Sending one away brings the next back. */
 export const FiveAndTwoMore: Story = {
   args: { toasts: ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete'].map((title) => ({ title })) },

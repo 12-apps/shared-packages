@@ -91,6 +91,5 @@ export const actionLabelStyle = (theme: UiTheme, ink: string): TextStyle => ({
   fontWeight: `${MUI_FONT_WEIGHT_MEDIUM}`,
   lineHeight: TOAST_BUTTON.fontSize * TOAST_BUTTON.lineHeight,
   letterSpacing: TOAST_BUTTON.fontSize * TOAST_BUTTON.letterSpacingEm,
-  textAlign: 'center',
   color: ink,
 });

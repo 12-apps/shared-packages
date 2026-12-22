@@ -14,6 +14,8 @@ import type { IconName } from '../../../icons/Icon.types';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, BUTTON_SIZES, buttonPalette } from '../../form/Button/Button.metrics';
+import { paintFor } from '../../form/Button/Button.native';
 
 /** The paint, kept apart from the structure: the web's `sx`, on `UiTheme`. */
 
@@ -118,6 +120,15 @@ export function actionButtonStyle(theme: UiTheme, variant: 'solid' | 'outline'):
       : { borderColor: alpha(theme.palette.primary.main, SONNER_MUI.buttonOutlineAlpha) }),
   };
 }
+
+/** The label as the house `Button` sets its own at `xs`, whose one line would cut a long one. */
+export const actionLabelStyle = (theme: UiTheme, variant: 'solid' | 'outline'): TextStyle => ({
+  fontFamily: theme.typography.fontFamily,
+  fontSize: BUTTON_SIZES.xs.fontSize,
+  lineHeight: BUTTON_SIZES.xs.fontSize * BUTTON_LINE_HEIGHT,
+  fontWeight: `${BUTTON_FONT_WEIGHT}`,
+  ...paintFor(theme, variant, 'primary', buttonPalette(theme, 'primary'), false).label,
+});
 
 /** The "+N more" line. On paper, not bare as on the web: bare, it is written over the page's own words. */
 export const moreStyle = (theme: UiTheme): ViewStyle => ({

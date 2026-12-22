@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ToastBaseProps, ToastVariant } from './Toast.base';
 import { TOAST_MAX, toastLifetime } from './Toast.core';
@@ -18,6 +18,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 import { ToastHost, ToastHostItem } from '../toast-host/ToastHost.native';
 
@@ -44,7 +45,7 @@ function ActionButton({ action, ink, testID }: {
       onPress={() => action.onClick()}
       style={({ pressed }) => actionButtonStyle(ink, pressed)}
     >
-      <Text style={actionLabelStyle(theme, ink)}>{action.label}</Text>
+      <ToastActionLabel style={actionLabelStyle(theme, ink)}>{action.label}</ToastActionLabel>
     </Pressable>
   );
 }

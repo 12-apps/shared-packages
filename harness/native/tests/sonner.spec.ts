@@ -33,3 +33,28 @@ test('a raised Sonner with a time limit leaves by itself', async ({ page }) => {
   await expect(page.getByTestId('sonner-1')).toContainText('Pedido salvo');
   await expect(page.getByTestId('sonner-1')).toHaveCount(0);
 });
+
+test('at 320 a long action or cancel label wraps inside its button, whole', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openSonner(page);
+  await page.getByTestId('sonner-raise-long-labels').click();
+  const toast = page.getByTestId('sonner-1');
+  await expect.poll(async () => Math.round((await toast.boundingBox())!.x)).toBe(16);
+
+  for (const name of ['action', 'cancel']) {
+    const button = page.getByTestId(`sonner-1-${name}`);
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const { wraps, cut, inside } = await button.evaluate((element) => {
+      const label = element.firstElementChild!;
+      const words = document.createRange();
+      words.selectNodeContents(label);
+      const [text, box] = [words.getBoundingClientRect(), element.getBoundingClientRect()];
+      return {
+        wraps: text.height > 1.5 * parseFloat(getComputedStyle(label).lineHeight),
+        cut: label.scrollWidth > label.clientWidth,
+        inside: text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom,
+      };
+    });
+    expect({ wraps, cut, inside }, name).toEqual({ wraps: true, cut: false, inside: true });
+  }
+});

@@ -69,6 +69,18 @@ export function SonnerSection(): React.JSX.Element {
         >
           Avisar no topo até fechar
         </Button>
+        <Button
+          onClick={() =>
+            toast.error('Sem conexão', {
+              persistent: true,
+              action: { label: 'Abrir configurações de rede', onClick: () => undefined },
+              cancel: { label: 'Continuar sem conexão até a internet voltar e enviar depois', onClick: () => undefined },
+            })
+          }
+          testID="sonner-raise-long-labels"
+        >
+          Avisar no topo com botões longos
+        </Button>
       </Stack>
       <Text testID="sonner-undone">{`Desfeitos: ${undone}`}</Text>
     </Section>

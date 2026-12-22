@@ -5,6 +5,7 @@ import type { SonnerButton } from './Sonner.base';
 import { sonnerAnnouncement } from './Sonner.core';
 import {
   actionButtonStyle,
+  actionLabelStyle,
   actionsStyle,
   descriptionStyle,
   iconTextStyle,
@@ -22,6 +23,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';
+import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 
 /** Up and down only: the two buttons stand side by side. */
@@ -55,7 +57,7 @@ function ActionButton({ button, variant, testID }: {
       testID={testID}
       style={actionButtonStyle(theme, variant)}
     >
-      {button.label}
+      <ToastActionLabel style={actionLabelStyle(theme, variant)}>{button.label}</ToastActionLabel>
     </Button>
   );
 }
