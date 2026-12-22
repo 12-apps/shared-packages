@@ -350,10 +350,17 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   `src/core/__tests__/api.test.ts`; treat a change to any of them as breaking.
   Consumers should compare `error.name === 'ApiError'` rather than using
   `instanceof`, which does not survive two copies of the class in one bundle.
-- **`brandRole` corrects only OVERRIDES, never the platform tokens.** A tenant's
+- **The theme declares its contrast, and the fills are computed from it.**
+  `contrast: { text, large, nonText }` defaults to WCAG AA (4.5 / 3 / 3). Your
+  `tokens` and any semantic you state are held at `contrast.text` against the ink
+  on them: a colour that passes is painted exactly as typed, one that fails takes
+  the better ink or a slightly different lightness. `contrast: { text: 3 }` paints
+  your tokens as typed. The Button reads the same values for its label and its
+  boundary, and `createUiTheme({ contrast })` gives the native half the same pair.
+- **`brandRole` corrects a tenant's OVERRIDE against the page too.** A tenant's
   bright lime comes back as a deeper lime, because one tone has to serve both text
   and background; `palette.primary.light` keeps their exact hex for decoration.
-  Your own tokens are design decisions already made and are painted as given.
+  Your own tokens are not measured against the page, only against their own ink.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its
@@ -397,14 +404,14 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
 - **`semantics` is for a product that has DECIDED what danger looks like.** The
   defaults are MUI's anchors and are right for most hosts. Pass
   `theme: { semantics: { light: { error: '#7C2A1C' } } }` per meaning, per mode —
-  the ones you omit keep the anchor. A hex you state here is used verbatim and is
-  never rotated away from the brand, on the same principle as `tokens`: a decision
-  already made is not re-derived.
+  the ones you omit keep the anchor. A hex you state here is never
+  rotated away from the brand, and like `tokens` it is painted as typed when its
+  ink reads at the theme's `contrast.text`.
 - **A semantic is kept clear of YOUR primary, not only a tenant's.** The rotation
   reads the effective brand — the tenant's seed when there is one, your own token
   otherwise. So a platform primary sitting on the danger hue (`#D42B1F` is 4° off
   MUI's `#d32f2f`) moves danger out of its way on default-branded screens too,
-  which is most of the product. Your token itself is never moved.
+  which is most of the product. The rotation never moves your token itself.
 - **`shell.api.fetch` is bound to `shell.api.base`.** `fetch('/consent/status')`
   hits `${base}/consent/status`; pass surface-relative paths, not absolute ones.
   It is `apiFetch` + `joinApiPath`, both of which you can also import directly from

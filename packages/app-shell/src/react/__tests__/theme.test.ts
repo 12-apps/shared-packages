@@ -47,7 +47,10 @@ describe('createAppTheme semantics (FUT-810 rule 9)', () => {
 
 describe('createAppTheme palette', () => {
   it('paints the platform tokens when no tenant seed is given', () => {
-    expect(createAppTheme('light').palette.primary.main).toBe(DEFAULT_THEME_TOKENS.light.primary);
+    // White on the light token is 4.47:1, so it is painted at the theme's contrast (FUT-8028).
+    expect(createAppTheme('light').palette.primary.main).toBe('rgb(95, 97, 231)');
+    const asTyped = createAppTheme('light', { contrast: { text: 3 } });
+    expect(asTyped.palette.primary.main).toBe(DEFAULT_THEME_TOKENS.light.primary);
     expect(createAppTheme('dark').palette.primary.main).toBe(DEFAULT_THEME_TOKENS.dark.primary);
   });
 
