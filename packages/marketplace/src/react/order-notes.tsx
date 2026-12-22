@@ -43,7 +43,7 @@ function OpenInMarketplace({ config, facts }: Bound & { facts: MarketplaceFactsW
   return (
     <Button
       component="a"
-      size="md"
+      size="sm"
       variant="solid"
       color="primary"
       href={facts.appUrl}
@@ -51,7 +51,6 @@ function OpenInMarketplace({ config, facts }: Bound & { facts: MarketplaceFactsW
       rel="noopener noreferrer"
       dataTestId={config.order.testIds.open}
       minTapHeight={40}
-      sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
     >
       {copy.openIn(facts.name)}
     </Button>
@@ -120,8 +119,6 @@ export function BoundReasonSelect({ config, facts, value, onChange }: Bound & Ma
         onChange={(event) => onChange(String(event.target.value))}
         options={facts.reasons.map((reason) => ({ value: reason.code, label: reason.label }))}
         data-testid={config.order.testIds.reason}
-        // A long reason ends in an ellipsis before the arrow, never cut under it (320px).
-        sx={{ '& .MuiSelect-select': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }}
         onOpen={menu.onOpen}
         MenuProps={menu.MenuProps}
         required
