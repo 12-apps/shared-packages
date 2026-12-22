@@ -253,6 +253,9 @@ createTheme({ contrast: { text: 7 } }); // MUI's own: the Button reads it, the p
   `hover`. On any other ground (glass, a tint, a wash, the page), take the ink
   from the ground as it is painted, held with `holdContrast`. Natively, wrap
   what a host puts on a fill in `OnFill`.
+- **The `gradient` Card is the exception, for now.** It paints the declared seeds
+  under the declared ink, and nothing you lay on it is told its fill: check those
+  words and Buttons yourself.
 - **`contrast: { text: 3 }`** gives back the PALETTE as it was before the option
   (the colours as typed, with MUI's ink); the components follow the 3 as they
   follow any other value, so a Button's label is then held at 3 and not at 4.5. A value

@@ -383,13 +383,10 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   (`rgba(21, 101, 192, 0.6)`) is painted exactly as typed. Its ink is the one that
   reads better on that fill laid over your page and your paper, and its `hover` is
   chosen the same way, but no ink can promise `contrast.text` on every ground that
-  can show through. A `solid` or `gradient` Button on a gradient Card is the
-  exception: there it is painted opaque, in the colour it makes over the card, so
-  it holds the ratio at rest, hovered and pressed. State an opaque colour where
-  the ratio must hold anywhere else.
-- **An `outline`, `ghost`, `text` or `glass` Button on a gradient Card writes the
-  card's ink**, whatever its `color`: its own ink was chosen for your page, and the
-  brand's ink on the brand's fill read about 1:1.
+  can show through. State an opaque colour where the ratio must hold.
+- **A `gradient` Card does not follow the theme's contrast yet.** It paints your
+  colours as declared, and what you put on it does not know its fill: check the
+  words and Buttons you lay there yourself.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its
