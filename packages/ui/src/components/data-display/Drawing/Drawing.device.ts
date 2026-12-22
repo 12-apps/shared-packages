@@ -63,12 +63,18 @@ const ONLY: Record<string, Set<string>> = {
   feOffset: new Set(['x', 'y', 'width', 'height', 'result', 'in', 'dx', 'dy', 'id']),
 };
 
+/** The units the device does not know, each as one it does: what one is worth, and in which. */
+const AS_KNOWN = new Map<string, [number, string]>([
+  ['rem', [16, 'px']],
+  ['q', [0.25, 'mm']],
+]);
+
 /** `10PX` as `10px`, `1rem` as 16px and `4q` as `1mm`: the device reads none of them as written. */
 const units = (value: string): string =>
   value.replace(UNIT, (_, size: string, unit: string) => {
     const name = unit.toLowerCase();
-    if (name === 'rem') return `${Number(size) * 16}px`;
-    return name === 'q' ? `${Number(size) / 4}mm` : `${size}${name}`;
+    const [worth, known] = AS_KNOWN.get(name) ?? [];
+    return worth === undefined ? `${size}${name}` : `${Number(size) * worth}${known}`;
   });
 
 /** The items of a list, split as `react-native-svg` splits it. */
@@ -227,21 +233,25 @@ const RULES: Record<string, Rule> = {
   matrix: dropped,
 };
 
+/** `on…` is a script to a browser's image and a handler to the device. */
+const unwanted = (name: string, tag: string): boolean =>
+  name.startsWith('on') || (Object.hasOwn(ONLY, tag) && !ONLY[tag]?.has(name));
+
+/** What one attribute becomes, or `undefined` to drop it; a `style` is checked declaration by declaration. */
+function ruled(name: string, value: unknown, tag: string): unknown {
+  if (unwanted(name, tag)) return undefined;
+  if (name === 'style') {
+    if (typeof value !== 'object' || value === null) return undefined;
+    check(value as Record<string, unknown>, tag);
+    return value;
+  }
+  return Object.hasOwn(RULES, name) ? RULES[name]?.(value as Value, tag) : value;
+}
+
 /** Applies the rules to one set of attributes, or to a `style`'s declarations. */
 function check(attributes: Record<string, unknown>, tag: string): void {
   for (const [name, value] of Object.entries(attributes)) {
-    // `on…` is a script to a browser's image and a handler to the device.
-    if (name.startsWith('on') || (Object.hasOwn(ONLY, tag) && !ONLY[tag]?.has(name))) {
-      delete attributes[name];
-      continue;
-    }
-    if (name === 'style') {
-      if (typeof value === 'object' && value !== null) check(value as Record<string, unknown>, tag);
-      else delete attributes[name];
-      continue;
-    }
-    if (!Object.hasOwn(RULES, name)) continue;
-    const next = RULES[name]?.(value as Value, tag);
+    const next = ruled(name, value, tag);
     if (next === undefined) delete attributes[name];
     else attributes[name] = next;
   }
