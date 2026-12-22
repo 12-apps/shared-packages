@@ -32,6 +32,7 @@ export function heldFocusRing(theme: Theme): CSSObject {
 
 /** The held submit's styles: the held look, unchanged under the pointer, and the ring. */
 export function buttonHeldStyles(theme: Theme): CSSObject {
-  const look = { ...heldColors(theme), borderColor: 'transparent', boxShadow: 'none', cursor: 'default' };
+  // A gradient is an image, which paints over the held grey.
+  const look = { ...heldColors(theme), backgroundImage: 'none', borderColor: 'transparent', boxShadow: 'none', cursor: 'default' };
   return { '&&': look, '&&:hover': look, ...heldFocusRing(theme) };
 }

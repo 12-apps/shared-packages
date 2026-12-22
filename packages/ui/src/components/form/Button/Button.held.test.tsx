@@ -62,6 +62,20 @@ describe('a held submit', () => {
     expect(screen.getByTestId('save')).toBeDisabled();
   });
 
+  it('paints the held grey, not the gradient its label cannot read on (FUT-8028)', () => {
+    render(
+      <FormHoldProvider>
+        <Uploading />
+        <Button type="submit" variant="gradient" dataTestId="save">
+          Save
+        </Button>
+      </FormHoldProvider>,
+    );
+    const { backgroundImage, backgroundColor } = getComputedStyle(screen.getByTestId('save'));
+    expect(backgroundImage).toBe('none');
+    expect(backgroundColor).toBe('rgb(224, 224, 224)');
+  });
+
   it('carries the focus-visible ring on its own class', () => {
     render(
       <FormHoldProvider>
