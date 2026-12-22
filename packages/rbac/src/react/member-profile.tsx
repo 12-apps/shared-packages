@@ -101,7 +101,13 @@ function DetailsTab({
                 <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
                   {/* Two roles can read the same, so the label alone is no key. */}
                   {member.roleLabels.map((role, index) => (
-                    <Chip key={`${index}-${role}`} label={role} size="sm" variant="outlined" />
+                    <Chip
+                      key={`${index}-${role}`}
+                      label={role}
+                      size="sm"
+                      variant="outlined"
+                      color="neutral"
+                    />
                   ))}
                 </Stack>
               ) : (

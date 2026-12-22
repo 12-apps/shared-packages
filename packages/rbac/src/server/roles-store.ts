@@ -282,6 +282,8 @@ export interface RolesStore {
   ): Promise<{ data: RoleListRecord[]; pagination: PaginationMeta }>;
   getTenantRoleById(id: string, tenantId: string): Promise<RoleRecord | null>;
   listAssignableRoleNames(tenantId: string): Promise<string[]>;
+  /** The same roles, each with its kind (`SYSTEM` or `CUSTOM`). */
+  listAssignableRoles(tenantId: string): Promise<{ name: string; kind: string }[]>;
   createTenantRole(tenantId: string, input: RoleWriteInput, locale?: string): Promise<RoleRecord>;
   updateTenantRole(
     id: string,
@@ -322,6 +324,16 @@ function tierNamesOf(
   return names;
 }
 
+/** The roles a manager may hand to a member. */
+function assignableRolesOf(db: RbacDbClient, tenantId: string): Promise<RoleRow[]> {
+  return db.role.findMany({
+    // Locked Owner roles are never hand-assigned; archived aren't assignable.
+    where: { clientId: tenantId, locked: false, archivedAt: null },
+    orderBy: { name: 'asc' },
+    select: ROLE_SELECT,
+  });
+}
+
 export function createRolesStore<P extends string>(config: RolesStoreConfig<P>): RolesStore {
   const base = {
     db: config.db,
@@ -349,16 +361,10 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
   return {
     listRolesPage: (tenantId, query, locale) => listRolesPage(ctxFor(locale), tenantId, query),
     getTenantRoleById: async (id, tenantId) => getById(await ctx.db(), id, tenantId),
-    listAssignableRoleNames: async (tenantId) => {
-      const db = await ctx.db();
-      const rows = await db.role.findMany({
-        // Locked Owner roles are never hand-assigned; archived aren't assignable.
-        where: { clientId: tenantId, locked: false, archivedAt: null },
-        orderBy: { name: 'asc' },
-        select: ROLE_SELECT,
-      });
-      return rows.map((row) => row.name);
-    },
+    listAssignableRoleNames: async (tenantId) =>
+      (await assignableRolesOf(await ctx.db(), tenantId)).map((row) => row.name),
+    listAssignableRoles: async (tenantId) =>
+      (await assignableRolesOf(await ctx.db(), tenantId)).map(({ name, kind }) => ({ name, kind })),
     createTenantRole: (tenantId, input, locale) =>
       createTenantRole(ctxFor(locale), tenantId, input),
     updateTenantRole: (id, tenantId, input, locale) =>

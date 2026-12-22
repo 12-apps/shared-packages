@@ -107,6 +107,20 @@ describe('rbacMcpEndpoints', () => {
     expect(response.safeParse({ data: { ...base, invitesEnabled: true } }).success).toBe(true);
   });
 
+  it('advertises the names of the roles the tenant made, as optional (FUT-2436)', () => {
+    const response = byId().get('getTeamContext')?.response as z.ZodType;
+    const base = {
+      customRolesByMember: [],
+      assignableRoles: ['HELPER'],
+      pendingInvites: [],
+      invitesEnabled: true,
+    };
+    const stated = { data: { ...base, customRoleNames: ['HELPER'] } };
+    expect(response.parse(stated)).toEqual(stated);
+    // Optional: a server that cannot tell never sends it.
+    expect(response.safeParse({ data: base }).success).toBe(true);
+  });
+
   it('describes the resend as a write that answers the address mailed', () => {
     const resend = byId().get('resendTenantInvite');
     expect(resend?.method).toBe('post');

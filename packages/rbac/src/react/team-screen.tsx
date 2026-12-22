@@ -158,7 +158,11 @@ function useRosterControls(
   // time one of those functions is recreated.
   const rowActions = buildTeamRowActions(
     {
-      openRoleEdit: (row) => editor.open({ ...row, roles: editableRoles(row, customRoles) }),
+      openRoleEdit: (row) =>
+        editor.open({
+          ...row,
+          roles: editableRoles(row, data.context?.customRoleNames),
+        }),
       toggleActive: (row) => void actions.toggleActive(row),
       remove: (row) => removeConfirm.request([row]),
       cancelInvite: (row) => cancelInviteConfirm.request([row]),

@@ -31,10 +31,12 @@ const MEMBER = {
   status: 'ENABLED' as const,
 };
 
-function contextOf(extras: string[]) {
+/** `own` is what the server states about the tenant's own roles; null states nothing. */
+function contextOf(extras: string[], own: string[] | null = ['HELPER', 'Outra']) {
   return {
     customRolesByMember: [{ userId: 'ana', roles: extras }],
     assignableRoles: ['CLERK', 'HELPER', 'Outra'],
+    ...(own ? { customRoleNames: own } : {}),
     pendingInvites: [],
     invitesEnabled: true,
   };
@@ -50,6 +52,7 @@ function apiOf(extras: string[], stated?: string[], role = MEMBER.role) {
     teamContext: vi.fn(async () => contextOf(extras)),
     getMember: vi.fn(async () => ({
       ...MEMBER,
+      role,
       customRoles: extras,
       memberSince: '2026-01-01T00:00:00.000Z',
       lastLoginAt: null,
@@ -133,13 +136,15 @@ describe('the roster', () => {
 
 describe('the member profile', () => {
   it.each([
-    [['HELPER', 'CLERK'], ['Ajudante', 'HELPER', 'Atendente']],
-    [[], ['Ajudante']],
-  ])('lists the roles %j beside the tier', async (extras, shown) => {
+    ['HELPER', ['HELPER', 'CLERK'], ['Ajudante', 'HELPER', 'Atendente']],
+    ['HELPER', [], ['Ajudante']],
+    // A person with roles and no tier (a platform console): no empty chip.
+    ['', ['CLERK'], ['Atendente']],
+  ])('with the tier "%s", lists the roles %j beside it', async (tier, extras, shown) => {
     render(
       <MemoryRouter>
         <MemberScreen
-          api={apiOf(extras) as unknown as RbacApiClient}
+          api={apiOf(extras, undefined, tier) as unknown as RbacApiClient}
           labels={LABELS}
           copy={COPY}
           formatters={{ date: (iso) => iso, dateTime: (iso) => iso }}
@@ -150,6 +155,8 @@ describe('the member profile', () => {
     const roles = await screen.findByTestId('member-roles');
     const chips = [...roles.querySelectorAll('.MuiChip-label')].map((chip) => chip.textContent);
     expect(chips).toEqual(shown);
+    // The library's neutral ink: the accent one is under 4.5:1 on a dark card.
+    expect(roles.querySelectorAll('.MuiChip-colorDefault')).toHaveLength(shown.length);
   });
 
   it('draws two roles that read the same, with no duplicate React key', async () => {
@@ -173,6 +180,14 @@ describe('the member profile', () => {
   });
 });
 
+/** An api whose context read states `own` about the tenant's roles. */
+function apiStating(own: string[] | null, extras: string[]) {
+  return {
+    ...apiOf(extras),
+    teamContext: vi.fn(async () => contextOf(extras, own)),
+  };
+}
+
 describe('the role dialog', () => {
   it('opens with the role unticked for a member who has only the tier, and grants it', async () => {
     const api = apiOf([]);
@@ -192,6 +207,26 @@ describe('the role dialog', () => {
     expect([boxOf('CLERK').checked, boxOf('Outra').checked]).toEqual([true, true]);
     expect(boxOf('HELPER').checked).toBe(false);
   });
+
+  it.each([
+    ['the server does not say which roles are the tenant own', null, ['Outra']],
+    ['the server does not say, and lists the name as held', null, ['HELPER']],
+    ['the server says the name is not one of them', ['Outra'], ['Outra']],
+  ])(
+    'opens with the name of the tier ticked when %s, and revokes it',
+    async (_case, own, extras) => {
+      const api = apiStating(own, extras);
+      await openEditor(api);
+      expect(boxOf('HELPER').checked).toBe(true);
+      if (!boxOf('Outra').checked) fireEvent.click(boxOf('Outra'));
+
+      fireEvent.click(boxOf('HELPER'));
+      fireEvent.click(screen.getByTestId('role-edit-save'));
+      await waitFor(() => {
+        expect(api.revokeMemberRole.mock.calls).toEqual([['ana', 'HELPER']]);
+      });
+    },
+  );
 
   it('opens with the role ticked for a member who holds it, and revokes it', async () => {
     const api = apiOf(['HELPER', 'Outra']);

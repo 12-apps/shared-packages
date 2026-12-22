@@ -372,7 +372,7 @@ permissions, so every gate refuses them.
 | GET | `/permissions` | holds at least one permission here (or platform operator) | `{ data: { permissions, ...permissionsExtras } }` |
 | GET | `/team` | `team:read` | `{ data, pagination }` — `q`, `role_in`, `status_in`, `sort`, paging |
 | POST | `/team` | `team:manage` + invites port | `{ data: { status: 'added' \| 'invited' } }`, 501 without the port. Any number of roles: `role` (first system role, optional) + `customRoles` (every other role, system or custom); each system role must be in `assignableBaseRoles`; the port grants ALL of them additively |
-| GET | `/team/context` | `team:read` | custom roles by member, assignable roles, pending invites, `invitesEnabled`, `invitesResendable` |
+| GET | `/team/context` | `team:read` | custom roles by member, assignable roles, pending invites, `invitesEnabled`, `invitesResendable`, `customRoleNames` (the assignable roles that are the tenant's own; absent when a role row answers no `kind`, and the role dialog then reads a tier's name as held) |
 | GET | `/team/:userId` | `team:read` | member detail, 404 reveals nothing |
 | DELETE | `/team/:userId` | `team:manage` (owner rules inside) | `{ data: { status: 'removed' } }` — an owner's removal counts ACTIVE owners only, decided inside the write |
 | PATCH | `/team/:userId/status` | `team:manage` | enable/disable; owner never disabled (TOCTOU-safe) |

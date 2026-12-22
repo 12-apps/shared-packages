@@ -52,9 +52,11 @@ export function additionalRoleLabel(name: string, tier: string, labels: RbacLabe
 /**
  * The roles the editor opens on: what can be granted and revoked.
  *
- * When one of the tenant's own roles has the tier's name, that name in the
- * editor is the role, so the tier alone must not tick it.
+ * The tier's name opens unticked only when the server states that it is a role
+ * of the tenant's own (`customRoleNames`) and the member does not hold it. With
+ * no such statement the name counts as held, once: a held role that opened
+ * unticked could not be revoked.
  */
-export function editableRoles(held: HeldRoles, tenantRoles: readonly string[]): string[] {
-  return tenantRoles.includes(held.role) ? additionalRoles(held) : [...held.roles];
+export function editableRoles(held: HeldRoles, customRoleNames?: readonly string[]): string[] {
+  return customRoleNames?.includes(held.role) ? additionalRoles(held) : [...new Set(held.roles)];
 }

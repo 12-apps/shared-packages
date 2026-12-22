@@ -90,6 +90,68 @@ describe('a custom role named like the member tier', () => {
   });
 });
 
+/** Makes a table's rows answer no `kind`, as a binding older than the column does. */
+function dropKind(h: TestHost, table: 'role' | 'membershipRole'): void {
+  const delegate = h.db[table] as unknown as {
+    findMany: (args: unknown) => Promise<object[]>;
+  };
+  const read = delegate.findMany.bind(delegate);
+  delegate.findMany = async (args) =>
+    (await read(args)).map((row) => {
+      const copy = structuredClone(row) as {
+        kind?: string;
+        role?: { kind?: string };
+      };
+      delete copy.kind;
+      delete copy.role?.kind;
+      return copy;
+    });
+}
+
+describe('the context read says which roles are the tenant own', () => {
+  async function contextOf(h: TestHost): Promise<Record<string, unknown>> {
+    const response = await call(h, 'GET', '/team/context');
+    expect(response.status).toBe(200);
+    return (response.body as { data: Record<string, unknown> }).data;
+  }
+
+  async function hostWithOwnRole(): Promise<TestHost> {
+    const h = await host();
+    seedCustom(h, 'HELPER');
+    enrolMember(h.state, TENANT, 'helper-1', 'HELPER');
+    return h;
+  }
+
+  it('names them, and no system role', async () => {
+    const context = await contextOf(await hostWithOwnRole());
+    expect(context.customRoleNames).toEqual(['HELPER']);
+    expect(context.customRolesByMember).toEqual([{ userId: 'helper-1', roles: ['HELPER'] }]);
+    expect(context.assignableRoles).toEqual(expect.arrayContaining(['CLERK', 'HELPER']));
+  });
+
+  it('leaves out a held system role whose template is gone', async () => {
+    const h = await host();
+    h.state.roles.find((row) => row.clientId === TENANT && row.name === 'CLERK')!.name = 'GONE';
+    enrolMember(h.state, TENANT, 'gone-1', 'GONE');
+
+    const context = await contextOf(h);
+    expect(context.customRolesByMember).toEqual([]);
+    expect(context.assignableRoles).toEqual(expect.arrayContaining(['GONE']));
+    expect(context.customRoleNames).toEqual([]);
+  });
+
+  it.each(['role', 'membershipRole'] as const)(
+    'says nothing when the %s rows answer no kind',
+    async (table) => {
+      const h = await hostWithOwnRole();
+      dropKind(h, table);
+      const context = await contextOf(h);
+      expect(context.assignableRoles).toEqual(expect.arrayContaining(['CLERK', 'HELPER']));
+      expect(context).not.toHaveProperty('customRoleNames');
+    },
+  );
+});
+
 describe('a tier name is reserved', () => {
   it.each(TIER_NAMES)('refuses to create a role named %s', async (name) => {
     const h = await host();

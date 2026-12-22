@@ -67,12 +67,24 @@ async function identityByUser(
   return new Map(identities.map((identity) => [identity.id, identity]));
 }
 
-/** Every member's ADDITIONAL role names (beyond their primary), by userId. */
-export async function extraRolesOf(
+/** What the member-role rows say about the roles held beside each tier. */
+export interface MemberExtraRoles {
+  /** Every member's ADDITIONAL role names (beyond their primary), by userId. */
+  extras: Map<string, string[]>;
+  /**
+   * Whether every row answered its role's `kind`. When one did not, a held
+   * role named like the tier was left out of `extras`, so a name missing there
+   * does not mean "not held".
+   */
+  kindsKnown: boolean;
+}
+
+/** {@link MemberExtraRoles} for a tenant, or for one of its members. */
+export async function readMemberExtraRoles(
   db: RbacDbClient,
   tenantId: string,
   userId?: string,
-): Promise<Map<string, string[]>> {
+): Promise<MemberExtraRoles> {
   const rows = await db.membershipRole.findMany({
     where: { membership: userId ? { userId, clientId: tenantId } : { clientId: tenantId } },
     select: MEMBERSHIP_ROLE_SELECT,
@@ -87,7 +99,19 @@ export async function extraRolesOf(
     list.push(row.role.name);
     result.set(row.membership.userId, list);
   }
-  return result;
+  return {
+    extras: result,
+    kindsKnown: rows.every((row) => row.role.kind !== undefined),
+  };
+}
+
+/** Every member's ADDITIONAL role names (beyond their primary), by userId. */
+export async function extraRolesOf(
+  db: RbacDbClient,
+  tenantId: string,
+  userId?: string,
+): Promise<Map<string, string[]>> {
+  return (await readMemberExtraRoles(db, tenantId, userId)).extras;
 }
 
 /**

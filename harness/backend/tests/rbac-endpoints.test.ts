@@ -399,11 +399,14 @@ describe('team — the roster over the directory seam', () => {
 
   it('context lists assignable roles (owner excluded) and invitesEnabled=false', async () => {
     const context = await json<{
-      data: { assignableRoles: string[]; invitesEnabled: boolean };
+      data: { assignableRoles: string[]; customRoleNames?: string[]; invitesEnabled: boolean };
     }>(await asUser('owner-1').get('/team/context'));
     expect(context.data.assignableRoles).toContain('Voluntário');
     expect(context.data.assignableRoles).toContain('CLERK');
     expect(context.data.assignableRoles).not.toContain('DIRECTOR');
+    // The kind comes from the real rows of both tables, or the field is absent.
+    expect(context.data.customRoleNames).toContain('Voluntário');
+    expect(context.data.customRoleNames).not.toContain('CLERK');
     expect(context.data.invitesEnabled).toBe(false);
   });
 
