@@ -17,3 +17,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - VoiceOver reads the content and not `regionLabel`, because it does not announce a container that is not itself an element; TalkBack and a browser read the name.
 - Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only.
 - With `orientation="both"` the sideways bar sits at the end of the content, not at the bottom edge of the area, and in react-native-web the ArrowRight key does not scroll sideways.
+- Another `orientation`, or content that comes or goes, starts the area at the top; the web keeps the place. A change to or from `both` also starts the content over, as does one between vertical and horizontal on Android, where React Native uses another native view for each: text typed in an uncontrolled field and its focus are lost, so a host that changes `orientation` keeps such text in its own state.
