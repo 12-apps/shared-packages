@@ -661,6 +661,10 @@
       "types": "./dist/types/components/form/ToggleGroup/index.d.ts",
       "default": "./dist/form/ToggleGroup.js"
     },
+    "./form/FilePicker": {
+      "types": "./dist/types/components/form/FilePicker/index.d.ts",
+      "default": "./dist/form/FilePicker.js"
+    },
     "./form/UploadButton": {
       "types": "./dist/types/components/form/UploadButton/index.d.ts",
       "default": "./dist/form/UploadButton.js"
@@ -806,6 +810,10 @@
       "default": "./dist/layout/Columns.js"
     },
     "./layout/TableFilter": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/TableFilter/index.native.d.ts",
+        "default": "./dist/native/layout/TableFilter.js"
+      },
       "types": "./dist/types/components/layout/TableFilter/index.d.ts",
       "default": "./dist/layout/TableFilter.js"
     },
