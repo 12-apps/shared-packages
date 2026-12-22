@@ -1,0 +1,11 @@
+- Dragging, the edge grips, copy and move, the keyboard's moves and the announcer are not here yet (FUT-7828). `onCopy`, `onMove` and `createPreview` are not in the native props. A tap works: a "+" creates on that one day, a block opens, a name acts on its person.
+- The names are a fixed column beside ONE sideways `ScrollView`, which holds the days' headers, rows and totals. The web pins them with CSS `sticky`, which React Native has not. Moving them with the scroll was tried in a browser and lagged: 72 of 139 frames showed the names 11 to 26 px out of place, against none with the column beside. Neither has been seen on a real device.
+- Each line is two halves, its name and its days, and the taller one sets the height of both. A line whose two halves differ settles one layout pass after it appears.
+- `stickyTop` is not in the native props, and the header scrolls away with the rows: the host scrolls the grid vertically and there is no page to pin the header to.
+- The grid learns its width from `onLayout`. The first frame uses the window's width, so a grid in a much narrower parent can settle one frame after it appears.
+- The reader's font scale takes `rem`'s place: columns, cells and gaps grow with it and with the theme's density, and so the days start to scroll sooner, as they would for a larger root font.
+- There is no `<table>`: rows are `View`s with the table roles, and a device does not say a cell's headers. So each block and each "+" says its person and its day itself ("Ana Lima, Qua 21/10, 11:00–15:00 · pausa 13:00–14:00").
+- There is no `title` tooltip: a block says its `title` to a screen reader only, and a name longer than two lines ends in an ellipsis.
+- A block and a name are drawn smaller than 44 px and their press area reaches past them, inside the cell. Two one-line blocks in one cell share its height, so neither reaches 44.
+- The hatches of a blocked day and of a break are SVG patterns, for the web's CSS gradients.
+- Every person and every day is drawn, on or off the screen, as on the web. 50 people by 31 days (1,550 cells, 1,033 of them a "+") took 0.55 s to draw first and 0.24 to 0.31 s to draw again, in a production bundle in a desktop browser; four times slower, 2.9 s and 1.5 to 1.7 s. Scrolling kept 60 frames a second in both. A host with that many people should page them.
