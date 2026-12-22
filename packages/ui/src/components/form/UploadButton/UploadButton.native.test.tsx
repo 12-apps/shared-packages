@@ -1,0 +1,363 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { AccessibilityInfo, Platform, type View } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { UploadButton, type PickedFile, type PickFiles, type UploadButtonProps } from './index.native';
+import { PT_BR_UPLOAD_BUTTON_COPY as COPY } from '../../../pt-BR';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { hexToRgb } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+
+const MB = 1024 * 1024;
+const PHOTO: PickedFile = { uri: 'file:///photo.jpg', name: 'photo.jpg', type: 'image/jpeg', size: 1024 };
+const file = (name: string, over: Partial<PickedFile> = {}): PickedFile => ({ ...PHOTO, uri: `file:///${name}`, name, ...over });
+
+/** A promise settled by hand, so nothing here waits on a clock. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+const picks = (...files: PickedFile[]) => vi.fn<PickFiles>(async () => files);
+const button = () => screen.getByRole('button');
+/** Press, and let the picker's answer land. */
+const press = () => act(async () => void fireEvent.click(button()));
+const settle = (run: () => void) => act(async () => run());
+const tick = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+function setup(over: Partial<UploadButtonProps> = {}) {
+  const props = { copy: COPY, onSelect: vi.fn(), pickFiles: picks(PHOTO), ...over };
+  return { ...render(<UploadButton {...props} />), props };
+}
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('UploadButton (native): asking the host for files', () => {
+  it('asks for what its props say and hands the picked file over', async () => {
+    const pickFiles = picks(PHOTO);
+    const { props } = setup({ pickFiles, accept: 'image/*', capture: 'environment' });
+    await press();
+    expect(pickFiles).toHaveBeenCalledExactlyOnceWith({ accept: 'image/*', multiple: false, capture: 'environment' });
+    expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(PHOTO);
+  });
+
+  it('opens one picker for a double tap, and another once it closed', async () => {
+    const answer = deferred<PickedFile[]>();
+    const pickFiles = vi.fn<PickFiles>(() => answer.promise);
+    setup({ pickFiles });
+    await press();
+    await press();
+    expect(pickFiles).toHaveBeenCalledTimes(1);
+    await settle(() => answer.resolve([]));
+    await press();
+    expect(pickFiles).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['an empty list', []],
+  ])('a cancel (%s) changes nothing, an error already there included', async (_name, nothing) => {
+    const pickFiles = vi.fn<PickFiles>().mockRejectedValueOnce(new Error('Sem permissão')).mockResolvedValue(nothing);
+    const { props } = setup({ pickFiles });
+    await press();
+    await press();
+    expect(props.onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Sem permissão');
+  });
+
+  it.each([
+    ['an Error says its message', () => Promise.reject(new Error('Sem permissão para as fotos')), 'Sem permissão para as fotos'],
+    ['anything else says the pack’s words', () => Promise.reject({ code: 'E_PICKER' }), COPY.uploadFailed],
+    [
+      'a synchronous throw is caught too',
+      () => {
+        throw new Error('Sem câmera');
+      },
+      'Sem câmera',
+    ],
+  ])('a picker that refuses: %s, and the button works again', async (_name, refuse, words) => {
+    const pickFiles = vi.fn<PickFiles>().mockImplementationOnce(refuse as PickFiles).mockResolvedValue([PHOTO]);
+    const { props } = setup({ pickFiles });
+    await press();
+    expect(screen.getByRole('alert')).toHaveTextContent(words);
+    await press();
+    expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(PHOTO);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says so, instead of doing nothing, when an untyped caller passes no picker', async () => {
+    setup({ pickFiles: undefined });
+    await press();
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.uploadFailed);
+  });
+
+  // The browser itself turns Enter on a <button> into a press; the native stories do it in a real one.
+  it('the drop area is a button the keyboard reaches, and shows the focus', () => {
+    setup({ variant: 'dropzone' });
+    expect(button().tagName).toBe('BUTTON');
+    expect(button()).toHaveStyle({ outlineWidth: '0px' });
+    act(() => button().focus());
+    expect(button()).toHaveFocus();
+    expect(button()).toHaveStyle({ outlineWidth: '2px' });
+  });
+
+  it.each(['default', 'dropzone'] as const)('%s: disabled opens nothing', async (variant) => {
+    const pickFiles = picks(PHOTO);
+    setup({ pickFiles, variant, disabled: true });
+    await press();
+    expect(pickFiles).not.toHaveBeenCalled();
+    expect(button()).toBeDisabled();
+  });
+
+  it('drops the answer when it was disabled while the picker was open, then picks again', async () => {
+    const first = deferred<PickedFile[]>();
+    const pickFiles = vi.fn<PickFiles>().mockReturnValueOnce(first.promise).mockResolvedValue([PHOTO]);
+    const { props, rerender } = setup({ pickFiles });
+    await press();
+    rerender(<UploadButton {...props} disabled />);
+    await settle(() => first.resolve([file('late.jpg')]));
+    expect(props.onSelect).not.toHaveBeenCalled();
+    rerender(<UploadButton {...props} />);
+    await press();
+    expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(PHOTO);
+  });
+
+  it('drops the answer when it went away while the picker was open', async () => {
+    const answer = deferred<PickedFile[]>();
+    const { props, unmount } = setup({ pickFiles: () => answer.promise });
+    await press();
+    unmount();
+    await settle(() => answer.resolve([PHOTO]));
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('calls the callbacks of the moment the answer arrives', async () => {
+    const answer = deferred<PickedFile[]>();
+    const { props, rerender } = setup({ pickFiles: () => answer.promise });
+    const newer = vi.fn();
+    await press();
+    rerender(<UploadButton {...props} onSelect={newer} />);
+    await settle(() => answer.resolve([PHOTO]));
+    expect(props.onSelect).not.toHaveBeenCalled();
+    expect(newer).toHaveBeenCalledExactlyOnceWith(PHOTO);
+  });
+});
+
+describe('UploadButton (native): what a file must pass', () => {
+  it('refuses a file over the limit and takes one at it', async () => {
+    const pickFiles = vi
+      .fn<PickFiles>()
+      .mockResolvedValueOnce([file('big.jpg', { size: 2 * MB + 1 })])
+      .mockResolvedValue([file('fits.jpg', { size: 2 * MB })]);
+    const { props } = setup({ pickFiles, maxSizeMB: 2 });
+    await press();
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.fileTooLarge(2));
+    expect(props.onSelect).not.toHaveBeenCalled();
+    await press();
+    expect(props.onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot judge an unknown size: `validate` gets the file', async () => {
+    const unknown = file('cloud.jpg', { size: undefined });
+    const validate = vi.fn(() => null);
+    const { props } = setup({ pickFiles: picks(unknown), maxSizeMB: 1, validate });
+    await press();
+    expect(validate).toHaveBeenCalledWith(unknown);
+    expect(props.onSelect).toHaveBeenCalledWith(unknown);
+  });
+
+  it('refuses a wrong type the picker let through', async () => {
+    const validate = (picked: PickedFile) => (picked.type?.startsWith('image/') ? null : 'Escolha uma imagem.');
+    const { props } = setup({ pickFiles: picks(file('a.pdf', { type: 'application/pdf' })), accept: 'image/*', validate });
+    await press();
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha uma imagem.');
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('several files: hands the good ones over together and reports the refused one', async () => {
+    const onSelectMany = vi.fn();
+    const [a, big, c] = [file('a.jpg'), file('big.jpg', { size: 9 * MB }), file('c.jpg')];
+    const pickFiles = picks(a, big, c);
+    const { props } = setup({ pickFiles, multiple: true, onSelectMany, maxSizeMB: 5 });
+    await press();
+    expect(pickFiles).toHaveBeenCalledWith(expect.objectContaining({ multiple: true }));
+    expect(onSelectMany).toHaveBeenCalledExactlyOnceWith([a, c]);
+    expect(props.onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.fileTooLarge(5));
+  });
+});
+
+describe('UploadButton (native): uploading', () => {
+  it('creeps while the upload runs, finishes, and puts the bar away', async () => {
+    const upload = deferred<void>();
+    const pickFiles = picks(PHOTO);
+    setup({ pickFiles, onUpload: () => upload.promise });
+    await press();
+    expect(button()).toHaveTextContent(COPY.uploading);
+    expect(button()).toHaveAttribute('aria-busy', 'true');
+    await tick(300);
+    expect(screen.getByRole('progressbar', { name: COPY.uploading })).toHaveAttribute('aria-valuenow', '30');
+    expect(screen.getByText(COPY.percentUploaded(30))).toBeInTheDocument();
+    await tick(5000);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90');
+    await settle(() => upload.resolve());
+    expect(button()).toHaveTextContent(COPY.buttonLabel);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await tick(1000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['default', 'dropzone'] as const)('%s: keeps the focus and opens nothing meanwhile', async (variant) => {
+    const pickFiles = picks(PHOTO);
+    setup({ pickFiles, variant, onUpload: () => deferred<void>().promise });
+    act(() => button().focus());
+    await press();
+    expect(button()).toHaveFocus();
+    expect(button()).toBeEnabled();
+    expect(button()).toHaveStyle({ opacity: '0.6' });
+    await press();
+    expect(pickFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed upload says why, stops its timer and leaves the button usable', async () => {
+    const pickFiles = picks(PHOTO);
+    setup({ pickFiles, onUpload: () => Promise.reject(new Error('A rede caiu.')) });
+    await press();
+    expect(screen.getByRole('alert')).toHaveTextContent('A rede caiu.');
+    expect(vi.getTimerCount()).toBe(0);
+    await press();
+    expect(pickFiles).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends several one at a time, past one that fails in the middle', async () => {
+    const files = [file('a.jpg'), file('b.jpg'), file('c.jpg')];
+    const sends = files.map(() => deferred<void>());
+    const onUpload = vi.fn((sent: PickedFile) => (sends[files.indexOf(sent)] as (typeof sends)[number]).promise);
+    setup({ pickFiles: picks(...files), multiple: true, onSelectMany: vi.fn(), onUpload });
+    await press();
+    expect(onUpload.mock.calls).toEqual([[files[0]]]);
+    await settle(() => sends[0]?.resolve());
+    expect(onUpload).toHaveBeenCalledTimes(2);
+    await settle(() => sends[1]?.reject(new Error('b.jpg falhou')));
+    expect(onUpload).toHaveBeenLastCalledWith(files[2]);
+    expect(screen.getByRole('alert')).toHaveTextContent('b.jpg falhou');
+    // Neither the first file's put-away nor the second's timer reaches this one's bar.
+    await tick(1500);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90');
+    await settle(() => sends[2]?.resolve());
+    expect(button()).toHaveTextContent(COPY.buttonLabel);
+  });
+
+  it('leaves no timer behind and starts no further file once it is gone', async () => {
+    const first = deferred<void>();
+    const onUpload = vi.fn(() => first.promise);
+    const { unmount } = setup({
+      pickFiles: picks(file('a.jpg'), file('b.jpg')),
+      multiple: true,
+      onSelectMany: vi.fn(),
+      onUpload,
+    });
+    await press();
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    await settle(() => first.resolve());
+    expect(onUpload).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows the caller’s own progress and takes no press during it', async () => {
+    const pickFiles = picks(PHOTO);
+    setup({ pickFiles, uploading: true, progress: 45.4 });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '45');
+    expect(screen.getByText(COPY.percentUploaded(45))).toBeInTheDocument();
+    await press();
+    expect(pickFiles).not.toHaveBeenCalled();
+  });
+});
+
+describe('UploadButton (native): what it says and draws', () => {
+  it('ties the helper to the button, and the error in its place', () => {
+    const { props, rerender } = setup({ helperText: 'Até 5 MB' });
+    expect(button()).toHaveAccessibleDescription('Até 5 MB');
+    rerender(<UploadButton {...props} errorText="Grande demais" />);
+    expect(button()).toHaveAccessibleDescription('Grande demais');
+    expect(screen.queryByText('Até 5 MB')).not.toBeInTheDocument();
+  });
+
+  it('says the progress and the error in one polite live region', () => {
+    const { container } = setup({ uploading: true, progress: 40, errorText: 'Falhou' });
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live).toHaveAttribute('aria-atomic', 'true');
+    expect(live).toHaveTextContent(`${COPY.uploadInProgress(40)}${COPY.errorAnnouncement('Falhou')}`);
+  });
+
+  it('keeps the drop area’s name, words and picture, a caller’s icon included', () => {
+    const { props, rerender, container } = setup({ variant: 'dropzone', label: 'Escolher foto', testID: 'area' });
+    expect(screen.getByTestId('area')).toHaveAccessibleName(COPY.dropzoneRole('Escolher foto'));
+    expect(screen.getByText('Escolher foto')).toBeInTheDocument();
+    expect(screen.getByText(COPY.dropzoneHint)).toBeInTheDocument();
+    expect(container.querySelectorAll('svg')).toHaveLength(1);
+    rerender(<UploadButton {...props} icon={<img alt="Câmera" />} />);
+    expect(container.querySelectorAll('svg')).toHaveLength(0);
+    expect(screen.getByAltText('Câmera')).toBeInTheDocument();
+  });
+
+  it.each(['default', 'dropzone'] as const)('%s: takes a style, a test id and a ref', (variant) => {
+    const ref = React.createRef<View>();
+    render(
+      <UploadButton
+        ref={ref}
+        copy={COPY}
+        onSelect={vi.fn()}
+        pickFiles={picks()}
+        variant={variant}
+        style={{ marginTop: 7 }}
+        data-testid="photo"
+      />,
+    );
+    expect(screen.getByTestId('photo')).toHaveStyle({ marginTop: '7px' });
+    expect(ref.current).toBe(screen.getByTestId('photo'));
+  });
+
+  it('reads the theme: the dashed edge and the error in dark', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    render(
+      <UiProvider theme={dark}>
+        <UploadButton copy={COPY} onSelect={vi.fn()} pickFiles={picks()} variant="dropzone" errorText="Falhou" />
+      </UiProvider>,
+    );
+    expect(button()).toHaveStyle({ borderTopStyle: 'dashed', borderTopWidth: '2px' });
+    expect(screen.getByRole('alert')).toHaveStyle({ color: hexToRgb(dark.palette.danger.main) });
+  });
+});
+
+describe('UploadButton (native): on iOS', () => {
+  const web = Platform.OS;
+  afterEach(() => void (Platform.OS = web));
+
+  it('speaks the progress by quarters and the error at once', () => {
+    Platform.OS = 'ios';
+    const spoken = vi.fn();
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: spoken });
+    const { props, rerender } = setup({ uploading: true, progress: 10 });
+    for (const progress of [20, 26, 40, 50]) rerender(<UploadButton {...props} uploading progress={progress} />);
+    rerender(<UploadButton {...props} progress={50} errorText="Falhou" />);
+    expect(spoken.mock.calls).toEqual([
+      [COPY.uploadInProgress(0), { queue: true }],
+      [COPY.uploadInProgress(25), { queue: true }],
+      [COPY.uploadInProgress(50), { queue: true }],
+      [COPY.errorAnnouncement('Falhou'), { queue: false }],
+    ]);
+  });
+});

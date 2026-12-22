@@ -35,6 +35,8 @@ const createTestFile = (
 };
 
 export const BasicInteraction: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   args: {
     onSelect: fn(),
     label: 'Upload File',
@@ -76,6 +78,8 @@ export const BasicInteraction: Story = {
 };
 
 export const FormInteraction: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   render: (args) => (
     <FormControl component="fieldset">
       <FormLabel component="legend">File Upload</FormLabel>
@@ -119,6 +123,8 @@ export const FormInteraction: Story = {
 };
 
 export const StateChangeTest: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   args: {
     onSelect: fn(),
     onUpload: fn().mockImplementation(async () => {
@@ -175,6 +181,8 @@ export const StateChangeTest: Story = {
 };
 
 export const KeyboardNavigation: Story = {
+  // Opens the browser's own file dialog by keyboard and reads the DOM `type`; `UploadButton.native.stories.tsx` presses the native one by keyboard.
+  tags: ['native-skip'],
   args: {
     onSelect: fn(),
   },
@@ -203,6 +211,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReaderTest: Story = {
+  // Asserts the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` checks the helper and error lines.
+  tags: ['native-skip'],
   args: {
     onSelect: fn(),
     helperText: 'Maximum file size is 5MB',
@@ -326,6 +336,8 @@ export const VisualStates: Story = {
 };
 
 export const PerformanceTest: Story = {
+  // Times clicks and a pick through the browser's hidden `input[type=file]`; the native double tap is in `UploadButton.native.test.tsx`.
+  tags: ['native-skip'],
   args: {
     onSelect: fn(),
   },
@@ -362,6 +374,8 @@ export const PerformanceTest: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   args: {
     onSelect: fn(),
     maxSizeMB: 1,
@@ -415,6 +429,8 @@ export const EdgeCases: Story = {
 };
 
 export const IntegrationTest: Story = {
+  // Reads `accept` off the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` checks what `pickFiles` is asked for.
+  tags: ['native-skip'],
   render: () => (
     <Box component="form" role="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <UploadButton copy={PT_BR_UPLOAD_BUTTON_COPY}
@@ -465,6 +481,8 @@ export const IntegrationTest: Story = {
  * are untouched — they neither set `multiple` nor pass `onSelectMany`.
  */
 export const MultipleFilesGoToOnSelectMany: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   render: function MultipleStory() {
     const [names, setNames] = React.useState<string[]>([]);
     return (
@@ -503,6 +521,8 @@ export const MultipleFilesGoToOnSelectMany: Story = {
  * holds a PDF should still import the XMLs.
  */
 export const RejectedFilesDoNotBlockTheRest: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   render: function PartialStory() {
     const [names, setNames] = React.useState<string[]>([]);
     return (
@@ -541,6 +561,8 @@ export const RejectedFilesDoNotBlockTheRest: Story = {
  * nothing uploaded.
  */
 export const MultipleFilesStillRunOnUpload: Story = {
+  // Picks a file through the browser's hidden `input[type=file]`; `UploadButton.native.test.tsx` picks through the host's `pickFiles`.
+  tags: ['native-skip'],
   render: function MultiUploadStory() {
     const [uploaded, setUploaded] = React.useState<string[]>([]);
     return (
@@ -585,6 +607,8 @@ export const MultipleFilesStillRunOnUpload: Story = {
 const RGB_PRIMARY_THEME = createTheme({ palette: { primary: { main: 'rgb(25, 118, 210)' } } });
 
 export const RgbPrimaryTintsTheDropzone: Story = {
+  // A drag tint, and a device has no drag; it is listed in `NATIVE-NOTES.md`.
+  tags: ['native-skip'],
   render: () => (
     <ThemeProvider theme={RGB_PRIMARY_THEME}>
       <Box sx={{ width: 360 }}>

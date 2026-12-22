@@ -308,6 +308,8 @@ export const AllVariants: Story = {
 };
 
 export const AllSizes: Story = {
+  // Restyled through `className` with MUI's `styled`; the native one takes `style`.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
       <SmallUploadButton copy={PT_BR_UPLOAD_BUTTON_COPY}
@@ -339,6 +341,8 @@ export const AllStates: Story = {
 };
 
 export const InteractiveStates: Story = {
+  // Restyled through `className` with MUI's `styled`; the native one takes `style`.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
       <HoverLiftUploadButton copy={PT_BR_UPLOAD_BUTTON_COPY}
@@ -354,6 +358,8 @@ export const InteractiveStates: Story = {
 };
 
 export const Responsive: Story = {
+  // Restyled through `className` with MUI's `styled`; the native one takes `style`.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, width: '100%' }}>
       <Box sx={{ flex: 1 }}>
