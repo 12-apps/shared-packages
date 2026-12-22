@@ -233,13 +233,29 @@ export interface TenantPlacesPort<Tx = unknown> extends TenantTreePort<Tx> {
    * with its own address. One read, on `tx`.
    */
   addressTaken(address: string, at: { parentId: string | null; exceptId?: string }, tx: Tx): Promise<boolean>;
-  /** Write the planned place ON `tx` (one row, see `TenantPlaceDraft`) and answer it. */
+  /**
+   * Write the planned place ON `tx` (one row, see `TenantPlaceDraft`) and
+   * answer it. The write MUST fail (throw) when `draft.parentId` no longer
+   * names a place on `tx` (a delete committed since the plan): a foreign key
+   * on the parent column, or a guard in the same statement. Without it the new
+   * place would sit under a parent that is gone.
+   */
   createPlace(draft: TenantPlaceDraft, tx: Tx): Promise<TenantPlace>;
   /** Set the place's name ON `tx`; answers the rows written (0: no such place). */
   renamePlace(id: string, name: string, tx: Tx): Promise<number>;
   /** Set (or, with null, clear) the place's code ON `tx`; answers the rows written. */
   setPlaceCode(id: string, code: string | null, tx: Tx): Promise<number>;
-  /** Delete every place named, ON `tx`, in ONE statement; answers the rows deleted. */
+  /**
+   * Delete every place named, ON `tx`, in ONE statement; answers the rows
+   * deleted. The statement MUST delete NOTHING when any place NOT in `ids` has
+   * its parent among `ids` (a place created below the group since the plan was
+   * read): either it throws (a foreign key on the parent column with
+   * `ON DELETE RESTRICT`/`NO ACTION`), or it answers 0 (a `NOT EXISTS` guard on
+   * the children in the same statement). Any answer other than `ids.length` is
+   * a refusal: `delete` throws `TenantTreeError` `moved` and the caller's
+   * transaction rolls back. Never delete the named rows and leave such a
+   * place behind: it would keep a parent that no longer exists.
+   */
   deletePlaces(ids: readonly string[], tx: Tx): Promise<number>;
 }
 

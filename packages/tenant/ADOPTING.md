@@ -907,6 +907,15 @@ const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, eac
   in ONE `deletePlaces`). A move keeps the tree's `cycle` and `moved`
   (`TenantTreeError`). Your unique index on the code and the address is still
   what holds under two concurrent acts.
+- **Concurrent acts on the tree.** A delete is planned from one read, so a
+  place another transaction creates below the group before the delete runs
+  must stop it: `deletePlaces` deletes NOTHING when a place outside `ids` has
+  its parent among them. Make the parent foreign key `ON DELETE NO ACTION` (or
+  `RESTRICT`), so the statement throws, or guard the children in the same
+  statement (`… AND NOT EXISTS (SELECT 1 FROM places c WHERE c.parent_id = ANY($ids)
+  AND c.id <> ALL($ids))`) and answer 0; `delete` turns any count other than
+  `ids.length` into `moved` and your transaction rolls back. The same foreign
+  key makes `createPlace` throw when its parent was deleted since the plan.
 
 ### The schema and the migration
 

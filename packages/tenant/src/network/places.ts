@@ -284,7 +284,12 @@ async function deleteGroup<Tx>(
   await ctx.hooks.beforeDelete?.({ place, places }, tx);
   const deleted = await ctx.port.deletePlaces(ids, tx);
   if (deleted !== ids.length) {
-    throw new TenantTreeError('moved', `the tree changed while "${id}" was being deleted; ${deleted} of ${ids.length} rows`);
+    // The host deleted nothing (or not all): a place was added below the group, or one of
+    // the planned places went, since the plan was read. Never a success: read again.
+    throw new TenantTreeError(
+      'moved',
+      `the tree changed while "${id}" was being deleted (${deleted} of ${ids.length} rows); read it again`,
+    );
   }
   return ids;
 }

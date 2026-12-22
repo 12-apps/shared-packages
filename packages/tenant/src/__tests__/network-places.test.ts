@@ -105,6 +105,8 @@ function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
     },
     createPlace: async (draft, tx) => {
       callLog.push('createPlace');
+      // The port contract: the parent must still exist on tx (a foreign key would refuse).
+      if (draft.parentId !== null && !tx.rows.has(draft.parentId)) throw new Error('parent is gone');
       state.next += 1;
       const id = `new${state.next}`;
       const row: TenantPlace = {
@@ -135,6 +137,11 @@ function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
     },
     deletePlaces: async (ids, tx) => {
       callLog.push('deletePlaces');
+      // The port contract: delete NOTHING when a place outside `ids` sits under one of them.
+      const named = new Set(ids);
+      if ([...tx.rows.values()].some((row) => !named.has(row.id) && row.parentId !== null && named.has(row.parentId))) {
+        return 0;
+      }
       return ids.filter((id) => tx.rows.delete(id)).length;
     },
   };
@@ -323,6 +330,20 @@ describe('create', () => {
       const input = { ...base, ...patch } as Parameters<typeof places.create>[0];
       expect(await refusal(inTx((tx) => places.create(input, tx)))).toMatchObject({ code, field });
     }
+  });
+
+  it('refuses a create whose parent went between the plan and the write: nothing orphaned', async () => {
+    // Another transaction deleted "north" after the plan read it.
+    const { places, inTx, rows } = setup({
+      beforeCreate: (_event, tx) => {
+        tx.rows.delete('north');
+      },
+    });
+    await expect(
+      inTx((tx) => places.create({ kind: 'unit', parentId: 'north', name: 'Late', address: 'late' }, tx)),
+    ).rejects.toThrow('parent is gone');
+    expect(rows().has('north')).toBe(true);
+    expect([...rows().values()].some((row) => row.name === 'Late')).toBe(false);
   });
 
   it('refuses a created row whose path disagrees with the plan', async () => {
@@ -526,5 +547,20 @@ describe('delete', () => {
     await expect(host.inTx((tx) => places.delete('south', tx, { confirm: true }))).rejects.toMatchObject({
       code: 'moved',
     });
+  });
+
+  it('refuses when a place appears under a planned id between the plan and the delete: nothing orphaned', async () => {
+    // Another transaction commits a unit under "inner" after the plan read it;
+    // the delete statement sees it, as it would under READ COMMITTED.
+    const { places, inTx, rows } = setup({
+      beforeDelete: (_event, tx) => {
+        const inner = tx.rows.get('inner');
+        if (inner !== undefined) tx.rows.set('late', place('late', 'unit', inner));
+      },
+    });
+    await expect(inTx((tx) => places.delete('south', tx, { confirm: true }))).rejects.toMatchObject({
+      code: 'moved',
+    });
+    expect(['south', 'inner', 'deep'].every((id) => rows().has(id))).toBe(true);
   });
 });
