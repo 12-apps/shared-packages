@@ -22,8 +22,14 @@ export {
   type TenantStatusSet,
 } from './config';
 export {
+  TENANT_PLACE_KINDS,
+  TENANT_PLACES_PORT_METHODS,
   TENANT_PORT_METHODS,
   TENANT_TREE_PORT_METHODS,
+  type TenantPlace,
+  type TenantPlaceDraft,
+  type TenantPlaceKind,
+  type TenantPlacesPort,
   type TenantPort,
   type TenantRecord,
   type TenantTreeMove,

@@ -804,7 +804,7 @@ A host that runs several units as one network adopts this half through the
 wiring consumer, never by hand: `@12-apps/tenant/manifest/server` binds the
 routes to `http`, `@12-apps/tenant/manifest/web` binds the screen to `surface`.
 It is a skeleton today: the routes answer stubs and the screen draws one
-heading. Places, their tree and their bulk write arrive in later versions.
+heading. The places' port and rules are below; their routes and screens arrive in later versions.
 
 ```ts
 // backend: the http binding's config
@@ -856,6 +856,57 @@ webHost.adoptWeb({
   else a section (test id `tenant-network`) with your `copy.heading` as its h1.
 - **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
   `network.can`, `network.logger`, `network.logger.error`, `network.copy.heading`.
+
+#### The places: port and rules (`createTenantPlaces`)
+
+The network's places are your tenant rows, read and written through
+`TenantPlacesPort`, which EXTENDS `TenantTreePort` (the four tree members keep
+their meaning; a host that binds only the tree is unchanged). Every member is
+required, checked at startup (`TenantConfigError`, key `places.<method>`):
+
+```ts
+import { createTenantPlaces, type TenantPlacesPort } from '@12-apps/tenant/network';
+
+const placesPort: TenantPlacesPort<Tx> = {
+  ...tree,                                   // treeNode, treeAncestors, treeDescendants, moveSubtree
+  place: (id, tx) => …,                      // { id, parentId, path, kind, name, address, code } | null — one read
+  placesBelow: (id, tx) => …,                // the place and everything below it — ONE prefix read
+  placeChildren: (parentId, tx) => …,        // the places directly under it — one read
+  addressTaken: (address, { parentId, exceptId }, tx) => …, // YOUR scope: the platform, or the parent
+  createPlace: (draft, tx) => …,             // ONE row at `${draft.parentPath ?? '/'}${newId}/`; answer it
+  renamePlace: (id, name, tx) => …,          // rows written
+  setPlaceCode: (id, code, tx) => …,         // rows written; null clears
+  deletePlaces: (ids, tx) => …,              // ONE statement over every id; rows deleted
+};
+const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, each optional
+```
+
+- **Kinds.** `network` (always a root), `group` and `unit` (each under a
+  network or a group; nothing sits below a unit). The ids never reach a
+  person: you name each kind in your own words.
+- **Transactions.** `create`, `rename`, `setCode`, `move` and `delete` take
+  your `tx`, required, and hand it to every port call and hook of the act.
+  Every refusal is thrown before the first write; anything thrown (a refusal,
+  your hook) leaves your transaction to roll the act back.
+- **Hooks** (`TenantConfigError` `places.hooks.<name>` when one is not a
+  function): `beforeCreate({ draft, contactEmail })`,
+  `afterCreate({ place, contactEmail })` (the optional e-mail of who looks
+  after a new place: the package sends nothing), `beforeMove` and
+  `afterMove({ place, fromParentId, toParentId, rows })` (`place` as it is
+  after the move: write your audit line on it), `beforeDelete({ place, places })`.
+  A hook that throws undoes the act.
+- **Refusals** (`TenantPlaceError`, `code` and `field`): `invalid` (an empty
+  `name` or `address`, an unknown `kind`, a `code` that is not a string),
+  `unknown-place`, `kind` (`parentId`: a place where its kind cannot sit),
+  `code-taken` (`code`: a sibling has it, whatever the capitals, on create,
+  set-code and move), `address-taken` (`address`: your `addressTaken` said so,
+  on create and move), `not-a-group` (only a group is deleted), `has-units` (a
+  unit anywhere below the group), `confirm-required` (the group holds empty
+  groups: a dangerous act, asked first; `error.ids` names every place the
+  delete would remove; call again with `{ confirm: true }` and all of them go
+  in ONE `deletePlaces`). A move keeps the tree's `cycle` and `moved`
+  (`TenantTreeError`). Your unique index on the code and the address is still
+  what holds under two concurrent acts.
 
 ### The schema and the migration
 

@@ -164,3 +164,93 @@ export const TENANT_TREE_PORT_METHODS = [
   'treeDescendants',
   'moveSubtree',
 ] as const satisfies readonly (keyof TenantTreePort)[];
+
+/**
+ * What a place is in a network: the network itself (always a root), a group
+ * of places, or a unit (a leaf: nothing sits below a unit). The host names
+ * each kind in its own words; these ids never reach a person.
+ */
+export type TenantPlaceKind = 'network' | 'group' | 'unit';
+
+/** Every place kind, in a fixed order. */
+export const TENANT_PLACE_KINDS = ['network', 'group', 'unit'] as const satisfies readonly TenantPlaceKind[];
+
+/**
+ * One place of a network, as the host stores it: a tree node with what a
+ * person sees of it. `address` is the place's address segment (a slug, a
+ * subdomain: the host's); `code` is the host's optional short reference,
+ * unique among its siblings whatever the capitals.
+ */
+export interface TenantPlace extends TenantTreeNode {
+  kind: TenantPlaceKind;
+  name: string;
+  address: string;
+  /** Null when the place has none. */
+  code: string | null;
+}
+
+/**
+ * A place to create, planned by the package. The host writes ONE row on the
+ * caller's transaction with these fields and its own new id, at the path
+ * `${parentPath}${id}/` (`/${id}/` for a root), and answers the row written.
+ */
+export interface TenantPlaceDraft {
+  kind: TenantPlaceKind;
+  /** Null only for a network (a root). */
+  parentId: string | null;
+  /** The parent's path as the package read it in the same transaction; null with no parent. */
+  parentPath: string | null;
+  name: string;
+  address: string;
+  code: string | null;
+}
+
+/**
+ * The network's places: the tree port EXTENDED (never replaced) with what a
+ * network needs. Every tree member keeps its meaning; a host that binds only
+ * `TenantTreePort` keeps working, and a host that adopts the network gives
+ * this whole port (`createTenantPlaces`), every member required.
+ *
+ * Same transaction rule as the tree: every write takes the caller's `tx`,
+ * required, and runs on it; every read takes it optionally. The package never
+ * opens a transaction: a refusal or a failing host hook is thrown, and the
+ * caller's transaction rolls every write of the act back.
+ */
+export interface TenantPlacesPort<Tx = unknown> extends TenantTreePort<Tx> {
+  /** One place, ONE read; null when none exists. */
+  place(id: string, tx?: Tx): Promise<TenantPlace | null>;
+  /**
+   * The place and every place below it at any depth, in ONE indexed prefix
+   * read on the path (as `treeDescendants`). Any order; empty when unknown.
+   */
+  placesBelow(id: string, tx?: Tx): Promise<TenantPlace[]>;
+  /** The places directly under `parentId`, in ONE read. Any order; empty for none. */
+  placeChildren(parentId: string, tx?: Tx): Promise<TenantPlace[]>;
+  /**
+   * Whether `address` is already taken for a place under `parentId`, in the
+   * host's scope (the whole platform, or the parent's subtree: the host
+   * decides). `exceptId` is the place itself on a move, which never clashes
+   * with its own address. One read, on `tx`.
+   */
+  addressTaken(address: string, at: { parentId: string | null; exceptId?: string }, tx: Tx): Promise<boolean>;
+  /** Write the planned place ON `tx` (one row, see `TenantPlaceDraft`) and answer it. */
+  createPlace(draft: TenantPlaceDraft, tx: Tx): Promise<TenantPlace>;
+  /** Set the place's name ON `tx`; answers the rows written (0: no such place). */
+  renamePlace(id: string, name: string, tx: Tx): Promise<number>;
+  /** Set (or, with null, clear) the place's code ON `tx`; answers the rows written. */
+  setPlaceCode(id: string, code: string | null, tx: Tx): Promise<number>;
+  /** Delete every place named, ON `tx`, in ONE statement; answers the rows deleted. */
+  deletePlaces(ids: readonly string[], tx: Tx): Promise<number>;
+}
+
+/** The places port's own members (beyond the tree's), in a fixed order: what startup validation checks. */
+export const TENANT_PLACES_PORT_METHODS = [
+  'place',
+  'placesBelow',
+  'placeChildren',
+  'addressTaken',
+  'createPlace',
+  'renamePlace',
+  'setPlaceCode',
+  'deletePlaces',
+] as const satisfies readonly Exclude<keyof TenantPlacesPort, keyof TenantTreePort>[];
