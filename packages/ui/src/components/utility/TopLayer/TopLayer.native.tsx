@@ -2,6 +2,7 @@ import * as React from 'react';
 import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
 
@@ -28,8 +29,6 @@ export function useEscapeKey(onEscape: () => void, { active }: EscapeKeyOptions)
   }, [active]);
 }
 
-const noop = (): void => undefined;
-
 /**
  * A full-screen layer above everything: a React Native `Modal` opened after
  * the panels under it, which the platform draws above them. Escape (react-native-web)
@@ -46,6 +45,7 @@ export function TopLayer({
   closeOnEscape = true,
   dataTestId,
 }: TopLayerProps): React.JSX.Element {
+  const portals = useModalPortals(closeOnEscape ? onClose : undefined);
   React.useEffect(() => {
     if (open) initialFocusRef?.current?.focus();
   }, [open, initialFocusRef]);
@@ -53,10 +53,12 @@ export function TopLayer({
   return (
     // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
     // so it carries the name.
-    <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop} aria-label={label}>
-      <View testID={dataTestId} style={styles.layer}>
-        {children}
-      </View>
+    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} aria-label={label}>
+      <PortalRoot store={portals.store}>
+        <View testID={dataTestId} style={styles.layer}>
+          {children}
+        </View>
+      </PortalRoot>
     </Modal>
   );
 }

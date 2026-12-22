@@ -1,0 +1,106 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import * as React from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { describe, expect, it, vi } from 'vitest';
+
+import { Portal, PortalHost } from './index.native';
+import { PortalContext } from './portal-store.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { StackedModal, StackedModalProvider } from '../../feedback/StackedModal/StackedModal.native';
+import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
+import { TopLayer } from '../TopLayer/TopLayer.native';
+
+type Shell = (props: { onClose: () => void; children: React.ReactNode }) => React.JSX.Element;
+
+const MODALS: [string, Shell][] = [
+  ['Dialog', ({ onClose, children }) => <Dialog open title="Filtro" onClose={onClose}>{children}</Dialog>],
+  ['UsableModal sheet', ({ onClose, children }) => <UsableModal open layout="sheet" backLabel="Voltar" title="Filtro" onClose={onClose}>{children}</UsableModal>],
+  ['UsableModal stacked', ({ onClose, children }) => <UsableModal open layout="modal" backLabel="Voltar" title="Filtro" onClose={onClose}>{children}</UsableModal>],
+  ['StackedModal', ({ onClose, children }) => (
+    <StackedModalProvider>
+      <StackedModal open backLabel="Voltar" navigationTitle="Filtro" onClose={onClose}>{children}</StackedModal>
+    </StackedModalProvider>
+  )],
+  ['TopLayer', ({ onClose, children }) => <TopLayer open label="Filtro" onClose={onClose}>{children}</TopLayer>],
+];
+
+/** Something floating that Back closes, as an open list does. */
+function Floating({ onDismiss }: { onDismiss: () => void }) {
+  const host = React.useContext(PortalContext);
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    return host?.addDismisser(() => {
+      setOpen(false);
+      onDismiss();
+    });
+  }, [host, open, onDismiss]);
+  return (
+    <>
+      <Pressable testID="open" onPress={() => setOpen(true)}><Text>abrir</Text></Pressable>
+      {open ? <Portal><Text>flutuante</Text></Portal> : null}
+    </>
+  );
+}
+
+/** react-native-web hands Escape to `onRequestClose`, where Android sends Back. */
+const back = () => fireEvent.keyUp(document, { key: 'Escape' });
+
+describe.each(MODALS)('the host inside %s (native)', (_name, Shell) => {
+  it('draws a portal in its own window, above the app host', () => {
+    render(
+      <PortalHost>
+        <Shell onClose={vi.fn()}><Portal><Text>flutuante</Text></Portal></Shell>
+      </PortalHost>,
+    );
+    expect(within(screen.getByRole('dialog')).getByTestId('portal-host-layer')).toHaveTextContent('flutuante');
+    expect(screen.getAllByTestId('portal-host-layer')).toHaveLength(1);
+  });
+
+  it('draws no layer and closes once on Back when nothing is portalled', () => {
+    const onClose = vi.fn();
+    render(<Shell onClose={onClose}><Text>corpo</Text></Shell>);
+    expect(screen.queryByTestId('portal-host-layer')).toBeNull();
+    back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes what is open over it first, and itself on the next Back', () => {
+    const onClose = vi.fn();
+    const onDismiss = vi.fn();
+    render(<Shell onClose={onClose}><Floating onDismiss={onDismiss} /></Shell>);
+    fireEvent.click(screen.getByTestId('open'));
+    expect(screen.getByText('flutuante')).toBeInTheDocument();
+    back();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByText('flutuante')).toBeNull();
+    back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('keeps a persistent dialog open on Back, and still closes what is open over it', () => {
+  const onClose = vi.fn();
+  const onDismiss = vi.fn();
+  render(<Dialog open persistent title="Filtro" onClose={onClose}><Floating onDismiss={onDismiss} /></Dialog>);
+  fireEvent.click(screen.getByTestId('open'));
+  back();
+  back();
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it('tells what is under the host of every touch, after the view it started in', () => {
+  const order: string[] = [];
+  function Listener() {
+    const host = React.useContext(PortalContext);
+    React.useEffect(() => host?.onTouch(() => order.push('host')), [host]);
+    return <View testID="inside" onTouchStart={() => order.push('view')} />;
+  }
+  render(<PortalHost><Listener /></PortalHost>);
+  const inside = screen.getByTestId('inside');
+  const finger = { identifier: 0, target: inside, pageX: 1, pageY: 1, clientX: 1, clientY: 1, force: 0 };
+  fireEvent.touchStart(inside, { touches: [finger], changedTouches: [finger], targetTouches: [finger] });
+  expect(order).toEqual(['view', 'host']);
+});
