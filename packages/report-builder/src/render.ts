@@ -1,6 +1,7 @@
-import type { ChartNumberFormat, ChartSemanticColor, ChartSpec } from '@12-apps/ui/charts';
+import type { ChartNumberFormat, ChartSemanticColor } from '@12-apps/ui/charts';
 
 import { requireEntityForRender } from './catalog';
+import type { ReportChartSpec } from './chart-spec';
 import { isOrderedDimension } from './compatibility';
 import { pivotSplit } from './pivot';
 import { tableFlag, type ReportTableFlag } from './render-flag';
@@ -51,7 +52,7 @@ export type ReportRenderModel =
   | ReportHeatmapModel
   | {
       kind: 'chart';
-      chartSpec: ChartSpec;
+      chartSpec: ReportChartSpec;
       /**
        * The columns describing THESE rows, carried so a chart can be read as a
        * table ("Ver como tabela", FUT-391) and exported without re-deriving
@@ -167,7 +168,7 @@ function toChartSpec(
   presentation: Extract<ReportPresentation, { kind: 'chart' }>,
   catalog: FieldCatalog,
   copy: RenderLabelCopy,
-): ChartSpec {
+): ReportChartSpec {
   const entity = requireEntityForRender(catalog, query.entity);
   const dimension = query.dimensions[0];
   if (!dimension) {
