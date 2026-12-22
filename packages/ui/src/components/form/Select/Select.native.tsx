@@ -185,6 +185,12 @@ function useBackCloses(open: boolean, close: () => void): void {
   useEscapeKey(close, { active: open && Platform.OS !== 'web' });
 }
 
+/** Escape closes the list and the arrows open it, from the trigger's own key events. */
+function toggleByKey(event: WebKeyEvent, setOpenState: (next: boolean) => void): void {
+  if (event.key === 'Escape') setOpenState(false);
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') setOpenState(true);
+}
+
 /** The pulse bar, at the field's own height and corner. */
 function SelectPulse({
   theme,
@@ -251,13 +257,11 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   const triggerRef = useTriggerFocus(inputRef, disabled);
   useBackCloses(open, () => setOpenState(false));
 
-  const handleKey = (event: WebKeyEvent): void => {
-    if (event.key === 'Escape') setOpenState(false);
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') setOpenState(true);
-  };
-
   const pick = (item: SelectItem): void => {
     setOpenState(false);
+    // The option that held the focus is gone with the list: hand it back to the
+    // trigger, as MUI's menu does, before `onChange` so a caller can still move it.
+    focusOn(triggerRef.current);
     if (item.option === undefined) return;
     setCurrent(item.value);
     onChange?.({ target: { value: item.value } }, item.option);
@@ -288,7 +292,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
           naming={triggerNaming({ caller, label, labelId, helperText, helperId, display })}
           triggerRef={triggerRef}
           onToggle={() => setOpenState(!open)}
-          onKey={handleKey}
+          onKey={(event) => toggleByKey(event, setOpenState)}
         />
         {open ? (
           <SelectMenu items={items} value={current} testIdFor={ids.option} onPick={pick} />

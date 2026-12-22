@@ -195,6 +195,14 @@ describe('MenuSelect (native): focus', () => {
     expect(root.current).toBe(screen.getByTestId('m'));
   });
 
+  it('gives the focus back to the trigger after a pick', async () => {
+    render(<MenuSelect dataTestId="m" options={OPTIONS} />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getAllByRole('option')[0] as HTMLElement);
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+  });
+
   it('leaves the focus where it was while disabled', async () => {
     render(<Form disabled />);
     fireEvent.click(screen.getByTestId('send'));
