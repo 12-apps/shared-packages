@@ -657,6 +657,10 @@
       "types": "./dist/types/components/form/ToggleGroup/index.d.ts",
       "default": "./dist/form/ToggleGroup.js"
     },
+    "./form/FilePicker": {
+      "types": "./dist/types/components/form/FilePicker/index.d.ts",
+      "default": "./dist/form/FilePicker.js"
+    },
     "./form/UploadButton": {
       "types": "./dist/types/components/form/UploadButton/index.d.ts",
       "default": "./dist/form/UploadButton.js"
