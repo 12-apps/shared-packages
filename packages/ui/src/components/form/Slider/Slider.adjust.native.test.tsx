@@ -9,6 +9,7 @@ import type { AccessibilityActionEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Slider } from './Slider.native';
+import { focusOn, type FocusTarget } from '../../../platform/focus-on.native';
 
 const views: Array<Record<string, unknown>> = [];
 
@@ -190,37 +191,81 @@ describe('Slider (native) under a host that answers later', () => {
       await stepTo(up, ['45', '55'], 1);
     });
 
-    it('keeps the focus where it is when the swap is refused', async () => {
+    it.each([
+      ['a key', press('ArrowRight')],
+      ['the adjust gesture', swipe('increment')],
+    ])('moves the focus with %s, as the web does, when the swap is refused', async (_with, up) => {
       const { asked, answered } = renderLate(later, [50, 50], { answer: () => [50, 50] });
       for (let step = 1; step <= 2; step += 1) {
-        press('ArrowRight')();
+        up();
         await waitFor(() => expect(answered).toHaveBeenCalledTimes(step));
         expect(shown()).toEqual(['50', '50']);
-        expect(focused()).toBeUndefined();
+        await waitFor(() => expect(ends()[1]).toHaveFocus());
       }
       expect(asked.mock.calls).toEqual([[[50, 51]], [[50, 51]]]);
     });
   });
 
-  const held = (value: Pair): React.JSX.Element => <Slider value={value} />;
+  /** The slider beside another control. */
+  const held = (value: Pair): React.JSX.Element => (
+    <>
+      <Slider value={value} getAriaLabel={(index) => `Ponta ${index}`} />
+      <button type="button">Outro</button>
+    </>
+  );
+  const other = (): HTMLElement => screen.getByRole('button', { name: 'Outro' });
+  const goTo = (target: HTMLElement): void => act(() => focusOn(target as unknown as FocusTarget));
 
-  it('does not move the focus for a change the host makes for its own reason', () => {
+  it.each([
+    ['a key', press('ArrowRight')],
+    ['the adjust gesture', swipe('increment')],
+  ])('moves the focus at %s, and never for a change the host makes after it', async (_with, up) => {
     const { rerender } = render(held([50, 50]));
-    press('ArrowRight')();
-    rerender(held([20, 80]));
-    rerender(held([50, 51]));
-    expect(focused()).toBeUndefined();
+    up();
+    await waitFor(() => expect(ends()[1]).toHaveFocus());
+    goTo(ends()[0] as HTMLElement);
+    for (const value of [[20, 80], [50, 51], [51, 51], [50, 50]] as Pair[]) {
+      rerender(held(value));
+      await waitFor(() => expect(ends()[0]).toHaveFocus());
+    }
   });
 
-  it('does not take the focus back once the person has left the thumb', () => {
+  it.each([
+    ['a key', press('ArrowRight')],
+    ['the adjust gesture', swipe('increment')],
+  ])('does not take the focus back after %s once the person has left the thumb', async (_with, up) => {
     const { rerender } = render(held([50, 50]));
-    press('ArrowRight')();
-    fireEvent.blur(ends()[0] as HTMLElement);
-    rerender(held([50, 51]));
-    expect(focused()).toBeUndefined();
+    up();
+    goTo(other());
+    for (const value of [[50, 51], [50, 52]] as Pair[]) {
+      rerender(held(value));
+      await waitFor(() => expect(other()).toHaveFocus());
+    }
   });
 
-  it('moves the end the reader goes to while a step on the other one waits', () => {
+  it.each([300, 1500])('leaves the focus on the control the reader went to when the host answers after %s ms', async (delay) => {
+    vi.useFakeTimers();
+    const Late = (): React.JSX.Element => {
+      const [value, setValue] = React.useState<Pair>([40, 40]);
+      // eslint-disable-next-line test-flakiness/no-unconditional-wait -- the host's own delay, on a fake clock
+      const answer = (next: Pair): void => void setTimeout(() => setValue(next), delay);
+      return (
+        <>
+          <Slider value={value} getAriaLabel={(index) => `Ponta ${index}`} onChange={(_event, next) => answer(next as Pair)} />
+          <button type="button">Outro</button>
+        </>
+      );
+    };
+    render(<Late />);
+    adjust('Ponta 0', 'increment');
+    goTo(other());
+    act(() => vi.advanceTimersByTime(delay));
+    vi.useRealTimers();
+    expect(shown()).toEqual(['40', '41']);
+    await waitFor(() => expect(other()).toHaveFocus());
+  });
+
+  it('counts a step on one end from the values the host gave while a step on the other one waits', () => {
     const asked = vi.fn();
     render(<Slider value={[40, 60]} getAriaLabel={(index) => `Ponta ${index}`} onChange={(_event, next) => asked(next)} />);
     adjust('Ponta 0', 'increment');
@@ -228,10 +273,10 @@ describe('Slider (native) under a host that answers later', () => {
     expect(asked.mock.calls).toEqual([[[41, 60]], [[40, 61]]]);
   });
 
-  it('hands the focus to no one when a step at the limit changes nothing', () => {
+  it('gives the focus to the first of two equal ends at a limit, as the web does, though nothing moves', async () => {
     const { rerender } = render(held([100, 100]));
     fireEvent.keyDown(ends()[1] as HTMLElement, { key: 'End' });
     rerender(held([100, 100]));
-    expect(focused()).toBeUndefined();
+    await waitFor(() => expect(ends()[0]).toHaveFocus());
   });
 });

@@ -1,7 +1,6 @@
 import * as React from 'react';
 import type { GestureResponderEvent, GestureResponderHandlers, View } from 'react-native';
 
-import { useHeldEnd } from './Slider.held.native';
 import { TOUCH_TARGET } from './Slider.look.native';
 import type { SliderChangeEvent, SliderProps } from './Slider.types.native';
 import {
@@ -14,6 +13,7 @@ import {
   type SliderRules,
 } from './Slider.values';
 import { useDragResponder, type DragOffset } from '../../../platform/drag-responder.native';
+import { focusOn } from '../../../platform/focus-on.native';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /** The rail's drawn length; `onLayout` fills it in. */
@@ -49,8 +49,6 @@ export interface SliderState {
   thumbHandlers: (index: number) => GestureResponderHandlers;
   onAdjust: (index: number, direction: 1 | -1) => void;
   onKey: (index: number, event: WebKeyEvent) => void;
-  /** The focus has left a thumb. */
-  onLeave: () => void;
   thumbRefs: React.RefObject<Array<View | null>>;
 }
 
@@ -220,28 +218,16 @@ export function useSliderState(input: SliderStateInput): SliderState {
   const values = useValues(input);
   const { current, move, commit } = values;
   const thumbRefs = React.useRef<Array<View | null>>([]);
-  const { heldFrom, asked, forget } = useHeldEnd(input.values, thumbRefs);
+  const touch = useTouch(input, values);
 
-  // A finger takes an end of its own, so nothing is held for the last key.
-  const touch = useTouch(input, {
-    ...values,
-    move: (index, next) => {
-      forget();
-      return move(index, next);
-    },
-  });
-
-  /** Moves the end the user holds, and stays with it when it passes another. */
-  const step = (thumb: number, target: (value: number) => number | null): boolean => {
-    const from = heldFrom(thumb);
-    const value = current.current[from] ?? rules.min;
-    const next = disabled ? null : target(value);
+  /** Moves the end the user holds. */
+  const step = (from: number, target: (value: number) => number | null): boolean => {
+    const next = disabled ? null : target(current.current[from] ?? rules.min);
     if (next === null) return false;
-    const { values: to, index: held } = placeThumb(current.current, from, next, rules.disableSwap);
-    // Before the caller hears of it: it may answer inside the call.
-    // It rounds or caps by no more than the step was long, or than a large step is.
-    const slack = Math.max(Math.abs((to[held] ?? value) - value), rules.shiftStep);
-    if (!sameValues(to, current.current)) asked({ thumb, held, to, slack });
+    // As on the web, the focus goes with the end at the step itself, before the
+    // caller hears of it and whatever it answers.
+    const { index } = placeThumb(current.current, from, next, rules.disableSwap);
+    if (index !== from) focusOn(thumbRefs.current[index]);
     move(from, next);
     commit();
     return true;
@@ -255,6 +241,5 @@ export function useSliderState(input: SliderStateInput): SliderState {
       const moved = step(index, (value) => keyTarget(event.key, event.shiftKey ?? false, value, rules));
       if (moved) event.preventDefault();
     },
-    onLeave: forget,
   };
 }

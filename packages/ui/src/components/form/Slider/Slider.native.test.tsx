@@ -470,21 +470,12 @@ describe('Slider (native) under a host that refuses', () => {
     expect(shown()).toEqual(['49']);
   });
 
-  it('does not hand the focus over when the host refuses the swap', async () => {
+  it('hands the focus over at the key press, as the web does, when the host refuses the swap', async () => {
     render(<Held start={[50, 50]} allow={() => [50, 50]} />);
     vi.useRealTimers();
     fireEvent.keyDown(thumb(0), { key: 'ArrowRight' });
     expect(shown()).toEqual(['50', '50']);
-    await waitFor(() => expect(thumb(1)).not.toHaveFocus());
-  });
-
-  it('forgets a step that waits once a finger moves an end', async () => {
-    const { rerender } = renderSlider({ value: [40, 45] });
-    fireEvent.keyDown(thumb(0), { key: 'PageUp' });
-    tap(surface(), 92);
-    vi.useRealTimers();
-    rerender(<Slider dataTestId="s" value={[40, 46]} />);
-    await waitFor(() => expect(thumb(1)).not.toHaveFocus());
+    await waitFor(() => expect(thumb(1)).toHaveFocus());
   });
 });
 

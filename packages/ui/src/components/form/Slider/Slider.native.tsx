@@ -265,7 +265,6 @@ const Thumb = ({
       }}
       onBlur={(event: BlurEvent) => {
         setFocused(false);
-        state.onLeave();
         onBlur?.(event);
       }}
       testID={dataTestId ? `${dataTestId}-thumb` : undefined}
