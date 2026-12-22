@@ -18,20 +18,25 @@ const strip = (props: Partial<TabsProps> = {}): React.JSX.Element => (
 
 const scroller = (): HTMLElement => screen.getByTestId('strip-list').firstElementChild as HTMLElement;
 
-/** jsdom measures nothing. As a device does, a view hears of a layout only when it is not the one it has. */
+/** jsdom measures nothing, so each layout is handed in. */
 type LaidOut = HTMLElement & { __reactLayoutHandler?: (event: { nativeEvent: { layout: LayoutRectangle } }) => void };
-let known: WeakMap<HTMLElement, string>;
+function tell(node: HTMLElement, layout: LayoutRectangle): void {
+  act(() => (node as LaidOut).__reactLayoutHandler?.({ nativeEvent: { layout } }));
+}
+
+/** As on a device, a view hears of a layout only when it is not the one it has. */
+const known = new WeakMap<HTMLElement, string>();
 function layOut(node: HTMLElement, layout: LayoutRectangle): void {
   if (known.get(node) === JSON.stringify(layout)) return;
   known.set(node, JSON.stringify(layout));
-  act(() => (node as LaidOut).__reactLayoutHandler?.({ nativeEvent: { layout } }));
+  tell(node, layout);
 }
 
 const across = (x: number): LayoutRectangle => ({ x, y: 0, width: 100, height: 48 });
 const down = (y: number): LayoutRectangle => ({ x: 0, y, width: 100, height: 48 });
 const WINDOW: LayoutRectangle = { x: 0, y: 0, width: 320, height: 200 };
 
-const layTabs = (layouts: LayoutRectangle[]): void => layouts.forEach((layout, index) => layOut(screen.getByTestId(`strip-tab-${index}`), layout));
+const layTabs = (layouts: LayoutRectangle[], lay = layOut): void => layouts.forEach((layout, index) => lay(screen.getByTestId(`strip-tab-${index}`), layout));
 const layStrip = (layout = WINDOW): void => layOut(scroller(), layout);
 
 const ROW = [across(0), across(300), across(600)];
@@ -40,7 +45,6 @@ const COLUMN = [down(0), down(300), down(600)];
 let scroll: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  known = new WeakMap();
   scroll = vi.fn();
   Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scroll });
 });
@@ -113,11 +117,13 @@ describe('Tabs (native): turned to the other orientation', () => {
     layTabs(COLUMN);
     layStrip();
     fireEvent.scroll(scroller(), { target: { scrollTop: 500 } });
-    scroll.mockClear();
     rerender(strip());
     layTabs(ROW);
     layStrip();
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 380, top: 0, behavior: 'auto' });
+    expect(scroll.mock.calls).toEqual([
+      [{ left: 0, top: 448, behavior: 'auto' }],
+      [{ left: 380, top: 0, behavior: 'auto' }],
+    ]);
   });
 });
 
@@ -126,9 +132,8 @@ describe('Tabs (native): the same scroller', () => {
     const { rerender } = swiped();
     fireEvent.scroll(scroller(), { target: { scrollLeft: 0 } });
     rerender(strip({ variant: 'underline', items: [...items] }));
-    known = new WeakMap();
-    layTabs(ROW);
-    layStrip();
+    layTabs(ROW, tell);
+    tell(scroller(), WINDOW);
     expect(scroll).not.toHaveBeenCalled();
   });
 });
