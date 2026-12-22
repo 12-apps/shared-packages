@@ -2186,6 +2186,8 @@ const ROOT_STYLING = {
   offset: { sx: { position: 'relative', top: 5, left: 5 } },
   absolute: { style: { position: 'absolute', top: 4, right: 4 } },
   opaque: { sx: { bgcolor: 'background.paper', boxShadow: 2, opacity: 0.8 } },
+  small: { circularSize: 12 },
+  tall: { style: { height: 60 } },
 } as const;
 
 /** The distance between two parts' centres, for every pair more than 1 px apart. */
@@ -2245,6 +2247,12 @@ export const CircularRootStylingTest: Story = {
             testID={`placed-${track}`} style={{ marginLeft: 'auto', marginRight: 'auto', alignSelf: 'center' }} />
         </Box>
       ))}
+      {[true, false].map((track) => (
+        <Box key={`${track}`} sx={{ ...STRETCHING.column, '& .auto': { marginLeft: 'auto', marginRight: 'auto' } }}>
+          <Progress variant="circular" value={40} track={track} showLabel aria-label="Class"
+            testID={`class-${track}`} classes={{ root: 'auto' }} />
+        </Box>
+      ))}
     </Stack>
   ),
   play: async ({ canvasElement }) => {
@@ -2252,10 +2260,14 @@ export const CircularRootStylingTest: Story = {
       [`${id}-circular`, `${id}-track`] as const,
       [`${id}-circular`, `${id}-center`] as const,
     ]);
-    const placed = [true, false].flatMap((track) => [
+    const placed: (readonly [string, string])[] = [true, false].flatMap((track) => [
       [`placed-${track}-circular`, `placed-${track}-parent`] as const,
       [`placed-${track}-circular`, `placed-${track}-label`] as const,
+      [`class-${track}-circular`, `class-${track}-label`] as const,
     ]);
+    placed.push(['class-true-circular', 'class-true-track']);
+    // The parts stay in the middle of a dial the caller made taller; native has no such box.
+    if (within(canvasElement).queryByTestId('tall-dial')) placed.push(['tall-circular', 'tall-dial']);
     await expect(partsApart(canvasElement, [...pairs, ...placed])).toBe('');
   },
 };

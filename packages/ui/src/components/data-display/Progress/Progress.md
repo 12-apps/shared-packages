@@ -135,8 +135,10 @@ shows. Other variants ignore both.
 ```
 
 `glow` and `pulse` apply to the arc and leave the track still. With `track`,
-`className`, `style` and `sx` style the whole dial (track, arc and centre
-together); the arc's colour comes from `color`.
+`className`, `style`, `sx` and the `classes` MUI puts on the root style the
+whole dial (track, arc and centre together); the arc's colour comes from `color`.
+A theme's `MuiCircularProgress` margin, padding, border, offset and background are
+not applied to that arc, which stays on its track.
 
 ## Props
 

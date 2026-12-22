@@ -1,5 +1,5 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -110,6 +110,9 @@ describe('Progress circular track and cap (web)', () => {
 
   it.each([
     ['class', { className: 'mine' }, 'marginTop', '7px'],
+    ['classes.root', { classes: { root: 'mine' } }, 'marginTop', '7px'],
+    ['classes.indeterminate', { classes: { indeterminate: 'mine' } }, 'marginTop', '7px'],
+    ['classes.colorPrimary', { classes: { colorPrimary: 'mine' } }, 'marginTop', '7px'],
     ['style margin', { style: { marginTop: 12 } }, 'marginTop', '12px'],
     ['style percent margin', { style: { marginLeft: '10%' } }, 'marginLeft', '10%'],
     ['sx margin', { sx: { mt: 1.5 } }, 'marginTop', '12px'],
@@ -149,7 +152,7 @@ describe('Progress circular track and cap (web)', () => {
     expect(tint()).toBe(getComputedStyle(Object.assign(document.createElement('i'), { style: `color:${theme.palette.success.main}` })).color);
   });
 
-  it.each([true, false])('leaves aria, data, id and events on the progressbar (track %s)', (on) => {
+  it.each([true, false])('leaves aria, data, id and events on the progressbar (track %s)', async (on) => {
     const click = vi.fn();
     const { container } = draw(
       <Progress variant="circular" value={40} track={on} id="mine" aria-label="Time" data-kind="deadline"
@@ -159,7 +162,7 @@ describe('Progress circular track and cap (web)', () => {
     expect([...container.querySelectorAll('[data-kind], [aria-label], [id]')]).toEqual([bar]);
     expect(bar).toHaveAttribute('id', 'mine');
     bar.click();
-    expect(click).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
   });
 
   it('leaves the root styling on the arc without a track, and the wrapper to its parent', () => {
@@ -180,9 +183,45 @@ describe('Progress circular track and cap (web)', () => {
     ['the wrapper under a style', { style: { margin: '0 auto' } }, ['', '', '0px', '0px']],
     ['the wrapper under an sx', { sx: { mx: 'auto' } }, ['', '', '0px', '0px']],
     ['the wrapper under a class', { className: 'mine' }, ['', '', '0px', '0px']],
+    ['the wrapper under classes.root', { classes: { root: 'mine' } }, ['', '', '0px', '0px']],
+    ['the wrapper under classes.determinate', { classes: { determinate: 'mine' } }, ['', '', '0px', '0px']],
+    ['the wrapper under classes.colorPrimary', { classes: { colorPrimary: 'mine' } }, ['', '', '0px', '0px']],
+    ['the dial under a class of its svg', { classes: { svg: 'mine' } as object }, ['2.5rem', '2.5rem', '', '']],
   ] as const)('lays the centre over %s, without a track', (_name, props, expected) => {
     draw(<Progress variant="circular" value={40} centerContent="3" {...props} />);
     const box = getComputedStyle(screen.getByTestId('progress-center'));
     expect([box.width, box.height, box.right, box.bottom]).toEqual(expected);
+  });
+
+  const spaced = { marginTop: 7, paddingLeft: 7 };
+  it.each([
+    ['styleOverrides', { styleOverrides: { root: spaced } }],
+    ['variants', { variants: [{ props: {}, style: spaced }] }],
+    ['defaultProps', { defaultProps: { style: spaced } }],
+  ])('holds the dial together under a theme’s %s', (_name, MuiCircularProgress) => {
+    const themed = createTheme({ components: { MuiCircularProgress } });
+    const dial = (on: boolean): React.ReactElement => (
+      <ThemeProvider theme={themed}>
+        <Progress variant="circular" value={40} track={on} centerContent="3" />
+      </ThemeProvider>
+    );
+    const { rerender } = render(dial(true));
+    const box = getComputedStyle(screen.getByRole('progressbar'));
+    expect([box.marginTop, box.paddingLeft]).toEqual(['0px', '0px']);
+    rerender(dial(false));
+    expect(getComputedStyle(screen.getByRole('progressbar')).marginTop).toBe('7px');
+    expect(getComputedStyle(screen.getByTestId('progress-center')).right).toBe('0px');
+  });
+
+  it('holds the tracked arc on its track under a stylesheet that names the arc', () => {
+    draw(
+      <>
+        <style>{'#mine { margin-top: 7px; padding-left: 7px; border: 7px solid; top: 7px }'}</style>
+        <Progress variant="circular" value={40} track id="mine" classes={{ circle: 'drawn' } as object} />
+      </>,
+    );
+    const box = getComputedStyle(screen.getByRole('progressbar'));
+    expect([box.marginTop, box.paddingLeft, box.borderTopWidth, box.top]).toEqual(Array(4).fill('0px'));
+    expect(arc()).toHaveClass('drawn');
   });
 });

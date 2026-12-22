@@ -8,6 +8,43 @@ import type { ProgressProps, ProgressTrackColor } from './Progress.types';
 
 export type RootStyling = Pick<ProgressProps, 'className' | 'style' | 'sx'>;
 
+/** What a caller can style the root of the circular variant with. */
+export type ArcProps = RootStyling & Pick<ProgressProps, 'classes'>;
+
+// The arc fills the dial and has no box of its own. Inline, because a theme or
+// a stylesheet can style MUI's root too, and would move the arc off its track.
+const ARC_STYLE: React.CSSProperties = {
+  position: 'relative',
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  margin: 0,
+  padding: 0,
+  border: 0,
+  background: 'none',
+};
+
+/**
+ * Splits what the caller passed between the dial's box and the arc. `classes`
+ * goes both ways: MUI puts some of its keys on the root, the rest on the drawing.
+ */
+export const splitRootStyling = <P extends ArcProps>(
+  { className, style, sx, classes, ...own }: P,
+  variant: 'determinate' | 'indeterminate',
+): { root: RootStyling; arc: ArcProps } => {
+  const names = [classes?.root, classes?.[variant], classes?.colorPrimary, className];
+
+  return {
+    root: { className: names.filter(Boolean).join(' ') || undefined, style, sx },
+    arc: {
+      ...own,
+      style: ARC_STYLE,
+      classes: { ...classes, root: undefined, [variant]: undefined, colorPrimary: undefined },
+    },
+  };
+};
+
 /**
  * The ring behind the arc. MUI 6's `CircularProgress` draws one circle and has
  * no track of its own, so this is a sibling in MUI's own box: outside the
