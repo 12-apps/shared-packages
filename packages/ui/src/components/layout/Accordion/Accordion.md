@@ -14,6 +14,7 @@ The Accordion component provides expandable/collapsible content sections with sm
 |------|------|---------|-------------|
 | `children` | ReactNode | - | The content of the accordion (AccordionSummary and AccordionDetails) |
 | `defaultExpanded` | boolean | false | If true, the accordion is expanded by default |
+| `disableGutters` | boolean | false | If true, the open header keeps the closed one's height and the open panel takes no margin |
 | `disabled` | boolean | false | If true, the accordion is disabled |
 | `expanded` | boolean | - | If true, the accordion is expanded (controlled) |
 | `onChange` | function | - | Callback fired when the accordion state changes |
