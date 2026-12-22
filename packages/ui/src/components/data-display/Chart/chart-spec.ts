@@ -26,6 +26,16 @@ export const CHART_SEMANTIC_COLORS: readonly ChartSemanticColor[] = [
   'info',
 ];
 
+/** The colour token of a spec's series: its own, else the next of the spec's scheme. */
+export function specColorToken(
+  spec: Pick<ChartSpec, 'colorScheme'>,
+  token: ChartSemanticColor | undefined,
+  index: number,
+): ChartSemanticColor {
+  const scheme = spec.colorScheme?.length ? spec.colorScheme : CHART_SEMANTIC_COLORS;
+  return token ?? scheme[index % scheme.length] ?? 'primary';
+}
+
 const NUMBER_FORMATS = ['brl', 'percent', 'compact', 'integer', 'decimal'];
 
 /** Error thrown when an unknown/invalid spec is parsed. Message is written to
