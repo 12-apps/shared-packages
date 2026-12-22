@@ -28,7 +28,7 @@ const MODALS: [string, Shell][] = [
 ];
 
 /** Something floating that Back closes, as an open list does. */
-function Floating({ onDismiss }: { onDismiss: () => void }) {
+function Floating({ name = '', onDismiss }: { name?: string; onDismiss: () => void }) {
   const host = React.useContext(PortalContext);
   const [open, setOpen] = React.useState(false);
   React.useEffect(() => {
@@ -40,7 +40,7 @@ function Floating({ onDismiss }: { onDismiss: () => void }) {
   }, [host, open, onDismiss]);
   return (
     <>
-      <Pressable testID="open" onPress={() => setOpen(true)}><Text>abrir</Text></Pressable>
+      <Pressable testID={`${name}open`} onPress={() => setOpen(true)}><Text>abrir</Text></Pressable>
       {open ? <Portal><Text>flutuante</Text></Portal> : null}
     </>
   );
@@ -118,6 +118,25 @@ it('keeps a persistent dialog open on Back, and still closes what is open over i
   back();
   expect(onDismiss).toHaveBeenCalledTimes(1);
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it('closes the last one opened first on Back, then the one before it, then the modal', () => {
+  const closed: string[] = [];
+  render(
+    <Dialog open title="Filtro" onClose={() => closed.push('modal')}>
+      <Floating name="a-" onDismiss={() => closed.push('a')} />
+      <Floating name="b-" onDismiss={() => closed.push('b')} />
+    </Dialog>,
+  );
+  // Opened against the order they are drawn in: what counts is which opened last.
+  fireEvent.click(screen.getByTestId('b-open'));
+  fireEvent.click(screen.getByTestId('a-open'));
+  back();
+  expect(closed).toEqual(['a']);
+  back();
+  expect(closed).toEqual(['a', 'b']);
+  back();
+  expect(closed).toEqual(['a', 'b', 'modal']);
 });
 
 it('tells what is under the host of every touch, after the view it started in', () => {

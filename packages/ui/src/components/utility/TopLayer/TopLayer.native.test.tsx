@@ -10,10 +10,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function Layer({ open = true, onClose = () => undefined }: { open?: boolean; onClose?: () => void }): React.JSX.Element {
+interface LayerProps {
+  open?: boolean;
+  onClose?: () => void;
+  closeOnEscape?: boolean;
+}
+
+function Layer({ open = true, onClose = () => undefined, closeOnEscape }: LayerProps): React.JSX.Element {
   const close = React.useRef<React.ElementRef<typeof Pressable> | null>(null);
   return (
-    <TopLayer open={open} onClose={onClose} label="Câmera" initialFocusRef={close} dataTestId="layer">
+    <TopLayer open={open} onClose={onClose} closeOnEscape={closeOnEscape} label="Câmera" initialFocusRef={close} dataTestId="layer">
       <Pressable ref={close} role="button" aria-label="Fechar câmera" onPress={onClose}>
         <Text>x</Text>
       </Pressable>
@@ -40,6 +46,16 @@ describe('TopLayer (native)', () => {
     fireEvent.keyUp(screen.getByRole('dialog'), { key: 'Escape' });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('leaves Escape and Back to the caller with closeOnEscape off, and its own way out still closes', () => {
+    const onClose = vi.fn();
+    render(<Layer onClose={onClose} closeOnEscape={false} />);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.keyUp(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar câmera' }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('draws nothing while closed', () => {
