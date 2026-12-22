@@ -8,12 +8,23 @@ import React from 'react';
 
 import { rem } from '../../../tokens/relative';
 
+import {
+  ACCORDION_ACTIONS,
+  ACCORDION_DETAILS,
+  ACCORDION_HAIRLINE,
+  ACCORDION_HOVER_ALPHA,
+  ACCORDION_RULE_ALPHA,
+  ACCORDION_SUMMARY,
+  ACCORDION_TRANSITION,
+} from './Accordion.metrics';
 import { accordionVariantStyles } from './Accordion.styles';
 import type { 
   AccordionActionsProps, 
   AccordionDetailsProps, 
   AccordionProps, 
   AccordionSummaryProps} from './Accordion.types';
+
+const ICON_TRANSITION = `transform ${ACCORDION_TRANSITION.ms / 1000}s cubic-bezier(${ACCORDION_TRANSITION.bezier.join(', ')})`;
 
 export const Accordion: React.FC<AccordionProps> = ({
   children,
@@ -68,29 +79,29 @@ export const AccordionSummary: React.FC<AccordionSummaryProps> = ({
       disabled={disabled}
       data-testid={testId}
       sx={{
-        minHeight: rem(theme, 56),
+        minHeight: rem(theme, ACCORDION_SUMMARY.minHeight),
         '& .MuiAccordionSummary-expandIconWrapper': {
-          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: ICON_TRANSITION,
           color: theme.palette.text.secondary,
         },
         '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
-          transform: 'rotate(180deg)',
+          transform: `rotate(${ACCORDION_SUMMARY.iconTurnDeg}deg)`,
           color: theme.palette.primary.main,
         },
         '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, 0.04),
+          backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA),
           '& .MuiAccordionSummary-expandIconWrapper': {
             color: theme.palette.primary.main,
           },
         },
         '&.Mui-focusVisible': {
-          outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
-          outlineOffset: rem(theme, 2),
+          outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${theme.palette.primary.main}`,
+          outlineOffset: rem(theme, ACCORDION_SUMMARY.focusRing.width),
         },
         // Enhanced keyboard navigation styles
         '&:focus-visible': {
-          outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
-          outlineOffset: rem(theme, -2),
+          outline: `${rem(theme, ACCORDION_SUMMARY.focusRing.width)} solid ${theme.palette.primary.main}`,
+          outlineOffset: rem(theme, ACCORDION_SUMMARY.focusRing.offset),
         },
       }}
       {...props}
@@ -111,17 +122,17 @@ export const AccordionDetails: React.FC<AccordionDetailsProps> = ({
     <MuiAccordionDetails 
       data-testid={testId}
       sx={{
-        paddingTop: theme.spacing(1),
-        paddingBottom: theme.spacing(2),
-        borderTop: `1px solid ${alpha(theme.palette.divider, 0.08)}`,
+        paddingTop: theme.spacing(ACCORDION_DETAILS.paddingTopUnits),
+        paddingBottom: theme.spacing(ACCORDION_DETAILS.paddingBottomUnits),
+        borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
         // Smooth content reveal animation
         '& > *': {
-          animation: 'fadeInUp 0.4s ease-out',
+          animation: `fadeInUp ${ACCORDION_DETAILS.reveal.ms / 1000}s ease-out`,
         },
         '@keyframes fadeInUp': {
           '0%': {
             opacity: 0,
-            transform: `translateY(${rem(theme, 8)})`,
+            transform: `translateY(${rem(theme, ACCORDION_DETAILS.reveal.risePx)})`,
           },
           '100%': {
             opacity: 1,
@@ -149,15 +160,15 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
       disableSpacing={disableSpacing}
       data-testid={testId}
       sx={{
-        padding: theme.spacing(1, 2),
-        borderTop: `1px solid ${alpha(theme.palette.divider, 0.08)}`,
-        backgroundColor: alpha(theme.palette.background.paper, 0.5),
-        backdropFilter: `blur(${rem(theme, 8)})`,
+        padding: theme.spacing(ACCORDION_ACTIONS.paddingYUnits, ACCORDION_ACTIONS.paddingXUnits),
+        borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
+        backgroundColor: alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha),
+        backdropFilter: `blur(${rem(theme, ACCORDION_ACTIONS.blurPx)})`,
         // Animate button entries
         '& > *': {
           transition: 'all 0.2s ease-in-out',
           '&:hover': {
-            transform: `translateY(${rem(theme, -1)})`,
+            transform: `translateY(${rem(theme, -ACCORDION_ACTIONS.liftPx)})`,
           },
         },
       }}
