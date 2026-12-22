@@ -71,9 +71,13 @@ describe('a held submit', () => {
         </Button>
       </FormHoldProvider>,
     );
-    const { backgroundImage, backgroundColor } = getComputedStyle(screen.getByTestId('save'));
+    const { backgroundImage, backgroundColor, transition } = getComputedStyle(screen.getByTestId('save'));
     expect(backgroundImage).toBe('none');
     expect(backgroundColor).toBe('rgb(224, 224, 224)');
+    // The image goes at once, so nothing the label reads on may fade in after it.
+    expect(transition).not.toMatch(/all|color|background|filter/);
+    // The gradient's hover brightness would lift the grey under its label.
+    expect(emittedCss(screen.getByTestId('save'))).toMatch(/:hover[^{]*\{[^}]*filter:\s*none/);
   });
 
   it('carries the focus-visible ring on its own class', () => {

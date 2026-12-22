@@ -96,8 +96,8 @@ const FILL_ATTR = 'data-button-progress-fill';
 export function buttonProgressStyles(theme: Theme, color: string): CSSObject {
   const palette = getColorFromTheme(theme, color);
   const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, themeContrast(theme).text);
-  // A gradient is an image, which paints over the track.
-  const bar = { backgroundColor: track, backgroundImage: 'none' };
+  // A gradient is an image, which paints over the track; its hover filter would lift the track.
+  const bar = { backgroundColor: track, backgroundImage: 'none', filter: 'none' };
   return {
     '&&': { ...bar, color: palette.contrastText, borderColor: 'transparent', cursor: 'progress' },
     '&&:hover': bar,

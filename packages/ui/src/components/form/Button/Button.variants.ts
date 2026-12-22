@@ -13,7 +13,7 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
 import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
-import { solidHover } from '../../../tokens/hover-fill';
+import { declaredPair, solidHover } from '../../../tokens/hover-fill';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
@@ -25,6 +25,7 @@ export interface ColorPalette {
   light: string;
   contrastText: string;
   hover?: string;
+  declared?: { main: string; contrastText: string };
 }
 
 // Gradients run between two related hues; the named colours pick a specific pair,
@@ -86,10 +87,12 @@ const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string
  *
  * One step darker (lighter, on a dark theme) keeps the hue the caller asked for
  * and buys the contrast back. `main` still drives the hover wash and every
- * bordered variant, so nothing that was already legible moves.
+ * bordered variant, so nothing that was already legible moves. The step is taken
+ * from the DECLARED seed: a fill held for its own label must not darken this ink
+ * twice, which reads lower on a dark ground the page does not know (a tooltip).
  */
 const quietInk = (theme: Theme, palette: ColorPalette): string =>
-  theme.palette.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3);
+  theme.palette.mode === 'dark' ? lighten(declaredPair(palette).main, 0.35) : darken(declaredPair(palette).main, 0.3);
 
 /** The wash a hovered outline, ghost or text button lays over its surface. */
 const WASH = 0.1;
@@ -209,6 +212,9 @@ const VARIANT_STYLES: Record<
   gradient: (theme, palette, color) => ({
     background: gradientFor(theme, color, palette),
     color: gradientInk(theme, color, palette),
+    // No colour eases. A gradient cannot fade: held or in progress it goes at once, and a
+    // fill, an ink or a filter that faded after it left the label unreadable meanwhile.
+    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
     '&:hover': {
       filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette), themeContrast(theme).text)})`,
       transform: `translateY(${rem(theme, -2)})`,

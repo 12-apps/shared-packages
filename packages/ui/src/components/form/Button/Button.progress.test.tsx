@@ -61,6 +61,10 @@ describe('Button with progress', () => {
     const button = screen.getByTestId('b');
     expect(getComputedStyle(button).backgroundImage).toBe('none');
     expect(emittedCss(button)).toMatch(/:hover[^{]*\{[^}]*background-image:\s*none/);
+    // The gradient's hover brightness would lift the track under its label.
+    expect(emittedCss(button)).toMatch(/:hover[^{]*\{[^}]*filter:\s*none/);
+    // The image goes at once, so nothing the label reads on may fade in after it.
+    expect(getComputedStyle(button).transition).not.toMatch(/all|color|background|filter/);
   });
 
   it('paints a track and a fill that hold the contrast the theme declares (FUT-8028)', () => {
