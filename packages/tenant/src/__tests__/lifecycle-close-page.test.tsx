@@ -5,7 +5,7 @@
  * screen and the refusal readers behave as the screens they were extracted
  * from (keep list K-P, K-D, K-B, K-R), and every word on screen is the pack's.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createClosingScreens } from '../lifecycle/react';
@@ -114,7 +114,13 @@ describe('the close dialog (K-D)', () => {
     fireEvent.click(opener);
     return { ...utils, opener };
   }
-  const confirmButton = () => screen.getByRole('button', { name: '«h.closeAction»' });
+  /**
+   * A button of the open dialog. Asked inside the dialog, never the whole document: a role query reads the
+   * computed style of each node it walks, and jsdom resolves that against every emotion rule in the page,
+   * again after each change. Over the whole document that took these cases past the limit under load (FUT-7584).
+   */
+  const dialogButton = (name: string) => within(screen.getByTestId('close-ward-dialog')).getByRole('button', { name });
+  const confirmButton = () => dialogButton('«h.closeAction»');
 
   it('opens with the pack words, the undo note first, and focus on the way back (K-D1…K-D3)', async () => {
     await openDialog();
@@ -126,18 +132,24 @@ describe('the close dialog (K-D)', () => {
     expect(wordsNotFromPack(dialog.textContent ?? '', [NAME])).toBe('');
   });
 
-  const off = () => confirmButton().hasAttribute('disabled') || confirmButton().getAttribute('aria-disabled') === 'true';
+  /** Whether that button is off. A case that reads it again and again asks for it once and passes it in. */
+  function off(button: HTMLElement = confirmButton()): boolean {
+    // Still the one on screen: a button that was replaced would answer with what it last showed.
+    expect(button.isConnected).toBe(true);
+    return button.hasAttribute('disabled') || button.getAttribute('aria-disabled') === 'true';
+  }
 
   it('lights the confirm only with a reason and the name as the server compares it (K-D5, K-D7)', async () => {
     await openDialog(hostState());
     await screen.findByTestId('close-ward-dialog');
+    const confirm = confirmButton();
     fireEvent.change(field('close-ward-reason'), { target: { value: 'ab' } });
     fireEvent.change(field('close-ward-name'), { target: { value: '  hospital   SANTA clara ' } });
-    expect(off()).toBe(true);
+    expect(off(confirm)).toBe(true);
     fireEvent.change(field('close-ward-reason'), { target: { value: 'moving' } });
-    expect(off()).toBe(false);
+    expect(off(confirm)).toBe(false);
     fireEvent.change(field('close-ward-name'), { target: { value: 'Other' } });
-    expect(off()).toBe(true);
+    expect(off(confirm)).toBe(true);
     expect(screen.getByText(`«h.nameMismatch» «h.nameHint(${NAME})»`)).toBeTruthy();
   });
 
@@ -191,9 +203,9 @@ describe('the close dialog (K-D)', () => {
   /** Escape, the close button and the way back: each must leave the dialog up. */
   function tryEveryWayOut(dialog: HTMLElement): void {
     fireEvent.keyDown(dialog, { key: 'Escape' });
-    const closeButton = screen.queryByRole('button', { name: '«h.closeLabel»' });
+    const closeButton = within(dialog).queryByRole('button', { name: '«h.closeLabel»' });
     if (closeButton !== null) fireEvent.click(closeButton);
-    fireEvent.click(screen.getByRole('button', { name: '«h.cancel»' }));
+    fireEvent.click(dialogButton('«h.cancel»'));
   }
 
   it('cannot be closed while the close is with the server (K-D7)', async () => {
@@ -211,7 +223,7 @@ describe('the close dialog (K-D)', () => {
   it('cannot be closed while the PIN is with the server (K-D7)', async () => {
     await openDialog(hostState({ pin: pin({ busy: true }) }));
     const dialog = await screen.findByTestId('close-ward-dialog');
-    expect(screen.getByRole('button', { name: '«h.closeLabel»' })).toBeTruthy();
+    expect(dialogButton('«h.closeLabel»')).toBeTruthy();
     tryEveryWayOut(dialog);
     // Each way out answers synchronously (the dialog is unmounted in the same act), so a dialog still here stayed.
     expect(screen.getByTestId('close-ward-dialog')).toBeTruthy();
