@@ -18,7 +18,8 @@ import { alpha, blend } from '../../../tokens/color';
 import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
-import { hoverFill } from '../../../tokens/hover-fill';
+import { hoverFill, tintOf } from '../../../tokens/hover-fill';
+import { roleAsText } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
@@ -84,7 +85,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
     borderRadius: theme.spacing(PILL_TAB.radius),
     marginHorizontal: theme.spacing(PILL_TAB.mx),
   };
-  if (!selected) return { ...frame, backgroundColor: pressed ? alpha(main, PILL_TAB.hoverWash) : 'transparent' };
+  if (!selected) return { ...frame, backgroundColor: pressed ? alpha(tintOf(theme.palette.primary), PILL_TAB.hoverWash) : 'transparent' };
   return {
     ...frame,
     backgroundColor: pressed ? hoverFill(theme.palette.primary, theme.contrast.text) : main,
@@ -126,7 +127,8 @@ function labelInk(theme: UiTheme, { variant, color }: TabsPaintArgs, state: TabS
   if (selected && variant === 'pills') return palette.primary.contrastText;
   if (selected && variant === 'underline') return palette.primary.main;
   if (disabled) return palette.text.disabled;
-  if (selected) return palette[color].main;
+  // Pressed, the default tab lies on the hover wash.
+  if (selected) return pressed && variant === 'default' ? roleAsText(theme, palette[color]) : palette[color].main;
   if (pressed && variant === 'underline') return palette.primary.main;
   return palette.text.secondary;
 }

@@ -11,6 +11,7 @@ import { revealOffset, useRevealSelected } from './use-reveal-selected.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Text as UiText } from '../../typography/Text/Text.native';
+import { tintOf } from '../../../tokens/hover-fill';
 
 const items: TabItem[] = [
   { id: 'a', label: 'Itens', content: <Text>corpo a</Text>, count: { value: 2 } },
@@ -325,7 +326,7 @@ describe('tabsPaint', () => {
     const pills = paint({ variant: 'pills' });
     expect(pills.tab(on).backgroundColor).toBe(theme.palette.primary.main);
     expect(pills.tab({ ...on, pressed: true }).backgroundColor).toBe(theme.palette.primary.dark);
-    expect(pills.tab({ ...off, pressed: true }).backgroundColor).toBe(alpha(theme.palette.primary.main, 0.08));
+    expect(pills.tab({ ...off, pressed: true }).backgroundColor).toBe(alpha(tintOf(theme.palette.primary), 0.08));
     expect(pills.indicator).toBeNull();
   });
 

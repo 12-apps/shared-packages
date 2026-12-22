@@ -16,12 +16,13 @@ import { NATIVE_TEXT_ALIGN } from '../Text/Text.metrics';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { HeadingLevel } from '../../../tokens/heading-scale';
+import { roleAsText } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
 const inkFor = (theme: UiTheme, color: ColorValue): string =>
-  color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main;
+  color === 'neutral' ? theme.palette.text.primary : roleAsText(theme, theme.palette[color]);
 
 export interface HeadingStyleArgs {
   /** The step to DRAW — `size ?? level`, already resolved to a name the scale has. */

@@ -3,6 +3,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { themeHoverFill } from '../../../tokens/contrast';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 /** The close affordance's class, so the strip can ink it for the ground of its variant. */
@@ -49,7 +50,7 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
         minWidth: 'auto',
         transition: 'all 0.3s ease',
         '&:hover': {
-          backgroundColor: alpha(theme.palette.primary.main, PILL_TAB.hoverWash),
+          backgroundColor: alpha(tintOf(theme.palette.primary), PILL_TAB.hoverWash),
           transform: `translateY(${rem(theme, -1)})`,
         },
         '&.Mui-selected': {

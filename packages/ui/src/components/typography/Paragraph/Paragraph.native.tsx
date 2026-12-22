@@ -15,12 +15,13 @@ import {
 import type { ParagraphProps, ParagraphVariant } from './Paragraph.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleAsText } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
 const inkFor = (theme: UiTheme, color: ColorValue): string =>
-  color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main;
+  color === 'neutral' ? theme.palette.text.primary : roleAsText(theme, theme.palette[color]);
 
 /** `lead` and `small` step up or down relative to the scale, but only at the default size. */
 const sizeOverride = (size: SizeValue, atDefault: number): number =>
