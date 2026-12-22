@@ -2,29 +2,27 @@ import * as React from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 /**
- * Whether the person asked the system for less motion, followed while it
- * changes: what `prefers-reduced-motion` is on the web. The first answer comes
- * a moment after mount, so nothing should animate ON mount because of it.
+ * WHETHER THE PERSON ASKED THE DEVICE FOR LESS MOTION.
+ *
+ * `prefers-reduced-motion`, as React Native answers it: a promise for the
+ * setting now and an event for each later change. Until the promise settles the
+ * answer is `true`: something drawn in the first frame stands still rather than
+ * moving for a person who asked it not to.
  */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
+  const [reduced, setReduced] = React.useState(true);
 
   React.useEffect(() => {
-    // The first answer, unless a change already told us more, or nobody listens.
-    let awaited = true;
+    let mounted = true;
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (awaited) setReduced(enabled);
+      if (mounted) setReduced(enabled);
     });
-    const follow = (enabled: boolean) => {
-      awaited = false;
-      setReduced(enabled);
-    };
-    // react-native-web returns nothing here where there is no `matchMedia`.
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', follow) as
+    // `undefined` under react-native-web where the browser has no `matchMedia`.
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced) as
       | { remove: () => void }
       | undefined;
     return () => {
-      awaited = false;
+      mounted = false;
       subscription?.remove();
     };
   }, []);
