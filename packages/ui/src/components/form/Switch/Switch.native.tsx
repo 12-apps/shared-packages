@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 
 import { resolveSwitchProps, withoutSwitchProps, type ResolvedSwitchProps } from './Switch.helpers';
-import { SwitchInternalsContext } from './Switch.internal.native';
+import { SwitchInternalsContext, restingTrackPaint } from './Switch.internal.native';
 import {
   descriptionTextStyle,
   helperTextStyle,
@@ -209,7 +209,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
       <View
         style={[
           trackStyle(theme, paint, palette, geometry, look, state),
-          restingTrack === undefined || checked ? null : { backgroundColor: restingTrack },
+          restingTrackPaint(restingTrack, checked),
         ]}
       />
       {showsTrackLabels(variant, onText, offText) ? (

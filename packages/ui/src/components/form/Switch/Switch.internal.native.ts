@@ -17,3 +17,7 @@ export interface SwitchInternals {
 }
 
 export const SwitchInternalsContext = React.createContext<SwitchInternals>({});
+
+/** The track's own paint stands while the switch is on, and when no composition set a resting colour. */
+export const restingTrackPaint = (restingTrack: string | undefined, checked: boolean): ViewStyle | null =>
+  restingTrack === undefined || checked ? null : { backgroundColor: restingTrack };
