@@ -12,7 +12,7 @@ export const NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR = {
     1030: "Muitos pedidos no momento",
     1040: "Acidente ou falta de água ou luz",
     1050: "Cliente pediu o cancelamento",
-    1060: "Restaurante sem entregador",
+    1060: "Restaurante sem motoboy",
     1070: "Cardápio desatualizado",
     1071: "Pedido fora da área de entrega",
     1072: "Área de risco",
