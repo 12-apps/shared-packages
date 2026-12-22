@@ -73,6 +73,56 @@ describe('Carousel on React Native', () => {
     expect(shown()).toBe(0);
   });
 
+  it.each<[string, string, Partial<CarouselProps>]>([
+    ['an arrow, gone once it is disabled', 'carousel-next-button', { disabled: true }],
+    ['a slide, gone once one is left', 'carousel-slide-1', { items: photos(1) }],
+  ])('reads the next swipe after one that began on %s', async (_name, id, without) => {
+    const onChange = vi.fn();
+    const { update } = await mount({ onChange, startIndex: 1 });
+    const gone = screen.getByTestId(id);
+    touch(gone, 'touchstart', [300, 100], 1000);
+    touch(gone, 'touchmove', [200, 100], 1100);
+    update({ onChange, ...without });
+    expect(gone.isConnected).toBe(false);
+    // A browser still sends the lift to the element that left.
+    touch(gone, 'touchend', [100, 100], 1200);
+    update({ onChange });
+    onChange.mockClear();
+    const before = shown();
+    swipe(300, 100);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(before + 1);
+  });
+
+  it.each<[string, boolean, () => HTMLElement]>([
+    ['the padding of the frame', false, () => frame()],
+    ['a slide', false, () => slide(0)],
+    ['a slide, the padding touched before', true, () => slide(0)],
+  ])('reads the next swipe after `loading` came and went under a finger on %s', async (_name, touchedBefore, target) => {
+    const onChange = vi.fn();
+    const props = { onChange, variant: 'cards' } as const;
+    const { update } = await mount(props);
+    const left = frame();
+    if (touchedBefore) {
+      touch(left, 'touchstart', [5, 100], 100);
+      touch(left, 'touchend', [5, 100], 150);
+    }
+    const gone = target();
+    touch(gone, 'touchstart', [300, 100], 1000);
+    touch(gone, 'touchmove', [200, 100], 1100);
+    update({ ...props, loading: true });
+    expect(left.isConnected).toBe(false);
+    // Counted, because an error thrown inside a listener reaches no `expect`.
+    const ends = vi.fn();
+    left.addEventListener('touchend', ends);
+    touch(gone, 'touchend', [100, 100], 1200);
+    expect(ends).toHaveBeenCalledOnce();
+    expect(onChange).not.toHaveBeenCalled();
+
+    update({ ...props, loading: false });
+    swipe(300, 100);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
   it('pages from the arrows, the indicators and the thumbnails', async () => {
     await mount({ showThumbnails: true });
     fireEvent.click(screen.getByTestId('carousel-next-button'));

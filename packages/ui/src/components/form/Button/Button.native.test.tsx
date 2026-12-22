@@ -269,6 +269,33 @@ describe('Button (native)', () => {
     expect(screen.getByTestId('under')).not.toHaveAttribute('underline');
   });
 
+  it('inline: its own 40px line, as wide as its label, and the prop stays off the element', () => {
+    render(
+      <Button variant="text" size="sm" inline underline dataTestId="copy">
+        Copiar endereço
+      </Button>,
+    );
+    const copy = screen.getByTestId('copy');
+    expect(copy).toHaveStyle({ minHeight: `${Math.max(fieldHeightPx(DEFAULT_FIELD_HEIGHT, 'sm'), 40)}px`, alignSelf: 'flex-start', minWidth: '0px' });
+    expect(copy).not.toHaveAttribute('inline');
+    expect(labelOf('copy').style.textDecoration).toBe('underline');
+  });
+
+  it('inline with a taller minTapHeight keeps the caller floor; a shorter one keeps the 40px line', () => {
+    render(
+      <>
+        <Button variant="text" size="sm" inline minTapHeight={48} dataTestId="tall">
+          Copiar endereço
+        </Button>
+        <Button variant="text" size="sm" inline minTapHeight={24} dataTestId="short">
+          Copiar endereço
+        </Button>
+      </>,
+    );
+    expect(screen.getByTestId('tall')).toHaveStyle({ minHeight: `${Math.max(fieldHeightPx(DEFAULT_FIELD_HEIGHT, 'sm'), 48)}px` });
+    expect(screen.getByTestId('short')).toHaveStyle({ minHeight: `${Math.max(fieldHeightPx(DEFAULT_FIELD_HEIGHT, 'sm'), 40)}px` });
+  });
+
   it('underline while loading: the spinner stands over the transparent label', () => {
     render(
       <Button variant="text" underline loading dataTestId="busy">

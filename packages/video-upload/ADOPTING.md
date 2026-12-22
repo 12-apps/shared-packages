@@ -153,6 +153,31 @@ queue.handle('video.process', ({ videoKey }) => videos.processVideo(videoKey));
   `detail` goes to the logger, never to a person. A throw is a
   `conversion_failed`.
 
+The one that ships runs the host's own ffmpeg:
+
+```ts
+import { createFfmpegTranscoder } from '@12-apps/video-upload/server';
+
+const transcoder = createFfmpegTranscoder({
+  ffmpegPath: 'ffmpeg',
+  ffprobePath: 'ffprobe',
+  timeoutMs: 5 * 60_000,
+});
+```
+
+- Install ffmpeg in the image of the **worker** (`apt-get install ffmpeg`, or
+  `apk add ffmpeg`). It must be 4.4 or later, and list `libx264` and `libwebp` in
+  `ffmpeg -encoders`.
+- The queue must give a job longer than `timeoutMs`, or it delivers the job again
+  while the first is still converting.
+- The worker must run on Linux with a `/bin/sh`. Elsewhere `createFfmpegTranscoder`
+  throws `VideoUploadConfigError`, because it cannot limit the memory of ffmpeg.
+- Run few conversions at once: one keeps about four cores busy. Allow 1.5 GiB of memory
+  for each, on top of the worker's own needs: ffprobe and ffmpeg run one at a time, each
+  held to 1500 MiB (README.md). Leave its temporary directory room for the original plus
+  the result.
+- README.md states what comes out, and why it has no sound.
+
 ## 7. `onSettled`
 
 Called with `(videoKey, result)` once a video turns `ready` or `failed`, by the

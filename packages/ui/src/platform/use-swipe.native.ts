@@ -32,6 +32,8 @@ const IS_WEB = Platform.OS === 'web';
 interface WebEvent {
   type: string;
   target: WebNode;
+  /** On a touch event, the fingers still down. */
+  touches: { length: number };
   preventDefault: () => void;
   stopPropagation: () => void;
 }
@@ -91,11 +93,17 @@ function swallowDragClick(node: WebNode, drag: DragFlag): () => void {
  * element has left the page, and from there it reaches no ancestor. React
  * Native's responder, which listens on the document, would never hear the
  * finger lift: it would hold this drag open, and read the next one as more of
- * it. So the end of such a touch is sent again from the swiped view.
+ * it. So the end of such a touch is sent again from the swiped view. Once that
+ * view has left too there is nothing to send: its responder ended with it, and
+ * an end sent from it would come back here for ever.
  */
 function hearLostTouchEnd(node: WebNode): () => void {
   const sendAgain = (event: WebEvent): void => {
-    if (event.target.isConnected) return;
+    if (event.touches.length === 0) {
+      event.target.removeEventListener('touchend', sendAgain);
+      event.target.removeEventListener('touchcancel', sendAgain);
+    }
+    if (event.target.isConnected || !node.isConnected) return;
     const Again = event.constructor as new (type: string, init: WebEvent) => WebEvent;
     node.dispatchEvent(new Again(event.type, event));
   };
@@ -116,6 +124,8 @@ function useWebTouch(drag: DragFlag): React.RefCallback<View> {
     (view: View | null) => {
       detach.current.forEach((undo) => undo());
       detach.current = [];
+      // A view that left will not hear the finger that was on it lift.
+      drag.end();
       if (!IS_WEB || !view) return;
       const node = view as unknown as WebNode;
       detach.current = [swallowDragClick(node, drag), hearLostTouchEnd(node)];

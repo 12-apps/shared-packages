@@ -1,8 +1,13 @@
 import { Icon } from '@12-apps/ui/icons';
+import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
+import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
-import { useBreakpointDown, useBreakpointUp } from '@12-apps/ui/provider';
+import { TargetCard } from '@12-apps/ui/layout/TargetCard';
+import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
+import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -28,11 +33,23 @@ const DEVICE_GLYPHS = [
 function BreakpointReadout(): React.JSX.Element {
   const phone = useBreakpointDown('sm');
   const desktop = useBreakpointUp('md');
+  const touch = useCoarsePointer();
   return (
     <Stack direction="row" gap={2} testID="pieces-breakpoints">
       <Text testID="pieces-down-sm">{`down sm: ${phone ? 'yes' : 'no'}`}</Text>
       <Text testID="pieces-up-md">{`up md: ${desktop ? 'yes' : 'no'}`}</Text>
+      <Text testID="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
+  );
+}
+
+/** FUT-7062: a press anywhere on the card is the heading's button's press. */
+function Target(): React.JSX.Element {
+  const [presses, setPresses] = React.useState(0);
+  return (
+    <TargetCard heading="Printers" onClick={() => setPresses((count) => count + 1)} testID="pieces-target">
+      <Text testID="pieces-target-presses">{`Opened ${presses} times`}</Text>
+    </TargetCard>
   );
 }
 
@@ -47,10 +64,43 @@ function Card({ title, testID }: { title: string; testID: string }): React.JSX.E
   );
 }
 
+/** A router that goes nowhere: the link here is measured, not followed. */
+const ROUTER: NavigationBinding = {
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
+};
+
+/** An action closing a sentence, a tile's number, and a text link a finger can press. */
+function SentencePieces(): React.JSX.Element {
+  return (
+    <NavigationProvider binding={ROUTER}>
+      <List bullets gap={0.5} testID="pieces-bullets">
+        <List.Item testID="pieces-bullet-row">
+          <Text testID="pieces-sentence">The printer is offline. </Text>
+          <Button variant="text" size="sm" underline inline testID="pieces-inline">Reconnect it</Button>
+        </List.Item>
+        <List.Item>
+          <Text>Two screens wait for a name.</Text>
+        </List.Item>
+      </List>
+      <Text variant="figure" testID="pieces-figure">12</Text>
+      <Stack direction="row" gap={3} testID="pieces-links">
+        <Link to="/a" testID="pieces-link">Plain link</Link>
+        <Link to="/b" minTapHeight={40} testID="pieces-link-tall">Tall link</Link>
+      </Stack>
+    </NavigationProvider>
+  );
+}
+
 export function LayoutPiecesSection(): React.JSX.Element {
   return (
     <Section title="Layout pieces" testID="section-layout-pieces">
       <BreakpointReadout />
+      <Box maxWidth={240}>
+        <Text balance testID="pieces-balanced">A heading long enough to wrap over two even lines</Text>
+      </Box>
+      <SentencePieces />
       <Columns columns={[3, 2]} from={760} gap={2} align="start" testID="pieces-columns">
         <Card title="Install the device" testID="pieces-col-a" />
         <Card title="Waiting devices" testID="pieces-col-b" />
@@ -104,10 +154,12 @@ export function LayoutPiecesSection(): React.JSX.Element {
           483 920
         </Text>
       </Box>
+      <Target />
       <Stack direction="row" gap={1.5} wrap testID="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} testID={`pieces-glyph-${name}`} />
         ))}
+        <Icon glyph={LockOpenOutlined} size="lg" label="LockOpenOutlined" testID="pieces-glyph-LockOpenOutlined" />
       </Stack>
     </Section>
   );

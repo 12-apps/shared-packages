@@ -201,4 +201,9 @@ describe('CardKebab (native)', () => {
     fireEvent.click(screen.getByTestId('m-rename'));
     expect(rename).toHaveBeenCalledTimes(1);
   });
+
+  it('tapSize draws the trigger as a square of that many px with no padding', () => {
+    render(<CardKebab menuLabel="More" dataTestId="kebab" tapSize={40} items={items()} />);
+    expect(screen.getByTestId('kebab')).toHaveStyle({ width: '40px', height: '40px', paddingLeft: '0px', paddingTop: '0px' });
+  });
 });

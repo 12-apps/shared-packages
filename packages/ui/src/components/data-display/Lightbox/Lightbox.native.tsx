@@ -11,7 +11,7 @@ import { LightboxControls } from './LightboxControls.native';
 import { LightboxPhoto, LightboxVideo } from './LightboxPhoto.native';
 import { LightboxThumbnails } from './LightboxThumbnails.native';
 import { type LightboxState, type ResolvedLightboxProps, useLightbox } from './useLightbox.native';
-import { useReducedMotionAnswer } from '../../../platform/use-reduced-motion.native';
+import { useReducedMotionAnswer } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';

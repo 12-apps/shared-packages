@@ -140,8 +140,8 @@ export const ProductGallery: Story = {
     const box = frame.getBoundingClientRect();
     await expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
 
-    // The photo is drawn: react-native-web adds its hidden `img` only once it has loaded.
-    await waitFor(() => expect(gallery.getByTestId('carousel-slide-0').querySelector('img')).not.toBeNull());
+    // The photo is drawn: react-native-web adds its hidden `img` before it loads, and only a loaded one has a width.
+    await waitFor(() => expect(gallery.getByTestId('carousel-slide-0').querySelector('img')).toHaveProperty('naturalWidth', 800));
 
     // The browser keeps the vertical drag, so the page scrolls under a finger.
     await expect(getComputedStyle(frame).touchAction).toContain('pan-y');
