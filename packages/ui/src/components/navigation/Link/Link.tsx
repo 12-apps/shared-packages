@@ -8,6 +8,7 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
+import { roleAsText } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -97,6 +98,8 @@ export const linkTapStyles =
     return { paddingBlock: spare, marginBlock: `calc(-1 * ${spare})` };
   };
 
+const linkInk = (theme: Theme): CSSObject => ({ color: roleAsText(theme, theme.palette.primary) });
+
 /**
  * A link to a screen of the host, on the host's router (`NavigationProvider`).
  *
@@ -144,7 +147,7 @@ export function Link({
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}
-      sx={tapFloor === undefined ? undefined : linkTapStyles(tapFloor)}
+      sx={[!disabled && linkInk, tapFloor !== undefined && linkTapStyles(tapFloor)]}
     >
       {children}
     </MuiLink>

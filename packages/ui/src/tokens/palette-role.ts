@@ -1,5 +1,5 @@
 import { darken, lighten } from './color';
-import { DEFAULT_CONTRAST } from './contrast.core';
+import { DEFAULT_CONTRAST, resolveContrast, type UiContrastOptions } from './contrast.core';
 import { fillUnderInk, holdContrast, inkOn, isTranslucent, pageGrounds, roleAtRest } from './hold-contrast';
 import { hoverFill, hoverUnderInk, tintOf } from './hover-fill';
 import { ABSOLUTE_INK } from './ink.core';
@@ -79,15 +79,17 @@ export function opaqueRole<T extends Omit<UiPaletteColor, 'light'> & { light?: s
   return { ...role, main: role.declared ? fillUnderInk(main, role.contrastText, ABSOLUTE_INK, theme.contrast?.text) : main, dark: shown(role.dark), light: shown(role.light), hover: shown(role.hover) };
 }
 
+type TextTheme = { palette: Pick<UiTheme['palette'], 'background'> & { action: { hover: string } }; contrast?: UiContrastOptions };
+
 /**
  * A role that moved, as text. It moved until its label read on it, which can leave it a hair
  * from the brand's own colour: on a flat gradient Card the text sank into the ground. Held on
  * the page under the hover wash as well, it clears both. A role that did not move is as typed.
  */
-export const roleAsText = (theme: UiTheme, role: UiPaletteColor): string => {
+export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => {
   if (role.main === tintOf(role)) return role.main;
   const grounds = pageGrounds(theme);
-  return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], theme.contrast.text, ABSOLUTE_INK);
+  return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
 
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
