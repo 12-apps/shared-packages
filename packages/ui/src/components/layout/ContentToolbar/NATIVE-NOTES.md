@@ -7,6 +7,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - Every ink the component paints is held at 4.5:1 on its own ground, in light and dark, so a muted or a pill label can be darker (lighter at night) than the web's. The "no results" line is not faded as the web's disabled menu item is.
 - A disabled "Clear" keeps the native `Button`'s faded paint.
 - The triggers have no hover tint, and the outlined and pill triggers show no pressed tint.
-- The pill's clear cross is a button beside the trigger, drawn over its left side, not an element inside it.
+- The pill's clear cross is a button beside the trigger, the left end of the chip, 40 wide for a finger, not an element inside it.
+- Beside a long label the inline value keeps 80 px, and a long value shortens before the label does.
 - While the keyboard is up the menu moves above it and its list scrolls; the web has no soft keyboard to make room for.
 - `data-testid` names the trigger, `-clear`, `-search`, `-no-results`, and on native also `-paper` and `-backdrop`.

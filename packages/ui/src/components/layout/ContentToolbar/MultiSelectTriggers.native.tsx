@@ -7,6 +7,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Button } from '../../form/Button/Button.native';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 
 export interface TriggerProps {
   label: string;
@@ -26,11 +27,17 @@ const fontOf = (family: string | undefined, size: number, weight: number): TextS
   fontWeight: String(weight) as TextStyle['fontWeight'],
 });
 
+/**
+ * The trigger's end that meets the clear cross. A plain object: on the web a
+ * `StyleSheet` entry loses to the Button's own inline radius.
+ */
+const JOINED = { borderLeftWidth: 0, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 };
+
 /** Compact `Label:` text button for a horizontal toolbar (the default layout). */
 export function InlineTrigger({ label, triggerLabel, open, onOpen, anchorRef, testId }: TriggerProps): React.JSX.Element {
   const theme = useUiTheme();
   const inks = triggerInks(theme);
-  const { fontSize, fontWeight, chevron } = MULTI_SELECT.inline;
+  const { fontSize, fontWeight, chevron, valueMinWidth } = MULTI_SELECT.inline;
   const family = theme.typography.fontFamily;
   return (
     <View style={[styles.inline, { gap: theme.spacing(1) }]}>
@@ -46,7 +53,10 @@ export function InlineTrigger({ label, triggerLabel, open, onOpen, anchorRef, te
         onPress={onOpen}
         icon={<Icon name="KeyboardArrowDown" size={chevron} color={inks.text} />}
         iconPosition="right"
-        style={[styles.shrink, { minWidth: 0, paddingHorizontal: theme.spacing(1), gap: theme.spacing(0.5) }]}
+        style={[
+          styles.givesWayFirst,
+          { minWidth: valueMinWidth, paddingHorizontal: theme.spacing(1), gap: theme.spacing(0.5) },
+        ]}
       >
         <Text numberOfLines={1} style={[styles.shrink, fontOf(family, fontSize, fontWeight), { color: inks.text }]}>
           {triggerLabel}
@@ -94,20 +104,32 @@ export type PillTriggerProps = TriggerProps & {
 
 /**
  * Rounded outlined chip (`Label ▾`, `Label (N) ▾` when selected) for a filter
- * row. The clear cross is drawn on the pill but is a button BESIDE the trigger,
- * not inside it: a screen reader reaches both, and pressing it opens nothing.
+ * row. The clear cross is the left end of the chip and a button BESIDE the
+ * trigger, not inside it: a screen reader reaches both, and pressing it opens
+ * nothing.
  */
 export function PillTrigger(props: PillTriggerProps): React.JSX.Element {
   const { label, open, onOpen, anchorRef, testId, selectedCount, onClear, clearLabel } = props;
   const theme = useUiTheme();
   const active = selectedCount > 0;
   const look = pillLook(theme, active);
-  const { fontSize, fontWeight, chevron, clear } = MULTI_SELECT.pill;
+  const { fontSize, fontWeight, chevron, clear, clearTarget } = MULTI_SELECT.pill;
   const inset = theme.spacing(1.5);
-  // The cross, its inset and half a unit before the label.
-  const leading = inset + clear + theme.spacing(0.5);
+  const paint = { borderColor: look.edge, backgroundColor: look.ground };
+  const radius = theme.radius.field;
   return (
     <View style={styles.pill}>
+      {active ? (
+        <Pressable
+          role="button"
+          aria-label={clearLabel}
+          testID={testId === undefined ? undefined : `${testId}-clear`}
+          onPress={onClear}
+          style={[styles.cross, paint, { width: clearTarget, borderTopLeftRadius: radius, borderBottomLeftRadius: radius }]}
+        >
+          <Icon name="Close" size={clear} color={look.cross} />
+        </Pressable>
+      ) : null}
       <Button
         ref={anchorRef}
         variant="outline"
@@ -119,13 +141,9 @@ export function PillTrigger(props: PillTriggerProps): React.JSX.Element {
         iconPosition="right"
         style={[
           styles.shrink,
-          {
-            minWidth: 0,
-            paddingHorizontal: inset,
-            borderColor: look.edge,
-            backgroundColor: look.ground,
-          },
-          active ? { paddingLeft: leading } : null,
+          { minWidth: 0, paddingHorizontal: inset },
+          paint,
+          active ? [JOINED, { paddingLeft: theme.spacing(0.5) }] : null,
         ]}
       >
         <Text
@@ -135,17 +153,6 @@ export function PillTrigger(props: PillTriggerProps): React.JSX.Element {
           {active ? `${label} (${selectedCount})` : label}
         </Text>
       </Button>
-      {active ? (
-        <Pressable
-          role="button"
-          aria-label={clearLabel}
-          testID={testId === undefined ? undefined : `${testId}-clear`}
-          onPress={onClear}
-          style={[styles.cross, { width: leading }]}
-        >
-          <Icon name="Close" size={clear} color={look.cross} />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -154,7 +161,14 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%' },
   stacked: { alignSelf: 'stretch' },
   value: { flex: 1, textAlign: 'left' },
-  pill: { alignSelf: 'flex-start', maxWidth: '100%' },
+  pill: { flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%' },
   shrink: { flexShrink: 1, minWidth: 0 },
-  cross: { position: 'absolute', left: 0, top: 0, bottom: 0, alignItems: 'flex-end', justifyContent: 'center' },
+  // The inline value shortens before the label that names it does.
+  givesWayFirst: { flexShrink: 1000 },
+  cross: {
+    borderWidth: FIELD_BORDER_WIDTH,
+    borderRightWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

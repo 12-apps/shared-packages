@@ -192,7 +192,7 @@ describe('MultiSelectDropdown (native) triggers', () => {
     expect(trigger()).toHaveTextContent(/^Papéis$/);
   });
 
-  it('tints and outlines the pill only while something is selected, and keeps room for the cross', () => {
+  it('tints and outlines the pill, cross included, only while something is selected', () => {
     const theme = createUiTheme();
     const { rerender } = render(<Held layout="pill" selected={new Set()} />);
     const rest = pillLook(theme, false);
@@ -203,8 +203,13 @@ describe('MultiSelectDropdown (native) triggers', () => {
     const active = pillLook(theme, true);
     sameColor(css(trigger()).backgroundColor, active.ground);
     sameColor(css(trigger()).borderTopColor, theme.palette.primary.main);
-    expect(css(trigger()).paddingLeft).toBe(`${theme.spacing(1.5) + 14 + theme.spacing(0.5)}px`);
-    expect(css(screen.getByTestId('roles-clear')).width).toBe(css(trigger()).paddingLeft);
+    expect(css(trigger()).paddingLeft).toBe(`${theme.spacing(0.5)}px`);
+    const cross = css(screen.getByTestId('roles-clear'));
+    expect(cross.width).toBe('40px');
+    sameColor(cross.backgroundColor, active.ground);
+    for (const side of [cross.borderTopColor, cross.borderBottomColor, cross.borderLeftColor]) {
+      sameColor(side, active.edge);
+    }
   });
 
   it('outlines the stacked field in the field edge on its paper', () => {
@@ -713,8 +718,9 @@ describe('MultiSelectDropdown (native) measures', () => {
     ]);
     expect(styleOf(name, 'text-overflow', 'flex-shrink', 'min-width')).toEqual(['ellipsis', '1', '0px']);
     expect(name.style.fontSize).toBe('14px');
+    // The value gives way long before the label, down to what keeps it readable.
     expect(styleOf(trigger(), 'flex-shrink', 'min-width', 'padding-left', 'padding-right', 'gap')).toEqual([
-      '1', '0px', px(1), px(1), px(0.5),
+      '1000', '80px', px(1), px(1), px(0.5),
     ]);
     // A text button: no fill and no outline of its own.
     expect(styleOf(trigger(), 'background-color', 'border-top-width')).toEqual(['rgba(0, 0, 0, 0)', '0px']);
@@ -737,19 +743,26 @@ describe('MultiSelectDropdown (native) measures', () => {
     expect(value.compareDocumentPosition(trigger().querySelector('svg') as Element)).toBe(4);
   });
 
-  it('lays the pill out with its cross over the left end', () => {
+  it('lays the pill out as one row, its cross joined to the left end', () => {
     render(<Held layout="pill" selected={new Set(['lanches'])} />);
-    expect(styleOf(holder(trigger()), 'align-self', 'max-width')).toEqual(['flex-start', '100%']);
+    expect(styleOf(holder(trigger()), 'flex-direction', 'align-self', 'max-width')).toEqual(['row', 'flex-start', '100%']);
     expect(styleOf(trigger(), 'flex-shrink', 'min-width', 'padding-right')).toEqual(['1', '0px', px(1.5)]);
+    expect(
+      styleOf(trigger(), 'border-left-width', 'border-top-left-radius', 'border-bottom-left-radius'),
+    ).toEqual(['0px', '0px', '0px']);
     const value = within(trigger()).getByText('Papéis (1)');
     expect(styleOf(value, 'flex-shrink', 'min-width')).toEqual(['1', '0px']);
     const chevron = trigger().querySelector('svg') as Element;
     expect(chevron).toHaveAttribute('width', '16');
     expect(value.compareDocumentPosition(chevron)).toBe(4);
     const cross = screen.getByTestId('roles-clear');
-    expect(styleOf(cross, 'position', 'left', 'top', 'bottom', 'align-items', 'justify-content')).toEqual([
-      'absolute', '0px', '0px', '0px', 'flex-end', 'center',
-    ]);
+    expect(cross.compareDocumentPosition(trigger())).toBe(4);
+    const radius = `${createUiTheme().radius.field}px`;
+    expect(
+      styleOf(cross, 'border-top-width', 'border-bottom-width', 'border-left-width', 'border-right-width'),
+    ).toEqual(['1px', '1px', '1px', '0px']);
+    expect(styleOf(cross, 'border-top-left-radius', 'border-bottom-left-radius')).toEqual([radius, radius]);
+    expect(styleOf(cross, 'align-items', 'justify-content')).toEqual(['center', 'center']);
     expect(cross.querySelector('svg')).toHaveAttribute('width', '14');
   });
 

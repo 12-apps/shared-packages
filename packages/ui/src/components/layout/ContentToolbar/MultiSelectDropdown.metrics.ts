@@ -4,9 +4,11 @@ export const MULTI_SELECT = {
   autoSearchAbove: 8,
   menuMinWidth: 180,
   menuMaxHeight: 360,
-  inline: { fontSize: 14, fontWeight: 600, chevron: 14 },
+  /** `valueMinWidth` is what the value keeps beside a long label (native). */
+  inline: { fontSize: 14, fontWeight: 600, chevron: 14, valueMinWidth: 80 },
   stacked: { labelFontSize: 12, labelFontWeight: 500, fontSize: 14, fontWeight: 400, chevron: 18 },
-  pill: { fontSize: 13, fontWeight: 600, chevron: 16, clear: 14 },
+  /** `clearTarget` is the width of the native clear button, a touch target. */
+  pill: { fontSize: 13, fontWeight: 600, chevron: 16, clear: 14, clearTarget: 40 },
   /** MUI's `body1`, which the web's menu rows inherit. */
   row: { fontSize: 16 },
   search: { icon: 16 },
