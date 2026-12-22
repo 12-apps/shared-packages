@@ -79,8 +79,8 @@ describe('Sidebar (native): looks', () => {
     expect(styleOf(root())).toMatchObject({ height: '100%', overflowX: 'hidden', flexDirection: 'column' });
   });
 
-  it('draws fixed on paper with a line on its right, whatever the position', async () => {
-    draw({ position: 'right' });
+  it('draws a fixed sidebar on the left on paper, with its line on the right edge', async () => {
+    draw();
     await settle();
     expect(styleOf(root())).toMatchObject({
       backgroundColor: asCss(palette.background.paper),
@@ -88,6 +88,36 @@ describe('Sidebar (native): looks', () => {
       borderRightColor: asCss(palette.divider),
       borderLeftWidth: '0px',
     });
+  });
+
+  it('draws a fixed sidebar on the right on paper, with its line on the left edge', async () => {
+    draw({ position: 'right' });
+    await settle();
+    expect(styleOf(root())).toMatchObject({
+      backgroundColor: asCss(palette.background.paper),
+      borderLeftWidth: '1px',
+      borderLeftColor: asCss(palette.divider),
+      borderRightWidth: '0px',
+    });
+  });
+
+  it.each([['light', createUiTheme({ mode: 'light' })], ['dark', night]] as const)(
+    'covers the page under floating with the paper of the %s theme',
+    async (_mode, theme) => {
+      render(
+        <UiProvider theme={theme}>
+          <Sidebar variant="floating">{null}</Sidebar>
+        </UiProvider>,
+      );
+      await settle();
+      expect(styleOf(root()).backgroundColor).toBe(asCss(theme.palette.background.paper));
+    },
+  );
+
+  it('lets `style` win over the ground of floating', async () => {
+    draw({ variant: 'floating', style: { backgroundColor: 'rgb(1, 2, 3)' } });
+    await settle();
+    expect(styleOf(root()).backgroundColor).toBe('rgb(1, 2, 3)');
   });
 
   it('takes the ground and the line from the dark theme', async () => {

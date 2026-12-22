@@ -3,6 +3,7 @@ import { Animated, Easing, ScrollView, View, type ViewStyle } from 'react-native
 
 import type { SidebarVariant } from './Sidebar.base';
 import {
+  contentEdge,
   isFraction,
   SIDEBAR_FLOATING,
   SIDEBAR_GLASS,
@@ -32,6 +33,7 @@ function variantStyle(theme: UiTheme, variant: SidebarVariant, position: 'left' 
         top: inset,
         bottom: inset,
         [position]: inset,
+        backgroundColor: palette.background.paper,
         borderRadius: theme.spacing(SIDEBAR_FLOATING.radius),
         boxShadow: SIDEBAR_NATIVE_THEME.floatingShadow,
         zIndex: theme.zIndex.drawer,
@@ -49,13 +51,15 @@ function variantStyle(theme: UiTheme, variant: SidebarVariant, position: 'left' 
     }
     case 'collapsible':
       return FULL_HEIGHT;
-    default:
+    default: {
+      const edge = contentEdge(position);
       return {
         ...FULL_HEIGHT,
         backgroundColor: palette.background.paper,
-        borderRightWidth: 1,
-        borderRightColor: palette.divider,
+        [`border${edge}Width`]: 1,
+        [`border${edge}Color`]: palette.divider,
       };
+    }
   }
 }
 

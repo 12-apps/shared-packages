@@ -55,6 +55,15 @@ function Menu({ items = ITEMS, ...props }: Partial<SidebarProps> & { items?: str
   );
 }
 
+/** The page's own text, as wide and as tall as the room it is given. */
+function Orders(): React.JSX.Element {
+  return (
+    <View style={{ flex: 1, overflow: 'hidden', padding: 16 }}>
+      <Label>{'Pedido em preparo, com entrega prevista para as 19h30. '.repeat(40)}</Label>
+    </View>
+  );
+}
+
 const boxOf = (element: HTMLElement): DOMRect => element.getBoundingClientRect();
 
 /** The sidebar is as tall as its parent, with the footer at its end, inside a border of at most 1px. */
@@ -105,9 +114,26 @@ export const LongContent: Story = {
   },
 };
 
+/** On the right, the line parts the sidebar from the content on its left. */
+export const RightPositioned: Story = {
+  render: () => (
+    <Page height={420}>
+      <Orders />
+      <Menu position="right" />
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    await fillsItsPage(canvasElement);
+    const { borderLeftWidth, borderRightWidth } = getComputedStyle(within(canvasElement).getByTestId('sidebar'));
+    await expect([borderLeftWidth, borderRightWidth]).toEqual(['1px', '0px']);
+  },
+};
+
+/** Over a page full of text, which must not show through. */
 export const Floating: Story = {
   render: () => (
     <Page height={420}>
+      <Orders />
       <Menu variant="floating" position="right" />
     </Page>
   ),
@@ -117,6 +143,7 @@ export const Floating: Story = {
     await expect(sidebar.top - page.top).toBeCloseTo(16, 0);
     await expect(page.bottom - sidebar.bottom).toBeCloseTo(16, 0);
     await expect(page.right - sidebar.right).toBeCloseTo(16, 0);
+    await expect(getComputedStyle(canvas.getByTestId('sidebar')).backgroundColor).toMatch(/^rgb\(/);
   },
 };
 
