@@ -236,9 +236,12 @@ export interface TenantPlacesPort<Tx = unknown> extends TenantTreePort<Tx> {
   /**
    * Write the planned place ON `tx` (one row, see `TenantPlaceDraft`) and
    * answer it. The write MUST fail (throw) when `draft.parentId` no longer
-   * names a place on `tx` (a delete committed since the plan): a foreign key
-   * on the parent column, or a guard in the same statement. Without it the new
-   * place would sit under a parent that is gone.
+   * names a place (a delete since the plan, committed or still running). This
+   * REQUIRES the parent foreign key (`ON DELETE NO ACTION` or `RESTRICT`): it
+   * checks the latest rows and waits on the parent row's lock, where a
+   * `NOT EXISTS` read in the statement sees only its snapshot and lets two
+   * overlapping acts through. Without it the new place would sit under a
+   * parent that is gone.
    */
   createPlace(draft: TenantPlaceDraft, tx: Tx): Promise<TenantPlace>;
   /** Set the place's name ON `tx`; answers the rows written (0: no such place). */
@@ -249,12 +252,17 @@ export interface TenantPlacesPort<Tx = unknown> extends TenantTreePort<Tx> {
    * Delete every place named, ON `tx`, in ONE statement; answers the rows
    * deleted. The statement MUST delete NOTHING when any place NOT in `ids` has
    * its parent among `ids` (a place created below the group since the plan was
-   * read): either it throws (a foreign key on the parent column with
-   * `ON DELETE RESTRICT`/`NO ACTION`), or it answers 0 (a `NOT EXISTS` guard on
-   * the children in the same statement). Any answer other than `ids.length` is
-   * a refusal: `delete` throws `TenantTreeError` `moved` and the caller's
-   * transaction rolls back. Never delete the named rows and leave such a
-   * place behind: it would keep a parent that no longer exists.
+   * read, committed or still running). This REQUIRES the parent foreign key
+   * (`ON DELETE NO ACTION` or `RESTRICT`): it checks the latest rows, waits on
+   * a child insert in flight, and throws. A `NOT EXISTS` guard on the children
+   * is NOT enough alone: under READ COMMITTED it reads a snapshot and takes no
+   * lock, so a child inserted by a transaction not yet committed is missed and
+   * every row goes. A guard is only extra protection on top of the key (or
+   * enough under SERIALIZABLE, or with a parent-row lock both acts take). Any
+   * answer other than `ids.length` is a refusal: `delete` throws
+   * `TenantTreeError` `moved` and the caller's transaction rolls back. Never
+   * delete the named rows and leave such a place behind: it would keep a
+   * parent that no longer exists.
    */
   deletePlaces(ids: readonly string[], tx: Tx): Promise<number>;
 }
