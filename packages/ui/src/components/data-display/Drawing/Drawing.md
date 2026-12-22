@@ -42,9 +42,9 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   character itself, not an entity: a device does not decode `&amp;` or `&#231;`.
   A literal `<` or `&` in text therefore cannot be written for both.
 - Entities a DOCTYPE declares (some editors export colours and namespaces that
-  way) are written out on both. An entity whose text holds `&` or `<`, or more
-  than 1024 characters, is not, nor is anything once a document has grown by a
-  million characters.
+  way) are written out on both. An entity whose text holds `&` or `<` (other
+  than in a comment), or more than 1024 characters, is not, nor is anything once
+  a document has grown by a million characters.
 - Use presentation attributes (`fill="…"`), not a `<style>` block: a device does
   not apply one.
 

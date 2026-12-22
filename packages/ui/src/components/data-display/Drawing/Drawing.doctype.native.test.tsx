@@ -12,6 +12,12 @@ describe('Drawing (native) with entities its DOCTYPE declares', () => {
     expect(screen.getByTestId('drawing').querySelector('rect')).toHaveAttribute('fill', '#0af');
   });
 
+  it('draws an entity whose text holds a comment, without the comment', () => {
+    const svg = `<!DOCTYPE svg [<!ENTITY t "a <!-- x --> b">]><svg viewBox="0 0 50 50"><text y="20">&t;</text></svg>`;
+    render(<Drawing svg={svg} width={32} height={32} />);
+    expect(screen.getByTestId('drawing').querySelector('text')?.textContent).toBe('a  b');
+  });
+
   it.each([
     ['in a style', `"font-family:'Arial';font-size:12;"`, '<text style="&e;" y="20">Oi</text>', 'Oi'],
     ['in text', `'say "hi"'`, '<text y="20">&e;</text>', 'say "hi"'],

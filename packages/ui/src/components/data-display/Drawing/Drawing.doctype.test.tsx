@@ -90,6 +90,13 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     expect(bodyOf(declaring(`${subset}<!ENTITY b "2">`, '<text>&b;</text>'))).toBe('<text>2</text>');
   });
 
+  it('writes out an entity whose text holds a comment, which the browser does not show', () => {
+    const written = svgDocument(declaring('<!ENTITY t "a <!-- x --> b">', '<text>&t;</text>')) ?? '';
+    const parsed = new DOMParser().parseFromString(written, 'image/svg+xml');
+    expect(parsed.getElementsByTagName('parsererror')).toHaveLength(0);
+    expect(parsed.getElementsByTagName('text')[0]?.textContent).toBe('a  b');
+  });
+
   it('leaves a billion laughs as written', () => {
     const laughs = [
       '<!ENTITY l0 "ha">',
