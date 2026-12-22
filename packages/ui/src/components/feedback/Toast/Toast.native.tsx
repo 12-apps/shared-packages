@@ -1,17 +1,16 @@
 import * as React from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ToastBaseProps, ToastVariant } from './Toast.base';
 import { TOAST_MAX, toastLifetime } from './Toast.core';
 import {
   actionButtonStyle,
   actionLabelStyle,
-  closeButtonStyle,
   messageTextStyle,
   toastGlyph,
   toastLook,
 } from './Toast.look.native';
-import { TOAST, TOAST_ALERT, TOAST_BUTTON, TOAST_CLOSE } from './Toast.metrics';
+import { TOAST, TOAST_ALERT, TOAST_BUTTON } from './Toast.metrics';
 import { ToastContext } from './Toast.provider.native';
 import type { ToastContainerProps, ToastProps } from './Toast.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -19,6 +18,8 @@ import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
+import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 import { ToastHost, ToastHostItem } from '../toast-host/ToastHost.native';
 
 export { ToastProvider, useToast } from './Toast.provider.native';
@@ -44,28 +45,7 @@ function ActionButton({ action, ink, testID }: {
       onPress={() => action.onClick()}
       style={({ pressed }) => actionButtonStyle(ink, pressed)}
     >
-      <Text style={actionLabelStyle(theme, ink)}>{action.label}</Text>
-    </Pressable>
-  );
-}
-
-function CloseButton({ label, ink, testID, onPress }: {
-  label: string;
-  ink: string;
-  testID: string;
-  onPress: () => void;
-}): React.JSX.Element {
-  const theme = useUiTheme();
-  return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      testID={testID}
-      hitSlop={TOAST_CLOSE.hitSlop}
-      onPress={onPress}
-      style={({ pressed }) => closeButtonStyle(theme, ink, pressed)}
-    >
-      <Icon name="Close" size={TOAST_CLOSE.icon} color={ink} />
+      <ToastActionLabel style={actionLabelStyle(theme, ink)}>{action.label}</ToastActionLabel>
     </Pressable>
   );
 }
@@ -83,7 +63,7 @@ function ToastActions({ action, closeLabel, ink, testID, onClose }: {
     <View style={[styles.actions, { gap: theme.spacing(TOAST.actionGapUnits) }]}>
       {action && <ActionButton action={action} ink={ink} testID={`${testID}-action`} />}
       {closeLabel !== null && (
-        <CloseButton label={closeLabel} ink={ink} testID={`${testID}-close`} onPress={onClose} />
+        <ToastCloseButton label={closeLabel} ink={ink} testID={`${testID}-close`} onPress={onClose} />
       )}
     </View>
   );

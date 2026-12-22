@@ -98,7 +98,7 @@ function Slot({
 }
 
 /** One line of text under or over the field, or nothing at all. */
-function Line({
+export function Line({
   text,
   style,
   onPress,
@@ -142,7 +142,7 @@ function labelText(label: string | undefined, required: boolean): string | undef
 }
 
 /** The focus flag the border and the label are drawn from, and the handlers that keep it. */
-function useFocusState(
+export function useFocusState(
   onFocus: RNTextInputProps['onFocus'],
   onBlur: RNTextInputProps['onBlur'],
 ): {
@@ -168,7 +168,7 @@ function useFocusState(
  * The field's own ref, handed on to the caller's, and the label's press: the web
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
  */
-function useLabelledField(
+export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
   inactive: boolean,
 ): { field: React.RefObject<RNTextInput | null>; pressLabel: (() => void) | undefined } {

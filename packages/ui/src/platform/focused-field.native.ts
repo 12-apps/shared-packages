@@ -1,0 +1,105 @@
+import { TextInput, type NativeMethods } from 'react-native';
+
+type Field = Pick<NativeMethods, 'measureInWindow'>;
+
+/** What a `ScrollView`'s ref is and React Native's types leave out: its host view, with more methods. */
+export type ScrollerNode = Pick<NativeMethods, 'measureInWindow' | 'measureLayout'> & {
+  scrollTo: (to: { y: number; animated: boolean }) => void;
+  /** The view that holds the content, and moves as it scrolls. */
+  getInnerViewRef: () => Field | null;
+};
+
+/** One scroller around the field. */
+export interface FieldScroller {
+  node: ScrollerNode | null;
+  /** The text field last focused inside it. */
+  field: Field | null;
+}
+
+interface Span {
+  top: number;
+  height: number;
+}
+
+/** Air left between a revealed field and the edge it was hidden behind, in dp. */
+const GAP = 8;
+
+/**
+ * How far a scroller has to move for `field` to be inside `box`: 0 when it is
+ * already. A field taller than the box shows its top.
+ */
+export function revealBy(field: Span, box: Span): number {
+  const above = field.top - box.top;
+  if (above < 0) return above - GAP;
+  const below = above + field.height - box.height;
+  return below > 0 ? Math.min(below + GAP, above) : 0;
+}
+
+/** react-native-web keeps the older of the two names. */
+function focusedField(): Field | null {
+  const state: { currentlyFocusedInput?: () => unknown; currentlyFocusedField?: () => unknown } = TextInput.State;
+  const field = state.currentlyFocusedInput ? state.currentlyFocusedInput() : state.currentlyFocusedField?.();
+  return (field as Field | null | undefined) ?? null;
+}
+
+const claimed = new WeakSet<object>();
+
+/**
+ * Ends a focus event at the layer the field is in: React carries it on, out of
+ * the `Modal`, into whatever renders that, where the field is not. Every
+ * native overlay with a `Modal` of its own puts it on the view inside.
+ */
+export function claimFocus({ nativeEvent }: { nativeEvent: object }): void {
+  claimed.add(nativeEvent);
+}
+
+/** The text field a focus event is for, or `null` when a layer inside has it. */
+export function fieldOf({ nativeEvent }: { nativeEvent: object }): Field | null {
+  return claimed.has(nativeEvent) ? null : focusedField();
+}
+
+/** A node that is gone, or not displayed, answers zeros: `measureInWindow` has no failure to report. */
+function measure(node: Field): Promise<Span> {
+  return new Promise((resolve) => {
+    node.measureInWindow((_x, top, _width, height) => resolve({ top, height }));
+  });
+}
+
+/**
+ * Android runs a view's commands before the layout of the same frame is
+ * mounted, so a scroll sent from a layout event is cut to the old range. The
+ * frame after has it mounted.
+ */
+const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * Brings the focused text field into view after the keyboard took part of its
+ * room. `scrollers` go from the innermost out; those around another field stay
+ * where they are. With no field focused, or with it in view already, nothing
+ * moves, so a place scrolled to by hand is kept.
+ *
+ * Everything is measured together, where a scroller stands included. A scroll
+ * reaches the measurements late on a device, so a second call may still see
+ * the first one's start: it then sends the scroller to the same place again.
+ */
+export async function revealFocusedField(scrollers: readonly FieldScroller[]): Promise<void> {
+  await nextFrame();
+  const field = focusedField();
+  const around = scrollers.flatMap(({ node, field: inside }) => {
+    const content = inside === field ? node?.getInnerViewRef() : null;
+    return node && content ? [{ node, content }] : [];
+  });
+  if (!field || around.length === 0) return;
+  const [at, ...spans] = await Promise.all([field, ...around.flatMap(({ node, content }) => [node, content])].map(measure));
+  if (!at || [at, ...spans].some(({ height }) => height === 0)) return;
+  around.forEach(({ node }, index) => {
+    const [box, content] = spans.slice(2 * index) as [Span, Span];
+    const wanted = revealBy(at, box);
+    const offset = box.top - content.top;
+    const furthest = Math.max(0, content.height - box.height);
+    const to = Math.min(furthest, Math.max(0, offset + wanted));
+    if (wanted === 0 || Math.abs(to - offset) < 1) return;
+    node.scrollTo({ y: to, animated: false });
+    at.top -= to - offset;
+  });
+}
