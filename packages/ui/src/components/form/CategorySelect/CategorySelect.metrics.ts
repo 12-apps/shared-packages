@@ -71,13 +71,13 @@ export const TRIGGER_COUNT = {
 export const TRIGGER_CLEAR = {
   size: 20,
   radius: 5,
-  opacity: 0.6,
+  opacity: 0.75,
   hoverInkAlpha: 0.08,
 } as const;
 
 export const TRIGGER_CHEVRON = {
   size: 14,
-  opacity: 0.55,
+  opacity: 0.75,
   openRotateDeg: 180,
 } as const;
 

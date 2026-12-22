@@ -8,10 +8,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Button } from './Button';
-import { createTheme, ThemeProvider } from '../../../mui/styles';
+import { createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
-import { isTranslucent } from '../../../tokens/hold-contrast';
+import { inkOn, isTranslucent } from '../../../tokens/hold-contrast';
+import { themeHoverFill } from '../../../tokens/scales';
 import { createUiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card';
 
@@ -62,5 +63,33 @@ describe('a filled Button of a translucent brand on a gradient Card', () => {
       </ThemeProvider>,
     );
     expect(isTranslucent(lastOf(declared(screen.getByTestId('off-card'), ''), 'background-color'))).toBe(true);
+  });
+});
+
+/** `fill` seen over each stop of the card, which is what a see-through label is read on. */
+const under = (theme: Theme, fill: string): string[] =>
+  [theme.palette.primary.main, themeHoverFill(theme, theme.palette.primary)].map((stop) => inkOn(fill === 'transparent' ? 'rgba(0,0,0,0)' : fill, stop));
+
+describe('a see-through Button on a gradient Card', () => {
+  const cases = (['light', 'dark'] as const).flatMap((mode) =>
+    (['outline', 'ghost', 'text'] as const).flatMap((variant) => (['primary', 'danger', 'neutral'] as const).map((color) => ({ mode, variant, color }))),
+  );
+
+  // The brand on the brand: 1.08:1 before the fill was held, 1.00:1 after.
+  it.each(cases)('$variant $color writes the card\u2019s ink at rest and hovered, $mode', ({ mode, variant, color }) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+    render(
+      <ThemeProvider theme={theme}>
+        <Card variant="gradient">
+          <Button variant={variant} color={color} data-testid="on-card">Abrir</Button>
+        </Card>
+      </ThemeProvider>,
+    );
+    const button = screen.getByTestId('on-card');
+    const [rest, hover] = [declared(button, ''), declared(button, ':hover')];
+    const card = theme.palette.primary.contrastText;
+    expect(lastOf(rest, 'color')).toBe(card);
+    expect(lastOf(hover, 'color')).toBe(card);
+    for (const ground of under(theme, lastOf(rest, 'background-color'))) expect(exactSeen(card, ground)).toBeGreaterThanOrEqual(4.5);
   });
 });

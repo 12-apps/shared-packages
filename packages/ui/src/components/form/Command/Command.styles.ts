@@ -1,4 +1,4 @@
-import { alpha } from '@mui/material/styles/index.js';
+import { alpha, getOverlayAlpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { CommandProps } from './Command.types';
@@ -71,10 +71,11 @@ const surfaceStyles = (
   }
 };
 
-/** The glass paper as it is painted: over the page and the dialog's scrim, with and without a row's selected wash. */
+/** The glass paper as it is painted: over the page and the dialog's scrim, under MUI's white dialog overlay when dark, with and without a row's selected wash. */
 const glassGrounds = (theme: Theme): string[] =>
   pageGrounds(theme)
     .map((page) => blend(blend(page, '#000', 0.5), theme.palette.background.paper, 0.1))
+    .map((glass) => (theme.palette.mode === 'dark' ? blend(glass, absoluteInk(theme).white, Number(getOverlayAlpha(24))) : glass))
     .flatMap((glass) => [glass, blend(glass, theme.palette.primary.main, 0.16)]);
 
 /** The theme inside the paper: every neutral ink is the gradient's own, or is held on the glass. */

@@ -90,6 +90,12 @@ describe('a translucent seed', () => {
   });
 });
 
+it('a translucent seed under a declared 7 takes full black where the softer ink misses it', () => {
+  const role = (text: number) => createUiTheme({ contrast: { text }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } }).palette.primary.contrastText;
+  expect(role(7)).toBe('#000');
+  expect(role(4.5)).toBe('rgba(0, 0, 0, 0.87)');
+});
+
 describe('a role with no `hover`', () => {
   it('a bare MUI theme: each role paints a defined fill that holds under its ink', () => {
     for (const mode of MODES) {

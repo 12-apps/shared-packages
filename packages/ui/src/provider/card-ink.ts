@@ -1,3 +1,4 @@
+import type { CSSObject } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { inkOn, isTranslucent } from '../tokens/hold-contrast';
@@ -39,4 +40,16 @@ export function themeOnCard<T extends { palette: { background: { paper: string }
     return { ...shades, main, light, dark, hover: undefined };
   };
   return { ...theme, palette: Object.fromEntries(Object.entries(theme.palette).map(([name, role]) => [name, opaque(role)])) };
+}
+
+/**
+ * What a SEE-THROUGH button (outline, ghost, text, glass) paints on a gradient
+ * card. Its label is read on the card's fill, not on the page its own ink was
+ * held for, so it writes the card's ink, with an edge of the same ink where it
+ * lays no ground.
+ */
+export function inkedOnCard(styles: CSSObject, ink: string | null | undefined): CSSObject {
+  if (!ink) return styles;
+  const own = { color: ink, ...(styles.backgroundColor === 'transparent' ? { borderColor: ink } : {}) };
+  return { ...styles, ...own, '&:hover': { ...(styles['&:hover'] as CSSObject), ...own }, '&.active': { ...(styles['&.active'] as CSSObject), ...own } };
 }

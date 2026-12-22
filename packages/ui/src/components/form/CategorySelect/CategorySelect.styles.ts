@@ -3,6 +3,7 @@ import { alpha, type CSSObject, type Theme } from '@mui/material/styles/index.js
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { absoluteInk, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
@@ -177,13 +178,19 @@ export const pinnedSx = (theme: Theme): CSSObject => ({
   background: alpha(theme.palette.primary.main, ACCENT_ALPHA.pinnedTray),
 });
 
+/** The muted ink held on the pinned tray, solid as it shows there: only a solid ink can be held. */
+const mutedOnTray = (theme: Theme): string => {
+  const tray = inkOn(alpha(theme.palette.primary.main, ACCENT_ALPHA.pinnedTray), theme.palette.background.paper);
+  return inkOnPrimaryWash(theme, inkOn(theme.palette.text.secondary, tray), [[ACCENT_ALPHA.pinnedTray]]);
+};
+
 export const pinnedLabelSx = (theme: Theme): CSSObject => ({
   fontWeight: PINNED.labelFontWeight,
   fontSize: rem(theme, PINNED.labelFontSize),
   lineHeight: PINNED.labelLineHeight,
   letterSpacing: `${PINNED.labelLetterSpacingEm}em`,
   textTransform: 'uppercase',
-  color: theme.palette.text.secondary,
+  color: mutedOnTray(theme),
   marginBottom: rem(theme, PINNED.labelMarginBottom),
 });
 

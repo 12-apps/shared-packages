@@ -8,6 +8,7 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { isTranslucent } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
+import { Text } from '../../typography/Text/Text.native';
 
 const SEEDS = ['rgba(21, 101, 192, 0.6)', 'rgba(233, 30, 99, 0.6)', 'rgba(14, 159, 110, 0.4)'];
 const CASES = SEEDS.flatMap((seed) =>
@@ -39,5 +40,31 @@ describe('a filled Button of a translucent brand on a gradient Card', () => {
     expect(pressed).not.toBe(rest);
     expect(isTranslucent(pressed), pressed).toBe(false);
     expect(exactSeen(inkOf(), pressed)).toBeGreaterThanOrEqual(text);
+  });
+});
+
+describe('a see-through Button on a gradient Card', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const cases = (['light', 'dark'] as const).flatMap((mode) =>
+    (['outline', 'ghost', 'text', 'glass'] as const).flatMap((variant) => (['primary', 'danger', 'neutral'] as const).map((color) => ({ mode, variant, color }))),
+  );
+
+  // The brand on the brand: 1.08:1 before the fill was held, 1.00:1 after.
+  it.each(cases)('$variant $color writes the card\u2019s ink at rest and pressed, $mode', ({ mode, variant, color }) => {
+    render(
+      <UiProvider theme={createUiTheme({ mode })}>
+        <Card variant="gradient">
+          <Text dataTestId="card-text">Total</Text>
+          <Button variant={variant} color={color} dataTestId="on-card">Abrir</Button>
+        </Card>
+      </UiProvider>,
+    );
+    const card = getComputedStyle(screen.getByTestId('card-text')).color;
+    expect(inkOf()).toBe(card);
+    fireEvent.mouseDown(screen.getByTestId('on-card'));
+    act(() => void vi.advanceTimersByTime(300));
+    expect(inkOf()).toBe(card);
   });
 });

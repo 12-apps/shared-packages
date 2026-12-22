@@ -184,7 +184,8 @@ export function solidAtRest(
  * this cannot parse, every step reads.
  *
  * A TRANSLUCENT fill never moves, so only its ink is chosen: the one that reads
- * better where the fill is painted over the page and the `paper`. It may still miss `min`; nothing can move it there.
+ * better where the fill is painted over the page and the `paper`, in full black where
+ * the softer dark ink misses `min`. It may still miss it; nothing can move it there.
  */
 export function roleAtRest(
   fill: string,
@@ -197,7 +198,8 @@ export function roleAtRest(
   if (isTranslucent(fill)) {
     const painted = paintedOver([fill], [page, paper].filter((ground) => ground !== undefined));
     const worst = (ink: string): number => worstRatio(ink, painted, min);
-    return { ink: worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other, fill };
+    const ink = worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other;
+    return { ink: ink === DARK_TEXT_PRIMARY && worst(ink) < min ? absolutes.black : ink, fill };
   }
   if (holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
   for (const ink of [incumbent, other]) {

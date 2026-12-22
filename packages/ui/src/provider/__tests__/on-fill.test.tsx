@@ -5,6 +5,7 @@
  * the palette's greys sat on Command's gradient, and a Tabs count let the
  * selected pill's fill through under an ink chosen for the page.
  */
+import { getOverlayAlpha } from '@mui/material/styles/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -111,7 +112,9 @@ describe.each(CASES)('$mode, declared $text, $primary', (one) => {
   it('the words of a glass Command read over the scrim, selected or not', () => {
     const { palette } = commandInkTheme(theme, 'glass', 'primary');
     for (const page of paintedOver([background.paper], pageGrounds(theme)).concat(background.default)) {
-      const glass = blend(blend(page, '#000', 0.5), background.paper, 0.1);
+      const flat = blend(blend(page, '#000', 0.5), background.paper, 0.1);
+      // A dark dialog's paper lies under MUI's white elevation overlay.
+      const glass = theme.palette.mode === 'dark' ? blend(flat, '#fff', Number(getOverlayAlpha(24))) : flat;
       for (const ground of [glass, blend(glass, primary.main, 0.16)]) {
         for (const ink of [palette.text.primary, palette.text.secondary, palette.action.active]) {
           expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(within(text, ground));

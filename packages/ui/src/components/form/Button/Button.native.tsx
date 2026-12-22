@@ -252,13 +252,19 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
-function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
+function buttonLook(theme: UiTheme, props: ResolvedProps, cardInk: string | null): ButtonLook {
   const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
   const inactive = Boolean(disabled) || loading;
-  const paint = inactive ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  const own = inactive ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  // A see-through button on a gradient card writes the card's ink, as on the web (`inkedOnCard`).
+  const edge = own.container.backgroundColor === 'transparent' ? { borderColor: cardInk ?? undefined } : null;
+  const paint: Paint =
+    inactive || cardInk === null
+      ? own
+      : { container: { ...own.container, ...edge }, pressed: { ...own.pressed, ...edge }, label: { color: cardInk } };
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
   const metrics = BUTTON_SIZES[size];
@@ -316,8 +322,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   } = resolved;
   const theme = useUiTheme();
   const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';
-  const onCard = React.useContext(CardInkContext) !== null;
-  const look = buttonLook(filled && onCard ? themeOnCard(theme) : theme, resolved);
+  const cardInk = React.useContext(CardInkContext);
+  const look = buttonLook(filled && cardInk ? themeOnCard(theme) : theme, resolved, filled ? null : cardInk);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');

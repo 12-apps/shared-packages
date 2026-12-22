@@ -387,6 +387,9 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   exception: there it is painted opaque, in the colour it makes over the card, so
   it holds the ratio at rest, hovered and pressed. State an opaque colour where
   the ratio must hold anywhere else.
+- **An `outline`, `ghost`, `text` or `glass` Button on a gradient Card writes the
+  card's ink**, whatever its `color`: its own ink was chosen for your page, and the
+  brand's ink on the brand's fill read about 1:1.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its

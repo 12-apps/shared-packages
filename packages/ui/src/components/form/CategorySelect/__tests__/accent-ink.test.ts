@@ -11,7 +11,7 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { blend } from '../../../../tokens/color';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
-import { chipSx, triggerSx } from '../CategorySelect.styles';
+import { chipSx, pinnedLabelSx, triggerChevronSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
 
 type Mode = 'light' | 'dark';
 
@@ -81,6 +81,21 @@ describe('the accent ink of the trigger and the chip', () => {
     const theme = themeOf('light');
     expect(triggerInk(theme)).toBe(theme.palette.primary.dark);
     expect(chipInk(theme)).toBe(theme.palette.primary.dark);
+  });
+
+  it.each([undefined, '#0E9F6E', '#D42B1F'])('its \u00d7 and chevron read at 3:1 through their own opacity: %s', (primary) => {
+    const theme = themeOf('light', primary);
+    for (const page of [theme.palette.background.default, theme.palette.background.paper]) {
+      const tint = painted(theme, page, [0.08]);
+      for (const { opacity } of [triggerClearSx(theme), triggerChevronSx(theme, false)]) {
+        expect(exactSeen(blend(tint, triggerInk(theme), Number(opacity)), tint)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it.each(['light', 'dark'] as const)('the tray\u2019s heading holds a declared 7 on its tint, %s', (mode) => {
+    const theme = themeOf(mode, '#0E9F6E', 7);
+    expect(lowest(theme, String(pinnedLabelSx(theme).color), 0.03)).toBeGreaterThanOrEqual(7);
   });
 
   it('leaves an unselected trigger on the page text', () => {
