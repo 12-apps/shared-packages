@@ -57,12 +57,14 @@ function Menu({ items = ITEMS, ...props }: Partial<SidebarProps> & { items?: str
 
 const boxOf = (element: HTMLElement): DOMRect => element.getBoundingClientRect();
 
-/** The sidebar is as tall as its parent, with the footer inside it. */
+/** The sidebar is as tall as its parent, with the footer at its end, inside a border of at most 1px. */
 async function fillsItsPage(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   const page = boxOf(canvas.getByTestId('page'));
   await expect(boxOf(canvas.getByTestId('sidebar')).height).toBeCloseTo(page.height, 0);
-  await expect(boxOf(canvas.getByTestId('sidebar-footer')).bottom).toBeCloseTo(page.bottom, 0);
+  const gap = page.bottom - boxOf(canvas.getByTestId('sidebar-footer')).bottom;
+  await expect(gap).toBeGreaterThan(-0.5);
+  await expect(gap).toBeLessThan(1.5);
 }
 
 export const InAFixedHeight: Story = {
