@@ -243,6 +243,18 @@ describe('Box (native): grid and container', () => {
     }
   });
 
+  // Placed on the right in right-to-left, the start must not be read again as the left.
+  it('counts a start once in right-to-left without the swap, with no p beside it', async () => {
+    const manager = I18nManager as { isRTL?: boolean };
+    const before = manager.isRTL;
+    manager.isRTL = true;
+    try {
+      await sizedInside(under({ scroll: true, style: { paddingStart: 41 } }), 41);
+    } finally {
+      manager.isRTL = before;
+    }
+  });
+
   // The style's inline key and its padding: react-native-web draws a side key or the `padding`,
   // whichever was written last, and `paddingInline` over it either way; a device draws the inline key.
   it.each([

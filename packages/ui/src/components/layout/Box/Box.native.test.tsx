@@ -308,6 +308,7 @@ describe('Box (native), scroll', () => {
   it.each([
     ['with no radius', <Box key="none" scroll bordered dataTestId="s" />],
     ['with a radius of 0', <Box key="zero" scroll radius={0} dataTestId="s" />],
+    ['with a bare number string as padding', <Box key="bare" scroll radius={24} style={{ padding: '16' as `${number}%` }} dataTestId="s" />],
   ])('leaves the scroller of a box %s square', (_name, element) => {
     expect(draw(element).scroller.style.borderTopLeftRadius).toBe('');
   });
