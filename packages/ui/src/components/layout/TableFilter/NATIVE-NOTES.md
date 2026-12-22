@@ -9,5 +9,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - In the covering panel an option's row is 44 tall, not 24, to be a finger's target.
 - `RangeField` leaves out the web's `step`, because a native field has no stepper: a caller that shares its props between both builds passes `step` on the web only. The field takes a decimal comma as well as a point.
 - A finger on a button does not blur a text field, as a browser's press does. The panel's own "clear all" empties what was typed and not committed; a host's clear button outside the panel does not, unless the value it clears was already set.
+- When the host does not clear its values on "clear all", native goes back to the host's value, for a bound and for a keyword still being typed under a finger, where the web keeps the text.
 - The panel's room above the soft keyboard is measured from `Keyboard` events on Android and left to the scroller's own inset on iOS. The tests drive the events; a real keyboard needs a device.
 - Inside a React Native `Modal`, Android's Back goes to the `Modal`'s `onRequestClose` and never reaches the panel: a host that puts the filter there closes the open panel from that handler.
