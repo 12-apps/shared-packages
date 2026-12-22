@@ -1100,6 +1100,7 @@ General-purpose utility components.
 **Purpose**: Maintain aspect ratio for content
 **Use Cases**: Responsive images, video embeds, media containers
 **Features**: Common ratios, custom ratios, responsive
+**Native**: yes
 **Location**: `src/components/utility/AspectRatio`
 **Docs**: `src/components/utility/AspectRatio/AspectRatio.md`
 
@@ -1121,6 +1122,7 @@ General-purpose utility components.
 **Purpose**: Render children outside parent DOM hierarchy
 **Use Cases**: Modals, popovers, tooltips
 **Features**: Custom container, z-index management
+**Native**: yes
 **Location**: `src/components/utility/Portal`
 **Docs**: `src/components/utility/Portal/Portal.md`
 
