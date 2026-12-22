@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import * as ReactNative from 'react-native';
 import type { TextInput, TextInputProps } from 'react-native';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { boxHeights, boxStyle, rowHeight } from './Textarea.look.native';
 import { TEXTAREA_LINE_HEIGHT, TEXTAREA_SIZES } from './Textarea.metrics';
@@ -38,8 +39,17 @@ const layOut = (height: number): void => {
   act(() => handler({ nativeEvent: { layout: { height } } }));
 };
 
+/** The screen the box is drawn on: react-native-web's own is always at a font scale of 1. */
+const drawnAt = (fontScale: number, pixelRatio: number): void => {
+  vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 390, height: 800, scale: pixelRatio, fontScale });
+  vi.spyOn(ReactNative.PixelRatio, 'get').mockReturnValue(pixelRatio);
+};
+
 beforeEach(() => {
   handed.props = {};
+});
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('Textarea (native): what it renders', () => {
@@ -75,6 +85,17 @@ describe('Textarea (native): what it renders', () => {
     expect(box()).toHaveAttribute('aria-describedby', 'ajuda');
   });
 
+  it("keeps the library's own test id prop from the field", () => {
+    render(<Textarea dataTestId="obs" />);
+    expect(handed.props.testID).toBe('obs');
+    expect(handed.props).not.toHaveProperty('dataTestId');
+  });
+
+  it('fills the width of the row it stands in', () => {
+    render(<Textarea dataTestId="obs" />);
+    expect(screen.getByTestId('obs-wrapper')).toHaveStyle({ width: '100%', alignSelf: 'stretch' });
+  });
+
   it('takes the focus on mount when asked, and hands its field to a ref', async () => {
     const ref = React.createRef<TextInput>();
     render(<Textarea autoFocus ref={ref} />);
@@ -107,6 +128,13 @@ describe('Textarea (native): what it answers', () => {
     rerender(<Textarea label="Nota" disabled />);
     fireEvent.click(screen.getByText('Nota'));
     await waitFor(() => expect(box()).not.toHaveFocus());
+  });
+
+  it('asks a disabled box for no focus when its label is pressed', () => {
+    render(<Textarea label="Nota" disabled />);
+    const focus = vi.spyOn(box(), 'focus');
+    fireEvent.click(screen.getByText('Nota'));
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it('reports focus and blur', () => {
@@ -156,6 +184,20 @@ describe('Textarea (native): its height, in lines of its own text', () => {
     const large = boxHeights('md', { minRows: 4, maxRows: undefined }, { ...PHONE, fontScale: 2 });
     // The rows scale; the padding and the border do not.
     expect(large.minHeight).toBe(4 * 38 + 22);
+  });
+
+  it("opens at rows of the reader's own font scale", () => {
+    drawnAt(2, 3);
+    render(<Textarea variant="autosize" maxRows={5} />);
+    // Rows of 38, twice the 19 of `md`; the frame of 22 does not scale.
+    expect(box()).toHaveStyle({ minHeight: '174px', maxHeight: '212px' });
+  });
+
+  it("rounds its rows up to the device's own pixels", () => {
+    drawnAt(1.3, 4);
+    render(<Textarea />);
+    // 19 at 1.3 is 24.7: 24.75 on quarters of a dp, 25 on whole ones.
+    expect(box()).toHaveStyle({ minHeight: '121px' });
   });
 
   it('scrolls inside only while it stands at its cap', () => {
@@ -210,6 +252,34 @@ describe('Textarea (native): its paint', () => {
     expect(box().style.boxShadow).toContain('3px');
     fireEvent.focusOut(box());
     expect(box()).toHaveStyle({ borderTopColor: edge });
+  });
+
+  it('gives the focused border and ring back when it is disabled while it holds the focus', () => {
+    const { rerender } = render(<Textarea />);
+    fireEvent.focusIn(box());
+    expect(box()).toHaveStyle({ borderTopWidth: '2px' });
+    rerender(<Textarea disabled />);
+    expect(box()).toHaveStyle({ borderTopWidth: '1px', borderTopColor: theme.palette.action.disabled });
+    expect(box()).toHaveStyle({ color: theme.palette.text.disabled });
+    expect(box().style.boxShadow).toBe('');
+  });
+
+  it('draws its border in the error colour', () => {
+    render(<Textarea error />);
+    expect(box()).toHaveStyle({ borderTopColor: theme.palette.danger.main });
+  });
+
+  it.each(SIZE_VALUES)('sets its text and its inset at %s', (size) => {
+    render(<Textarea size={size} />);
+    const { fontSize, horizontal } = TEXTAREA_SIZES[size];
+    const style = ReactNative.StyleSheet.flatten(handed.props.style as ReactNative.TextStyle);
+    expect(style).toMatchObject({ fontSize, paddingHorizontal: horizontal });
+  });
+
+  it("sets the label in the text's own ink and the helper text in the secondary one", () => {
+    render(<Textarea label="Nota" helperText="Vai na comanda" />);
+    expect(screen.getByText('Nota')).toHaveStyle({ color: theme.palette.text.primary });
+    expect(screen.getByText('Vai na comanda')).toHaveStyle({ color: theme.palette.text.secondary });
   });
 
   it("draws neutral in the controls' grey, as the web does", () => {
