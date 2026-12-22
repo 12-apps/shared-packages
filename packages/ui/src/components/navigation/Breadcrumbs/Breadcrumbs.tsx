@@ -12,7 +12,10 @@ import {
   sizeIconMap } from './Breadcrumbs.styles';
 import { BreadcrumbEntry } from './BreadcrumbEntry';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import type { BreadcrumbItem,BreadcrumbsProps } from './Breadcrumbs.types';
+import { collapseItems } from './Breadcrumbs.collapse';
+import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
+import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';
+import type { BreadcrumbsProps } from './Breadcrumbs.types';
 import { sxRem } from '../../../tokens/relative';
 
 // Animation keyframes
@@ -26,7 +29,7 @@ const StyledBreadcrumbs = styled(MuiBreadcrumbs, {
 const AnimatedSeparator = styled(Box)(() => ({
   display: 'flex',
   alignItems: 'center',
-  opacity: 0.6,
+  opacity: SEPARATOR_ALPHA,
   transition: 'all 0.2s ease',
 
   '&:hover': {
@@ -47,88 +50,12 @@ const getSeparator = (separatorType: string) => {
       case 'pipe':
         return '|';
       default:
-        return <ArrowForwardIos sx={{ fontSize: sxRem(12) }} />;
+        return <ArrowForwardIos sx={{ fontSize: sxRem(DEFAULT_SEPARATOR_PX) }} />;
     }
   })();
 
   return <AnimatedSeparator>{separatorContent}</AnimatedSeparator>;
 };
-
-type DisplayItem = BreadcrumbItem & { isEllipsis?: boolean };
-
-// Long trails either hide their middle behind a menu or replace it with an
-// ellipsis crumb; short ones pass straight through.
-const collapseItems = ({
-  items,
-  effectiveMaxItems,
-  collapseBehavior }: {
-  items: BreadcrumbItem[];
-  effectiveMaxItems: number;
-  collapseBehavior: string;
-}): { displayItems: DisplayItem[]; collapsedItems: BreadcrumbItem[] } => {
-  if (items.length <= effectiveMaxItems) {
-    return { displayItems: items, collapsedItems: [] };
-  }
-
-  if (collapseBehavior === 'menu') {
-    const firstItem = items[0];
-    const tail = items.slice(-(effectiveMaxItems - 2));
-
-    return {
-      displayItems: firstItem ? [firstItem, ...tail] : tail,
-      collapsedItems: items.slice(1, -(effectiveMaxItems - 2)) };
-  }
-
-  if (collapseBehavior === 'ellipsis') {
-    const half = Math.floor(effectiveMaxItems / 2);
-
-    return {
-      displayItems: [
-        ...items.slice(0, half),
-        { label: '...', href: '#', isEllipsis: true },
-        ...items.slice(-half),
-      ],
-      collapsedItems: [] };
-  }
-
-  return { displayItems: items, collapsedItems: [] };
-};
-
-type BreadcrumbsDefaultedKeys =
-  | 'variant'
-  | 'separatorType'
-  | 'maxItems'
-  | 'showHomeIcon'
-  | 'size'
-  | 'color'
-  | 'elevation'
-  | 'collapseBehavior'
-  | 'mobileMaxItems';
-
-type ResolvedBreadcrumbsProps = BreadcrumbsProps &
-  Required<Pick<BreadcrumbsProps, BreadcrumbsDefaultedKeys>>;
-
-const BREADCRUMBS_DEFAULTS: Pick<BreadcrumbsProps, BreadcrumbsDefaultedKeys> = {
-  variant: 'default',
-  separatorType: 'default',
-  maxItems: 8,
-  showHomeIcon: true,
-  size: 'md',
-  color: 'neutral',
-  elevation: 1,
-  collapseBehavior: 'menu',
-  mobileMaxItems: 3 };
-
-// Strips explicitly-undefined props before the merge, so `prop={undefined}` still
-// falls back to the default exactly as a destructuring default would. Applied as
-// a merge rather than destructuring defaults, which would otherwise put nine
-// branches into the component's own complexity budget.
-const resolveProps = (props: BreadcrumbsProps): ResolvedBreadcrumbsProps =>
-  ({
-    ...BREADCRUMBS_DEFAULTS,
-    ...(Object.fromEntries(
-      Object.entries(props).filter(([, value]) => value !== undefined),
-    ) as Partial<BreadcrumbsProps>) }) as ResolvedBreadcrumbsProps;
 
 export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
   (componentProps, ref) => {
@@ -148,7 +75,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
       copy,
       dataTestId,
       ...props
-    } = resolveProps(componentProps);
+    } = resolveBreadcrumbsProps(componentProps);
     const theme = useTheme();
     // separatorType picks a built-in separator; an explicit `separator` wins.
     // This was computed before but never passed on, so separatorType had no
