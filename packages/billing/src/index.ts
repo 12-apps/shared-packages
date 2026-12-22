@@ -4,7 +4,9 @@
  * This entry is the ISOMORPHIC half: period arithmetic, the lifecycle
  * vocabulary and its ageing, and the seam that turns a subscription row into
  * an entitlement layer, and usage past an allowance composed into a cycle's
- * charge with a breakdown that sums (FUT-5094). Zero runtime dependencies,
+ * charge with a breakdown that sums (FUT-5094), and pricing per unit with
+ * the proration of a paid year, a change at the next charge and the root
+ * check (FUT-8321). Zero runtime dependencies,
  * so a browser bundle that needs to say "this account is past due" pays
  * nothing for the money path.
  *
@@ -16,9 +18,38 @@
  *
  * The wiring manifests live behind `./manifest` and `./manifest/server`.
  */
-export { BillingBreakdownError, BillingConfigError, BillingUsageError } from "./errors";
+export {
+  BillingBreakdownError,
+  BillingConfigError,
+  BillingNotRootError,
+  BillingScheduleError,
+  BillingUnitError,
+  BillingUsageError,
+} from "./errors";
 export { checkBreakdown } from "./breakdown";
 export { createUsagePricing } from "./usage";
+export { createUnitPricing, cycleChargeKey, proratedChargeKey } from "./units";
+export { prorateYear, prorationDaysLeft } from "./proration";
+export {
+  nextCharge,
+  scheduleChange,
+  undoChange,
+  type NextCharge,
+  type NextChargeInput,
+  type PlanTarget,
+  type ScheduledChange,
+  type SubscriptionTerms,
+  type UnitPrice,
+} from "./next-charge";
+export { createRootGuard, type RootCheck, type RootGuard } from "./root";
+export type {
+  UnitCharge,
+  UnitCycleInput,
+  UnitPricing,
+  UnitPricingPolicy,
+  UnitProrationInput,
+  UnitPromotion,
+} from "./unit-types";
 export type {
   BaseLine,
   BilledOverage,
@@ -29,6 +60,10 @@ export type {
   CycleChargeResult,
   MeteredAllowance,
   OverageLine,
+  PromotedUnitLine,
+  ProratedLine,
+  UnitLine,
+  UnitsLine,
   UsagePeriod,
   UsagePricing,
   UsagePricingPolicy,

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { definePlans } from '../../core/plans';
 import { defineFeatures } from '../../core/registry';
-import { createMemorySource } from '../../memory';
+import { createMemoryCache, createMemorySource } from '../../memory';
 import { upsellPromptFromPaymentRequired } from '../../plan-wire';
 import type { ComparisonTier, FiledPlanRequest, OpenPlanRequest } from '../../plan-wire';
 import {
@@ -188,6 +188,25 @@ describe('GET /entitlements', () => {
     const snapshot = dataOf<{ snapshot: { planKey: string; features: object } }>(response).snapshot;
     expect(snapshot.planKey).toBe('hobby');
     expect(Object.keys(snapshot.features)).toEqual([...FEATURES.list]);
+  });
+});
+
+describe('the tree port reaches the engine', () => {
+  it('drops a root and everything below it through the engine it builds', async () => {
+    const cache = createMemoryCache();
+    for (const id of ['root', 'group', 'unit', 'outside']) {
+      await cache.set(`entitlements:${id}`, '{"plan":{}}');
+    }
+    const api = build({
+      cache,
+      tree: { descendantsOf: async (rootId) => (rootId === 'root' ? ['group', 'unit'] : []) },
+    });
+
+    const result = await api.engine.invalidateSubtree('root');
+
+    expect(result).toEqual({ dropped: ['root', 'group', 'unit'], failed: [] });
+    expect(cache.size()).toBe(1);
+    expect(await cache.get('entitlements:outside')).toBe('{"plan":{}}');
   });
 });
 

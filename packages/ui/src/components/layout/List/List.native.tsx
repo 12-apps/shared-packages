@@ -9,6 +9,7 @@ import { ColumnsItem, ColumnsList, ListCell, RowsContext } from './ListColumns.n
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text } from '../../typography/Text/Text.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** Whether the list around a row draws bullets; each list says so for its own rows. */
 const BulletsContext = React.createContext(false);
@@ -43,6 +44,8 @@ function ListItem({ children, py, bordered, ...ids }: ListItemProps): React.JSX.
   );
 }
 
+(ListItem as InlineLevel).inlineLevel = false;
+
 /** A plain list: a column of rows `gap` spacing units apart, announced as a list. */
 function PlainList({ children, gap = 0, bullets = false, 'aria-label': ariaLabel, ...ids }: Omit<ListProps, 'columns'>): React.JSX.Element {
   const theme = useUiTheme();
@@ -65,6 +68,8 @@ function PlainList({ children, gap = 0, bullets = false, 'aria-label': ariaLabel
 function ListRoot({ columns, bullets, ...props }: ListProps): React.JSX.Element {
   return columns === undefined ? <PlainList {...props} bullets={bullets} /> : <ColumnsList {...props} columns={columns} />;
 }
+
+(ListRoot as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   bulleted: { flexDirection: 'row', alignItems: 'baseline' },

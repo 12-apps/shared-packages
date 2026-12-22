@@ -30,6 +30,7 @@ import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
 const nativeDriver = Platform.OS !== 'web';
@@ -241,3 +242,4 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
 });
 
 Alert.displayName = 'Alert';
+(Alert as InlineLevel).inlineLevel = false;

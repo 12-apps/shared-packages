@@ -1,9 +1,14 @@
+import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
+import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
 import { Input } from '@12-apps/ui/form/Input';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
+import { Textarea } from '@12-apps/ui/form/Textarea';
 import { Icon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Card } from '@12-apps/ui/layout/Card';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
@@ -47,6 +52,28 @@ export function InputSection(): React.JSX.Element {
         endAdornment={<Icon name="Close" size="sm" color="neutral" />}
         testID="input-adorned"
       />
+    </Section>
+  );
+}
+
+export function TextareaSection(): React.JSX.Element {
+  const [note, setNote] = React.useState('');
+  return (
+    <Section title="Textarea" testID="section-textarea">
+      <Textarea
+        label="Observações"
+        placeholder="Algo que a cozinha precisa saber?"
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        testID="textarea-basic"
+      />
+      <Text testID="textarea-basic-value">{`Observação: ${note}`}</Text>
+      <Textarea label="Com limite" variant="autosize" minRows={2} maxRows={3} testID="textarea-autosize" />
+      {SIZES.map((size) => (
+        <Textarea key={size} size={size} label={`Tamanho ${size}`} testID={`textarea-size-${size}`} />
+      ))}
+      <Textarea label="Com erro" error helperText="Escreva o motivo" testID="textarea-error" />
+      <Textarea label="Desabilitado" disabled testID="textarea-disabled" />
     </Section>
   );
 }
@@ -106,6 +133,130 @@ export function ToggleSection({ onCount }: { onCount: () => void }): React.JSX.E
       <Checkbox label="Indeterminado" indeterminate testID="checkbox-indeterminate" />
       <Checkbox label="Com erro" error helperText="Obrigatório" testID="checkbox-error" />
       <Checkbox label="Desabilitado" disabled testID="checkbox-disabled" />
+    </Section>
+  );
+}
+
+const inlineField = (id: string, label: string): React.JSX.Element => (
+  <FormField name={id} label={label} dataTestId={id}>
+    <Input id={id} fullWidth />
+  </FormField>
+);
+
+/** Rows of two fields inside an inline form: bare, in even boxes, and in a row that may wrap. */
+function InlineRows(): React.JSX.Element {
+  return (
+    <Form variant="inline" dataTestId="form-rows">
+      <Stack direction="row" gap={2} dataTestId="form-row-bare">
+        {inlineField('form-bare-one', 'Nome')}
+        {inlineField('form-bare-two', 'Sobrenome')}
+      </Stack>
+      <Stack direction="row" gap={2} dataTestId="form-row-even">
+        <Box flex={1}>{inlineField('form-even-one', 'Rua')}</Box>
+        <Box flex={1}>{inlineField('form-even-two', 'Bairro')}</Box>
+      </Stack>
+      <Stack direction="row" gap={2} wrap dataTestId="form-row-wrap">
+        <Box width={100}>{inlineField('form-wrap-one', 'Andar')}</Box>
+        <Box width={100}>{inlineField('form-wrap-two', 'Mesa')}</Box>
+      </Stack>
+    </Form>
+  );
+}
+
+/** A box with a `basis` in an inline form, inside a parent of a set height. */
+function InlineBasis({ id, scroll }: { id: string; scroll?: boolean }): React.JSX.Element {
+  return (
+    <Box height={300} scroll={scroll}>
+      <Form variant="inline" dataTestId={`form-${id}`}>
+        <Box basis={200} dataTestId={`form-${id}-basis`}>
+          <Input fullWidth aria-label="Buscar" />
+        </Box>
+        <Box flex={1} dataTestId={`form-${id}-flex`}>
+          <Input fullWidth aria-label="Mesa" />
+        </Box>
+      </Form>
+    </Box>
+  );
+}
+
+const Shift = React.createContext('');
+const Titled = ({ children }: React.PropsWithChildren): React.JSX.Element => (
+  <FormField name="form-held-component" label="Lote" dataTestId="form-held-component">
+    {children}
+  </FormField>
+);
+const Drawn = (): React.JSX.Element => <Box flex={1}>{inlineField('form-held-drawn', 'Quadra')}</Box>;
+
+/** Fields an inline form holds through something else, and a box its `style` places over them. */
+function InlineHeld(): React.JSX.Element {
+  return (
+    <Form variant="inline" dataTestId="form-held">
+      <Titled>
+        <Input id="form-held-component" fullWidth />
+      </Titled>
+      <Shift.Provider value="dia">{inlineField('form-held-provider', 'Bloco')}</Shift.Provider>
+      <React.Suspense fallback={null}>{inlineField('form-held-suspense', 'Torre')}</React.Suspense>
+      <Card>{inlineField('form-held-card', 'Sala')}</Card>
+      <Drawn />
+      <Button icon={<Icon name="Search" size="sm" />} aria-label="Buscar" dataTestId="form-held-search" />
+      <Button icon={<Icon name="Search" size="sm" />} aria-label="Limpar" dataTestId="form-held-clear" />
+      <Box dataTestId="form-held-over" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, pointerEvents: 'none' }} />
+    </Form>
+  );
+}
+
+/** The label and the field come from two entries of the tarball: they meet only if both share one registry. */
+export function FormSection(): React.JSX.Element {
+  return (
+    <Section title="Form" testID="section-form">
+      <Form dataTestId="form" maxWidth="sm">
+        <FormField name="form-name" label="Nome" required error="Informe o nome" dataTestId="form-name-field">
+          <Input id="form-name" fullWidth error testID="form-name-input" />
+        </FormField>
+        <FormControl>
+          <FormLabel htmlFor="form-cep" dataTestId="form-cep-label">
+            CEP
+          </FormLabel>
+          <Input id="form-cep" fullWidth aria-describedby="form-cep-status" testID="form-cep-input" />
+          <FormMessage id="form-cep-status" dataTestId="form-cep-message">
+            São oito números
+          </FormMessage>
+        </FormControl>
+      </Form>
+      <Stack direction="row" gap={2} dataTestId="form-pair">
+        <FormField name="form-first" label="Nome" dataTestId="form-first-field">
+          <Input id="form-first" fullWidth />
+        </FormField>
+        <FormField name="form-last" label="Sobrenome" required dataTestId="form-last-field">
+          <Input id="form-last" fullWidth />
+        </FormField>
+      </Stack>
+      <Stack direction="row" gap={2} dataTestId="form-control-pair">
+        <FormControl dataTestId="form-control-one">
+          <Input fullWidth aria-label="Um" />
+        </FormControl>
+        <FormControl dataTestId="form-control-two">
+          <Input fullWidth aria-label="Dois" />
+        </FormControl>
+      </Stack>
+      <Box height={90} overflow="hidden">
+        <FormField name="form-short-one" label="Rua" dataTestId="form-short-one">
+          <Input id="form-short-one" fullWidth />
+        </FormField>
+        <FormControl dataTestId="form-short-two">
+          <Input fullWidth aria-label="Bairro" />
+        </FormControl>
+      </Box>
+      <Form variant="inline" dataTestId="form-inline">
+        <Box flex={1} dataTestId="form-inline-share">
+          <Input fullWidth aria-label="Buscar" />
+        </Box>
+        <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
+      </Form>
+      <InlineRows />
+      <InlineHeld />
+      <InlineBasis id="fixed" />
+      <InlineBasis id="scroller" scroll />
     </Section>
   );
 }

@@ -3,6 +3,7 @@ import type { View } from 'react-native';
 
 import { FormSubmitContext } from './BoxForm.submit.native';
 import type { BoxFormProps } from './BoxForm.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { Box } from '../Box/Box.native';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps } from '../fixed-element.native';
@@ -23,3 +24,4 @@ export const BoxForm = React.forwardRef<View, BoxFormProps>(({ divider, children
 
 BoxForm.displayName = 'BoxForm';
 (BoxForm as RowReadable).rowReadable = true;
+(BoxForm as InlineLevel).inlineLevel = false;
