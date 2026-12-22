@@ -176,8 +176,10 @@ async function recordFrames(page: Page, grid: string): Promise<void> {
           thursday: thursday.left - scroller.left,
         });
       }
+      // eslint-disable-next-line test-flakiness/no-animation-wait -- not a wait: the recorder takes one sample in each frame
       requestAnimationFrame(sample);
     };
+    // eslint-disable-next-line test-flakiness/no-animation-wait -- not a wait: the recorder takes one sample in each frame
     requestAnimationFrame(sample);
   }, grid);
 }
@@ -198,6 +200,9 @@ function wrongFrames(frames: Frame[]): Frame[] {
   return frames.filter((frame) => !level(frame) || Math.abs(frame.dayWidth - last.dayWidth) >= PIXEL || Math.abs(frame.thursday - last.thursday) >= PIXEL);
 }
 
+/** The different places the frames showed the names in. */
+const placesOf = (frames: Frame[]): string[] => [...new Set(frames.map(({ names }) => names.map(Math.round).join()))];
+
 for (const width of [320, 390, 1280]) {
   for (const grid of ['schedule-week', 'schedule-thursday']) {
     test(`${grid} opens in its place: no frame shows it otherwise, ${width} wide`, async ({ page }) => {
@@ -206,7 +211,7 @@ for (const width of [320, 390, 1280]) {
       const frames = await framesOf(page);
       expect(wrongFrames(frames)).toEqual([]);
       // Nor does a whole line move, names and days together.
-      expect(new Set(frames.map(({ names }) => names.map(Math.round).join())).size).toBe(1);
+      expect(placesOf(frames)).toHaveLength(1);
       if (grid === 'schedule-thursday' && width < 600) expect(frames[0].thursday).toBeCloseTo(0, 0);
     });
   }
@@ -220,7 +225,7 @@ for (const width of [320, 390, 1280]) {
     expect(wrongFrames(opened)).toEqual([]);
     expect(opened[0].thursday).toBeCloseTo(0, 0);
 
-    await page.getByRole('button', { name: /Ana Carolina .* Qui 22\/10/ }).last().click();
+    await page.getByTestId('schedule-live').getByRole('button', { name: /Ana Carolina .* Qui 22\/10/ }).click();
     await expect(page.getByTestId('schedule-live-block-n1')).toBeVisible();
     const grown = await framesOf(page);
     expect(wrongFrames(grown)).toEqual([]);
