@@ -113,6 +113,48 @@ export function ToggleSection({ onCount }: { onCount: () => void }): React.JSX.E
 }
 
 /** The label and the field come from two entries of the tarball: they meet only if both share one registry. */
+const inlineField = (id: string, label: string): React.JSX.Element => (
+  <FormField name={id} label={label} dataTestId={id}>
+    <Input id={id} fullWidth />
+  </FormField>
+);
+
+/** Rows of two fields inside an inline form: bare, in even boxes, and in a row that may wrap. */
+function InlineRows(): React.JSX.Element {
+  return (
+    <Form variant="inline" dataTestId="form-rows">
+      <Stack direction="row" gap={2} dataTestId="form-row-bare">
+        {inlineField('form-bare-one', 'Nome')}
+        {inlineField('form-bare-two', 'Sobrenome')}
+      </Stack>
+      <Stack direction="row" gap={2} dataTestId="form-row-even">
+        <Box flex={1}>{inlineField('form-even-one', 'Rua')}</Box>
+        <Box flex={1}>{inlineField('form-even-two', 'Bairro')}</Box>
+      </Stack>
+      <Stack direction="row" gap={2} wrap dataTestId="form-row-wrap">
+        <Box width={100}>{inlineField('form-wrap-one', 'CEP')}</Box>
+        <Box width={100}>{inlineField('form-wrap-two', 'UF')}</Box>
+      </Stack>
+    </Form>
+  );
+}
+
+/** A box with a `basis` in an inline form, inside a parent of a set height. */
+function InlineBasis({ id, scroll }: { id: string; scroll?: boolean }): React.JSX.Element {
+  return (
+    <Box height={300} scroll={scroll}>
+      <Form variant="inline" dataTestId={`form-${id}`}>
+        <Box basis={200} dataTestId={`form-${id}-basis`}>
+          <Input fullWidth aria-label="Buscar" />
+        </Box>
+        <Box flex={1} dataTestId={`form-${id}-flex`}>
+          <Input fullWidth aria-label="Mesa" />
+        </Box>
+      </Form>
+    </Box>
+  );
+}
+
 export function FormSection(): React.JSX.Element {
   return (
     <Section title="Form" testID="section-form">
@@ -160,6 +202,9 @@ export function FormSection(): React.JSX.Element {
         </Box>
         <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
       </Form>
+      <InlineRows />
+      <InlineBasis id="fixed" />
+      <InlineBasis id="scroller" scroll />
     </Section>
   );
 }

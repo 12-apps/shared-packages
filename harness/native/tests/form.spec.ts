@@ -35,10 +35,12 @@ async function openGallery(page: Page): Promise<void> {
   await expect(page.getByTestId('gallery')).toBeVisible();
 }
 
-async function openAt320(page: Page): Promise<void> {
-  await page.setViewportSize({ width: 320, height: 700 });
+async function openAt(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 700 });
   await openGallery(page);
 }
+
+const openAt320 = (page: Page): Promise<void> => openAt(page, 320);
 
 async function boxOf(page: Page, testId: string): Promise<{ x: number; y: number; width: number; height: number }> {
   const box = await page.getByTestId(testId).boundingBox();
@@ -84,7 +86,7 @@ test.describe('the form components of the native build', () => {
     expect(await px(page.getByTestId('form-cep-label'), 'margin-bottom')).toBe(4);
   });
 
-  // The next three measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  // The next seven measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
     for (const [row, one, two] of [
@@ -117,6 +119,43 @@ test.describe('the form components of the native build', () => {
     expect(share.width).toBeCloseTo(form.width, 0);
     expect(select.y).toBeGreaterThanOrEqual(share.y + share.height);
   });
+
+  for (const parent of ['fixed', 'scroller']) {
+    test(`a share asked in an inline Form never becomes a height: ${parent} parent`, async ({ page }) => {
+      await openAt320(page);
+      const [form, basis, flex] = [
+        await boxOf(page, `form-${parent}`),
+        await boxOf(page, `form-${parent}-basis`),
+        await boxOf(page, `form-${parent}-flex`),
+      ];
+      for (const box of [basis, flex]) {
+        expect(box.width).toBeCloseTo(form.width, 0);
+        // The 40 of the Input each holds, not the basis of 200.
+        expect(box.height).toBeCloseTo(40, 0);
+      }
+      expect(flex.y).toBeGreaterThanOrEqual(basis.y + basis.height);
+    });
+  }
+
+  for (const width of [320, 390]) {
+    test(`rows of two fields inside an inline Form fit a ${width} screen`, async ({ page }) => {
+      await openAt(page, width);
+      const form = await boxOf(page, 'form-rows');
+      for (const row of ['bare', 'even', 'wrap']) {
+        const [line, one, two] = [
+          await boxOf(page, `form-row-${row}`),
+          await boxOf(page, `form-${row}-one`),
+          await boxOf(page, `form-${row}-two`),
+        ];
+        expect(line.width, row).toBeCloseTo(form.width, 0);
+        expect(one.width, row).toBeGreaterThan(80);
+        expect(two.width, row).toBeGreaterThan(80);
+        expect(two.y, row).toBeCloseTo(one.y, 0);
+        expect(one.x + one.width, row).toBeLessThanOrEqual(two.x);
+        expect(two.x + two.width, row).toBeLessThanOrEqual(form.x + form.width + 1);
+      }
+    });
+  }
 
   test('Input insets its value by the same total the web pads it', async ({ page }) => {
     await openGallery(page);
