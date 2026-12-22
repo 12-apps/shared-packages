@@ -134,47 +134,50 @@ export function ColumnsItem({ children, py, bordered, rows, ...ids }: ListItemPr
   );
 }
 
+/** How long a row stands as it is before a width it was tried with is forgotten: a try that fails ends within a few frames. */
+const TRY_ENDS_MS = 1000;
+
 /**
  * Reports an `'auto'` cell's content width to the list, and forgets it with the
- * cell. When the columns did not fit and the row stacks, the list may limit the
- * content; reported, that width would fit, and the row would flip for ever. So
- * the cell asks for its stacked width once and says it to nobody: the width it
- * had in the columns stands until a layout gives another one, which only a new
- * content or a new list width does.
+ * cell. Stacked, the list may limit the content, and no layout tells a limited
+ * content from a short one. So a stacked width is said as it is, and the list
+ * tries the columns with it. If they do not fit after all, the row stacks again
+ * at once, at that same width: the cell then says the width it had in the
+ * columns, or the row would flip for ever. Lined up, nothing limits the
+ * content, so the width it has now is the one said.
  */
 function useContentWidth({ aligned, report }: Rows, index: number) {
   const cell = React.useId();
-  const ref = React.useRef<View>(null);
-  const last = React.useRef<number | null>(null);
-  const stacked = React.useRef<number | 'asked' | null>(null);
+  /** The width now: the last layout's, since only a width that changed has one. */
+  const now = React.useRef<number | null>(null);
+  const inColumns = React.useRef<number | null>(null);
+  /** The stacked width the columns are being tried with. */
+  const tried = React.useRef<number | null>(null);
+  React.useLayoutEffect(() => () => report(cell, index, null), [cell, index, report]);
   React.useLayoutEffect(() => {
-    // A cell moved to another column keeps its size, so no layout event says it again.
-    if (last.current !== null) report(cell, index, last.current);
-    return () => report(cell, index, null);
-  }, [cell, index, report]);
-  React.useLayoutEffect(() => {
-    // A cell not measured yet has no width from the columns to keep.
-    if (aligned || last.current === null) return;
-    stacked.current = 'asked';
-    ref.current?.measure((_x, _y, width) => {
-      stacked.current = width;
-    });
-  }, [aligned]);
-  const onLayout = (event: LayoutChangeEvent) => {
+    // No layout says it for a cell moved to another column, nor for one as wide in the columns as it was stacked.
+    if (now.current !== null) report(cell, index, now.current);
+    const ended = setTimeout(() => {
+      tried.current = null;
+    }, TRY_ENDS_MS);
+    return () => clearTimeout(ended);
+  }, [aligned, cell, index, report]);
+  return (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    if (stacked.current === 'asked' || stacked.current === width) return;
-    stacked.current = null;
-    last.current = width;
-    report(cell, index, width);
+    if (now.current === width) return;
+    now.current = width;
+    if (aligned) inColumns.current = width;
+    const said = tried.current === width ? (inColumns.current ?? width) : width;
+    if (!aligned) tried.current = width;
+    report(cell, index, said);
   };
-  return { ref, onLayout };
 }
 
 /** An `'auto'` cell's content at its own width, and never wider than a stacked row. */
 function MeasuredContent({ rows, index, children }: { rows: Rows; index: number; children?: React.ReactNode }): React.JSX.Element {
-  const measured = useContentWidth(rows, index);
+  const onLayout = useContentWidth(rows, index);
   return (
-    <View {...measured} style={[{ alignSelf: 'flex-start' }, rows.aligned ? null : { maxWidth: '100%' }]}>
+    <View onLayout={onLayout} style={[{ alignSelf: 'flex-start' }, rows.aligned ? null : { maxWidth: '100%' }]}>
       {children}
     </View>
   );
