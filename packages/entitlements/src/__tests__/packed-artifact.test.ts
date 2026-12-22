@@ -14,28 +14,57 @@
  * file in that list off disk, and refuses a word belonging to the application
  * this package was extracted from.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/* eslint-disable test-flakiness/no-unmocked-fs --
+   npm has to read a real tree: the copy is what it packs. */
 /**
  * What `npm publish` would upload, straight from npm rather than from a
  * reimplementation of the `files` field — a second copy of those globs would
  * rot in the direction of not looking.
+ *
+ * npm packs a COPY without `node_modules`. Before it lists a file, npm reads
+ * every dependency reachable from there, thousands under pnpm, only to find
+ * bundled ones: that was nearly all of the call's time, and close to a minute
+ * on a loaded runner. This package bundles none, and a manifest that
+ * starts to is refused below, because the copy could not show it.
+ *
+ * Awaited, never `execFileSync`: a blocked worker cannot answer vitest's RPC,
+ * which then fails the run with `Timeout calling "onTaskUpdate"`.
  */
-function readPackedFiles(): readonly string[] {
-  const raw = execFileSync('npm', ['pack', '--dry-run', '--json'], {
-    cwd: PACKAGE_ROOT,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  const [tarball] = JSON.parse(raw) as [{ files: { path: string }[] }];
-  return tarball.files.map((file) => file.path);
+async function readPackedFiles(): Promise<readonly string[]> {
+  const copy = await mkdtemp(join(tmpdir(), 'packed-artifact-'));
+  try {
+    await cp(PACKAGE_ROOT, copy, {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: (source) => basename(source) !== 'node_modules',
+    });
+    const manifest = JSON.parse(readFileSync(join(copy, 'package.json'), 'utf8')) as object;
+    expect(
+      Object.keys(manifest).filter((key) => /^bundled?Dependencies$/.test(key)),
+      'this copy has no node_modules, so a bundled dependency would go unseen: pack the real tree',
+    ).toEqual([]);
+    const { stdout } = await promisify(execFile)('npm', ['pack', '--dry-run', '--json'], {
+      cwd: copy,
+      encoding: 'utf8',
+    });
+    const [tarball] = JSON.parse(stdout) as [{ files: { path: string }[] }];
+    return tarball.files.map((file) => file.path);
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
 }
+/* eslint-enable test-flakiness/no-unmocked-fs */
 
 /**
  * The pack, computed at most once per file.
@@ -53,8 +82,8 @@ function readPackedFiles(): readonly string[] {
  * and write-once, and the pack is a pure read of the working tree, so no case
  * can observe another having run first.
  */
-const packCache: { entries?: readonly string[] } = {};
-function packedFiles(): readonly string[] {
+const packCache: { entries?: Promise<readonly string[]> } = {};
+function packedFiles(): Promise<readonly string[]> {
   packCache.entries ??= readPackedFiles();
   return packCache.entries;
 }
@@ -122,8 +151,8 @@ describe('the tarball npm would upload', () => {
   // suite's parallelism it comfortably outruns the 5s default.
   const PACK_TIMEOUT_MS = 60_000;
 
-  it('publishes the entries the manifest claims, and no test fixtures', () => {
-    const files = packedFiles();
+  it('publishes the entries the manifest claims, and no test fixtures', async () => {
+    const files = await packedFiles();
     // The anti-vacuity guard: a sweep over an empty list proves nothing, and
     // an empty list here would mean the pack call failed silently.
     expect(files.length).toBeGreaterThan(10);
@@ -147,10 +176,10 @@ describe('the tarball npm would upload', () => {
      the real file system IS the subject. What this asserts is a property of
      the bytes npm would upload, so reading them through memfs would assert a
      property of the mock instead. */
-  it('carries no word belonging to the application it was extracted from', () => {
+  it('carries no word belonging to the application it was extracted from', async () => {
     const banned = foreignWords();
     const offences: string[] = [];
-    for (const entry of packedFiles().filter(isTextual)) {
+    for (const entry of (await packedFiles()).filter(isTextual)) {
       const absolute = join(PACKAGE_ROOT, entry);
       if (!statSync(absolute).isFile()) continue;
       const haystack = readFileSync(absolute, 'utf8').toLowerCase();

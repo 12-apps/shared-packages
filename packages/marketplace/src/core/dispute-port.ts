@@ -106,7 +106,7 @@ export type DisputeFailureCode =
 export type DisputeAnswerResult =
   | { kind: "accepted" }
   | { kind: "refused"; status: number; message: string; code: DisputeFailureCode }
-  | { kind: "retry"; reason: string };
+  | { kind: "retry"; reason: string; retryAfterMs?: number };
 
 /** The adapter's disputes API. Present only on a marketplace with disputes (`capabilities.disputes`). */
 export interface MarketplaceDisputeApi {

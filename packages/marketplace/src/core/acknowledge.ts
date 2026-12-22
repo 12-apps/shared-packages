@@ -35,7 +35,7 @@ export type AcknowledgeOutcome =
 
 /** Thrown so the queue retries. */
 export class AcknowledgeRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "AcknowledgeRetryError";
   }
@@ -147,7 +147,7 @@ async function settle(
   }
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
-    throw new AcknowledgeRetryError(`${payload.provider} events of ${payload.clientId}: ${reason}`);
+    throw new AcknowledgeRetryError(`${payload.provider} events of ${payload.clientId}: ${reason}`, result.retryAfterMs);
   }
   if (result.kind === "refused" && !result.own) {
     // The marketplace refused this batch for good (a final 4xx): given up on, stamped, never resent,
