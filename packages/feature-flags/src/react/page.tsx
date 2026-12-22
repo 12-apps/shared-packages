@@ -60,16 +60,22 @@ function FlagRow(props: {
       borderWidth={selected ? 2 : 1}
       testID={`ff-flag-${flag.key}`}
     >
-      <Text weight="semibold">{flag.label}</Text>
+      <Text weight="semibold" wrapAnywhere>
+        {flag.label}
+      </Text>
       <Box alignSelf="start">
-        <Text variant="code" size="sm">
+        <Text variant="code" size="sm" wrapAnywhere>
           {flag.key}
         </Text>
       </Box>
       <Text size="sm" color="secondary">
         {tally}
       </Text>
-      {flag.description === null ? null : <Text size="sm">{flag.description}</Text>}
+      {flag.description === null ? null : (
+        <Text size="sm" wrapAnywhere>
+          {flag.description}
+        </Text>
+      )}
     </RowButton>
   );
 }
@@ -120,7 +126,7 @@ function Orphans(props: {
       <List gap={0.5}>
         {props.orphans.map((orphan) => (
           <List.Item key={orphan.flagKey}>
-            <Text>{`${orphan.flagKey} — ${orphan.grantCount}`}</Text>
+            <Text wrapAnywhere>{`${orphan.flagKey} — ${orphan.grantCount}`}</Text>
           </List.Item>
         ))}
       </List>
@@ -148,11 +154,21 @@ function GrantRow(props: {
       // Machine-readable beside the copy, for the packaged journeys on the web.
       data-enabled={grant.enabled ? "true" : "false"}
     >
-      <Text weight="semibold">{person}</Text>
-      {grant.name === null ? null : <Text size="sm">{grant.name}</Text>}
-      <Text size="sm" color="secondary">{`${copy.grantedByPrefix} ${grant.grantedBy}`}</Text>
+      <Text weight="semibold" wrapAnywhere>
+        {person}
+      </Text>
+      {grant.name === null ? null : (
+        <Text size="sm" wrapAnywhere>
+          {grant.name}
+        </Text>
+      )}
+      <Text size="sm" color="secondary" wrapAnywhere>
+        {`${copy.grantedByPrefix} ${grant.grantedBy}`}
+      </Text>
       {grant.note === null || grant.note === "" ? null : (
-        <Text size="sm">{`${copy.thNote}: ${grant.note}`}</Text>
+        <Text size="sm" wrapAnywhere>
+          {`${copy.thNote}: ${grant.note}`}
+        </Text>
       )}
       <Text size="sm">{`${copy.thStatus}: ${grant.enabled ? copy.statusOn : copy.statusOff}`}</Text>
       <Stack direction="row" gap={1} wrap pt={0.5}>
