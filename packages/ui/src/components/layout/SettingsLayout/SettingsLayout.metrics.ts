@@ -39,3 +39,14 @@ export const CHIP_TONE = { activeFill: 0.12, activeBorder: 0.4, attentionBorder:
 export const STRIP = { gap: 0.75, paddingStart: 0.25, paddingEnd: 0.75, paddingY: 0.25 } as const;
 /** A scroll target that moved less than this, in px, is the same target. */
 export const SCROLL_AIM_SLACK = 0.5;
+/**
+ * How near to its target, in px, a scroll has to rest to have landed on it: it
+ * stops on a device pixel, and the target it was given is fractional.
+ */
+export const SCROLL_LANDED_SLACK = 1;
+/**
+ * How long, in ms, without a scroll event before a strip counts as settled where
+ * nothing says so. Generous: a busy thread can go several frames between two of
+ * them, and judging a glide in mid-flight would take it for the visitor's.
+ */
+export const SCROLL_QUIET_MS = 250;

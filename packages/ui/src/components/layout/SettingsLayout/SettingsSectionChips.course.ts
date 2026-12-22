@@ -1,7 +1,4 @@
-import { SCROLL_AIM_SLACK } from './SettingsLayout.metrics';
-
-/** How far a reported offset may miss a course, in px: a device rounds to its own pixels. */
-const OFF_COURSE = 1;
+import { SCROLL_AIM_SLACK, SCROLL_LANDED_SLACK } from './SettingsLayout.metrics';
 
 /** The strip as last measured, and which chip has to be in view. */
 export interface StripMeasure {
@@ -41,101 +38,79 @@ export interface ScrollReport {
   readonly furthest: number;
 }
 
+/** A scroll of the strip's own that has not settled yet. */
+interface Glide {
+  /** Where it is going; absent from a change of sections until the strip sets off for the open one. */
+  readonly aim?: number;
+  /** The visitor did something that may have stopped it. */
+  readonly touched?: boolean;
+}
+
+const landed = (offset: number, on: number): boolean => Math.abs(offset - on) <= SCROLL_LANDED_SLACK;
+
 /**
  * Tells the visitor's scroll from the strip's own.
  *
- * The strip knows where it sent itself, so its own scroll only reports offsets
- * between where it was and where it is going. A report outside that stretch is
- * the visitor's (a wheel, a scrollbar, the keyboard), and so is any drag. One
- * inside it can be either after a gesture that may have stopped the strip's own
- * scroll, so that is told by whether the strip still arrived.
+ * The strip is at rest or gliding. A move from rest is the visitor's, unless
+ * the browser pushed the strip back to a nearer end. A glide is judged once, by
+ * where it settles: on its aim or the real end it was the strip's own, and short
+ * of that the visitor stopped it. What the visitor does during a glide decides
+ * nothing, because a browser drops some of those gestures; it only makes a new
+ * centring wait for that verdict.
  */
 export class StripCourse {
-  private position = 0;
-  private aim = 0;
-  private low = 0;
-  private high = 0;
+  private at: ScrollReport = { offset: 0, furthest: Infinity };
+  private glide: Glide | undefined;
   private taken = false;
-  private furthest = Infinity;
-  private doubted = false;
-  private restart = false;
 
-  /** Whether the visitor has scrolled since {@link release}. */
-  get visitorScrolled(): boolean {
-    return this.taken || this.stopped;
+  /** Whether the strip may move itself: not once the visitor has it, nor while that is undecided. */
+  get free(): boolean {
+    return !this.taken && !this.glide?.touched;
   }
 
   /** The open section or the sections changed: the strip may move itself again. */
   release(): void {
-    this.restart = this.stopped;
-    this.doubted = false;
     this.taken = false;
+    // A shorter list pushes the strip back before it reports that. Only at its start is it surely where it was.
+    if (this.glide || this.at.offset > 0) this.glide = {};
   }
 
   /** Sets off for `target`; false when the strip is already there or on its way. */
   headFor(target: number): boolean {
-    if (!this.restart && Math.abs(target - this.aim) < SCROLL_AIM_SLACK) return false;
-    if (this.resting && Math.abs(target - this.position) < SCROLL_AIM_SLACK) {
-      this.settle(target);
-      return false;
-    }
-    // The old aim stays in the stretch: a report of the scroll this one replaces can still arrive.
-    this.low = Math.min(this.position, this.aim, target);
-    this.high = Math.max(this.position, this.aim, target);
-    this.aim = target;
-    this.restart = false;
+    const { glide } = this;
+    if (glide ? Math.abs(target - (glide.aim ?? NaN)) < SCROLL_AIM_SLACK : landed(this.at.offset, target)) return false;
+    this.glide = { aim: target };
     return true;
   }
 
-  /** The visitor has the strip. */
+  /** A gesture that may move the strip. From rest, the move it makes says so itself. */
+  touch(): void {
+    if (this.glide) this.glide = { ...this.glide, touched: true };
+  }
+
+  /** A finger took the strip, whatever a glide comes to. */
   drag(): void {
     this.taken = true;
-    this.settle(this.position);
   }
 
-  /** A gesture that may stop the strip's own scroll: a browser drops some of them until that scroll is over. */
-  doubt(): void {
-    this.doubted = !this.resting;
-  }
-
-  report({ offset, furthest }: ScrollReport): void {
-    this.position = offset;
-    this.furthest = furthest;
-    if (this.arrived) {
-      this.settle(this.aim, this.end);
-      return;
+  report(now: ScrollReport): void {
+    const { offset } = this.at;
+    if (!this.glide) {
+      // Kept where it came to rest, or a slow scroll would pass a pixel at a time.
+      if (landed(now.offset, offset)) return;
+      const pushedBack = now.offset < offset && now.offset >= now.furthest - SCROLL_LANDED_SLACK;
+      if (!pushedBack) this.taken = true;
     }
-    if (offset >= this.low - OFF_COURSE && offset <= this.high + OFF_COURSE) return;
-    // Content that got narrower, or a strip that got wider, pushes the strip back to its new end by itself.
-    const pushedBack = offset < this.low && offset >= furthest - OFF_COURSE;
-    if (!pushedBack) this.taken = true;
-    this.settle(offset);
+    this.at = now;
   }
 
-  private get resting(): boolean {
-    return this.low === this.high;
-  }
-
-  /** Where the aim ends up: widths come rounded to whole pixels, so their sum can aim past the real end. */
-  private get end(): number {
-    return Math.min(this.aim, this.furthest);
-  }
-
-  private get arrived(): boolean {
-    return Math.abs(this.position - this.end) <= OFF_COURSE;
-  }
-
-  /** A doubted scroll that has not arrived: the visitor stopped it, and has the strip where it is now. */
-  private get stopped(): boolean {
-    return this.doubted && !this.arrived;
-  }
-
-  /** At rest at `offset`, short of `aim` when the strip ends before it. */
-  private settle(aim: number, offset = aim): void {
-    this.aim = aim;
-    this.low = offset;
-    this.high = offset;
-    this.doubted = false;
-    this.restart = false;
+  /** The strip stopped moving. True when a centring may have waited for it. */
+  settle(): boolean {
+    const { glide } = this;
+    const { offset, furthest } = this.at;
+    this.glide = undefined;
+    // Widths come rounded to whole pixels, so their sum can aim past the real end.
+    if (glide?.aim !== undefined && !landed(offset, Math.max(0, Math.min(glide.aim, furthest)))) this.taken = true;
+    return glide?.touched === true;
   }
 }

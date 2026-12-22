@@ -9,6 +9,7 @@ import * as React from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SCROLL_QUIET_MS } from './SettingsLayout.metrics';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -16,6 +17,8 @@ import { createUiTheme } from '../../../tokens/theme';
 type Recorded = Record<string, unknown> & {
   onLayout: (event: { nativeEvent: { layout: { width: number } } }) => void;
   onScrollBeginDrag: () => void;
+  onScroll: (event: unknown) => void;
+  onMomentumScrollEnd: (event: unknown) => void;
 };
 const recorded = new Map<string, Recorded>();
 
@@ -51,22 +54,34 @@ const scrolledTo = (left: number, content = CONTENT_WIDTH, strip = STRIP_WIDTH):
   vi.advanceTimersByTime(20);
   fireEvent.scroll(node());
 };
-/** A finger put on the strip and moved by `x` and `y`. */
-const finger = (x: number, y: number): void => {
-  const at = (clientX: number, clientY: number) => {
-    // The page offsets of a finger that scrolls the page stand still.
-    const touch = { identifier: 0, target: node(), force: 1, clientX, clientY, pageX: clientX, pageY: 20 };
-    return { touches: [touch], changedTouches: [touch] };
-  };
-  fireEvent.touchStart(node(), at(100, 20));
-  fireEvent.touchMove(node(), at(100 + x, 20 + y));
+/** Reports have gone quiet: react-native-web's own last one, then the quiet spell and a frame. */
+const settled = (): void => {
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
 };
+/** What a device reports, which jsdom cannot scroll to. */
+const reported = (x: number, strip: number) => ({
+  nativeEvent: { contentOffset: { x }, contentSize: { width: CONTENT_WIDTH }, layoutMeasurement: { width: strip } },
+});
+const key = (name: string): boolean => fireEvent.keyDown(node(), { key: name });
+const wheel = (): boolean => fireEvent.wheel(node(), { deltaX: 30 });
+const finger = (): boolean => {
+  const touch = { identifier: 0, target: node(), force: 1, clientX: 100, clientY: 20, pageX: 100, pageY: 20 };
+  return fireEvent.touchMove(node(), { touches: [touch], changedTouches: [touch] });
+};
+/** What a visitor can do during a glide that may stop it, or not. */
+const GESTURES: [string, () => void][] = [
+  ['a key', () => key('ArrowDown')],
+  ['a wheel', wheel],
+  ['a finger', finger],
+];
 const targets = (): number[] => scroll.mock.calls.map(([to]) => (to as { left: number }).left);
 const behaviors = (): (string | undefined)[] =>
   scroll.mock.calls.map(([to]) => (to as ScrollToOptions).behavior);
 
-const strip = (activeItemId: string, ids: string[] = IDS) => (
-  <UiProvider theme={createUiTheme({ mode: 'light' })}>
+const strip = (activeItemId: string, ids: string[] = IDS, spacingUnit?: number) => (
+  <UiProvider theme={createUiTheme({ mode: 'light', spacingUnit })}>
     <SettingsSectionChips
       items={ids.map((id) => ({ id, label: id }))}
       activeItemId={activeItemId}
@@ -145,75 +160,211 @@ describe('SettingsSectionChips scroll (native)', () => {
     expect(removed).toHaveBeenCalledTimes(1);
   });
 
+  it('jumps until the system has said whether motion is reduced', () => {
+    render(strip('c'));
+    layout('s-chips', STRIP_WIDTH);
+    for (const id of IDS) layout(`s-chip-${id}`, CHIP_WIDTH);
+    expect(behaviors()).toEqual(['auto']);
+  });
+
+  it('jumps when the system cannot say', async () => {
+    vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockRejectedValue(new Error('unavailable'));
+    await mount('c');
+    expect(behaviors()).toEqual(['auto']);
+  });
+
   it('centres again when a chip before it, or the strip, changes width', async () => {
     await mount('c');
     scrolledTo(164);
+    settled();
     layout('s-chip-a', CHIP_WIDTH + 40);
     layout('s-chips', STRIP_WIDTH - 20);
     expect(targets()).toEqual([164, 204, 214]);
   });
 
-  it('does not restart for a layout that leaves the target where it was', async () => {
+  it('does not restart for a layout that leaves the target where it was, on its way or there', async () => {
     await mount('c');
     layout('s-chip-e', CHIP_WIDTH + 40);
+    scrolledTo(164);
+    settled();
+    layout('s-chip-e', CHIP_WIDTH);
     expect(targets()).toEqual([164]);
   });
 
   it('never takes its own scroll for the visitor’s', async () => {
     await mount('c');
     for (const left of [40, 90, 164]) scrolledTo(left);
+    settled();
     layout('s-chip-a', CHIP_WIDTH + 40);
     expect(targets()).toEqual([164, 204]);
   });
 
-  it.each([
-    ['a scroll it did not make', () => scrolledTo(300)],
-    ['a drag', () => recorded.get('s-chips')!.onScrollBeginDrag()],
-    [
-      'a sideways wheel during its own scroll',
-      () => {
-        scrolledTo(40);
-        fireEvent.wheel(node(), { deltaX: 30 });
-        scrolledTo(90);
-      },
-    ],
-    [
-      'a shift wheel during its own scroll',
-      () => {
-        scrolledTo(40);
-        fireEvent.wheel(node(), { deltaY: 30, shiftKey: true });
-        scrolledTo(90);
-      },
-    ],
-    [
-      'a sideways finger during its own scroll',
-      () => {
-        scrolledTo(40);
-        finger(-30, 10);
-        scrolledTo(90);
-      },
-    ],
-    [
-      'a key during its own scroll',
-      () => {
-        scrolledTo(90);
-        fireEvent.keyDown(node(), { key: 'ArrowLeft' });
-        scrolledTo(50);
-      },
-    ],
-    [
-      'a slow scroll away, a pixel at a time',
-      () => {
-        for (const left of [164, 163, 162]) scrolledTo(left);
-      },
-    ],
-  ])('leaves the strip alone after %s, until the open section changes', async (_, visit) => {
-    const { rerender } = await mount('c');
-    visit();
+  it('does not take a pause between two reports for the end of its scroll', async () => {
+    await mount('c');
+    scrolledTo(40);
+    act(() => void vi.advanceTimersByTime(200));
+    scrolledTo(90);
+    act(() => void vi.advanceTimersByTime(200));
     layout('s-chip-a', CHIP_WIDTH + 40);
-    expect(targets()).toEqual([164]);
+    expect(targets()).toEqual([164, 204]);
+  });
+
+  it('lets a report that a busy thread held up come before the verdict', async () => {
+    await mount('c');
+    recorded.get('s-chips')!.onScroll(reported(90, STRIP_WIDTH));
+    vi.advanceTimersByTime(SCROLL_QUIET_MS);
+    recorded.get('s-chips')!.onScroll(reported(120, STRIP_WIDTH));
+    vi.advanceTimersByTime(100);
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    expect(targets()).toEqual([164, 204]);
+  });
+
+  it('has arrived on the nearest device pixel, and stays there when that is reported twice', async () => {
+    await mount('c');
+    scrolledTo(163.4);
+    settled();
+    scrolledTo(163.4);
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    expect(targets()).toEqual([164, 204]);
+  });
+
+  it('gives a new scroll its own time to start', async () => {
+    const { rerender } = await mount('c');
+    scrolledTo(164);
+    act(() => void vi.advanceTimersByTime(340));
     rerender(strip('d'));
-    expect(targets()).toEqual([164, 310]);
+    settled();
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    expect(targets()).toEqual([164, 270, 310]);
+  });
+
+  describe('once the visitor has the strip', () => {
+    it.each<[string, () => void]>([
+      ['a scroll at rest', () => (scrolledTo(164), settled(), scrolledTo(300))],
+      ['a scroll at rest to the very end', () => (scrolledTo(164), settled(), scrolledTo(FURTHEST))],
+      [
+        'a slow scroll at rest, a pixel at a time',
+        () => {
+          scrolledTo(164);
+          settled();
+          for (const left of [163, 162]) scrolledTo(left);
+        },
+      ],
+      ['a drag', () => recorded.get('s-chips')!.onScrollBeginDrag()],
+      ['a scroll that stopped short with no gesture seen', () => (scrolledTo(90), scrolledTo(50), settled())],
+      ...GESTURES.map(([name, gesture]): [string, () => void] => [
+        `${name} that stopped its scroll short`,
+        () => (scrolledTo(90), gesture(), scrolledTo(50), settled()),
+      ]),
+      ['a key before its scroll was reported at all', () => (key('ArrowLeft'), settled())],
+    ])('by %s, leaves it alone until the open section changes', async (_, visit) => {
+      const { rerender } = await mount('c');
+      visit();
+      layout('s-chip-a', CHIP_WIDTH + 40);
+      settled();
+      expect(targets()).toEqual([164]);
+      rerender(strip('d'));
+      expect(targets()).toEqual([164, 310]);
+    });
+
+    it('takes it back when the sections change, not when the host rebuilds the same ones', async () => {
+      const { rerender } = await mount('c');
+      scrolledTo(300);
+      settled();
+      rerender(strip('c', [...IDS]));
+      layout('s-chip-a', CHIP_WIDTH + 1);
+      expect(targets()).toEqual([164]);
+      rerender(strip('c', ['b', 'c', 'd', 'e']));
+      expect(targets()).toEqual([164, 58]);
+    });
+
+    it('leaves it alone when only the theme changes its spacing', async () => {
+      const { rerender } = await mount('c');
+      scrolledTo(300);
+      settled();
+      rerender(strip('c', IDS, 10));
+      expect(targets()).toEqual([164]);
+    });
+
+    it.each<[string, () => void]>([
+      ['a scroll at rest', () => (scrolledTo(164), settled(), scrolledTo(300))],
+      ['a drag during its scroll', () => (scrolledTo(40), recorded.get('s-chips')!.onScrollBeginDrag())],
+      ['a key, already judged', () => (scrolledTo(90), key('ArrowLeft'), scrolledTo(50), settled())],
+      ['a key, not judged yet', () => (scrolledTo(90), key('ArrowLeft'), scrolledTo(50))],
+    ])('by %s, scrolls back to the same place when the sections change', async (_, visit) => {
+      const { rerender } = await mount('c');
+      visit();
+      rerender(strip('c', ['a', 'b', 'c', 'd']));
+      layout('s-chip-d', CHIP_WIDTH + 40);
+      expect(targets()).toEqual([164, 164]);
+    });
+
+    it('scrolls to the first section after a wheel took the idle strip to its end', async () => {
+      const { rerender } = await mount('b');
+      scrolledTo(58);
+      settled();
+      wheel();
+      scrolledTo(FURTHEST);
+      rerender(strip('a'));
+      expect(targets()).toEqual([58, 0]);
+    });
+  });
+
+  describe.each(GESTURES)('%s during its scroll', (_, gesture) => {
+    it('does not stop a scroll that still arrives', async () => {
+      await mount('c');
+      scrolledTo(40);
+      gesture();
+      for (const left of [90, 164]) scrolledTo(left);
+      settled();
+      layout('s-chip-a', CHIP_WIDTH + 40);
+      scrolledTo(180);
+      layout('s-chips', STRIP_WIDTH - 20);
+      expect(targets()).toEqual([164, 204, 214]);
+    });
+
+    it('holds a centring until that scroll has settled, then runs it once', async () => {
+      await mount('c');
+      scrolledTo(40);
+      gesture();
+      layout('s-chip-a', CHIP_WIDTH + 40);
+      expect(targets()).toEqual([164]);
+      for (const left of [90, 164]) scrolledTo(left);
+      settled();
+      expect(targets()).toEqual([164, 204]);
+      scrolledTo(204);
+      settled();
+      expect(targets()).toEqual([164, 204]);
+    });
+  });
+
+  it('runs a held centring for the section that is open by then', async () => {
+    const { rerender } = await mount('c');
+    rerender(strip('b'));
+    scrolledTo(40);
+    key('ArrowDown');
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    scrolledTo(58);
+    settled();
+    expect(targets()).toEqual([164, 58, 98]);
+  });
+
+  it('is not held up by a key pressed for the section before', async () => {
+    const { rerender } = await mount('c');
+    key('Enter');
+    rerender(strip('d'));
+    expect(targets()).toEqual([164, 270]);
+  });
+
+  it('is not held up by a key once it is at rest', async () => {
+    await mount('c');
+    scrolledTo(164);
+    settled();
+    key('Tab');
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    scrolledTo(180);
+    layout('s-chips', STRIP_WIDTH - 20);
+    expect(targets()).toEqual([164, 204, 214]);
   });
 
   describe('when rounded widths add up past the real end', () => {
@@ -223,6 +374,7 @@ describe('SettingsSectionChips scroll (native)', () => {
     it('has arrived there, so a scroll back is the visitor’s', async () => {
       await mount('e');
       scrolledTo(FURTHEST - 2, NARROWER);
+      settled();
       scrolledTo(FURTHEST - 120, NARROWER);
       layout('s-chips', STRIP_WIDTH - 20);
       expect(targets()).toEqual([FURTHEST]);
@@ -231,108 +383,150 @@ describe('SettingsSectionChips scroll (native)', () => {
     it('still centres again for a new width', async () => {
       await mount('e');
       scrolledTo(FURTHEST - 2, NARROWER);
+      settled();
       layout('s-chips', STRIP_WIDTH - 20);
       expect(targets()).toEqual([FURTHEST, FURTHEST + 20]);
     });
+
+    it('is not held up by a key when that new width moves nothing', async () => {
+      await mount('e');
+      scrolledTo(FURTHEST - 2, NARROWER);
+      settled();
+      layout('s-chip-a', CHIP_WIDTH + 1);
+      key('Shift');
+      layout('s-chips', STRIP_WIDTH - 20);
+      settled();
+      expect(targets()).toEqual([FURTHEST, FURTHEST + 1, FURTHEST + 21]);
+    });
   });
 
-  it('scrolls to the first section after a wheel took the idle strip to its end', async () => {
-    const { rerender } = await mount('b');
-    scrolledTo(58);
-    fireEvent.wheel(node(), { deltaX: 300 });
-    scrolledTo(FURTHEST);
-    rerender(strip('a'));
-    expect(targets()).toEqual([58, 0]);
+  describe('when the browser pushes the strip back to a nearer end', () => {
+    it('is not stopped by content that got narrower', async () => {
+      await mount('e');
+      scrolledTo(FURTHEST);
+      settled();
+      scrolledTo(FURTHEST - 50, CONTENT_WIDTH - 50);
+      layout('s-chip-a', CHIP_WIDTH - 50);
+      layout('s-chip-a', CHIP_WIDTH);
+      expect(targets()).toEqual([FURTHEST, FURTHEST]);
+    });
+
+    it('is not stopped by an end that is reported rounded up', async () => {
+      await mount('e');
+      scrolledTo(FURTHEST);
+      settled();
+      scrolledTo(FURTHEST - 50.4, CONTENT_WIDTH - 50);
+      layout('s-chip-a', CHIP_WIDTH - 50);
+      layout('s-chip-a', CHIP_WIDTH);
+      expect(targets()).toEqual([FURTHEST, FURTHEST]);
+    });
+
+    it('scrolls to the open section again when it left the list and came back', async () => {
+      const { rerender } = await mount('e');
+      scrolledTo(FURTHEST);
+      settled();
+      rerender(strip('e', ['a', 'b', 'c', 'd']));
+      scrolledTo(226, 426);
+      settled();
+      rerender(strip('e'));
+      expect(targets()).toEqual([FURTHEST, FURTHEST]);
+    });
+
+    it('scrolls to it again when that happened during its scroll', async () => {
+      const { rerender } = await mount('e');
+      scrolledTo(300);
+      rerender(strip('e', ['a', 'b', 'c', 'd']));
+      scrolledTo(226, 426);
+      rerender(strip('e'));
+      expect(targets()).toEqual([FURTHEST, FURTHEST]);
+    });
+
+    it('scrolls to it again when it came back before that push was reported', async () => {
+      const { rerender } = await mount('e');
+      scrolledTo(FURTHEST);
+      settled();
+      rerender(strip('e', ['a', 'b', 'c', 'd']));
+      rerender(strip('e'));
+      for (const left of [226, FURTHEST]) scrolledTo(left);
+      settled();
+      layout('s-chip-a', CHIP_WIDTH + 40);
+      expect(targets()).toEqual([FURTHEST, FURTHEST, FURTHEST + 40]);
+    });
+
+    it.each([true, false])('is not stopped by a strip that everything fits in (at rest: %s)', async (rest) => {
+      await mount('e');
+      if (rest) {
+        scrolledTo(FURTHEST);
+        settled();
+      }
+      act(() => recorded.get('s-chips')!.onScroll(reported(0, 600)));
+      settled();
+      layout('s-chips', 600);
+      layout('s-chips', STRIP_WIDTH);
+      expect(targets()).toEqual([FURTHEST, FURTHEST]);
+    });
   });
 
-  it('scrolls back to the same place after a drag during its own scroll, when the sections change', async () => {
-    const { rerender } = await mount('c');
-    scrolledTo(40);
-    act(() => recorded.get('s-chips')!.onScrollBeginDrag());
-    rerender(strip('c', ['a', 'b', 'c', 'd']));
-    expect(targets()).toEqual([164, 164]);
+  describe('after a key stopped its scroll', () => {
+    const stopped = async () => {
+      const view = await mount('c');
+      scrolledTo(90);
+      key('ArrowLeft');
+      scrolledTo(50);
+      return view;
+    };
+
+    it.each([
+      ['the open section left the list', strip('c', ['a', 'b', 'd', 'e'])],
+      ['no section was open', strip('none')],
+    ])('scrolls again when %s and came back', async (_, without) => {
+      const { rerender } = await stopped();
+      rerender(without);
+      settled();
+      rerender(strip('c'));
+      expect(targets()).toEqual([164, 164]);
+    });
+
+    it('scrolls again once a new section is measured', async () => {
+      const { rerender } = await stopped();
+      rerender(strip('c', [...IDS, 'f']));
+      settled();
+      layout('s-chip-f', CHIP_WIDTH);
+      expect(targets()).toEqual([164, 164]);
+    });
   });
 
-  it('takes the strip back when the sections change, not when the host rebuilds the same ones', async () => {
-    const { rerender } = await mount('c');
-    scrolledTo(300);
-    rerender(strip('c', [...IDS]));
-    layout('s-chip-a', CHIP_WIDTH + 1);
-    expect(targets()).toEqual([164]);
-    rerender(strip('c', ['b', 'c', 'd', 'e']));
-    expect(targets()).toEqual([164, 58]);
-  });
-
-  it.each([
-    ['a wheel', () => fireEvent.wheel(node(), { deltaY: 30 })],
-    ['a finger', () => finger(-10, -30)],
-  ])('is not stopped by %s that scrolls the page', async (_, visit) => {
+  it('counts the offset a device ends a scroll with', async () => {
     await mount('c');
-    scrolledTo(40);
-    visit();
-    scrolledTo(90);
+    scrolledTo(150);
+    act(() => recorded.get('s-chips')!.onMomentumScrollEnd(reported(164, STRIP_WIDTH)));
+    act(() => void vi.advanceTimersByTime(300));
     layout('s-chip-a', CHIP_WIDTH + 40);
     expect(targets()).toEqual([164, 204]);
   });
 
-  it.each([
-    ['a sideways wheel', () => fireEvent.wheel(node(), { deltaX: 30 })],
-    ['a sideways finger', () => finger(-30, 10)],
-    ['a key', () => fireEvent.keyDown(node(), { key: 'ArrowDown' })],
-  ])('is not stopped by %s the browser drops during its scroll', async (_, visit) => {
-    await mount('c');
-    scrolledTo(40);
-    visit();
-    for (const left of [90, 164]) scrolledTo(left);
-    layout('s-chip-a', CHIP_WIDTH + 40);
-    expect(targets()).toEqual([164, 204]);
-  });
-
-  it('is not stopped by the browser pushing a narrower strip back to its end', async () => {
-    await mount('e');
-    scrolledTo(FURTHEST);
-    scrolledTo(FURTHEST - 50, CONTENT_WIDTH - 50);
-    layout('s-chip-a', CHIP_WIDTH - 50);
-    layout('s-chip-a', CHIP_WIDTH);
-    expect(targets()).toEqual([FURTHEST, FURTHEST]);
+  it.each([0, SCROLL_QUIET_MS])('leaves no timer behind, %i ms after a report', async (since) => {
+    const { unmount } = await mount('c');
+    recorded.get('s-chips')!.onScroll(reported(40, STRIP_WIDTH));
+    vi.advanceTimersByTime(since);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('is not stopped by a late report of the scroll it replaced', async () => {
     const { rerender } = await mount('e');
     scrolledTo(100);
+    key('Enter');
     rerender(strip('b'));
     for (const left of [130, 58]) scrolledTo(left);
     layout('s-chip-a', CHIP_WIDTH + 40);
     expect(targets()).toEqual([FURTHEST, 58, 98]);
   });
 
-  it('nor by one that arrives after the key that opened the other section', async () => {
+  it('sets off for a section whose place the scroll it replaces is passing', async () => {
     const { rerender } = await mount('e');
-    scrolledTo(100);
-    fireEvent.keyDown(node(), { key: 'Enter' });
-    rerender(strip('b'));
-    for (const left of [130, 58]) scrolledTo(left);
-    layout('s-chip-a', CHIP_WIDTH + 40);
-    expect(targets()).toEqual([FURTHEST, 58, 98]);
-  });
-
-  it('sets off again for the same place when a key stopped it and the sections change', async () => {
-    const { rerender } = await mount('c');
-    scrolledTo(90);
-    fireEvent.keyDown(node(), { key: 'ArrowLeft' });
-    scrolledTo(50);
-    rerender(strip('c', ['a', 'b', 'c', 'd']));
-    expect(targets()).toEqual([164, 164]);
-  });
-
-  it('nor by one of a scroll the other way', async () => {
-    const { rerender } = await mount('e');
-    scrolledTo(FURTHEST);
-    rerender(strip('a'));
-    scrolledTo(200);
-    rerender(strip('e'));
-    for (const left of [150, FURTHEST]) scrolledTo(left);
-    layout('s-chip-a', CHIP_WIDTH + 40);
-    expect(targets()).toEqual([FURTHEST, 0, FURTHEST, FURTHEST + 40]);
+    scrolledTo(164);
+    rerender(strip('c'));
+    expect(targets()).toEqual([FURTHEST, 164]);
   });
 });
