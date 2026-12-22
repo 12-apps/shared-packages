@@ -34,7 +34,7 @@ import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
-import { setNoPressRule } from '../../../platform/takes-no-press';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
@@ -360,7 +360,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   );
 });
 
-setNoPressRule(Button, buttonTakesNoPress);
+(Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
 

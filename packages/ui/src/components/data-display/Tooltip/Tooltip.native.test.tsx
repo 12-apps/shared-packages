@@ -565,7 +565,7 @@ describe('Tooltip (native)', () => {
     render(
       wrap(
         <Tooltip title={HINT} dataTestId="tip">
-          <Button progress={{ value: 40 }}>Fechar conta</Button>
+          <Button progress={{ fraction: 0.4, label: 'Enviando' }}>Fechar conta</Button>
         </Tooltip>,
       ),
     );

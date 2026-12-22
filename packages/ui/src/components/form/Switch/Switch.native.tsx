@@ -42,7 +42,7 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { setNoPressRule } from '../../../platform/takes-no-press';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -363,7 +363,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   );
 });
 
-setNoPressRule(Switch, switchTakesNoPress);
+(Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
 Switch.displayName = 'Switch';
 
 const styles = StyleSheet.create({

@@ -29,7 +29,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
-import { setNoPressRule } from '../../../platform/takes-no-press';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -232,7 +232,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   );
 });
 
-setNoPressRule(Checkbox, checkboxTakesNoPress);
+(Checkbox as NoPressRuled<CheckboxProps>).takesNoPressWith = checkboxTakesNoPress;
 Checkbox.displayName = 'Checkbox';
 
 const styles = StyleSheet.create({

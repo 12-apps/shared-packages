@@ -3,6 +3,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { takesNoPress } from './takes-no-press';
+import type { ButtonProgress } from '../components/form/Button/index.native';
 import { Button } from '../components/form/Button/index.native';
 import { Checkbox } from '../components/form/Checkbox/index.native';
 import { Switch } from '../components/form/Switch/index.native';
@@ -11,7 +12,7 @@ import { UiProvider } from '../provider/UiProvider.native';
 interface State {
   disabled?: boolean;
   loading?: boolean;
-  progress?: { value: number };
+  progress?: ButtonProgress;
 }
 
 type Control = (props: State & { onClick: () => void }) => React.ReactElement<State>;
@@ -21,7 +22,7 @@ const controls: Array<[string, string, Control, State[]]> = [
     'Button',
     'button',
     (props) => <Button {...props}>Fechar conta</Button>,
-    [{}, { disabled: true }, { loading: true }, { progress: { value: 40 } }],
+    [{}, { disabled: true }, { loading: true }, { progress: { fraction: 0.4, label: 'Enviando' } }],
   ],
   ['Switch', 'switch', (props) => <Switch {...props} />, [{}, { disabled: true }, { loading: true }]],
   ['Checkbox', 'checkbox', (props) => <Checkbox {...props} />, [{}, { disabled: true }, { loading: true }]],
