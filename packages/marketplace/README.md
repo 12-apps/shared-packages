@@ -408,8 +408,9 @@ connection's `webhookSecret`. A connection without one refuses every delivery.
 | `orderCancel` | cancels the order, and answers a pending request; one that outruns the order leaves a marker, and the order is never created |
 | `orderFinish` | the order is `CONCLUDED` |
 | `orderCancelApply` | the customer asks to cancel: a dispute of the order, open for 5 minutes ([below](#the-customers-cancel-requests)) |
+| `orderRefundApply` | the customer asks for a refund: a dispute of the order, open for 24 hours ([below](#the-customers-refund-requests)) |
 | `orderPartialCancel` | a part of the order was cancelled: the order is read again, and a host that binds `order.onOrderChanged` is handed what is left. With no hook it is recorded, IGNORED, and the store still sees the whole order |
-| any other (`orderReady`, `orderRefundApply`, `deliveryStatus`, `shopStatus`, `shopBindStatus`…) | recorded, IGNORED |
+| any other (`orderReady`, `deliveryStatus`, `shopStatus`, `shopBindStatus`…) | recorded, IGNORED |
 
 ### The order read
 
@@ -519,9 +520,27 @@ and the store answers inside 5 minutes, through the engine's disputes
   Only `orderCancel` cancels the order;
 - 99Food sends requests only for a store that asked. Once a store is connected, the
   `marketplace.after-link` job sends `POST /v1/shop/apply/set` with
-  `receive_cancel_apply: 1` and `receive_refund_apply: 0` (refund requests cannot be
-  answered here yet). At most six tries; the last failure is logged, the store
-  stays connected, and connecting it again asks again.
+  `receive_cancel_apply: 1` and `receive_refund_apply: 1`. At most six tries; the last
+  failure is logged, the store stays connected, and connecting it again asks again.
+
+### The customer's refund requests
+
+`src/99food/refund-requests.ts` (FUT-7711). The customer asks for a refund
+(`orderRefundApply`) and the store answers inside 24 hours. It is the same dispute,
+the same answer job and the same opt-in as the cancel requests above. What differs:
+
+- **silence agrees.** Unanswered, 99Food accepts the request, where it refuses a
+  cancellation: the dispute's `timeoutAction` is `ACCEPT_CANCELLATION`, and it ends
+  SETTLED, EXPIRED;
+- it comes again every hour, 25 times, and stays one dispute with its first deadline.
+  Its `disputeId` is `refund:<apply_id>`: 99Food's own examples give a cancellation
+  and a refund the same `apply_id`;
+- 99Food states no amount and no items, so the dispute has none. The customer's
+  photos come as `evidenceUrls`, https alone;
+- yes and no are `POST /v1/order/apply/refund`. A no sends the reason's id **and**
+  99Food's own text, kept with the dispute; the store reads the copy pack's
+  (`refundReasonLabels`). When none came, the docs' 430008 "Other" is the one offered;
+- agreeing changes nothing else here: not the order, its stock or its money.
 
 The order fixtures are the docs' examples (`src/99food/__tests__/order-bodies.ts`),
 the events the Open Platform's (`src/99food/__tests__/fixtures.ts`).
@@ -531,7 +550,7 @@ end to end: event, fetch, ingest, aceite, confirm, cancel, the answer.
 **ESTIMATED, to be checked live once 99Food grants partner access:**
 
 - the answers of the five order calls: the docs' examples, none recorded;
-- the customer's cancel request, its answer, `shop/apply/set` and a partial
+- the customer's cancel and refund requests, their answers, `shop/apply/set` and a partial
   cancellation: the docs' examples, none recorded;
 - whether `real_pay_price` already leaves `refund_price` out;
 - what the merchant portal shows after sign-in, and the pause's host for
