@@ -29,9 +29,10 @@ import {
 import { splitNaming, triggerNaming } from './Select.naming.native';
 import type { SelectProps, SelectValue } from './Select.types.native';
 import { Icon } from '../../../icons/Icon.native';
-import { webAria, webKeyDown, webRole, type WebKeyEvent } from '../../../platform/aria';
+import { webAria, webRole } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -57,16 +58,21 @@ interface MenuProps {
   value: SelectValue;
   testIdFor: (value: SelectValue) => string;
   onPick: (item: SelectItem) => void;
+  onKey: (event: WebKeyEvent) => void;
 }
 
 /** The option list: MUI's `Menu`, under the field rather than portalled over it. */
-function SelectMenu({ items, value, testIdFor, onPick }: MenuProps): React.JSX.Element {
+function SelectMenu({ items, value, testIdFor, onPick, onKey }: MenuProps): React.JSX.Element {
   const theme = useUiTheme();
   const { height } = useWindowDimensions();
   const textStyle = optionTextStyle(theme);
 
   return (
-    <View style={menuStyle(theme, height - SELECT_MENU.maxHeightInset)} {...webRole('listbox')}>
+    <View
+      style={menuStyle(theme, height - SELECT_MENU.maxHeightInset)}
+      {...webRole('listbox')}
+      {...webKeyDown(onKey)}
+    >
       <ScrollView>
         {items.map((item) => {
           const selected = String(item.value) === String(value);
@@ -133,7 +139,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
         'aria-invalid': error,
       })}
       {...props.naming}
-      {...webKeyDown(props.onKey)}
+      {...webKeyDown(disabled ? undefined : props.onKey)}
     >
       <RNText style={look.display} numberOfLines={1}>
         {display}
@@ -178,17 +184,60 @@ function useTriggerFocus(inputRef: SelectProps['inputRef'], disabled: boolean): 
 
 /**
  * Android's Back closes an open list instead of leaving the screen, and is left
- * alone while the list is closed. A browser has Escape, on the trigger's own key
- * events, and react-native-web logs an error when `BackHandler` is subscribed to.
+ * alone while the list is closed. A browser has Escape, on the trigger and in the
+ * list, and react-native-web logs an error when `BackHandler` is subscribed to.
  */
 function useBackCloses(open: boolean, close: () => void): void {
   useEscapeKey(close, { active: open && Platform.OS !== 'web' });
 }
 
-/** Escape closes the list and the arrows open it, from the trigger's own key events. */
-function toggleByKey(event: WebKeyEvent, setOpenState: (next: boolean) => void): void {
-  if (event.key === 'Escape') setOpenState(false);
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') setOpenState(true);
+/** The keys that open MUI's select. `Enter` is not here: `Pressable` answers it as a press. */
+const OPENING_KEYS = [' ', 'ArrowDown', 'ArrowUp'];
+
+/**
+ * The opening keys, on the trigger. They only ever open, and none of them
+ * scrolls the page under the field, as on the web. `Pressable` leaves Space
+ * alone on a `combobox` (it answers it for a button), so nothing toggles twice.
+ */
+function openByKey(event: WebKeyEvent, open: () => void): void {
+  if (!OPENING_KEYS.includes(event.key)) return;
+  event.preventDefault();
+  open();
+}
+
+/** Escape, on the trigger and in the list. */
+function closeByKey(event: WebKeyEvent, close: () => void): void {
+  if (event.key === 'Escape') close();
+}
+
+type OpenListProps = Pick<SelectProps, 'inputRef' | 'onOpen' | 'onClose'> & { disabled: boolean };
+
+/** Whether the list is open, the trigger, and the ways to open and close it. */
+function useOpenList({ disabled, inputRef, onOpen, onClose }: OpenListProps): {
+  open: boolean;
+  setOpenState: (next: boolean) => void;
+  triggerRef: React.RefObject<View | null>;
+  closeToTrigger: () => void;
+} {
+  const [open, setOpen] = React.useState(false);
+  const triggerRef = useTriggerFocus(inputRef, disabled);
+
+  const setOpenState = (next: boolean): void => {
+    if (next === open) return;
+    setOpen(next);
+    (next ? onOpen : onClose)?.();
+  };
+
+  // The option that held the focus goes with the list: hand it back to the trigger,
+  // as MUI's menu does, before any callback so a caller can still move it.
+  const closeToTrigger = (): void => {
+    if (!open) return;
+    focusOn(triggerRef.current);
+    setOpenState(false);
+  };
+  useBackCloses(open, closeToTrigger);
+
+  return { open, setOpenState, triggerRef, closeToTrigger };
 }
 
 /** The pulse bar, at the field's own height and corner. */
@@ -236,7 +285,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   } = resolveSelectProps(rawProps);
 
   const theme = useUiTheme();
-  const [open, setOpen] = React.useState(false);
+  const { open, setOpenState, triggerRef, closeToTrigger } = useOpenList({ disabled, inputRef, onOpen, onClose });
   const [current, setCurrent] = useSelectValue(value, defaultValue);
   const labelId = React.useId();
   const helperId = React.useId();
@@ -248,20 +297,8 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   const state: FieldState = { focused: open && !disabled, error, disabled };
   const look = selectLook(theme, variant, size, state);
 
-  const setOpenState = (next: boolean): void => {
-    if (next === open) return;
-    setOpen(next);
-    (next ? onOpen : onClose)?.();
-  };
-
-  const triggerRef = useTriggerFocus(inputRef, disabled);
-  useBackCloses(open, () => setOpenState(false));
-
   const pick = (item: SelectItem): void => {
-    setOpenState(false);
-    // The option that held the focus is gone with the list: hand it back to the
-    // trigger, as MUI's menu does, before `onChange` so a caller can still move it.
-    focusOn(triggerRef.current);
+    closeToTrigger();
     if (item.option === undefined) return;
     setCurrent(item.value);
     onChange?.({ target: { value: item.value } }, item.option);
@@ -292,10 +329,19 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
           naming={triggerNaming({ caller, label, labelId, helperText, helperId, display })}
           triggerRef={triggerRef}
           onToggle={() => setOpenState(!open)}
-          onKey={(event) => toggleByKey(event, setOpenState)}
+          onKey={(event) => {
+            closeByKey(event, closeToTrigger);
+            openByKey(event, () => setOpenState(true));
+          }}
         />
         {open ? (
-          <SelectMenu items={items} value={current} testIdFor={ids.option} onPick={pick} />
+          <SelectMenu
+            items={items}
+            value={current}
+            testIdFor={ids.option}
+            onPick={pick}
+            onKey={(event) => closeByKey(event, closeToTrigger)}
+          />
         ) : null}
       </View>
       {helperText === undefined ? null : (

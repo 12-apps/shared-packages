@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { BackHandler, Platform, Pressable, View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AccessibilityInfo, BackHandler, Platform, Pressable, View } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as folderEntry from './index.native';
 import { MenuSelect } from './menu.native';
@@ -20,6 +20,31 @@ const OPTIONS = [
 ];
 
 const trigger = (): HTMLElement => screen.getByRole('combobox');
+
+/** An option that holds the keyboard's focus, as Tab leaves it. */
+const focusedOption = async (): Promise<HTMLElement> => {
+  const option = screen.getAllByRole('option')[0] as HTMLElement;
+  await act(async () => {
+    // eslint-disable-next-line test-flakiness/no-focus-check -- jsdom has no Tab; the result is awaited below.
+    option.focus();
+  });
+  await waitFor(() => expect(option).toHaveFocus());
+  return option;
+};
+
+/** Android with a Back stack of our own: the last to subscribe answers first. */
+const android = (): { press: () => boolean; listening: () => number } => {
+  const handlers: (() => boolean | null | undefined)[] = [];
+  vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+  vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    handlers.push(handler);
+    return { remove: () => void handlers.splice(handlers.indexOf(handler), 1) };
+  });
+  return {
+    press: vi.fn(() => [...handlers].reverse().some((handler) => handler() === true)),
+    listening: () => handlers.length,
+  };
+};
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -129,20 +154,6 @@ describe('MenuSelect (native): the name is on the trigger', () => {
 });
 
 describe('MenuSelect (native): Back', () => {
-  /** Android with a Back stack of our own: the last to subscribe answers first. */
-  const android = (): { press: () => boolean; listening: () => number } => {
-    const handlers: (() => boolean | null | undefined)[] = [];
-    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
-    vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-      handlers.push(handler);
-      return { remove: () => void handlers.splice(handlers.indexOf(handler), 1) };
-    });
-    return {
-      press: vi.fn(() => [...handlers].reverse().some((handler) => handler() === true)),
-      listening: () => handlers.length,
-    };
-  };
-
   it('closes the open list, once, and is consumed', async () => {
     const back = android();
     const onClose = vi.fn();
@@ -154,6 +165,15 @@ describe('MenuSelect (native): Back', () => {
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     // Closed again: the next Back is the screen's.
     expect(back.press()).toBe(false);
+  });
+
+  it('gives the focus back to the trigger', async () => {
+    const back = android();
+    render(<MenuSelect options={OPTIONS} />);
+    fireEvent.click(trigger());
+    await focusedOption();
+    act(() => void back.press());
+    await waitFor(() => expect(trigger()).toHaveFocus());
   });
 
   it('is left to the screen while the list is closed, and after an unmount', () => {
@@ -207,5 +227,100 @@ describe('MenuSelect (native): focus', () => {
     render(<Form disabled />);
     fireEvent.click(screen.getByTestId('send'));
     await waitFor(() => expect(document.body).toHaveFocus());
+  });
+
+  /** A caller that sends the focus on to its next field when the list closes. */
+  const Onward = (): React.JSX.Element => {
+    const next = React.useRef<View>(null);
+    return (
+      <>
+        {/* eslint-disable-next-line test-flakiness/no-focus-check -- the caller's own synchronous focus(); its result is awaited below. */}
+        <MenuSelect options={OPTIONS} onClose={() => next.current?.focus()} />
+        <Pressable ref={next} testID="next" />
+      </>
+    );
+  };
+
+  it('lets a caller move the focus on from onClose', async () => {
+    render(<Onward />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getAllByRole('option')[0] as HTMLElement);
+    await waitFor(() => expect(screen.getByTestId('next')).toHaveFocus());
+  });
+
+  describe('on a device, where only the accessibility event moves it', () => {
+    /** react-native-web has no `sendAccessibilityEvent`; React Native does. */
+    const send = vi.fn();
+    beforeEach(() => {
+      send.mockClear();
+      Object.assign(AccessibilityInfo, { sendAccessibilityEvent: send });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(AccessibilityInfo, 'sendAccessibilityEvent');
+    });
+
+    it('sends it to the trigger through inputRef', () => {
+      render(<Form />);
+      fireEvent.click(screen.getByTestId('send'));
+      expect(send.mock.calls).toEqual([[trigger(), 'focus']]);
+    });
+
+    it('sends it to the trigger after a pick', () => {
+      render(<MenuSelect options={OPTIONS} />);
+      fireEvent.click(trigger());
+      expect(send).not.toHaveBeenCalled();
+      fireEvent.click(screen.getAllByRole('option')[0] as HTMLElement);
+      expect(send.mock.calls).toEqual([[trigger(), 'focus']]);
+    });
+
+    it('sends it to the trigger on Back', () => {
+      const back = android();
+      render(<MenuSelect options={OPTIONS} />);
+      fireEvent.click(trigger());
+      act(() => void back.press());
+      expect(send.mock.calls).toEqual([[trigger(), 'focus']]);
+    });
+
+    it('sends nothing while disabled', () => {
+      render(<Form disabled />);
+      fireEvent.click(screen.getByTestId('send'));
+      expect(send).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('MenuSelect (native): keys in a browser', () => {
+  it('closes on Escape from an option, once, and gives the focus back to the trigger', async () => {
+    const onClose = vi.fn();
+    render(<MenuSelect options={OPTIONS} onClose={onClose} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(await focusedOption(), { key: 'Escape' });
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([' ', 'ArrowDown', 'ArrowUp'])('opens on "%s", once, and does not scroll the page', (key) => {
+    const onOpen = vi.fn();
+    const onClose = vi.fn();
+    render(<MenuSelect options={OPTIONS} onOpen={onOpen} onClose={onClose} />);
+    // `fireEvent` answers false when the default action, the scroll, was prevented.
+    expect(fireEvent.keyDown(trigger(), { key })).toBe(false);
+    fireEvent.keyUp(trigger(), { key });
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('leaves any other key to the page', () => {
+    render(<MenuSelect options={OPTIONS} />);
+    expect(fireEvent.keyDown(trigger(), { key: 'Tab' })).toBe(true);
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+  });
+
+  it('does not open on Space while disabled', () => {
+    render(<MenuSelect options={OPTIONS} disabled />);
+    fireEvent.keyDown(trigger(), { key: ' ' });
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
   });
 });
