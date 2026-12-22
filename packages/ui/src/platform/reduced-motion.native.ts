@@ -13,16 +13,21 @@ export function useReducedMotion(): boolean {
   const [reduced, setReduced] = React.useState(true);
 
   React.useEffect(() => {
-    let mounted = true;
+    // The first answer is older than any change heard before it, so a change ends the wait for it.
+    let awaited = true;
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (mounted) setReduced(enabled);
+      if (awaited) setReduced(enabled);
     });
+    const follow = (enabled: boolean): void => {
+      awaited = false;
+      setReduced(enabled);
+    };
     // `undefined` under react-native-web where the browser has no `matchMedia`.
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced) as
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', follow) as
       | { remove: () => void }
       | undefined;
     return () => {
-      mounted = false;
+      awaited = false;
       subscription?.remove();
     };
   }, []);
