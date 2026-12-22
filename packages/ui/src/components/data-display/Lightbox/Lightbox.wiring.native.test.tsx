@@ -213,7 +213,7 @@ it.each([
   await mount();
   const button = screen.getByRole('button', { name: label });
   expect(button).toBe(screen.getByTestId(`lightbox-${suffix}`));
-  expect([...button.querySelectorAll('path')].map((path) => path.getAttribute('d'))).toEqual(paths);
+  expect([...button.querySelectorAll('path')].map((line) => line.getAttribute('d'))).toEqual(paths);
 });
 
 describe('the swipe', () => {
