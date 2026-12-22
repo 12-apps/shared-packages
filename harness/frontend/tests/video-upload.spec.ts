@@ -1,7 +1,7 @@
 /* eslint-disable test-flakiness/no-global-state-mutation, test-flakiness/no-unmocked-fs --
    The counters are closures a route handler updates in its own test, and the 60 MB case needs a
    sparse file on disk (Playwright refuses a buffer over 50 MB) written under the test's outputPath. */
-import { truncateSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, truncateSync, writeFileSync } from 'node:fs';
 
 import { expect, test, type Page, type Route } from '@playwright/test';
 
@@ -56,6 +56,59 @@ const shoot = async (page: Page, name: string, mode: Mode = 'light') => {
   }
 };
 
+
+/**
+ * Every word inside the tile, its computed colour (with its own and its parents' opacity) over
+ * the nearest painted ground, as a WCAG ratio. Written to `contrast.txt` beside the shots.
+ */
+const CONTRAST_MIN = 4.5;
+const inkOn = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((root) => {
+    const parse = (value: string): number[] => (/rgba?\(([^)]+)\)/.exec(value)?.[1] ?? '0,0,0,0').split(/[ ,/]+/).filter(Boolean).map(Number);
+    const lum = ([r = 0, g = 0, b = 0]: number[]) => {
+      const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ground = (node: Element): number[] => {
+      const layers: number[][] = [];
+      for (let at: Element | null = node; at; at = at.parentElement) {
+        const layer = parse(getComputedStyle(at).backgroundColor);
+        if ((layer[3] ?? 1) > 0) layers.unshift(layer);
+        if ((layer[3] ?? 1) === 1) break;
+      }
+      return layers.reduce<number[]>(
+        (under, [r = 0, g = 0, b = 0, a = 1]) => [r, g, b].map((c, i) => c * a + (under[i] ?? 255) * (1 - a)),
+        [255, 255, 255],
+      );
+    };
+    const out: { text: string; ratio: number }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent ?? '').trim();
+      const el = n.parentElement;
+      if (!text || !el) continue;
+      let opacity = 1;
+      for (let at: Element | null = el; at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+      const [r = 0, g = 0, b = 0, a = 1] = parse(getComputedStyle(el).color);
+      const bg = ground(el);
+      const k = a * opacity;
+      const mixed = [r, g, b].map((c, i) => c * k + (bg[i] ?? 255) * (1 - k));
+      const [hi, lo] = [lum(mixed), lum(bg)].sort((x, y) => y - x);
+      out.push({ text, ratio: Math.round((((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)) * 100) / 100 });
+    }
+    return out;
+  });
+
+const checkInk = async (page: Page, testId: string, state: string, mode: Mode) => {
+  mkdirSync(`${SHOTS}/video-upload`, { recursive: true });
+  const words = await inkOn(page, testId);
+  expect(words.length).toBeGreaterThan(0);
+  for (const word of words) {
+    appendFileSync(`${SHOTS}/video-upload/contrast.txt`, `${mode} ${state} "${word.text}" ${word.ratio}\n`);
+    expect(word.ratio, `${mode} ${state} "${word.text}"`).toBeGreaterThanOrEqual(CONTRAST_MIN);
+  }
+};
+
 const tileSize = async (page: Page) => (await page.getByTestId('vu-tile').boundingBox()) ?? { width: 0, height: 0 };
 
 for (const mode of MODES) {
@@ -65,6 +118,7 @@ for (const mode of MODES) {
     const box = await tileSize(page);
     expect([box.width, box.height]).toEqual([96, 72]);
     await expect(page.locator('input[type="file"]')).toHaveAttribute('accept', /video\/mp4/);
+    await checkInk(page, 'vu-tile', 'empty', mode);
     await shoot(page, 'empty', mode);
   });
 }
@@ -79,6 +133,7 @@ for (const mode of MODES) {
     await expect(page.getByTestId('vu-tile-converting')).toBeVisible();
     const box = await tileSize(page);
     expect([box.width, box.height]).toEqual([96, 72]);
+    await checkInk(page, 'vu-tile', 'converting', mode);
     await shoot(page, 'converting', mode);
     await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready', { timeout: 15_000 });
     await expect(page.getByTestId('vu-saved')).toHaveText('saved: ready');
@@ -103,6 +158,7 @@ for (const mode of MODES) {
     const target = (await remove.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
     expect(target.height).toBeGreaterThanOrEqual(44);
     expect(target.y).toBeGreaterThanOrEqual(tile.y + tile.height);
+    await checkInk(page, 'vu-tile', 'ready', mode);
     await shoot(page, 'ready', mode);
     if (mode === 'light') {
       await remove.click();
@@ -121,6 +177,7 @@ for (const mode of MODES) {
     await expect(page.getByTestId('vu-tile-ready')).toBeVisible();
     await expect(page.getByTestId('vu-tile-poster')).toHaveCount(0);
     await expect(page.getByTestId('vu-tile')).toContainText('0:20');
+    await checkInk(page, 'vu-tile', 'ready-no-poster', mode);
     await shoot(page, 'ready-no-poster', mode);
   });
 }
@@ -136,6 +193,7 @@ for (const mode of MODES) {
     await expect(message).toContainText(/resolu/i);
     const box = await tileSize(page);
     expect([box.width, box.height]).toEqual([96, 72]);
+    await checkInk(page, 'vu-tile', 'failed', mode);
     await shoot(page, 'failed', mode);
   });
 }
@@ -156,6 +214,7 @@ for (const mode of MODES) {
     await expect(message).toContainText('50');
     expect(requests).toEqual([]);
     await expect(page.getByTestId('vu-phase')).toHaveText('phase: failed');
+    await checkInk(page, 'vu-tile', 'refused-too-large', mode);
     await shoot(page, 'refused-too-large', mode);
   });
 }
@@ -195,6 +254,7 @@ for (const mode of MODES) {
     await expect(page.getByTestId('vu-tile-sending')).toBeVisible();
     const box = await tileSize(page);
     expect([box.width, box.height]).toEqual([96, 72]);
+    await checkInk(page, 'vu-tile', 'sending', mode);
     await shoot(page, 'sending', mode);
     release();
     await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready', { timeout: 20_000 });
@@ -222,12 +282,30 @@ for (const mode of MODES) {
     await expect(page.getByTestId('video-upload-actions-message')).toBeVisible();
     const box = await tileSize(page);
     expect([box.width, box.height]).toEqual([96, 72]);
+    await checkInk(page, 'vu-tile', 'offline', mode);
     await shoot(page, 'offline', mode);
     await page.getByTestId('video-upload-actions-retry').click();
     await expect(page.getByTestId('vu-tile-converting')).toBeVisible();
     expect(posted).toBe(2);
   });
 }
+test('Close on a failed video the host holds clears it for the host as well', async ({ page }) => {
+  await open(page, 'state=failed&reason=too_long');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByTestId('video-upload-actions-dismiss').click();
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: empty');
+  await expect(page.getByTestId('vu-saved')).toHaveText('saved: none');
+});
+
+test('a video the server no longer has says so, and Close clears it for the host', async ({ page }) => {
+  await page.route('**/api/uploads/video/*/status', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+  await open(page, 'state=converting');
+  await expect(page.getByTestId('video-upload-actions-message')).toContainText(/não existe mais/i, { timeout: 15_000 });
+  await expect(page.getByTestId('video-upload-actions-retry')).toHaveCount(0);
+  await page.getByTestId('video-upload-actions-dismiss').click();
+  await expect(page.getByTestId('vu-saved')).toHaveText('saved: none');
+});
+
 test('a 401 during the upload says the session ended', async ({ page }) => {
   await page.route('**/api/uploads/video', (route) =>
     route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'unauthorized' }) }),

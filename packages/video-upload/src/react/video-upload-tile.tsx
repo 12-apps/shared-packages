@@ -95,6 +95,8 @@ function PressTile({
   dataTestId: string;
 }) {
   const { icon, color } = PRESS_LOOK[phase];
+  // Warning's own ink does not reach 4.5:1 on the tile's ground by day: the word is neutral, the icon keeps the colour.
+  const wordColor = phase === 'offline' ? 'secondary' : color;
   const first = { empty: labels.add, failed: labels.failed, offline: labels.offline }[phase];
   return (
     <RowButton
@@ -112,7 +114,7 @@ function PressTile({
       dataTestId={`${dataTestId}-press`}
     >
       <Icon name={icon} color={color} />
-      <Text variant="caption" weight="bold" color={color} ink="onTint" fade={false} align="center" lines={1}>
+      <Text variant="caption" weight="bold" color={wordColor} ink="onTint" fade={false} align="center" lines={1}>
         {first}
       </Text>
       {phase === 'empty' && labels.addHint ? (
@@ -125,10 +127,10 @@ function PressTile({
 }
 
 /** One short word in the middle of the tile. */
-function Word({ color, children }: { color: 'secondary' | 'warning'; children: string }) {
+function Word({ children }: { children: string }) {
   return (
     <Box position="absolute" inset={0} align="center" justify="center" px={0.75}>
-      <Text variant="caption" weight="bold" color={color} ink="onTint" fade={false} align="center" lines={1}>
+      <Text variant="caption" weight="bold" color="secondary" ink="onTint" fade={false} align="center" lines={1}>
         {children}
       </Text>
     </Box>
@@ -148,7 +150,7 @@ function ReadyOverlay({ upload, labels, dataTestId }: { upload: VideoUploadState
       </Box>
       {labels.ready ? (
         <Box position="absolute" top={4} left={4}>
-          <Chip label={labels.ready} size="xs" variant="filled" weight="bold" color="primary" />
+          <Chip label={labels.ready} size="xs" variant="soft" weight="bold" color="primary" />
         </Box>
       ) : null}
       {seconds ? (
@@ -179,8 +181,8 @@ function VideoBody({ upload, labels, dataTestId }: { upload: VideoUploadState; l
   return (
     <Box position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} radius="md" bordered bg="sunken" overflow="hidden" dataTestId={`${dataTestId}-${phase}`}>
       {phase === 'ready' ? <ReadyOverlay upload={upload} labels={labels} dataTestId={dataTestId} /> : null}
-      {phase === 'sending' ? <Word color="secondary">{labels.sending}</Word> : null}
-      {phase === 'converting' ? <Word color="warning">{labels.converting}</Word> : null}
+      {phase === 'sending' ? <Word>{labels.sending}</Word> : null}
+      {phase === 'converting' ? <Word>{labels.converting}</Word> : null}
       {phase === 'ready' ? null : <Bar upload={upload} labels={labels} dataTestId={dataTestId} />}
     </Box>
   );
