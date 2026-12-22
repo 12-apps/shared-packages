@@ -146,10 +146,16 @@ describe('a pie inside its box', () => {
     }
   });
 
-  it('never gives a long label more than half of the circle, and keeps the hole in proportion', () => {
-    const { ring } = pieOf({ ...named('donut: one row'), width: 326 }, [900]);
-    expect(ring.radius).toBeCloseTo(400 / 6);
-    expect(ring.inner).toBeCloseTo(30);
+  it('is smaller for a long label, with its hole in proportion', () => {
+    const { ring } = pieOf({ ...named('donut: one row'), width: 326 }, [60]);
+    expect(ring.radius).toBeCloseTo(326 / 2 - 60 - 20);
+    expect(ring.inner / ring.radius).toBeCloseTo(60 / (400 / 3));
+  });
+
+  it('keeps its size for a label that not even half of the circle has room for: that one is left out', () => {
+    const painted = named('pie: labels');
+    expect(pieOf({ ...named('donut: one row'), width: 326 }, [900]).ring.radius).toBeCloseTo(400 / 3);
+    expect(pieOf(painted, [900, 60, 60, 60]).ring.radius).toBeCloseTo(pieOf(painted, [0, 60, 60, 60]).ring.radius);
   });
 
   it('is not drawn where the legend leaves nothing', () => {

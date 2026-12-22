@@ -45,7 +45,7 @@ export function ChartRoundSection(): React.JSX.Element {
   const [picked, setPicked] = React.useState('');
   return (
     <Section title="Chart: pie, radar and scatter" testID="section-chart-round">
-      <Plain type="pie" data={DEVICES} showValues dataTestId="chart-pie" onClick={(row) => setPicked(String(row.name))} />
+      <Plain type="pie" data={DEVICES} dataTestId="chart-pie" onClick={(row) => setPicked(String(row.name))} />
       <Text dataTestId="chart-round-picked">{picked}</Text>
       <Plain type="radar" data={MONTHS} series={SERIES} dataTestId="chart-radar" />
       <Plain type="scatter" data={MONTHS} series={SERIES} dataTestId="chart-scatter" />

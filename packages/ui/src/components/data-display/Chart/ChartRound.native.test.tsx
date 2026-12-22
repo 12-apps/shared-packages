@@ -147,9 +147,11 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       const lines = (): number => attributes('', 'd').filter((d) => /^M[^MAZ]*L[^LAZ]*$/.test(d ?? '')).length;
       const full = radius();
       expect(lines()).toBe(3);
-      rerender(chartOf({ type: 'pie', showValues: true, valueFormatter }));
+      rerender(chartOf({ type: 'pie', showValues: true, valueFormatter: (value) => `R$ ${value},00` }));
+      expect(plot().textContent).toBe('R$ 1,00R$ 2,00R$ 1,00');
       expect(radius()).toBeLessThan(full);
-      expect(radius()).toBeGreaterThanOrEqual(66);
+      rerender(chartOf({ type: 'pie', showValues: true, valueFormatter }));
+      expect(radius()).toBeGreaterThanOrEqual(full);
       expect(plot().textContent).toBe('1 un1 un');
       expect(lines()).toBe(2);
       expect(screen.getByRole('img').getAttribute('aria-label')).toContain('Cartão R$ 2.000.000.000,00');

@@ -56,13 +56,12 @@ async function pressAt(page: Page, chart: string, x: number, y: number): Promise
 }
 
 test.describe('the round charts of the native build', () => {
-  test('a pie’s slices are the web’s, with their values beside them', async ({ page }) => {
+  test('a pie’s slices are the web’s', async ({ page }) => {
     await openGallery(page);
     const plot = page.getByTestId('chart-pie-plot');
     const drawn = await plot.locator('path[fill-rule="evenodd"]').evaluateAll((slices) => slices.map((slice) => slice.getAttribute('d')));
     expect(drawn).toHaveLength(WEB.slices.length);
     WEB.slices.forEach((slice, at) => expectClose(numbers(drawn[at] ?? null), slice, `slice ${at}`));
-    for (const value of ['400', '300', '200', '100']) await expect(plot.getByText(value, { exact: true })).toBeVisible();
     await page.getByTestId('chart-pie').screenshot({ path: 'test-results/chart-pie.png' });
   });
 

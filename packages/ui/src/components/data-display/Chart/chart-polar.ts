@@ -115,10 +115,10 @@ export function pieRing(spans: readonly Span[], labels: readonly number[] | null
   const limits = spans.flatMap((span, row) => {
     if (!span || !labels) return [];
     const middle = (span.from + span.to) / 2;
-    return [
-      roomBeside(room.width / 2, labels[row] ?? 0, middle) - labelLine,
-      roomBeside(margin + half.y, room.line, middle - 90) - labelLine,
-    ];
+    const beside = roomBeside(room.width / 2, labels[row] ?? 0, middle) - labelLine;
+    // Too long for the smallest circle too: it is left out, so it makes no other text smaller.
+    if (beside < longest / 2) return [];
+    return [beside, roomBeside(margin + half.y, room.line, middle - 90) - labelLine];
   });
   const radius = fitted(longest, limits);
   return { cx: room.width / 2, cy: margin + half.y, radius, inner: (Math.min(wanted.inner, wanted.outer) * radius) / wanted.outer };
