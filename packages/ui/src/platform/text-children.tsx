@@ -25,12 +25,16 @@ const isText = (child: React.ReactNode): child is string | number =>
  * Fragments are flattened first. A caller writing `<Alert><>{a} de {b}</></Alert>`
  * hands over ONE child, and `React.Children.toArray` does not look inside it —
  * so without this the fragment would reach React Native holding bare strings,
- * which throws "Text strings must be rendered within a <Text> component".
+ * which throws "Text strings must be rendered within a <Text> component". What
+ * comes out carries the fragment's key too: its children count from 0 again,
+ * so beside a sibling they would share its key.
  */
 function flatten(children: React.ReactNode): React.ReactNode[] {
   return React.Children.toArray(children).flatMap((child) =>
     React.isValidElement(child) && child.type === React.Fragment
-      ? flatten((child.props as { children?: React.ReactNode }).children)
+      ? flatten((child.props as { children?: React.ReactNode }).children).map((inner) =>
+          React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}${inner.key}` }) : inner,
+        )
       : [child],
   );
 }

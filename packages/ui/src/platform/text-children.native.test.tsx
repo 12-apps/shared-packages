@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { View } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderTextChildren } from './text-children';
 
@@ -52,6 +52,22 @@ describe('renderTextChildren', () => {
     const host = screen.getByTestId('host');
     expect(host.childElementCount).toBe(1);
     expect(host.textContent).toBe('O total é 3.');
+  });
+
+  it('gives an element inside a fragment a key of its own beside its siblings', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(
+      <Host>
+        <View testID="first" />
+        <>
+          <View testID="second" />
+          <View testID="third" />
+        </>
+      </Host>,
+    );
+    expect(screen.getByTestId('host').childElementCount).toBe(3);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it('renders nothing for no children', () => {
