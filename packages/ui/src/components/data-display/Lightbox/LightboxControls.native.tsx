@@ -7,10 +7,15 @@ import { useLightboxCopy } from './lightbox-copy-context';
 import type { EdgeInsets } from './Lightbox.insets.native';
 import type { ResolvedLightboxProps, LightboxState } from './useLightbox.native';
 import { Icon } from '../../../icons/Icon.native';
+import RestartAlt from '../../../icons/glyphs/RestartAlt';
+import ZoomIn from '../../../icons/glyphs/ZoomIn';
+import ZoomOut from '../../../icons/glyphs/ZoomOut';
+import type { IconGlyph } from '../../../icons/Icon.types';
 import type { IconName } from '../../../icons/paths.generated';
 
 interface ControlProps {
-  glyph: IconName;
+  /** A built-in glyph by its name, any other by its module. */
+  glyph: IconName | IconGlyph;
   label: string;
   testID: string;
   onPress: () => void;
@@ -20,6 +25,7 @@ interface ControlProps {
 
 /** One round button: a glyph on its own dark ground, darker while pressed. */
 function Control({ glyph, label, testID, onPress, disabled = false, style }: ControlProps): React.JSX.Element {
+  const color = disabled ? DISABLED_INK : GLYPH_INK;
   return (
     <Pressable
       testID={testID}
@@ -30,7 +36,7 @@ function Control({ glyph, label, testID, onPress, disabled = false, style }: Con
       hitSlop={CONTROL.gap / 2}
       style={({ pressed }) => [styles.control, pressed && styles.pressed, style]}
     >
-      <Icon name={glyph} color={disabled ? DISABLED_INK : GLYPH_INK} />
+      {typeof glyph === 'string' ? <Icon name={glyph} color={color} /> : <Icon glyph={glyph} color={color} />}
     </Pressable>
   );
 }
@@ -64,9 +70,9 @@ function ZoomControls({ state, insets, testId }: LightboxControlsProps): React.J
   const flexDirection = width > height ? 'row' : 'column';
   return (
     <View testID={testId('zoom-controls')} style={[styles.zoom, { top: EDGE + insets.top, left: EDGE + insets.left, flexDirection }]}>
-      <Control glyph="ZoomIn" label={copy.zoomIn} testID={testId('zoom-in')} onPress={state.zoomIn} />
-      <Control glyph="ZoomOut" label={copy.zoomOut} testID={testId('zoom-out')} onPress={state.zoomOut} />
-      <Control glyph="RestartAlt" label={copy.resetZoom} testID={testId('zoom-reset')} onPress={state.resetZoom} />
+      <Control glyph={ZoomIn} label={copy.zoomIn} testID={testId('zoom-in')} onPress={state.zoomIn} />
+      <Control glyph={ZoomOut} label={copy.zoomOut} testID={testId('zoom-out')} onPress={state.zoomOut} />
+      <Control glyph={RestartAlt} label={copy.resetZoom} testID={testId('zoom-reset')} onPress={state.resetZoom} />
     </View>
   );
 }

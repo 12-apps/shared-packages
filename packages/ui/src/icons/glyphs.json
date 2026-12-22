@@ -67,7 +67,6 @@
   "ReceiptLong",
   "Refresh",
   "Remove",
-  "RestartAlt",
   "RoomService",
   "Save",
   "ScaleOutlined",
@@ -83,7 +82,5 @@
   "VolumeOff",
   "VolumeUp",
   "Warning",
-  "WarningAmber",
-  "ZoomIn",
-  "ZoomOut"
+  "WarningAmber"
 ]
