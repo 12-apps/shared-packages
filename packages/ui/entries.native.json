@@ -72,5 +72,6 @@
   "form/SearchPalette": "src/components/form/SearchPalette/index.native.ts",
   "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.native.ts",
-  "utility/Portal": "src/components/utility/Portal/index.native.ts"
+  "utility/Portal": "src/components/utility/Portal/index.native.ts",
+  "form/Textarea": "src/components/form/Textarea/index.native.ts"
 }

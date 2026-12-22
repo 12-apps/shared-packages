@@ -617,6 +617,10 @@
       "default": "./dist/form/Switch.js"
     },
     "./form/Textarea": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Textarea/index.native.d.ts",
+        "default": "./dist/native/form/Textarea.js"
+      },
       "types": "./dist/types/components/form/Textarea/index.d.ts",
       "default": "./dist/form/Textarea.js"
     },

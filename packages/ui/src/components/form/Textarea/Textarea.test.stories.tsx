@@ -1,10 +1,13 @@
-import Box from '@mui/material/Box/index.js';
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { PT_BR_RICH_EDITOR_TOOLBAR_COPY } from '../../../pt-BR';
 import { Textarea } from './Textarea';
+import { Button } from '../Button/Button';
+import { Stack } from '../../layout/Stack/Stack';
+import { Heading } from '../../typography/Heading/Heading';
 
 const meta: Meta<typeof Textarea> = {
   title: 'Form/Textarea/Tests',
@@ -69,6 +72,8 @@ export const BasicInteraction: Story = {
 
 // 2. Form Interaction Tests
 export const FormInteraction: Story = {
+  // Asserts the DOM `name` and `required` attributes of a `<form>` post.
+  tags: ['native-skip'],
   args: {
     placeholder: 'Enter form message...',
     name: 'message',
@@ -116,6 +121,8 @@ export const FormInteraction: Story = {
 
 // 3. Rich Text Editor Tests
 export const RichTextEditor: Story = {
+  // `rich` is a DOM editor, absent from the native types.
+  tags: ['native-skip'],
   args: {
     variant: 'rich',
     placeholder: 'Rich text editor...',
@@ -274,11 +281,11 @@ export const ScreenReader: Story = {
 export const FocusManagement: Story = {
   decorators: [
     (Story) => (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Stack gap={2}>
         <input placeholder="Previous input" data-testid="prev-input" />
         <Story />
         <input placeholder="Next input" data-testid="next-input" />
-      </Box>
+      </Stack>
     ),
   ],
   args: {
@@ -378,26 +385,28 @@ export const ResponsiveDesign: Story = {
 
 // 8. Theme Variations Tests
 export const ThemeVariations: Story = {
+  // Switches the theme through MUI's own `ThemeProvider`.
+  tags: ['native-skip'],
   decorators: [
     (Story) => {
       const lightTheme = createTheme({ palette: { mode: 'light' } });
       const darkTheme = createTheme({ palette: { mode: 'dark' } });
 
       return (
-        <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-          <Box>
-            <h3>Light Theme</h3>
+        <Stack direction="row" gap={3} wrap>
+          <Stack gap={1}>
+            <Heading level="h3" size="h6">Light Theme</Heading>
             <ThemeProvider theme={lightTheme}>
               <Story />
             </ThemeProvider>
-          </Box>
-          <Box>
-            <h3>Dark Theme</h3>
+          </Stack>
+          <Stack gap={1}>
+            <Heading level="h3" size="h6">Dark Theme</Heading>
             <ThemeProvider theme={darkTheme}>
               <Story />
             </ThemeProvider>
-          </Box>
-        </Box>
+          </Stack>
+        </Stack>
       );
     },
   ],
@@ -441,29 +450,29 @@ export const ThemeVariations: Story = {
 // 9. Visual States Tests
 export const VisualStates: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <h4>Default State</h4>
+    <Stack gap={3}>
+      <Stack gap={1}>
+        <Heading level="h4" size="h6">Default State</Heading>
         <Textarea placeholder="Default state..." dataTestId="default-textarea" />
-      </Box>
-      <Box>
-        <h4>Disabled State</h4>
+      </Stack>
+      <Stack gap={1}>
+        <Heading level="h4" size="h6">Disabled State</Heading>
         <Textarea placeholder="Disabled state..." disabled dataTestId="disabled-textarea" />
-      </Box>
-      <Box>
-        <h4>Error State</h4>
+      </Stack>
+      <Stack gap={1}>
+        <Heading level="h4" size="h6">Error State</Heading>
         <Textarea
           placeholder="Error state..."
           error
           helperText="This field has an error"
           dataTestId="error-textarea"
         />
-      </Box>
-      <Box>
-        <h4>Glass Effect</h4>
+      </Stack>
+      <Stack gap={1}>
+        <Heading level="h4" size="h6">Glass Effect</Heading>
         <Textarea placeholder="Glass effect..." glass dataTestId="glass-textarea" />
-      </Box>
-    </Box>
+      </Stack>
+    </Stack>
   ),
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -562,20 +571,20 @@ export const Performance: Story = {
 export const EdgeCases: Story = {
   decorators: [
     () => (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <Box>
-          <h4>Empty State</h4>
+      <Stack gap={3}>
+        <Stack gap={1}>
+          <Heading level="h4" size="h6">Empty State</Heading>
           <Textarea placeholder="Empty placeholder..." dataTestId="empty-textarea" />
-        </Box>
-        <Box>
-          <h4>With Max Length</h4>
+        </Stack>
+        <Stack gap={1}>
+          <Heading level="h4" size="h6">With Max Length</Heading>
           <Textarea placeholder="Max 10 chars..." maxLength={10} dataTestId="maxlength-textarea" />
-        </Box>
-        <Box>
-          <h4>Pre-filled Content</h4>
+        </Stack>
+        <Stack gap={1}>
+          <Heading level="h4" size="h6">Pre-filled Content</Heading>
           <Textarea defaultValue="Pre-filled content here" dataTestId="prefilled-textarea" />
-        </Box>
-      </Box>
+        </Stack>
+      </Stack>
     ),
   ],
   play: async ({ canvasElement, step }) => {
@@ -637,14 +646,18 @@ export const EdgeCases: Story = {
 
 // 12. Integration Tests
 export const Integration: Story = {
+  // Asserts the DOM `required` attribute, and a `<form>` around it.
+  tags: ['native-skip'],
   decorators: [
     (Story) => (
-      <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <form>
+        <Stack gap={2}>
         <input placeholder="Name" data-testid="name-input" />
         <Story />
         <Textarea placeholder="Additional comments..." data-testid="comments-textarea" />
         <button type="submit">Submit Form</button>
-      </Box>
+        </Stack>
+      </form>
     ),
   ],
   args: {
@@ -713,6 +726,56 @@ export const Integration: Story = {
 
       expect(messageTextarea).toHaveAttribute('required');
       expect(helperText).toBeInTheDocument();
+    });
+  },
+};
+
+const TEN_LINES = Array.from({ length: 10 }, (_, index) => `Linha ${index + 1}`).join('\n');
+
+/** A screen that sets the text itself, then clears it, as a form does after it is sent. */
+function SetFromOutside(): React.ReactNode {
+  const [text, setText] = useState('');
+  return (
+    <Stack gap={2}>
+      <Textarea label="Livre" value={text} onChange={(event) => setText(event.target.value)} dataTestId="free" />
+      <Textarea
+        label="Com limite"
+        variant="autosize"
+        minRows={2}
+        maxRows={5}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        dataTestId="capped"
+      />
+      <Button onClick={() => setText(TEN_LINES)}>Preencher</Button>
+      <Button onClick={() => setText('')}>Limpar</Button>
+    </Stack>
+  );
+}
+
+// 13. The height follows a text the screen sets, both ways
+export const HeightFollowsTheText: Story = {
+  render: () => <SetFromOutside />,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const free = canvas.getByTestId('free');
+    const capped = canvas.getByTestId('capped');
+    const heightOf = (element: HTMLElement): number => element.getBoundingClientRect().height;
+    const empty = { free: heightOf(free), capped: heightOf(capped) };
+
+    await step('Ten lines grow the box, and the capped one stops and scrolls', async () => {
+      await userEvent.click(canvas.getByRole('button', { name: 'Preencher' }));
+      await waitFor(() => expect(heightOf(free)).toBeGreaterThan(empty.free * 2));
+      expect(free.scrollHeight).toBeLessThanOrEqual(free.clientHeight);
+      expect(heightOf(capped)).toBeGreaterThan(empty.capped);
+      expect(heightOf(capped)).toBeLessThan(heightOf(free));
+      expect(capped.scrollHeight).toBeGreaterThan(capped.clientHeight);
+    });
+
+    await step('Clearing brings both back to their floor', async () => {
+      await userEvent.click(canvas.getByRole('button', { name: 'Limpar' }));
+      await waitFor(() => expect(heightOf(free)).toBe(empty.free));
+      expect(heightOf(capped)).toBe(empty.capped);
     });
   },
 };
