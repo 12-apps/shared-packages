@@ -8,7 +8,7 @@ import type {
   EntitlementCache,
   EntitlementSource,
   TenantEntitlementState,
-  TenantTreePort,
+  EntitlementsTreePort,
 } from '../core/types';
 import { createMemoryCache, createMemorySource, type MemoryCache } from '../memory';
 import { FEATURES, PLANS, type AppFeature } from './fixtures';
@@ -26,20 +26,11 @@ const BELOW: Record<string, string[]> = {
   'group-a': ['group-b', 'unit'],
   'group-b': ['unit'],
 };
-const ROOT_OF: Record<string, string> = {
-  'group-a': 'root',
-  'group-b': 'root',
-  unit: 'root',
-  sibling: 'root',
-};
 
-function memoryTree(): TenantTreePort & { reads: string[] } {
+function memoryTree(): EntitlementsTreePort & { reads: string[] } {
   const reads: string[] = [];
   return {
     reads,
-    async rootOf(tenantId) {
-      return ROOT_OF[tenantId] ?? null;
-    },
     async descendantsOf(rootId) {
       reads.push(rootId);
       return BELOW[rootId] ?? [];
@@ -269,8 +260,7 @@ describe('invalidateSubtree: a root and everything below it, in one call', () =>
         keys.push(key);
       },
     };
-    const tree: TenantTreePort = {
-      rootOf: async () => null,
+    const tree: EntitlementsTreePort = {
       descendantsOf: async () => ['a', 'a', 'top'],
     };
     const engine = createEntitlements({
@@ -307,8 +297,7 @@ describe('invalidateSubtree: a root and everything below it, in one call', () =>
   it('a descendantsOf failure surfaces, and nothing is dropped', async () => {
     const cache = createMemoryCache();
     await seed(cache, ['root', 'unit']);
-    const tree: TenantTreePort = {
-      rootOf: async () => null,
+    const tree: EntitlementsTreePort = {
       descendantsOf: () => Promise.reject(new Error('tree unreachable')),
     };
     const engine = createEntitlements({
@@ -336,7 +325,7 @@ describe('invalidateSubtree: a root and everything below it, in one call', () =>
       cache: createMemoryCache(),
     });
 
-    await expect(engine.invalidateSubtree('root')).rejects.toThrow(/TenantTreePort/);
+    await expect(engine.invalidateSubtree('root')).rejects.toThrow(/EntitlementsTreePort/);
   });
 
   it('after the drop, a unit reads the root new plan', async () => {

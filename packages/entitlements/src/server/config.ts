@@ -22,7 +22,7 @@ import type {
   EntitlementSource,
   FeatureRegistry,
   PlanCatalog,
-  TenantTreePort,
+  EntitlementsTreePort,
   UsageCounter,
 } from '../core/types';
 import type { ComparisonTier } from '../plan-wire';
@@ -71,7 +71,7 @@ export interface ApiEntitlementsConfig<F extends string, K extends string> {
    * every tenant below it's cached state in one call). Optional: a host with
    * no tree never needs it.
    */
-  tree?: TenantTreePort | null;
+  tree?: EntitlementsTreePort | null;
   /** The tier a tenant with no recognisable plan key resolves to. */
   defaultPlanKey: K;
   /**

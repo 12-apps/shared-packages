@@ -315,16 +315,14 @@ export interface InheritedPlan<F extends string> {
 }
 
 /**
- * Port: the host's tenant tree. The package never reads the host's tenant
- * table; the host answers these two questions, in the caller's transaction
- * when it has one.
+ * Port: the host's tenant tree, as the engine needs it. The package never
+ * reads the host's tenant table; the host answers this one question, in the
+ * caller's transaction when it has one.
+ *
+ * A host on `@12-apps/tenant` adapts its tree service:
+ * `descendantsOf: async (id) => (await tree.descendantsOf(id)).map((n) => n.id)`.
  */
-export interface TenantTreePort {
-  /**
-   * The root above `tenantId`, or `null` for a standalone tenant or a root
-   * itself.
-   */
-  rootOf(tenantId: string): Promise<string | null>;
+export interface EntitlementsTreePort {
   /**
    * Every tenant below `rootId`, at any depth. Never `rootId` itself.
    */

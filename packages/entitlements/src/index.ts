@@ -68,7 +68,7 @@ export type {
   SettingsMap,
   SubtreeInvalidation,
   TenantEntitlementState,
-  TenantTreePort,
+  EntitlementsTreePort,
   UsageCounter,
 } from './core/types';
 

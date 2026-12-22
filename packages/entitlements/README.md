@@ -193,8 +193,7 @@ interface EntitlementSource<F> {
   }>;
 }
 
-interface TenantTreePort {
-  rootOf(tenantId: string): Promise<string | null>;   // null: standalone, or a root
+interface EntitlementsTreePort {
   descendantsOf(rootId: string): Promise<string[]>;   // every tenant below, any depth, never the root
 }
 
@@ -242,6 +241,14 @@ fails does not stop the others: every key is attempted, and the call answers
 failed ones (they self-heal at the cache TTL) rather than failing its write.
 With no cache configured it reads nothing and answers empty lists; with no
 `tree` port it throws.
+
+The `tree` port is `EntitlementsTreePort { descendantsOf(rootId) }`, the one
+question the engine asks. A host on `@12-apps/tenant` adapts its tree service
+(whose `descendantsOf` answers nodes):
+
+```ts
+tree: { descendantsOf: async (id) => (await tenant.tree.descendantsOf(id)).map((n) => n.id) },
+```
 
 ### Quotas
 

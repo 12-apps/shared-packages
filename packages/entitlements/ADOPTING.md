@@ -153,8 +153,6 @@ and answer the root's plan on the source:
 export const entitlements = createEntitlements({
   // ...as above
   tree: {
-    // null for a standalone tenant or a root.
-    rootOf: (tenantId) => findRootId(tenantId),
     // Every tenant below the root, at any depth; never the root itself.
     descendantsOf: (rootId) => findDescendantIds(rootId),
   },

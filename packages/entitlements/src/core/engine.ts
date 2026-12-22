@@ -12,7 +12,7 @@ import type {
   QuotaDecision,
   SubtreeInvalidation,
   TenantEntitlementState,
-  TenantTreePort,
+  EntitlementsTreePort,
   UsageCounter,
 } from './types';
 
@@ -41,7 +41,7 @@ export interface EntitlementsConfig<F extends string, K extends string> {
    * {@link EntitlementsEngine.invalidateSubtree}; resolution never reads it
    * (the root's plan arrives on the source's answer, `inheritedPlan`).
    */
-  tree?: TenantTreePort | null;
+  tree?: EntitlementsTreePort | null;
 }
 
 export interface EntitlementsEngine<F extends string> {
@@ -108,7 +108,7 @@ interface EngineCtx<F extends string> {
   source: EntitlementSource<F>;
   usage: UsageCounter<F> | null;
   cache: EntitlementCache | null;
-  tree: TenantTreePort | null;
+  tree: EntitlementsTreePort | null;
   ttl: number;
   key(tenantId: string): string;
 }
@@ -194,7 +194,7 @@ async function invalidateSubtreeOf<F extends string>(
 ): Promise<SubtreeInvalidation> {
   if (!ctx.tree) {
     throw new Error(
-      'invalidateSubtree: the engine was built without a `tree` port (TenantTreePort).',
+      'invalidateSubtree: the engine was built without a `tree` port (EntitlementsTreePort).',
     );
   }
   const cache = ctx.cache;
