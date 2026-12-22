@@ -4,69 +4,13 @@ import Box from '@mui/material/Box/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React, { useMemo, useState } from 'react';
 
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { withDefaults } from '../../../utils/withDefaults';
+import { navigationNameOf, railLookOf, withSettingsDefaults } from './SettingsLayout.defaults';
 import { activeItemLabel, filterGroups } from './SettingsLayout.filters';
+import { SHELL } from './SettingsLayout.metrics';
 import { SettingsRail } from './SettingsLayout.rail';
 import { atLeastRail } from './SettingsLayout.styles';
 import { SettingsPanel } from './SettingsPanel';
 import type { SettingsLayoutProps } from './SettingsLayout.types';
-
-/**
- * The props with every default already applied.
- *
- * A table through `withDefaults` rather than a `= default` per destructured
- * prop: each of those is a branch, and seven of them put the component over the
- * complexity bar before it renders anything. The single cast is what buys the
- * body non-optional values — without it every use site would restate the
- * default as a `??`, which is the same default written twice and free to drift.
- */
-type ResolvedProps = SettingsLayoutProps &
-  Required<
-    Pick<
-      SettingsLayoutProps,
-      | 'searchPlaceholder'
-      | 'defaultQuery'
-      | 'emptySearchLabel'
-      | 'testIdPrefix'
-      | 'railBreakpoint'
-      | 'navVariant'
-      | 'atIndex'
-      | 'backLabel'
-      | 'navigationLabel'
-    >
-  >;
-
-const DEFAULTS = {
-  searchPlaceholder: EN_US_UI_LABELS.settingsLayout.searchPlaceholder,
-  defaultQuery: '',
-  emptySearchLabel: EN_US_UI_LABELS.settingsLayout.emptySearch,
-  testIdPrefix: 'settings',
-  railBreakpoint: 'md',
-  navVariant: 'switcher',
-  atIndex: false,
-  backLabel: EN_US_UI_LABELS.settingsLayout.back,
-  navigationLabel: EN_US_UI_LABELS.settingsLayout.navigation,
-} satisfies Partial<SettingsLayoutProps>;
-
-/**
- * How the rail looks: its search field, and its frame from the breakpoint up.
- * Both default to the shape every consumer had before they existed.
- */
-function railLookOf({
-  searchable = true,
-  railVariant = 'divided',
-}: SettingsLayoutProps): Required<Pick<SettingsLayoutProps, 'searchable' | 'railVariant'>> {
-  return { searchable, railVariant };
-}
-
-/**
- * The navigation's accessible name: a plain-string `title`, else the host's
- * `navigationLabel`, else "Settings".
- */
-function navigationNameOf({ title, navigationLabel = DEFAULTS.navigationLabel }: SettingsLayoutProps): string {
-  return typeof title === 'string' ? title : navigationLabel;
-}
 
 /** Stacked below the rail's breakpoint, two columns at and above it. */
 function shellSx(
@@ -78,7 +22,7 @@ function shellSx(
     display: 'flex',
     flexDirection: 'column' as const,
     alignItems: 'stretch',
-    gap: 1.5,
+    gap: SHELL.gap,
     width: '100%',
     minWidth: 0,
     // Only ever at the wide shape. Narrow, the rail is a disclosure or the page
@@ -88,7 +32,7 @@ function shellSx(
       flexDirection: 'row',
       // A card stands apart from the panel by 32px, as its prototype draws it;
       // the ruled column keeps its 24.
-      gap: railVariant === 'card' ? 4 : 3,
+      gap: railVariant === 'card' ? SHELL.wideCardGap : SHELL.wideGap,
       ...(fillHeight ? { height: '100%', minHeight: 0 } : {}),
     },
   });
@@ -140,7 +84,7 @@ export const SettingsLayout: React.FC<SettingsLayoutProps> = (props) => {
     indexHref,
     backLabel,
     sectionChips,
-  } = withDefaults(props, DEFAULTS) as ResolvedProps;
+  } = withSettingsDefaults(props);
   const [query, setQuery] = useState(defaultQuery);
   const [navOpen, setNavOpen] = useState(false);
   const filteredGroups = useMemo(() => filterGroups(groups, query), [groups, query]);

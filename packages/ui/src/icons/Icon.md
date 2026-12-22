@@ -17,7 +17,7 @@ import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
 - **`glyph`** draws an imported one. `@12-apps/ui/icons/glyphs/<Name>` is a
   module per glyph, where `<Name>` is the `@mui/icons-material` name; a screen
   loads only the ones it imports. The file is plain data and is the same on web
-  and native, so Metro, which does not tree-shake, loads only those too. All 320
+  and native, so Metro, which does not tree-shake, loads only those too. All 326
   glyphs can be imported, the 84 included. `Restaurant` is left out on purpose:
   the vocabulary gate refuses its name in shipped source.
 

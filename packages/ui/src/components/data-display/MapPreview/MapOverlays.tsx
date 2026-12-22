@@ -2,6 +2,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { CSSProperties, FC } from 'react';
 import React from 'react';
 
+import { HEAT, ROUTE } from './MapPreview.metrics';
 import type { HeatmapPoint } from './MapPreview.types';
 
 const OVERLAY_STYLE: CSSProperties = {
@@ -13,12 +14,6 @@ const OVERLAY_STYLE: CSSProperties = {
   pointerEvents: 'none',
   zIndex: 1,
 };
-
-// The hottest point's circle `r`, in the viewBox's user units: it scales with the
-// SVG box, which fills the map, so it is not a CSS length.
-const MAX_HEAT_R = 30;
-const MAX_HEAT_OPACITY = 0.3;
-const DEGREES_TO_PIXELS = 10;
 
 export interface HeatmapOverlayProps {
   points: HeatmapPoint[];
@@ -39,11 +34,11 @@ export const HeatmapOverlay: FC<HeatmapOverlayProps> = ({ points, viewBox }) => 
       {points.map((point, index) => (
         <circle
           key={`${point.lat}-${point.lng}-${index}`}
-          cx={width / 2 + point.lng * DEGREES_TO_PIXELS}
-          cy={height / 2 - point.lat * DEGREES_TO_PIXELS}
-          r={MAX_HEAT_R * point.weight}
+          cx={width / 2 + point.lng * HEAT.unitsPerDegree}
+          cy={height / 2 - point.lat * HEAT.unitsPerDegree}
+          r={HEAT.maxRadius * point.weight}
           fill={theme.palette.error.main}
-          opacity={MAX_HEAT_OPACITY * point.weight}
+          opacity={HEAT.maxOpacity * point.weight}
         />
       ))}
     </svg>
@@ -54,17 +49,21 @@ export const RouteOverlay: FC<{ color: string }> = ({ color }) => {
   const theme = useTheme();
 
   return (
-    <svg style={OVERLAY_STYLE} viewBox="0 0 100 100">
+    <svg style={OVERLAY_STYLE} viewBox={ROUTE.viewBox}>
       <path
-        d="M 20,20 Q 40,10 50,30 T 80,80"
+        d={ROUTE.d}
         stroke={color || theme.palette.primary.main}
-        strokeWidth="3"
+        strokeWidth={ROUTE.strokeWidth}
         fill="none"
-        strokeDasharray="5,5"
-        opacity="0.8"
+        strokeDasharray={ROUTE.dash}
+        opacity={ROUTE.opacity}
       >
-        {/* Marching-ants dashes to suggest direction of travel. */}
-        <animate attributeName="stroke-dashoffset" values="0;10" dur="1s" repeatCount="indefinite" />
+        <animate
+          attributeName="stroke-dashoffset"
+          values={`0;${ROUTE.march.distance}`}
+          dur={`${ROUTE.march.ms / 1000}s`}
+          repeatCount="indefinite"
+        />
       </path>
     </svg>
   );

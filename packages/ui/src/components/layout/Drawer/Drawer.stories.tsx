@@ -21,6 +21,11 @@ import { useState } from 'react';
 
 import { Drawer, DrawerContent,DrawerHeader } from './Drawer';
 import type { DrawerVariant } from './Drawer.types';
+import { Text } from '../../typography/Text';
+import { Button as UiButton } from '../../form/Button';
+import { Input } from '../../form/Input';
+import { Box as UiBox } from '../Box';
+import { Stack as UiStack } from '../Stack';
 
 const meta: Meta<typeof Drawer> = {
   title: 'Overlays/Drawer',
@@ -654,4 +659,144 @@ const ResponsiveComponent = () => {
 
 export const Responsive: Story = {
   render: () => <ResponsiveComponent />,
+};
+
+// The states below are written in this package's own components, so both renderers draw them.
+
+const LONG_TEXT =
+  'O pedido de lugar foi feito por alguém que ainda não está na mesa. Se você recusar, a pessoa recebe um aviso no celular e pode escolher outra mesa do salão ou voltar para a fila de espera.';
+
+/** A sheet that hugs its content: rounded top, at most 480 wide and 92% of the window tall. */
+export const BottomSheet: Story = {
+  render: () => (
+    <Drawer
+      open
+      onClose={() => {}}
+      anchor="bottom"
+      height="auto"
+      paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: '92dvh' }}
+    >
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+        Recusar o pedido de lugar da mesa compartilhada do salão principal?
+      </DrawerHeader>
+      <DrawerContent>
+        <Text>{LONG_TEXT}</Text>
+      </DrawerContent>
+    </Drawer>
+  ),
+};
+
+/** Content taller than the window: the header stays, the content scrolls under it. */
+export const LongContent: Story = {
+  render: () => (
+    <Drawer open onClose={() => {}} anchor="bottom" height="auto" paperStyle={{ maxHeight: '92dvh' }}>
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+        Histórico da mesa
+      </DrawerHeader>
+      <DrawerContent dataTestId="long-content">
+        <UiStack gap={2}>
+          {Array.from({ length: 12 }, (_, index) => (
+            <Text key={index}>{`${index + 1}. ${LONG_TEXT}`}</Text>
+          ))}
+        </UiStack>
+      </DrawerContent>
+    </Drawer>
+  ),
+};
+
+const WithFieldComponent = () => {
+  const [reason, setReason] = useState('');
+  return (
+    <Drawer open onClose={() => {}} anchor="right" width={390} paperStyle={{ maxWidth: '100%' }}>
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+        Recusar pedido
+      </DrawerHeader>
+      <DrawerContent>
+        <UiStack gap={2}>
+          <Input label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} />
+          <UiButton fullWidth>Recusar</UiButton>
+        </UiStack>
+      </DrawerContent>
+    </Drawer>
+  );
+};
+
+/** A field and its action in a drawer 390 wide that never passes the screen's own width. */
+export const WithField: Story = {
+  render: () => <WithFieldComponent />,
+};
+
+/** A header, long content and a foot, in the drawer directly: a fragment draws no wrapper. */
+const LONG_SLOTS = (
+  <>
+    <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+      Recusar o pedido de lugar?
+    </DrawerHeader>
+    <DrawerContent dataTestId="long-content">
+      <UiStack gap={2}>
+        {Array.from({ length: 12 }, (_, index) => (
+          <Text key={index}>{`${index + 1}. ${LONG_TEXT}`}</Text>
+        ))}
+      </UiStack>
+    </DrawerContent>
+    <UiStack p={2} dataTestId="drawer-foot">
+      <UiButton fullWidth>Recusar</UiButton>
+    </UiStack>
+  </>
+);
+
+/** Behind a wrapper: the web scrolls the content alone, native scrolls the foot along with it. */
+export const WrappedSlots: Story = {
+  render: () => (
+    <Drawer open onClose={() => {}} anchor="bottom" height="auto" paperStyle={{ maxWidth: 480, maxHeight: 600 }}>
+      <UiStack grow={1} shrink={1} minHeight={0}>
+        {LONG_SLOTS}
+      </UiStack>
+    </Drawer>
+  ),
+};
+
+/** A panel wider than a phone: its 600px limit never carries it past the window. */
+export const CappedPanel: Story = {
+  render: () => (
+    <Drawer open onClose={() => {}} anchor="right" width={720} paperStyle={{ maxWidth: 600 }}>
+      {LONG_SLOTS}
+    </Drawer>
+  ),
+};
+
+/** Glass over a page full of text: the drawer's own words stay the ones that read. */
+export const GlassOverText: Story = {
+  render: () => (
+    <UiBox bg="default" p={2} gap={2}>
+      {Array.from({ length: 8 }, (_, index) => (
+        <Text key={index}>{LONG_TEXT}</Text>
+      ))}
+      <Drawer open onClose={() => {}} variant="glass">
+        <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+          Filtros
+        </DrawerHeader>
+        <DrawerContent>
+          <UiStack gap={2}>
+            <Text>Mesas com pedido aberto</Text>
+            <Text variant="caption">Atualizado agora</Text>
+          </UiStack>
+        </DrawerContent>
+      </Drawer>
+    </UiBox>
+  ),
+};
+
+/** The two slots with no `Drawer` around them: the header and body of a docked panel. */
+export const SlotsAlone: Story = {
+  render: () => (
+    <UiBox bg="default">
+      <DrawerHeader onClose={() => {}} closeLabel="Fechar painel">
+        Comanda
+      </DrawerHeader>
+      <DrawerContent>
+        <Text>{LONG_TEXT}</Text>
+      </DrawerContent>
+    </UiBox>
+  ),
 };
