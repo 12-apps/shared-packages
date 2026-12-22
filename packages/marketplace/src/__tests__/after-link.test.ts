@@ -29,6 +29,26 @@ function telling(answer: OutboundResult = { kind: "accepted" }) {
   return { h: createHarness({ adapters: [adapter] }), calls };
 }
 
+/** The same, linked with a code: the marketplace names these stores, and one alone is picked by itself. */
+function linkable(stores: string[]) {
+  const grant = { accessToken: "access-1", expiresInSeconds: 21_600, refreshToken: "refresh-1" };
+  const adapter: MarketplaceAdapter = {
+    ...createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }),
+    appLinking: undefined,
+    linking: {
+      requestCode: async () => ({
+        kind: "ok",
+        value: { userCode: "AB-CD", verificationUrl: "https://m.test/code", verificationUrlComplete: "https://m.test/code?c=AB-CD", expiresInSeconds: 600, verifier: "verifier-1" },
+      }),
+      exchange: async () => ({ kind: "ok", value: grant }),
+      refresh: async () => ({ kind: "ok", value: grant }),
+      merchants: async () => ({ kind: "ok", value: stores.map((id) => ({ id, name: id, corporateName: null })) }),
+    },
+    afterLink: async () => ({ kind: "accepted" }),
+  };
+  return createHarness({ adapters: [adapter], appCredentials: () => ({ clientId: "app", clientSecret: "made-up", webhookSecret: null }) });
+}
+
 const asked = (h: Harness) => h.queued.filter((job) => job.name === MARKETPLACE_AFTER_LINK_JOB).length;
 const connect = (h: Harness) =>
   h.engine.saveIntegration({ ...PAYLOAD, enabled: true, externalMerchantId: "m-1", credentials: CREDENTIALS });
@@ -59,6 +79,21 @@ describe("when the marketplace is told", () => {
     h.setNow(new Date(h.clock.at.getTime() + 1_000));
     await bulk(h, { operation: "unarchive", provider: PROVIDER });
     expect(asked(h)).toBe(2);
+  });
+
+  it.each([
+    ["at the code, when the marketplace names one store", ["m-1"], 1],
+    ["at the pick, when it names two", ["m-1", "m-2"], 0],
+  ])("a store linked with a code asks once: %s", async (_when, stores, atTheCode) => {
+    const h = linkable(stores);
+    expect(await h.engine.startLink(PAYLOAD)).toMatchObject({ kind: "started" });
+    const finished = await h.engine.finishLink({ ...PAYLOAD, authorizationCode: "AUTH-1", actorId: ACTOR, enabled: true });
+    expect(finished).toMatchObject({ kind: "linked" });
+    expect(asked(h)).toBe(atTheCode);
+    if (atTheCode === 1) return;
+
+    expect(await h.engine.selectLinkedMerchant({ ...PAYLOAD, merchantId: "m-2" })).toMatchObject({ kind: "selected" });
+    expect(asked(h)).toBe(1);
   });
 
   it("a connection with no credentials asks nothing", async () => {
