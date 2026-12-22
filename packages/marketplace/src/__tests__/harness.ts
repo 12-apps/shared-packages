@@ -144,7 +144,9 @@ export function createHarness(options: HarnessOptions = {}) {
   const published: string[] = [];
   /** The centralized links whose authorization the periodic check saw (FUT-5798). */
   const linkSeen: string[] = [];
-  const logged: { level: string; message: string; error?: unknown }[] = [];
+  const logged: { level: string; message: string }[] = [];
+  /** What came with each `error` line, in order. */
+  const loggedErrors: unknown[] = [];
   const catalog = new Set<string>(["menu-1", "menu-2"]);
   const linkTargetCalls: string[][] = [];
   const audited: MarketplaceAuditEntry[] = [];
@@ -302,7 +304,10 @@ export function createHarness(options: HarnessOptions = {}) {
     logger: {
       info: (message) => logged.push({ level: "info", message }),
       warn: (message) => logged.push({ level: "warn", message }),
-      error: (message, ...meta) => logged.push({ level: "error", message, ...(meta[0] === undefined ? {} : { error: meta[0] }) }),
+      error: (message, error) => {
+        logged.push({ level: "error", message });
+        loggedErrors.push(error);
+      },
     },
     publishChanged: (clientId) => published.push(clientId),
     publishLinkSeen: (clientId, provider) => linkSeen.push(`${clientId}:${provider}`),
@@ -447,6 +452,7 @@ export function createHarness(options: HarnessOptions = {}) {
     published,
     linkSeen,
     logged,
+    loggedErrors,
     catalog,
     linkTargetCalls,
     audited,

@@ -348,8 +348,7 @@ describe("a held step is never sent twice, and never lost", () => {
 
     expect((await h.engine.runOutbound(confirm(orderId), FIRST)).kind).toBe("done");
 
-    expect(h.logged.filter((line) => line.level === "error")).toEqual([
-      { level: "error", message: expect.stringContaining(orderId) as string, error: lost },
-    ]);
+    expect(h.logged.filter((line) => line.level === "error")).toEqual([{ level: "error", message: expect.stringContaining(orderId) as string }]);
+    expect(h.loggedErrors).toEqual([lost]);
   });
 });

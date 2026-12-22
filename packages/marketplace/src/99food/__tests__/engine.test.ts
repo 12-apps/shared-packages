@@ -172,7 +172,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const pushed = harness().h;
     await connect(pushed);
     await deliver(pushed, { ...foodEvent("orderNew"), data });
-    const fetched = harness({ http: openDelivery({ order: () => orderAnswer(data) }) }).h;
+    const fetched = harness({ http: openPlatform({ order: () => orderAnswer(data) }) }).h;
     await connect(fetched);
     await arrive(fetched, SPEC_ORDER_ID);
 
