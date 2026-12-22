@@ -99,6 +99,7 @@
   "KeyboardArrowDownRounded",
   "KitchenOutlined",
   "LanguageOutlined",
+  "Layers",
   "LayersOutlined",
   "LightModeOutlined",
   "LinkOutlined",
@@ -107,6 +108,7 @@
   "LocalOfferOutlined",
   "LocalPizzaOutlined",
   "LocalShippingOutlined",
+  "LocationOn",
   "LocationOnOutlined",
   "LockOpenOutlined",
   "LoginOutlined",
@@ -126,6 +128,8 @@
   "MusicNote",
   "MusicNoteOutlined",
   "MusicOff",
+  "MyLocation",
+  "Navigation",
   "NotificationsActiveOutlined",
   "NotificationsNone",
   "NotificationsNoneOutlined",
@@ -234,5 +238,7 @@
   "WhatshotOutlined",
   "WifiOff",
   "WifiOffOutlined",
-  "Window"
+  "Window",
+  "ZoomIn",
+  "ZoomOut"
 ]
