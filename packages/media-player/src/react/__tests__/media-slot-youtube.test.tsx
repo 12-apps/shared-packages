@@ -50,7 +50,13 @@ function mount(props: MediaSlotProps, options: { strict?: boolean } = {}) {
   };
 }
 
-const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+const unmountSlot = (target: { unmount: () => void }): void => target.unmount();
+const changeSlot = (target: { rerenderWith: (next: MediaSlotProps) => void }, next: MediaSlotProps): void => target.rerenderWith(next);
+const settle = async (): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+};
 const player = (index = 0): FakePlayer => FakePlayer.instances[index] as FakePlayer;
 
 describe('MediaSlot youtube', () => {
@@ -99,7 +105,7 @@ describe('MediaSlot youtube', () => {
     act(() => { player().ready(); });
     expect(view.frameHost.style.pointerEvents).toBe('none');
     expect(view.frameHost.getAttribute('aria-hidden')).toBe('true');
-    expect(player().frame.tabIndex).toBe(-1);
+    expect(player().frame.matches('[tabindex="-1"]')).toBe(true);
     cleanup();
     const labelled = mount(youtube({ alt: 'a promo' }));
     await settle();
@@ -160,17 +166,18 @@ describe('MediaSlot youtube', () => {
 
   it('fires onFail("offline") at once when the script fails, and a new attempt afterwards is not poisoned', async () => {
     removeFakeYouTube();
-    const view = mount(youtube());
+    const slot = mount(youtube());
     act(() => { document.querySelector('script')?.dispatchEvent(new Event('error')); });
     await settle();
-    expect(view.onFail).toHaveBeenCalledExactlyOnceWith('offline');
-    view.rerenderWith(youtube({ videoId: OTHER }));
+    expect(slot.onFail).toHaveBeenCalledExactlyOnceWith('offline');
+    changeSlot(slot, youtube({ videoId: OTHER }));
+    await settle();
     expect(document.querySelectorAll('script')).toHaveLength(1);
     installFakeYouTube();
     act(() => { (window as unknown as { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady?.(); });
     await settle();
     expect(player().options.videoId).toBe(OTHER);
-    expect(view.onFail).toHaveBeenCalledTimes(1);
+    expect(slot.onFail).toHaveBeenCalledTimes(1);
   });
 
   it('fires onFail("stall") when the player is ready and then never moves', async () => {
@@ -190,27 +197,27 @@ describe('MediaSlot youtube', () => {
     act(() => { (window as unknown as { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady?.(); });
     await settle();
     expect(FakePlayer.instances.map((made) => made.options.videoId).sort()).toEqual([ID, OTHER].sort());
-    second.unmount();
-    first.unmount();
+    unmountSlot(second);
+    unmountSlot(first);
   });
 
   it('unmount is silent: it destroys the player, removes its frame, and a late error is dropped', async () => {
-    const view = mount(youtube());
+    const slot = mount(youtube());
     await settle();
     act(() => { player().ready(); player().emitState(1); });
     const frame = player().frame;
-    view.unmount();
+    unmountSlot(slot);
     expect(player().destroy).toHaveBeenCalledTimes(1);
     expect(frame.isConnected).toBe(false);
     act(() => { player().emitError(100); });
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
-    expect(view.onFail).not.toHaveBeenCalled();
+    expect(slot.onFail).not.toHaveBeenCalled();
   });
 
   it('unmount while the API is still loading creates no player', async () => {
     removeFakeYouTube();
     const view = mount(youtube());
-    view.unmount();
+    unmountSlot(view);
     installFakeYouTube();
     act(() => { (window as unknown as { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady?.(); });
     await settle();
@@ -222,7 +229,7 @@ describe('MediaSlot youtube', () => {
     const view = mount(youtube());
     await settle();
     act(() => { player(0).ready(); player(0).emitState(1); });
-    view.rerenderWith(youtube({ videoId: OTHER }));
+    changeSlot(view, youtube({ videoId: OTHER }));
     await settle();
     expect(player(0).destroy).toHaveBeenCalledTimes(1);
     expect(player(1).options.videoId).toBe(OTHER);
@@ -236,9 +243,9 @@ describe('MediaSlot youtube', () => {
     const view = mount(youtube());
     await settle();
     act(() => { player(0).ready(); player(0).emitError(100); });
-    view.rerenderWith(youtube({ videoId: OTHER }));
+    changeSlot(view, youtube({ videoId: OTHER }));
     await settle();
-    view.rerenderWith(youtube());
+    changeSlot(view, youtube());
     await settle();
     expect(FakePlayer.instances).toHaveLength(3);
     act(() => { player(2).ready(); player(2).emitError(150); });
@@ -249,7 +256,7 @@ describe('MediaSlot youtube', () => {
     const view = mount(youtube());
     await settle();
     act(() => { player().ready(); player().emitError(100); });
-    view.rerenderWith(youtube({ stallSeconds: 9 }));
+    changeSlot(view, youtube({ stallSeconds: 9 }));
     await settle();
     expect(FakePlayer.instances).toHaveLength(1);
     expect(view.onFail).toHaveBeenCalledTimes(1);
@@ -264,13 +271,13 @@ describe('MediaSlot youtube', () => {
   });
 
   it('sizes the player 16:9 from the slot box, and again when the slot changes size', async () => {
-    let observed: (() => void) | undefined;
+    const observers: Array<() => void> = [];
     let box = { width: 1000, height: 400 };
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
-          observed = callback;
+          observers.push(callback);
         }
         observe = vi.fn();
         disconnect = vi.fn();
@@ -284,7 +291,7 @@ describe('MediaSlot youtube', () => {
     expect(view.frameHost.style.width).toBe('711px');
     expect(view.frameHost.style.height).toBe('400px');
     box = { width: 300, height: 600 };
-    act(() => { observed?.(); });
+    act(() => { observers.forEach((notify) => notify()); });
     expect(view.frameHost.style.width).toBe('300px');
     expect(view.frameHost.style.height).toBe('168px');
     cleanup();

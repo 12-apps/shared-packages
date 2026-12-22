@@ -2,10 +2,10 @@ import type { VideoGuard } from './guard';
 import { createStallTimer } from './stall-timer';
 import type { MediaFailReason } from './types';
 import { loadYouTubeApi, PLAYER_STATE } from './youtube-api';
-import type { YouTubePlayer, YouTubePlayerEvent } from './youtube-api';
+import type { YouTubeApi, YouTubePlayer, YouTubePlayerEvent, YouTubePlayerOptions } from './youtube-api';
 import { isYouTubeVideoId } from './youtube-url';
 
-export interface YouTubeGuardOptions {
+interface YouTubeGuardOptions {
   /** Milliseconds without progress before the video is a stall (or offline, before the player is ready). A function is read each time the timer is armed. */
   stallMs: number | (() => number);
   /** Called at most once, after the player has been destroyed. */
@@ -68,6 +68,101 @@ function attempt(action: () => void): void {
   }
 }
 
+/** What the slot shows is not what the player says: the two differ for OVERLAY_SETTLE_MS after each first start. */
+function createReveal(onPlaying: ((playing: boolean) => void) | undefined, isDone: () => boolean) {
+  let playing = false;
+  let revealed = false;
+  // A pass that ended and restarted: the title bar only comes with the first start.
+  let looped = false;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const reveal = (next: boolean): void => {
+    if (isDone() || revealed === next) return;
+    revealed = next;
+    onPlaying?.(next);
+  };
+
+  return {
+    setPlaying(next: boolean): void {
+      if (isDone() || playing === next) return;
+      playing = next;
+      clearTimeout(settleTimer);
+      if (!next) reveal(false);
+      else if (looped) reveal(true);
+      else settleTimer = setTimeout(() => reveal(true), OVERLAY_SETTLE_MS);
+    },
+    markLooped(): void {
+      looped = true;
+    },
+    dispose(): void {
+      clearTimeout(settleTimer);
+    },
+  };
+}
+
+/** One more pass from the start, so the loop never shows YouTube's end screen. */
+function restart(target: YouTubePlayer): void {
+  target.seekTo(0, true);
+  target.playVideo();
+}
+
+/** Mutes, turns the captions off, takes the frame out of the tab order and starts the video. */
+function prepareFrame(target: YouTubePlayer): void {
+  target.mute();
+  // Captions are the viewer's own setting, not the video's: off, whatever `cc_load_policy` meant to this browser.
+  target.unloadModule?.('captions');
+  target.unloadModule?.('cc');
+  const frame = target.getIframe();
+  // The slot takes no focus: out of the tab order and out of the accessibility tree.
+  frame.tabIndex = -1;
+  frame.setAttribute('aria-hidden', 'true');
+  target.playVideo();
+}
+
+/** The API replaces the element it is given with an iframe, so it gets a fresh one inside `host`. */
+function mountPlayer(api: YouTubeApi, host: HTMLElement, videoId: string, events: YouTubePlayerOptions['events']): YouTubePlayer {
+  const target = host.ownerDocument.createElement('div');
+  host.appendChild(target);
+  return new api.Player(target, {
+    videoId,
+    host: PLAYER_HOST,
+    width: '100%',
+    height: '100%',
+    playerVars: playerVars(videoId),
+    events,
+  });
+}
+
+/** YouTube has no `timeupdate`: the playhead is read on a timer, and each move counts as progress. */
+function createPlayhead(onProgress: () => void, current: () => YouTubePlayer | null) {
+  let lastTime = -1;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  return {
+    /** Reads the playhead now and counts it as progress. */
+    mark(target: YouTubePlayer): void {
+      attempt(() => {
+        lastTime = target.getCurrentTime();
+      });
+      onProgress();
+    },
+    start(): void {
+      timer = setInterval(() => {
+        const target = current();
+        if (target === null) return;
+        attempt(() => {
+          const time = target.getCurrentTime();
+          if (time === lastTime) return;
+          lastTime = time;
+          onProgress();
+        });
+      }, PROGRESS_MS);
+    },
+    stop(): void {
+      clearInterval(timer);
+    },
+  };
+}
+
 /**
  * Plays a YouTube video muted and looping inside `host`, and reports the first
  * sign that it will not. The same contract as `guardVideo`: ONE ID, ONE GUARD,
@@ -82,40 +177,16 @@ function attempt(action: () => void): void {
 export function guardYouTube(host: HTMLElement, videoId: string, options: YouTubeGuardOptions): VideoGuard {
   let done = false;
   let ready = false;
-  let playing = false;
   let player: YouTubePlayer | null = null;
-  let lastTime = -1;
-  let progressTimer: ReturnType<typeof setInterval> | undefined;
-
-  // `playing` is what the player says; `revealed` is what the slot shows. They differ for OVERLAY_SETTLE_MS after each start.
-  let revealed = false;
-  // A pass that ended and restarted: the title bar only comes with the first start.
-  let looped = false;
-  let settleTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const reveal = (next: boolean): void => {
-    if (done || revealed === next) return;
-    revealed = next;
-    options.onPlaying?.(next);
-  };
-
-  const setPlaying = (next: boolean): void => {
-    if (done || playing === next) return;
-    playing = next;
-    clearTimeout(settleTimer);
-    if (next) {
-      if (looped) reveal(true);
-      else settleTimer = setTimeout(() => reveal(true), OVERLAY_SETTLE_MS);
-    }
-    else reveal(false);
-  };
+  const view = createReveal(options.onPlaying, () => done);
+  const playhead = createPlayhead(() => stall.arm(), () => player);
 
   const finish = (reason: MediaFailReason | null): void => {
     if (done) return;
     done = true;
     stall.dispose();
-    clearInterval(progressTimer);
-    clearTimeout(settleTimer);
+    playhead.stop();
+    view.dispose();
     const current = player;
     player = null;
     if (current !== null) attempt(() => current.destroy());
@@ -124,20 +195,12 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     if (reason !== null) options.onFail(reason);
   };
 
-  const progress = (target: YouTubePlayer): void => {
-    attempt(() => {
-      lastTime = target.getCurrentTime();
-    });
-    stall.arm();
-  };
-
   const stall = createStallTimer(
     options.stallMs,
     // Before the player is ready nothing reached YouTube: that is being offline. After, it is a video that does not move.
     () => finish(ready ? 'stall' : 'offline'),
     () => {
-      const current = player;
-      if (current !== null && ready) attempt(() => current.playVideo());
+      if (player !== null && ready) attempt(() => player?.playVideo());
     },
   );
 
@@ -145,54 +208,29 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     if (done) return;
     ready = true;
     const target = event.target;
-    attempt(() => {
-      target.mute();
-      // Captions are the viewer's own setting, not the video's: off, whatever `cc_load_policy` meant to this browser.
-      target.unloadModule?.('captions');
-      target.unloadModule?.('cc');
-      const frame = target.getIframe();
-      // The slot takes no focus: out of the tab order and out of the accessibility tree.
-      frame.tabIndex = -1;
-      frame.setAttribute('aria-hidden', 'true');
-      target.playVideo();
-    });
-    progress(target);
-    progressTimer = setInterval(() => {
-      const current = player;
-      if (current === null) return;
-      attempt(() => {
-        const time = current.getCurrentTime();
-        if (time === lastTime) return;
-        lastTime = time;
-        stall.arm();
-      });
-    }, PROGRESS_MS);
+    attempt(() => prepareFrame(target));
+    playhead.mark(target);
+    playhead.start();
   };
 
   const onStateChange = (event: YouTubePlayerEvent): void => {
     if (done) return;
     const target = event.target;
     if (event.data === PLAYER_STATE.playing) {
-      setPlaying(true);
-      progress(target);
+      view.setPlaying(true);
+      playhead.mark(target);
       return;
     }
     if (event.data === PLAYER_STATE.buffering) return;
     // Anything else (the end of a pass, a pause, a cue) hides the player at once, so its end screen never shows.
-    setPlaying(false);
+    view.setPlaying(false);
     if (event.data === PLAYER_STATE.ended) {
-      looped = true;
-      attempt(() => {
-        target.seekTo(0, true);
-        target.playVideo();
-      });
+      view.markLooped();
+      attempt(() => restart(target));
     }
   };
 
-  const onError = (event: YouTubePlayerEvent): void => {
-    if (done) return;
-    finish(reasonOfCode(event.data));
-  };
+  const onError = (event: YouTubePlayerEvent): void => finish(reasonOfCode(event.data));
 
   if (!isYouTubeVideoId(videoId)) {
     // A malformed id gives no signal in some engines and an error 2 in others: it is the same fact, so it is reported at once.
@@ -203,17 +241,8 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
   loadYouTubeApi().then(
     (api) => {
       if (done) return;
-      const target = host.ownerDocument.createElement('div');
-      host.appendChild(target);
       try {
-        player = new api.Player(target, {
-          videoId,
-          host: PLAYER_HOST,
-          width: '100%',
-          height: '100%',
-          playerVars: playerVars(videoId),
-          events: { onReady, onStateChange, onError },
-        });
+        player = mountPlayer(api, host, videoId, { onReady, onStateChange, onError });
       } catch {
         finish('error');
       }

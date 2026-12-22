@@ -9,6 +9,7 @@ const ID = 'dQw4w9WgXcQ';
 const STALL_MS = 5000;
 
 let host: HTMLDivElement;
+const hostElement = (): HTMLDivElement => host;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -28,11 +29,11 @@ afterEach(async () => {
 
 /** Starts a guard and lets the (already available) API resolve into a player. */
 async function start(id = ID) {
-  const onFail = vi.fn<(reason: MediaFailReason) => void>();
-  const onPlaying = vi.fn<(playing: boolean) => void>();
-  const guard = guardYouTube(host, id, { stallMs: STALL_MS, onFail, onPlaying });
+  const failSpy = vi.fn<(reason: MediaFailReason) => void>();
+  const playingSpy = vi.fn<(playing: boolean) => void>();
+  const made = guardYouTube(host, id, { stallMs: STALL_MS, onFail: failSpy, onPlaying: playingSpy });
   await vi.advanceTimersByTimeAsync(0);
-  return { guard, onFail, onPlaying, player: FakePlayer.instances[0] };
+  return { guard: made, onFail: failSpy, onPlaying: playingSpy, player: FakePlayer.instances[0] };
 }
 
 /** A little over the guard's settle time: YouTube's own title bar is gone by then. */
@@ -90,7 +91,7 @@ describe('guardYouTube', () => {
       loop: 1,
       playlist: ID,
     });
-    expect(host.querySelectorAll('iframe')).toHaveLength(1);
+    expect(hostElement().querySelectorAll('iframe')).toHaveLength(1);
   });
 
   it('mutes, plays and takes the frame out of the tab order when the player is ready', async () => {
@@ -118,7 +119,7 @@ describe('guardYouTube', () => {
     expect(onFail).toHaveBeenCalledTimes(1);
     expect(onFail).toHaveBeenCalledWith(reason);
     expect(player?.destroy).toHaveBeenCalledTimes(1);
-    expect(host.querySelectorAll('iframe')).toHaveLength(0);
+    expect(hostElement().querySelectorAll('iframe')).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(120_000);
     expect(onFail).toHaveBeenCalledTimes(1);
   });
@@ -207,6 +208,7 @@ describe('guardYouTube', () => {
     player?.playVideo.mockClear();
     visibility.mockReturnValue('visible');
     document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
     expect(player?.playVideo).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(STALL_MS);
     expect(onFail).toHaveBeenCalledExactlyOnceWith('stall');

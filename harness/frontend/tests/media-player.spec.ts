@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * `@12-apps/media-player` read off the PUBLISHED web build in a real browser.
@@ -18,6 +18,12 @@ const SCREENS = [
   { name: '1920x1080', width: 1920, height: 1080, slot: 'land' },
   { name: '1080x1920', width: 1080, height: 1920, slot: 'port' },
 ] as const;
+
+/** A verdict that must NOT change: the text keeps its value for the whole window. */
+const staysText = (target: Locator, text: string, ms = 3000) =>
+  expect(async () => {
+    await expect(target).not.toHaveText(text, { timeout: 250 });
+  }).not.toPass({ timeout: ms, intervals: [250] });
 
 const open = async (page: Page, query: string) => {
   await page.goto(`/#/media-player?${query}`);
@@ -300,8 +306,7 @@ for (const [code, reason] of [[2, 'invalid'], [5, 'error'], [100, 'unavailable']
     await expect(page.getByTestId('mp-poster')).toHaveCSS('visibility', 'visible');
     await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'hidden');
     await expect.poll(async () => (await yt(page)).destroyed).toBeGreaterThan(0);
-    await page.waitForTimeout(3000);
-    await expect(page.getByTestId('mp-fails')).toHaveText('fails: 1');
+    await staysText(page.getByTestId('mp-fails'), 'fails: 1');
   });
 }
 
@@ -332,8 +337,7 @@ test('unmounting a YouTube slot destroys the player and fails nothing', async ({
   await expect(page.getByTestId('mp-youtube')).toHaveCount(0);
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect.poll(async () => (await yt(page)).destroyed).toBe(1);
-  await page.waitForTimeout(3000);
-  await expect(page.getByTestId('mp-fails')).toHaveText('fails: 0');
+  await staysText(page.getByTestId('mp-fails'), 'fails: 0');
 });
 
 test('changing the YouTube video builds one new player and destroys the old', async ({ page }) => {
@@ -392,17 +396,17 @@ for (const screen of WIDTHS) {
   }
 }
 
-for (const screen of WIDTHS) {
+// Goes to YouTube itself: only with HARNESS_YT_REAL=1, for the run gate.
+const REAL_YOUTUBE = process.env.HARNESS_YT_REAL === '1';
+for (const screen of REAL_YOUTUBE ? WIDTHS : []) {
   test(`a real public YouTube video on ${screen.name} (run gate only)`, async ({ page }) => {
-    test.skip(process.env.HARNESS_YT_REAL !== '1', 'goes to YouTube; HARNESS_YT_REAL=1 for the run gate');
     await page.setViewportSize({ width: screen.width, height: screen.height });
     await open(page, `shape=wide&slot=${screen.slot}&state=yt-real&id=${process.env.HARNESS_YT_ID ?? 'aqz-KE-bpKQ'}`);
     const frame = page.getByTestId('mp-youtube');
     await expect(frame).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
     await expect(frame.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/.*mute=1/);
-    await page.waitForTimeout(3000);
     await page.screenshot({ path: `${SHOTS}/youtube-real-${screen.name}-a.png` });
-    await page.waitForTimeout(4000);
+    await staysText(page.getByTestId('mp-fails'), 'fails: 0', 4000);
     await page.screenshot({ path: `${SHOTS}/youtube-real-${screen.name}-b.png` });
     await expect(page.getByTestId('mp-fails')).toHaveText('fails: 0');
   });

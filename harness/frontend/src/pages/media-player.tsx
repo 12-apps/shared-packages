@@ -1,4 +1,4 @@
-import { MediaSlot } from '@12-apps/media-player/react';
+import { MediaSlot, type MediaSlotImageProps } from '@12-apps/media-player/react';
 import type { MediaFailReason, MediaFit } from '@12-apps/media-player';
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -58,6 +58,20 @@ function sourceFor(state: State, shape: Shape, realId: string | null): Source {
   return { kind: 'video', src: `/media-player/${shape}.webm` };
 }
 
+const otherShape = (shape: Shape): Shape => (shape === 'wide' ? 'tall' : 'wide');
+
+function posterFor(mode: PosterMode, shape: Shape): string | undefined {
+  if (mode === 'none') return undefined;
+  return mode === 'bad' ? '/media-player/missing-poster.png' : `/media-player/${shape}-poster.png`;
+}
+
+type CommonProps = Pick<MediaSlotImageProps, 'stallSeconds' | 'poster' | 'fit' | 'onFail' | 'dataTestId'>;
+
+function SourceSlot({ source, common }: { source: Source; common: CommonProps }) {
+  if (source.kind === 'youtube') return <MediaSlot {...common} kind="youtube" videoId={source.videoId} />;
+  return <MediaSlot {...common} kind={source.kind} src={source.src} />;
+}
+
 export function MediaPlayerPage() {
   const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
   const shape = read<Shape>(params, 'shape', ['wide', 'tall'], 'wide');
@@ -66,10 +80,10 @@ export function MediaPlayerPage() {
   const state = read<State>(params, 'state', STATES, 'play');
   const posterMode = read<PosterMode>(params, 'poster', ['ok', 'bad', 'none'], 'ok');
   const [changed, setChanged] = useState(false);
-  const shown: Shape = changed ? (shape === 'wide' ? 'tall' : 'wide') : shape;
+  const shown: Shape = changed ? otherShape(shape) : shape;
   const source = sourceFor(state, shown, params.get('id'));
   const sourceName = source.kind === 'youtube' ? `youtube:${source.videoId}` : source.src;
-  const poster = posterMode === 'none' ? undefined : posterMode === 'bad' ? '/media-player/missing-poster.png' : `/media-player/${shown}-poster.png`;
+  const poster = posterFor(posterMode, shown);
   const [shrunk, setShrunk] = useState(false);
   const slot = SLOTS[shrunk ? 'small' : slotName];
 
@@ -96,13 +110,7 @@ export function MediaPlayerPage() {
         </Button>
       </Box>
       <Box width={slot.width} height={slot.height} dataTestId="mp-slot-host">
-        {mounted ? (
-          source.kind === 'youtube' ? (
-            <MediaSlot {...common} kind="youtube" videoId={source.videoId} />
-          ) : (
-            <MediaSlot {...common} kind={source.kind} src={source.src} />
-          )
-        ) : null}
+        {mounted ? <SourceSlot source={source} common={common} /> : null}
       </Box>
     </Box>
   );
