@@ -615,7 +615,7 @@ Components for user input and form interactions.
 ### Select
 **Purpose**: Dropdown selection
 **Use Cases**: Single/multiple choice, filters, settings
-**Features**: Menu up to five options; from six on, automatically a search box over a height-bounded list (`CreatableSelect`'s engine) with the same props and events — `searchable` overrides, `noOptionsText` is the host's no-match sentence; groups, custom rendering, validation
+**Features**: Menu up to five options; from six on, automatically a search box over a height-bounded list (`CreatableSelect`'s engine) with the same props and events — `searchable` overrides, `noOptionsText` is the host's no-match sentence; `wrapOptions` wraps a long option whole inside the field's width; groups, custom rendering, validation
 **Location**: `src/components/form/Select`
 **Docs**: `src/components/form/Select/Select.md`
 
@@ -650,7 +650,7 @@ Components for user input and form interactions.
 ### ToggleGroup
 **Purpose**: Group of toggle buttons
 **Use Cases**: View switchers, format options, filters
-**Features**: Single/multiple selection, orientation; on the grouped look a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
+**Features**: Single/multiple selection, orientation; `look="framed"` (the parts in one hairline frame, equal, one line each); on the grouped and framed looks a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
