@@ -31,6 +31,7 @@
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
   "typography/Text": "src/components/typography/Text/index.native.ts",
   "layout/Screen": "src/components/layout/Screen/index.native.ts",
+  "navigation/Breadcrumbs": "src/components/navigation/Breadcrumbs/index.native.ts",
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
   "navigation/DropdownMenu": "src/components/navigation/DropdownMenu/index.native.ts",
   "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",
@@ -58,6 +59,8 @@
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
+  "layout/Accordion": "src/components/layout/Accordion/index.native.ts",
+  "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
   "data-display/DescriptionItem": "src/components/data-display/DescriptionItem/index.native.ts",
   "navigation/Pagination": "src/components/navigation/Pagination/index.native.ts"
 }
