@@ -15,12 +15,12 @@ import ListItemIcon from '@mui/material/ListItemIcon/index.js';
 import ListItemText from '@mui/material/ListItemText/index.js';
 import TextField from '@mui/material/TextField/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { alpha, ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React, { useMemo } from 'react';
 
 import { resolveCommandProps, useCommandPalette } from './Command.hooks';
 import { CommandEmpty, CommandLoading } from './Command.parts';
-import { commandPaperStyles, commandSizeStyles } from './Command.styles';
+import { commandInkTheme, commandPaperStyles, commandSizeStyles } from './Command.styles';
 import type {
   CommandGroupProps,
   CommandInputProps,
@@ -72,7 +72,7 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
       TransitionComponent={variant === 'glass' ? Fade : Grow}
       onClick={props.onClick}
     >
-      <Box sx={{ p: 0 }}>
+      <ThemeProvider theme={commandInkTheme(theme, variant, props.color)}><Box sx={{ p: 0 }}>
         <CommandInput
           placeholder={props.placeholder}
           value={internalValue}
@@ -100,9 +100,9 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
             showDescriptions={props.showDescriptions}
             testId={testId}
           />
-          {props.children}
+          <ThemeProvider theme={theme}>{props.children}</ThemeProvider>
         </DialogContent>
-      </Box>
+      </Box></ThemeProvider>
     </Dialog>
   );
 };

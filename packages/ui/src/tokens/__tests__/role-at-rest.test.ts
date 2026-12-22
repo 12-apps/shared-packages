@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { blend } from '../color';
 import { roleAtRest, solidAtRest } from '../hold-contrast';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
 import { exactSeen } from './measure';
@@ -20,21 +21,38 @@ const CUBE = STEPS.flatMap((r) => STEPS.flatMap((g) => STEPS.map((b) => `rgb(${r
 
 describe('the order: today\'s ink on a moved fill, then the other ink, then the best pair', () => {
   it('keeps white on a light page and darkens the fill', () => {
-    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, '#FAFAFA')).toEqual({ ink: WHITE, fill: 'rgb(133, 88, 236)' });
+    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA' })).toEqual({ ink: WHITE, fill: 'rgb(133, 88, 236)' });
   });
 
   it('turns the ink on a dark page, where a fill that carries white no longer reads', () => {
-    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, '#121212').ink).toBe(DARK_INK);
+    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, { page: '#121212' }).ink).toBe(DARK_INK);
   });
 
   it('takes the better ink at the best step where neither ink serves', () => {
     // One of the two inks moves the fill away from any page, so only a ratio the dark ink cannot make gets here.
-    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 18, '#121212')).toEqual(solidAtRest('#8B5CF6', WHITE, ABSOLUTES, undefined, 18));
+    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 18, { page: '#121212' })).toEqual(solidAtRest('#8B5CF6', WHITE, ABSOLUTES, undefined, 18));
   });
 
-  it('moves nothing that already holds, nor a translucent seed', () => {
-    expect(roleAtRest('#1565C0', WHITE, ABSOLUTES, 4.5, '#121212')).toEqual({ ink: WHITE, fill: '#1565C0' });
-    expect(roleAtRest('rgba(99, 102, 241, 0.5)', WHITE, ABSOLUTES, 4.5, '#fff')).toEqual({ ink: WHITE, fill: 'rgba(99, 102, 241, 0.5)' });
+  it('moves nothing that already holds', () => {
+    expect(roleAtRest('#1565C0', WHITE, ABSOLUTES, 4.5, { page: '#121212' })).toEqual({ ink: WHITE, fill: '#1565C0' });
+  });
+});
+
+describe('a translucent fill stays as typed, and its ink is chosen on what is painted', () => {
+  const fill = 'rgba(21, 101, 192, 0.6)';
+
+  it.each([
+    ['light', '#FAFAFA', '#fff', DARK_INK],
+    ['dark', '#121212', '#1E1E1E', WHITE],
+  ])('%s: the ink that reads over the page and the paper', (_mode, page, paper, ink) => {
+    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page, paper })).toEqual({ ink, fill });
+    const worst = (own: string) => Math.min(...[page, paper].map((under) => exactSeen(own, blend(under, 'rgb(21, 101, 192)', 0.6))));
+    expect(worst(ink)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('reads the paper too, where the page alone would keep the other ink', () => {
+    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA' }).ink).toBe(DARK_INK);
+    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA', paper: '#121212' }).ink).toBe(WHITE);
   });
 });
 

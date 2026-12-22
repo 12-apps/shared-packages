@@ -379,6 +379,11 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   and background; `palette.primary.light` keeps their exact hex for decoration.
   Your own tokens are not corrected for the page: it only decides whether their
   fill or their ink moves when the pair misses `contrast.text`.
+- **A translucent fill may miss the declared ratio.** A seed with an alpha
+  (`rgba(21, 101, 192, 0.6)`) is painted exactly as typed. Its ink is the one that
+  reads better on that fill laid over your page and your paper, and its `hover` is
+  chosen the same way, but no ink can promise `contrast.text` on every ground that
+  can show through. State an opaque colour where the ratio must hold.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its

@@ -58,6 +58,16 @@ export const isTranslucent = (color: string): boolean => {
   }
 };
 
+/** The page and the paper of a theme: what shows through a translucent fill. */
+export const pageGrounds = ({ palette }: { palette: { background: { default: string; paper: string } } }): string[] => [
+  palette.background.default,
+  palette.background.paper,
+];
+
+/** Each fill as it is painted over each ground; an opaque fill is itself on all of them. */
+export const paintedOver = (fills: readonly string[], grounds: readonly string[]): string[] =>
+  fills.flatMap((fill) => (isTranslucent(fill) ? grounds.map((ground) => inkOn(fill, ground)) : [fill]));
+
 /** `color`'s channels over `ground`, not rounded to whole channels: a rounded blend reads 4.49 as 4.51. */
 const seenOver = (color: string, ground: string): number[] => {
   const [top, under] = [rgbaValues(color), rgbaValues(ground)];
@@ -75,7 +85,7 @@ const seenRatio = (a: string, b: string): number =>
   Math.min(exactRatio(seenOver(a, b), seenOver(b, a)), getContrastRatio(inkOn(a, b), inkOn(b, a)));
 
 /** The lowest ratio `color` makes with any of `against`; an unparseable colour (`var(--x)`) counts as passing. */
-const worstRatio = (color: string, against: readonly string[], min: number): number => {
+export const worstRatio = (color: string, against: readonly string[], min: number): number => {
   try {
     return Math.min(...against.map((other) => seenRatio(color, other)));
   } catch {
@@ -176,16 +186,24 @@ export function solidAtRest(
  * fill that carries white at 4.5:1 no longer reads on the page, so the ink turns
  * dark and the fill stays. `page` is the theme's own ground; with none, or one
  * this cannot parse, every step reads.
+ *
+ * A TRANSLUCENT fill never moves, so only its ink is chosen: the one that reads
+ * better where the fill is painted over the page and the `paper`. It may still miss `min`; nothing can move it there.
  */
 export function roleAtRest(
   fill: string,
   incumbent: string,
   absolutes: Absolutes,
   min = DEFAULT_CONTRAST.text,
-  page?: string,
+  { page, paper = page }: { page?: string; paper?: string } = {},
 ): { ink: string; fill: string } {
-  if (isTranslucent(fill) || holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
   const other = incumbent === LIGHT_TEXT_PRIMARY ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY;
+  if (isTranslucent(fill)) {
+    const painted = paintedOver([fill], [page, paper].filter((ground) => ground !== undefined));
+    const worst = (ink: string): number => worstRatio(ink, painted, min);
+    return { ink: worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other, fill };
+  }
+  if (holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
   for (const ink of [incumbent, other]) {
     const held = fillUnderInk(fill, ink, absolutes, min);
     if (holdsAt(held, ink, min) && readsOnPage(held, fill, page, min)) return { ink, fill: held };

@@ -25,6 +25,7 @@ import type {
 } from './Card.types.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { CardInkContext } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -47,10 +48,9 @@ import type { UiTheme } from '../../../tokens/theme';
  * every slot reads it — which is the difference between a legible gradient card
  * and near-black text on indigo.
  *
- * `null` is "no card above me": a slot rendered on its own falls back to the
- * body ink, exactly as it would on the web.
+ * `null` is "no gradient card above me": the slot writes the body ink. The
+ * context is `CardInkContext` (`provider/card-ink`).
  */
-export const CardInkContext = React.createContext<string | null>(null);
 
 /** The body text of a slot, in MUI's `body1`, so a bare string is not unstyled. */
 const slotTextStyle = (theme: UiTheme, ink: string | null): TextStyle => ({

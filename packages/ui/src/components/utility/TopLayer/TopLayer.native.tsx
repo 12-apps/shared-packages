@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { BackHandler, Modal, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+import { Modal } from '../../../platform/modal.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
 

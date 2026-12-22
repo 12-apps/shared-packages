@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { themeHoverFill } from '../contrast';
+import { paintedOver } from '../hold-contrast';
 import { hoverFill, hoverUnderInk, solidHover } from '../hover-fill';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
 import { channelShift, exactSeen } from './measure';
@@ -76,8 +77,13 @@ describe('a translucent seed', () => {
     it.each(['rgba(99,102,241,0.5)', 'rgba(99, 102, 241, 0.6)', '#6366F180'])('%s stays as typed, at rest and hovered', (seed) => {
       for (const text of RATIOS) {
         const { primary } = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } }).palette;
-        const raw = augmentColor(seed);
-        expect(primary).toEqual({ ...raw, hover: raw.dark });
+        const { contrastText: _ink, ...raw } = augmentColor(seed);
+        expect(primary).toMatchObject(raw);
+        expect([raw.dark, raw.light]).toContain(primary.hover);
+        // No lower hovered than at rest, as each is painted, or at the ratio.
+        const { background } = createUiTheme({ mode }).palette;
+        const reads = (fill: string) => Math.min(...paintedOver([fill], [background.default, background.paper]).map((ground) => exactSeen(primary.contrastText, ground)));
+        expect(reads(primary.hover!)).toBeGreaterThanOrEqual(Math.min(text, reads(primary.main)) - 0.05);
         expect(exactSeen('#000', primary.main.replace('0.5)', '1)'))).toBeGreaterThan(1.5);
       }
     });

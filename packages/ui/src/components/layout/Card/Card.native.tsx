@@ -16,11 +16,11 @@ import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
 import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
-import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { CardInkContext } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -164,6 +164,8 @@ function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: Ca
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
+  /** The variant's gradient is the ground: an accent lays its own. */
+  onGradient: boolean;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -177,9 +179,9 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, onGradient, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
-    <CardInkContext.Provider value={look.ink}>
+    <CardInkContext.Provider value={onGradient ? look.ink : null}>
       {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
       {pulse ? (
         <PulseRing
@@ -235,7 +237,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} onGradient={resolved.variant === 'gradient' && !accent} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

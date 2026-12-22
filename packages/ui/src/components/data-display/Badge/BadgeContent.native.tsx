@@ -7,8 +7,12 @@ import { BADGE_CONTENT_GAP } from './Badge.metrics';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
+
+/** The variants that paint the palette's fill; the others let the page or the paper through. */
+const ON_FILL = new Set<BadgeVariant>(['default', 'gradient', 'destructive', 'success', 'warning']);
 
 export interface BadgeContentProps {
   variant: BadgeVariant;
@@ -50,7 +54,7 @@ export function BadgeContent({
     <View style={styles.run}>
       {icon ? (
         <View testID={idFor('icon')} style={{ height: metrics.iconSize, justifyContent: 'center' }}>
-          {icon}
+          {ON_FILL.has(variant) ? <OnFill ink={text.color as string}>{icon}</OnFill> : icon}
         </View>
       ) : null}
       {hasContent ? (

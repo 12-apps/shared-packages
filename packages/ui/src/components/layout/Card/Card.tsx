@@ -19,6 +19,7 @@ import {
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
 import { cardStyles } from './Card.styles';
+import { CardInkContext } from '../../../provider/card-ink';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -208,7 +209,9 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           <CircularProgress />
         </Box>
       )}
-      {children}
+      <CardInkContext.Provider value={variant === 'gradient' && !accent ? theme.palette.primary.contrastText : null}>
+        {children}
+      </CardInkContext.Provider>
     </MuiCard>
   );
 };

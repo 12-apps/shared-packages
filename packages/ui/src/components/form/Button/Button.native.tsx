@@ -31,6 +31,7 @@ import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loadin
 import { disabledPaint, paintFor } from './Button.native.paint';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -221,9 +222,10 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     onPress?.(event);
   };
 
+  const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';
   const iconNode = icon ? (
     <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
-      {icon}
+      {filled && !look.inactive ? <OnFill ink={look.label.color as string}>{icon}</OnFill> : icon}
     </View>
   ) : null;
 

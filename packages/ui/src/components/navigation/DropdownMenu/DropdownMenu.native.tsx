@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +20,7 @@ import {
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
 import { resolveTestId } from '../../../platform/test-id';
+import { Modal } from '../../../platform/modal.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';

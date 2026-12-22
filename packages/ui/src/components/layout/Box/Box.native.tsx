@@ -11,6 +11,7 @@ import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, ty
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';
+import { CardInkContext, useCardInkOn } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -242,9 +243,12 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
+  const cardInk = useCardInkOn(layout);
   const inner = (
     <ContainerScope name={layout.container} width={width}>
-      {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align)}
+      <CardInkContext.Provider value={cardInk}>
+        {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align)}
+      </CardInkContext.Provider>
     </ContainerScope>
   );
 

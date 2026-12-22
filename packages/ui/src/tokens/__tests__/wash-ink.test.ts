@@ -1,6 +1,9 @@
 import { createTheme, type Theme } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
 
+import { ACCENT_ALPHA } from '../../components/form/CategorySelect/CategorySelect.metrics';
+import { triggerSx } from '../../components/form/CategorySelect/CategorySelect.styles';
+import { OPEN_WASH, openInk } from '../../components/layout/SettingsLayout/SettingsLayout.styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { blend } from '../color';
 import { createUiTheme } from '../theme';
@@ -30,5 +33,25 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     expect(exactSeen(dark, blend(paper, main, 0.16))).toBeGreaterThanOrEqual(4.5);
     expect(exactSeen(dark, stacked)).toBeLessThan(4.5);
     expect(exactSeen(inkOnPrimaryWash(theme, dark, [[0.03, 0.08, 0.16]]), stacked)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // SettingsLayout's open section and CategorySelect's trigger and chips, as each paints them.
+  it.each(
+    (['light', 'dark'] as const).flatMap((mode) =>
+      [4.5, 7].flatMap((text) => [undefined, '#0E9F6E', '#D42B1F', '#1565C0'].map((primary) => ({ mode, text, primary }))),
+    ),
+  )('holds a declared $text on the open section and the picked categories, $mode, $primary', ({ mode, text, primary }) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: primary === undefined ? {} : { primary } })));
+    const { background, primary: brand } = theme.palette;
+    const reads = (ink: string, alphas: readonly number[]): number =>
+      Math.min(
+        ...[background.default, background.paper].map((page) =>
+          exactSeen(ink, alphas.reduce((ground, alpha) => blend(ground, brand.main, alpha), page)),
+        ),
+      );
+    for (const wash of [OPEN_WASH.rest, OPEN_WASH.hover]) {
+      expect(reads(openInk(theme, [OPEN_WASH.rest, OPEN_WASH.hover]), [wash])).toBeGreaterThanOrEqual(text);
+    }
+    expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft])).toBeGreaterThanOrEqual(text);
   });
 });

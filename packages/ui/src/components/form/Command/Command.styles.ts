@@ -2,6 +2,10 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { CommandProps } from './Command.types';
+import { blend } from '../../../tokens/color';
+import { themeContrast } from '../../../tokens/contrast';
+import { holdContrast, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
 
 type CommandVariant = NonNullable<CommandProps['variant']>;
@@ -65,6 +69,31 @@ const surfaceStyles = (
     default:
       return {};
   }
+};
+
+/** The glass paper as it is painted: over the page and the dialog's scrim, with and without a row's selected wash. */
+const glassGrounds = (theme: Theme): string[] =>
+  pageGrounds(theme)
+    .map((page) => blend(blend(page, '#000', 0.5), theme.palette.background.paper, 0.1))
+    .flatMap((glass) => [glass, blend(glass, theme.palette.primary.main, 0.16)]);
+
+/** The theme inside the paper: every neutral ink is the gradient's own, or is held on the glass. */
+export const commandInkTheme = (theme: Theme, variant: CommandVariant, color: CommandColor): Theme => {
+  if (variant !== 'glass' && variant !== 'gradient') return theme;
+  const grounds = glassGrounds(theme);
+  const ink = (own: string): string =>
+    variant === 'gradient'
+      ? accentFor(theme, color).contrastText
+      : holdContrast(inkOn(own, grounds[0] ?? own), grounds, themeContrast(theme).text, absoluteInk(theme));
+  const { text, action } = theme.palette;
+  return {
+    ...theme,
+    palette: {
+      ...theme.palette,
+      text: { ...text, primary: ink(text.primary), secondary: ink(text.secondary) },
+      action: { ...action, active: ink(action.active) },
+    },
+  };
 };
 
 /**

@@ -1,9 +1,10 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
-import { themeHoverFill } from '../../../tokens/contrast';
+import { themeContrast, themeHoverFill } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
+import { stopsUnderInk } from '../../../tokens/hold-contrast';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -170,6 +171,9 @@ export const variantStyles = (
         '&.Mui-selected': {
           backgroundColor: colorPalette.main,
           color: colorPalette.contrastText || absoluteInk(theme).white,
+          // This block replaces the base's, its hover included: without one, MUI's
+          // grey wash took the place of the fill under the fill's ink.
+          '&:hover': { backgroundColor: themeHoverFill(theme, colorPalette) },
         },
       };
     case 'soft':
@@ -194,6 +198,15 @@ interface ToggleEffects {
   glow?: boolean;
 }
 
+/** The gradient's three stops, each held under the fill's own ink. */
+const selectedStops = (theme: Theme, palette: TogglePalette): string[] =>
+  stopsUnderInk(
+    [palette.light, palette.main, themeHoverFill(theme, palette)],
+    palette.contrastText,
+    absoluteInk(theme),
+    themeContrast(theme).text,
+  );
+
 // gradient and glow both target `.Mui-selected`; with both on, the later spread
 // wins, so glow's animation replaces gradient's.
 export const effectStyles = (
@@ -209,7 +222,8 @@ export const effectStyles = (
 
   ...(gradient && {
     '&.Mui-selected': {
-      background: `linear-gradient(135deg, ${colorPalette.light}, ${colorPalette.main}, ${themeHoverFill(theme, colorPalette)})`,
+      background: `linear-gradient(135deg, ${selectedStops(theme, colorPalette).join(', ')})`,
+      color: colorPalette.contrastText,
       backgroundSize: '200% 200%',
       animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
       border: 'none',

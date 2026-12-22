@@ -25,6 +25,7 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextAlign, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { CardInkContext } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
@@ -180,7 +181,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
       variant = 'body',
-      color = 'neutral',
+      color,
       size = 'md',
       weight = 'normal',
       italic = false,
@@ -207,15 +208,18 @@ export const Text = React.forwardRef<RNText, TextProps>(
   ) => {
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
+    const cardInk = React.useContext(CardInkContext);
+    // A Text that states no colour takes the ink of the gradient card it sits on.
+    const onCard = color === undefined && ink === undefined && cardInk !== null ? { color: cardInk } : null;
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
+      () => textStyle(theme, { variant, color: color ?? 'neutral', size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
       [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
 
     return (
       <RNText
         ref={ref}
-        style={[resolved, style]}
+        style={[resolved, onCard, style]}
         testID={resolveTestId(others)}
         role={variant === 'heading' ? 'heading' : undefined}
         {...lineLimit(noWrap, truncate, lines)}

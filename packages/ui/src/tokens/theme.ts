@@ -287,9 +287,9 @@ const semantic = (
   key: 'success' | 'warning' | 'info' | 'danger',
   seed: UiPaletteSeed | undefined,
   min: number,
-  page: string,
+  ground: UiPalette['background'],
 ): UiPaletteColor =>
-  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min) : paletteRole(seed, min, page);
+  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min) : paletteRole(seed, min, ground.default, ground.paper);
 
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
@@ -349,12 +349,12 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
 
   const palette: UiPalette = {
     mode,
-    primary: paletteRole(seeds.primary ?? brand.primary, contrast.text, background.default),
-    secondary: paletteRole(seeds.secondary ?? brand.secondary, contrast.text, background.default),
-    success: semantic(mode, 'success', seeds.success, contrast.text, background.default),
-    warning: semantic(mode, 'warning', seeds.warning, contrast.text, background.default),
-    info: semantic(mode, 'info', seeds.info, contrast.text, background.default),
-    danger: semantic(mode, 'danger', seeds.danger, contrast.text, background.default),
+    primary: paletteRole(seeds.primary ?? brand.primary, contrast.text, background.default, background.paper),
+    secondary: paletteRole(seeds.secondary ?? brand.secondary, contrast.text, background.default, background.paper),
+    success: semantic(mode, 'success', seeds.success, contrast.text, background),
+    warning: semantic(mode, 'warning', seeds.warning, contrast.text, background),
+    info: semantic(mode, 'info', seeds.info, contrast.text, background),
+    danger: semantic(mode, 'danger', seeds.danger, contrast.text, background),
     neutral: withHover(NEUTRAL, contrast.text),
     text: defaults.text,
     background,

@@ -15,6 +15,16 @@ const ITEM_SIZE_STYLES: Record<string, (theme: Theme) => CSSObject> = {
       height: rem(theme, 44),
       padding: theme.spacing(1, 1.5) }) };
 
+/**
+ * A selected page under keyboard focus keeps its fill: MUI's grey focus wash
+ * took the ground from under the fill's ink. The focus shows as a ring instead.
+ */
+const focusedFill = (theme: Theme): CSSObject => ({
+  '&.Mui-focusVisible': {
+    backgroundColor: theme.palette.primary.main,
+    outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
+    outlineOffset: rem(theme, 2) } });
+
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
 const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSObject> = {
@@ -27,6 +37,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       '&.Mui-selected': {
         backgroundColor: theme.palette.primary.main,
         color: theme.palette.primary.contrastText,
+        ...focusedFill(theme),
         boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(theme.palette.primary.main, 0.3)}`,
         '&:hover': {
           backgroundColor: themeHoverFill(theme, theme.palette.primary),
@@ -42,6 +53,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       '&.Mui-selected': {
         backgroundColor: theme.palette.primary.main,
         color: theme.palette.primary.contrastText,
+        ...focusedFill(theme),
         transform: 'scale(1.05)',
         boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(theme.palette.primary.main, 0.3)}`,
         '&:hover': {

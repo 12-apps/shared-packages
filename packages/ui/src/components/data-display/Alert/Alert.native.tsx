@@ -29,6 +29,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { offCard } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -175,7 +176,7 @@ function AlertContent({ title, description, children, ink, testId }: ContentProp
           {description}
         </RNText>
       ) : null}
-      {renderTextChildren(children, messageTextStyle(theme, ink))}
+      {offCard(renderTextChildren(children, messageTextStyle(theme, ink)))}
     </View>
   );
 }

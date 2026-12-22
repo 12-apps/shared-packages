@@ -12,6 +12,7 @@ import {
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
+import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
 import { solidHover } from '../../../tokens/hover-fill';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -56,7 +57,7 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [str
  * the worse of them.
  */
 const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  inkOver(gradientStops(theme, color, palette), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
+  inkOver(paintedOver(gradientStops(theme, color, palette), pageGrounds(theme)), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
 
 /**
  * The stops a gradient paints, each held at AA under its label (FUT-4894):

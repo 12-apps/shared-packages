@@ -10,6 +10,7 @@ import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './b
 import type { BoxBaseProps, BoxBelow } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { CardInkContext, useCardInkOn } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
@@ -163,6 +164,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
     const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
+    const cardInk = useCardInkOn(layout);
     const testId = resolveTestId(layout);
     const merged: SxProps<Theme> = [
       resolved,
@@ -180,7 +182,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
-        {children}
+        {/* A void element (`col`, `img`) takes no child, not even a provider. */}
+        {(children ?? null) === null ? null : <CardInkContext.Provider value={cardInk}>{children}</CardInkContext.Provider>}
       </MuiBox>
     );
   },

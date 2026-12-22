@@ -1,0 +1,22 @@
+import * as React from 'react';
+
+/**
+ * The ink of the GRADIENT card a node sits on, `null` off one (FUT-8028). Only
+ * a `Text` (natively an `Icon` too) that states no colour reads it. What lays
+ * its own ground inside the card (a nested card, a `Box` with `bg`, a dialog)
+ * sets `null`, so the brand's ink never lands on paper.
+ */
+export const CardInkContext = React.createContext<string | null>(null);
+
+/** Grounds that let the card through, so its ink still reads on them. */
+const SEE_THROUGH = new Set(['transparent', 'selected', 'hover']);
+
+/** The card's ink for what a box holds: `null` once the box lays an opaque `bg` of its own. */
+export function useCardInkOn({ bg, tint }: { bg?: string; tint?: unknown }): string | null {
+  const ink = React.useContext(CardInkContext);
+  return bg === undefined || tint !== undefined || SEE_THROUGH.has(bg) ? ink : null;
+}
+
+/** `node` on a ground of its own (a paper, a dialog) inside a card: its ink is the page's again. */
+export const offCard = (node: React.ReactNode): React.JSX.Element =>
+  React.createElement(CardInkContext.Provider, { value: null }, node);

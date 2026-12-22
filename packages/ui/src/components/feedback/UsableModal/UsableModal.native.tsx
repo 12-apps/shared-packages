@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { Modal } from '../../../platform/modal.native';
 import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from '../Dialog/Dialog.look.native';
 import { DialogContent, DialogHeader, DialogTitledContext } from '../Dialog/DialogParts.native';
 import { ModalStackProvider, useInModalStack } from '../StackedModal/modal-stack.native';

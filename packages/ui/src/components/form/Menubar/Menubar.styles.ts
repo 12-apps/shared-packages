@@ -2,6 +2,10 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { MenubarProps } from './Menubar.types';
+import { blend } from '../../../tokens/color';
+import { themeContrast } from '../../../tokens/contrast';
+import { holdContrast } from '../../../tokens/hold-contrast';
+import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
 
 type Size = NonNullable<MenubarProps['size']>;
@@ -23,13 +27,24 @@ export const sizeStyles = (theme: Theme, size: Size): CSSObject =>
 const accentOf = (theme: Theme, color: Color) =>
   color === 'neutral' ? theme.palette.primary.main : accentFor(theme, color).main;
 
+/**
+ * The ink of a bar that shows the page through: `contrastText` is chosen for the
+ * role's own fill, and white on a see-through bar read 1.00:1 on a light page.
+ * `paper` is how much of the paper the bar lays over what is under it.
+ */
+const seeThroughInk = (theme: Theme, paper: number): string => {
+  const { background, text } = theme.palette;
+  const grounds = [background.default, background.paper].map((under) => blend(under, background.paper, paper));
+  return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
+};
+
 const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
   const surface =
     color === 'neutral'
       ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary }
       : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
 
-  return transparent ? { ...surface, backgroundColor: 'transparent' } : surface;
+  return transparent ? { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) } : surface;
 };
 
 interface MenubarStyleFlags {
@@ -53,6 +68,7 @@ interface MenubarStyleFlags {
 const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSObject> = {
   glass: (theme, { glass }) => ({
     backgroundColor: alpha(theme.palette.background.paper, glass ? 0.1 : 0.8),
+    color: seeThroughInk(theme, glass ? 0.1 : 0.8),
     backdropFilter: `blur(${rem(theme, 20)})`,
     borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   }),

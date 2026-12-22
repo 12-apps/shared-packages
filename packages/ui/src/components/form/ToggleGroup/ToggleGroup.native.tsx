@@ -6,6 +6,7 @@ import { groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type Seg
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -203,7 +204,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             style={paint.part(chosen, off, index === 0, previousChosen)}
           >
             <View style={styles.content}>
-              {option.icon}
+              <OnFill ink={off ? theme.palette.text.primary : (paint.label(chosen, off).color as string)}>{option.icon}</OnFill>
               <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
             </View>
           </Pressable>

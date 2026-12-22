@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { CardInkContext } from './card-ink';
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
 
@@ -17,5 +18,9 @@ export function OnFill({ ink, children }: { ink: string; children: React.ReactNo
     () => ({ ...theme, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
     [theme, ink],
   );
-  return <UiThemeContext.Provider value={value}>{children}</UiThemeContext.Provider>;
+  return (
+    <UiThemeContext.Provider value={value}>
+      <CardInkContext.Provider value={null}>{children}</CardInkContext.Provider>
+    </UiThemeContext.Provider>
+  );
 }

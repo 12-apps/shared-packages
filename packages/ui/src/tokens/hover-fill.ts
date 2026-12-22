@@ -1,7 +1,7 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
 import { linearRgb } from './exact-luminance';
-import { fillUnderInk, holdsAt, isTranslucent, rgbaValues } from './hold-contrast';
+import { fillUnderInk, holdsAt, isTranslucent, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
 
 /**
  * THE FILL A HOVERED OR PRESSED SOLID PAINTS UNDER ITS INK (FUT-8028).
@@ -81,6 +81,20 @@ export const hoverFill = (role: HoverRole, min: number = DEFAULT_CONTRAST.text):
   if (holdsAt(role.dark, role.contrastText, min)) return role.dark;
   return hoverUnderInk(role.main, role.dark, role.contrastText, min);
 };
+
+/**
+ * The hover of a translucent role: its `dark`, or its `light` where the ink
+ * would read lower on `dark` than at rest, both as painted over `grounds`.
+ */
+export function translucentHover(
+  { main, light, dark, contrastText }: HoverRole & { light: string },
+  grounds: readonly (string | undefined)[],
+  min: number,
+): string {
+  const under = grounds.filter((ground) => ground !== undefined);
+  const reads = (fill: string): number => worstRatio(contrastText, paintedOver([fill], under), min);
+  return reads(dark) >= Math.min(min, reads(main)) ? dark : light;
+}
 
 /**
  * The hover of a solid that resolved its own rest pair ({@link solidAtRest}):

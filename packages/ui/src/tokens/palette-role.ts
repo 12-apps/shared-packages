@@ -1,7 +1,7 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
-import { roleAtRest } from './hold-contrast';
-import { hoverFill, hoverUnderInk } from './hover-fill';
+import { isTranslucent, roleAtRest } from './hold-contrast';
+import { hoverFill, hoverUnderInk, translucentHover } from './hover-fill';
 import { contrastText } from './ink-over';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
@@ -44,15 +44,17 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
  * default light primary read 4.47:1. A pair that already makes `min` is
  * returned byte for byte; else the fill moves before the ink does, for as long as
  * it reads on `page`, the theme's own ground ({@link roleAtRest}). A seed that states its `contrastText` has decided
- * the pair itself and is kept as given, and a translucent seed as typed. `light`
+ * the pair itself and is kept as given. A translucent seed is kept as typed and its
+ * ink chosen where it is painted, over `page` and `paper`. `light`
  * and `dark` derive from the SEED, not from the held fill, so a text or a border
  * built on them stays; `hover` is the shade a hovered fill paints under the ink.
  */
-export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text, page?: string): UiPaletteColor {
+export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text, page?: string, paper?: string): UiPaletteColor {
   const role = augmentColor(seed);
   if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min);
-  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTES, min, page);
+  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTES, min, { page, paper });
   const held = { ...role, main: fill, contrastText: ink };
+  if (isTranslucent(fill)) return { ...held, hover: role.hover ?? translucentHover(held, [page, paper], min) };
   // A fill that did not move keeps its `dark`; one that did may have landed on it.
   if (fill === role.main) return withHover(held, min);
   return { ...held, hover: role.hover ?? hoverUnderInk(fill, role.dark, ink, min) };

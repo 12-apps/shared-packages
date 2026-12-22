@@ -6,6 +6,7 @@ import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
 import { iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { resolveTestId } from '../platform/test-id';
+import { CardInkContext } from '../provider/card-ink';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 
 interface IconNativeProps {
@@ -31,8 +32,9 @@ export function Icon(props: AnyIconProps): React.JSX.Element;
 export function Icon(props: NamedProps): React.JSX.Element;
 export function Icon({ size, color, label, style, ...rest }: AnyIconProps): React.JSX.Element {
   const theme = useUiTheme();
+  const cardInk = React.useContext(CardInkContext);
   const px = iconSize(size);
-  const fill = iconFill(theme, color, theme.palette.text.primary);
+  const fill = iconFill(theme, color, cardInk ?? theme.palette.text.primary);
   const { name, paths } = iconGlyph(rest);
   const testId = resolveTestId(rest, `icon-${name}`);
 

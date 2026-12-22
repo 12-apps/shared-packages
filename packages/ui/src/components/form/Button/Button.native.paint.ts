@@ -13,6 +13,7 @@ import type { ButtonVariant } from './Button.types.native';
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
+import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
 import { solidHover } from '../../../tokens/hover-fill';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -44,8 +45,9 @@ const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string
 };
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
-function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor, min: number): Paint {
-  const ink = inkOver([from, to], palette.contrastText || ABSOLUTES.white);
+function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
+  const min = theme.contrast.text;
+  const ink = inkOver(paintedOver([from, to], pageGrounds(theme)), palette.contrastText || ABSOLUTES.white);
   return {
     container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES, min) },
     pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES, min) },
@@ -143,7 +145,7 @@ export function paintFor(
         label: { color: groundInk(palette, theme) },
       };
     case 'gradient':
-      return gradientPaint(gradientStops(theme, color, palette), palette, theme.contrast.text);
+      return gradientPaint(gradientStops(theme, color, palette), palette, theme);
     default:
       return solidPaint(palette, theme.contrast.text);
   }

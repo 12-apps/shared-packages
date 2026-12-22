@@ -20,6 +20,9 @@ import {
 } from './Tabs.metrics';
 import { TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
+import { themeContrast } from '../../../tokens/contrast';
+import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
+import { absoluteInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
@@ -56,9 +59,15 @@ const BadgeWrapper = styled(Badge)(({ theme }) => ({
 const CountPill = styled('span', {
   shouldForwardProp: (prop) => prop !== 'tone',
 })<{ tone: NonNullable<TabCount['tone']> }>(({ theme, tone }) => {
+  // On the paper, as natively: a see-through pill took the selected tab's fill under an ink chosen for the page.
+  const { action, background, text, warning } = theme.palette;
+  const onPaper = (wash: string, own: string) => {
+    const ground = inkOn(wash, background.paper);
+    return { backgroundColor: ground, color: holdContrast(inkOn(own, ground), [ground], themeContrast(theme).text, absoluteInk(theme)) };
+  };
   const look = {
-    neutral: { backgroundColor: theme.palette.action.selected, color: theme.palette.text.secondary },
-    warning: { backgroundColor: alpha(theme.palette.warning.main, COUNT_PILL.warningWash), color: theme.palette.warning.dark },
+    neutral: onPaper(action.selected, text.secondary),
+    warning: onPaper(alpha(warning.main, COUNT_PILL.warningWash), warning.dark),
     danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
   }[tone];
   return {
