@@ -215,6 +215,89 @@ describe('useSwipe', () => {
     });
   });
 
+  describe.each([
+    ['dragging', true],
+    ['only pressing', false],
+  ])('when the swiped view itself leaves under a finger %s', (_state, isDragging) => {
+    const surface = () => screen.getByTestId('surface');
+    const tapOn = (target: HTMLElement) => {
+      touch(target, 'touchstart', [300, 100], 100);
+      touch(target, 'touchend', [300, 100], 150);
+    };
+
+    it.each<[string, boolean, () => HTMLElement, { hidden?: boolean; hasTap?: boolean }]>([
+      ['the finger on the view', false, surface, { hidden: true }],
+      ['the finger on a child', false, tap, { hidden: true }],
+      ['the finger on a child, the view touched before', true, tap, { hidden: true }],
+      ['only the child gone, the view touched before', true, tap, { hasTap: false }],
+    ])('hears one touch end, and reads the next drag: %s', (_name, touchedBefore, target, without) => {
+      const { rerender } = render(<Surface />);
+      const view = surface();
+      if (touchedBefore) tapOn(view);
+      const gone = target();
+      touch(gone, 'touchstart', [300, 100], 1000);
+      if (isDragging) touch(gone, 'touchmove', [200, 100], 1100);
+      rerender(<Surface {...without} />);
+      expect(gone.isConnected).toBe(false);
+      // Counted, because an error thrown inside a listener reaches no `expect`.
+      const ends = vi.fn();
+      view.addEventListener('touchend', ends);
+      touch(gone, 'touchend', [200, 100], 1200);
+      expect(ends).toHaveBeenCalledOnce();
+
+      rerender(<Surface />);
+      onSwipe.mockClear();
+      drag(surface(), [100, 100], [200, 100]);
+      expect(onSwipe).toHaveBeenCalledExactlyOnceWith('right');
+    });
+  });
+
+  it('hears the last of two fingers lift from an element that left between them', () => {
+    const { rerender } = render(<Surface />);
+    const gone = tap();
+    touch(gone, 'touchstart', [300, 100], 1000);
+    touch(gone, 'touchstart', [300, 200], 1050, [[300, 100], [300, 200]]);
+    touch(gone, 'touchend', [300, 100], 1100, [[300, 200]]);
+    rerender(<Surface hasTap={false} />);
+    const ends = vi.fn();
+    screen.getByTestId('surface').addEventListener('touchend', ends);
+    touch(gone, 'touchend', [300, 200], 1200);
+    expect(ends).toHaveBeenCalledOnce();
+  });
+
+  it('sends nothing again when the element is still there', () => {
+    render(<Surface />);
+    const ends = vi.fn();
+    screen.getByTestId('surface').addEventListener('touchend', ends);
+    drag(tap(), [300, 100], [100, 100]);
+    expect(ends).toHaveBeenCalledOnce();
+  });
+
+  it('leaves no listener on the element once its touch is over', () => {
+    render(<Surface />);
+    const added = vi.spyOn(tap(), 'addEventListener');
+    const removed = vi.spyOn(tap(), 'removeEventListener');
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    expect(added.mock.calls.map(([type]) => type)).toEqual(['touchend', 'touchcancel']);
+    expect(removed).not.toHaveBeenCalled();
+    touch(tap(), 'touchend', [300, 100], 1100);
+    expect(removed.mock.calls).toEqual(added.mock.calls);
+  });
+
+  it('takes a press that no touch began, after the view left under a vertical drag', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Surface />);
+    const gone = tap();
+    touch(gone, 'touchstart', [300, 100], 1000);
+    touch(gone, 'touchmove', [300, 200], 1100);
+    rerender(<Surface hidden />);
+    touch(gone, 'touchend', [300, 200], 1200);
+    rerender(<Surface />);
+    vi.advanceTimersByTime(1000);
+    fireEvent.click(tap());
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
   it('does nothing when disabled', () => {
     render(<Surface enabled={false} />);
     drag(tap(), [300, 100], [100, 100]);
