@@ -16,7 +16,6 @@ const IS_WEB = Platform.OS === 'web';
 
 const styles = StyleSheet.create({
   track: { flex: 1, width: '100%' },
-  slide: { ...StyleSheet.absoluteFillObject },
   hidden: { display: 'none' },
   over: { zIndex: 1 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -190,7 +189,7 @@ export function CarouselTrack({
             pointerEvents={isActive ? 'auto' : 'none'}
             {...attrs}
             style={[
-              styles.slide,
+              StyleSheet.absoluteFill,
               isActive && [styles.over, enteringStyle(animation, progress, size)],
               !isActive && index !== covered && styles.hidden,
             ]}
