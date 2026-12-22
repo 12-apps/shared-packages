@@ -211,7 +211,7 @@ describe('ShareBar (native)', () => {
       expect(item('pix')).toHaveTextContent('Pix45%');
     });
 
-    it('is centred, on one line, in the ink that reads on its fill', async () => {
+    it('is centred, on one line, in the ink the web picks for its fill', async () => {
       draw();
       await layOut(320);
       const theme = createUiTheme({ mode: 'light' });

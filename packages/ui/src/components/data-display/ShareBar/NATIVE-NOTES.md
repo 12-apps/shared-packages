@@ -4,5 +4,5 @@
 - A name too long for its row wraps, and the percent and the figure go under it, each kept whole. The web shrinks all three side by side, and can break a percent in two ("10" over "0%").
 - A screen reader stops once on each row and reads its name, percent and figure together; a browser reads them as the texts of a list item.
 - The names, percents and figures are set in MUI's default `body2` numbers; a host that re-themes MUI's typography variants moves the web only.
-- The percent inside a segment uses the best ink the palette has on that fill, as on the web. On the default light `warning` fill that is white, under 4.5:1; the same percent is in the list.
+- The percent inside a segment takes the theme's contrast text for that fill, as on the web. On three default light fills that is white under 4.5:1 (`info` 3.9, `secondary` 4.2, `warning` 3.1); the same percent is in the list, in the text ink.
 - `className` is not in the native props.
