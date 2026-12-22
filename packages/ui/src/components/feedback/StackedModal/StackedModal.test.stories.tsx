@@ -1449,23 +1449,44 @@ export const FirstFocusIsTheDialogNotBack: Story = {
 
 const saved = fn();
 const LOADED = 'loaded';
-/** The story's own channel: it says when the panel has loaded. */
+const LOADING = 'loading';
+const COVER = 'cover';
+/** The story's own channel: it says when the panel loads, when it has loaded and when a panel covers it. */
 const loads = new EventTarget();
 
-/** Loading until the story says it has loaded. */
-const Loading = ({ opensLoading = true }: { opensLoading?: boolean }) => {
+interface LoadingProps {
+  opensLoading?: boolean;
+  hideClose?: boolean;
+  noActions?: boolean;
+  disableFocusTrap?: boolean;
+}
+
+/** A panel whose loading the story turns on and off, under a second panel it can bring up. */
+const Loading = ({ opensLoading = true, hideClose = true, noActions, disableFocusTrap }: LoadingProps) => {
   const [open, setOpen] = React.useState(false);
+  const [covered, setCovered] = React.useState(false);
   const [loading, setLoading] = React.useState(opensLoading);
   React.useEffect(() => {
-    const done = () => setLoading(false);
-    loads.addEventListener(LOADED, done);
-    return () => loads.removeEventListener(LOADED, done);
+    const heard: [string, () => void][] = [
+      [LOADED, () => setLoading(false)],
+      [LOADING, () => setLoading(true)],
+      [COVER, () => setCovered(true)],
+    ];
+    heard.forEach(([name, listener]) => loads.addEventListener(name, listener));
+    return () => heard.forEach(([name, listener]) => loads.removeEventListener(name, listener));
   }, []);
+  const actions = (
+    <>
+      <Button onClick={saved}>Save</Button>
+      <Button>Cancel</Button>
+    </>
+  );
   return (
     <TestWrapper>
       <Button onClick={() => setOpen(true)}>Open panel</Button>
       <StackedModal
-        hideClose
+        hideClose={hideClose}
+        disableFocusTrap={disableFocusTrap}
         open={open}
         onClose={() => setOpen(false)}
         loading={loading}
@@ -1473,15 +1494,15 @@ const Loading = ({ opensLoading = true }: { opensLoading?: boolean }) => {
         backLabel="Back"
         modalId="loading-focus-modal"
         dataTestId="loading-focus-modal"
-        actions={
-          <>
-            <Button onClick={saved}>Save</Button>
-            <Button>Cancel</Button>
-          </>
-        }
+        actions={noActions ? undefined : actions}
       >
         <StackedModalContent>
           <input aria-label="Note" />
+        </StackedModalContent>
+      </StackedModal>
+      <StackedModal open={covered} onClose={() => setCovered(false)} navigationTitle="Cover" modalId="loading-cover">
+        <StackedModalContent>
+          <Typography>Over the loading panel</Typography>
         </StackedModalContent>
       </StackedModal>
     </TestWrapper>
@@ -1556,6 +1577,76 @@ export const LoadingEndLeavesAControlFocused: Story = {
   },
 };
 
+const startLoading = async (dialog: HTMLElement) => {
+  loads.dispatchEvent(new Event(LOADING));
+  const veil = () => within(dialog).queryByTestId('loading-focus-modal-loading-overlay');
+  await waitFor(() => expect(veil()).toBeInTheDocument(), { timeout: 3000 });
+};
+
+/** With no Fechar and no actions, the field has the focus until a second load takes it away. */
+const loadsTwice = (panel: LoadingProps = {}): Pick<Story, 'render' | 'play'> => ({
+  render: () => <Loading noActions {...panel} />,
+  play: async () => {
+    const dialog = await openedLoading();
+    const field = () => within(dialog).getByRole('textbox', { name: 'Note' });
+    await finishLoading(dialog);
+    await waitFor(() => expect(field()).toHaveFocus());
+    await startLoading(dialog);
+    await holdsTheFocus(dialog, 'Loading');
+    await finishLoading(dialog);
+    await waitFor(() => expect(field()).toHaveFocus());
+  },
+});
+
+export const LoadingTwiceHoldsTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  ...loadsTwice(),
+};
+
+export const LoadingTwiceUntrappedHoldsTheDialog: Story = {
+  // native-skip: `disableFocusTrap` does nothing on native (NATIVE-NOTES), and the focus it asserts is the web's.
+  tags: ['native-skip'],
+  ...loadsTwice({ disableFocusTrap: true }),
+};
+
+export const LoadingUnderAFocusedFieldFocusesTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  render: () => <Loading opensLoading={false} hideClose={false} />,
+  play: async () => {
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    const field = within(dialog).getByRole('textbox', { name: 'Note' });
+    await userEvent.click(field);
+    await waitFor(() => expect(field).toHaveFocus());
+    await startLoading(dialog);
+    await holdsTheFocus(dialog, 'Loading');
+    // Loaded, the first control is Fechar, so the dialog keeps it.
+    await finishLoading(dialog);
+    await afterTheSlide();
+    await waitFor(() => expect(dialog).toHaveFocus());
+  },
+};
+
+export const LoadingPanelBackOnTopSavesNothing: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  render: () => <Loading />,
+  play: async () => {
+    const dialog = await openedLoading();
+    loads.dispatchEvent(new Event(COVER));
+    await within(document.body).findByRole('dialog', { name: 'Cover' });
+    await afterTheSlide();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(document.body).queryByText('Cover')).not.toBeInTheDocument(), { timeout: 3000 });
+    // Back on top: the focus is decided by now.
+    await afterTheSlide();
+    await holdsTheFocus(dialog, 'Loading');
+    await expect(saved).toHaveBeenCalledTimes(0);
+  },
+};
+
 /** The first control drawn and enabled takes the focus, past what comes before it. */
 const passesOver = (before: React.ReactNode): Pick<Story, 'render' | 'play'> => ({
   render: () => (
@@ -1581,6 +1672,49 @@ export const FirstFocusPassesAClosedCollapse: Story = {
       <Button>Folded</Button>
     </Collapse>,
   ),
+};
+
+export const FoldedOnlyControlLeavesTheDialogFocused: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  render: () => (
+    <Openable hideHeader hideClose>
+      <Collapse in={false}>
+        <Button>Folded</Button>
+      </Collapse>
+    </Openable>
+  ),
+  play: async () => {
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    await waitFor(() => expect(dialog).toHaveFocus(), { timeout: 3000 });
+  },
+};
+
+const passesHidden = passesOver(
+  <>
+    <Collapse in={false}>
+      <Button>Folded</Button>
+    </Collapse>
+    <div style={{ display: 'none' }}>
+      <Button>Gone</Button>
+    </div>
+  </>,
+);
+
+export const FirstFocusPassesHiddenControlsWithoutCheckVisibility: Story = {
+  // native-skip: an engine with no `checkVisibility` is a browser; native places no focus of ours.
+  tags: ['native-skip'],
+  render: passesHidden.render,
+  play: async (context) => {
+    const { checkVisibility } = Element.prototype;
+    Element.prototype.checkVisibility = undefined as unknown as typeof checkVisibility;
+    try {
+      await passesHidden.play?.(context);
+    } finally {
+      Element.prototype.checkVisibility = checkVisibility;
+    }
+  },
 };
 
 export const FirstFocusPassesUndrawnAndDisabled: Story = {

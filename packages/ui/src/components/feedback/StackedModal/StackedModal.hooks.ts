@@ -31,9 +31,10 @@ const focusUnlessElsewhere = (root: HTMLElement, state: { trapped: boolean; load
  * again when it is back on top with the focus left outside its dialog (an
  * opener that is gone). Both back off from a focus already inside the dialog.
  *
- * While `loading` the dialog holds it (FUT-8199). When the loading veil leaves,
- * the first focus is decided again only if the dialog still holds it: a control
- * the person moved to is never left.
+ * While `loading` the dialog holds it (FUT-8199): at the open, and when a later
+ * load takes the focused control away. When the loading veil leaves, the first
+ * focus is decided again only if the dialog still holds it: a control the person
+ * moved to is never left.
  */
 const useDialogFocus = (
   ref: RefObject<HTMLElement | null>,
@@ -53,11 +54,14 @@ const useDialogFocus = (
   }, [ref, isPrimary, trapped]);
 
   useEffect(() => {
-    const loaded = loadingNow.current && !loading;
+    const changed = loadingNow.current !== loading;
     loadingNow.current = loading;
-    if (!loaded || !primaryNow.current) return;
     const dialog = ref.current?.querySelector<HTMLElement>('[role="dialog"]');
-    if (dialog && dialog === dialog.ownerDocument.activeElement) focusDialogInPlace(dialog, { trapped, loading });
+    if (!changed || !primaryNow.current || !dialog) return;
+    // Loading took the focused control away, or it ended with the dialog still holding the focus.
+    const { activeElement } = dialog.ownerDocument;
+    const decide = loading ? !dialog.contains(activeElement) : activeElement === dialog;
+    if (decide && ref.current) focusUnlessElsewhere(ref.current, { trapped, loading });
   }, [ref, loading, trapped]);
 
   // A panel already covered when its slide ends must not take the focus.

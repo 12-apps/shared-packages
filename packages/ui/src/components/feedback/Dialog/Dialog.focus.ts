@@ -85,9 +85,18 @@ const tabbables = (target: HTMLElement): HTMLElement[] =>
     (element) => element.tabIndex >= 0 && !element.matches(':disabled'),
   );
 
-/** Not `display: none`, not `visibility: hidden`, not folded away. jsdom lays nothing out, so all is drawn there. */
+/** For an engine with no `checkVisibility`: not `visibility: hidden`, no `display: none` up the tree. */
+const drawnByStyle = (element: Element): boolean => {
+  if (getComputedStyle(element).visibility === 'hidden') return false;
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (getComputedStyle(node).display === 'none') return false;
+  }
+  return true;
+};
+
+/** Not `display: none`, not `visibility: hidden`, not folded away. */
 const isDrawn = (element: Element): boolean =>
-  element.checkVisibility?.({ visibilityProperty: true, checkVisibilityCSS: true }) ?? true;
+  element.checkVisibility?.({ visibilityProperty: true, checkVisibilityCSS: true }) ?? drawnByStyle(element);
 
 const firstTabbable = (target: HTMLElement): HTMLElement | undefined => tabbables(target).find(isDrawn);
 
