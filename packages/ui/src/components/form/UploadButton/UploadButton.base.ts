@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 
 import type { UploadButtonCopy } from '../../../copy';
 
-export interface UploadButtonProps {
+/**
+ * THE CONTRACT BOTH RENDERERS HONOUR (see `Button.base.ts`). No MUI and no
+ * react-native here: this file ships in both declaration outputs. `F` is the
+ * renderer's own file: a DOM `File` on the web, a picked uri on a device.
+ */
+export interface UploadButtonBaseProps<F> {
   /**
    * What this control says beyond the host's own button label. REQUIRED: three
    * of the four are announcements only a screen reader ever receives, which is
@@ -25,7 +30,7 @@ export interface UploadButtonProps {
   disabled?: boolean;
 
   /** File selection callback (required) */
-  onSelect: (file: globalThis.File) => void;
+  onSelect: (file: F) => void;
 
   /** Accept more than one file per pick/drop. Pair with {@link onSelectMany}. */
   multiple?: boolean;
@@ -38,13 +43,13 @@ export interface UploadButtonProps {
    * component's error while the valid files are still handed over, so dropping
    * a folder that happens to contain a PDF imports the XMLs beside it.
    *
-   * {@link UploadButtonProps.onUpload} still applies, running once per accepted
+   * {@link UploadButtonBaseProps.onUpload} still applies, running once per accepted
    * file in sequence.
    */
-  onSelectMany?: (files: globalThis.File[]) => void;
+  onSelectMany?: (files: F[]) => void;
 
   /** Optional built-in upload handler with progress */
-  onUpload?: (file: globalThis.File) => Promise<void>;
+  onUpload?: (file: F) => Promise<void>;
 
   /** External upload state control */
   uploading?: boolean;
@@ -56,7 +61,7 @@ export interface UploadButtonProps {
   maxSizeMB?: number;
 
   /** Custom file validation function */
-  validate?: (file: globalThis.File) => string | null;
+  validate?: (file: F) => string | null;
 
   /** Helper text */
   helperText?: string;
@@ -66,9 +71,6 @@ export interface UploadButtonProps {
 
   /** Custom icon */
   icon?: ReactNode;
-
-  /** Additional CSS classes */
-  className?: string;
 
   /** Test identifier */
   'data-testid'?: string;
