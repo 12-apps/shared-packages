@@ -3,7 +3,7 @@ import * as React from 'react';
 import { StyleSheet, type AccessibilityActionEvent, type View, type ViewProps } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { layStage, SIDE } from './__tests__/native-stage';
+import { focusOn, layStage, SIDE } from './__tests__/native-stage';
 import { REGION_MAP_CENTER, REGION_MAP_COPY } from './RegionMap.fixtures';
 import { RegionMap } from './RegionMap.native';
 import { latLngAt } from './RegionMap.pin';
@@ -78,10 +78,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The one finger of a test, and its fingers by number. */
+const down = (target: Element, x: number, y: number): void => finger.down(target, x, y);
+const move = (target: Element, x: number, y: number): void => finger.move(target, x, y);
+const up = (target: Element, x: number, y: number): void => finger.up(target, x, y);
+const taken = (target: Element): void => finger.taken(target);
+const downOf = (id: number, target: Element, x: number, y: number): void => hand.down(id, target, x, y);
+const moveOf = (id: number, x: number, y: number): void => hand.move(id, x, y);
+const upOf = (id: number): void => hand.up(id);
+
 describe('RegionMap (native): a tap', () => {
   const tap = (x: number, y: number): void => {
-    finger.down(drawing(), x, y);
-    finger.up(drawing(), x, y);
+    down(drawing(), x, y);
+    up(drawing(), x, y);
   };
 
   it.each([
@@ -105,35 +114,35 @@ describe('RegionMap (native): a tap', () => {
   it('is not a swipe, even one that comes back', () => {
     const onToggle = vi.fn();
     render(map({ onToggle }));
-    finger.down(drawing(), 40, 40);
-    finger.move(drawing(), 40, 60);
-    finger.move(drawing(), 40, 40);
-    finger.up(drawing(), 40, 40);
-    finger.down(drawing(), 40, 40);
-    finger.up(drawing(), 40, 60);
+    down(drawing(), 40, 40);
+    move(drawing(), 40, 60);
+    move(drawing(), 40, 40);
+    up(drawing(), 40, 40);
+    down(drawing(), 40, 40);
+    up(drawing(), 40, 60);
     expect(onToggle).not.toHaveBeenCalled();
-    finger.down(drawing(), 40, 40);
-    finger.move(drawing(), 45, 47);
-    finger.up(drawing(), 45, 47);
+    down(drawing(), 40, 40);
+    move(drawing(), 45, 47);
+    up(drawing(), 45, 47);
     expect(onToggle).toHaveBeenCalledExactlyOnceWith('large');
   });
 
   it('is not two fingers', () => {
     const onToggle = vi.fn();
     render(map({ onToggle }));
-    hand.down(1, drawing(), 40, 40);
-    hand.down(2, drawing(), 42, 42);
-    hand.up(2);
-    hand.up(1);
+    downOf(1, drawing(), 40, 40);
+    downOf(2, drawing(), 42, 42);
+    upOf(2);
+    upOf(1);
     expect(onToggle).not.toHaveBeenCalled();
   });
 
   it('is dropped when a scroll takes the touch, and the next one is heard', () => {
     const onToggle = vi.fn();
     render(map({ onToggle }));
-    finger.down(drawing(), 40, 40);
-    finger.taken(drawing());
-    finger.up(drawing(), 40, 40);
+    down(drawing(), 40, 40);
+    taken(drawing());
+    up(drawing(), 40, 40);
     expect(onToggle).not.toHaveBeenCalled();
     tap(40, 40);
     expect(onToggle).toHaveBeenCalledOnce();
@@ -159,7 +168,7 @@ describe('RegionMap (native): the pin', () => {
     return { pin: { at: REGION_MAP_CENTER, label: 'Loja', ariaLabel: 'Mover a loja', onMove, onDrop, ...patch }, onMove, onDrop };
   };
   /** Lands on the pin's tip: it is 44 px wide and 48 high, over the middle. */
-  const land = (): void => finger.down(pinNode(), 22, 48);
+  const land = (): void => down(pinNode(), 22, 48);
 
   it('is a named button with its tip on the point, and takes the place of the centre', () => {
     render(map({ pin: heard({ at: placeAt(100, 200) }).pin }));
@@ -169,7 +178,7 @@ describe('RegionMap (native): the pin', () => {
     expect(pinNode()).toHaveStyle({ width: '44px', height: '48px', marginLeft: '-22px', marginTop: '-48px' });
     expect(StyleSheet.flatten((views.get('map-pin') as ViewProps).style)).toMatchObject({ touchAction: 'none' });
     expect(pinNode()).toHaveTextContent('Loja');
-    expect(screen.queryByTestId('map-center')).toBeNull();
+    expect(screen.queryAllByTestId('map-center')).toHaveLength(0);
   });
 
   it('follows the finger with its tip, and rests where the finger lifts', () => {
@@ -177,21 +186,21 @@ describe('RegionMap (native): the pin', () => {
     render(map({ pin }));
     land();
     expect(onMove).not.toHaveBeenCalled();
-    finger.move(pinNode(), 52, 38);
+    move(pinNode(), 52, 38);
     expect(onMove).toHaveBeenLastCalledWith(near(placeAt(MIDDLE + 30, MIDDLE - 10)));
-    finger.move(pinNode(), 82, 28);
+    move(pinNode(), 82, 28);
     expect(onMove).toHaveBeenLastCalledWith(near(placeAt(MIDDLE + 60, MIDDLE - 20)));
     expect(onDrop).not.toHaveBeenCalled();
-    finger.up(pinNode(), 82, 28);
+    up(pinNode(), 82, 28);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(MIDDLE + 60, MIDDLE - 20)));
   });
 
   it('puts its tip under a finger that landed on its head', () => {
     const { pin, onDrop } = heard();
     render(map({ pin }));
-    finger.down(pinNode(), 10, 8);
-    finger.move(pinNode(), 40, 8);
-    finger.up(pinNode(), 40, 8);
+    down(pinNode(), 10, 8);
+    move(pinNode(), 40, 8);
+    up(pinNode(), 40, 8);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(MIDDLE - 22 + 40, MIDDLE - 48 + 8)));
   });
 
@@ -200,7 +209,7 @@ describe('RegionMap (native): the pin', () => {
     const onToggle = vi.fn();
     render(map({ pin, onToggle }));
     land();
-    finger.up(pinNode(), 22, 48);
+    up(pinNode(), 22, 48);
     expect(onMove).not.toHaveBeenCalled();
     expect(onDrop).not.toHaveBeenCalled();
     expect(onToggle).not.toHaveBeenCalled();
@@ -210,23 +219,23 @@ describe('RegionMap (native): the pin', () => {
     const { pin, onDrop } = heard();
     render(map({ pin }));
     land();
-    finger.move(pinNode(), 900, -900);
-    finger.up(pinNode(), 900, -900);
+    move(pinNode(), 900, -900);
+    up(pinNode(), 900, -900);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(SIDE * 0.995, SIDE * 0.005)));
   });
 
   it('keeps to the first finger', () => {
     const { pin, onMove, onDrop } = heard();
     render(map({ pin }));
-    hand.down(1, pinNode(), 22, 48);
-    hand.down(2, pinNode(), 30, 20);
-    hand.move(1, 42, 48);
-    hand.move(2, 200, 200);
-    hand.move(1, 62, 48);
+    downOf(1, pinNode(), 22, 48);
+    downOf(2, pinNode(), 30, 20);
+    moveOf(1, 42, 48);
+    moveOf(2, 200, 200);
+    moveOf(1, 62, 48);
     expect(onMove).toHaveBeenLastCalledWith(near(placeAt(MIDDLE + 40, MIDDLE)));
-    hand.up(1);
+    upOf(1);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(MIDDLE + 40, MIDDLE)));
-    hand.up(2);
+    upOf(2);
     expect(onDrop).toHaveBeenCalledOnce();
   });
 
@@ -234,8 +243,8 @@ describe('RegionMap (native): the pin', () => {
     const { pin, onDrop } = heard();
     render(map({ pin }));
     land();
-    finger.move(pinNode(), 52, 48);
-    finger.taken(pinNode());
+    move(pinNode(), 52, 48);
+    taken(pinNode());
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(MIDDLE + 30, MIDDLE)));
   });
 
@@ -243,7 +252,7 @@ describe('RegionMap (native): the pin', () => {
     const { pin, onDrop } = heard();
     const { unmount } = render(map({ pin }));
     land();
-    finger.move(pinNode(), 52, 48);
+    move(pinNode(), 52, 48);
     unmount();
     expect(onDrop).not.toHaveBeenCalled();
   });
@@ -253,17 +262,17 @@ describe('RegionMap (native): the pin', () => {
     const after = heard({ disabled: true });
     const { rerender } = render(map({ pin: before.pin }));
     land();
-    finger.move(pinNode(), 52, 48);
+    move(pinNode(), 52, 48);
     rerender(map({ pin: after.pin }));
     expect(before.onDrop).not.toHaveBeenCalled();
-    finger.move(pinNode(), 62, 48);
-    finger.up(pinNode(), 62, 48);
+    move(pinNode(), 62, 48);
+    up(pinNode(), 62, 48);
     expect(before.onMove).toHaveBeenCalledOnce();
     expect(after.onMove).toHaveBeenLastCalledWith(near(placeAt(MIDDLE + 40, MIDDLE)));
     expect(after.onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(MIDDLE + 40, MIDDLE)));
     land();
-    finger.move(pinNode(), 122, 48);
-    finger.up(pinNode(), 122, 48);
+    move(pinNode(), 122, 48);
+    up(pinNode(), 122, 48);
     expect(after.onDrop).toHaveBeenCalledOnce();
   });
 
@@ -283,10 +292,10 @@ describe('RegionMap (native): the pin', () => {
     const onDrop = vi.fn();
     render(<Host answer={answer} onDrop={onDrop} />);
     land();
-    finger.move(pinNode(), 52, 48);
-    finger.move(pinNode(), 82, 48);
+    move(pinNode(), 52, 48);
+    move(pinNode(), 82, 48);
     expect(shown()).toBeCloseTo(left);
-    finger.up(pinNode(), 82, 48);
+    up(pinNode(), 82, 48);
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(near(placeAt(MIDDLE + 60, MIDDLE)));
     expect(shown()).toBeCloseTo(left);
   });
@@ -328,18 +337,18 @@ describe('RegionMap (native): the pin', () => {
     const { accessibilityActions, onAccessibilityAction } = views.get('map-pin') as ViewProps;
     expect(accessibilityActions).toEqual([]);
     land();
-    finger.move(pinNode(), 82, 48);
-    finger.up(pinNode(), 82, 48);
+    move(pinNode(), 82, 48);
+    up(pinNode(), 82, 48);
     fireEvent.keyDown(pinNode(), { key: 'ArrowRight' });
     act(() => onAccessibilityAction?.({ nativeEvent: { actionName: 'ArrowRight' } } as AccessibilityActionEvent));
     expect(onMove).not.toHaveBeenCalled();
     expect(onDrop).not.toHaveBeenCalled();
   });
 
-  it('shows where the keyboard is', () => {
+  it('shows where the keyboard is', async () => {
     render(map({ pin: heard().pin }));
     fireEvent.keyDown(document.body, { key: 'Tab' });
-    act(() => pinNode().focus());
+    await focusOn(pinNode());
     expect(pinNode()).toHaveStyle({ outlineWidth: '2px', outlineOffset: '2px' });
     act(() => pinNode().blur());
     expect(pinNode().style.outlineWidth).toBe('');
@@ -418,6 +427,6 @@ describe('RegionMap (native): the names and the scale', () => {
 
   it('has no scale when the host gives no words for one', () => {
     render(map({ copy: { ...REGION_MAP_COPY, scale: undefined } }));
-    expect(screen.queryByTestId('map-scale')).toBeNull();
+    expect(screen.queryAllByTestId('map-scale')).toHaveLength(0);
   });
 });

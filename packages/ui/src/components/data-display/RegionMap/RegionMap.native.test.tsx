@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { Path } from 'react-native-svg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { layStage } from './__tests__/native-stage';
+import { focusOn, layStage } from './__tests__/native-stage';
 import { REGION_MAP_AREAS, REGION_MAP_CENTER, REGION_MAP_COPY, REGION_MAP_WITH_CONTEXT, REGION_MAP_WITH_EXCLUSIONS } from './RegionMap.fixtures';
 import { RegionMap } from './RegionMap.native';
 import { capOf, squareOf } from './RegionMap.size.native';
@@ -142,14 +142,14 @@ describe('RegionMap (native): what is in view', () => {
     expect(container).toBeEmptyDOMElement();
     rerender(map({ center: null, circles: [] }));
     expect(painted()).toContain(`area-${VENDA_NOVA}`);
-    expect(screen.queryByTestId('map-center')).toBeNull();
+    expect(screen.queryAllByTestId('map-center')).toHaveLength(0);
     expect(screen.getByTestId('map-legend')).toHaveTextContent(REGION_MAP_COPY.legendExcluded);
     expect(screen.getByTestId('map-legend')).not.toHaveTextContent(REGION_MAP_COPY.legendCenter);
   });
 
   it('keeps the list of areas that have no outline and no centre', () => {
     render(map({ center: null, circles: [], regions: [{ id: 'a', name: 'Sem contorno', rings: [] }], listMode: 'shown' }));
-    expect(screen.queryByTestId('map-canvas')).toBeNull();
+    expect(screen.queryAllByTestId('map-canvas')).toHaveLength(0);
     expect(screen.getByTestId('map-row-a')).toHaveTextContent('Sem contorno');
   });
 
@@ -193,19 +193,19 @@ describe('RegionMap (native): the list', () => {
     expect(toggle).toHaveTextContent(REGION_MAP_COPY.hideList);
     expect(screen.getByRole('group', { name: REGION_MAP_COPY.listLabel })).toHaveAttribute('id', toggle.getAttribute('aria-controls')!);
     fireEvent.click(toggle);
-    expect(screen.queryByTestId('map-list')).toBeNull();
+    expect(screen.queryAllByTestId('map-list')).toHaveLength(0);
   });
 
   it('is there from the start when shown, headed, in the order asked for', () => {
     const regions = ['Beta', 'Alfa'].map((name) => ({ id: name, name, rings: [] }));
     const { rerender } = render(map({ regions, listMode: 'shown' }));
-    expect(screen.queryByTestId('map-list-toggle')).toBeNull();
+    expect(screen.queryAllByTestId('map-list-toggle')).toHaveLength(0);
     expect(screen.getByText(REGION_MAP_COPY.listLabel)).toBeInTheDocument();
     expect(names()).toEqual(['Beta', 'Alfa']);
     rerender(map({ regions, listMode: 'shown', listSort: 'name' }));
     expect(names()).toEqual(['Alfa', 'Beta']);
     rerender(map({ regions, listMode: 'none' }));
-    expect(screen.queryByTestId('map-list')).toBeNull();
+    expect(screen.queryAllByTestId('map-list')).toHaveLength(0);
   });
 
   it('says an area is excluded or outside, and shows its detail', () => {
@@ -221,7 +221,7 @@ describe('RegionMap (native): the list', () => {
     expect(pressed).toHaveAttribute('aria-selected', 'true');
     expect(within(pressed).getByTestId('icon-Check')).toBeInTheDocument();
     expect(open).toHaveAttribute('aria-pressed', 'false');
-    expect(within(open).queryByTestId('icon-Check')).toBeNull();
+    expect(within(open).queryAllByTestId('icon-Check')).toHaveLength(0);
     expect(screen.getByText('Longe')).toHaveStyle({ color: palette.text.secondary });
   });
 
@@ -244,7 +244,7 @@ describe('RegionMap (native): the list', () => {
     expect(row.parentElement).toHaveStyle({ rowGap: '0px', marginTop: '-6px' });
   });
 
-  it('shows where the keyboard is, on the button and on a row', () => {
+  it('shows where the keyboard is, on the button and on a row', async () => {
     render(map({ onToggle: vi.fn() }));
     const toggle = screen.getByTestId('map-list-toggle');
     fireEvent.click(toggle);
@@ -252,14 +252,14 @@ describe('RegionMap (native): the list', () => {
     for (const stop of [toggle, screen.getByTestId(`map-row-${MINASCAIXA}`)]) {
       const drawn = stop.firstElementChild as HTMLElement;
       expect(drawn.style.outlineWidth).toBe('');
-      act(() => stop.focus());
+      await focusOn(stop);
       expect(drawn).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid' });
     }
   });
 
   it('is plain text on a map that is read-only', () => {
     render(map({ listMode: 'shown' }));
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByTestId(`map-row-${MINASCAIXA}`)).toHaveTextContent('Minascaixa');
     expect(screen.getByTestId(`map-row-${MINASCAIXA}`)).not.toHaveAttribute('aria-pressed');
   });

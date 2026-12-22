@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('a tap finds the area by its place, and the hatch and the row follow the host', async ({ page }) => {
-  const drawing = page.getByRole('img', { name: 'Mapa dos bairros em volta da loja' }).first();
+  const drawing = page.getByTestId('region-map').getByRole('img', { name: 'Mapa dos bairros em volta da loja' });
   const { width, height } = await boxOf(drawing);
   expect(Math.abs(width - height)).toBeLessThan(1);
   await expect(page.getByTestId('region-map-label-west')).toBeVisible();

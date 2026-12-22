@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { View } from 'react-native';
 
-import { useRegionModel } from './RegionMap.model';
+import { useRegionModel, type RegionModel } from './RegionMap.model';
 import { squareOf } from './RegionMap.size.native';
 import type { RegionMapProps } from './RegionMap.types.native';
 import { RegionMapDrawing } from './RegionMapDrawing.native';
@@ -11,6 +11,40 @@ import { resolveTestId } from '../../../platform/test-id';
 
 /** One empty list, so the default does not change identity per render. */
 const NO_IDS: readonly string[] = [];
+
+type DrawnProps = Pick<
+  RegionMapProps,
+  'center' | 'pin' | 'ghost' | 'dots' | 'labelMode' | 'overlay' | 'onToggle' | 'highlightedIds' | 'copy' | 'maxHeight'
+>;
+
+/** The drawing and its legend; nothing without a point to centre on. */
+function MapAndLegend({
+  model,
+  center,
+  pin,
+  ghost,
+  dots,
+  highlightedIds = NO_IDS,
+  copy,
+  testId,
+  ...drawing
+}: DrawnProps & { model: RegionModel; testId: string }): React.JSX.Element | null {
+  const { view, projection } = model;
+  if (!view || !projection) return null;
+  return (
+    <>
+      <RegionMapDrawing
+        {...drawing}
+        model={{ ...model, view, projection }}
+        moving={center === null ? undefined : { center, pin, ghost, dots, copy }}
+        highlightedIds={highlightedIds}
+        label={copy.mapLabel}
+        testId={testId}
+      />
+      <RegionMapLegend copy={copy} outermostMetres={model.outermostMetres} showCenter={center !== null} testId={testId} />
+    </>
+  );
+}
 
 /**
  * The native `RegionMap`: the web's drawing on `react-native-svg`, from the same
@@ -22,47 +56,34 @@ const NO_IDS: readonly string[] = [];
  * every other touch leaves the page free to scroll.
  */
 export function RegionMap({
-  regions,
-  center,
   circles,
-  pin,
-  ghost,
-  dots,
   reach,
   viewport,
-  labelMode,
-  overlay,
-  onToggle,
-  highlightedIds = NO_IDS,
-  copy,
   listMode = 'collapsed',
   listSort = 'given',
-  maxHeight,
   style,
-  ...testIdProps
+  ...props
 }: RegionMapProps): React.JSX.Element | null {
-  const testId = resolveTestId(testIdProps) ?? 'region-map';
+  const { regions, center, copy, onToggle } = props;
+  const testId = resolveTestId(props) ?? 'region-map';
   const model = useRegionModel({ regions, center, circles, reach, viewport: viewport && squareOf(viewport) });
-  const { view, projection } = model;
-  if (view === null && regions.length === 0) return null;
+  if (model.view === null && regions.length === 0) return null;
   return (
     <View testID={testId} style={style}>
-      {view && projection ? (
-        <>
-          <RegionMapDrawing
-            model={{ ...model, view, projection }}
-            overlay={overlay}
-            labelMode={labelMode}
-            moving={center === null ? undefined : { center, pin, ghost, dots, copy }}
-            highlightedIds={highlightedIds}
-            maxHeight={maxHeight}
-            label={copy.mapLabel}
-            onToggle={onToggle}
-            testId={testId}
-          />
-          <RegionMapLegend copy={copy} outermostMetres={model.outermostMetres} showCenter={center !== null} testId={testId} />
-        </>
-      ) : null}
+      <MapAndLegend
+        model={model}
+        center={center}
+        pin={props.pin}
+        ghost={props.ghost}
+        dots={props.dots}
+        labelMode={props.labelMode}
+        overlay={props.overlay}
+        onToggle={onToggle}
+        highlightedIds={props.highlightedIds}
+        copy={copy}
+        maxHeight={props.maxHeight}
+        testId={testId}
+      />
       {listMode === 'none' ? null : (
         <RegionMapList regions={regions} copy={copy} mode={listMode} sort={listSort} onToggle={onToggle} testId={testId} />
       )}

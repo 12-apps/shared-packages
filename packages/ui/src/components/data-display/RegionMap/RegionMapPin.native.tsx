@@ -24,6 +24,45 @@ const HOLDS_TOUCH = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as 
 /** Wider than any map: the chip's text takes one line whatever its length. */
 const CHIP_ROOM = 2000;
 
+/** The teardrop, its tip at the bottom. */
+function PinMark(): React.JSX.Element {
+  const { palette } = useUiTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={{ pointerEvents: 'none' }}>
+      <Svg width={M.markWidth * fontScale} height={M.markHeight * fontScale} viewBox={PIN_VIEW_BOX}>
+        <Path d={PIN_PATH} fill={palette.primary.main} stroke={palette.background.paper} strokeWidth={M.stroke} />
+        <Circle {...PIN_HOLE} r={M.hole} fill={palette.background.paper} />
+      </Svg>
+    </View>
+  );
+}
+
+/** What the pin is, beside it; its name to a screen reader is the pin's own. */
+function PinChip({ label, left }: { label: RegionMapPin['label']; left: number }): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View aria-hidden style={{ position: 'absolute', pointerEvents: 'none', left, top: 0, width: CHIP_ROOM, flexDirection: 'row' }}>
+      <Text
+        style={{
+          paddingHorizontal: theme.spacing(0.75),
+          borderRadius: theme.radius.md / 2,
+          borderWidth: 1,
+          borderColor: theme.palette.divider,
+          backgroundColor: theme.palette.background.paper,
+          color: theme.palette.text.primary,
+          fontFamily: theme.typography.fontFamily,
+          fontSize: M.chipFontSize,
+          lineHeight: M.chipFontSize * 1.5,
+          fontWeight: '600',
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 /** The movable centre: its tip on the point, dragged with a finger or stepped by an arrow. */
 export function PinMarker({
   pin,
@@ -87,33 +126,8 @@ export function PinMarker({
         ring.focused && { outlineStyle: 'solid', outlineWidth: M.ring, outlineOffset: M.ring, outlineColor: theme.palette.primary.main },
       ]}
     >
-      <View style={{ pointerEvents: 'none' }}>
-        <Svg width={M.markWidth * fontScale} height={M.markHeight * fontScale} viewBox={PIN_VIEW_BOX}>
-          <Path d={PIN_PATH} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={M.stroke} />
-          <Circle {...PIN_HOLE} r={M.hole} fill={theme.palette.background.paper} />
-        </Svg>
-      </View>
-      <View
-        aria-hidden
-        style={{ position: 'absolute', pointerEvents: 'none', left: width * M.chipLeft, top: 0, width: CHIP_ROOM, flexDirection: 'row' }}
-      >
-        <Text
-          style={{
-            paddingHorizontal: theme.spacing(0.75),
-            borderRadius: theme.radius.md / 2,
-            borderWidth: 1,
-            borderColor: theme.palette.divider,
-            backgroundColor: theme.palette.background.paper,
-            color: theme.palette.text.primary,
-            fontFamily: theme.typography.fontFamily,
-            fontSize: M.chipFontSize,
-            lineHeight: M.chipFontSize * 1.5,
-            fontWeight: '600',
-          }}
-        >
-          {pin.label}
-        </Text>
-      </View>
+      <PinMark />
+      <PinChip label={pin.label} left={width * M.chipLeft} />
     </View>
   );
 }

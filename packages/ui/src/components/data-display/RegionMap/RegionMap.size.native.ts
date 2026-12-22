@@ -20,33 +20,32 @@ export const sameSize = (a: BoxSize, b: BoxSize | null | undefined): boolean => 
 
 const ROOT_PX = 16;
 
+type Window = BoxSize & { fontScale: number };
+
+const ofFont = (value: number, window: Window): number => value * ROOT_PX * window.fontScale;
+const ofHeight = (value: number, window: Window): number => (value / 100) * window.height;
+
+const UNITS = new Map<string, (value: number, window: Window) => DimensionValue>([
+  ['px', (value) => value],
+  ['rem', ofFont],
+  ['em', ofFont],
+  ['vh', ofHeight],
+  ['dvh', ofHeight],
+  ['svh', ofHeight],
+  ['lvh', ofHeight],
+  ['vw', (value, window) => (value / 100) * window.width],
+  ['%', (value) => `${value}%`],
+]);
+
 /**
  * The drawing's cap: the web takes any CSS length, a device takes numbers.
  * `rem` follows the reader's font scale, as every length here does; `%` is the
  * parent's width, as the web's `max-width` is. A length that is none of these
  * (`calc(…)`, `min(…)`) caps nothing.
  */
-export function capOf(maxHeight: string | undefined, window: BoxSize & { fontScale: number }): DimensionValue | undefined {
-  const [, amount, unit] = /^\s*(\d*\.?\d+)\s*([a-z%]*)\s*$/i.exec(maxHeight ?? '') ?? [];
-  const value = Number(amount);
-  switch (unit?.toLowerCase()) {
-    case 'px':
-      return value;
-    case 'rem':
-    case 'em':
-      return value * ROOT_PX * window.fontScale;
-    case 'vh':
-    case 'dvh':
-    case 'svh':
-    case 'lvh':
-      return (value / 100) * window.height;
-    case 'vw':
-      return (value / 100) * window.width;
-    case '%':
-      return `${value}%`;
-    default:
-      return undefined;
-  }
+export function capOf(maxHeight: string | undefined, window: Window): DimensionValue | undefined {
+  const [, amount, unit = ''] = /^\s*(\d*\.?\d+)\s*([a-z%]*)\s*$/i.exec(maxHeight ?? '') ?? [];
+  return UNITS.get(unit.toLowerCase())?.(Number(amount), window);
 }
 
 /**
