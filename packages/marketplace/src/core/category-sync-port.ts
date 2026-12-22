@@ -24,7 +24,7 @@ export interface MarketplaceCategoryPorts {
    * Bound, a category the host renames keeps its marketplace id and is renamed
    * in place by `syncCategories`; the host must then call it on every rename.
    * Absent, a renamed category is found or created under its new name at the
-   * next publish, as before 1.31.
+   * next publish, as before this port.
    */
   categories?: MarketplaceCategoriesPort;
 }
