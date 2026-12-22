@@ -12,6 +12,12 @@ const ROOT_TAG = /^<svg(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/;
 /** `color="…"` or `style="color: …"`, and not `stop-color` or `flood-color`. */
 const OWN_COLOR = /(?<![-\w])color\s*[=:]/;
 
+/** `<!ENTITY name "text">` with plain text: one that names another entity or holds markup is left out. */
+const ENTITY = /<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<]{0,1024})"|'([^'&<]{0,1024})')\s*>/g;
+/** A reference, or a part XML takes literally, matched whole so nothing inside it is replaced. */
+const REFERENCE = /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|&([A-Za-z_:][\w.:-]*);/g;
+/** The most text the declared entities may add to one document. */
+const ENTITY_BUDGET = 1_000_000;
 const ATTRIBUTE = /([^\s"'=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const LENGTH = /^\s*(\d+(?:\.\d+)?|\.\d+)(px|pt|pc|mm|cm|in|q)?\s*$/i;
 /** CSS px in one of each absolute unit. */
@@ -25,18 +31,46 @@ const PIXELS: Record<string, number> = {
   q: 96 / 101.6,
 };
 /** Half a surrogate pair, which `encodeURIComponent` throws on. */
-/** Half a surrogate pair, which `encodeURIComponent` throws on. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
+/** The entities a DOCTYPE's internal subset declares with plain text. */
+function declaredEntities(doctype: string): Map<string, string> {
+  const declarations = doctype.replace(/<!--[\s\S]*?-->/g, '');
+  const found = new Map<string, string>();
+  for (const [, name = '', quoted, single] of declarations.matchAll(ENTITY)) {
+    const text = quoted ?? single ?? '';
+    // A quote written as a reference cannot end the attribute it lands in.
+    if (!found.has(name)) found.set(name, text.replaceAll('"', '&quot;').replaceAll("'", '&apos;'));
+  }
+  return found;
+}
+
+/** Each reference to a declared entity replaced by its text, once: what it puts in is not read again. */
+function expand(text: string, entities: Map<string, string>): string {
+  if (entities.size === 0) return text;
+  let budget = ENTITY_BUDGET;
+  return text.replace(REFERENCE, (match, name: string | undefined) => {
+    const value = name === undefined ? undefined : entities.get(name);
+    if (value === undefined || value.length > budget) return match;
+    budget -= value.length;
+    return value;
+  });
+}
+
+/** The text from the root on, the DOCTYPE's entities written out and what trails the root dropped. */
 function fromRoot(svg: string): string {
   const prolog = new RegExp(PROLOG);
   let start = 0;
-  while (prolog.test(svg)) start = prolog.lastIndex;
+  let doctype = '';
+  for (let match = prolog.exec(svg); match; match = prolog.exec(svg)) {
+    start = prolog.lastIndex;
+    if (/^<!DOCTYPE/i.test(match[0])) doctype = match[0];
+  }
   let rest = svg.slice(start).trimEnd();
   while (rest.endsWith('-->') && rest.includes('<!--')) {
     rest = rest.slice(0, rest.lastIndexOf('<!--')).trimEnd();
   }
-  return rest;
+  return expand(rest, declaredEntities(doctype));
 }
 
 /** An absolute length in px, or 0 for one that names no size of its own (`50%`, `2em`). */
