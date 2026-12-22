@@ -4,6 +4,7 @@ import { AccessibilityInfo, Platform, type View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UploadButton, type PickedFile, type PickFiles, type UploadButtonProps } from './index.native';
+import { UPLOAD_DROPZONE } from './UploadButton.metrics';
 import { PT_BR_UPLOAD_BUTTON_COPY as COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { hexToRgb } from '../../../tokens/color';
@@ -350,6 +351,12 @@ describe('UploadButton (native): on a device', () => {
     Platform.OS = 'android';
     setup({ variant, uploading: true });
     expect(button()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('fades the button once while it uploads: its disabled paint, with no opacity over it', () => {
+    Platform.OS = 'android';
+    setup({ uploading: true });
+    expect(button()).not.toHaveStyle({ opacity: String(UPLOAD_DROPZONE.disabledOpacity) });
   });
 
   it('iOS: speaks the progress by quarters and the error at once', () => {

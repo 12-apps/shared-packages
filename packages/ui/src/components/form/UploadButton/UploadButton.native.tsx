@@ -6,6 +6,8 @@ import { UPLOAD_DROPZONE, UPLOAD_TINT } from './UploadButton.metrics';
 import { usePickerUpload } from './UploadButton.picker.native';
 import type { UploadButtonProps } from './UploadButton.types.native';
 import type { UploadButtonCopy } from '../../../copy';
+import AttachFileOutlined from '../../../icons/glyphs/AttachFileOutlined';
+import CloudUploadOutlined from '../../../icons/glyphs/CloudUploadOutlined';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
@@ -37,8 +39,8 @@ interface TriggerProps {
  * means (`UploadButton.selection`).
  *
  * While a file goes up the control says it is busy and a press does nothing,
- * but it is not disabled: a control that turns disabled loses the keyboard's
- * focus, and the person would land at the top of the screen.
+ * but in a browser it is not disabled: a control that turns disabled loses the
+ * keyboard's focus, and the person would land at the top of the screen.
  */
 export const UploadButton = React.forwardRef<View, UploadButtonProps>(function UploadButton(props, ref) {
   const { copy, variant = 'default', label = copy.buttonLabel, disabled = false, helperText, icon, style } = props;
@@ -47,7 +49,7 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
     copy,
     label,
     icon,
-    disabled,
+    disabled: isUnavailable(disabled, derived.isUploading),
     isUploading: derived.isUploading,
     describedBy: derived.describedBy,
     hint: derived.error ?? helperText,
@@ -70,13 +72,12 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
 UploadButton.displayName = 'UploadButton';
 
 /**
- * Busy, and on a device unavailable too. Not `aria-disabled` in a browser:
- * react-native-web turns it into a button's `disabled`, which drops the focus.
+ * On a device an upload makes the control unavailable, as `disabled`: React
+ * Native's `Pressable` overwrites `aria-disabled` with its own `disabled`. Not
+ * in a browser, where a disabled button drops the focus.
  */
-const busyState = (isUploading: boolean): object => {
-  if (!isUploading) return {};
-  return Platform.OS === 'web' ? { 'aria-busy': true } : { 'aria-busy': true, 'aria-disabled': true };
-};
+const isUnavailable = (disabled: boolean, isUploading: boolean): boolean =>
+  disabled || (isUploading && Platform.OS !== 'web');
 
 /** The library's variant for each of the web's. */
 const BUTTON_VARIANT = { default: 'solid', outline: 'outline', ghost: 'text' } as const;
@@ -94,11 +95,11 @@ const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typ
         variant={look}
         disabled={disabled}
         onPress={onOpen}
-        icon={icon || <Icon name="AttachFileOutlined" size={BUTTON_ICON_GLYPH_SIZE} color={ink} />}
+        icon={icon || <Icon glyph={AttachFileOutlined} size={BUTTON_ICON_GLYPH_SIZE} color={ink} />}
         testID={testID}
         accessibilityHint={hint}
-        style={[styles.trigger, isUploading ? styles.busy : null, style]}
-        {...busyState(isUploading)}
+        style={[styles.trigger, isUploading && !disabled ? styles.busy : null, style]}
+        aria-busy={isUploading}
         {...webAria({ 'aria-describedby': describedBy })}
       >
         {isUploading ? copy.uploading : label}
@@ -124,7 +125,7 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
       onPress={onOpen}
       testID={testID}
       {...handlers}
-      {...busyState(isUploading)}
+      aria-busy={isUploading}
       {...webAria({ 'aria-describedby': describedBy })}
       style={({ pressed }) => [
         dropzoneStyle(theme, { pressed: pressed && !isUploading, focused }),
@@ -132,7 +133,7 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
         style,
       ]}
     >
-      {icon || <Icon name="CloudUploadOutlined" size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
+      {icon || <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
       <RNText
         style={[
           muiTypeStyle(theme, 'body1'),
