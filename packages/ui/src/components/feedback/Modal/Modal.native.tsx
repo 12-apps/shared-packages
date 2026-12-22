@@ -5,6 +5,7 @@ import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
 import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -123,6 +124,8 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
 }
 
 Modal.displayName = 'Modal';
+// The web's modal is portalled to the body: it draws nothing where it is written.
+(Modal as InlineLevel).inlineLevel = true;
 
 /** The inset body of a modal; `padding` is spacing units, or a CSS length. */
 export function ModalContent(props: ModalContentProps): React.JSX.Element {
@@ -141,3 +144,4 @@ export function ModalContent(props: ModalContentProps): React.JSX.Element {
 }
 
 ModalContent.displayName = 'ModalContent';
+(ModalContent as InlineLevel).inlineLevel = false;
