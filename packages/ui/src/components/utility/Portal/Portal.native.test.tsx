@@ -59,6 +59,7 @@ describe('Portal (native)', () => {
       </PortalHost>,
     );
     expect(getComputedStyle(layer() as HTMLElement).zIndex).toBe('1300');
+    expect(getComputedStyle(layer() as HTMLElement).position).toBe('absolute');
   });
 
   it('takes the height of its content in a parent that gives it none', () => {

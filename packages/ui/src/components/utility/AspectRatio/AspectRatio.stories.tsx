@@ -249,7 +249,7 @@ export const ResponsiveGallery: Story = {
         alt: 'Food 4',
       },
       {
-        src: 'https://images.unsplash.com/photo-1533725602536-5d0c7ff2f42b?w=400&h=300',
+        src: 'https://images.unsplash.com/photo-1551963831-b3b1ca40c98e?w=400&h=300',
         alt: 'Food 5',
       },
       {
