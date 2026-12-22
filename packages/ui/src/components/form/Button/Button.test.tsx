@@ -441,3 +441,54 @@ describe('Button — underline', () => {
     expect(screen.getByTestId('busy-busy-label')).toHaveTextContent('Desfazer');
   });
 });
+
+/**
+ * `inline`: a text action inside a sentence takes the sentence's type on its
+ * baseline, and on a phone or a touch screen its own 40px line.
+ */
+describe('Button — inline', () => {
+  const rulesFor = (element: HTMLElement): string[] => {
+    const classes = Array.from(element.classList).filter((c) => c.startsWith('css-'));
+    return Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .map((rule) => rule.cssText)
+      .filter((text) => classes.some((c) => text.includes(`.${c}`)));
+  };
+
+  it("takes the sentence's type with no padding and no minimum width, on the baseline", () => {
+    render(
+      <Button variant="text" size="sm" inline underline dataTestId="copy">
+        Copiar endereço
+      </Button>,
+    );
+    const copy = screen.getByTestId('copy');
+    expect(copy).toHaveStyle({ minWidth: '0', verticalAlign: 'baseline', textDecoration: 'underline' });
+    expect(copy).not.toHaveAttribute('inline');
+    const own = rulesFor(copy).join('\n');
+    expect(own).toMatch(/padding:\s*0(px)?;/);
+    expect(own).toMatch(/font:\s*inherit/);
+    expect(copy).toHaveAccessibleName('Copiar endereço');
+  });
+
+  it('takes its own 40px line, as wide as its label, under md or on a coarse pointer', () => {
+    render(
+      <Button variant="text" size="sm" inline dataTestId="copy">
+        Copiar endereço
+      </Button>,
+    );
+    const phone = rulesFor(screen.getByTestId('copy')).find((rule) => rule.includes('(pointer: coarse)'));
+    expect(phone).toMatch(/@media \(max-width:899\.95px\), ?\(pointer: coarse\)/);
+    expect(phone).toMatch(/display:\s*flex/);
+    expect(phone).toMatch(/width:\s*fit-content/);
+    expect(phone).toMatch(/min-height:\s*2\.5rem/);
+  });
+
+  it("leaves a plain button its size's padding", () => {
+    render(
+      <Button variant="text" size="sm" dataTestId="plain">
+        Copiar endereço
+      </Button>,
+    );
+    expect(rulesFor(screen.getByTestId('plain')).join('\n')).not.toMatch(/pointer: coarse/);
+  });
+});
