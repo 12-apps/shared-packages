@@ -203,16 +203,29 @@ interface StoredCategory {
 interface Rename {
   row: StoredCategory;
   name: string;
+  /** Another row of the connection holds the same marketplace id. */
+  shared: boolean;
 }
 
 /** The categories whose marketplace name is behind the host's, in the menu's order. */
 function renamesOwed(categories: readonly HostCategory[], stored: readonly StoredCategory[]): Rename[] {
+  const shared = sharedIds(stored);
   const byHostId = new Map(stored.map((row) => [row.hostCategoryId, row]));
   return categories.flatMap((category) => {
     const row = byHostId.get(category.id);
     const name = category.name.trim();
-    return row && name !== "" && row.name !== name ? [{ row, name }] : [];
+    return row && name !== "" && row.name !== name ? [{ row, name, shared: row.externalId !== null && shared.has(row.externalId) }] : [];
   });
+}
+
+/**
+ * The marketplace ids more than one row of the connection holds (possible
+ * since before FUT-7684: a new category adopted another's by its name).
+ * Renaming one would rename the other host category's too.
+ */
+function sharedIds(stored: readonly StoredCategory[]): Set<string> {
+  const ids = stored.flatMap(({ externalId }) => (externalId === null ? [] : [externalId]));
+  return new Set(ids.filter((id, index) => ids.indexOf(id) !== index));
 }
 
 async function storedCategories(run: Run): Promise<StoredCategory[]> {
@@ -230,11 +243,16 @@ type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { pro
 type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
 
 /** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
-async function renameOne(run: Run, update: Update, connection: Connection, { row, name }: Rename): Promise<RenameOutcome> {
+async function renameOne(run: Run, update: Update, connection: Connection, { row, name, shared }: Rename): Promise<RenameOutcome> {
   const now = run.ctx.ports.clock.now();
   if (row.externalId === null) {
     // Its next publish creates it under the host's name, unless one is creating it now, under the old one.
     if (claimIsLive(row.claimedAt, now)) throw new CategorySyncRetryError(`a publish is creating the category "${row.name}"`);
+    return { kind: "unsent" };
+  }
+  if (shared) {
+    // Not its own to rename: it lets go of the id, and its next publish finds or creates one of its own.
+    await connection.forgetCategory(row.name, row.hostCategoryId, row.externalId);
     return { kind: "unsent" };
   }
   const result = await update({ ...connection, now }, row.externalId, { name });

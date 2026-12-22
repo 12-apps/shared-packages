@@ -409,6 +409,40 @@ describe("two runs at once", () => {
   });
 });
 
+describe("one iFood category held by two of the host's", () => {
+  it("is never renamed: the renamed one lets go of it, and its next publish gives it its own", async () => {
+    const { h, ifood, items } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Burgers" }],
+      held: [{ id: "cat-1", name: "Burgers" }],
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    stored(h, { hostCategoryId: "hc-2", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 0 });
+
+    expect(ifood.patches()).toEqual([]);
+    expect(ifood.posts()).toEqual([]);
+    expect(categoryRows(h)).toMatchObject([{ hostCategoryId: "hc-1", externalId: null }, { hostCategoryId: "hc-2", name: "Burgers", externalId: "cat-1" }]);
+
+    items["p-1"] = { ...BURGER, categoryName: "Lanches" };
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Burgers" }, { id: "cat-created-2", name: "Lanches" }]);
+  });
+
+  it("is never renamed either when the other holder is the category of the items in none", async () => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Diversos" }], held: [{ id: "cat-1", name: "Outros" }] });
+    stored(h, { hostCategoryId: "hc-1", name: "Outros", externalId: "cat-1" });
+    stored(h, { hostCategoryId: null, name: "Outros", externalId: "cat-1" });
+    await ask(h);
+
+    await run(h);
+
+    expect(ifood.patches()).toEqual([]);
+    expect(categoryRows(h)).toMatchObject([{ externalId: null }, { externalId: "cat-1" }]);
+  });
+});
+
 describe("the ask", () => {
   it("is a skipped run once it was answered", async () => {
     const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-1", name: "Burgers" }] });
