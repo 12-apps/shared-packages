@@ -10,3 +10,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A drag is a finger's, and a screen reader's increment and decrement resize too, by a twentieth of the way from min to max. A hardware keyboard's arrows do nothing.
 - Sizes are dp and do not follow the device's text size; the web scales them with the theme's type scale.
 - Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only.
+- A `maxWidth` wider than the screen lets the handle be dragged off it, so the caller sets a `maxWidth` that fits.
