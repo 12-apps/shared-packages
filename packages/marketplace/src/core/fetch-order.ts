@@ -5,6 +5,7 @@ import { readSealedOutboundConnection, resolveIngestionTarget } from "./integrat
 import type { FetchOrderResult } from "./adapter";
 import { cancelAcceptance } from "./acceptance";
 import { CANCELLED_BEFORE_INGEST_REASON, cancelledBeforeIngest } from "./order-fetch-marks";
+import { bodyIsOwed, ignoreOrderChange, nothingLeftOf, tellOrderChanged } from "./order-changed";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
@@ -45,6 +46,8 @@ export interface FetchOrderJobPayload {
 /** What one run did. */
 export type FetchOrderOutcome =
   | { kind: "skipped"; reason: string }
+  /** The host was told what is left of an order it has (`onOrderChanged`). */
+  | { kind: "changed"; orderId: string }
   | { kind: "ingested"; orderId: string; unmappedSkus: string[] }
   | { kind: "failed"; reason: string };
 
@@ -133,7 +136,7 @@ async function owedFetch(
   if (!row || row.clientId !== payload.clientId) return "no such inbox row for this tenant";
   if (row.status !== "PENDING" && row.status !== "FAILED") return `the row is already ${row.status}`;
   const event = ctx.registry.get(row.provider)?.normalize(row.payload) ?? null;
-  if (!event?.orderToFetch || event.order) return "the event announces no order to fetch";
+  if (!event || event.order || !bodyIsOwed(ctx, event)) return "the event announces no order to fetch";
   return { row, event };
 }
 
@@ -210,7 +213,8 @@ async function ingestFetched(
   clientId: string,
   order: NormalizedMarketplaceOrder,
   target: { autoAccept: boolean; ackSlaSeconds: number; externalMerchantId: string | null },
-): Promise<FetchOrderOutcome> {
+  changed: boolean,
+): Promise<FetchOrderOutcome | { kind: "retry"; reason: string }> {
   const refusal = await refusalOf(ctx, clientId, order, target.externalMerchantId);
   if (refusal) {
     await settleInboxEvent(ctx, row.id, refusal.settle, refusal.reason);
@@ -226,6 +230,8 @@ async function ingestFetched(
     // delayed fetch finished: the marketplace's own clock started then.
     clockStartsAt: row.receivedAt ?? undefined,
   });
+  // An order the store already has: what the marketplace changed in it is the news.
+  if (changed && !ingested.created) return tellOrderChanged(ctx, { inboxId: row.id, clientId, order });
   // A CANCELLED that read the acceptances while this ingest's transaction was
   // still open found none and left its marker: honour it now, through the
   // ordinary cancel path (the order is cancelled; no confirm is owed).
@@ -261,17 +267,16 @@ export async function runFetchOrder(
   }
   const { result, sealed } = await fetchThroughAdapter(ctx, payload.clientId, event.provider, event.externalOrderId ?? "");
   const stamp = sealed === null ? null : { clientId: payload.clientId, provider: event.provider, sealed };
-  if (result.kind === "order") {
-    // No sale (FUT-6944): no pedido, no confirm, and the connection is not stamped by an order that is not one.
-    if (result.order.offPlatform) {
-      await settleInboxEvent(ctx, row.id, "IGNORED", OFF_PLATFORM_REASON);
-      return { kind: "skipped", reason: OFF_PLATFORM_REASON };
-    }
-    // The credentials worked: a FAILED stamp left by an earlier refusal of these same ones is lifted.
-    if (stamp) await markCredentialsAccepted(ctx, stamp);
-    return ingestFetched(ctx, row, payload.clientId, result.order, target);
+  if (result.kind !== "order") return endUnfetched(ctx, { row, event, result, attempt, stamp });
+  // No sale (FUT-6944): no pedido, no confirm, and the connection is not stamped by an order that is not one.
+  if (result.order.offPlatform) {
+    await settleInboxEvent(ctx, row.id, "IGNORED", OFF_PLATFORM_REASON);
+    return { kind: "skipped", reason: OFF_PLATFORM_REASON };
   }
-  return endUnfetched(ctx, { row, event, result, attempt, stamp });
+  // The credentials worked: a FAILED stamp left by an earlier refusal of these same ones is lifted.
+  if (stamp) await markCredentialsAccepted(ctx, stamp);
+  const done = await ingestFetched(ctx, row, payload.clientId, result.order, target, event.orderChanged === true);
+  return done.kind === "retry" ? endUnfetched(ctx, { row, event, result: done, attempt, stamp }) : done;
 }
 
 /**
@@ -294,6 +299,9 @@ async function endUnfetched(
   },
 ): Promise<FetchOrderOutcome> {
   const { row, event, result, attempt } = input;
+  // Nothing is left to tell, and only the marketplace's own cancellation cancels the order.
+  const nothingLeft = nothingLeftOf(event, result);
+  if (nothingLeft !== null) return ignoreOrderChange(ctx, row.id, nothingLeft);
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.fetchOrder, askedAt: row.receivedAt }, attempt);

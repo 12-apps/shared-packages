@@ -325,7 +325,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const [stored] = await h.engine.retryable();
     expect(await h.engine.reprocess(stored!)).toEqual({ kind: "awaitingOrder" });
     expect(fetchJobs(h)).toHaveLength(2);
-    expect(new Set(h.queued.map((job) => job.dedupeKey)).size).toBe(2);
+    expect(new Set(h.queued.filter((job) => job.name === "marketplace.fetch-order").map((job) => job.dedupeKey)).size).toBe(2);
     // The re-queued job fetches again (99Food still answers 503).
     await expect(h.engine.runFetchOrder(fetchJobs(h)[1]!, ATTEMPT)).rejects.toThrow(/HTTP 503/);
   });

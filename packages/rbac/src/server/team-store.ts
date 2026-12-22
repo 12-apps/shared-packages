@@ -25,6 +25,8 @@ import type { RbacRoleGrantCheckOption } from './role-grant-check';
 import { grantCustomRoleToMember, revokeCustomRoleFromMember } from './team-links';
 import {
   extraRolesOf,
+  readMemberExtraRoles,
+  type MemberExtraRoles,
   getTenantMemberDetail,
   listTeamPage,
   type TeamListQuery,
@@ -86,6 +88,8 @@ export interface TeamStore {
   getTenantMemberDetail(tenantId: string, userId: string): Promise<TeamMemberDetail | null>;
   /** Every member's ADDITIONAL role names (beyond their primary), by userId. */
   listTenantMemberExtraRoles(tenantId: string): Promise<Map<string, string[]>>;
+  /** The same read, with whether a name missing from it means "not held". */
+  readTenantMemberExtraRoles(tenantId: string): Promise<MemberExtraRoles>;
   /** The actor's own base role at the tenant, or null (not a member). */
   getMemberRole(tenantId: string, userId: string): Promise<string | null>;
   grantCustomRoleToMember(
@@ -261,6 +265,7 @@ export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): T
     listTeamPage: (tenantId, query) => listTeamPage(ctx, tenantId, query),
     getTenantMemberDetail: (tenantId, userId) => getTenantMemberDetail(ctx, tenantId, userId),
     listTenantMemberExtraRoles: async (tenantId) => extraRolesOf(await ctx.db(), tenantId),
+    readTenantMemberExtraRoles: async (tenantId) => readMemberExtraRoles(await ctx.db(), tenantId),
     getMemberRole: async (tenantId, userId) => {
       const row = await membershipOf(await ctx.db(), tenantId, userId);
       // The TIER reader: a soft-disabled membership grants NOTHING —

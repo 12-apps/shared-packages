@@ -23,7 +23,7 @@ const adapter = () =>
 
 describe("normalizeNinetyNineFoodEvent", () => {
   it.each(["orderNew", "orderConfirm", "orderCancel", "orderFinish"])("records an %s that names no order, and asks nothing of the engine", (type) => {
-    const event = normalizeNinetyNineFoodEvent({ ...foodEvent(type), data: {} }, { missingStreetNumber: "s/n" });
+    const event = normalizeNinetyNineFoodEvent({ ...foodEvent(type), data: {} }, NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR);
     expect(event).toEqual({
       provider: NINETY_NINE_FOOD_PROVIDER,
       eventId: expect.stringContaining(`${SPEC_MERCHANT_ID}:${type}:1592970557:`),
@@ -100,6 +100,7 @@ describe("the 99Food adapter", () => {
       webhookAnswerStatus: 200,
       webhookAnswerBody: { errno: 0, errmsg: "ok" },
       marketplaceConfirms: true,
+      disputes: true,
     });
     expect(subject.cancellationReasons()).toHaveLength(12);
     expect(subject.cancellationReasons().filter((reason) => reason.itemUnavailable).map((r) => r.code)).toEqual(["1010"]);
