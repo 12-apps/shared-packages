@@ -16,6 +16,7 @@ import { DashboardSection, PopoverSection, StackedModalSection, TopLayerSection,
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
@@ -163,6 +164,7 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <PortableEntriesSection />
+      <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
       <ButtonSection onCount={onCount} presses={presses} />
