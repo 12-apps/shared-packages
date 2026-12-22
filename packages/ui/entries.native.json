@@ -18,6 +18,7 @@
   "data-display/LazyImage": "src/components/data-display/LazyImage/index.native.ts",
   "data-display/Lightbox": "src/components/data-display/Lightbox/index.native.ts",
   "data-display/LoadingState": "src/components/data-display/LoadingState/index.native.ts",
+  "data-display/MapPreview": "src/components/data-display/MapPreview/index.native.ts",
   "data-display/Popover": "src/components/data-display/Popover/index.native.ts",
   "data-display/Progress": "src/components/data-display/Progress/index.native.ts",
   "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",

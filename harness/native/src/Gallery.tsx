@@ -11,6 +11,7 @@ import { OverlayFocusSection } from './FocusSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
@@ -205,6 +206,7 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
+      <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
       <InputSection />
