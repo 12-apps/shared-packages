@@ -523,6 +523,18 @@ describe('SettingsSectionChips scroll (native)', () => {
     expect(targets()).toEqual([FURTHEST, 58, 98]);
   });
 
+  it('is not stopped by its own overshoot when a new section turns it back', async () => {
+    const { rerender } = await mount('e');
+    for (const left of [40, 100]) scrolledTo(left);
+    rerender(strip('b'));
+    // The open chip's label is bolder, so widths, and with them the place, move a little just after the turn.
+    layout('s-chip-a', CHIP_WIDTH + 2);
+    for (const left of [130, 145, 120, 60]) scrolledTo(left);
+    settled();
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    expect(targets()).toEqual([FURTHEST, 58, 60, 98]);
+  });
+
   it('sets off for a section whose place the scroll it replaces is passing', async () => {
     const { rerender } = await mount('e');
     scrolledTo(164);
