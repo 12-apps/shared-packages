@@ -72,8 +72,25 @@ export function focusFirstTabbable(target: HTMLElement, options?: FocusOptions):
     tabbable.focus(options);
     return;
   }
+  focusItself(target, options);
+}
+
+/** Puts focus on an element that is no tab stop of its own. */
+function focusItself(target: HTMLElement, options?: FocusOptions): void {
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
   target.focus(options);
+}
+
+/** The box of `root` that clips the middle of `element` out of view, if one does. */
+function hidingBox(element: HTMLElement, root: HTMLElement): HTMLElement | null {
+  const box = element.getBoundingClientRect();
+  const middle = box.top + box.height / 2;
+  for (let parent = element.parentElement; parent && root.contains(parent); parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowY === 'visible') continue;
+    const frame = parent.getBoundingClientRect();
+    if (middle < frame.top || middle > frame.bottom) return parent;
+  }
+  return null;
 }
 
 const dialogOf = (node: HTMLElement): HTMLElement =>
@@ -91,7 +108,21 @@ export function focusDialogOnEntered(node: HTMLElement): void {
   focusFirstTabbable(dialogOf(node));
 }
 
-/** The same move, leaving the dialog's scroll where it is. */
-export function focusDialogInPlace(node: HTMLElement): void {
-  focusFirstTabbable(dialogOf(node), { preventScroll: true });
+/**
+ * The same move, leaving the dialog's scroll where it is. A control it would
+ * focus out of view cannot be seen being pressed, so the box that hides it takes
+ * the focus instead (no tab stop, no ring): the arrows scroll it and Tab goes on
+ * to the control. With no focus `trapped`, the dialog itself takes it. A focus
+ * the caller already placed inside stays.
+ */
+export function focusDialogInPlace(node: HTMLElement, trapped: boolean): void {
+  const dialog = dialogOf(node);
+  const before = dialog.ownerDocument.activeElement;
+  focusFirstTabbable(dialog, { preventScroll: true });
+  const after = dialog.ownerDocument.activeElement as HTMLElement;
+  const box = after === before ? null : hidingBox(after, dialog);
+  if (!box) return;
+  const target = trapped ? box : dialog;
+  target.style.outline = 'none';
+  focusItself(target);
 }

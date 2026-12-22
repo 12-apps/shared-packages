@@ -164,8 +164,9 @@ const { stack, push, pop, clear } = useModalStack();
 
 - Full keyboard navigation support (Tab, Shift+Tab, Escape)
 - Focus trapped within active modal
-- On open, focus moves to the first tabbable control inside the dialog, or to the dialog when it has none; an `autoFocus` of yours inside it wins (not in a `keepMounted` panel that mounted closed: React applies `autoFocus` only at mount). Moving focus to the first tabbable control does not scroll the panel. Closing gives focus back to the opener
-- The Enter that opened the panel, still held, does not press the focused control; release it and press again
+- On open, focus moves to the first tabbable control inside the dialog, or to the dialog when it has none; an `autoFocus` of yours inside it wins (not in a `keepMounted` panel that mounted closed: React applies `autoFocus` only at mount). Closing gives focus back to the opener
+- The panel does not scroll to take that focus. When the first tabbable control is out of view there (a long panel with `hideHeader` or `hideClose`), the box that scrolls takes the focus instead, inside the dialog, with no ring and no tab stop: the arrows and Page Down scroll it, Tab goes to the control and Shift+Tab to the last one. With `disableFocusTrap` the dialog itself takes it
+- An Enter or Space that is still held from before the panel opened reaches nothing in it (no press, no form submit, no new line) until it is pressed again. A key pressed inside the panel repeats as usual
 - Proper ARIA attributes for screen readers
 - Semantic HTML structure
 - Accessible loading states

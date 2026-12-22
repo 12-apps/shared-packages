@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
+import ButtonBase from '@mui/material/ButtonBase/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
@@ -720,43 +721,313 @@ export const NestedPanelsGiveFocusBack: Story = {
   },
 };
 
-const LongPanel = (props: { hideHeader?: boolean; hideClose?: boolean }) => (
+type Panel = { hideHeader?: boolean; hideClose?: boolean };
+
+const Openable = ({ children, ...panel }: Panel & { children: React.ReactNode }) => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <TestWrapper>
+      <Button
+        onClick={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === ' ') setOpen(true);
+        }}
+      >
+        Open panel
+      </Button>
+      <StackedModal
+        {...panel}
+        open={open}
+        onClose={() => setOpen(false)}
+        navigationTitle="Held key"
+        backLabel="Back"
+        modalId="held-key-modal"
+      >
+        <StackedModalContent>{children}</StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
+/** What the browser does with an Enter that nothing prevented. */
+const actOnEnter = (target: HTMLElement) => {
+  if (target instanceof HTMLButtonElement) target.click();
+  if (target instanceof HTMLInputElement) target.form?.requestSubmit();
+  if (target instanceof HTMLTextAreaElement) target.value += '\n';
+};
+
+/** One key event, and what follows it when nothing prevents it. */
+const keyDown = async (target: HTMLElement, key = 'Enter', repeat = false) => {
+  const goes = await fireEvent.keyDown(target, { key, repeat });
+  if (goes && key === 'Enter') actOnEnter(target);
+  return goes;
+};
+const held = (target: HTMLElement, key = 'Enter') => keyDown(target, key, true);
+const keyUp = (target: HTMLElement, key = 'Enter') => fireEvent.keyUp(target, { key });
+
+const openedPanel = async () => {
+  const dialog = await within(document.body).findByRole('dialog');
+  await afterTheSlide();
+  return dialog;
+};
+const opener = () => within(document.body).getByText('Open panel');
+/** Presses Enter on the opener and keeps it down. */
+const openHolding = async () => {
+  await keyDown(opener());
+  return openedPanel();
+};
+const closeButton = (dialog: HTMLElement) => must(within(dialog).getByTestId('CloseIcon').closest('button'));
+const panelGone = () =>
+  waitFor(() => expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 });
+
+export const HeldOpeningKeyDoesNotPressClose: Story = {
+  render: () => (
+    <Openable>
+      <input aria-label="Note" />
+    </Openable>
+  ),
+  play: async () => {
+    const dialog = await openHolding();
+    const close = closeButton(dialog);
+    await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
+    await expect(await held(close)).toBe(false);
+    await expect(await held(within(dialog).getByRole('textbox', { name: 'Note' }))).toBe(false);
+    await expect(within(document.body).getByRole('dialog')).toBe(dialog);
+
+    // Released, the next press is a deliberate one.
+    await keyUp(close);
+    await keyDown(close);
+    await panelGone();
+  },
+};
+
+export const HeldCloseReopensOnce: Story = {
+  render: () => (
+    <Openable>
+      <Typography>Body</Typography>
+    </Openable>
+  ),
+  play: async () => {
+    await userEvent.click(opener());
+    await keyDown(closeButton(await openedPanel()));
+    await panelGone();
+    await waitFor(() => expect(opener()).toHaveFocus());
+
+    // The key held on Fechar reaches the opener again, which opens the panel...
+    await held(opener());
+    const reopened = await openedPanel();
+    // ...where it presses nothing.
+    await expect(await held(closeButton(reopened))).toBe(false);
+    await afterTheSlide();
+    await expect(within(document.body).getByRole('dialog')).toBe(reopened);
+  },
+};
+
+const added = fn();
+
+export const KeyPressedInsideRepeats: Story = {
+  render: () => (
+    <Openable>
+      <Button onClick={added}>Add one</Button>
+    </Openable>
+  ),
+  play: async () => {
+    added.mockClear();
+    let dialog = await openHolding();
+    await keyUp(closeButton(dialog));
+    const add = within(dialog).getByRole('button', { name: 'Add one' });
+    await keyDown(add);
+    for (let repeat = 0; repeat < 3; repeat += 1) await expect(await held(add)).toBe(true);
+    await expect(added).toHaveBeenCalledTimes(4);
+    await expect(await keyUp(add)).toBe(true);
+
+    await userEvent.click(closeButton(dialog));
+    await panelGone();
+    dialog = await openHolding();
+    await expect(await held(within(dialog).getByRole('button', { name: 'Add one' }))).toBe(false);
+    await expect(added).toHaveBeenCalledTimes(4);
+  },
+};
+
+export const LostReleaseIsForgotten: Story = {
+  render: () => (
+    <Openable>
+      <Button>Add one</Button>
+    </Openable>
+  ),
+  play: async () => {
+    const dialog = await openHolding();
+    await keyUp(closeButton(dialog));
+    const add = within(dialog).getByRole('button', { name: 'Add one' });
+
+    // Pressed inside, the release never heard, and the window loses focus.
+    await keyDown(add);
+    await fireEvent.blur(window);
+    await expect(await held(add)).toBe(false);
+
+    // Pressed inside, then the same key starts again outside the panel.
+    await keyDown(add);
+    await fireEvent.keyDown(document.body, { key: 'Enter' });
+    await expect(await held(add)).toBe(false);
+  },
+};
+
+const submitted = fn();
+
+export const HeldOpeningKeySubmitsNoForm: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted();
+        }}
+      >
+        <input aria-label="Name" />
+      </form>
+    </Openable>
+  ),
+  play: async () => {
+    submitted.mockClear();
+    const dialog = await openHolding();
+    const name = within(dialog).getByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    await held(name);
+    await held(name);
+    await expect(submitted).toHaveBeenCalledTimes(0);
+    await keyUp(name);
+    await keyDown(name);
+    await expect(submitted).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const HeldOpeningKeyAddsNoLine: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <textarea aria-label="Note" />
+    </Openable>
+  ),
+  play: async () => {
+    const dialog = await openHolding();
+    const note = within(dialog).getByRole('textbox', { name: 'Note' });
+    await waitFor(() => expect(note).toHaveFocus());
+    await held(note);
+    await held(note);
+    await expect(note).toHaveValue('');
+    await keyUp(note);
+    await keyDown(note);
+    await held(note);
+    await expect(note).toHaveValue('\n\n');
+  },
+};
+
+const chosen = fn();
+
+export const OpeningSpaceReleasedPressesNothing: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <ButtonBase component="div" onClick={chosen}>
+        Choose
+      </ButtonBase>
+    </Openable>
+  ),
+  play: async () => {
+    chosen.mockClear();
+    await keyDown(opener(), ' ');
+    const choose = within(await openedPanel()).getByRole('button', { name: 'Choose' });
+    await waitFor(() => expect(choose).toHaveFocus());
+    await keyUp(choose, ' ');
+    await expect(chosen).toHaveBeenCalledTimes(0);
+    await keyDown(choose, ' ');
+    await keyUp(choose, ' ');
+    await expect(chosen).toHaveBeenCalledTimes(1);
+  },
+};
+
+const heardDown = fn();
+const heardUp = fn();
+
+export const OpeningKeyReachesNoHandler: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <Button onKeyDown={heardDown} onKeyUp={heardUp}>
+        Listen
+      </Button>
+    </Openable>
+  ),
+  play: async () => {
+    heardDown.mockClear();
+    heardUp.mockClear();
+    const listen = within(await openHolding()).getByRole('button', { name: 'Listen' });
+    await waitFor(() => expect(listen).toHaveFocus());
+    await held(listen);
+    await keyUp(listen);
+    await expect(heardDown).toHaveBeenCalledTimes(0);
+    await expect(heardUp).toHaveBeenCalledTimes(0);
+
+    // Any other key passes, held or released.
+    await held(listen, 'ArrowDown');
+    await keyUp(listen, 'ArrowDown');
+    await expect(heardDown).toHaveBeenCalledTimes(1);
+    await expect(heardUp).toHaveBeenCalledTimes(1);
+  },
+};
+
+const agreed = fn();
+
+const Lines = ({ of }: { of: string }) => (
+  <>
+    {Array.from({ length: 60 }, (_, line) => (
+      <Typography key={line} sx={{ py: 1 }}>{`Line ${line + 1} of ${of}`}</Typography>
+    ))}
+  </>
+);
+
+/** A caller picking the first focus itself, without scrolling to it. */
+// eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- DOM focus() is synchronous, and is the story's set-up
+const focusInPlace = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
+
+const LongPanel = ({ picked, ...panel }: Panel & { picked?: boolean; disableFocusTrap?: boolean }) => (
   <TestWrapper>
     <StackedModal
-      {...props}
+      {...panel}
       open
       onClose={fn()}
+      aria-labelledby={panel.hideHeader ? 'long-title' : undefined}
       navigationTitle="Long"
       backLabel="Back"
       modalId="long-modal"
       dataTestId="long-modal"
     >
       <StackedModalContent>
-        {Array.from({ length: 60 }, (_, line) => (
-          <Typography key={line} sx={{ py: 1 }}>{`Line ${line + 1} of the text`}</Typography>
-        ))}
-        <Button>Agree</Button>
-        {Array.from({ length: 60 }, (_, line) => (
-          <Typography key={line} sx={{ py: 1 }}>{`Line ${line + 1} of the small print`}</Typography>
-        ))}
-        <Button>Refuse</Button>
+        {panel.hideHeader && <Typography id="long-title">Long</Typography>}
+        <Lines of="the text" />
+        <Button ref={picked ? focusInPlace : undefined} onClick={agreed}>
+          Agree
+        </Button>
+        <Lines of="the small print" />
       </StackedModalContent>
     </StackedModal>
   </TestWrapper>
 );
 
 const opensAtItsStart: Story['play'] = async () => {
-  const screen = within(document.body);
-  const agree = await screen.findByRole('button', { name: 'Agree' });
-  await waitFor(() => expect(agree).toHaveFocus(), { timeout: 3000 });
-  await afterTheSlide();
-  const content = screen.getByTestId('long-modal-content');
+  agreed.mockClear();
+  const dialog = await openedPanel();
+  await expect(dialog).toHaveAccessibleName('Long');
+  // The box that scrolls, so the arrows scroll it: no tab stop and no ring.
+  const content = within(dialog).getByTestId('long-modal-content');
+  await waitFor(() => expect(content).toHaveFocus(), { timeout: 3000 });
+  await expect(content).toHaveAttribute('tabindex', '-1');
+  await expect(content.style.outlineStyle).toBe('none');
   /* eslint-disable test-flakiness/no-viewport-dependent -- where the panel scrolled is what this asserts, on content sized far past any viewport */
   await expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
   await expect(content.scrollTop).toBe(0);
+  await userEvent.keyboard('{Enter}');
+  await expect(agreed).toHaveBeenCalledTimes(0);
   await userEvent.tab();
-  const refuse = screen.getByRole('button', { name: 'Refuse' });
-  await waitFor(() => expect(refuse).toHaveFocus());
+  const agree = within(dialog).getByRole('button', { name: 'Agree' });
+  await waitFor(() => expect(agree).toHaveFocus());
   await waitFor(() => expect(content.scrollTop).toBeGreaterThan(0));
   /* eslint-enable test-flakiness/no-viewport-dependent */
 };
@@ -771,54 +1042,74 @@ export const LongPanelWithoutCloseOpensAtItsStart: Story = {
   play: opensAtItsStart,
 };
 
-const OpenedByKeyboard = () => {
-  const [open, setOpen] = React.useState(false);
-  return (
-    <TestWrapper>
-      <Button onClick={() => setOpen(true)}>Open panel</Button>
-      <StackedModal
-        open={open}
-        onClose={() => setOpen(false)}
-        navigationTitle="Held key"
-        backLabel="Back"
-        modalId="held-key-modal"
-      >
-        <StackedModalContent>
-          <input aria-label="Note" />
-        </StackedModalContent>
-      </StackedModal>
-    </TestWrapper>
-  );
-};
-
-/** An auto-repeat as the browser would act on it: it presses unless prevented. */
-const repeatKey = async (target: HTMLElement, key: string) => {
-  const goesThrough = await fireEvent.keyDown(target, { key, repeat: true });
-  if (goesThrough && target instanceof HTMLButtonElement) target.click();
-  return goesThrough;
-};
-
-export const HeldOpeningKeyDoesNotPressClose: Story = {
-  render: () => <OpenedByKeyboard />,
+/** With no focus trap the box would let Shift+Tab out, so the dialog takes the focus. */
+export const UntrappedLongPanelFocusesTheDialog: Story = {
+  render: () => <LongPanel hideHeader disableFocusTrap />,
   play: async () => {
-    const screen = within(document.body);
-    screen.getByRole('button', { name: 'Open panel' }).focus(); // eslint-disable-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- the key press needs its opener focused; focus() is synchronous
-    await userEvent.keyboard('{Enter>}');
-    const dialog = await screen.findByRole('dialog');
-    const close = must(within(dialog).getByTestId('CloseIcon').closest('button'));
-    await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
+    const dialog = await openedPanel();
+    await waitFor(() => expect(dialog).toHaveFocus(), { timeout: 3000 });
+  },
+};
 
-    await expect(await repeatKey(close, 'Enter')).toBe(false);
-    await expect(await repeatKey(close, ' ')).toBe(false);
-    await afterTheSlide();
-    await expect(screen.getByRole('dialog')).toBe(dialog);
+/** A control the caller focused stays, seen or not. */
+export const CallerChoiceBelowTheFoldStays: Story = {
+  render: () => <LongPanel hideHeader picked />,
+  play: async () => {
+    const agree = within(await openedPanel()).getByRole('button', { name: 'Agree' });
+    await waitFor(() => expect(agree).toHaveFocus());
+  },
+};
 
-    // A text field keeps its repeats.
-    await expect(await repeatKey(within(dialog).getByRole('textbox', { name: 'Note' }), ' ')).toBe(true);
+/** The first control inside a box of its own, which clips it or not. */
+const Boxed = ({ overflow, top }: { overflow: 'hidden' | 'visible'; top: number }) => (
+  <Openable hideHeader>
+    <div style={{ height: 40, overflow }}>
+      <Button sx={{ height: 40, position: 'relative', top }}>Boxed</Button>
+    </div>
+  </Openable>
+);
 
-    // Released, the next press is a deliberate one.
-    await userEvent.keyboard('{/Enter}{Enter}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 });
+const focusLands = (where: 'control' | 'box'): Story['play'] =>
+  async () => {
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    const button = within(dialog).getByRole('button', { name: 'Boxed' });
+    const target = where === 'box' ? must(button.parentElement) : button;
+    await waitFor(() => expect(target).toHaveFocus(), { timeout: 3000 });
+  };
+
+export const ControlMostlyCutBelowGivesItsBoxFocus: Story = {
+  render: () => <Boxed overflow="hidden" top={30} />,
+  play: focusLands('box'),
+};
+
+export const ControlMostlyCutAboveGivesItsBoxFocus: Story = {
+  render: () => <Boxed overflow="hidden" top={-30} />,
+  play: focusLands('box'),
+};
+
+export const ControlMostlyShownKeepsFocus: Story = {
+  render: () => <Boxed overflow="hidden" top={10} />,
+  play: focusLands('control'),
+};
+
+export const ControlOutsideABoxThatClipsNothingKeepsFocus: Story = {
+  render: () => <Boxed overflow="visible" top={60} />,
+  play: focusLands('control'),
+};
+
+/** A short page body with hidden overflow, as a scroll lock leaves it, does not hide the control. */
+export const BoxesAroundTheDialogAreNotRead: Story = {
+  render: () => <Boxed overflow="visible" top={0} />,
+  play: async (context) => {
+    const { style } = document.body;
+    const before = style.cssText;
+    style.cssText = 'height: 1px; min-height: 0; padding: 0; overflow: hidden';
+    try {
+      await focusLands('control')?.(context);
+    } finally {
+      style.cssText = before;
+    }
   },
 };
 
