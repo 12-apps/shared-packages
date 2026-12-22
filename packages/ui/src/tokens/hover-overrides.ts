@@ -66,9 +66,10 @@ const OVERRIDES: Components<Theme> = {
           },
         }),
       ),
-      // An avatar rests on `dark` under `contrastText` in every look of the chip.
+      // An avatar rests on `dark` under `contrastText` in every look of the chip, but MUI states
+      // that pair for these two roles only: any other avatar keeps MUI's grey ink, so it gets no fill.
       variant(
-        () => true,
+        ({ color }) => color === 'primary' || color === 'secondary',
         (color) => (fill) => ({ [`& .MuiChip-avatarColor${capital(color)}`]: { backgroundColor: fill } }),
       ),
     ),

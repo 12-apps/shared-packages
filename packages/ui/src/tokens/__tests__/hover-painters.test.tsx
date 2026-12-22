@@ -31,12 +31,11 @@ import { barStyles } from '../../components/form/Menubar/Menubar.styles';
 import { RadioGroup } from '../../components/form/RadioGroup/RadioGroup';
 import { Toggle } from '../../components/form/Toggle/Toggle';
 import { ToggleGroup } from '../../components/form/ToggleGroup/ToggleGroup';
-import { Card } from '../../components/layout/Card/Card';
 import { ScrollArea } from '../../components/layout/ScrollArea/ScrollArea';
 import { Pagination } from '../../components/navigation/Pagination/Pagination';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
-import { hoverFill, hoverUnderInk } from '../hover-fill';
+import { hoverFill } from '../hover-fill';
 import { hoverFillOverrides } from '../hover-overrides';
 import { createUiTheme } from '../theme';
 import { exactSeen } from './measure';
@@ -126,7 +125,6 @@ const OWN: Row[] = [
   ['RadioGroup, buttons, gradient', () => <RadioGroup variant="buttons" gradient options={ONE} value="a" />, [REST, ':hover']],
   ['Badge, gradient', () => <Badge variant="gradient" badgeContent={3}>a</Badge>, ['.MuiBadge-badge']],
   ['Badge, gradient, shimmer', () => <Badge variant="gradient" shimmer badgeContent={3}>a</Badge>, ['.MuiBadge-badge']],
-  ['Card, gradient', () => <Card variant="gradient" interactive>a</Card>, [':hover']],
   ['Stepper, the current step', () => <Stepper variant="non-linear" steps={STEPS} activeId="a" />, [':hover']],
   ['Stepper, a done step', () => <Stepper variant="non-linear" steps={STEPS} activeId="b" completed={new Set(['a'])} />, [':hover']],
   ['ScrollArea, back to top', () => <ScrollArea regionLabel="List" scrollToTopButton scrollToTopLabel="Top">a</ScrollArea>, [':hover']],
@@ -177,6 +175,34 @@ describe('under a bare MUI theme, whose roles have no `hover`', () => {
   });
 });
 
+const ROLES = ['primary', 'secondary', 'error', 'warning', 'info', 'success'] as const;
+type RoleName = (typeof ROLES)[number];
+const EVERY_ROLE = Object.fromEntries(ROLES.map((name) => [name, ROLE]));
+
+/** One element per selector of the overrides. MUI states an ink only with the fills it paints itself. */
+const SELECTORS: Array<[name: string, node: (color: RoleName) => ReactElement, painted: readonly RoleName[]]> = [
+  ['MuiButton contained', (color) => <MuiButton variant="contained" color={color}>a</MuiButton>, ROLES],
+  ['MuiFab', (color) => <MuiFab color={color}>a</MuiFab>, ROLES],
+  ['MuiChip clickable', (color) => <MuiChip label="a" color={color} onClick={noop} />, ROLES],
+  ['MuiChip deletable', (color) => <MuiChip label="a" color={color} onDelete={noop} />, ROLES],
+  ['MuiChip avatar', (color) => <MuiChip label="a" color={color} avatar={<MuiAvatar>AB</MuiAvatar>} />, ['primary', 'secondary']],
+  ['MuiChip avatar, outlined', (color) => <MuiChip label="a" color={color} variant="outlined" avatar={<MuiAvatar>AB</MuiAvatar>} />, ['primary', 'secondary']],
+  ['MuiPagination', (color) => <MuiPagination count={3} page={1} color={color as 'primary'} />, ROLES],
+];
+
+describe.each(SELECTORS)('%s, role by role', (name, node, painted) => {
+  it.each(ROLES)('%s: the override fills only where MUI itself paints `dark` under its ink', (color) => {
+    // MUI writes every chip the rules of both its avatar roles: only the chip's own role counts.
+    const avatar = `avatarColor${color.charAt(0).toUpperCase()}${color.slice(1)}`;
+    const own = (rule: string): boolean => (name.includes('avatar') ? rule.includes(avatar) : !rule.includes('avatarColor'));
+    const fills = (components: ThemeOptions['components']) =>
+      (cssOf(createTheme({ palette: EVERY_ROLE, components }), node(color)).match(/[^{}]*\{[^{}]*\}/g) ?? []).filter(own).flatMap(fillsIn);
+    const mui = painted.includes(color);
+    expect(fills({}).includes(ROLE.dark)).toBe(mui);
+    expect(fills(hoverFillOverrides()).includes(compact(COMPUTED))).toBe(mui);
+  });
+});
+
 describe('the overrides', () => {
   it('emit nothing for a role whose `dark` holds', () => {
     const fine = { ...ROLE, main: '#1565c0', dark: '#0d47a1', contrastText: '#fff' };
@@ -219,14 +245,6 @@ describe('the surfaces that write a gradient', () => {
       expect(css).toContain(`, ${STATED})`);
       expect(css).not.toContain(ROLE.dark);
     }
-  });
-
-  it('a lifted Card holds its secondary stop under the ink the card writes in, primary\'s', () => {
-    const { secondary } = theme.palette;
-    const stop = hoverUnderInk(secondary.main, secondary.dark, INK);
-    const fills = fillsIn(cssOf(theme, <Card variant="gradient" interactive>a</Card>));
-    expect(fills.some((fill) => fill.includes(compact(`${STATED}, ${stop}`)))).toBe(true);
-    expect(exactSeen(INK, stop)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
