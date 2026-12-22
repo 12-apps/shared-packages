@@ -203,7 +203,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
               ...partSizeSx(theme, size, sizing),
               paddingTop: 0,
               paddingBottom: 0,
-              ...(framed ? { ...framedPartSx(sidePadding), ...framedRestSx(theme) } : {}),
+              ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme) } : {}),
 
               ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
               ...(framed ? framedDisabledSx(theme) : {}),

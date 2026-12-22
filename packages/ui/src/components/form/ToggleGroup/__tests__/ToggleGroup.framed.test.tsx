@@ -169,3 +169,23 @@ describe('ToggleGroup look="framed": disabled and busy', () => {
     expect(group).toHaveAttribute('aria-busy', 'true');
   });
 });
+
+describe('ToggleGroup look="framed": several chosen parts', () => {
+  /** The side margin each part after the first ends up with. */
+  const lefts = (look: 'framed' | 'grouped', value: string[]) => {
+    const { part } = draw({ look, variant: 'multiple', value, options: options.map((option) => ({ ...option, disabled: false })) });
+    const found = ['linux', 'android'].map((id) => ruleStyle(part(id))['margin-left']);
+    cleanup();
+    return found;
+  };
+
+  it('keeps the gap between chosen neighbours, two or three, so the parts stay equal', () => {
+    expect(lefts('framed', ['windows', 'linux'])[0]).toBe('4px');
+    expect(lefts('framed', ['linux', 'android'])[1]).toBe('4px');
+    expect(lefts('framed', ['windows', 'linux', 'android'])).toEqual(['4px', '4px']);
+  });
+
+  it('leaves the grouped look joining them, as before', () => {
+    expect(lefts('grouped', ['windows', 'linux'])[0]).toBe('0');
+  });
+});

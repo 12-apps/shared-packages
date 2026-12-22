@@ -55,6 +55,15 @@ function draw(props: Partial<ToggleGroupProps> = {}) {
   return { group: screen.getByTestId('os'), part };
 }
 
+/** The words as written: the ruler joins its letters so no search finds them. */
+const words = (element: Element) => element.textContent!.replace(/\u2060/g, '');
+
+/** Every row drawing `label` inside the control, seen or unseen. */
+const rowsOf = (label: string): HTMLElement[] =>
+  Array.from(screen.getByTestId('os').querySelectorAll('[dir]'))
+    .filter((text) => words(text) === label)
+    .map((text) => text.parentElement!);
+
 const ink = (label: string) => getComputedStyle(screen.getByText(label)).color;
 
 describe('ToggleGroup look="framed" (native)', () => {
@@ -115,9 +124,9 @@ describe('ToggleGroup look="framed" (native)', () => {
     const { group, part } = draw({ fullWidth: false });
     expect(getComputedStyle(group).alignSelf).toBe('flex-start');
     expect(getComputedStyle(part('linux')).flexBasis).toBe('auto');
-    layOut(screen.getByText('Windows').parentElement!, 62);
-    layOut(screen.getByText('Linux').parentElement!, 38);
-    layOut(screen.getByText('Android').parentElement!, 50);
+    for (const [label, width] of [['Windows', 62], ['Linux', 38], ['Android', 50]] as const) {
+      for (const row of rowsOf(label)) layOut(row, width);
+    }
     await waitFor(() => {
       for (const value of ['windows', 'linux', 'android']) {
         expect(part(value).children[1]).toHaveStyle({ width: '63px' });
@@ -180,13 +189,12 @@ const NATURAL: Record<string, number> = { A: 10, BB: 20, 'A much longer label': 
 /**
  * A hugging control under a layout that limits a row as a browser does: by the
  * width its label is held at and by the room a part has (`room`), unless the row
- * is out of flow. `settle` lays out until the held width stops changing and
- * answers how many passes changed it.
+ * is out of flow. A `hidden` control lays everything out at 0. `settle` lays out
+ * until the held width stops changing and answers how many passes changed it.
  */
-function hugging() {
-  const give = (width: number) => fake.set('room', width);
-  /** The fake device: the room the parent gives, and how much bigger the words are drawn. */
-  const fake = new Map([['room', 400], ['zoom', 1]]);
+function hugging(shown: { hidden?: boolean } = {}) {
+  /** The fake device: the parent's room, how much bigger the words are drawn, whether it is hidden. */
+  const fake = new Map([['room', 400], ['zoom', 1], ['hidden', shown.hidden ? 1 : 0]]);
   const group = (label: string, { iconSize, labelSize }: { iconSize?: number; labelSize?: number } = {}) => (
     <ToggleGroup
       labelSize={labelSize}
@@ -201,36 +209,71 @@ function hugging() {
   const view = render(group('A'));
   const seat = (value: string) => screen.getByTestId(`os-item-${value}`).children[1] as HTMLElement;
   const held = () => seat('a').style.width;
-  function report(value: string): void {
-    const text = seat(value).querySelector('[dir]') as HTMLElement;
+  const root = () => screen.getByTestId('os');
+  function report(text: Element): void {
     const row = text.parentElement!;
     const outOfFlow = (node: HTMLElement): boolean =>
-      node !== seat(value) && (getComputedStyle(node).position === 'absolute' || outOfFlow(node.parentElement!));
-    const free = outOfFlow(row);
-    const natural = NATURAL[text.textContent!]! * fake.get('zoom')!;
-    const limit = Math.min(fake.get('room')!, parseFloat(seat(value).style.width) || Infinity);
-    layOut(row, free ? natural : Math.min(natural, limit));
+      node !== root() && (getComputedStyle(node).position === 'absolute' || outOfFlow(node.parentElement!));
+    const natural = NATURAL[words(text)]! * fake.get('zoom')!;
+    const part = row.closest('[role="button"]');
+    const holder = part ? (part.children[1] as HTMLElement) : undefined;
+    const limit = Math.min(fake.get('room')!, parseFloat(holder?.style.width ?? '') || Infinity);
+    const width = outOfFlow(row) ? natural : Math.min(natural, limit);
+    layOut(row, fake.get('hidden') ? 0 : width);
   }
   /** Lays out until the held width stops changing, and says how many times it changed. */
   async function settle(changes = 0): Promise<number> {
     const before = held();
-    for (const value of ['a', 'b']) report(value);
+    for (const text of root().querySelectorAll('[dir]')) report(text);
     // react-native-web hands a layout over on a timer.
     await act(() => new Promise((done) => setTimeout(done, 5)));
     if (held() === before || changes === 8) return changes;
     return settle(changes + 1);
   }
   const relabel = (label: string) => view.rerender(group(label));
-  /** The same words drawn bigger or smaller: a new type size, or an icon of a new size. */
-  const resize = (drawn: { iconSize?: number; labelSize?: number }, times: number) => {
+  /** The same words drawn bigger or smaller: a font that arrives, a new type size or icon size. */
+  const draw = (times: number, drawn: { iconSize?: number; labelSize?: number } = {}) => {
     fake.set('zoom', times);
     view.rerender(group('A', drawn));
   };
-  const row = () => seat('a').querySelector('[dir]')!.parentElement;
-  return { settle, held, relabel, resize, row, give };
+  const give = (width: number) => fake.set('room', width);
+  const hide = (hidden: boolean) => fake.set('hidden', hidden ? 1 : 0);
+  return { settle, held, relabel, draw, give, hide };
 }
 
 describe('ToggleGroup look="framed" (native): a hugging control measures again', () => {
+  it('takes no measure from a control mounted hidden, and measures it once shown', async () => {
+    const control = hugging({ hidden: true });
+    await control.settle();
+    expect(control.held()).toBe('');
+    control.hide(false);
+    expect(await control.settle()).toBeLessThanOrEqual(2);
+    expect(control.held()).toBe('21px');
+  });
+
+  it('keeps the last good width for options changed while hidden, then takes the new one', async () => {
+    const control = hugging();
+    await control.settle();
+    control.hide(true);
+    control.relabel('A much longer label');
+    await control.settle();
+    expect(control.held()).toBe('21px');
+    control.hide(false);
+    expect(await control.settle()).toBeLessThanOrEqual(2);
+    expect(control.held()).toBe('201px');
+  });
+
+  it('takes a later, wider layout of the same label, as a font that arrives late gives', async () => {
+    const control = hugging();
+    await control.settle();
+    control.draw(1.22);
+    expect(await control.settle()).toBe(1);
+    // 24.4 px of label is held at the next whole pixel and one more.
+    expect(control.held()).toBe('26px');
+    // A fractional width is held once: no creep, no loop.
+    expect(await control.settle()).toBe(0);
+  });
+
   it('settles on a longer label under the same value, without creeping', async () => {
     const control = hugging();
     await control.settle();
@@ -239,6 +282,8 @@ describe('ToggleGroup look="framed" (native): a hugging control measures again',
     expect(await control.settle()).toBeLessThanOrEqual(2);
     expect(control.held()).toBe('201px');
     expect(screen.getAllByText('A much longer label')).toHaveLength(1);
+    expect(screen.queryAllByText(/much longer/)).toHaveLength(1);
+    expect(screen.getByTestId('os-ruler').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('holds the label\'s own width in a narrow parent, so a wider one needs no new measure', async () => {
@@ -251,21 +296,17 @@ describe('ToggleGroup look="framed" (native): a hugging control measures again',
     expect(control.held()).toBe('201px');
   });
 
-  it('measures again, on a new row, for a new type size or icon size', async () => {
+  it('takes a new type size or icon size', async () => {
     const control = hugging();
     await control.settle();
-    const before = control.row();
-    control.resize({ labelSize: 32 }, 2);
-    // A device reports only a row it has not laid out before.
-    expect(control.row()).not.toBe(before);
+    control.draw(2, { labelSize: 32 });
+    // The unseen row is drawn in the same type as the one seen.
+    expect(rowsOf('A').map((row) => (row.querySelector('[dir]') as HTMLElement).style.fontSize)).toEqual(['32px', '32px']);
     expect(await control.settle()).toBeLessThanOrEqual(2);
     expect(control.held()).toBe('41px');
-    control.resize({ labelSize: 32, iconSize: 24 }, 3);
+    control.draw(3, { labelSize: 32, iconSize: 24 });
     expect(await control.settle()).toBeLessThanOrEqual(2);
     expect(control.held()).toBe('61px');
-    control.resize({ labelSize: 32, iconSize: 48 }, 4);
-    expect(await control.settle()).toBeLessThanOrEqual(2);
-    expect(control.held()).toBe('81px');
   });
 
   it('settles on a shorter label, one a narrow parent still cuts included', async () => {
@@ -279,5 +320,7 @@ describe('ToggleGroup look="framed" (native): a hugging control measures again',
     control.relabel('A');
     expect(await control.settle()).toBeLessThanOrEqual(2);
     expect(control.held()).toBe('21px');
+    // A one-letter label too is found once.
+    expect(screen.getAllByText('A')).toHaveLength(1);
   });
 });

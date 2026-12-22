@@ -29,9 +29,11 @@ export function framedFrameSx(theme: Theme, fullWidth: boolean): Record<string, 
 /**
  * One part's box. Its side padding is two spacers, not `padding`: in a narrow
  * part they give their room to the label before it is cut, which padding
- * never does.
+ * never does. `gap` is the grouped part's own side margin: MUI takes it away
+ * from a chosen part after a chosen one (`multiple`), which would leave the
+ * parts unequal.
  */
-export function framedPartSx(sidePadding: string): Record<string, unknown> {
+export function framedPartSx(sidePadding: string, gap: string): Record<string, unknown> {
   const spacer = { content: '""', flex: '0 1 auto', width: sidePadding, minWidth: 0 };
   return {
     minWidth: 0,
@@ -40,6 +42,8 @@ export function framedPartSx(sidePadding: string): Record<string, unknown> {
     whiteSpace: 'nowrap',
     '&::before': spacer,
     '&::after': spacer,
+    // One class more than MUI's own rule, so it wins wherever the two are written.
+    '.MuiToggleButtonGroup-root > .MuiToggleButton-root.Mui-selected + &.MuiToggleButton-root.Mui-selected': { marginLeft: gap },
   };
 }
 
