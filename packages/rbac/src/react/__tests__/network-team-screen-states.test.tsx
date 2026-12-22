@@ -113,10 +113,11 @@ describe('Equipe da rede screen: a viewer who manages Belo Horizonte only (R-Q5)
     expect(where.textContent).toContain(copy.root);
     expect(where.textContent).toContain(copy.panel.lockedNote);
     await waitFor(() => expect(within(panel).queryByTestId('network-team-access-0-where-trigger')).toBeNull());
-    const admin = within(panel).getByRole('checkbox', { name: 'Administrador' });
-    expect(admin).toHaveProperty('checked', true);
-    expect(admin).toHaveProperty('disabled', true);
+    // R2-ui-1: the role it holds reads as text, never as a disabled tick.
+    const locked = within(panel).getByTestId('network-team-access-0');
+    expect(within(locked).getByTestId('network-team-access-0-management-held').textContent).toBe('Administrador');
     await waitFor(() => {
+      expect(within(locked).queryAllByRole('checkbox')).toHaveLength(0);
       expect(within(panel).queryByRole('checkbox', { name: 'Garçom' })).toBeNull();
       expect(within(panel).queryByTestId('network-team-access-0-remove')).toBeNull();
     });
@@ -128,7 +129,13 @@ describe('Equipe da rede screen: a viewer who manages Belo Horizonte only (R-Q5)
     expect(within(panel).getByTestId('network-team-access-0-where-trigger')).toBeTruthy();
     const sibling = within(panel).getByTestId('network-team-access-1');
     expect(within(sibling).getByTestId('network-team-access-1-where-locked').textContent).toContain('Pinheiros');
-    expect(within(sibling).getByRole('checkbox', { name: 'Garçom' })).toHaveProperty('disabled', true);
+    // R2-ui-1: a viewer at 'bh' reads the locked access's roles as text, with no role checkbox on it.
+    const heldText = within(sibling)
+      .getAllByTestId(/^network-team-access-1-.*-held$/)
+      .map((line) => line.textContent)
+      .join(', ');
+    expect(heldText).toContain('Garçom');
+    await waitFor(() => expect(within(sibling).queryAllByRole('checkbox')).toHaveLength(0));
     // Two accesses (C-Q5): the one the viewer manages can come off, the locked one cannot.
     expect(within(panel).getByTestId('network-team-access-0-remove')).toBeTruthy();
     await waitFor(() => expect(within(panel).queryByTestId('network-team-access-1-remove')).toBeNull());

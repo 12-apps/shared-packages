@@ -63,6 +63,8 @@ function RoleGroupView(props: {
   roles: readonly NetworkRole[];
   block: AccessBlock;
   grantable: readonly string[];
+  /** Locked (R-Q5): the roles it holds read as text at full ink, never as disabled ticks. */
+  locked: boolean;
   onToggle: (role: string, checked: boolean) => void;
   testId: string;
 }): JSX.Element {
@@ -72,16 +74,20 @@ function RoleGroupView(props: {
       <Text variant="caption" fade={false} color="secondary" weight="medium">
         {props.title}
       </Text>
-      {props.roles.map((role) => (
-        <Checkbox
-          key={role.name}
-          label={role.label}
-          checked={props.block.roles.includes(role.name)}
-          disabled={!props.grantable.includes(role.name)}
-          onChange={(_event, checked) => props.onToggle(role.name, checked)}
-          dataTestId={`${testId}-${role.name}`}
-        />
-      ))}
+      {props.locked ? (
+        <Text dataTestId={`${testId}-held`}>{props.roles.map((role) => role.label).join(', ')}</Text>
+      ) : (
+        props.roles.map((role) => (
+          <Checkbox
+            key={role.name}
+            label={role.label}
+            checked={props.block.roles.includes(role.name)}
+            disabled={!props.grantable.includes(role.name)}
+            onChange={(_event, checked) => props.onToggle(role.name, checked)}
+            dataTestId={`${testId}-${role.name}`}
+          />
+        ))
+      )}
     </Stack>
   );
 }
@@ -127,7 +133,7 @@ export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
   const { copy } = words;
   const place = words.tree.byId.get(block.placeId);
   const testId = `network-team-access-${props.index}`;
-  // A locked block offers no role: it shows what it holds, each one locked.
+  // A locked block offers no role: it shows what it holds, as text.
   const grantable = props.locked ? [] : props.grantable;
   const groups = place
     ? roleGroupsAt(words.roles, place)
@@ -145,6 +151,7 @@ export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
             roles={roles}
             block={block}
             grantable={grantable}
+            locked={props.locked}
             onToggle={props.onToggle}
             testId={`${testId}-${group.kind}`}
           />
