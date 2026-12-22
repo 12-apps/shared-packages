@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Button } from './Button';
 import { createTheme, ThemeProvider, type Theme } from '../../../mui/styles';
+import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn, isTranslucent } from '../../../tokens/hold-contrast';
@@ -23,6 +24,7 @@ import { DataViewsCopyProvider } from '../../data-display/DataViews/data-views-c
 import { GridToolbar } from '../../data-display/DataViews/data-views-toolbar';
 import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip';
 import { ScheduleGrid } from '../../data-display/ScheduleGrid/ScheduleGrid';
+import { frameSx } from '../../data-display/ScheduleGrid/ScheduleGrid.styles';
 import { Table } from '../../data-display/Table/Table';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip';
 import { Text } from '../../typography/Text/Text';
@@ -145,9 +147,6 @@ const SURFACES: Record<string, (content: React.ReactElement) => React.ReactEleme
     </DataViewsCopyProvider>
   ),
   'ScheduleGrid corner': (content) => <ScheduleGrid columns={[]} groups={[]} cell={() => ({ blocks: [] })} corner={content} />,
-  'ScheduleGrid name': (content) => (
-    <ScheduleGrid columns={[]} groups={[{ title: 'Sala', rows: [{ id: 'ana', label: 'Ana', chips: content }] }]} cell={() => ({ blocks: [] })} />
-  ),
   Sidebar: (content) => <Sidebar>{content}</Sidebar>,
   AppHeader: (content) => <AppHeader actions={content} />,
   'vertical Menubar': (content) => <Menubar ariaLabel="Menu" orientation="vertical" items={[]} endContent={content} />,
@@ -189,9 +188,27 @@ it.each(['light', 'dark'] as const)('an uncoloured Text in a plain cell of a Tab
   expect(ink(word.closest('td'))).toBe(ink(screen.getByTestId('page')));
 });
 
-/** The dark bubbles, each open on `content`. */
+// Its names lie on the card itself while the days fit, and on the page's ground once they are pinned.
+it.each(['light', 'dark'] as const)('a Button in a ScheduleGrid name writes the card\u2019s ink until the names are pinned, %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+  const rows = [{ id: 'ana', label: 'Ana', chips: <Button variant="outline" data-testid="in-name">Abrir</Button> }];
+  render(
+    <ThemeProvider theme={theme}>
+      <Card variant="gradient"><ScheduleGrid columns={[]} groups={[{ title: 'Sala', rows }]} cell={() => ({ blocks: [] })} /></Card>
+    </ThemeProvider>,
+  );
+  const button = screen.getByTestId('in-name');
+  expect(painted(button, lastOf(declared(button, ''), 'color'))).toBe(theme.palette.primary.contrastText);
+  const pinned = JSON.stringify((frameSx(0, false) as (own: Theme) => object)(theme), (key, value: unknown) => (key === '& [role="rowheader"], & [data-sg-corner]' ? { pinned: value } : value));
+  expect(pinned).toContain(`"${CARD_INK_VAR}":"initial"`);
+  expect(pinned).toContain(`"color":"${theme.palette.text.primary}"`);
+});
+
+/** The bubbles that paint their ground, each open on `content`. */
 const BUBBLES: Record<string, (content: React.ReactElement) => React.ReactElement> = {
   Tooltip: (content) => <Tooltip open dataTestId="tip" title={content}><span>i</span></Tooltip>,
+  'light Tooltip': (content) => <Tooltip open variant="light" dataTestId="tip" title={content}><span>i</span></Tooltip>,
+  'light InteractiveTooltip': (content) => <InteractiveTooltip open variant="light" dataTestId="tip" hoverContent={content} pinnedContent={content}><span>i</span></InteractiveTooltip>,
   InteractiveTooltip: (content) => <InteractiveTooltip open dataTestId="tip" hoverContent={content} pinnedContent={content}><span>i</span></InteractiveTooltip>,
 };
 
@@ -210,6 +227,18 @@ describe.each(Object.keys(BUBBLES))('a see-through Button in a %s', (bubbleName)
     for (const state of ['', ':hover'] as const) {
       const ink = painted(button, lastOf(declared(button, state), 'color'));
       expect(exactSeen(ink, bubble.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // White on the see-through fill over the white bubble: 4.59:1 on main, 2.65:1 before the bubble stated its ink.
+  it.each(['light', 'dark'] as const)('a solid of a translucent brand reads on the bubble, %s', (mode) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, palette: { primary: SEEDS[0] as string } })));
+    render(<ThemeProvider theme={theme}>{BUBBLES[bubbleName]?.(<Button data-testid="in-tip">Abrir</Button>)}</ThemeProvider>);
+    const button = screen.getByTestId('in-tip');
+    const bubble = getComputedStyle(screen.getByTestId('tip-content'));
+    for (const state of ['', ':hover'] as const) {
+      const fill = lastOf(declared(button, state), 'background-color');
+      expect(exactSeen(lastOf(declared(button, ''), 'color'), inkOn(fill, bubble.backgroundColor))).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

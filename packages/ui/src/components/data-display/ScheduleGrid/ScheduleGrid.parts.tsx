@@ -243,7 +243,7 @@ export function GridCell(props: CellProps): React.JSX.Element {
 /** The first column: the person, as both views draw it. */
 function NameCell({ row }: { row: ScheduleGridRow }): React.JSX.Element {
   const sizes = { name: SCHEDULE_GRID_METRICS.rowName, meta: SCHEDULE_GRID_METRICS.rowMeta, chipsTop: 0.5 };
-  return offCard(<ScheduleNameCell row={row} role="rowheader" sx={nameCellSx} sizes={sizes} />);
+  return <ScheduleNameCell row={row} role="rowheader" sx={nameCellSx} sizes={sizes} />;
 }
 
 interface HeaderProps {

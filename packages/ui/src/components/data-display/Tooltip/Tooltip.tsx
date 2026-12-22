@@ -50,7 +50,7 @@ const variantStyles = (theme: Theme, variant?: string): CSSObject => {
     case "light":
       return {
         backgroundColor: absoluteInk(theme).white,
-        color: theme.palette.text.primary,
+        color: bubbleInk(theme, variant) ?? theme.palette.text.primary,
         border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
         boxShadow: theme.shadows[4],
       };
