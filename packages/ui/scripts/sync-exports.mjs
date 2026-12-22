@@ -23,7 +23,7 @@
 // Usage:
 //   node scripts/sync-exports.mjs           # write package.json#exports
 //   node scripts/sync-exports.mjs --check   # fail if it has drifted (CI)
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const check = process.argv.includes('--check');
 const entries = JSON.parse(readFileSync('entries.json', 'utf8'));
@@ -69,6 +69,17 @@ for (const name of Object.keys(nativeEntries)) {
     process.exit(1);
   }
 }
+// The one pattern: `src/icons/glyphs/` holds a generated module per glyph
+// (`generate-icon-paths.mjs`), and a line for each here would say nothing a `*` does
+// not. `buildEntries` already emits each as its own `_internal` module. They
+// are plain data, so there is no `react-native` condition: Metro takes the
+// same file every web bundler does.
+expected['./icons/glyphs/*'] = {
+  types: './dist/types/icons/glyphs/*.d.ts',
+  default: './dist/_internal/icons/glyphs/*.js',
+};
+const glyphNames = readdirSync('src/icons/glyphs').map((file) => file.replace(/\.ts$/, ''));
+
 // Deliberately NO `./package.json` export. It is a common convenience, and
 // adding it here is a surface change this fix does not need: two suites assert
 // that every export is a subpath a bundler can PRE-BUNDLE, and a manifest is
@@ -91,7 +102,11 @@ if (check) {
   // the native build has its own `dist/native` and `dist/types-native` to be
   // missing from.
   const leaves = (target) =>
-    typeof target === 'string' ? [target] : Object.values(target).flatMap(leaves);
+    typeof target === 'string'
+      ? target.includes('*')
+        ? glyphNames.map((name) => target.replaceAll('*', () => name))
+        : [target]
+      : Object.values(target).flatMap(leaves);
   const missing = Object.entries(expected)
     .flatMap(([subpath, target]) => leaves(target).map((file) => `${subpath} -> ${file}`))
     .filter((entry) => !existsSync(entry.split(' -> ')[1]));
@@ -101,7 +116,7 @@ if (check) {
     if (missing.length > 20) console.error(`  … and ${missing.length - 20} more`);
     process.exit(1);
   }
-  console.log(`ui exports: clean — ${Object.keys(entries).length} entries, every target built.`);
+  console.log(`ui exports: clean — ${Object.keys(entries).length} entries and ${glyphNames.length} glyphs, every target built.`);
 } else {
   pkg.exports = expected;
   writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
