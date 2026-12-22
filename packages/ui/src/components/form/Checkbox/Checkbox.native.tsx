@@ -29,10 +29,15 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
+import { setNoPressRule } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+
+/** The props that turn the checkbox off. */
+const checkboxTakesNoPress = ({ disabled, loading }: Pick<CheckboxProps, 'disabled' | 'loading'>): boolean =>
+  Boolean(disabled) || Boolean(loading);
 
 /** Which of MUI's three glyphs the box is in right now. */
 function glyphFor(checked: boolean, indeterminate: boolean): IconName {
@@ -179,7 +184,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   // is a branch, and there are enough of them here to cost the size gate.
   const [own, setOwn] = React.useState(Boolean(defaultChecked));
   const current = checked ?? own;
-  const inactive = Boolean(disabled) || Boolean(loading);
+  const inactive = checkboxTakesNoPress({ disabled, loading });
   const testId = makeTestId(resolveTestId(others));
 
   const toggle = (event?: GestureResponderEvent): void => {
@@ -227,6 +232,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   );
 });
 
+setNoPressRule(Checkbox, checkboxTakesNoPress);
 Checkbox.displayName = 'Checkbox';
 
 const styles = StyleSheet.create({

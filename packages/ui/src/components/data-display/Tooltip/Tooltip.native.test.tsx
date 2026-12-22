@@ -7,6 +7,9 @@ import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { Button } from '../../form/Button/index.native';
+import { Toggle } from '../../form/Toggle/index.native';
+import { Avatar } from '../Avatar/index.native';
+import { StatCard } from '../StatCard/index.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -354,6 +357,25 @@ describe('Tooltip (native)', () => {
     expect(around).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the tap and the long press to the pressable around it on react-native-web while the title is empty', () => {
+    const tapped = vi.fn();
+    const held = vi.fn();
+    render(
+      wrap(
+        <Pressable onPress={tapped} onLongPress={held}>
+          <Tooltip title="">{row()}</Tooltip>
+        </Pressable>,
+      ),
+    );
+    const label = screen.getByText('Imprimir conta');
+    tap(label);
+    expect(tapped).toHaveBeenCalledTimes(1);
+    hold(label);
+    expect(held).toHaveBeenCalledTimes(1);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never set: a document query for absence.
+    expect(label.closest('[aria-disabled]')).toBeNull();
+  });
+
   const titled = (title: string): React.JSX.Element =>
     wrap(
       <Tooltip title={title} dataTestId="tip">
@@ -475,6 +497,45 @@ describe('Tooltip (native)', () => {
     expect(screen.queryByTestId('tip-cover')).toBeNull();
   });
 
+  describe.each(['web', 'android'] as const)('around a control that keeps its press while loading, on %s', (os) => {
+    beforeEach(() => {
+      vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    });
+
+    it.each([
+      ['Avatar', (onClick: () => void) => <Avatar loading fallback="MA" onClick={onClick} />],
+      ['Toggle', (onClick: () => void) => <Toggle loading value="mesa" onClick={onClick}>Mesa</Toggle>],
+    ])('leaves a loading %s its tap, with nothing over it and not read as disabled', (_name, control) => {
+      const onClick = vi.fn();
+      render(
+        wrap(
+          <Tooltip title={HINT} dataTestId="tip">
+            {control(onClick)}
+          </Tooltip>,
+        ),
+      );
+      tap(screen.queryByTestId('tip-cover') ?? trigger());
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(bubble()).toBeNull();
+      expect(pressables).not.toContainEqual(expect.objectContaining({ testID: 'tip-trigger', 'aria-disabled': true }));
+    });
+
+    it('does not read a loading StatCard, which is no control, as a disabled one', () => {
+      render(
+        wrap(
+          <Tooltip title={HINT} dataTestId="tip">
+            <StatCard loading label="Receita" value="R$ 12,00" />
+          </Tooltip>,
+        ),
+      );
+      tap(onTopOf('Receita'));
+      expect(bubble()?.textContent).toBe(HINT);
+      // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion.
+      expect(screen.queryByTestId('tip-cover')).toBeNull();
+      expect(pressables).not.toContainEqual(expect.objectContaining({ testID: 'tip-trigger', 'aria-disabled': true }));
+    });
+  });
+
   it('reads the wrapper of a loading Button as a busy, disabled button', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     render(
@@ -498,6 +559,38 @@ describe('Tooltip (native)', () => {
       ),
     );
     expect(trigger().hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('opens from the label of a Button showing its progress', () => {
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Button progress={{ value: 40 }}>Fechar conta</Button>
+        </Tooltip>,
+      ),
+    );
+    tap(onTopOf('Fechar conta'));
+    expect(screen.queryByTestId('tip-cover')).not.toBeNull();
+    expect(bubble()?.textContent).toBe(HINT);
+  });
+
+  it('names the wrapper of a control that is off by its `accessibilityLabel` too', () => {
+    const Named = (_props: { disabled: boolean; accessibilityLabel: string }): React.JSX.Element => row();
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Named disabled accessibilityLabel="Fechar conta da mesa" />
+        </Tooltip>,
+      ),
+    );
+    expect(trigger().getAttribute('aria-label')).toBe('Fechar conta da mesa');
+  });
+
+  it('makes no accessibility element of the wrapper on a device while the title is empty', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    render(wrap(<Tooltip title="">{row()}</Tooltip>));
+    expect(pressables).toContainEqual(expect.objectContaining({ accessible: false, disabled: true }));
   });
 
   it.each([

@@ -203,6 +203,19 @@ test.describe('the overlays of the native build', () => {
       });
     }
 
+    test('a Tooltip with an empty title leaves the tap and the long press to the pressable around it', async ({ page }) => {
+      await openOverlays(page, 320);
+      const count = page.getByTestId('tooltip-around-count');
+      const row = page.getByText('Mesa 9, sem aviso');
+      await row.tap();
+      await expect(count).toHaveText('Toques: 1 · Longos: 0');
+      await row.hover();
+      await page.mouse.down();
+      await expect(count).toHaveText('Toques: 1 · Longos: 1');
+      await page.mouse.up();
+      await expect(count).toHaveText('Toques: 1 · Longos: 1');
+    });
+
     test('a tap outside a Popover closes it and does not press what is under the tap', async ({ page }) => {
       await openOverlays(page, 390);
       await page.getByTestId('popover-open').tap();

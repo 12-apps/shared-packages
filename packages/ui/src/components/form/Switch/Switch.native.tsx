@@ -42,11 +42,16 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { setNoPressRule } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 
 const nativeDriver = Platform.OS !== 'web';
+
+/** The props that turn the switch off. */
+const switchTakesNoPress = ({ loading, disabled }: Pick<SwitchProps, 'loading' | 'disabled'>): boolean =>
+  Boolean(loading || disabled);
 
 /** A 0→1 value that follows `on`, over MUI's 300ms curve unless animation is off. */
 function useProgress(on: boolean, animated: boolean): Animated.Value {
@@ -306,7 +311,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const [own, setOwn] = React.useState(defaultChecked ?? false);
   const current = checked ?? own;
-  const inactive = loading || disabled;
+  const inactive = switchTakesNoPress({ loading, disabled });
   const rest = withoutSwitchProps(others);
 
   // A keyboard toggle has no gesture behind it, so `onClick`/`onPress` — which
@@ -358,6 +363,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   );
 });
 
+setNoPressRule(Switch, switchTakesNoPress);
 Switch.displayName = 'Switch';
 
 const styles = StyleSheet.create({

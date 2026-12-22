@@ -9,6 +9,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { TopLayer } from '@12-apps/ui/utility/TopLayer';
 import * as React from 'react';
+import { Pressable } from 'react-native';
 
 import { Section } from './Section';
 
@@ -220,6 +221,7 @@ export function PopoverSection(): React.JSX.Element {
 
 /** A hint on a row with no tap of its own: the tooltip brings the press target. */
 export function TooltipSection(): React.JSX.Element {
+  const [around, setAround] = React.useState({ taps: 0, holds: 0 });
   return (
     <Section title="Tooltip" testID="section-tooltip">
       <Tooltip title="Esta mesa não tem itens para imprimir." dataTestId="tooltip">
@@ -237,6 +239,16 @@ export function TooltipSection(): React.JSX.Element {
           Enviar pedido
         </Button>
       </Tooltip>
+      <Pressable
+        testID="tooltip-around"
+        onPress={() => setAround((now) => ({ ...now, taps: now.taps + 1 }))}
+        onLongPress={() => setAround((now) => ({ ...now, holds: now.holds + 1 }))}
+      >
+        <Tooltip title="">
+          <Text>Mesa 9, sem aviso</Text>
+        </Tooltip>
+        <Text testID="tooltip-around-count">{`Toques: ${around.taps} · Longos: ${around.holds}`}</Text>
+      </Pressable>
     </Section>
   );
 }

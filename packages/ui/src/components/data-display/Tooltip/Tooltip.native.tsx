@@ -12,6 +12,7 @@ import {
 import { closeDelay, tooltipLook } from './Tooltip.look.native';
 import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
+import { takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
@@ -26,7 +27,6 @@ type Press = (event: GestureResponderEvent) => void;
 interface ChildProps {
   disabled?: boolean;
   loading?: boolean;
-  progress?: unknown;
   onClick?: unknown;
   onPress?: unknown;
   onPressIn?: Press;
@@ -72,23 +72,32 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
   return { open, show, hide, toggle };
 }
 
-/** A control that takes no press now: `disabled`, `loading`, or a `Button` showing its `progress`. */
-const isOff = ({ disabled, loading, progress }: ChildProps): boolean =>
-  disabled === true || loading === true || (typeof progress === 'object' && progress !== null);
-
 /** A child with a tap of its own keeps it; the tooltip takes its long press. */
-const isPressable = (props: ChildProps): boolean =>
-  !isOff(props) && [props.onClick, props.onPress, props.onLongPress].some((handler) => handler !== undefined);
+const isPressable = (child: React.ReactElement<ChildProps>): boolean => {
+  const { onClick, onPress, onLongPress } = child.props;
+  return !takesNoPress(child) && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
+};
 
 /**
  * The wrapper while it only holds the child's place: no press of its own, no tab
- * stop, nothing read. Off the web `disabled` is what keeps it from claiming a
- * touch; react-native-web would mark the child inside it `aria-disabled`.
+ * stop, nothing read. `disabled` is what keeps it from claiming a touch, so the
+ * pressable around it keeps its tap and its long press.
  */
 function placeOnly(): PressableProps {
   if (Platform.OS !== 'web') return { accessible: false, focusable: false, disabled: true };
   // `null`, so react-native-web writes no `tabindex` at all.
-  return { accessible: false, tabIndex: null as unknown as undefined, style: { cursor: 'auto' } };
+  return { accessible: false, disabled: true, tabIndex: null as unknown as undefined, style: { cursor: 'auto' } };
+}
+
+/**
+ * react-native-web also marks a disabled wrapper `aria-disabled`, which a screen
+ * reader takes to cover the child inside it, and no prop says otherwise: the
+ * attribute comes off the element itself.
+ */
+function useUnmarkedOnWeb(node: View | null, placing: boolean): void {
+  React.useLayoutEffect(() => {
+    if (placing && Platform.OS === 'web') (node as unknown as { removeAttribute(name: string): void } | null)?.removeAttribute('aria-disabled');
+  });
 }
 
 /** A pressable child as given, plus the long press that opens the bubble. */
@@ -121,10 +130,10 @@ function withLongPress(
  * role as a `<button>`, which would remount the child: there the wrapper is no
  * tab stop.
  */
-function asOffControl(props: ChildProps): PressableProps {
-  if (!isOff(props)) return {};
+function asOffControl(child: React.ReactElement<ChildProps>): PressableProps {
+  if (!takesNoPress(child)) return {};
   if (Platform.OS === 'web') return { tabIndex: null as unknown as undefined };
-  const { role, accessibilityRole, loading, ...named } = props;
+  const { role, accessibilityRole, loading, ...named } = child.props;
   return {
     ...(accessibilityRole === undefined ? { role: role ?? 'button' } : { accessibilityRole, role }),
     // `aria-disabled`, not `disabled`: the wrapper still takes the tap that opens the bubble.
@@ -150,6 +159,7 @@ interface TriggerProps {
   testID: string | undefined;
   coverTestID: string | undefined;
   bubble: ReturnType<typeof useBubble>;
+  node: View | null;
   onNode: (node: View | null) => void;
 }
 
@@ -158,22 +168,23 @@ interface TriggerProps {
  * that changes never remounts it. It is the press target itself only for a child
  * with no press of its own.
  */
-function Trigger({ child, active, hint, testID, coverTestID, bubble, onNode }: TriggerProps): React.JSX.Element {
-  const takesPress = active && !isPressable(child.props);
+function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
+  const takesPress = active && !isPressable(child);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
-        ...asOffControl(child.props),
+        ...asOffControl(child),
         onPress: bubble.toggle,
         onLongPress: bubble.show,
         accessibilityHint: hint,
         testID,
       }
     : placeOnly();
+  useUnmarkedOnWeb(node, !takesPress);
   return (
     <Pressable ref={onNode} {...wrapper}>
       {active && !takesPress ? withLongPress(child, bubble, hint, testID) : child}
-      {takesPress && Platform.OS === 'web' && isOff(child.props) && <Cover testID={coverTestID} />}
+      {takesPress && Platform.OS === 'web' && takesNoPress(child) && <Cover testID={coverTestID} />}
     </Pressable>
   );
 }
@@ -228,6 +239,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
         testID={part('trigger')}
         coverTestID={part('cover')}
         bubble={bubble}
+        node={anchor}
         onNode={setAnchor}
       />
       {bubble.open && (
