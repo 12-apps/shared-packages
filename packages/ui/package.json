@@ -254,6 +254,10 @@
       "default": "./dist/data-display/FleetMap.js"
     },
     "./data-display/RegionMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/RegionMap/index.native.d.ts",
+        "default": "./dist/native/data-display/RegionMap.js"
+      },
       "types": "./dist/types/components/data-display/RegionMap/index.d.ts",
       "default": "./dist/data-display/RegionMap.js"
     },
@@ -438,6 +442,10 @@
       "default": "./dist/feedback/NotificationStatusNotice.js"
     },
     "./feedback/Sonner": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Sonner/index.native.d.ts",
+        "default": "./dist/native/feedback/Sonner.js"
+      },
       "types": "./dist/types/components/feedback/Sonner/index.d.ts",
       "default": "./dist/feedback/Sonner.js"
     },
@@ -757,6 +765,38 @@
       "types": "./dist/types/components/layout/Resizable/index.d.ts",
       "default": "./dist/layout/Resizable.js"
     },
+    "./layout/BoxButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/BoxButton/index.native.d.ts",
+        "default": "./dist/native/layout/BoxButton.js"
+      },
+      "types": "./dist/types/components/layout/BoxButton/index.d.ts",
+      "default": "./dist/layout/BoxButton.js"
+    },
+    "./layout/BoxForm": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/BoxForm/index.native.d.ts",
+        "default": "./dist/native/layout/BoxForm.js"
+      },
+      "types": "./dist/types/components/layout/BoxForm/index.d.ts",
+      "default": "./dist/layout/BoxForm.js"
+    },
+    "./layout/BoxInput": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/BoxInput/index.native.d.ts",
+        "default": "./dist/native/layout/BoxInput.js"
+      },
+      "types": "./dist/types/components/layout/BoxInput/index.d.ts",
+      "default": "./dist/layout/BoxInput.js"
+    },
+    "./layout/BoxImage": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/BoxImage/index.native.d.ts",
+        "default": "./dist/native/layout/BoxImage.js"
+      },
+      "types": "./dist/types/components/layout/BoxImage/index.d.ts",
+      "default": "./dist/layout/BoxImage.js"
+    },
     "./layout/RowButton": {
       "react-native": {
         "types": "./dist/types-native/components/layout/RowButton/index.native.d.ts",
@@ -786,6 +826,10 @@
       "default": "./dist/layout/TargetCard.js"
     },
     "./layout/SettingsLayout": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/SettingsLayout/index.native.d.ts",
+        "default": "./dist/native/layout/SettingsLayout.js"
+      },
       "types": "./dist/types/components/layout/SettingsLayout/index.d.ts",
       "default": "./dist/layout/SettingsLayout.js"
     },
