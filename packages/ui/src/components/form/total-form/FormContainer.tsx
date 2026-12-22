@@ -1,26 +1,17 @@
 'use client';
 
-import { validateFields } from '@12-apps/forms-core';
 import type { ValidatorSchema } from '@12-apps/forms-core';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 
 import { Form } from '../Form';
-import { FormHoldScope, useFormHoldRoot } from '../FormHold/FormHold';
+import { FormHoldScope } from '../FormHold/FormHold';
 
 import { FormContext } from './FormContext';
-import type { SetFieldErrors, TotalFormContextValue } from './FormContext';
 import { focusFirstInvalid } from './focus-first-invalid';
+import { useFormState } from './use-form-state';
+import type { FormSubmitHelpers } from './use-form-state';
 
-/** Imperative helpers handed to {@link FormContainerProps.onSubmit}. */
-export interface FormSubmitHelpers {
-  /**
-   * Set (highlight) per-field error messages after a submit — e.g. mapping a
-   * server failure back to the exact offending field. Pass `{}` to clear. Each
-   * error auto-clears when the user edits that field. When the map holds an
-   * error, focus moves to the first invalid field, as on a refused submit.
-   */
-  setFieldErrors: (errors: Record<string, string | undefined>) => void;
-}
+export type { FormSubmitHelpers } from './use-form-state';
 
 /** Props for {@link FormContainer}. */
 export interface FormContainerProps<T extends Record<string, string>> {
@@ -67,65 +58,23 @@ export function FormContainer<T extends Record<string, string>>({
   children,
   dataTestId = 'total-form',
 }: FormContainerProps<T>): React.ReactElement {
-  const [values, setValues] = useState<T>(initialValues);
-  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const hold = useFormHoldRoot();
+  const { hold, contextValue, submit, refusals } = useFormState({ initialValues, schema, onSubmit });
   const { busy } = hold;
   const formRef = useRef<HTMLFormElement | null>(null);
-  // Bumped by a refused submit; the effect runs once the errors are rendered.
-  const [focusRequest, setFocusRequest] = useState(0);
 
+  // A refused submit bumps `refusals`; the effect runs once the errors are rendered.
   useEffect(() => {
-    if (focusRequest > 0) focusFirstInvalid(formRef.current);
-  }, [focusRequest]);
-
-  const setFieldValue = useCallback<TotalFormContextValue['setFieldValue']>((name, value) => {
-    setValues((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => {
-      if (!prev[name]) return prev;
-      const next = { ...prev };
-      delete next[name];
-      return next;
-    });
-  }, []);
-
-  const setFieldErrors = useCallback<SetFieldErrors>(
-    (fieldErrors) => setErrors(fieldErrors),
-    [],
-  );
-
-  const refuseWith = useCallback<SetFieldErrors>((fieldErrors) => {
-    setErrors(fieldErrors);
-    if (Object.values(fieldErrors).some(Boolean)) setFocusRequest((n) => n + 1);
-  }, []);
+    if (refusals > 0) focusFirstInvalid(formRef.current);
+  }, [refusals]);
 
   const handleSubmit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (busy) return;
       formRef.current = event.currentTarget;
-      const nextErrors = schema ? validateFields(values, schema) : {};
-      refuseWith(nextErrors);
-      if (Object.values(nextErrors).some(Boolean)) return;
-
-      setSubmitting(true);
-      try {
-        // Replace the error map so the helper's contract holds: passing `{}`
-        // clears, and a later field-less failure can't leave a stale highlight.
-        // `onSubmit` only runs once client validation passes, so there are no
-        // client errors here to preserve.
-        await onSubmit(values, { setFieldErrors: refuseWith });
-      } finally {
-        setSubmitting(false);
-      }
+      await submit();
     },
-    [busy, onSubmit, refuseWith, schema, values],
-  );
-
-  const contextValue = useMemo<TotalFormContextValue>(
-    () => ({ values, errors, submitting, setFieldValue, setFieldErrors }),
-    [errors, setFieldErrors, setFieldValue, submitting, values],
+    [busy, submit],
   );
 
   return (

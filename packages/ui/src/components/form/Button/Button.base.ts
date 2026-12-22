@@ -15,6 +15,16 @@ export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'text' | 'glass' | '
 export type ButtonWeight = 'medium' | 'bold';
 
 /**
+ * The button as a progress bar (`Button`'s `progress`): `fraction` 0–1 fills it
+ * left to right, `null` shows a spinner; `label` replaces the children and says
+ * what the button is waiting for ("Sending photo · ~5 s").
+ */
+export interface ButtonProgress {
+  fraction: number | null;
+  label: string;
+}
+
+/**
  * The contract both renderers honour. Handlers are NOT here: their names are
  * the same on both sides (`onClick`, `onFocus`, `onBlur`) but their event types
  * are the renderer's own, so each side declares them beside its own extras.
