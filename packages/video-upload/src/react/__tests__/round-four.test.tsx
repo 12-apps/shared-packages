@@ -2,7 +2,7 @@
    `net` and the rendered form are the locals of each test; the rule reads the names as shared state. */
 // @vitest-environment jsdom
 import { StrictMode, useState, type ReactNode } from 'react';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBoundVideoUpload, type VideoAsset, type VideoUploadState } from '../use-video-upload';
@@ -119,26 +119,22 @@ describe('round 3: the hook owns its video', () => {
     it('N3: remove, then the host discards its changes: reset gives the saved video back', async () => {
       let up: VideoUploadState | undefined;
       let host: VideoAsset | null = A;
+      let discard: (() => void) | undefined;
       function Form() {
         const [v, setV] = useState<VideoAsset | null>(A);
         host = v;
         up = useBoundVideoUpload(binding({ fetchImpl: fakeFetch().fetchImpl }), { subject: 'p1', initialAsset: v, onChange: setV });
-        return (
-          <button
-            onClick={() => {
-              setV(A);
-              up?.reset(A);
-            }}
-          >
-            Descartar
-          </button>
-        );
+        discard = () => {
+          setV(A);
+          up?.reset(A);
+        };
+        return null;
       }
       render(<Form />);
       act(() => up?.remove());
       await settle();
       expect([up?.phase, host]).toEqual(['empty', null]);
-      fireEvent.click(screen.getByText('Descartar'));
+      act(() => discard?.());
       await settle();
       await tick(60_000);
       expect([up?.phase, up?.asset?.videoKey, (host as VideoAsset | null)?.videoKey]).toEqual(['ready', KEY_A, KEY_A]);
@@ -214,6 +210,7 @@ describe('round 3: the hook owns its video', () => {
       const net = fakeFetch();
       let up: VideoUploadState | undefined;
       let host: VideoAsset | null = null;
+      let discard: (() => void) | undefined;
       const told = vi.fn();
       function Form() {
         const [v, setV] = useState<VideoAsset | null>(null);
@@ -226,16 +223,11 @@ describe('round 3: the hook owns its video', () => {
             setV(x);
           },
         });
-        return (
-          <button
-            onClick={() => {
-              setV(null);
-              up?.reset(null);
-            }}
-          >
-            Descartar
-          </button>
-        );
+        discard = () => {
+          setV(null);
+          up?.reset(null);
+        };
+        return null;
       }
       render(<Form />);
       net.answer(200, processing(KEY_B));
@@ -248,7 +240,7 @@ describe('round 3: the hook owns its video', () => {
       act(() => FakeXhr.last().fail());
       await settle();
       const calls = told.mock.calls.length;
-      fireEvent.click(screen.getByText('Descartar'));
+      act(() => discard?.());
       await settle();
       for (let i = 0; i < 3; i += 1) net.answer(200, ready(KEY_B));
       act(() => up?.dismissFailure());

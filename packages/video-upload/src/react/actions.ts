@@ -12,6 +12,18 @@ function restOf(current: View): View | null {
   return { ...current, stage: current.asset.status === 'ready' ? 'ready' : 'processing', failure: null, again: null };
 }
 
+/**
+ * Close the message over a video the host keeps. A follow that gave up (a failure, or a
+ * conversion that took long) starts again, as a new start of the view; one still running (the
+ * lost-answers message) only loses the message.
+ */
+function closeMessage(ctl: Ctl, current: View, asset: VideoAsset): void {
+  const stage = asset.status === 'ready' ? 'ready' : 'processing';
+  const gaveUp = current.stage === 'failed' || current.failure?.kind === 'conversion_slow';
+  if (gaveUp) ctl.setView({ ...current, stage, failure: null, again: null });
+  else ctl.setView((v) => ({ ...v, stage, failure: null, again: null }));
+}
+
 interface Actions {
   pick: (file: File) => void;
   retry: () => void;
@@ -69,23 +81,18 @@ export function useActions(ctl: Ctl): Actions {
   const dismissFailure = useCallback((): void => {
     const current = ctl.view.current;
     const { asset } = current;
-    if (asset && (asset.status === 'failed' || current.failure?.kind === 'video_gone')) {
+    if (!asset) {
+      halt(ctl);
+      ctl.file.current = null;
+      ctl.setView(ctl.rest.current);
+    } else if (asset.status === 'failed' || current.failure?.kind === 'video_gone') {
       halt(ctl);
       ctl.file.current = null;
       ctl.rest.current = EMPTY;
       ctl.setView(EMPTY);
       ctl.onChange.current?.(null);
-    } else if (asset) {
-      const stage = asset.status === 'ready' ? 'ready' : 'processing';
-      const gaveUp = current.stage === 'failed' || current.failure?.kind === 'conversion_slow';
-      // a follow that gave up (a failure, or a conversion that took long) starts again, as a new
-      // start of the view; one still running (a lost-answers message) only loses the message
-      if (gaveUp) ctl.setView({ ...current, stage, failure: null, again: null });
-      else ctl.setView((v) => ({ ...v, stage, failure: null, again: null }));
     } else {
-      halt(ctl);
-      ctl.file.current = null;
-      ctl.setView(ctl.rest.current);
+      closeMessage(ctl, current, asset);
     }
   }, [ctl]);
 
