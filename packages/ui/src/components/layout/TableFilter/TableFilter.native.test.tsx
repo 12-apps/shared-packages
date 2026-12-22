@@ -126,6 +126,7 @@ describe('TableFilter (native) panel', () => {
     let slides: { end: () => void; stopped: boolean }[];
     let change: (reduced: boolean) => void;
     const lastEnds = (): void => { act(() => slides.at(-1)?.end()); };
+    const stopped = (): boolean | undefined => slides.at(-1)?.stopped;
     const setting = (reduced: boolean): void => { act(() => change(reduced)); };
     const press = (): void => { fireEvent.click(screen.getByRole('button', { name: 'Alternar' })); };
     // The held slides never move the opacity, so this reads `display`, which is what takes the content away.
@@ -200,7 +201,7 @@ describe('TableFilter (native) panel', () => {
       lastEnds();
       press();
       setting(true);
-      expect(slides.at(-1)?.stopped).toBe(true);
+      expect(stopped()).toBe(true);
       expect(drawn()).toBe(false);
       press();
       expect(drawn()).toBe(true);
@@ -223,7 +224,7 @@ describe('TableFilter (native) panel', () => {
       lastEnds();
       press();
       unmount();
-      expect(slides.at(-1)?.stopped).toBe(true);
+      expect(stopped()).toBe(true);
     });
   });
 
