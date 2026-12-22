@@ -143,6 +143,8 @@ function Track({ scrollable, vertical, reveal, paint, children }: { scrollable: 
   if (!scrollable) return <View style={[paint.list, styles.clipped]}>{children}</View>;
   return (
     <ScrollView
+      // A scroller per axis: one that turned would keep its offset, and say nothing of a tab that did not move.
+      key={vertical ? 'vertical' : 'horizontal'}
       ref={reveal.scrollRef}
       horizontal={!vertical}
       showsHorizontalScrollIndicator={false}

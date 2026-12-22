@@ -18,7 +18,7 @@ export function revealOffset(tab: Span, offset: number, viewport: number): numbe
 }
 
 interface RevealArgs {
-  /** Off for a strip that does not scroll. */
+  /** Off for a strip that does not scroll. It and `vertical` each bring a new scroller. */
   enabled: boolean;
   value: string | false;
   vertical: boolean;
@@ -40,6 +40,9 @@ export interface RevealSelected {
  * the selected tab or the strip changes size. A swipe changes none of those, so
  * the strip never pulls a shopper back while they look at the other tabs. With
  * nothing selected it stays where it is.
+ *
+ * A new scroller starts at 0 and lays its tabs out again, so nothing known of
+ * the one before it counts.
  */
 export function useRevealSelected({ enabled, value, vertical }: RevealArgs): RevealSelected {
   const scrollRef = React.useRef<ScrollView | null>(null);
@@ -48,6 +51,14 @@ export function useRevealSelected({ enabled, value, vertical }: RevealArgs): Rev
   const viewport = React.useRef(0);
   const revealed = React.useRef(false);
   const [viewportWidth, setViewportWidth] = React.useState<number>();
+
+  // Before the new scroller says where anything is.
+  React.useLayoutEffect(() => {
+    spans.current.clear();
+    offset.current = 0;
+    viewport.current = 0;
+    revealed.current = false;
+  }, [enabled, vertical]);
 
   const reveal = React.useCallback(() => {
     const span = value === false ? undefined : spans.current.get(value);

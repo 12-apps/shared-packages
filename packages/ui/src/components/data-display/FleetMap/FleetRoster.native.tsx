@@ -64,7 +64,12 @@ interface RosterGeometry {
   rows: Map<string, { y: number; height: number }>;
   offset: number;
   viewport: number;
+  /** Whether this scroller has shown a selected row yet. */
+  revealed: boolean;
 }
+
+/** What is known of a scroller that has just mounted. */
+const newGeometry = (): RosterGeometry => ({ rows: new Map(), offset: 0, viewport: 0, revealed: false });
 
 /**
  * Keep the selected row visible INSIDE the roster — the same arithmetic the web
@@ -87,25 +92,41 @@ interface RosterGeometry {
  * Watches `position` as well as the id, because the roster re-sorts on every
  * poll: a rider who stays selected while their staleness moves them down the
  * list would otherwise slide out of view with the effect never re-running.
+ *
+ * A first load (`waiting`) takes the scroller away, and the one after it starts
+ * at 0. The returned function is for its layouts: it shows the selected row
+ * once, as soon as both are measured, and later layouts move nothing.
  */
 function useKeptInView(
   scroll: React.RefObject<ScrollView | null>,
   geometry: React.RefObject<RosterGeometry>,
   activeId: string | null,
   position: number,
-): void {
-  React.useEffect(() => {
+  waiting: boolean,
+): () => void {
+  React.useLayoutEffect(() => {
+    geometry.current = newGeometry();
+  }, [geometry, waiting]);
+
+  const reveal = React.useCallback(() => {
     if (activeId === null) return;
     const { rows, offset, viewport } = geometry.current;
     const row = rows.get(activeId);
-    // Nothing has laid out yet on the first commit; the next poll re-runs this.
+    // Nothing has laid out yet on the first commit; the layouts re-run this.
     if (!row || viewport === 0) return;
+    geometry.current.revealed = true;
     if (row.y < offset) {
       scroll.current?.scrollTo({ y: row.y, animated: false });
     } else if (row.y + row.height > offset + viewport) {
       scroll.current?.scrollTo({ y: row.y + row.height - viewport, animated: false });
     }
-  }, [scroll, geometry, activeId, position]);
+  }, [scroll, geometry, activeId]);
+
+  React.useEffect(reveal, [reveal, position]);
+
+  return () => {
+    if (!geometry.current.revealed) reveal();
+  };
 }
 
 /**
@@ -305,7 +326,7 @@ export function FleetRoster({
 }: FleetRosterProps): React.JSX.Element {
   const theme = useUiTheme();
   const scroll = React.useRef<ScrollView>(null);
-  const geometry = React.useRef<RosterGeometry>({ rows: new Map(), offset: 0, viewport: 0 });
+  const geometry = React.useRef<RosterGeometry>(newGeometry());
 
   // Generated, not derived from `dataTestId`: two boards on one screen filtered
   // from the same fleet would otherwise emit duplicate ids and an ambiguous
@@ -319,13 +340,15 @@ export function FleetRoster({
   const active = units.some((unit) => unit.id === selectedId) ? (selectedId ?? null) : null;
   const position = active === null ? -1 : units.findIndex((unit) => unit.id === active);
 
-  const onMeasured = React.useCallback((id: string, y: number, height: number) => {
+  const waiting = loading && units.length === 0;
+  const onLaidOut = useKeptInView(scroll, geometry, active, position, waiting);
+
+  const onMeasured = (id: string, y: number, height: number): void => {
     geometry.current.rows.set(id, { y, height });
-  }, []);
+    onLaidOut();
+  };
 
-  useKeptInView(scroll, geometry, active, position);
-
-  if (loading && units.length === 0) return <FirstLoad testId={testId} />;
+  if (waiting) return <FirstLoad testId={testId} />;
 
   return (
     <ScrollView
@@ -346,6 +369,7 @@ export function FleetRoster({
       contentContainerStyle={{ gap: theme.spacing(FLEET_ROSTER.gapUnits) }}
       onLayout={(event: LayoutChangeEvent) => {
         geometry.current.viewport = event.nativeEvent.layout.height;
+        onLaidOut();
       }}
       onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
         geometry.current.offset = event.nativeEvent.contentOffset.y;
