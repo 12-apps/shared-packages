@@ -46,6 +46,9 @@ const EXACT_KEYS: ReadonlyMap<string, RedactionKind> = new Map([
   ['authcode', 'secret'],
   ['authvalue', 'secret'],
   ['authheader', 'secret'],
+  // A signature as 99Food names it, in its signed calls and on its webhooks. Exact: `design` and `callsign` are words.
+  ['sign', 'secret'],
+  ['didiheadersign', 'secret'],
   ['passcode', 'secret'],
   // OAuth client authentication and token exchange (RFC 7521/7523, RFC 8693).
   ['assertion', 'secret'],
