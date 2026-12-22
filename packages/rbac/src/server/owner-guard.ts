@@ -139,7 +139,8 @@ interface OwnershipRefusals {
  * The two ownership rules, over what {@link readOwnership} read. Throws the
  * 403 or the 409; returns when the write may take ownership from `targetUserId`.
  *
- * - The CALLER is the platform operator, or counts as an owner. `caller`
+ * - The CALLER is the platform operator, or counts as an owner, and acts under
+ *   no permission ceiling: a preview takes no ownership. `caller`
  *   absent means a host calling the store with nobody to name: that caller is
  *   trusted and only the second rule runs.
  * - Somebody OTHER than the target still counts as an owner. A disabled owner,
@@ -164,6 +165,9 @@ function callerMayTakeOwnership(
   caller: RbacActorTier,
   ownerRoles: ReadonlySet<string>,
 ): boolean {
+  // Before anything the caller holds of their own: under a preview they act as
+  // the role they preview, not as the owner they are.
+  if (caller.isBounded) return false;
   if (caller.isPlatformActor) return true;
   // A tier built before it carried an id (a host literal such as
   // `{ role: 'OWNER', isPlatformActor: false }`) is judged by its role, as it

@@ -49,6 +49,7 @@ export {
   type OutboundResult,
 } from "./core/adapter";
 export { cachedToken, callMerchantId, merchantTokenKey, singleFlightToken, type TokenPurchase } from "./core/adapter-token";
+export { pacedCall, paceWaitMs, type PacedAnswer } from "./core/call-pace";
 export { parseJsonSafeIntegers } from "./core/json-safe-integers";
 export {
   createAdapterRegistry,

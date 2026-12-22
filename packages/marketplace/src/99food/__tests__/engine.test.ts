@@ -7,7 +7,7 @@ import { IFOOD_ADAPTER_COPY_EN_US } from "../../ifood/en-US";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
-import { API_BASE, PORTAL, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specEvent, specOrder } from "./fixtures";
+import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specEvent, specOrder } from "./fixtures";
 
 /**
  * The engine, unchanged, driven through the 99Food adapter end to end:
@@ -22,8 +22,8 @@ import { API_BASE, PORTAL, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specEvent, specOrder
 const P = NINETY_NINE_FOOD_PROVIDER;
 const SECOND_ORDER_ID = "0f7a1d7e-9b7c-4c38-a0b1-2f1e1c6f8d11";
 const ATTEMPT = { attempt: 1, maxAttempts: 3 };
-/** The sandbox URL of the spec order's resource. */
-const orderUrl = (action: string): string => `${API_BASE.SANDBOX}/v1/orders/${SPEC_ORDER_ID}/${action}`;
+/** The URL of the spec order's resource. */
+const orderUrl = (action: string): string => `${API_BASE}/v1/orders/${SPEC_ORDER_ID}/${action}`;
 const TOKEN = { status: 200, body: JSON.stringify({ access_token: "tok", token_type: "bearer", expires_in: 3600 }) };
 
 /** 99Food's API as the spec describes it: token, order details, 202 for confirm and cancel. */
@@ -56,7 +56,7 @@ function harness(
     cancellationHooks: true,
     adapters: [
       createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }),
-      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE, portalUrl: PORTAL }),
+      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
     ],
   });
   return { h: mounted, http };
@@ -105,7 +105,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.engine.knows(P)).toBe(true);
     expect(h.engine.reasons(P)).toHaveLength(11);
     expect(h.engine.suggestReason(P, { itemUnavailable: true })?.code).toBe("UNAVAILABLE_ITEM");
-    expect(h.engine.appLink(P, { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345" })).toBe(PORTAL);
+    expect(h.engine.appLink(P, { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345" })).toBe("https://merchant.99app.com/pt-BR/manager");
   });
 
   it("[P1] records CREATED without calling out, then the fetch job ingests the spec's order", async () => {
@@ -126,8 +126,8 @@ describe("the engine through the 99Food adapter, end to end", () => {
 
     expect(fetched).toEqual({ kind: "ingested", orderId: "order-1", unmappedSkus: ["22"] });
     expect(http.requests.map((r) => `${r.method} ${r.url}`)).toEqual([
-      "POST https://sandbox.od.example.test/oauth/token",
-      `GET https://sandbox.od.example.test/v1/orders/${SPEC_ORDER_ID}`,
+      `POST ${API_BASE}/oauth/token`,
+      `GET ${API_BASE}/v1/orders/${SPEC_ORDER_ID}`,
     ]);
     expect(h.created[0]?.order).toMatchObject({ provider: P, totalCents: 3550, commissionCents: null });
     expect(h.memory.tables.marketplaceInboxEvent.rows[0]?.status).toBe("PROCESSED");
