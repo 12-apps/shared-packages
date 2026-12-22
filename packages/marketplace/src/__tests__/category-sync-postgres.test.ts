@@ -54,6 +54,18 @@ describe("the category sync on real Postgres", () => {
     expect(await h.engine.categorySyncState(TENANT)).toMatchObject([{ provider: "IFOOD", state: "SENT", sentAt: NOW }]);
   });
 
+  // PGlite serves one connection, so this shows the claim's SQL and its millisecond stamps, not two backends racing on a row lock.
+  it("lets one of two runs have the ask, and frees it when that one ends", async () => {
+    const { pg, h, ifood, runLatest } = await mounted();
+    await h.engine.syncCategories({ clientId: TENANT });
+
+    const ended = await Promise.allSettled([runLatest({ attempt: 1, maxAttempts: 3 }), runLatest({ attempt: 1, maxAttempts: 3 })]);
+
+    expect(ended.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(ifood.patches()).toHaveLength(1);
+    expect((await pg.query("SELECT state, claimed_at FROM marketplace_catalogue_category_syncs")).rows).toEqual([{ state: "SENT", claimed_at: null }]);
+  });
+
   it("replays its migration as a no-op, and refuses a state, a code and a provider it does not know", async () => {
     const { pg, h } = await mounted();
     await h.engine.syncCategories({ clientId: TENANT });

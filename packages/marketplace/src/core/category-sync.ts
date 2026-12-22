@@ -1,5 +1,6 @@
 import type { HostCategory } from "./category-sync-port";
 import { categorySyncHost, categoryUpdateOf, type CategorySyncHost } from "./category-updates";
+import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
 import { liveConnections } from "./opening-hours";
 import type { OutboundAttempt } from "./outbound";
@@ -137,18 +138,41 @@ interface Run {
   ctx: EngineContext;
   host: CategorySyncHost;
   payload: CategorySyncJobPayload;
+  /** The claim this run holds: the `claimedAt` it last wrote; null before it has one. */
+  claimedAt: Date | null;
 }
 
-/** The ask's row while it is still the one the run serves. */
+/** The ask's row while it is still owed and still the one the run serves. */
 const askOf = ({ payload }: Run) => ({
   clientId: payload.clientId,
   provider: payload.provider,
   requestedAt: new Date(payload.requestedAt),
+  state: "SENDING",
 });
 
-/** Write the run's outcome, only while the row still holds the ask it serves. */
+/**
+ * Take the connection for this run, or renew the hold before the next
+ * category. One run at a time: two at once would send two names of one
+ * category and leave whichever landed last. False when the ask is no longer
+ * this run's, or another live run holds the connection.
+ */
+async function hold(run: Run): Promise<boolean> {
+  const now = run.ctx.ports.clock.now();
+  const free = run.claimedAt === null ? unclaimed(now) : { claimedAt: run.claimedAt };
+  const { count } = await run.host.asks.updateMany({ where: { ...askOf(run), ...free }, data: { claimedAt: now } });
+  if (count > 0) run.claimedAt = now;
+  return count > 0;
+}
+
+/** Give up the run's own claim, whichever ask the row holds by now; one taken over meanwhile stays its new holder's. */
+async function letGo({ host, payload, claimedAt }: Run): Promise<void> {
+  if (claimedAt === null) return;
+  await host.asks.updateMany({ where: { clientId: payload.clientId, provider: payload.provider, claimedAt }, data: { claimedAt: null } });
+}
+
+/** Write the run's outcome, only while the row still holds the ask it serves, under its own claim. */
 async function settle(run: Run, data: Record<string, unknown>): Promise<void> {
-  const { count } = await run.host.asks.updateMany({ where: { ...askOf(run), state: "SENDING" }, data });
+  const { count } = await run.host.asks.updateMany({ where: { ...askOf(run), claimedAt: run.claimedAt }, data });
   if (count > 0) run.ctx.ports.publishChanged(run.payload.clientId);
 }
 
@@ -157,21 +181,23 @@ async function settleFailed(run: Run, code: CategorySyncFailureCode, detail: str
   return { kind: "failed", code };
 }
 
-/** Why this run owes nothing, or null when it does: a newer ask, or one already answered. */
-async function staleReason(run: Run): Promise<string | null> {
+/** Why the run could not hold its ask: it owes nothing (a newer ask, or one answered), or another run has it, and the queue retries. */
+async function notHeld(run: Run): Promise<CategorySyncRunOutcome> {
   const row = (await run.host.asks.findFirst({
     where: { clientId: run.payload.clientId, provider: run.payload.provider },
   })) as CategorySyncRow | null;
-  if (!row || row.requestedAt.getTime() !== Date.parse(run.payload.requestedAt)) return "a newer ask replaced this one";
-  return row.state === "SENDING" ? null : `already ${row.state}`;
+  if (!row || row.requestedAt.getTime() !== Date.parse(run.payload.requestedAt)) return { kind: "skipped", reason: "a newer ask replaced this one" };
+  if (row.state !== "SENDING") return { kind: "skipped", reason: `already ${row.state}` };
+  throw new CategorySyncRetryError("another run is renaming this store's categories");
 }
 
-/** A stored category: the host's id, the marketplace's id, and the name the marketplace has. */
+/** A stored category: the host's id, the marketplace's (null until a publish found or created it), and the name the marketplace has. */
 interface StoredCategory {
   id: string;
   hostCategoryId: string | null;
-  externalId: string;
+  externalId: string | null;
   name: string;
+  claimedAt: Date | null;
 }
 
 interface Rename {
@@ -192,20 +218,26 @@ function renamesOwed(categories: readonly HostCategory[], stored: readonly Store
 async function storedCategories(run: Run): Promise<StoredCategory[]> {
   const { clientId, provider } = run.payload;
   return (await run.host.rows.findMany({
-    where: { clientId, provider, externalId: { not: null } },
-    select: { id: true, hostCategoryId: true, externalId: true, name: true },
+    where: { clientId, provider },
+    select: { id: true, hostCategoryId: true, externalId: true, name: true, claimedAt: true },
   })) as StoredCategory[];
 }
 
 /** What one category's rename came to; a marketplace that did not answer is a throw. */
-type RenameOutcome = { kind: "renamed" | "gone" } | { kind: "refused"; message: string };
+type RenameOutcome = { kind: "renamed" | "gone" | "unsent" } | { kind: "refused"; message: string };
 
 type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { problem: unknown }>;
 type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
 
 /** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
 async function renameOne(run: Run, update: Update, connection: Connection, { row, name }: Rename): Promise<RenameOutcome> {
-  const result = await update({ ...connection, now: run.ctx.ports.clock.now() }, row.externalId, { name });
+  const now = run.ctx.ports.clock.now();
+  if (row.externalId === null) {
+    // Its next publish creates it under the host's name, unless one is creating it now, under the old one.
+    if (claimIsLive(row.claimedAt, now)) throw new CategorySyncRetryError(`a publish is creating the category "${row.name}"`);
+    return { kind: "unsent" };
+  }
+  const result = await update({ ...connection, now }, row.externalId, { name });
   if (result.kind === "retry") throw new CategorySyncRetryError(`${row.name}: ${result.reason}`, result.retryAfterMs);
   if (result.kind === "refused") return { kind: "refused", message: result.message };
   if (result.kind === "gone") {
@@ -217,7 +249,12 @@ async function renameOne(run: Run, update: Update, connection: Connection, { row
   return { kind: "renamed" };
 }
 
-/** Rename what is behind, one category at a time; a refused one does not hold back the others. */
+/**
+ * Rename what is behind, one category at a time; a refused one does not hold
+ * back the others. The host's list is read once the run holds the connection,
+ * and the hold is renewed before each category, so an ask that came meanwhile
+ * ends this run instead of racing it.
+ */
 async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   const { ctx, payload } = run;
   const update = categoryUpdateOf(ctx, payload.provider);
@@ -227,6 +264,7 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   let renamed = 0;
   let refusal: string | null = null;
   for (const rename of renamesOwed(await run.host.port.list(payload.clientId), await storedCategories(run))) {
+    if (!(await hold(run))) return notHeld(run);
     const outcome = await renameOne(run, update, connection, rename);
     if (outcome.kind === "renamed") renamed += 1;
     if (outcome.kind === "refused") refusal ??= outcome.message;
@@ -251,10 +289,14 @@ function unanswered({ ctx, payload }: Run, attempt: OutboundAttempt, error: unkn
 async function runCategorySync(ctx: EngineContext, payload: CategorySyncJobPayload, attempt: OutboundAttempt): Promise<CategorySyncRunOutcome> {
   const host = categorySyncHost(ctx, await ctx.ports.db());
   if (!host) return { kind: "skipped", reason: "the host has no categories port or model" };
-  const run: Run = { ctx, host, payload };
+  const run: Run = { ctx, host, payload, claimedAt: null };
   try {
-    const stale = await staleReason(run);
-    return stale === null ? await renameAll(run) : { kind: "skipped", reason: stale };
+    if (!(await hold(run))) return await notHeld(run);
+    try {
+      return await renameAll(run);
+    } finally {
+      await letGo(run);
+    }
   } catch (error) {
     return unanswered(run, attempt, error);
   }

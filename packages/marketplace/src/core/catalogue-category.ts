@@ -51,8 +51,11 @@ function keyOf(connection: { clientId: string; provider: MarketplaceProvider }, 
   return hostCategoryId ? { ...base, hostCategoryId } : { ...base, hostCategoryId: null, name: name.trim() };
 }
 
-/** A row no live publish holds: never claimed, or by a claim old enough to be a dead publish's. */
-const unclaimed = (now: Date) => ({ OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - CLAIM_STALE_MS) } }] });
+/** A row no live holder has: never claimed, or by a claim old enough to be a dead one's (the category sync's asks read it too). */
+export const unclaimed = (now: Date) => ({ OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - CLAIM_STALE_MS) } }] });
+
+/** The same rule on a row already read: whether a live publish is creating the category. */
+export const claimIsLive = (claimedAt: Date | null, now: Date): boolean => claimedAt !== null && claimedAt.getTime() >= now.getTime() - CLAIM_STALE_MS;
 
 /** Take the creation of this category, or learn someone else holds it. */
 async function claim(table: CategoryTable, key: CategoryKey, name: string, row: CategoryRow | null, now: Date): Promise<boolean> {

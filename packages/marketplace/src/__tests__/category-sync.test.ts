@@ -315,6 +315,100 @@ describe("a rename iFood does not answer", () => {
   });
 });
 
+describe("two runs at once", () => {
+  /** Two categories behind; `during` runs once, inside the first PATCH. */
+  async function racing() {
+    const race: { during: (() => Promise<void>) | null } = { during: null };
+    const host = [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Bebidas" }];
+    const mounted = await mount({
+      host,
+      held: [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }],
+      answer: async (request) => {
+        const { during } = race;
+        if (request.method === "PATCH") race.during = null;
+        if (request.method === "PATCH" && during) await during();
+        return null;
+      },
+    });
+    stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    stored(mounted.h, { hostCategoryId: "hc-2", name: "Drinks", externalId: "cat-2" });
+    return { ...mounted, host, race };
+  }
+
+  it("the second waits for the first, and finds nothing left to do", async () => {
+    const { h, ifood, race } = await racing();
+    await ask(h);
+    race.during = async () => {
+      await expect(run(h, FIRST)).rejects.toThrow("another run is renaming");
+      expect(await run(h, LAST)).toMatchObject({ kind: "owed" });
+    };
+
+    expect(await run(h, FIRST)).toEqual({ kind: "done", renamed: 2 });
+
+    expect(ifood.patches()).toHaveLength(2);
+    expect(await run(h, FIRST)).toEqual({ kind: "skipped", reason: "already SENT" });
+  });
+
+  it("the last name wins when the older ask finishes last", async () => {
+    const { h, ifood, host, race } = await racing();
+    await ask(h);
+    const older = latest(asks(h));
+    race.during = async () => {
+      h.clock.at = new Date(NOW.getTime() + 1_000);
+      host[0]!.name = "Sanduíches";
+      await ask(h);
+      await expect(run(h, FIRST)).rejects.toThrow("another run is renaming");
+    };
+
+    expect(await h.engine.runCategorySync(older, FIRST)).toEqual({ kind: "skipped", reason: "a newer ask replaced this one" });
+    // The older run stopped at the next category, and its answer is not the newer ask's.
+    expect(ifood.patches()).toHaveLength(1);
+    expect(await stateOf(h)).toMatchObject({ state: "SENDING", requestedAt: h.clock.at });
+
+    expect(await run(h, FIRST)).toEqual({ kind: "done", renamed: 2 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Sanduíches" }, { id: "cat-2", name: "Bebidas" }]);
+    expect(categoryRows(h)).toMatchObject([{ name: "Sanduíches" }, { name: "Bebidas" }]);
+  });
+
+  it("a run that died is taken over after three minutes, not before", async () => {
+    const { h } = await racing();
+    await ask(h);
+    h.memory.tables.marketplaceCatalogueCategorySync.rows[0]!.claimedAt = NOW;
+
+    h.clock.at = new Date(NOW.getTime() + 3 * 60_000);
+    await expect(run(h, FIRST)).rejects.toThrow("another run is renaming");
+    h.clock.at = new Date(NOW.getTime() + 3 * 60_000 + 1);
+    expect(await run(h, FIRST)).toEqual({ kind: "done", renamed: 2 });
+  });
+
+  it("a run whose claim was taken over stops, and leaves the ask to the one that has it", async () => {
+    const { h, ifood, race } = await racing();
+    await ask(h);
+    const taken = new Date(NOW.getTime() + 1);
+    race.during = async () => {
+      h.memory.tables.marketplaceCatalogueCategorySync.rows[0]!.claimedAt = taken;
+    };
+
+    await expect(run(h, FIRST)).rejects.toThrow("another run is renaming");
+
+    expect(ifood.patches()).toHaveLength(1);
+    expect(h.memory.tables.marketplaceCatalogueCategorySync.rows[0]).toMatchObject({ state: "SENDING", claimedAt: taken });
+  });
+
+  it("waits for a publish that is creating the category under its old name, then renames it", async () => {
+    const { h, ifood } = await racing();
+    const row = categoryRows(h)[0]!;
+    Object.assign(row, { externalId: null, claimedAt: NOW });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toThrow('a publish is creating the category "Burgers"');
+
+    Object.assign(row, { externalId: "cat-1", claimedAt: null });
+    expect(await run(h, FIRST)).toEqual({ kind: "done", renamed: 2 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }, { id: "cat-2", name: "Bebidas" }]);
+  });
+});
+
 describe("the ask", () => {
   it("is a skipped run once it was answered", async () => {
     const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-1", name: "Burgers" }] });
