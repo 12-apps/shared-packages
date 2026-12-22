@@ -33,7 +33,7 @@ The same import renders on React Native, laid out the same way. `Form` there is 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | variant | `'vertical' \| 'horizontal' \| 'inline' \| 'stepped'` | `'vertical'` | Form layout variant |
-| maxWidth | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'md'` | Maximum width constraint for the form |
+| maxWidth | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'full'` | Maximum width constraint for the form |
 | spacing | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Spacing between form elements |
 | onSubmit | `(event: FormEvent) => void` | - | Form submission handler |
 | children | `ReactNode` | - | Form content |
