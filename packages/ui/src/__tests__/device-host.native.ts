@@ -9,8 +9,8 @@ import { UIManager } from 'react-native';
  * never on a phone. Read in React Native 0.83.1 and 0.86.3:
  *
  * - `measureLayout` (`ReactCommon/react/renderer/dom/DOM.cpp`): fails for a
- *   node that is unmounted, not displayed, or not inside `relativeTo`, and
- *   leaves scroll offsets out;
+ *   node that is unmounted, not displayed, or not inside `relativeTo`. It also
+ *   leaves scroll offsets out, which nothing here has: jsdom never scrolls;
  * - `measureInWindow` (same file): has no failure to report, and answers zeros;
  * - both answer before they return.
  */
@@ -21,8 +21,6 @@ interface HostNode {
   isConnected: boolean;
   parentElement: HostNode | null;
   ownerDocument: { defaultView: { getComputedStyle: (node: HostNode) => { display: string } } };
-  scrollLeft: number;
-  scrollTop: number;
   contains: (node: HostNode) => boolean;
   getBoundingClientRect: () => { left: number; top: number; width: number; height: number };
 }
@@ -32,16 +30,6 @@ const laidOut = (node: HostNode): boolean => {
     if (at.ownerDocument.defaultView.getComputedStyle(at).display === 'none') return false;
   }
   return node.isConnected;
-};
-
-/** How far everything from `node` up to `ancestor`, that one included, is scrolled. */
-const scrolledWithin = (node: HostNode, ancestor: HostNode): { x: number; y: number } => {
-  const by = { x: 0, y: 0 };
-  for (let at = node; at !== ancestor && at.parentElement; at = at.parentElement) {
-    by.x += at.parentElement.scrollLeft;
-    by.y += at.parentElement.scrollTop;
-  }
-  return by;
 };
 
 const device = {
@@ -54,8 +42,7 @@ const device = {
     if (!laidOut(node) || !relativeTo.contains(node)) return onFail?.();
     const at = node.getBoundingClientRect();
     const from = relativeTo.getBoundingClientRect();
-    const by = scrolledWithin(node, relativeTo);
-    answer(at.left - from.left + by.x, at.top - from.top + by.y, at.width, at.height);
+    answer(at.left - from.left, at.top - from.top, at.width, at.height);
   },
 };
 

@@ -361,9 +361,17 @@ describe('Drawer (native) scrolling', () => {
       foot: screen.getByTestId('drawer-content').nextElementSibling as Element,
       end: column().lastElementChild as Element,
     });
-    /** The frame that mounts a new layout goes by. */
-    const frame = async (): Promise<void> => {
-      await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+    /** Makes `change`, then lets the frame that mounts it go by; `before` runs between the two. */
+    const throughFrame = async (change: () => void, before?: () => void): Promise<void> => {
+      const frames: FrameRequestCallback[] = [];
+      const held = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
+      try {
+        await act(async () => change());
+        before?.();
+        await act(async () => frames.forEach((run) => run(0)));
+      } finally {
+        held.mockRestore();
+      }
     };
     /** react-native-web keeps a view's `onLayout` on its node. */
     const laidOut = async (mark: Element): Promise<void> => {
@@ -372,10 +380,8 @@ describe('Drawer (native) scrolling', () => {
       });
     };
     /** The room of the drawer changes, and the frame that mounts it goes by. */
-    const roomIs = async (height: number): Promise<void> => {
-      await lay(undefined, { height });
-      await frame();
-    };
+    const roomIs = (height: number, before?: () => void): Promise<void> =>
+      throughFrame(() => handlers(undefined).onLayout({ nativeEvent: { layout: { height } } }), before);
     const FIELD = 'Motivo';
     const focus = (field: Host): void => act(() => TextInput.State.focusTextInput(field as never));
     const withField = (
@@ -412,7 +418,7 @@ describe('Drawer (native) scrolling', () => {
       expect(column()).toHaveStyle({ minHeight: '124px' });
     });
 
-    it('adds the foot to the least height, wherever the drawer is scrolled to', async () => {
+    it('adds the foot to the least height, as a device can measure it', async () => {
       renderDrawer({ children: slots });
       await needs('drawer-content', 2000);
       await lay('drawer-content', { y: 64, height: 504 });
@@ -483,13 +489,8 @@ describe('Drawer (native) scrolling', () => {
 
     it('scrolls only once the frame that mounts the new room has gone by', async () => {
       const { content } = await focusedDrawer();
-      const frames: FrameRequestCallback[] = [];
-      const next = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
-      await lay(undefined, { height: 184 });
-      const before = content.scrollTo.mock.calls.length;
-      await act(async () => frames.forEach((run) => run(0)));
-      next.mockRestore();
-      expect([before, content.scrollTo.mock.calls.length]).toEqual([0, 1]);
+      await roomIs(184, () => expect(content.scrollTo).not.toHaveBeenCalled());
+      expect(content.scrollTo).toHaveBeenCalledOnce();
     });
 
     it('moves nothing for a field that is not displayed, which a device places at zero', async () => {
@@ -569,9 +570,8 @@ describe('Drawer (native) scrolling', () => {
         .mock.calls.filter(([props]) => props.testID === undefined)
         .map(([props]) => props as Handlers);
       for (const height of [640, 120]) {
-        await act(async () => rooms.forEach(({ onLayout }) => onLayout({ nativeEvent: { layout: { height } } })));
+        await throughFrame(() => rooms.forEach(({ onLayout }) => onLayout({ nativeEvent: { layout: { height } } })));
       }
-      await frame();
       expect(innerContent.scrollTo).toHaveBeenCalled();
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
@@ -619,8 +619,7 @@ describe('Drawer (native) scrolling', () => {
         focus(field);
         expect(document.activeElement).toBe(field);
       });
-      await act(async () => room.onLayout({ nativeEvent: { layout: { height: 120 } } }));
-      await frame();
+      await throughFrame(() => room.onLayout({ nativeEvent: { layout: { height: 120 } } }));
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
 
