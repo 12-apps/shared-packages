@@ -578,7 +578,7 @@ describe('MediaSlot hydrated from a server render', () => {
     expect(onFail.mock.calls).toEqual([['stall']]);
   });
 
-  it('an image with no address is not read as a failed one (complete is true with no src)', () => {
+  it('an image with no address reports one error, from the empty-src rule (complete is true with no src)', () => {
     imageState(() => true);
     const { container, onFail } = hydrate(imageSlot({ src: '', poster: undefined, fit: 'cover' }));
     expect(onFail.mock.calls).toEqual([['error']]);

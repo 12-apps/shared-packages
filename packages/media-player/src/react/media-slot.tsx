@@ -96,12 +96,12 @@ function useVideoGuard(
 /**
  * An image that already failed before this code could listen (a server-rendered
  * page: the `error` event fired before React attached its handler) is complete
- * with no pixels. An image still loading is not `complete`, and one with no
- * address is skipped (it is `complete` too).
+ * with no pixels. An image still loading is not `complete`. The main image's empty
+ * `src` is judged before this runs; a decorative image with no address has nothing
+ * to show, so dropping it changes nothing.
  */
 function failedBeforeListening(image: HTMLImageElement): boolean {
-  const address = image.getAttribute('src');
-  return address !== null && address !== '' && image.complete && image.naturalWidth === 0;
+  return image.complete && image.naturalWidth === 0;
 }
 
 /**

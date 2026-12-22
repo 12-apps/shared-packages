@@ -81,7 +81,7 @@ first. An attempt is a mount, or a change of `src` or `kind`; nothing else (a ne
 Then the slot has already stopped and released the video, shows the **poster**, or
 nothing when there is none, and **never retries**: the host decides what comes next.
 
-- Server rendering: an image, poster or blurred copy that failed before the page hydrated (its `error` event is gone) is recognised when the slot mounts: the image reports `error` at once, the others are removed. An image with no pixels and no intrinsic size (an SVG without a size) counts as failed in that case.
+- Server rendering: an image, poster or blurred copy that failed before the page hydrated (its `error` event is gone) is recognised when the slot mounts: the image reports `error` at once, the others are removed. An image that is complete with a natural width of 0 counts as failed in that case (a 0x0 SVG does; an SVG without a size draws normally, measured on Chromium 90 and 158).
 - A failed poster is never a source failure. It is dropped on its own (a broken `<img>` is removed) and the video plays on.
 - An image that has not loaded within `stallSeconds` is a `stall`, once, with the same range and hidden-page rules as a video.
 - Nothing broken is ever visible: a failed `<img>` (the image, its poster or the blurred copy) is hidden or removed, never the broken-image icon, the alt text or a grey frame. With no poster a failed slot is black.
