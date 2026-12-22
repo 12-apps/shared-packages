@@ -1,3 +1,5 @@
+import type { GestureResponderEvent } from 'react-native';
+
 /**
  * The press a `Tooltip` hands a child that has none of its own. A `Pressable`
  * with no handler still takes the touch, so nothing around it hears it: a
@@ -11,4 +13,9 @@ export interface TooltipPress {
 
 export interface TakesTooltipPress {
   tooltipPress?: TooltipPress;
+}
+
+/** A box's two presses: its own when it acts, else the one handed to it. */
+export function boxPresses(own: ((event: GestureResponderEvent) => void) | undefined, handed: TooltipPress | undefined) {
+  return { onPress: own ?? handed?.onPress, onLongPress: handed?.onLongPress };
 }

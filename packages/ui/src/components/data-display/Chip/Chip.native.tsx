@@ -28,7 +28,7 @@ import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
-import type { TakesTooltipPress } from '../../../platform/tooltip-press';
+import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -282,8 +282,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       // MUI makes only a clickable chip keyboard-reachable; react-native-web
       // would otherwise give every Pressable a tab stop.
       tabIndex={clickable ? 0 : -1}
-      onPress={clickable ? press : tooltipPress?.onPress}
-      onLongPress={tooltipPress?.onLongPress}
+      {...boxPresses(clickable ? press : undefined, tooltipPress)}
       hitSlop={chipTapSlop(metrics, tapFloor, clickable)}
       {...webKeyDown(
         makeChipKeyDown({ role, disabled, deletable, selectable, acts, onClick, onDelete }),

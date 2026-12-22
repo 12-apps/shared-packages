@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import type { AvatarSize, AvatarVariant } from './Avatar.base';
 import {
@@ -109,15 +109,20 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       testID: avatarId,
       idFor,
       style,
-      onPress: (event) => {
-        onClick?.();
-        onPress?.(event);
-        tooltipPress?.onPress();
-      },
+      onPress: pressOf(onClick, onPress, tooltipPress),
       onImageError: handleError,
       onImageLoad: handleLoad,
       rest: withTooltipPress(rest, tooltipPress, clickable),
     },
+  };
+}
+
+/** A press on the box: its own handlers, then a `Tooltip`'s, when one hands it over. */
+function pressOf(onClick: AvatarProps['onClick'], onPress: AvatarProps['onPress'], handed: TooltipPress | undefined) {
+  return (event: GestureResponderEvent): void => {
+    onClick?.();
+    onPress?.(event);
+    handed?.onPress();
   };
 }
 
