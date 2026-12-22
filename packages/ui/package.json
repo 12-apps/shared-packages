@@ -554,6 +554,10 @@
       "default": "./dist/form/Form.js"
     },
     "./form/FormHold": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/FormHold/index.native.d.ts",
+        "default": "./dist/native/form/FormHold.js"
+      },
       "types": "./dist/types/components/form/FormHold/index.d.ts",
       "default": "./dist/form/FormHold.js"
     },
@@ -594,6 +598,10 @@
       "default": "./dist/form/InputOTP.js"
     },
     "./form/Label": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Label/index.native.d.ts",
+        "default": "./dist/native/form/Label.js"
+      },
       "types": "./dist/types/components/form/Label/index.d.ts",
       "default": "./dist/form/Label.js"
     },

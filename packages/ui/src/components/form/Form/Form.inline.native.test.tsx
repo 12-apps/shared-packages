@@ -112,6 +112,7 @@ const WEB: Record<string, Row[]> = {
   Form: line,
   FormControl: [...line, [{ fullWidth: false }, 'line']],
   FormField: line,
+  FormHoldProvider: asItHolds,
   FormLabel: line,
   FormMessage: line,
   Heading: line,
@@ -121,6 +122,12 @@ const WEB: Record<string, Row[]> = {
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   Input: fieldLike,
   InputOTP: line,
+  Label: [
+    [{ children: 'Mesa 4' }, 'shares'],
+    [{ helperText: '' }, 'shares'],
+    [{ helperText: 'Só números' }, 'line'],
+    [{ srOnly: true, helperText: 'Só números' }, 'shares'],
+  ],
   LazyImage: shares,
   Lightbox: [[{}, 'shares'], [{ isOpen: true }, 'shares'], [{ isOpen: false }, 'shares']],
   Link: [
