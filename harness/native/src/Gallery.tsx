@@ -7,7 +7,7 @@ import * as React from 'react';
 
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
-import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
@@ -188,6 +188,7 @@ export function Gallery(): React.JSX.Element {
       <ChartSection />
       <ShareBarSection />
       <InputSection />
+      <TextareaSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />

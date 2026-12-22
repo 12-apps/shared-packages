@@ -3,6 +3,7 @@ import { Input } from '@12-apps/ui/form/Input';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
+import { Textarea } from '@12-apps/ui/form/Textarea';
 import { Icon } from '@12-apps/ui/icons';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -47,6 +48,28 @@ export function InputSection(): React.JSX.Element {
         endAdornment={<Icon name="Close" size="sm" color="neutral" />}
         testID="input-adorned"
       />
+    </Section>
+  );
+}
+
+export function TextareaSection(): React.JSX.Element {
+  const [note, setNote] = React.useState('');
+  return (
+    <Section title="Textarea" testID="section-textarea">
+      <Textarea
+        label="Observações"
+        placeholder="Algo que a cozinha precisa saber?"
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        testID="textarea-basic"
+      />
+      <Text testID="textarea-basic-value">{`Observação: ${note}`}</Text>
+      <Textarea label="Com limite" variant="autosize" minRows={2} maxRows={3} testID="textarea-autosize" />
+      {SIZES.map((size) => (
+        <Textarea key={size} size={size} label={`Tamanho ${size}`} testID={`textarea-size-${size}`} />
+      ))}
+      <Textarea label="Com erro" error helperText="Escreva o motivo" testID="textarea-error" />
+      <Textarea label="Desabilitado" disabled testID="textarea-disabled" />
     </Section>
   );
 }
