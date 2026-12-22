@@ -7,6 +7,7 @@ import * as React from 'react';
 
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { OverlayFocusSection } from './FocusSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
@@ -14,7 +15,16 @@ import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, ModalSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import {
+  DashboardSection,
+  DrawerSection,
+  ModalSection,
+  MultiSelectSection,
+  PopoverSection,
+  StackedModalSection,
+  TopLayerSection,
+  UsableModalSection,
+} from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { TimelineSection } from './TimelineSections';
@@ -213,10 +223,13 @@ export function OverlaySections(): React.JSX.Element {
     <>
       <DashboardSection />
       <ModalSection />
+      {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
+      <PopoverSection />
+      <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <DrawerSection />
       <TopLayerSection />
-      <PopoverSection />
       <MultiSelectSection />
     </>
   );
