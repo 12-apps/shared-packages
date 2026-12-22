@@ -11,7 +11,7 @@ import { resolveCalendarProps } from './Calendar.helpers';
 import { dayContextOf, useCalendar, useFollowDayFocus, useForwardedRoot } from './Calendar.hooks';
 import type { PickerFocusTarget } from './Calendar.picker';
 import { useCalendarPicker } from './Calendar.picker';
-import type { CalendarProps, DayCellContext } from './Calendar.types';
+import type { CalendarProps, DayCellContext, ResolvedCalendarProps } from './Calendar.types';
 import { CalendarMonth } from './CalendarMonth';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth';
 
@@ -76,26 +76,32 @@ const useDayStopFocus = (rootRef: React.RefObject<HTMLDivElement | null>) =>
 const isOnDay = (event: React.KeyboardEvent): boolean =>
   (event.target as HTMLElement).getAttribute('role') === 'gridcell';
 
-export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>((componentProps, ref) => {
-  const props = resolveCalendarProps(componentProps);
-  const { monthsToShow, locale, renderHeader, renderFooter, className, ariaLabel } = props;
-
+/** The calendar's state, with the focus its picker and its day keys move. */
+const useWebCalendar = (props: ResolvedCalendarProps, ref: React.ForwardedRef<HTMLDivElement>) => {
   const calendar = useCalendar<HTMLDivElement>(props);
   const { rootRef, setRoot } = useForwardedRoot(ref);
   const moveFocus = usePickerFocus(rootRef);
   const bounds = { minDate: props.minDate, maxDate: props.maxDate };
   const picker = useCalendarPicker({ moveFocus, bounds, ...calendar });
+  const noteKeyTarget = useFollowDayFocus({
+    focusedDate: calendar.focusedDate,
+    firstDayOfWeek: props.firstDayOfWeek,
+    focusStop: useDayStopFocus(rootRef),
+  });
   const dayContext: DayCellContext = {
     ...dayContextOf(props, calendar),
     dayClassName: props.dayClassName,
     onHover: calendar.handleDateMouseEnter,
     onHoverEnd: calendar.handleDateMouseLeave,
   };
-  const noteKeyTarget = useFollowDayFocus({
-    focusedDate: calendar.focusedDate,
-    firstDayOfWeek: props.firstDayOfWeek,
-    focusStop: useDayStopFocus(rootRef),
-  });
+  return { calendar, setRoot, bounds, picker, noteKeyTarget, dayContext };
+};
+
+export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>((componentProps, ref) => {
+  const props = resolveCalendarProps(componentProps);
+  const { monthsToShow, locale, renderHeader, renderFooter, className, ariaLabel } = props;
+
+  const { calendar, setRoot, bounds, picker, noteKeyTarget, dayContext } = useWebCalendar(props, ref);
   const labels = resolveLabels(EN_US_UI_LABELS.calendar, props.labels);
   // The selectors caption always resolves to one month (see the helpers).
   const firstMonth = calendar.monthMatrices[0];

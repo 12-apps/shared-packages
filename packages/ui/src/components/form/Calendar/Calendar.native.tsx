@@ -5,6 +5,7 @@ import { resolveCalendarProps } from './Calendar.helpers';
 import { dayContextOf, useCalendar, useFollowDayFocus, useForwardedRoot } from './Calendar.hooks';
 import type { PickerFocusTarget } from './Calendar.picker';
 import { useCalendarPicker } from './Calendar.picker';
+import type { ResolvedCalendarProps } from './Calendar.types';
 import type { CalendarProps, DayCellContext, DayStops } from './Calendar.types.native';
 import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
@@ -42,19 +43,9 @@ const useFocusPlaces = (rootRef: { current: View | null }) => {
   return { stops, toggles, onDay, focusStop, moveFocus, onDayFocus };
 };
 
-/**
- * The native `Calendar`: the web's month grids, on React Native primitives. The
- * same dates, selection and pick grids, from the same modules. There is no
- * pointer to preview a range with, and Android's Back closes an open month or
- * year grid. See `NATIVE-NOTES.md`.
- */
-export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...componentProps }, ref) => {
-  const theme = useUiTheme();
-  const props = resolveCalendarProps(componentProps);
-  const { monthsToShow, renderFooter } = props;
-
+/** The calendar's state, with the focus its picker and its day keys move. */
+const useNativeCalendar = (props: ResolvedCalendarProps, ref: React.ForwardedRef<View>) => {
   const calendar = useCalendar<View>(props);
-  const { gridRef } = calendar;
   const { rootRef, setRoot } = useForwardedRoot(ref);
   const places = useFocusPlaces(rootRef);
   const bounds = { minDate: props.minDate, maxDate: props.maxDate };
@@ -72,16 +63,89 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
     noteKeyTarget(event, places.onDay.current);
     calendar.handleKeyDown(event);
   };
-
   const dayContext: DayCellContext = {
     ...dayContextOf(props, calendar),
     stops: places.stops,
     reachable: !picking,
     onDayFocus: places.onDayFocus,
   };
+  return {
+    calendar,
+    setRoot,
+    toggles: places.toggles,
+    bounds,
+    picker,
+    dayContext,
+    onKeyDown: picking ? undefined : handleKeyDown,
+  };
+};
+
+interface MonthsProps {
+  props: ResolvedCalendarProps;
+  state: ReturnType<typeof useNativeCalendar>;
+}
+
+/** The month under its selectors, or every month side by side, wrapping. */
+function Months({ props, state }: MonthsProps): React.JSX.Element {
+  const { calendar, toggles, bounds, picker, dayContext } = state;
   const labels = resolveLabels(EN_US_UI_LABELS.calendar, props.labels);
   const shared = { weekdayNames: calendar.weekdayNames, dayContext };
   const [firstMonth] = calendar.monthMatrices;
+
+  if (props.captionLayout === 'selectors' && firstMonth) {
+    return (
+      <CalendarSelectorsMonth
+        {...shared}
+        matrix={firstMonth}
+        bounds={bounds}
+        labels={labels}
+        picker={picker}
+        toggles={toggles}
+        onPreviousMonth={() => {
+          picker.showDays();
+          calendar.goToPreviousMonth();
+        }}
+        onNextMonth={() => {
+          picker.showDays();
+          calendar.goToNextMonth();
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      {calendar.monthMatrices.map((matrix, index) => (
+        <CalendarMonth
+          {...shared}
+          key={`month-${matrix.year}-${matrix.month}`}
+          matrix={matrix}
+          monthIndex={index}
+          monthsToShow={props.monthsToShow}
+          renderHeader={props.renderHeader}
+          // Only a host that passed `labels` gets named arrows, as on the web.
+          labels={props.labels ? labels : undefined}
+          navigationDisabled={props.navigationDisabled === true}
+          onPreviousMonth={calendar.goToPreviousMonth}
+          onNextMonth={calendar.goToNextMonth}
+        />
+      ))}
+    </>
+  );
+}
+
+/**
+ * The native `Calendar`: the web's month grids, on React Native primitives. The
+ * same dates, selection and pick grids, from the same modules. There is no
+ * pointer to preview a range with, and Android's Back closes an open month or
+ * year grid. See `NATIVE-NOTES.md`.
+ */
+export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...componentProps }, ref) => {
+  const theme = useUiTheme();
+  const props = resolveCalendarProps(componentProps);
+  const { renderFooter } = props;
+  const state = useNativeCalendar(props, ref);
+  const { setRoot, onKeyDown } = state;
+  const { gridRef } = state.calendar;
 
   return (
     <View
@@ -103,43 +167,10 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
         },
         style,
       ]}
-      {...webKeyDown(picking ? undefined : handleKeyDown)}
+      {...webKeyDown(onKeyDown)}
     >
       <View style={[styles.months, { gap: theme.spacing(3) }]}>
-        {props.captionLayout === 'selectors' && firstMonth ? (
-          <CalendarSelectorsMonth
-            {...shared}
-            matrix={firstMonth}
-            bounds={bounds}
-            labels={labels}
-            picker={picker}
-            toggles={places.toggles}
-            onPreviousMonth={() => {
-              picker.showDays();
-              calendar.goToPreviousMonth();
-            }}
-            onNextMonth={() => {
-              picker.showDays();
-              calendar.goToNextMonth();
-            }}
-          />
-        ) : (
-          calendar.monthMatrices.map((matrix, index) => (
-            <CalendarMonth
-              {...shared}
-              key={`month-${matrix.year}-${matrix.month}`}
-              matrix={matrix}
-              monthIndex={index}
-              monthsToShow={monthsToShow}
-              renderHeader={props.renderHeader}
-              // Only a host that passed `labels` gets named arrows, as on the web.
-              labels={props.labels ? labels : undefined}
-              navigationDisabled={props.navigationDisabled === true}
-              onPreviousMonth={calendar.goToPreviousMonth}
-              onNextMonth={calendar.goToNextMonth}
-            />
-          ))
-        )}
+        <Months props={props} state={state} />
       </View>
 
       {renderFooter ? (

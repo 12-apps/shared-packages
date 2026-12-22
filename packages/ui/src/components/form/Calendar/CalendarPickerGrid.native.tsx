@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text as RNText, View, type LayoutChangeEvent } from 'react-native';
 
 import { TOUCH_TARGET } from './Calendar.metrics';
 import type { PickerOption } from './Calendar.views';
@@ -85,6 +85,60 @@ const openingIndex = (options: PickerOption[]): number => {
   return Math.max(options.findIndex((option) => !option.disabled), 0);
 };
 
+interface OptionRowProps {
+  row: PickerOption[];
+  /** Where the row starts in the whole list. */
+  start: number;
+  columns: number;
+  testId: string;
+  /** A grid that does not scroll shares its height between its rows. */
+  stretch: boolean;
+  active: number;
+  buttons: { current: Array<FocusTarget | null> };
+  onActive: (index: number) => void;
+  onPick: (value: number) => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}
+
+function OptionRow({
+  row,
+  start,
+  columns,
+  testId,
+  stretch,
+  active,
+  buttons,
+  onActive,
+  onPick,
+  onLayout,
+}: OptionRowProps): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View style={[styles.row, { gap: theme.spacing(1) }, stretch ? styles.stretch : null]} onLayout={onLayout}>
+      {row.map((option, column) => {
+        const index = start + column;
+        return (
+          <OptionButton
+            key={option.value}
+            option={option}
+            testId={testId}
+            isStop={index === active}
+            setRef={(node) => {
+              buttons.current[index] = node;
+            }}
+            onFocus={() => onActive(index)}
+            onPress={() => onPick(option.value)}
+          />
+        );
+      })}
+      {/* A short last row keeps its columns. */}
+      {Array.from({ length: columns - row.length }, (_, blank) => (
+        <View key={`blank-${blank}`} style={styles.blank} />
+      ))}
+    </View>
+  );
+}
+
 export interface CalendarPickerGridProps {
   id: string;
   ariaLabel: string;
@@ -135,41 +189,25 @@ export function CalendarPickerGrid({
     if (next !== null) setActive(next);
   };
 
-  const gap = theme.spacing(1);
+  const scrollToOpening = ({ nativeEvent }: LayoutChangeEvent) =>
+    scroll.current?.scrollTo({ y: Math.max(nativeEvent.layout.y - TOUCH_TARGET, 0), animated: false });
   const rows = rowsOf(options, columns).map((row, rowIndex) => (
-    <View
+    <OptionRow
       key={row[0]?.value}
-      style={[styles.row, { gap }, scrollable ? null : styles.stretch]}
-      onLayout={
-        scrollable && rowIndex === openingRow
-          ? ({ nativeEvent }) => scroll.current?.scrollTo({ y: Math.max(nativeEvent.layout.y - TOUCH_TARGET, 0), animated: false })
-          : undefined
-      }
-    >
-      {row.map((option, column) => {
-        const index = rowIndex * columns + column;
-        return (
-          <OptionButton
-            key={option.value}
-            option={option}
-            testId={testId}
-            isStop={index === active}
-            setRef={(node) => {
-              buttons.current[index] = node;
-            }}
-            onFocus={() => setActive(index)}
-            onPress={() => onPick(option.value)}
-          />
-        );
-      })}
-      {/* A short last row keeps its columns. */}
-      {Array.from({ length: columns - row.length }, (_, blank) => (
-        <View key={`blank-${blank}`} style={styles.blank} />
-      ))}
-    </View>
+      row={row}
+      start={rowIndex * columns}
+      columns={columns}
+      testId={testId}
+      stretch={!scrollable}
+      active={active}
+      buttons={buttons}
+      onActive={setActive}
+      onPick={onPick}
+      onLayout={scrollable && rowIndex === openingRow ? scrollToOpening : undefined}
+    />
   ));
 
-  const content = { gap, padding: theme.spacing(0.5) };
+  const content = { gap: theme.spacing(1), padding: theme.spacing(0.5) };
   return (
     <View
       id={id}
