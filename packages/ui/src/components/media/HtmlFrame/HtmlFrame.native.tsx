@@ -16,7 +16,10 @@ const OWN_DOCUMENT = 'about:blank';
  */
 const ASK_FOR_ALL = ['*'];
 
-/** The document's own first load, and nothing after it: a link, a refresh or a frame inside it goes nowhere. */
+/**
+ * The document's own first load, and nothing after it: a link or a refresh goes
+ * nowhere. Android does not ask about a frame inside the document (NATIVE-NOTES.md).
+ */
 const ownDocumentOnly = ({ url, navigationType }: { url: string; navigationType: string }): boolean =>
   url === OWN_DOCUMENT && navigationType !== 'click';
 

@@ -26,6 +26,9 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
         height: cssSize(theme, height),
         border: 0,
         backgroundColor: DOCUMENT_PAPER,
+        // Never the page's scheme: on a dark page a document that turns dark gets white text and no ground of its
+        // own, so it lands on this white. Beside a light frame the browser paints that document's dark ground.
+        colorScheme: 'light',
       }}
     />
   );

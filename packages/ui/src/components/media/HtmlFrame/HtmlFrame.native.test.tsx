@@ -98,7 +98,7 @@ describe('HtmlFrame (native)', () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
-  it('refuses an address the document goes to with no tap (a refresh, a frame of its own)', async () => {
+  it('refuses an address the document goes to with no tap (a refresh)', async () => {
     expect(await asks('https://example.com/', 'other')).toBe(false);
     expect(opened).not.toHaveBeenCalled();
   });

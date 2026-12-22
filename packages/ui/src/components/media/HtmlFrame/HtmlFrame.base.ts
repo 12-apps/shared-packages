@@ -3,8 +3,9 @@
  *
  * One whole HTML document (an e-mail as it will be sent, a printed page),
  * shown and nothing more: its scripts never run and its links lead nowhere
- * outside the frame. It draws a white ground and no border, whatever the
- * theme, because such a document is written for white paper.
+ * outside the frame. Its ground is white and it has no border, whatever the
+ * theme, because such a document is written for white paper; a document that
+ * asks for a dark ground of its own gets it (HtmlFrame.md).
  *
  * This file imports no MUI and no react-native: it is in both declaration
  * outputs.

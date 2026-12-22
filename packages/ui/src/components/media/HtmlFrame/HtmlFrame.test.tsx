@@ -23,6 +23,17 @@ describe('HtmlFrame (web)', () => {
     });
   });
 
+  // Pixels are out of jsdom's reach: under a dark page, a document that turns dark is drawn with no ground of
+  // its own and white text, over the white box. A light frame makes the browser paint that document's ground.
+  it('is a light frame on a dark page, so a document that turns dark keeps a ground under its text', () => {
+    render(
+      <div style={{ colorScheme: 'dark' }}>
+        <HtmlFrame html={HTML} title="Welcome" height={640} />
+      </div>,
+    );
+    expect(screen.getByTestId('html-frame').style.colorScheme).toBe('light');
+  });
+
   it('takes design px or a percentage on both sides', () => {
     render(<HtmlFrame html={HTML} title="Welcome" width={320} height="50%" dataTestId="phone" />);
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '20rem', height: '50%' });
