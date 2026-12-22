@@ -2,13 +2,40 @@ import { asString, pick } from "../core/payload-read";
 
 /** Readers for the forms 99Food writes its values in. Each answers a value or null, never a throw. */
 
-/** What 99Food writes in place of a buyer's data it does not disclose. */
-const MASKED = "privacy protection";
+/** What 99Food writes in place of a buyer's data it does not disclose, without its spaces. */
+const MASKED = "privacyprotection";
 
-/** A text 99Food disclosed: neither blank nor masked. */
+/** Whether 99Food's mark is anywhere in the text, in any case and spacing. */
+const isMasked = (text: string): boolean => text.toLowerCase().replace(/\s+/gu, "").includes(MASKED);
+
+/** Whether 99Food marks this value hidden. A blank one only says nothing. */
+export function hiddenAt(source: unknown, key: string): boolean {
+  const text = asString(pick(source, key));
+  return text !== null && isMasked(text);
+}
+
+/** A text 99Food disclosed: neither blank nor holding its mark, so the mark is never handed on. */
 export function disclosed(source: unknown, key: string): string | null {
   const text = asString(pick(source, key));
-  return text === null || text.toLowerCase() === MASKED ? null : text;
+  return text === null || isMasked(text) ? null : text;
+}
+
+/** The mark's letters, with any spaces between them. */
+const MARK = new RegExp(Array.from(MASKED).join("\\s*"), "giu");
+
+/** What a note must hold to say something: a letter, a number or an emoji. */
+const SAYS = /[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
+
+/**
+ * A remark without 99Food's mark. Each mark becomes one space and nothing else
+ * is touched: a line break, a minus sign or a dot beside it is the buyer's.
+ * Null when no word, number or emoji is left, or when what stood around a mark
+ * still spells it.
+ */
+export function withoutMark(text: string): string | null {
+  if (!isMasked(text)) return text;
+  const rest = text.replace(MARK, " ").trim();
+  return isMasked(rest) || !SAYS.test(rest) ? null : rest;
 }
 
 /** An amount: 99Food states money in integer cents already, so it is never multiplied. */
