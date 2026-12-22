@@ -41,6 +41,12 @@ function flatten(children: React.ReactNode, path = ''): React.ReactNode[] {
   });
 }
 
+/** Children that are text and nothing else, as the one sentence they read as; `null` when any is an element. */
+export function plainText(children: React.ReactNode): string | null {
+  const flat = flatten(children);
+  return flat.every(isText) ? flat.join('') : null;
+}
+
 export function renderTextChildren(
   children: React.ReactNode,
   style: TextStyle,
