@@ -44,7 +44,7 @@ function brandWord(brand: string | null): string | null {
  */
 function methodPhrase(stated: StatedMethod, copy: MarketplaceOrderCopy): string | null {
   if (!Object.hasOwn(copy.tenders, stated.method)) return null;
-  return [copy.tenders[stated.method as MarketplaceTender], brandWord(stated.cardBrand)].filter((part) => part !== null).join(' · ');
+  return [copy.tenders[stated.method as MarketplaceTender], brandWord(stated.cardBrand)].filter((part) => !!part).join(' · ');
 }
 
 /** The methods off the wire; none for anything that is not a payment record (an older server, another order). */

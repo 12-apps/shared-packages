@@ -40,6 +40,10 @@ describe("marketplaceFacts' payment line", () => {
     expect(paid([method({ method: 'DIGITAL_WALLET' })])).toBe('Pago no iFood');
   });
 
+  it.each([['-'], ['_'], [' - _ ']])('ends at the method when the brand is only separators: %j', (cardBrand) => {
+    expect(paid([method({ cardBrand })])).toBe('Pago no iFood · Cartão de crédito');
+  });
+
   it('draws no door line at all', () => {
     expect(marketplaceFacts({ method: 'MARKETPLACE', marketplace: IFOOD, marketplacePayment: { prepaidCents: 0, pendingCents: 7400, methods: [method({ method: 'CASH', prepaid: false })] } })).not.toHaveProperty('marketplaceDoorLine');
   });
@@ -48,6 +52,10 @@ describe("marketplaceFacts' payment line", () => {
     expect(marketplaceFacts({ method: 'MARKETPLACE', marketplace: IFOOD }).marketplacePaidLabel).toBeNull();
     expect(marketplaceFacts({ method: 'PIX', marketplace: null, marketplacePayment: { prepaidCents: 1, pendingCents: 0, methods: [] } }).marketplacePaidLabel).toBeNull();
     expect(marketplaceFacts({ method: 'MARKETPLACE', marketplacePayment: { prepaidCents: 7400, pendingCents: 0, methods: [method({})] } }).marketplacePaidLabel).toBeNull();
+  });
+
+  it('never says an order paid another way was paid on the marketplace', () => {
+    expect(marketplaceFacts({ method: 'PIX', marketplace: IFOOD, marketplacePayment: { prepaidCents: 7400, pendingCents: 0, methods: [method({})] } }).marketplacePaidLabel).toBeNull();
   });
 
   it.each([
