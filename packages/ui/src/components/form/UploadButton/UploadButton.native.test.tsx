@@ -238,6 +238,25 @@ describe('UploadButton (native): uploading', () => {
     await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
   });
 
+  // StrictMode runs the mount effect's cleanup once before the first press.
+  it('hands the file over and moves the bar under StrictMode', async () => {
+    const onSelect = vi.fn();
+    render(
+      <React.StrictMode>
+        <UploadButton
+          copy={COPY}
+          onSelect={onSelect}
+          pickFiles={picks(PHOTO)}
+          onUpload={() => deferred<void>().promise}
+        />
+      </React.StrictMode>,
+    );
+    await press();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(PHOTO);
+    await tick(250);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20');
+  });
+
   it('leaves no timer running once an upload is over', async () => {
     const upload = deferred<void>();
     setup({ onUpload: () => upload.promise });
