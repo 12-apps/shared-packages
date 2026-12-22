@@ -29,6 +29,19 @@ function MyComponent() {
 }
 ```
 
+## On React Native
+
+Mount `PortalHost` once at the app root, inside `UiProvider`; every `Portal` under it
+renders over the app. On the web `PortalHost` only draws its children.
+
+```tsx
+<UiProvider>
+  <PortalHost>
+    <App />
+  </PortalHost>
+</UiProvider>
+```
+
 ## Props
 
 | Prop | Type | Default | Description |
