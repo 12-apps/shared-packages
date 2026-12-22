@@ -24,8 +24,9 @@ type Story = StoryObj<typeof Carousel>;
 
 const TONES = ['#d98a5f', '#b8a07a', '#8fa98c', '#7f9bb5', '#a68bb0'];
 
+// `charset=utf-8`, not `utf8`: react-native-web encodes a `;utf8,` address a second time and draws nothing.
 const svg = (fill: string): string =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${fill}"/></svg>`,
   )}`;
 

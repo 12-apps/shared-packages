@@ -1,3 +1,4 @@
+import { defaultSocketUrl, hasOrigin } from "./platform";
 import type { RealtimeTransportConfig, WireSource } from "./types";
 
 /**
@@ -41,19 +42,7 @@ export function ticketUrlFor(subscribeUrl: string): string {
   return query ? `${path}/ticket?${query}` : `${path}/ticket`;
 }
 
-/**
- * Where the gateway listens, derived from this context's own origin.
- *
- * `location`, not `window.location`: this module also runs inside a SharedWorker,
- * which has no `window` at all. Reading it through `window` failed the capability
- * check in `createWebSocketSource` rather than throwing, so the worker would have
- * quietly served every tab over SSE — a WebSocket switched off by accident. A
- * worker's `location` is its own script URL, same origin as the page that spawned it.
- */
-export function defaultSocketUrl(): string {
-  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${location.host}/ws`;
-}
+export { defaultSocketUrl };
 
 /** Resolve the configured gateway endpoint, per attempt. */
 function socketBase(transport: RealtimeTransportConfig | undefined): string {
@@ -221,10 +210,10 @@ export function createWebSocketSource(
   transport?: RealtimeTransportConfig,
 ): WireSource | null {
   if (socketImpl(transport) === undefined) return null;
-  // `location` is needed to DERIVE the endpoint and for nothing else, so it is
-  // required only when the host has not named one. `location` rather than
-  // `window`: true in a page AND in a worker, false under SSR — see
-  // `defaultSocketUrl` for why that difference matters.
+  // An origin is needed to DERIVE the endpoint and for nothing else, so it is
+  // required only when the host has not named one. It comes from `location`
+  // rather than `window`: present in a page AND in a worker, absent under SSR —
+  // see `./platform.ts` for why that difference matters.
   //
   // The separation is what lets a runtime with no DOM take the socket. Node has
   // had a global `WebSocket` since 21 and has never had `location`, so the
@@ -232,6 +221,6 @@ export function createWebSocketSource(
   // non-browser consumer silently ran on the SSE demotion instead — which reads
   // as "realtime is on" while costing a round trip per reconnect and the
   // gateway's client→server half entirely.
-  if (transport?.socketUrl === undefined && typeof location === "undefined") return null;
+  if (transport?.socketUrl === undefined && !hasOrigin()) return null;
   return new WebSocketWireSource(subscribeUrl, transport);
 }

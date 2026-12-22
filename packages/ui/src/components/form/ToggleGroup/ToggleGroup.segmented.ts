@@ -1,6 +1,7 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 
-import type { ToggleGroupLook, ToggleGroupTone } from './ToggleGroup.base';
+import type { ToggleGroupTone } from './ToggleGroup.base';
+import { framedFrameSx } from './ToggleGroup.framed';
 import { SEGMENT_FRAME, segmentPart, type SegmentPart } from './ToggleGroup.metrics';
 import type { ToggleGroupProps } from './ToggleGroup.types';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
@@ -35,7 +36,7 @@ function tonePaint(theme: Theme, tone: ToggleGroupTone): { line: string; ground:
 /** The group's `sx` for a `segmented` or `fit` look. */
 export function segmentedSx(
   theme: Theme,
-  look: Exclude<ToggleGroupLook, 'grouped'>,
+  look: 'segmented' | 'fit',
   tone: ToggleGroupTone,
   part: SegmentPart,
   fill: Fill,
@@ -171,9 +172,12 @@ export function splitLook<P extends Pick<ToggleGroupProps, LookKeys>>(
     groupHeight, labelSize: _labelSize, labelWeight: _labelWeight, busy, sx, ...rest
   } = props;
   const grouped = look === 'grouped';
-  const lookSx = grouped
-    ? groupedHeightSx(theme, groupHeight)
-    : [segmentedSx(theme, look, tone, segmentPart(look, tone, partMinWidth, partMinHeight, partPaddingX), fill, fullWidth ?? true)];
+  const lookSx =
+    look === 'grouped'
+      ? groupedHeightSx(theme, groupHeight)
+      : look === 'framed'
+        ? [framedFrameSx(theme, fullWidth ?? true)]
+        : [segmentedSx(theme, look, tone, segmentPart(look, tone, partMinWidth, partMinHeight, partPaddingX), fill, fullWidth ?? true)];
   const group = {
     ...busyProps(busy === true, onChange),
     'data-look': grouped ? undefined : look,
