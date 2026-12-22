@@ -1,5 +1,8 @@
 - XML entities in text are not decoded (`react-native-svg`): `&amp;` is drawn as written. Write the character itself. The entities a DOCTYPE declares with plain text are written out on both renderers.
 - Some attributes are parsed in native code that does not catch its own errors, so they are checked first (`Drawing.device.ts`): a `d` or `points` is cut at its first error, and a value the device cannot read is left out.
+- The library's parser drops a text of white space only, so the spaces a `<text>` draws are written back before it reads the document (`Drawing.spaces.ts`): those inside `<text>`, collapsed as a browser does unless `xml:space="preserve"`. The CSS `white-space` property is not read.
+- The library lets an attribute win over the `style` of its element, so an attribute the `style` still declares is removed, and a `!important` marker is stripped. A declaration the device rules drop leaves the attribute. A value they do not check and no browser reads (`fill: junk`) still removes it.
+- Two limits of the library's parser are left as they are: a declaration with no colon (`style="fill"`) and a dot in an attribute's name.
 - A `<style>` block and `class` selectors are not applied; use presentation attributes. A tag `react-native-svg` does not know draws nothing.
 - The parser is lenient: XML broken inside the root (a mismatched tag) may draw in part, where the web leaves the box empty.
 - An `<image>` with a remote `href` may be fetched on a device, where the web's `<img>` loads nothing: keep the document self-contained.

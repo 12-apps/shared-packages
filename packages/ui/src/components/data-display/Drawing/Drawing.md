@@ -44,7 +44,13 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
 - Entities a DOCTYPE declares (some editors export colours and namespaces that
   way) are written out on both. An entity whose text holds `&` or `<` (other
   than in a comment), or more than 1024 characters, is not, nor is anything once
-  a document has grown by a million characters.
+  a document has grown by a million characters. A name declared again keeps its
+  first declaration, also when that one is not written out.
+- White space in a `<text>` is drawn on both: line breaks and indentation
+  collapse to one space, and `xml:space="preserve"` keeps them all. The CSS
+  `white-space` property is not read on a device.
+- A property an element's `style` declares, written as CSS does (`font-size`),
+  wins over its attribute on both, and `!important` changes nothing.
 - Use presentation attributes (`fill="…"`), not a `<style>` block: a device does
   not apply one.
 
