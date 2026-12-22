@@ -12,7 +12,8 @@ const meta: Meta<typeof TableFilter> = {
   title: 'Dashboards/TableFilter/Tests',
   component: TableFilter,
   parameters: { layout: 'fullscreen', chromatic: { disableSnapshot: false } },
-  tags: ['autodocs', 'test', 'component:TableFilter', 'checked'],
+  // It imports the web-only `ContentToolbar/FilterTrigger`; the native build has its own story.
+  tags: ['autodocs', 'test', 'component:TableFilter', 'checked', 'native-skip'],
 };
 
 export default meta;

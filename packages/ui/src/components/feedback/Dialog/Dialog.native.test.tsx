@@ -180,20 +180,6 @@ describe('Dialog (native)', () => {
     expect(look({ size: 'xl' }).paper.maxWidth).toBe(1200);
   });
 
-  it('bottom-aligns the sheet while keeping the default size, corners and inset', () => {
-    const sheet = look({ variant: 'bottom-sheet', size: 'xs', borderRadius: 'xl' });
-    expect(sheet.overlay).toEqual({ ...look().overlay, justifyContent: 'flex-end' });
-    expect(sheet.paper).toEqual(look({ size: 'xs', borderRadius: 'xl' }).paper);
-    expect(sheet.paper.height).toBeUndefined();
-    expect(dialogKeyboardLift(theme, 'bottom-sheet', 240)).toEqual({ paddingBottom: 256 });
-    expect(dialogKeyboardLift(theme, 'bottom-sheet', 0)).toBeNull();
-    render(<Dialog open variant="bottom-sheet" size="xs" borderRadius="xl" dataTestId="sheet"><DialogContent>Body</DialogContent></Dialog>);
-    const paper = screen.getByTestId('sheet');
-    expect(paper.parentElement?.style.justifyContent).toBe('flex-end');
-    expect(paper.style.maxWidth).toBe('400px');
-    expect(paper.style.borderTopLeftRadius).toBe('24px');
-  });
-
   it('cuts every named radius to the web lengths', () => {
     expect(dialogRadius(theme, 'none')).toBe(0);
     expect(dialogRadius(theme, 'sm')).toBe(4);

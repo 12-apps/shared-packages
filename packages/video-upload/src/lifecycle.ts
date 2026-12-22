@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 import { parseVideoKey } from './keys';
-import { VIDEO_FAILURE_REASONS, type VideoFailureReason } from './problems';
+import {
+  VIDEO_FAILURE_CAUSES,
+  VIDEO_FAILURE_REASONS,
+  type VideoFailureCause,
+  type VideoFailureReason,
+} from './problems';
 
 /**
  * A stored video's life, and the wire shapes that carry it.
@@ -23,9 +28,10 @@ export const VIDEO_STATUSES: readonly VideoStatus[] = ['processing', 'ready', 'f
 export type VideoState =
   | { status: 'processing' }
   | { status: 'ready'; durationSeconds: number; width: number; height: number }
-  | { status: 'failed'; reason: VideoFailureReason };
+  | { status: 'failed'; reason: VideoFailureReason; cause?: VideoFailureCause };
 
 const positiveInt = z.number().int().positive();
+const failureCause = z.enum(VIDEO_FAILURE_CAUSES as [VideoFailureCause, ...VideoFailureCause[]]);
 const failureReason = z.enum(VIDEO_FAILURE_REASONS as [VideoFailureReason, ...VideoFailureReason[]]);
 
 /**
@@ -42,7 +48,13 @@ function stateVariants<Extra extends z.ZodRawShape>(extra: Extra) {
       width: positiveInt,
       height: positiveInt,
     }),
-    z.strictObject({ ...extra, status: z.literal('failed'), reason: failureReason }),
+    z.strictObject({
+      ...extra,
+      status: z.literal('failed'),
+      reason: failureReason,
+      // Absent on every failure the converter did not explain: a 1.2.0 body stays valid.
+      cause: failureCause.optional(),
+    }),
   ] as const;
 }
 

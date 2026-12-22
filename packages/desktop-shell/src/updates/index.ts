@@ -11,6 +11,9 @@
  *   the host per check; a gated feed gets the session as a header.
  * - {@link createAutoInstall} — restarts into a ready version by itself,
  *   never in the middle of work, never twice into an installer that failed.
+ * - {@link settleDownload} — for a host that calls the updater's
+ *   `checkForUpdates` itself: takes the rejection of a cut download, and lets
+ *   any other failure reach the crash reports.
  * - {@link updateBanner} — which sentence and which button the window's strip
  *   shows. The words are the host's.
  * - {@link createMenuGate} and {@link sameMenu} — redrawing an application
@@ -32,6 +35,7 @@ export {
   type UpdateState,
 } from "./manager";
 export { createAutoInstall, INSTALL_GRACE_MS, INSTALL_RETRY_MS } from "./auto-install";
+export { settleDownload } from "./download-failure";
 export { updateBanner, type UpdateBanner, type UpdateBannerCopy } from "./update-banner";
 export { createMenuGate, menuUpdateState, sameMenu, type MenuGate } from "./menu";
 export {

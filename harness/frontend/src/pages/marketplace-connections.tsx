@@ -124,12 +124,26 @@ const { surface } = webWiringHost.adoptWeb({
         useNotify: () => notify,
         Frame,
         reportError: () => reports.dispatchEvent(new Event('report')),
+        order: {
+          readCopy: () => PT_BR_MARKETPLACE_WEB_COPY.order,
+          testIds: {
+            notice: 'order-marketplace-notice',
+            open: 'order-marketplace-open',
+            reason: 'order-cancel-marketplace-reason',
+            facts: 'order-marketplace-facts',
+            note: 'order-marketplace-note',
+            cutlery: 'order-marketplace-cutlery',
+            locator: 'order-marketplace-locator',
+            pickupCode: 'order-marketplace-pickup-code',
+          },
+        },
       } satisfies MarketplaceWebConfig,
     },
   },
 });
 
-const web = surface as WebMarketplace;
+/** The one adoption, read by the order page (`./marketplace-order`) too. */
+export const web = surface as WebMarketplace;
 
 function Connections(): JSX.Element {
   const [shown, setShown] = useState<readonly MarketplaceConnectionView[]>(START);

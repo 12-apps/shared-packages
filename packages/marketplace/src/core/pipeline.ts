@@ -2,6 +2,7 @@ import { applyDeliveryCodeRequest } from "./delivery-code";
 import { cancelAcceptance } from "./acceptance";
 import { failCancellationRequest } from "./cancellation";
 import { OFF_PLATFORM_REASON, awaitOrderBody, merchantMismatch, requeueOwedFetch } from "./fetch-order";
+import { bodyIsOwed } from "./order-changed";
 import { deferInboxEvent, recordInboxEvent, settleInboxEvent } from "./inbox";
 import { ingestMarketplaceOrder, type IngestSettings } from "./ingest";
 import { connectionMerchantId, resolveIngestionTarget } from "./integration";
@@ -17,6 +18,7 @@ import type {
 import { followCourierAndLifecycle } from "./courier";
 import { enqueueAcknowledge } from "./acknowledge";
 import { applyMarketplaceConfirmation } from "./marketplace-confirmed";
+import { withAnswerDeadline } from "./dispute-close";
 import { applyDisputeEvent } from "./disputes";
 import { offerShippingEvent } from "./shipping";
 
@@ -95,6 +97,7 @@ export async function processDelivery(
   },
 ): Promise<DeliveryOutcome> {
   const { clientId, event, settings } = input;
+  const arrivedAt = ctx.ports.clock.now();
   const record = await recordInboxEvent(ctx, { clientId, event, payload: input.payload });
   if (!record.fresh) return { kind: "duplicate" };
   // The marketplace hears it was recorded, from a job after this commit (FUT-5984); a queue call only.
@@ -117,7 +120,7 @@ export async function processDelivery(
   }
 
   try {
-    return await applyEvent(ctx, record.id, clientId, event, settings, input.now);
+    return await applyEvent(ctx, record.id, clientId, withAnswerDeadline(event, arrivedAt), settings, input.now);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     await settleInboxEvent(ctx, record.id, "FAILED", reason);
@@ -125,9 +128,9 @@ export async function processDelivery(
   }
 }
 
-/** The event names an order whose body the marketplace serves apart (`orderToFetch`), and one worth fetching. */
-function announcesOrderToFetch(event: NormalizedEvent): boolean {
-  return event.order === null && event.orderToFetch === true && event.externalOrderId !== null && event.offPlatform !== true;
+/** The event names an order whose body has to be read (`./order-changed.ts`), and one worth reading. */
+function announcesOrderToFetch(ctx: EngineContext, event: NormalizedEvent): boolean {
+  return event.order === null && bodyIsOwed(ctx, event) && event.externalOrderId !== null && event.offPlatform !== true;
 }
 
 /**
@@ -174,7 +177,7 @@ async function settleOffPlatformOrQueueFetch(
     await settleInboxEvent(ctx, inboxId, "IGNORED", OFF_PLATFORM_REASON);
     return { kind: "ignored", reason: OFF_PLATFORM_REASON };
   }
-  if (!announcesOrderToFetch(event)) return null;
+  if (!announcesOrderToFetch(ctx, event)) return null;
   await awaitOrderBody(ctx, clientId, inboxId);
   return { kind: "awaitingOrder" };
 }
@@ -336,13 +339,13 @@ export async function reprocessStoredDelivery(
     return { kind: "ignored", reason };
   }
   // A row waiting for its order body is the fetch job's: re-queued, never fetched here.
-  if (announcesOrderToFetch(event)) return requeueOwedFetch(ctx, input);
+  if (announcesOrderToFetch(ctx, event)) return requeueOwedFetch(ctx, input);
   try {
     return await applyEvent(
       ctx,
       input.id,
       input.clientId,
-      event,
+      withAnswerDeadline(event, input.receivedAt ?? ctx.ports.clock.now()),
       { autoAccept: target.autoAccept, ackSlaSeconds: target.ackSlaSeconds, followStatus: target.followStatus },
       undefined,
     );

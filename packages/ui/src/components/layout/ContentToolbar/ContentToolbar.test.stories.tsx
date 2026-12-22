@@ -37,6 +37,9 @@ const CONTENT_TYPES = [
 ];
 
 export const SelectAndClear: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Select All → selection chrome → Clear All',
   render: () => {
     const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -74,6 +77,9 @@ export const SelectAndClear: Story = {
 };
 
 export const SortByInteraction: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Sort By opens and changes field',
   render: () => {
     const onField = fn();
@@ -121,6 +127,9 @@ export const SortByInteraction: Story = {
 };
 
 export const ContentTypeMultiSelect: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Content Type toggles stay open',
   render: () => {
     const [types, setTypes] = useState<Set<string>>(new Set());
@@ -184,6 +193,9 @@ const CATEGORY_TYPES = [
 ];
 
 export const MultiSelectSearch: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Long list auto-shows search + filters options',
   render: () => {
     const [types, setTypes] = useState<Set<string>>(new Set());
@@ -251,6 +263,9 @@ export const MultiSelectSearch: Story = {
 };
 
 export const FilterTriggerActiveDot: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Filter trigger toggles + shows active dot',
   render: () => {
     const [open, setOpen] = useState(false);

@@ -4,8 +4,9 @@ import Typography from '@mui/material/Typography/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { makeTestId } from './Lightbox.constants';
 import { resolveLightboxProps } from './Lightbox.helpers';
+import { makeTestId } from './Lightbox.logic';
+import { SCRIM_ALPHA } from './Lightbox.metrics';
 import { LightboxCopyProvider } from './lightbox-copy-context';
 import type { LightboxProps, LightboxRef } from './Lightbox.types';
 import { LightboxCurrentMedia } from './LightboxCurrentMedia';
@@ -21,7 +22,7 @@ const DIALOG_STATIC_PROPS = {
   fullScreen: true,
   TransitionComponent: Fade,
   TransitionProps: { timeout: 300 },
-  PaperProps: { sx: { background: (theme: Theme) => scrim(theme, 0.9), backdropFilter: (theme: Theme) => `blur(${rem(theme, 2)})` } },
+  PaperProps: { sx: { background: (theme: Theme) => scrim(theme, SCRIM_ALPHA.backdrop), backdropFilter: (theme: Theme) => `blur(${rem(theme, 2)})` } },
   // `aria-labelledby` is the one accessible name for the modal itself: MUI
   // forwards it (with `aria-modal` and its own `role="dialog"`) onto the
   // Paper, the element that is actually the WAI-ARIA dialog. A plain
