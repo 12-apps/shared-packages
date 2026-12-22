@@ -18,12 +18,27 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, "../../../..");
 const WEB_ONLY = /^(@mui\/|@emotion\/|react-dom(\/|$))/;
 const EXTENSIONS = [".native.tsx", ".native.ts", ".tsx", ".ts", "/index.native.ts", "/index.native.tsx", "/index.ts", "/index.tsx"];
+/*
+ * The claim is about the real source on disk: a mocked fs would only assert what
+ * this file put in it. Every fs call goes through these two helpers (the
+ * precedent: `src/tokens/__tests__/density-overrides.eager-imports.test.ts`).
+ */
+function onDisk(file: string): boolean {
+  // eslint-disable-next-line test-flakiness/no-unmocked-fs -- the real tree is the subject
+  return existsSync(file);
+}
+
+function readSource(file: string): string {
+  // eslint-disable-next-line test-flakiness/no-unmocked-fs -- the real tree is the subject
+  return readFileSync(file, "utf8");
+}
+
 const IMPORT = /(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
 
 function resolveRelative(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);
-  if (/\.(tsx?|json)$/.test(spec) && existsSync(base)) return base;
-  const hit = EXTENSIONS.map((ext) => base + ext).find((file) => existsSync(file));
+  if (/\.(tsx?|json)$/.test(spec) && onDisk(base)) return base;
+  const hit = EXTENSIONS.map((ext) => base + ext).find((file) => onDisk(file));
   return hit ?? null;
 }
 
@@ -31,7 +46,7 @@ function resolveRelative(from: string, spec: string): string | null {
 function nativeSibling(file: string): string | null {
   if (/\.native\.tsx?$/.test(file)) return null;
   const twin = file.replace(/\.(tsx?)$/, ".native.$1");
-  return twin !== file && existsSync(twin) ? twin : null;
+  return twin !== file && onDisk(twin) ? twin : null;
 }
 
 /** The core files FUT-7929 makes neutral, beside the native barrel. */
@@ -75,7 +90,7 @@ function webOnlyImports(entry: string): string[] {
     seen.add(file);
     const twin = nativeSibling(file);
     if (twin) found.push(`${relative(SRC, file)} -> has ${relative(SRC, twin)}`);
-    for (const match of readFileSync(file, "utf8").matchAll(IMPORT)) {
+    for (const match of readSource(file).matchAll(IMPORT)) {
       const spec = (match[1] ?? match[2]) as string;
       if (WEB_ONLY.test(spec)) found.push(`${relative(SRC, file)} -> ${spec}`);
       if (!spec.startsWith(".")) continue;
