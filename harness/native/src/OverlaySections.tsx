@@ -1,3 +1,4 @@
+import { Avatar } from '@12-apps/ui/data-display/Avatar';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Popover } from '@12-apps/ui/data-display/Popover';
 import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
@@ -223,6 +224,7 @@ export function PopoverSection(): React.JSX.Element {
 /** A hint on a row with no tap of its own: the tooltip brings the press target. */
 export function TooltipSection(): React.JSX.Element {
   const [around, setAround] = React.useState({ taps: 0, holds: 0 });
+  const [faces, setFaces] = React.useState(0);
   return (
     <Section title="Tooltip" testID="section-tooltip">
       <Tooltip title="Esta mesa não tem itens para imprimir." dataTestId="tooltip">
@@ -243,6 +245,10 @@ export function TooltipSection(): React.JSX.Element {
       <Tooltip title="Pedidos feitos no salão." dataTestId="tooltip-chip">
         <Chip label="Salão" />
       </Tooltip>
+      <Tooltip title="Enviando a foto." dataTestId="tooltip-avatar">
+        <Avatar loading fallback="MA" data-testid="tooltip-avatar-face" onClick={() => setFaces((now) => now + 1)} />
+      </Tooltip>
+      <Text testID="tooltip-avatar-count">{`Aberturas: ${faces}`}</Text>
       <Pressable
         testID="tooltip-around"
         onPress={() => setAround((now) => ({ ...now, taps: now.taps + 1 }))}

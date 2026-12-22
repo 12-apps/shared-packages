@@ -6,6 +6,7 @@ import type { ChartProps, ChartType } from './Chart.types.native';
 import { ChartCartesian, type ChartPlotProps } from './ChartCartesian.native';
 import { accentOf, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
@@ -90,6 +91,9 @@ export function Chart(props: ChartProps): React.JSX.Element {
     </View>
   );
 }
+
+/** Loading, it draws a spinner in place of the plot, so there is nothing to press. */
+(Chart as NoPressRuled<ChartProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
 
 const styles = StyleSheet.create({
   loading: { justifyContent: 'center', alignItems: 'center' },

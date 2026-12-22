@@ -21,6 +21,7 @@ import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -177,6 +178,10 @@ function useLabelledField(
   return { field, pressLabel: inactive ? undefined : () => field.current?.focus() };
 }
 
+/** The props that turn the field off. */
+const inputTakesNoPress = ({ loading, disabled }: Pick<InputProps, 'loading' | 'disabled'>): boolean =>
+  Boolean(loading || disabled);
+
 /**
  * The native `Input`.
  *
@@ -195,7 +200,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
-  const inactive = disabled || loading;
+  const inactive = inputTakesNoPress({ loading, disabled });
   const { field, pressLabel } = useLabelledField(ref, inactive);
   const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
@@ -262,6 +267,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   );
 });
 
+(Input as NoPressRuled<InputProps>).takesNoPressWith = inputTakesNoPress;
 Input.displayName = 'Input';
 
 const styles = StyleSheet.create({

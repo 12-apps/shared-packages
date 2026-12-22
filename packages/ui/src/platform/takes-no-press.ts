@@ -22,6 +22,11 @@ export interface NoPressRuled<P> {
    * its place while it is off. Only a control that is more than a button has one.
    */
   readsWhenOffAs?: (props: P) => Pick<PressableProps, 'role' | 'aria-checked'>;
+  /**
+   * For a control that is not off but lays something over itself, which takes
+   * every pointer. A keyboard still presses it, so it is never marked as off.
+   */
+  coversPointerWith?: (props: P) => boolean;
 }
 
 export function takesNoPress(element: React.ReactElement<{ disabled?: boolean }>): boolean {
@@ -32,4 +37,9 @@ export function takesNoPress(element: React.ReactElement<{ disabled?: boolean }>
 export function readsWhenOffAs(element: React.ReactElement): Pick<PressableProps, 'role' | 'aria-checked'> | undefined {
   const ruled = element.type as unknown as NoPressRuled<object>;
   return ruled.readsWhenOffAs?.(element.props as object);
+}
+
+export function coversPointer(element: React.ReactElement): boolean {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.coversPointerWith?.(element.props as object) === true;
 }

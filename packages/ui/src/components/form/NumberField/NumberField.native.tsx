@@ -12,6 +12,7 @@ import { Input } from '../Input/Input.native';
 import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
@@ -86,4 +87,6 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
   );
 });
 
+/** Its `Input` turns off while loading, and a rule on `Input` is not inherited. */
+(NumberField as NoPressRuled<NumberFieldProps>).takesNoPressWith = ({ loading }) => loading === true;
 NumberField.displayName = 'NumberField';

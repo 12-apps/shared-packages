@@ -521,7 +521,6 @@ describe('Tooltip (native)', () => {
     });
 
     it.each([
-      ['Avatar', (onClick: () => void) => <Avatar loading fallback="MA" onClick={onClick} />],
       ['Toggle', (onClick: () => void) => <Toggle loading value="mesa" onClick={onClick}>Mesa</Toggle>],
     ])('leaves a loading %s its tap, with nothing over it and not read as disabled', (_name, control) => {
       const onClick = vi.fn();
@@ -551,6 +550,42 @@ describe('Tooltip (native)', () => {
       // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion.
       expect(screen.queryByTestId('tip-cover')).toBeNull();
       expect(pressables).not.toContainEqual(expect.objectContaining({ testID: 'tip-trigger', 'aria-disabled': true }));
+    });
+  });
+
+  /** A loading `Avatar` is not off: its spinner takes the pointer, and a keyboard still presses it. */
+  describe.each(['web', 'android'] as const)('around a loading Avatar, on %s', (os) => {
+    const draw = (onClick: () => void): void => {
+      vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+      render(
+        wrap(
+          <Tooltip title={HINT} dataTestId="tip">
+            <Avatar loading fallback="MA" onClick={onClick} dataTestId="avatar" />
+          </Tooltip>,
+        ),
+      );
+    };
+
+    it('opens its hint on a press on the spinner, and marks nothing as disabled', () => {
+      draw(vi.fn());
+      tap(screen.getByTestId('avatar-loading'));
+      expect(bubble()?.textContent).toBe(HINT);
+      expect(pressables).not.toContainEqual(expect.objectContaining({ 'aria-disabled': true }));
+      // eslint-disable-next-line test-flakiness/no-element-removal-check -- never set: a document query for absence.
+      expect(screen.getByTestId('avatar').closest('[aria-disabled]')).toBeNull();
+    });
+
+    it('keeps the press of the avatar itself, told the hint, with no stop of its own', () => {
+      const onClick = vi.fn();
+      draw(onClick);
+      const avatar = screen.getByTestId('avatar');
+      // The click is what a browser sends a focused `<button>` for Enter and Space; `overlays.spec.ts` presses the keys.
+      fireEvent.click(avatar);
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(bubble()).toBeNull();
+      const stop = os === 'web' ? { tabIndex: null } : { focusable: false };
+      expect(pressables).toContainEqual(expect.objectContaining({ testID: 'tip-trigger', accessible: false, ...stop }));
+      expect(pressables).toContainEqual(expect.objectContaining({ testID: 'avatar', accessibilityHint: HINT }));
     });
   });
 

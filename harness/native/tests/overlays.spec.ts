@@ -213,6 +213,27 @@ test.describe('the overlays of the native build', () => {
       await expect(bubble).toHaveCount(0);
     });
 
+    test('a loading Avatar opens its Tooltip by pointer and keeps its keyboard press', async ({ page }) => {
+      await page.goto('/');
+      const face = page.getByTestId('tooltip-avatar-face');
+      const bubble = page.getByTestId('tooltip-avatar-content');
+      const count = page.getByTestId('tooltip-avatar-count');
+      await face.scrollIntoViewIfNeeded();
+      await expect(face).toBeEnabled();
+      await face.focus();
+      await face.press('Enter');
+      await face.press('Space');
+      await expect(count).toHaveText('Aberturas: 2');
+      await expect(bubble).toHaveCount(0);
+      // The spinner lies over the avatar, so the pointer is aimed at the place and not at the element.
+      const box = await face.boundingBox();
+      await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+      await expect(bubble).toHaveText('Enviando a foto.');
+      await expect(count).toHaveText('Aberturas: 2');
+      await expect(page.getByTestId('tooltip-avatar-trigger')).not.toHaveAttribute('aria-disabled');
+      await expect(page.getByTestId('tooltip-avatar-trigger')).not.toHaveAttribute('tabindex');
+    });
+
     test('a Tooltip with an empty title leaves the tap and the long press to the pressable around it', async ({ page }) => {
       await openOverlays(page, 320);
       const count = page.getByTestId('tooltip-around-count');

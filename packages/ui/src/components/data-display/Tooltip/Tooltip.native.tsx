@@ -12,7 +12,7 @@ import {
 import { closeDelay, tooltipLook } from './Tooltip.look.native';
 import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
-import { readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
+import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
@@ -82,7 +82,8 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
 /** A child with a tap of its own keeps it; the tooltip takes its long press. */
 const isPressable = (child: React.ReactElement<ChildProps>): boolean => {
   const { onClick, onPress, onLongPress } = child.props;
-  return !takesNoPress(child) && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
+  const reachable = !takesNoPress(child) && !coversPointer(child);
+  return reachable && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
 };
 
 /**
@@ -128,7 +129,7 @@ function useUnmarkedOnWeb(node: View | null, placing: boolean): void {
   });
 }
 
-/** A child that operates itself, told the hint: the wrapper around it is not read. */
+/** A child that is its own stop, told the hint: the wrapper around it is not read. */
 function withHint(child: React.ReactElement<ChildProps>, hint: string | undefined): React.ReactElement<ChildProps> {
   return React.cloneElement(child, { accessibilityHint: child.props.accessibilityHint ?? hint });
 }
@@ -230,7 +231,8 @@ interface TriggerProps {
  */
 function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
   const takesPress = active && !isPressable(child);
-  const noStop = takesPress && operatesItself(child);
+  // A child that covers itself keeps its keyboard press, so it is the stop, not the wrapper.
+  const noStop = takesPress && (operatesItself(child) || coversPointer(child));
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {

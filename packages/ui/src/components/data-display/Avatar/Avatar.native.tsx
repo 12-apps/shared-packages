@@ -19,6 +19,7 @@ import {
   type SurfaceArgs,
 } from './Avatar.parts.native';
 import type { AvatarGroupProps, AvatarProps } from './Avatar.types.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -143,6 +144,12 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   );
 });
 
+/**
+ * A loading avatar draws its spinner over the whole box, so a pointer never
+ * reaches its `Pressable`. A keyboard still does.
+ */
+(Avatar as NoPressRuled<AvatarProps>).coversPointerWith = ({ loading, onClick, onPress, onLongPress }) =>
+  Boolean(loading && (onClick || onPress || onLongPress));
 Avatar.displayName = 'Avatar';
 
 /**

@@ -9,6 +9,7 @@ import { CarouselTrack } from './Carousel.slide.native';
 import type { CarouselProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -182,3 +183,6 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
     </View>
   );
 }
+
+/** Loading, it draws a spinner in place of the slides, so there is nothing to press. */
+(Carousel as NoPressRuled<CarouselProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
