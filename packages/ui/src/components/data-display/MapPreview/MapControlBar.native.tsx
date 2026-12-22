@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { CONTROL, LAYOUT } from './chromeLayout.native';
+import { CONTROL, controlsBox, LAYOUT } from './chromeLayout.native';
 import { MAX_ZOOM, MIN_ZOOM } from './MapPreview.constants';
 import type { MapType } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy/data-display';
@@ -72,6 +72,8 @@ export interface MapControlBarProps {
   copy: Required<MapPreviewCopy>;
   zoom: number;
   mapType: MapType;
+  /** The map's height, where it is known: a short one takes the controls in more columns. */
+  height: number | undefined;
   fullscreen: boolean;
   fullscreenRef: React.Ref<View>;
   onZoomIn: () => void;
@@ -85,6 +87,7 @@ export function MapControlBar({
   copy,
   zoom,
   mapType,
+  height,
   fullscreen,
   fullscreenRef,
   onZoomIn,
@@ -94,7 +97,7 @@ export function MapControlBar({
   onToggleFullscreen,
 }: MapControlBarProps): React.JSX.Element {
   return (
-    <View testID="map-controls" style={LAYOUT.controls}>
+    <View testID="map-controls" style={[LAYOUT.controls, controlsBox(height)]}>
       <Control glyph={ZoomIn} label={copy.zoomIn} onPress={onZoomIn} disabled={zoom >= MAX_ZOOM} testID="zoom-in-button" />
       <Control glyph={ZoomOut} label={copy.zoomOut} onPress={onZoomOut} disabled={zoom <= MIN_ZOOM} testID="zoom-out-button" />
       <Control glyph={MyLocation} label={copy.center} onPress={onCenter} testID="center-button" />

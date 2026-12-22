@@ -487,6 +487,124 @@ describe('MapPreview (native)', () => {
     });
   });
 
+  describe('the focus ring of the map', () => {
+    const ring = (): HTMLElement | null => screen.queryByTestId('map-focus-ring');
+    /** jsdom calls no focus `:focus-visible`: the browser's own answer is given for it. */
+    const focusBy = (how: 'key' | 'press'): void => {
+      const matches = HTMLElement.prototype.matches;
+      vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector: string) {
+        return selector === ':focus-visible' ? how === 'key' : matches.call(this, selector);
+      });
+      fireEvent.focusIn(map());
+    };
+    const above = (under: HTMLElement): boolean =>
+      ring() !== null && (under.compareDocumentPosition(ring() as Node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && !under.contains(ring());
+
+    it.each(['roadmap', 'satellite', 'hybrid', 'terrain'] as const)('is painted over the ground of a %s map and all that lies on it', (mapType) => {
+      draw({
+        mapType,
+        markers: [{ position: PLACE, title: 'Loja' }],
+        showRoute: true,
+        showHeatmap: true,
+        heatmapData: [{ lat: 10, lng: 20, weight: 1 }],
+      });
+      expect(ring()).toBeNull();
+      focusBy('key');
+      expect(above(screen.getByTestId('static-map-view'))).toBe(true);
+      expect(above(map())).toBe(true);
+      expect(screen.getByTestId('map-field').lastElementChild).toBe(ring());
+      fireEvent.focusOut(map());
+      expect(ring()).toBeNull();
+    });
+
+    it('lies inside the edge, takes no press and follows the corners of the card', () => {
+      draw({ variant: 'glass' });
+      focusBy('key');
+      const clip = screen.getByTestId('map-field').parentElement as HTMLElement;
+      const drawn = getComputedStyle(ring() as HTMLElement);
+      expect(drawn.position).toBe('absolute');
+      expect(drawn.pointerEvents).toBe('none');
+      expect(drawn.borderTopWidth).toBe('2px');
+      expect(drawn.borderTopLeftRadius).toBe(getComputedStyle(clip).borderTopLeftRadius);
+    });
+
+    it('has square corners over the whole window', () => {
+      draw();
+      fireEvent.click(button('Tela cheia'));
+      focusBy('key');
+      expect(getComputedStyle(ring() as HTMLElement).borderTopLeftRadius).toBe('0px');
+    });
+
+    it('is not drawn for a press', () => {
+      draw();
+      focusBy('press');
+      expect(ring()).toBeNull();
+    });
+  });
+
+  describe('the height the map really has', () => {
+    const measured = (height: number) => vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+    const layOut = (height: number): void => {
+      const box = screen.getByTestId('map-chrome') as HTMLElement & { __reactLayoutHandler?: (event: unknown) => void };
+      act(() => box.__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }));
+    };
+    const searchEnd = (): string => screen.getByTestId('map-search').style.right;
+    const rowEnd = (): string => (screen.getByTestId('coordinates-display').parentElement as HTMLElement).style.right;
+
+    it.each([
+      [100, '142px', '54px'],
+      [150, '98px', '54px'],
+      [229, '98px', '54px'],
+      [230, '54px', '54px'],
+      [400, '54px', '16px'],
+    ])('ends the search and the bottom row of a map that is a share of a parent, %s px tall, at %s and %s', (height, search, row) => {
+      measured(height);
+      draw({ height: '100%', showSearch: true });
+      expect([searchEnd(), rowEnd()]).toEqual([search, row]);
+    });
+
+    it('believes the layout before the prop: a style of the host can beat it', () => {
+      measured(200);
+      draw({ height: '400px', style: { height: 202 }, showSearch: true });
+      expect([searchEnd(), rowEnd()]).toEqual(['98px', '54px']);
+      expect(screen.getByTestId('map-field').parentElement).toHaveStyle({ flexShrink: '1', flexGrow: '1' });
+    });
+
+    it('follows a parent that grows or shrinks, and keeps its place while it is hidden', () => {
+      draw({ height: '100%', showSearch: true });
+      layOut(200);
+      expect(searchEnd()).toBe('98px');
+      layOut(400);
+      expect([searchEnd(), rowEnd()]).toEqual(['54px', '16px']);
+      layOut(200);
+      layOut(0);
+      expect([searchEnd(), rowEnd()]).toEqual(['98px', '54px']);
+    });
+
+    it('keeps the finer height of a layout, which the first read rounds', () => {
+      measured(230);
+      draw({ height: '100%', showSearch: true });
+      layOut(229.6);
+      expect(searchEnd()).toBe('98px');
+    });
+
+    it('shows the pieces that hang on the height once it is known', () => {
+      draw({ height: '100%', showSearch: true });
+      const pieces = () => [screen.getByTestId('map-search'), screen.getByTestId('coordinates-display').parentElement];
+      for (const piece of pieces()) expect(piece).toHaveStyle({ opacity: '0' });
+      layOut(200);
+      for (const piece of pieces()) expect(piece).not.toHaveStyle({ opacity: '0' });
+    });
+
+    it('breaks the controls at the count the other pieces were placed by', () => {
+      draw({ height: '100%' });
+      layOut(200);
+      expect(screen.getByTestId('map-controls')).toHaveStyle({ height: '176px' });
+      layOut(400);
+      expect(screen.getByTestId('map-controls')).toHaveStyle({ height: '220px' });
+    });
+  });
+
   it.each([
     ['200px', true, '54px'],
     ['359px', true, '54px'],
