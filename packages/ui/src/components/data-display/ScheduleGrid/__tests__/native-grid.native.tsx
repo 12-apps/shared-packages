@@ -28,6 +28,7 @@ export async function layOut(element: Element, box: { width?: number; height?: n
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: box.height ?? 0 });
   await act(async () => {
     layout.notify?.([{ target: element }]);
+    // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
 }

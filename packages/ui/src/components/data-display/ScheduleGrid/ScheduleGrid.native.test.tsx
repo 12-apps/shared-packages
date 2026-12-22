@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+/* eslint-disable test-flakiness/no-element-removal-check -- never drawn: absence is the assertion, and render is synchronous. */
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,6 +42,7 @@ const oneBlock = (block: Partial<ScheduleGridBlock>): Partial<ScheduleGridProps>
 
 describe('ScheduleGrid (native)', () => {
   beforeEach(() => {
+    pressables.length = 0;
     vi.stubGlobal('ResizeObserver', LayoutObserver);
     windowOf(1280);
   });
@@ -185,8 +187,8 @@ describe('ScheduleGrid (native)', () => {
     });
 
     it('hands each pressable its reach', () => {
-      pressables.length = 0;
       draw({ ...oneRow({ onLabelClick: vi.fn() }), onCreate: vi.fn() });
+      // eslint-disable-next-line test-flakiness/no-test-isolation -- emptied in `beforeEach`; only this case reads it
       const reaches = Object.fromEntries(pressables.map((props) => [String(props['aria-label'] ?? 'name'), props.hitSlop]));
       expect(reaches['name']).toEqual({ top: 10, bottom: 10 });
       expect(reaches['Agendar Ana Lima, Qui 22/10']).toBe(4);
@@ -328,10 +330,10 @@ describe('ScheduleGrid (native)', () => {
       draw({ ...oneRow({ onLabelClick: vi.fn() }), onCreate: vi.fn() });
       const focusVisible = vi.spyOn(Element.prototype, 'matches').mockReturnValue(true);
       for (const [element, offset] of [[at('block-k1'), '1px'], [button('Agendar Ana Lima, Qui 22/10'), '0px'], [button('Ana Lima'), '2px']] as const) {
-        act(() => element.focus());
+        fireEvent.focusIn(element);
         expect(element.style.outlineWidth).toBe('2px');
         expect(element.style.outlineOffset).toBe(offset);
-        act(() => element.blur());
+        fireEvent.focusOut(element);
         expect(element.style.outlineWidth).toBe('0px');
       }
       focusVisible.mockRestore();

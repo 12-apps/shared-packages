@@ -8,6 +8,13 @@ const widthOf = (element: Element | null | undefined): string => (element as HTM
 const nameWidth = (): string => widthOf(screen.getAllByRole('rowheader')[0]);
 const dayWidth = (): string => widthOf(at('cell-ana-3'));
 const scroller = (): HTMLElement => at('scroll');
+// eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is scrolling itself: `layOut` pins every width
+const scrolled = (): number => scroller().scrollLeft;
+/** The person's own scroll. */
+const scrollByHand = (left: number): void => {
+  // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is scrolling itself: `layOut` pins every width
+  scroller().scrollLeft = left;
+};
 const content = (): Element => scroller().firstElementChild as Element;
 /** The days of a week, their gaps and the narrow total: what scrolls. */
 const reachOf = (day: number, total: number, days = 7): number => days * day + total + days * 6;
@@ -41,7 +48,7 @@ describe('ScheduleGrid (native) layout', () => {
       await layOut(at(''), { width, height: 300 });
       expect(nameWidth()).toBe(name);
       expect(dayWidth()).toBe(day);
-      expect(widthOf(screen.getAllByRole('columnheader')[7])).toBe(total);
+      expect(widthOf(screen.getByRole('columnheader', { name: 'horas' }))).toBe(total);
       expect(widthOf(content())).toBe(day ? '' : '100%');
     });
 
@@ -136,64 +143,64 @@ describe('ScheduleGrid (native) layout', () => {
       draw({ scrollToDay: 2 });
       await layOut(content(), { width: WEEK_WIDE });
       await layOut(scroller(), { width: 558 });
-      expect(scroller().scrollLeft).toBe(0);
+      expect(scrolled()).toBe(0);
       await layOut(at(''), { width: 704 });
-      expect(scroller().scrollLeft).toBe(placeOf(2));
+      expect(scrolled()).toBe(placeOf(2));
       cleanup();
       draw({ scrollToDay: 2 });
       await layOut(at(''), { width: 704 });
       await layOut(scroller(), { width: 558 });
-      expect(scroller().scrollLeft).toBe(0);
+      expect(scrolled()).toBe(0);
       await layOut(content(), { width: WEEK_WIDE });
-      expect(scroller().scrollLeft).toBe(placeOf(2));
+      expect(scrolled()).toBe(placeOf(2));
     });
 
     it('waits for the content of THIS width: a scroller still holding the old, shorter days is not scrolled', async () => {
       draw({ scrollToDay: 2 });
       await settle(704, 558);
-      expect(scroller().scrollLeft).toBe(0);
+      expect(scrolled()).toBe(0);
       await layOut(content(), { width: WEEK_WIDE });
-      expect(scroller().scrollLeft).toBe(placeOf(2));
+      expect(scrolled()).toBe(placeOf(2));
     });
 
     it('stops at the end of the days', async () => {
       draw({ scrollToDay: 6 });
       await settle(704, WEEK_WIDE);
-      expect(scroller().scrollLeft).toBe(WEEK_WIDE - 558);
+      expect(scrolled()).toBe(WEEK_WIDE - 558);
     });
 
     it('leaves the person’s own scroll alone after a redraw or a resize, and follows a new day', async () => {
-      const view = draw({ scrollToDay: 2 });
+      const { again } = draw({ scrollToDay: 2 });
       await settle(704, WEEK_WIDE);
-      scroller().scrollLeft = 20;
-      view.again({ scrollToDay: 2, totalLabel: 'h' });
+      scrollByHand(20);
+      again({ scrollToDay: 2, totalLabel: 'h' });
       await settle(836, WEEK_WIDE);
-      expect(scroller().scrollLeft).toBe(20);
-      view.again({ scrollToDay: 1 });
-      expect(scroller().scrollLeft).toBe(placeOf(1));
+      expect(scrolled()).toBe(20);
+      again({ scrollToDay: 1 });
+      expect(scrolled()).toBe(placeOf(1));
     });
 
     it('counts a day that already fits as shown: a later turn of the device does not jump', async () => {
       draw({ scrollToDay: 3 });
       await settle(1280, 1080);
       await settle(704, WEEK_WIDE);
-      expect(scroller().scrollLeft).toBe(0);
+      expect(scrolled()).toBe(0);
     });
 
     it.each([7, -1, 1.5, Number.NaN, undefined])('ignores a day the grid does not have (%s), and takes it once it does', async (day) => {
-      const view = draw({ scrollToDay: day });
+      const { again } = draw({ scrollToDay: day });
       await settle(704, WEEK_WIDE);
-      expect(scroller().scrollLeft).toBe(0);
-      view.again({ scrollToDay: 1 });
-      expect(scroller().scrollLeft).toBe(placeOf(1));
+      expect(scrolled()).toBe(0);
+      again({ scrollToDay: 1 });
+      expect(scrolled()).toBe(placeOf(1));
     });
 
     it('opens on a day that arrives with more columns', async () => {
-      const view = draw({ scrollToDay: 7 });
+      const { again } = draw({ scrollToDay: 7 });
       await settle(704, WEEK_WIDE);
-      view.again({ scrollToDay: 7, columns: [...WEEK, ...WEEK.map((column) => ({ ...column, label: `${column.label} b` }))] });
+      again({ scrollToDay: 7, columns: [...WEEK, ...WEEK.map((column) => ({ ...column, label: `${column.label} b` }))] });
       await layOut(content(), { width: reachOf(152, 40, 14) });
-      expect(scroller().scrollLeft).toBe(placeOf(7));
+      expect(scrolled()).toBe(placeOf(7));
     });
 
     it.each<[string, Partial<ScheduleGridProps>]>([
@@ -201,11 +208,11 @@ describe('ScheduleGrid (native) layout', () => {
       ['the week failed', { error: 'Não deu' }],
       ['there is no one', { groups: [] }],
     ])('waits while %s', async (_name, props) => {
-      const view = draw({ scrollToDay: 2, ...props });
+      const { again } = draw({ scrollToDay: 2, ...props });
       await settle(704, WEEK_WIDE);
-      expect(scroller().scrollLeft).toBe(0);
-      view.again({ scrollToDay: 2 });
-      expect(scroller().scrollLeft).toBe(placeOf(2));
+      expect(scrolled()).toBe(0);
+      again({ scrollToDay: 2 });
+      expect(scrolled()).toBe(placeOf(2));
     });
   });
 });
