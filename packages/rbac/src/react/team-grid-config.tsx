@@ -12,6 +12,7 @@ import type { ColorValue } from '@12-apps/ui/tokens';
 import type { ExportColumn } from '@12-apps/ui/utils';
 
 import type { TeamTableCopy } from './copy';
+import { additionalRoleLabel, additionalRoles } from './held-roles';
 import type { RbacLabels } from './labels';
 
 /**
@@ -51,6 +52,9 @@ export interface TeamRow extends Record<string, unknown> {
    * particular host's model is SHAPED, and a host whose people simply hold a
    * set of roles has no honest value for either: reducing two equal roles to
    * "one base plus a bag" picks a winner the model never named.
+   *
+   * The base's name appears twice when the tenant's own role of that name is
+   * held too.
    */
   roles: string[];
   status: MemberRowStatus;
@@ -194,9 +198,8 @@ export function teamExportColumns(
       // Every role BUT the base, so a host with no base exports all of them
       // here rather than silently dropping the ones the bag never held.
       value: (row) =>
-        row.roles
-          .filter((name) => name !== row.role)
-          .map((name) => labels.roleLabel(name))
+        additionalRoles(row)
+          .map((name) => additionalRoleLabel(name, row.role, labels))
           .join(', '),
     },
     { header: copy.exportHeaders.status, value: (row) => status[row.status] },
@@ -217,7 +220,7 @@ export function teamExportColumns(
 function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.Element {
   const pending = row.status === 'PENDING';
   const base = row.role === '' ? null : row.role;
-  const rest = row.roles.filter((name) => name !== base);
+  const rest = additionalRoles(row);
   return (
     <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
       {base !== null && (
@@ -231,7 +234,7 @@ function RolesCell({ row, labels }: { row: TeamRow; labels: RbacLabels }): JSX.E
       {rest.map((role) => (
         <Chip
           key={role}
-          label={labels.roleLabel(role)}
+          label={additionalRoleLabel(role, row.role, labels)}
           size="sm"
           variant="outlined"
           color="neutral"
@@ -300,7 +303,7 @@ export function teamColumns(
       accessor: (row) =>
         [
           ...(row.role === '' ? [] : [labels.roleLabel(row.role)]),
-          ...row.roles.filter((name) => name !== row.role).map((name) => labels.roleLabel(name)),
+          ...additionalRoles(row).map((name) => additionalRoleLabel(name, row.role, labels)),
         ].join(', '),
       cell: ({ row }) => <RolesCell row={row} labels={labels} />,
     },

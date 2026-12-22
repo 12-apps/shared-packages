@@ -29,6 +29,12 @@ const sampleData = {
 
 // Basic Interaction Test - Verify timing calculations and rendering
 export const BasicInteraction: Story = {
+  // Finds the axis times by MUI's `.MuiTypography-root`, which only the web renderer emits.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'starts each bar where the one before ended, a step lower'
+  // - 'writes the time only in a bar past a tenth of the total'
+  // - 'keeps the axis under the last bar and at the caller height when that is lower'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'waterfall',
@@ -98,6 +104,12 @@ export const BasicInteraction: Story = {
 
 // State Change Test - Verify stacked variant calculations
 export const StateChangeTest: Story = {
+  // Reads the final widths during the entrance (CSS animates over them; native animates them) and
+  // finds the total by MUI's `.MuiTypography-caption`.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'cuts one bar into the shares, under the total'
+  // - 'tells a script the %s variant, and that it does not move'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'stacked',
@@ -149,6 +161,12 @@ export const StateChangeTest: Story = {
 
 // Visual States Test - Verify horizontal variant and timing values
 export const VisualStatesTest: Story = {
+  // Finds each row's parts by the web's `.label`, `.bar` and `.value` classes, and the total by
+  // MUI's `.MuiTypography-body2`.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'writes every row time whatever its share, and the total'
+  // - 'tells a script the %s variant, and that it does not move'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'horizontal',
@@ -246,6 +264,10 @@ export const ResponsiveDesignTest: Story = {
 
 // Performance Test - Verify large values formatting and scaling
 export const PerformanceTest: Story = {
+  // Finds the total by MUI's `.MuiTypography-caption`, which only the web renderer emits.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'reads times past a second in seconds, in the bars and in the total'
+  tags: ['native-skip'],
   args: {
     data: {
       dns: 150,
@@ -309,6 +331,11 @@ export const PerformanceTest: Story = {
 
 // Edge Cases Test - Verify handling of partial data and zero values
 export const EdgeCasesTest: Story = {
+  // Finds the axis times by MUI's `.MuiTypography-root`, which only the web renderer emits.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - '%s drops a phase of 0 and an absent one, from the legend too'
+  // - 'shares 200 ms between 50 and 150 when the rest is 0 or absent, over its own axis'
+  tags: ['native-skip'],
   args: {
     data: {
       dns: 0, // Zero value should be filtered out
@@ -385,6 +412,11 @@ export const EdgeCasesTest: Story = {
 
 // Accessibility Test - Verify ARIA attributes and semantic structure
 export const AccessibilityTest: Story = {
+  // Finds the legend's words by MUI's `.MuiTypography-root`, which only the web renderer emits.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'is a region a keyboard reaches, named and headed by the caller'
+  // - 'names each phase in the legend, in its colour, and drops the legend with the labels'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'waterfall',
@@ -476,6 +508,12 @@ export const KeyboardNavigationTest: Story = {
 
 // Screen Reader Test - Verify screen reader compatibility
 export const ScreenReaderTest: Story = {
+  // Finds the total and the legend by MUI's classes, which only the web renderer emits.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'cuts one bar into the shares, under the total'
+  // - 'reads times past a second in seconds, in the bars and in the total'
+  // - 'names each phase in the legend, in its colour, and drops the legend with the labels'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'stacked',
@@ -526,6 +564,11 @@ export const ScreenReaderTest: Story = {
 
 // Focus Management Test - Verify focus states and management
 export const FocusManagementTest: Story = {
+  // Asserts a CSS `transition` and a hover, which only the web renderer has.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'is a region a keyboard reaches, named and headed by the caller'
+  // - 'fills each bar with its phase colour'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'waterfall',
@@ -627,6 +670,14 @@ export const ThemeVariationsTest: Story = {
 
 // Integration Test - Verify waterfall cascading and offsets
 export const IntegrationTest: Story = {
+  // Finds the legend by MUI's `.MuiBox-root`, which only the web renderer emits, and a plot height
+  // that lets the axis run behind the bars.
+  // What it asserts is in `TimingDiagram.native.test.tsx`:
+  // - 'starts each bar where the one before ended, a step lower'
+  // - 'names each phase in the legend, in its colour, and drops the legend with the labels'
+  // - 'keeps the axis under the last bar and at the caller height when that is lower'
+  // - '%s waits at its start for the device to answer about motion, and tells a script'
+  tags: ['native-skip'],
   args: {
     data: sampleData,
     variant: 'waterfall',

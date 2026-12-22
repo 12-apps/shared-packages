@@ -154,6 +154,22 @@ describe('Stepper (native)', () => {
     expect(disabled).toBeLessThan(idle);
   });
 
+  it('takes the muted ink on a disabled circle where the disabled one does not show (FUT-8133)', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    const dim = {
+      ...dark,
+      palette: { ...dark.palette, text: { ...dark.palette.text, secondary: '#959996', disabled: '#4a4a4a' } },
+    };
+    const steps: Step[] = [...makeSteps(), { id: 'off', label: 'Off', disabled: true }];
+    render(
+      <UiProvider theme={dim}>
+        <Stepper steps={steps} activeId="weighing" />
+      </UiProvider>,
+    );
+    const digit = screen.getByTestId('stepper-step-icon-3').firstElementChild as HTMLElement;
+    expect(getComputedStyle(digit).color).toBe('rgb(149, 153, 150)');
+  });
+
   it('takes the dark end of the grey ramp for the idle circle and line in dark mode', () => {
     const dark = createUiTheme({ mode: 'dark' });
     expect(circleStyle(dark, 'md', false, false).backgroundColor).toBe(dark.palette.grey[700]);
