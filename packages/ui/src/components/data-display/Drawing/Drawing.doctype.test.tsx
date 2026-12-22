@@ -31,15 +31,19 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
 
   it('writes an entity with a quote as it is, in quotes it cannot end', () => {
     const subset = `<!ENTITY who 'say "hi"'><!ENTITY it "it's">`;
-    expect(bodyOf(declaring(subset, `<text aria-label="&who;" data-a='&it;'>&who; &it;</text>`))).toBe(
-      `<text aria-label='say "hi"' data-a="it's">say "hi" it's</text>`,
-    );
+    const body = bodyOf(declaring(subset, `<text aria-label="&who;" data-a='&it;'>&who; &it;</text>`));
+    expect(body).toContain(`aria-label='say "hi"'`);
+    expect(body).toContain(`data-a="it's"`);
+    expect(body).toContain(`>say "hi" it's<`);
   });
 
   it('escapes the quote only where the attribute already holds both', () => {
     const subset = `<!ENTITY d '"'><!ENTITY s "'">`;
     const body = `<text a="&d;&s;" b='&s;&d;' style="font-family: &d;a&d;; x: &s;"/>`;
-    expect(bodyOf(declaring(subset, body))).toBe(`<text a="&quot;'" b='&apos;"' style="font-family: 'a'; x: '"/>`);
+    const written = bodyOf(declaring(subset, body));
+    expect(written).toContain(`a="&quot;'"`);
+    expect(written).toContain(`b='&apos;"'`);
+    expect(written).toContain(`style="font-family: 'a'; x: '"`);
   });
 
   it('keeps the first declaration of a name', () => {

@@ -8,11 +8,11 @@ import { deviceSafe } from './Drawing.device';
 import { Drawing } from './Drawing.native';
 
 /** The library's own parser, with what would be drawn kept instead of drawn. */
-const drawn = vi.hoisted((): XmlAST[] => []);
+const drawn = vi.hoisted(() => vi.fn<(ast: XmlAST) => void>());
 vi.mock('react-native-svg', async (original) => ({
   ...(await original<typeof import('react-native-svg')>()),
   SvgAst: ({ ast }: { ast: XmlAST }) => {
-    drawn.push(ast);
+    drawn(ast);
     return null;
   },
 }));
@@ -129,7 +129,8 @@ describe('Drawing (native) on its way to the device', () => {
   it('hands react-native-svg the document already checked', () => {
     const svg = '<svg viewBox="0 0 9 9"><path d="M0 0L1 1x"/><rect width="ten" height="5"/></svg>';
     render(<Drawing svg={svg} width={32} height={32} />);
-    expect(drawn.at(-1)?.children).toMatchObject([{ props: { d: 'M0 0L1 1' } }, { props: { height: 5 } }]);
-    expect(drawn.at(-1)?.children[1]).not.toHaveProperty('props.width');
+    const children = drawn.mock.lastCall?.[0].children;
+    expect(children).toMatchObject([{ props: { d: 'M0 0L1 1' } }, { props: { height: 5 } }]);
+    expect(children?.[1]).not.toHaveProperty('props.width');
   });
 });
