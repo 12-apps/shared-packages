@@ -8,6 +8,7 @@ import { rem, remPx } from '../../../tokens/relative';
 import type { AreaGeometry, DrawnRegion, PlaneBox } from './RegionMap.helpers';
 import type { RegionMapModel } from './RegionMap.hooks';
 import { mapLabels, placeLabels } from './RegionMap.labels';
+import { REGION_MAP_METRICS as M } from './RegionMap.metrics';
 import type { RegionMapLayer, RegionMapProps } from './RegionMap.types';
 import type { Moving } from './RegionMapPin';
 import { PinOverlay, PinShapes } from './RegionMapPin';
@@ -50,7 +51,7 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
   const boxRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
   const layoutKey = labelled.map(({ area, at }) => `${area.id}:${at.fractionX}:${at.fractionY}`).join('|');
-  useLabelPlacement(boxRef, layoutKey, remPx(theme, 4));
+  useLabelPlacement(boxRef, layoutKey, remPx(theme, M.label.gap));
   const base = drawn.map((d) => ({ id: d.id, name: d.name, geometry: d.geometry, outside: d.outside === true }));
   return (
     <Box
@@ -78,7 +79,7 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
         onClick={model.onClick}
         style={{ display: 'block', width: '100%', height: '100%', cursor: tappable ? 'pointer' : 'default' }}
       >
-        <Hatch id={hatchId} pitch={view.spanX / 70} theme={theme} />
+        <Hatch id={hatchId} pitch={view.spanX * M.hatch.pitchShare} theme={theme} />
         <BaseAreas areas={base} testId={testId} theme={theme} />
         <ExcludedAreas drawn={drawn} hatchId={hatchId} testId={testId} theme={theme} />
         {overlay && model.projection && (
@@ -94,10 +95,10 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
           <circle
             cx={0}
             cy={0}
-            r={view.spanX / 90}
+            r={view.spanX * M.center.share}
             fill={theme.palette.primary.main}
             stroke={theme.palette.background.paper}
-            strokeWidth={2}
+            strokeWidth={M.center.stroke}
             vectorEffect="non-scaling-stroke"
             pointerEvents="none"
             data-testid={`${testId}-center`}
@@ -130,9 +131,9 @@ function Highlights({
           d={d.geometry.path}
           fillRule="evenodd"
           vectorEffect="non-scaling-stroke"
-          fill={alpha(theme.palette.primary.main, 0.3)}
+          fill={alpha(theme.palette.primary.main, M.highlight.fillAlpha)}
           stroke={theme.palette.primary.main}
-          strokeWidth={2.5}
+          strokeWidth={M.highlight.stroke}
           pointerEvents="none"
           data-testid={`${testId}-highlight-${d.id}`}
         />
@@ -146,8 +147,8 @@ function Hatch({ id, pitch, theme }: { id: string; pitch: number; theme: Theme }
   return (
     <defs>
       <pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width={pitch} height={pitch} fill={alpha(theme.palette.text.primary, 0.1)} />
-        <rect width={pitch / 3} height={pitch} fill={theme.palette.text.secondary} />
+        <rect width={pitch} height={pitch} fill={alpha(theme.palette.text.primary, M.hatch.groundAlpha)} />
+        <rect width={pitch * M.hatch.stripe} height={pitch} fill={theme.palette.text.secondary} />
       </pattern>
     </defs>
   );
@@ -193,7 +194,7 @@ const BaseAreas = React.memo(function BaseAreas({ areas, testId, theme }: BaseAr
           vectorEffect="non-scaling-stroke"
           fill={d.outside ? palette.background.paper : palette.action.hover}
           stroke={palette.divider}
-          strokeWidth={1}
+          strokeWidth={M.area.stroke}
           data-region-id={d.id}
           data-testid={`${testId}-area-${d.id}`}
         >
@@ -228,7 +229,7 @@ function ExcludedAreas({
             vectorEffect="non-scaling-stroke"
             fill={`url(#${hatchId})`}
             stroke={theme.palette.text.secondary}
-            strokeWidth={1.5}
+            strokeWidth={M.excluded.stroke}
             pointerEvents="none"
             data-testid={`${testId}-excluded-${d.id}`}
           />
@@ -249,8 +250,8 @@ function Circles({ radii, theme }: { radii: readonly number[]; theme: Theme }): 
           r={radius}
           fill="none"
           stroke={theme.palette.info.main}
-          strokeWidth={1.75}
-          strokeDasharray="7 5"
+          strokeWidth={M.circle.stroke}
+          strokeDasharray={M.circle.dash}
           vectorEffect="non-scaling-stroke"
           pointerEvents="none"
         />
@@ -317,7 +318,7 @@ function AreaLabel({
   testId: string;
   theme: Theme;
 }): React.JSX.Element {
-  const halo = `0 0 ${rem(theme, 3)} ${theme.palette.background.paper}`;
+  const halo = `0 0 ${rem(theme, M.label.halo)} ${theme.palette.background.paper}`;
   return (
     <Typography
       component="span"
@@ -335,11 +336,11 @@ function AreaLabel({
       sx={{
         position: 'absolute',
         transform: 'translate(-50%, -50%)',
-        fontSize: rem(theme, 12),
+        fontSize: rem(theme, M.label.fontSize),
         fontWeight: 700,
-        lineHeight: 1.1,
+        lineHeight: M.label.lineHeight,
         textAlign: 'center',
-        maxWidth: '45%',
+        maxWidth: `${M.label.maxShare * 100}%`,
         color: 'text.primary',
         pointerEvents: 'none',
         textShadow: `${halo}, ${halo}`,

@@ -5,7 +5,10 @@ import React from 'react';
 
 import { rem } from '../../../tokens/relative';
 
+import { REGION_MAP_METRICS } from './RegionMap.metrics';
 import type { RegionMapCopy } from './RegionMap.types';
+
+const M = REGION_MAP_METRICS.legend;
 
 /** What the hatch, the dashed circle and the dot mean — in words. */
 export function RegionMapLegend({
@@ -21,9 +24,9 @@ export function RegionMapLegend({
   theme: Theme;
   testId: string;
 }): React.JSX.Element {
-  const swatch = rem(theme, 14);
+  const swatch = rem(theme, M.swatch);
   const { palette } = theme;
-  const stripe = rem(theme, 2);
+  const stripe = rem(theme, M.stripe);
   return (
     <Box
       data-testid={`${testId}-legend`}
@@ -38,7 +41,7 @@ export function RegionMapLegend({
             border: 1,
             borderColor: 'text.secondary',
             borderRadius: 0.5,
-            background: `repeating-linear-gradient(135deg, ${palette.text.secondary} 0 ${stripe}, ${alpha(palette.text.primary, 0.1)} ${stripe} ${rem(theme, 5)})`,
+            background: `repeating-linear-gradient(135deg, ${palette.text.secondary} 0 ${stripe}, ${alpha(palette.text.primary, REGION_MAP_METRICS.hatch.groundAlpha)} ${stripe} ${rem(theme, M.stripePitch)})`,
           }}
         />
       </LegendItem>
@@ -61,7 +64,7 @@ export function RegionMapLegend({
         <LegendItem text={copy.legendCenter}>
           <Box
             component="span"
-            sx={{ width: rem(theme, 10), height: rem(theme, 10), bgcolor: 'primary.main', borderRadius: '50%' }}
+            sx={{ width: rem(theme, M.dot), height: rem(theme, M.dot), bgcolor: 'primary.main', borderRadius: '50%' }}
           />
         </LegendItem>
       )}
