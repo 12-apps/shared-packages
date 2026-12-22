@@ -10,6 +10,7 @@ import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
+import { ShareBarSection } from './ShareBarSection';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
@@ -180,6 +181,7 @@ export function Gallery(): React.JSX.Element {
       <SkeletonSection />
       <HeatMapSection />
       <StatCardSection />
+      <ShareBarSection />
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />

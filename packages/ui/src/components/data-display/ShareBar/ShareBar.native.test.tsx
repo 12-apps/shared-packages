@@ -74,13 +74,15 @@ const swatch = (key: string): HTMLElement => item(key).firstElementChild as HTML
 const styleOf = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
 /** What is written inside the bar, left to right; '' where a segment says nothing. */
 const inline = (): string[] => Array.from(screen.getByTestId('pay-bar').children, (part) => part.textContent ?? '');
+/** The props of every `Text` that said `words`, its style flattened. */
+const saying = (words: string) =>
+  textSpy.mock.calls
+    .filter(([props]) => props.children === words)
+    .map(([props]) => ({ ...props, style: ReactNative.StyleSheet.flatten(props.style as ReactNative.TextStyle) }));
 /** Each digit variant a `Text` saying `words` was given, once. */
-const digitsOf = (words: string): string[] => {
-  const said = textSpy.mock.calls.filter(([props]) => props.children === words);
-  return [
-    ...new Set(said.map(([props]) => String(ReactNative.StyleSheet.flatten(props.style as ReactNative.TextStyle).fontVariant))),
-  ];
-};
+const digitsOf = (words: string): string[] => [
+  ...new Set(saying(words).map(({ style }) => String(style.fontVariant))),
+];
 /** A colour as the DOM writes it back. */
 const css = (color: string): string => {
   const probe = document.createElement('i');
@@ -217,6 +219,12 @@ describe('ShareBar (native)', () => {
       expect([drawn.fontSize, drawn.fontWeight, styleOf(text).whiteSpace]).toEqual(['12px', '500', 'nowrap']);
       // Said twice, in the bar and in the list, and with one voice.
       expect(digitsOf('45%')).toEqual(['tabular-nums']);
+      // Cut like the web's, never an ellipsis, and in the theme's face.
+      const [inBar] = saying('45%').filter((props) => 'numberOfLines' in props);
+      expect(inBar).toMatchObject({
+        ellipsizeMode: 'clip',
+        style: { fontFamily: theme.typography.fontFamily },
+      });
       const box = styleOf(segment('pix'));
       expect([box.alignItems, box.justifyContent, box.overflowX]).toEqual(['center', 'center', 'hidden']);
     });

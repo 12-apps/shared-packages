@@ -33,9 +33,7 @@ function Segment({
       testID={testId}
       style={{
         flexGrow: part.share,
-        flexShrink: 1,
         flexBasis: 0,
-        minWidth: 0,
         backgroundColor: color,
         alignItems: 'center',
         justifyContent: 'center',
@@ -102,10 +100,9 @@ function ShareBarRow({
           height: M.swatch * scale,
           borderRadius: M.swatchRadius * scale,
           backgroundColor: color,
-          flexShrink: 0,
         }}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing(0.75), flexShrink: 1, minWidth: 0 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing(0.75), flexShrink: 1 }}>
         <Text style={quiet}>{part.label}</Text>
         <Text style={[body, TABULAR, { color: theme.palette.text.primary, fontWeight: '600', maxWidth: '100%' }]}>
           {percent}
@@ -138,7 +135,7 @@ export function ShareBar({
   const parts = shareBarParts(segments);
   const gap = M.gap * fontScale;
   const inlineText = (part: ShareBarPart): string | null => {
-    if (!inlinePercent || width === null || width <= 0) return null;
+    if (!inlinePercent || width === null) return null;
     const text = formatPercent(part.percent);
     const room = segmentWidth(width, parts, part, gap);
     return fitsInline(room, text, M.fontSize * fontScale, M.padding * fontScale) ? text : null;
