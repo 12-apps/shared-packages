@@ -16,8 +16,13 @@ import { centsAt, codeAt, listAt } from "./order-read";
 const FEES = ["small_order_price", "service_price", "meal_top_up_price"] as const;
 const TIP = "total_tip_money";
 
-/** 3: free delivery. 12: delivery coupon. `delivery_price` already has them taken off. */
-const DELIVERY_PROMOTIONS: ReadonlySet<number | null> = new Set([3, 12]);
+/**
+ * The docs' `promo_type`s on the delivery: 3 free delivery, 12 delivery
+ * coupon, 20 member, 30 shared courier. The delivery fee already has them taken off.
+ */
+const DELIVERY_PROMOTIONS: ReadonlySet<number | null> = new Set([3, 12, 20, 30]);
+/** The ones on the items or the order. Any other type is one the docs do not list. */
+const ITEM_PROMOTIONS: ReadonlySet<number | null> = new Set([1, 2, 4, 10, 11, 34, 100, 101]);
 
 function feeOf(price: unknown, name: string): NormalizedOrderFee[] {
   const cents = centsAt(pick(price, "others_fees"), name) ?? centsAt(price, name) ?? 0;
@@ -37,17 +42,32 @@ function sharesOf(promotion: unknown): NormalizedOrderDiscount[] {
   return shares.filter((share) => share.cents > 0);
 }
 
+/** The shares that fit in `room`, in order: the one that passes it is cut, and the ones after it go. */
+function within(shares: readonly NormalizedOrderDiscount[], room: number): NormalizedOrderDiscount[] {
+  let left = room;
+  return shares.flatMap((share) => {
+    const cents = Math.min(share.cents, left);
+    left -= cents;
+    return cents > 0 ? [{ ...share, cents }] : [];
+  });
+}
+
 /**
- * The discounts on the items. A part of `items_discount` that no promotion
- * explains is kept with no known payer. Undefined when the order states neither.
+ * The discounts on the items, which add up to `items_discount` when it is
+ * stated. A part of it that no promotion explains is kept with no known payer.
+ * What passes it is cut, unlisted types first: they may be on the delivery,
+ * whose fee is already net. Undefined when the order states neither.
  */
 function readDiscounts(order: unknown): NormalizedOrderDiscount[] | undefined {
   const stated = centsAt(pick(order, "price"), "items_discount");
   if (stated === null && !Array.isArray(pick(order, "promotions"))) return undefined;
-  const shares = listAt(order, "promotions")
-    .filter((promotion) => !DELIVERY_PROMOTIONS.has(codeAt(promotion, "promo_type")))
-    .flatMap(sharesOf);
-  const unexplained = (stated ?? 0) - sum(shares);
+  const typed = listAt(order, "promotions").map((promotion) => ({ type: codeAt(promotion, "promo_type"), shares: sharesOf(promotion) }));
+  const listed = typed.filter(({ type }) => ITEM_PROMOTIONS.has(type));
+  const unlisted = typed.filter(({ type }) => !ITEM_PROMOTIONS.has(type) && !DELIVERY_PROMOTIONS.has(type));
+  const claimed = [...listed, ...unlisted].flatMap(({ shares }) => shares);
+  if (stated === null) return claimed;
+  const shares = within(claimed, stated);
+  const unexplained = stated - sum(shares);
   return unexplained > 0 ? [...shares, { cents: unexplained, sponsor: "OTHER" }] : shares;
 }
 
@@ -61,17 +81,21 @@ function readDeliveryFee(price: unknown): number | null {
 
 /**
  * What the buyer pays, when stated: a store delivery's cash amount carries the
- * tip, `real_pay_price` does not. A 0 is "not stated": an order that is free
- * adds up to 0 from its parts too.
+ * tip, `real_pay_price` does not. 0 is a total of 0, except on a 99Food
+ * delivery whose price carries `items_discount`: that price has no total in the
+ * docs (Price Model 1), while the legacy one (Model 3) has.
  */
-function statedTotal(price: unknown): number | null {
-  return centsAt(price, "customer_need_paying_money") || centsAt(price, "real_pay_price") || null;
+function statedTotal(price: unknown, deliveredByPlatform: boolean): number | null {
+  const cash = centsAt(price, "customer_need_paying_money");
+  const total = cash || (centsAt(price, "real_pay_price") ?? cash);
+  const hasNoTotal = deliveredByPlatform && centsAt(price, "items_discount") !== null;
+  return total === 0 && hasNoTotal ? null : total;
 }
 
 type Money = Pick<NormalizedMarketplaceOrder, "totalCents" | "subtotalCents" | "deliveryFeeCents" | "additionalFees" | "discounts">;
 
 /** The order's money. `lineSumCents` stands in for an `order_price` that is not stated. */
-export function readMoney(order: unknown, lineSumCents: number): Money {
+export function readMoney(order: unknown, facts: { lineSumCents: number; deliveredByPlatform: boolean }): Money {
   const price = pick(order, "price");
   const subtotalCents = centsAt(price, "order_price");
   const deliveryFeeCents = readDeliveryFee(price);
@@ -79,9 +103,9 @@ export function readMoney(order: unknown, lineSumCents: number): Money {
   const fees = FEES.flatMap((name) => feeOf(price, name));
   const tip = feeOf(price, TIP);
 
-  const itemsCents = Math.max(0, (subtotalCents ?? lineSumCents) - sum(discounts ?? []));
+  const itemsCents = Math.max(0, (subtotalCents ?? facts.lineSumCents) - sum(discounts ?? []));
   const withTip = itemsCents + (deliveryFeeCents ?? 0) + sum(fees) + sum(tip);
-  const totalCents = statedTotal(price) ?? withTip;
+  const totalCents = statedTotal(price, facts.deliveredByPlatform) ?? withTip;
   return {
     totalCents,
     subtotalCents,

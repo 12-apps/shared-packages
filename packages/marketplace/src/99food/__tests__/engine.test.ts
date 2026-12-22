@@ -167,6 +167,19 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.created[0]?.order).toEqual(fetched.created[0]?.order);
   });
 
+  it("[guard] an orderNew whose own body says it is cancelled gets the fetched one's answer, and creates nothing", async () => {
+    const data = storeDelivery({ order_id: SPEC_ORDER_ID, status: 901, shop: { app_shop_id: SPEC_MERCHANT_ID } });
+    const { h } = harness({ http: openDelivery({ order: () => orderAnswer(data) }) });
+    await connect(h);
+
+    expect(await deliver(h, { ...foodEvent("orderNew"), data })).toEqual({ kind: "awaitingOrder" });
+    expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toMatchObject({
+      kind: "failed",
+      reason: expect.stringContaining("99Food order cancelled by the customer (status 901)"),
+    });
+    expect(h.created).toEqual([]);
+  });
+
   it("an order 99Food does not know (12004) is settled FAILED at the first answer", async () => {
     const { h } = harness({ http: openDelivery({ order: () => answer(12004, "order not exist") }) });
     await connect(h);

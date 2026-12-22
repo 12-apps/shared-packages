@@ -118,7 +118,7 @@ The route copy (`MarketplaceServerCopy`) and each adapter's copy
 required config; pt-BR and en-US packs ship beside each. The 99Food adapter
 needs nothing else: its API host and its portal are built in. Bind its optional
 `logger` (`{ warn }`) to hear of a payment channel it does not know, whose order
-reads as not paid (FUT-7707). A host that registered the adapter only when their
+reads as not paid unless 99Food delivers it (FUT-7707). A host that registered the adapter only when their
 URLs were set must keep another gate: 99Food's order calls do not work yet
 (README, "99Food"). A 99Food
 connection's `externalMerchantId` is the `app_shop_id` the host gave the store,

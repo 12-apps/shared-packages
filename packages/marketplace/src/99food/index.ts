@@ -72,7 +72,7 @@ export interface NinetyNineFoodAdapterConfig {
   pauseByStoreSwitch?: boolean;
   /**
    * OPTIONAL. Warned when an order names a `pay_channel` 99Food's docs do not
-   * list: that order reads as not paid. The line carries the code alone.
+   * list: that order reads as not paid, unless 99Food delivers it. The line carries the code alone.
    */
   logger?: Pick<MarketplaceLogger, "warn">;
 }
@@ -89,7 +89,7 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
   }));
   const orderOptions: NinetyNineFoodOrderOptions = {
     missingStreetNumber: config.copy.missingStreetNumber,
-    onUnknownPayChannel: (payChannel) => config.logger?.warn(`99Food pay_channel ${payChannel} is not a known one: the order reads as not paid`),
+    onUnknownPayChannel: (payChannel) => config.logger?.warn(`99Food pay_channel ${payChannel} is not a known one: the order reads as not paid, unless 99Food delivers it`),
   };
   // `outOfStockItems` wants 99Food's item uuids; the engine keeps SKUs (`externalCode`). Not sent.
   const cancellation = { outOfStockAsSkus: false };

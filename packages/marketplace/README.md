@@ -422,13 +422,13 @@ order has been seen yet: the tests read the examples of 99Food's docs.
 
 | the engine's order | from 99Food |
 |---|---|
-| a line | `order_items[]`: `amount`, `sku_price`, `remark`. Its SKU is `app_item_id`, else its `name`, else `mdu_id` (which changes with the options chosen) |
+| a line | `order_items[]`: `amount`, `sku_price`, `remark`. Its SKU is `app_item_id`, else its `name`, else `mdu_id` (which changes with the options chosen). A weighed item (`sales_type` `Weight`) has its `weight` first in the note |
 | an option | `sub_item_list[]`, nested ones flattened; its quantity is for the whole line |
-| `totalCents` | `customer_need_paying_money`, else `real_pay_price` (0 is unstated), else items + delivery + fees - discounts (a delivery by 99Food states no total) |
+| `totalCents` | `customer_need_paying_money`, else `real_pay_price`, else items + delivery + fees - discounts. A stated 0 is a total of 0, except on a delivery by 99Food, whose price states no total (the legacy price, with no `items_discount`, does) |
 | `deliveryFeeCents` | `delivery_price`, else `store_charged_delivery_price` less `delivery_discount`, else null |
 | `additionalFees` | `others_fees`: `SMALL_ORDER_PRICE`, `SERVICE_PRICE`, `MEAL_TOP_UP_PRICE`, `TOTAL_TIP_MONEY` (the tip only when the total holds it) |
-| `discounts` | `promotions[]`: `shop_subside_price` is `MERCHANT`, the rest `MARKETPLACE`; what no promotion explains is `OTHER`. Delivery promotions (types 3 and 12) are left out: the fee is net of them |
-| `payments` | `pay_channel`, never `pay_type`. Cash (153) and the card machine (154, 262-264) are paid at the door on a store delivery, and already paid on a 99Food one. **An unknown channel reads as not paid** and is reported to the adapter's optional `logger` |
+| `discounts` | `promotions[]`: `shop_subside_price` is `MERCHANT`, the rest `MARKETPLACE`; what no promotion explains is `OTHER`. Delivery promotions (types 3, 12, 20 and 30) are left out: the fee is net of them. The discounts never pass a stated `items_discount`: what does is cut, from the types the docs do not list first |
+| `payments` | `pay_channel`, never `pay_type`. Cash (153) and the card machine (154, 262-264) are paid at the door on a store delivery. **A delivery by 99Food is always already paid**, with no change, whatever the channel, a missing one included. On any other order **an unknown channel reads as not paid**. An unknown one is always reported to the adapter's optional `logger` |
 | `orderType`, `deliveredBy` | `fulfillment_mode` 1 or `delivery_type` 0: `TAKEOUT`; `delivery_type` 1: `MARKETPLACE`; 2: `MERCHANT` |
 | `deliveryAddress` | its parts, never `poi_display_name`; null on a pickup or with no street |
 | `buyer` | what 99Food hides ("privacy protection") reads as null; a masked phone gives way to `virtual_phone_number` |
@@ -438,7 +438,8 @@ is not on the order. Not carried, for want of a field: the order's own
 `remark`, `locator`, and the handover codes.
 
 The fetch settles an order 99Food does not know (`errno` 12004), one already
-cancelled, one with no items and one with another id as refused. A lost
+cancelled, one with no items and one with another id as refused. An `orderNew`
+whose order is already cancelled is fetched, and so refused the same way. A lost
 answer, or an `errno` the client does not judge, is tried again.
 
 ### What still speaks Open Delivery

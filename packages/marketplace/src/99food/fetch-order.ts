@@ -23,15 +23,21 @@ const CANCELLED_BY: readonly [from: number, to: number, who: string][] = [
   [981, 981, "99Food's system"],
 ];
 
+/** Why the order in `data` is not one to ingest: it is already cancelled, and by whom. Null while it is not. */
+export function cancellationOf(data: unknown): string | null {
+  const status = codeAt(pick(data, "order_info"), "status");
+  const cancelled = CANCELLED_BY.find(([from, to]) => status !== null && status >= from && status <= to);
+  return cancelled ? `99Food order cancelled by ${cancelled[2]} (status ${status})` : null;
+}
+
 const refused = (message: string): FetchOrderResult => ({ kind: "refused", status: 200, message });
 
 /** The order in an answer's `data`, or why it is not one to ingest. */
 function orderOf(data: unknown, externalOrderId: string, options: NinetyNineFoodOrderOptions): FetchOrderResult {
   const named = firstString(data, [["order_id"], ["order_info", "order_id"]]);
   if (named !== externalOrderId) return refused(`99Food answered order ${named ?? "with no id"} for ${externalOrderId}`);
-  const status = codeAt(pick(data, "order_info"), "status");
-  const cancelled = CANCELLED_BY.find(([from, to]) => status !== null && status >= from && status <= to);
-  if (cancelled) return refused(`99Food order cancelled by ${cancelled[2]} (status ${status})`);
+  const cancelled = cancellationOf(data);
+  if (cancelled) return refused(cancelled);
   const order = normalizeNinetyNineFoodOrder(data, options);
   return order ? { kind: "order", order } : refused("99Food answered an order with no items");
 }

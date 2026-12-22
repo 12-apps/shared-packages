@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import { asString, firstString, pick } from "../core/payload-read";
 import type { NormalizedEvent } from "../core/types";
+import { cancellationOf } from "./fetch-order";
 import { NINETY_NINE_FOOD_PROVIDER, normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
 
 /**
@@ -70,9 +71,13 @@ function eventIdOf(payload: unknown, type: string, orderId: string | null, data:
   return `${about}:${type}:${firstString(payload, [["timestamp"]]) ?? ""}:${content}`;
 }
 
-/** The order an `orderNew` carries or, when it carries none this adapter can read, the mark that has it fetched. */
+/**
+ * The order an `orderNew` carries or, when it carries none this adapter can
+ * read, the mark that has it fetched. One that says it is already cancelled is
+ * fetched too: the fetch is what refuses it, with who cancelled.
+ */
 function newOrder(data: unknown, options: NinetyNineFoodOrderOptions): Partial<NormalizedEvent> {
-  const order = normalizeNinetyNineFoodOrder(data, options);
+  const order = cancellationOf(data) === null ? normalizeNinetyNineFoodOrder(data, options) : null;
   return order ? { order } : { orderToFetch: true };
 }
 

@@ -140,11 +140,67 @@ describe("money", () => {
     expect(must(withPrice({ customer_need_paying_money: 0 }))).toMatchObject({ totalCents: 3180700, additionalFees: [] });
   });
 
-  it("[guard] reads a stated total of 0 as unstated, and a free order as 0", () => {
+  describe("a delivery discount is taken once, off the fee", () => {
+    /** Items 5000 and a delivery of 700 that a promotion makes free. */
+    const freeDelivery = { order_price: 5000, items_discount: 0, delivery_discount: 700, store_charged_delivery_price: 700 };
+    const stated = { ...freeDelivery, delivery_price: 0, real_pay_price: 5000, customer_need_paying_money: 5000 };
+    // 77 is in no page of the docs.
+    describe.each([3, 12, 20, 30, 77])("promotion type %i", (promo_type) => {
+      const promotions = [{ promo_type, promo_discount: 700, shop_subside_price: 0 }];
+      it("[guard] on a derived total", () => {
+        expect(must(platformDelivery({ price: freeDelivery, promotions }))).toMatchObject({ totalCents: 5000, deliveryFeeCents: 0, discounts: [] });
+      });
+      it("[guard] on a stated total", () => {
+        expect(must(storeDelivery({ price: stated, promotions }))).toMatchObject({ totalCents: 5000, deliveryFeeCents: 0, discounts: [] });
+      });
+    });
+
+    it.each([3, 12, 20, 30])("[guard] type %i is known by its code, with no items_discount to cut it by", (promo_type) => {
+      const price = { ...freeDelivery, items_discount: undefined };
+      const promotions = [{ promo_type, promo_discount: 700, shop_subside_price: 0 }];
+      expect(must(platformDelivery({ price, promotions }))).toMatchObject({ totalCents: 5000, discounts: [] });
+    });
+
+    it("[guard] keeps the item discounts whole and cuts the type nobody listed, wherever it comes", () => {
+      const promotions = [
+        { promo_type: 77, promo_discount: 700, shop_subside_price: 700 },
+        { promo_type: 10, promo_discount: 1000, shop_subside_price: 400 },
+      ];
+      expect(must(platformDelivery({ price: { ...freeDelivery, items_discount: 1000 }, promotions }))).toMatchObject({
+        totalCents: 4000,
+        discounts: [
+          { cents: 400, sponsor: "MERCHANT" },
+          { cents: 600, sponsor: "MARKETPLACE" },
+        ],
+      });
+    });
+
+    it("keeps an unlisted type that items_discount does hold, or that nothing states", () => {
+      const promotions = [{ promo_type: 77, promo_discount: 700, shop_subside_price: 0 }];
+      for (const items_discount of [700, undefined]) {
+        expect(must(platformDelivery({ price: { ...freeDelivery, items_discount }, promotions }))).toMatchObject({
+          totalCents: 4300,
+          discounts: [{ cents: 700, sponsor: "MARKETPLACE" }],
+        });
+      }
+    });
+  });
+
+  describe("a stated total of 0", () => {
     const zero = { customer_need_paying_money: 0, real_pay_price: 0 };
-    expect(must(withPrice(zero)).totalCents).toBe(3280700);
-    const free = must(pickup({ price: { order_price: 1000, items_discount: 1000, ...zero }, promotions: [{ promo_type: 11, promo_discount: 1000 }] }));
-    expect(free).toMatchObject({ totalCents: 0, payments: { prepaidCents: 0, pendingCents: 0 } });
+
+    it("[guard] is a total of 0: a store delivery in cash asks the buyer for nothing", () => {
+      expect(must(withPrice(zero))).toMatchObject({ totalCents: 0, payments: { prepaidCents: 0, pendingCents: 0, methods: [{ method: "CASH", valueCents: 0 }] } });
+      expect(must(pickup({ price: { order_price: 1000, real_pay_price: 0 } })).totalCents).toBe(0);
+    });
+
+    it("[guard] is unstated on a 99Food delivery, whose price has no total", () => {
+      expect(must(platformDelivery({ price: { order_price: 4590000, items_discount: 2756500, delivery_discount: 0, ...zero } })).totalCents).toBe(1833500);
+    });
+
+    it("[guard] is a total of 0 on a 99Food delivery of the legacy price, which does state one", () => {
+      expect(must(platformDelivery({ price: { order_price: 1000, delivery_price: 0, real_price: 1000, real_pay_price: 0 }, promotions: [] })).totalCents).toBe(0);
+    });
   });
 
   it("takes the delivery's promotions off its original price when only that is stated", () => {
@@ -176,17 +232,30 @@ describe("payment", () => {
     expect(paid({ pay_channel })?.methods).toMatchObject([{ method, prepaid }]);
   });
 
-  it("[guard] an unknown channel is logged with its code alone, and is not paid, whoever delivers", () => {
+  it("[guard] an unknown channel is logged with its code alone, and is not paid unless 99Food delivers", () => {
     const warn = vi.fn();
     const adapter = createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, logger: { warn } });
-    for (const data of [storeDelivery({ pay_channel: 777 }), platformDelivery({ pay_channel: 777 })]) {
-      const event = adapter.normalize({ type: "orderNew", app_shop_id: "shop-1", data });
-      expect(event?.order?.payments).toMatchObject({ prepaidCents: 0, methods: [{ method: "OTHER", statedMethod: "777", prepaid: false }] });
+    const payments = (data: unknown) => adapter.normalize({ type: "orderNew", app_shop_id: "shop-1", data })?.order?.payments;
+    for (const [data, total] of [[storeDelivery({ pay_channel: 777 }), 3280700], [pickup({ pay_channel: 777 }), 1000]] as const) {
+      expect(payments(data)).toMatchObject({ prepaidCents: 0, pendingCents: total, methods: [{ method: "OTHER", statedMethod: "777", prepaid: false }] });
     }
-    expect(warn.mock.calls).toEqual(Array(2).fill(["99Food pay_channel 777 is not a known one: the order reads as not paid"]));
+    expect(payments(platformDelivery({ pay_channel: 777 }))).toMatchObject({ prepaidCents: 1833500, pendingCents: 0, methods: [{ method: "OTHER", statedMethod: "777", prepaid: true }] });
+    expect(warn.mock.calls).toEqual(Array(3).fill(["99Food pay_channel 777 is not a known one: the order reads as not paid, unless 99Food delivers it"]));
   });
 
-  it("states no payment when the order names no channel", () => {
+  it.each([153, 154, 150, 777, undefined])("[guard] a 99Food delivery is already paid, with no change, by channel %s", (pay_channel) => {
+    expect(must(platformDelivery({ pay_channel, change_for: 5000000 })).payments).toMatchObject({
+      prepaidCents: 1833500,
+      pendingCents: 0,
+      methods: [{ prepaid: true, valueCents: 1833500, changeForCents: null }],
+    });
+  });
+
+  it("names no method when a 99Food delivery states no channel", () => {
+    expect(must(platformDelivery({ pay_channel: undefined })).payments?.methods).toMatchObject([{ method: "OTHER", statedMethod: null }]);
+  });
+
+  it("states no payment when an order the store delivers names no channel", () => {
     expect(paid({ pay_channel: undefined })).toBeUndefined();
   });
 });
@@ -224,6 +293,16 @@ describe("items", () => {
     expect(withItem({ name: "X", remark: " sem cebola " })?.note).toBe("sem cebola");
     expect(withItem({ name: "X", remark: ["sem cebola", "", "bem passado"] })?.note).toBe("sem cebola · bem passado");
     expect(withItem({ name: "X", remark: [] })?.note).toBeNull();
+  });
+
+  it("[guard] a weighed item carries its weight in the note, before the buyer's words", () => {
+    const weighed = { name: "Queijo", sales_type: "Weight", weight: "350", weight_unit: "Gram", sku_price: 2100 };
+    expect(withItem({ ...weighed, remark: "fatiado" })).toMatchObject({ quantity: 1, unitPriceCents: 2100, note: "350 g · fatiado" });
+    expect(withItem(weighed)?.note).toBe("350 g");
+    // As the docs' own bodies write it.
+    expect(withItem({ ...weighed, sales_type: "weight", weight: 500, weight_unit: "gram" })?.note).toBe("500 g");
+    expect(withItem({ ...weighed, weight: undefined })?.note).toBeNull();
+    expect(withItem({ ...weighed, sales_type: "Unit" })?.note).toBeNull();
   });
 
   it("[guard] never keys a line on mdu_id while the item has a name", () => {

@@ -46,10 +46,20 @@ function readOptions(parent: unknown, parentCount: number): NormalizedLineOption
   });
 }
 
-/** An item's `remark`: a text in the docs' bodies, a list in their field table. */
-function readRemark(item: unknown): string | null {
+/**
+ * A weighed item's `weight`, in grams (the only unit the docs have). Its
+ * `amount` does not say it. The docs' field table writes `Weight`, their bodies `weight`.
+ */
+function readWeight(item: unknown): string | null {
+  const weight = firstString(item, [["sales_type"]])?.toLowerCase() === "weight" ? firstString(item, [["weight"]]) : null;
+  return weight === null ? null : `${weight} g`;
+}
+
+/** What the kitchen reads: the weight, then the item's `remark`, a text in the docs' bodies and a list in their field table. */
+function readNote(item: unknown): string | null {
   const texts = listAt(item, "remark").flatMap((entry) => (typeof entry === "string" && entry.trim() !== "" ? [entry.trim()] : []));
-  return texts.length > 0 ? texts.join(" · ") : firstString(item, [["remark"]]);
+  const parts = [readWeight(item), ...(texts.length > 0 ? texts : [firstString(item, [["remark"]])])];
+  return parts.filter((part) => part !== null).join(" · ") || null;
 }
 
 /**
@@ -68,7 +78,7 @@ function readLine(item: unknown): NormalizedOrderLine[] {
       name: firstString(item, [["name"]]) ?? externalSku,
       quantity,
       unitPriceCents: centsAt(item, "sku_price") ?? 0,
-      note: readRemark(item),
+      note: readNote(item),
       ...(options.length > 0 ? { options } : {}),
     },
   ];
@@ -127,9 +137,10 @@ export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineF
   const address = pick(order, "receive_address");
   const handover = readHandover(order);
   const takeout = handover.orderType === "TAKEOUT";
-  const money = readMoney(order, lines.reduce((total, line) => total + normalizedLineTotalCents(line), 0));
-  const facts = { totalCents: money.totalCents, deliveredByPlatform: handover.deliveredBy === "MARKETPLACE" };
-  const payments = readPayments(order, facts, options.onUnknownPayChannel);
+  const deliveredByPlatform = handover.deliveredBy === "MARKETPLACE";
+  const lineSumCents = lines.reduce((total, line) => total + normalizedLineTotalCents(line), 0);
+  const money = readMoney(order, { lineSumCents, deliveredByPlatform });
+  const payments = readPayments(order, { totalCents: money.totalCents, deliveredByPlatform }, options.onUnknownPayChannel);
   return {
     provider: NINETY_NINE_FOOD_PROVIDER,
     externalOrderId,

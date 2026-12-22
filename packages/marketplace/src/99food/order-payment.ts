@@ -4,14 +4,14 @@ import { centsAt, codeAt } from "./order-read";
 /**
  * How a 99Food order is paid: `pay_channel`, never the legacy `pay_type`.
  *
- * What is still to collect depends on who delivers too. 99Food settles a
- * platform delivery in cash too (the homologation page: "always
- * already paid", with no change), so its cash is its courier's, not the store's.
+ * What is still to collect depends on who delivers too. A 99Food delivery is
+ * "always already paid", with no change (the homologation page), whatever its
+ * channel, a missing one included: its cash is its courier's, not the store's.
  */
 
 interface Channel {
   /** 99Food's name for it; a meal voucher's is its brand. */
-  name: string;
+  name: string | null;
   method: MarketplacePaymentMethod;
   /** Collected by whoever hands the order over. */
   atTheDoor?: true;
@@ -51,10 +51,17 @@ const CHANNELS: ReadonlyMap<number, Channel> = new Map([
   [2008, { name: "Marketing", method: "OTHER" }],
 ]);
 
+/** The channel `code` names. One nobody listed is reported and NOT paid, so a person looks at it instead of an order leaving unpaid. */
+function channelOf(code: number | null, onUnknownPayChannel?: (payChannel: number) => void): Channel {
+  const known = code === null ? undefined : CHANNELS.get(code);
+  if (known) return known;
+  if (code !== null) onUnknownPayChannel?.(code);
+  return { name: code === null ? null : String(code), method: "OTHER", atTheDoor: true };
+}
+
 /**
- * The order's payment, or undefined when it names no channel. A channel
- * nobody listed is reported and reads as NOT paid: a person looks at it,
- * instead of an order leaving unpaid.
+ * The order's payment. Undefined when it names no channel, unless 99Food
+ * delivers it.
  */
 export function readPayments(
   order: unknown,
@@ -62,12 +69,8 @@ export function readPayments(
   onUnknownPayChannel?: (payChannel: number) => void,
 ): NormalizedPayments | undefined {
   const code = codeAt(order, "pay_channel");
-  if (code === null) return undefined;
-  const channel = CHANNELS.get(code);
-  if (!channel) {
-    onUnknownPayChannel?.(code);
-    return paidAtOnce({ name: String(code), method: "OTHER" }, facts.totalCents, false, null);
-  }
+  if (code === null && !facts.deliveredByPlatform) return undefined;
+  const channel = channelOf(code, onUnknownPayChannel);
   const prepaid = facts.deliveredByPlatform || !channel.atTheDoor;
   const change = !prepaid && channel.method === "CASH" ? centsAt(order, "change_for") : null;
   return paidAtOnce(channel, facts.totalCents, prepaid, change);
