@@ -68,6 +68,10 @@ function checkConfig({ ffmpegPath, ffprobePath, timeoutMs }: FfmpegTranscoderCon
     if (typeof path !== 'string' || path === '') {
       throw new VideoUploadConfigError(`${name} must name a binary, got ${String(path)}.`);
     }
+    // A path that starts with "-" would be read as an option by the shell that starts it.
+    if (path.startsWith('-')) {
+      throw new VideoUploadConfigError(`${name} must not start with "-", got ${path}.`);
+    }
   }
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMEOUT_MS) {
     throw new VideoUploadConfigError(
@@ -139,7 +143,10 @@ async function convert(run: Run, input: TranscodeInput): Promise<TranscodeResult
   const video = await writeVideo(run, original, source, limits).catch((error: unknown) => {
     if (!(error instanceof ConversionError)) throw error;
     const { codec, container, width, height } = source;
-    throw new ConversionError(`${codec} ${width}x${height} in ${container}: ${error.message}`);
+    throw new ConversionError(
+      `${codec} ${width}x${height} in ${container}: ${error.message}`,
+      error.failureCause,
+    );
   });
   const result = await probeVideo(run.ffprobePath, { path: video, demuxer: 'mov' }, run.deadline);
   if (result.durationSeconds === null) throw new ConversionError('the converted video has no length');
@@ -173,7 +180,8 @@ export function createFfmpegTranscoder(config: FfmpegTranscoderConfig): VideoTra
         return await convert({ ffmpegPath, ffprobePath, timeoutMs, folder, deadline }, input);
       } catch (error) {
         if (!(error instanceof ConversionError)) throw error;
-        return { ok: false, reason: 'conversion_failed', detail: error.message };
+        const cause = error.failureCause;
+        return { ok: false, reason: 'conversion_failed', detail: error.message, ...(cause && { cause }) };
       } finally {
         await rm(folder, { recursive: true, force: true });
       }
