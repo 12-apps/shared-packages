@@ -77,9 +77,29 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
     }
   });
 
-  it.each(['primary', 'danger', 'neutral'] as const)('a stated %s is an ink of the page too', (color) => {
-    show(themeOf(mode, '#0E9F6E', 7), <Button variant="outline" color={color} dataTestId="b">Sair</Button>, { color: 'warning' });
-    expect(fromBar(screen.getByTestId('b'))).toMatchObject({ color: 'inherit', 'background-color': 'transparent' });
+  it.each(COLORS)('a stated danger on %s reads at rest and hovered at the declared ratio, red where a red can', (color) => {
+    for (const text of [4.5, 7]) {
+      for (const variant of ['default', 'gradient'] as const) {
+        const theme = themeOf(mode, '#0E9F6E', text);
+        const { unmount } = show(theme, <Button variant="outline" color="danger" dataTestId="b">Sair</Button>, { color, variant, gradient: true });
+        const { color: own, 'background-color': rest } = fromBar(screen.getByTestId('b'));
+        const styles = barStyles(theme, { ...FLAGS, color, variant, gradient: true });
+        const rule = styles[Object.keys(styles).find((key) => key.includes('data-page-ink'))!] as Record<string, { backgroundColor: string }>;
+        const grounds = [...(String(styles.background ?? styles.backgroundColor).match(/#\w+|rgba?\([^)]*\)/g) ?? []), rule['&:hover, &:active, &.active']!.backgroundColor];
+        expect(rest).toBe('transparent');
+        const reads = (ink: string) => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
+        // Some fills leave no shade that makes 7, black and white included: there it is the ink of the bar.
+        if (own === 'inherit') expect(Math.max(reads('#fff'), reads('#000'))).toBeLessThan(text);
+        else {
+          expect(reads(own!)).toBeGreaterThanOrEqual(text);
+          const [r = 0, g = 0, b = 0] = own!.match(/[\d.]+/g)!.map(Number);
+          // Pure white or black only where a red the eye still sees does not read.
+          if (r === g && g === b) expect(reads(r === 255 ? 'rgb(251, 238, 238)' : 'rgb(29, 8, 6)')).toBeLessThan(text);
+          else expect(r).toBeGreaterThan(Math.max(g, b));
+        }
+        unmount();
+      }
+    }
   });
 
   it('a MenubarGroup in the bar writes in its ink too', () => {

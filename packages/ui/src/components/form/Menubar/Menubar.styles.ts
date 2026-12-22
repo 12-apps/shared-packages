@@ -41,18 +41,23 @@ const seeThroughInk = (theme: Theme, paper: number): string => {
   return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
 };
 
-/** A bar filled with a role, and the one ink of what sits on it, held as a filled chip's is. A menu is a portal, or its own paper. */
-const onFill = (theme: Theme, color: Color) => {
+/**
+ * A bar filled with a role, and the one ink of what sits on it, held as a filled chip's is.
+ * `from` starts the gradient, which ends on `hover`. A menu is a portal, or its own paper.
+ */
+const onFill = (theme: Theme, color: Color, gradient = false) => {
+  const min = themeContrast(theme).text;
   const { main, light, ...role } = opaqueRole(theme, accentFor(theme, color));
-  const { ink, hover } = filledPair({ main, ...role }, themeContrast(theme).text);
-  return { main, light, hover, ink: { color: ink, ...quietButtonsOn(theme, '.MuiToolbar-root', ink, hover) } as CSSObject };
+  const { ink, hover } = filledPair({ main, ...role }, min);
+  const from = gradient ? fillUnderInk(light, ink, absoluteInk(theme), min) : main;
+  return { from, hover, ink: { color: ink, ...quietButtonsOn(theme, { within: '.MuiToolbar-root', fills: [from], ink, hover }) } };
 };
 
 const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
   if (transparent) return { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) };
   if (color === 'neutral') return { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary };
-  const { main, ink } = onFill(theme, color);
-  return { backgroundColor: main, ...ink };
+  const { from, ink } = onFill(theme, color);
+  return { backgroundColor: from, ...ink };
 };
 
 interface MenubarStyleFlags {
@@ -83,9 +88,8 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
 
   gradient: (theme, { color, gradient }) => {
     // `neutral` borrows primary for the gradient, as this branch always did.
-    const { main, light, hover, ink } = onFill(theme, color === 'neutral' ? 'primary' : color);
-    const from = fillUnderInk(light, String(ink.color), absoluteInk(theme), themeContrast(theme).text);
-    return { background: gradient ? `linear-gradient(135deg, ${from}, ${hover})` : main, ...ink };
+    const { from, hover, ink } = onFill(theme, color === 'neutral' ? 'primary' : color, gradient);
+    return { background: gradient ? `linear-gradient(135deg, ${from}, ${hover})` : from, ...ink };
   },
 
   elevated: (theme, { blur, elevation }) => ({

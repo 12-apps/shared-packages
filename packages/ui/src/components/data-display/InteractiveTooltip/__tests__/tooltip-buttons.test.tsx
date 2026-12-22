@@ -13,20 +13,20 @@ import { createTheme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../../tokens/theme';
-import { Button, type ButtonProps } from '../../../form/Button';
+import { Button } from '../../../form/Button';
 import { Card } from '../../../layout/Card';
 import { Tooltip } from '../../Tooltip';
 import { InteractiveTooltip } from '../InteractiveTooltip';
 
-const themeOf = (mode: 'light' | 'dark') =>
-  createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
+const themeOf = (mode: 'light' | 'dark', text = 7) =>
+  createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text } })));
 
 const BUBBLES = { Tooltip, InteractiveTooltip } as const;
 type Bubble = keyof typeof BUBBLES;
 
-const show = (name: Bubble, mode: 'light' | 'dark', variant: 'default' | 'dark' | 'light' | 'glass', node: React.ReactNode) =>
+const show = (name: Bubble, mode: 'light' | 'dark', variant: 'default' | 'dark' | 'light' | 'glass', node: React.ReactNode, text?: number) =>
   render(
-    <ThemeProvider theme={themeOf(mode)}>
+    <ThemeProvider theme={themeOf(mode, text)}>
       {name === 'Tooltip' ? (
         <Tooltip open variant={variant} title={node}><span>i</span></Tooltip>
       ) : (
@@ -55,20 +55,29 @@ const same = names.flatMap((name) => [
   { name, mode: 'light', bubble: 'glass' } as const,
   { name, mode: 'dark', bubble: 'glass' } as const,
 ]);
-const QUIET: ButtonProps[] = [
-  ...(['outline', 'ghost', 'text', 'glass'] as const).map((variant) => ({ variant })),
-  { variant: 'outline', color: 'danger' },
-  { variant: 'outline', color: 'neutral' },
-];
+const QUIET = ['outline', 'ghost', 'text', 'glass'] as const;
 
 describe('a quiet Button in a bubble of the other mode, at a declared 7', () => {
   it.each(other)('$name $bubble on a $mode page: it writes in the ink of the bubble', ({ name, mode, bubble }) => {
-    for (const props of QUIET) {
-      const { unmount } = show(name, mode, bubble, <Button {...props} dataTestId="b">Desfazer</Button>);
+    for (const variant of QUIET) {
+      const { unmount } = show(name, mode, bubble, <Button variant={variant} dataTestId="b">Desfazer</Button>);
       const element = screen.getByTestId('b');
       const { color, backgroundColor } = getComputedStyle(element.closest('.MuiTooltip-tooltip') as HTMLElement);
       expect(exactSeen(color, backgroundColor)).toBeGreaterThanOrEqual(7);
       expect(fromBubble(element)).toMatchObject({ color: 'inherit', 'background-color': 'transparent' });
+      unmount();
+    }
+  });
+
+  it.each(other)('$name $bubble on a $mode page: a stated danger stays a red that reads at 4.5 and at 7', ({ name, mode, bubble }) => {
+    for (const text of [4.5, 7]) {
+      const { unmount } = show(name, mode, bubble, <Button variant="outline" color="danger" dataTestId="b">Excluir</Button>, text);
+      const element = screen.getByTestId('b');
+      const { backgroundColor } = getComputedStyle(element.closest('.MuiTooltip-tooltip') as HTMLElement);
+      const ink = fromBubble(element).color!;
+      expect(exactSeen(ink, backgroundColor)).toBeGreaterThanOrEqual(text);
+      const [r = 0, g = 0, b = 0] = ink.match(/[\d.]+/g)!.map(Number);
+      expect(r - Math.max(g, b)).toBeGreaterThan(60);
       unmount();
     }
   });

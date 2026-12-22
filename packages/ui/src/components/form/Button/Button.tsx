@@ -244,12 +244,13 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
 }
 
 /**
- * A button with no fill, whose ink was picked for the page: a ground of another colour writes it
- * in its own (`quietButtonsOn`). A `className` or an `sx` may colour it: kept.
+ * The colour a button with no fill states, `''` for the default: its ink was picked for the page, so a
+ * ground of another colour picks one that reads there (`quietButtonsOn`). A `className` or an `sx` may
+ * colour it: kept, `undefined`.
  */
-function writesPageInk({ variant = 'solid', className, sx }: ButtonProps): boolean {
+function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): string | undefined {
   const ownInk = sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx);
-  return variant !== 'solid' && variant !== 'gradient' && className === undefined && !ownInk;
+  return variant !== 'solid' && variant !== 'gradient' && className === undefined && !ownInk ? (color ?? '') : undefined;
 }
 
 /**
@@ -339,7 +340,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
-        data-page-ink={writesPageInk(rawProps) ? '' : undefined}
+        data-page-ink={pageInk(rawProps)}
         {...props}
         className={mergedClassName}
       >
