@@ -777,6 +777,14 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/RowButton`
 **Docs**: `src/components/layout/RowButton/RowButton.md`
 
+### TargetCard
+**Purpose**: A card whose heading holds the one button and whose whole surface is that button's target — one tab stop, the heading kept in the outline
+**Use Cases**: A tile that opens one thing (a device type, a report, an area of settings), in a grid or a list
+**Features**: Heading level (`h2` by default), optional decorative icon, text under the heading, `as` (`li`, `article`), every `Box` layout prop over a bordered paper column; web turns the border primary on hover, rings the card while the button has keyboard focus and keeps a 40px button; native is one `Pressable` named by the heading, primary border while pressed; `ref` reaches the button
+**Native**: yes
+**Location**: `src/components/layout/TargetCard`
+**Docs**: `src/components/layout/TargetCard/TargetCard.md`
+
 ### TableFilter
 **Purpose**: Compound filter-panel that slides in beside table content
 **Use Cases**: List/table pages needing a keyword + faceted filter panel (paired with ContentToolbar's FilterTrigger)
