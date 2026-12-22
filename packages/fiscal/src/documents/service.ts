@@ -16,11 +16,12 @@ import type { LookedUpDocument } from "../sidecar/types";
 import { FISCAL_CONTINGENCY_DEADLINE, FiscalContext, assertConfig, assertDraftFits, assertReason, issuerOf, totalsOf, xmlKeys } from "./context";
 import { FiscalDocumentError } from "./errors";
 import { canTransition } from "./machine";
-import { type Deps, type FiscalDocumentsServiceConfig, createIssuingPoint, saveProfile, uploadCertificate } from "./service-profile";
+import { type Deps, type FiscalDocumentsServiceConfig, createIssuingPoint, issuingProfile, requireDocument, saveProfile, uploadCertificate } from "./service-profile";
 import { settleNumber, settleWithXml, storeNfeProc } from "./settle";
 import { linkPayment } from "./payment-link";
 import { abandonBlocks, closeBlock, listBlocks, listKnownGaps, listUnknownRanges, recordSigned, reserveBlock, voidKnownGaps } from "./contingency";
-import { answerLive, assertOnlineDeadline, canGoOffline, isWaiting, replaceOffline, signPending, submit, transmit } from "./steps";
+import { answerLive, assertOnlineDeadline, signPending, submit, transmit } from "./steps";
+import { takeOffline } from "./take-offline";
 import { type CancelOrReturnInput, type CancelOrReturnResult, type DocumentTotals, type FiscalDocument, type SefazDocumentModel, isLive } from "./types";
 
 export type { CertificateFacts, FiscalDocumentsServiceConfig } from "./service-profile";
@@ -53,14 +54,6 @@ export const CONTINGENCY_WARNING_AFTER_MS = 20 * 3_600_000;
 /** A step's failure that no retry will cure: the document waits for a person. */
 const NEEDS_A_PERSON = new Set(["NOT_SUPPORTED", "NOT_ISSUABLE", "NOT_FOUND", "INVALID_INPUT", "SERIES_EXHAUSTED"]);
 
-async function issuingProfile({ ctx }: Deps, ownerId: string) {
-  const profile = await ctx.requireProfile(ownerId);
-  if (profile.documentPolicy !== "ISSUED_HERE") {
-    throw new FiscalDocumentError("NOT_ISSUABLE", `owner ${ownerId}'s documentPolicy is ${profile.documentPolicy}.`);
-  }
-  return profile;
-}
-
 async function issuable(deps: Deps, ownerId: string, issuingPointId: string, model: SefazDocumentModel) {
   const { ctx } = deps;
   const profile = await issuingProfile(deps, ownerId);
@@ -72,12 +65,6 @@ async function issuable(deps: Deps, ownerId: string, issuingPointId: string, mod
 async function liveDocument({ config }: Deps, input: Omit<IssueInput, "issuingPointId">): Promise<FiscalDocument | null> {
   const live = (await config.store.listBySubject(input.ownerId, input.subjectId, input.model)).filter(isLive);
   return live[live.length - 1] ?? null;
-}
-
-async function requireDocument({ config }: Deps, ownerId: string, documentId: string): Promise<FiscalDocument> {
-  const document = await config.store.getDocument(ownerId, documentId);
-  if (document === null) throw new FiscalDocumentError("NOT_FOUND", `owner ${ownerId} has no document ${documentId}.`);
-  return document;
 }
 
 /** Number a new document — or, when the subject already has a live one (a concurrent call won), answer that one. */
@@ -121,33 +108,6 @@ async function issueOffline(deps: Deps, input: Omit<IssueInput, "model">): Promi
     deps.ctx.createNumbered({ profile, point, subjectId: input.subjectId, model: "NFCE", seriesKind: "CONTINGENCY", draft }),
   );
   return numbered.created ? signPending(deps.ctx, numbered.document, profile, signing) : numbered.document;
-}
-
-/**
- * Take ONE online NFC-e offline, now: the document `documentId` names, only
- * while it still waits (PENDING or SUBMITTED, no protocol) at a point with a
- * contingency series. The answer is its contingency note. Any other document
- * is answered as it is — and so is one that moved during the call, read again.
- * It never numbers an online document, and it is an order, not a deadline: the
- * note's age is not looked at.
- */
-async function takeOffline(deps: Deps, input: { readonly ownerId: string; readonly documentId: string }): Promise<FiscalDocument> {
-  const { ctx } = deps;
-  const document = await requireDocument(deps, input.ownerId, input.documentId);
-  if (!isWaiting(document)) return document;
-  const point = await ctx.requirePoint(document.ownerId, document.issuingPointId);
-  if (!canGoOffline(document, point)) return document;
-  const profile = await issuingProfile(deps, document.ownerId);
-  const signing = await ctx.material(profile);
-  let offline: FiscalDocument;
-  try {
-    offline = await replaceOffline(ctx, document, profile, point);
-  } catch (error) {
-    // Lost the race: SEFAZ answered, or another call took it offline. Signing is outside: a CONFLICT there is thrown.
-    if (error instanceof FiscalDocumentError && error.code === "CONFLICT") return requireDocument(deps, input.ownerId, input.documentId);
-    throw error;
-  }
-  return signPending(ctx, offline, profile, signing);
 }
 
 /**
