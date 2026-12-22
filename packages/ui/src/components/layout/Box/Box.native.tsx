@@ -1,14 +1,18 @@
 import * as React from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
+import { parseCorner } from './box-corner';
+import { nativeElement } from './box-element';
 import { BOX_INERT_OPACITY } from './Box.base';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
-import type { BoxProps } from './Box.types.native';
+import type { BoxComponent, BoxProps } from './Box.types.native';
+import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
 
 // The scroller fills the box, and its content is at least the box's height, as
@@ -56,26 +60,6 @@ function gridStyle(layout: NativeBoxLayout, cells: BoxGridCell[] | null): ViewSt
   const rowGap = layout.rowGap ?? layout.gap;
   if (cells === null) return { flexDirection: 'column', ...(rowGap === undefined ? {} : { rowGap }) };
   return { flexDirection: 'row', flexWrap: 'wrap', ...(rowGap === undefined ? {} : { rowGap }), columnGap: layout.columnGap ?? layout.gap ?? 0 };
-}
-
-/** One grid item and its cell's key: the child's own key (`Children.toArray` gives every element one), scoped by its Fragment. */
-interface GridItem {
-  key: string;
-  child: React.ReactNode;
-}
-
-/**
- * The grid's items as CSS grid sees them: a Fragment is no box, so its
- * children are items of their own (`<>{cards}</>` lays out one card per cell
- * on the web), where `Children.toArray` would keep the Fragment as one child.
- */
-function gridItems(children: React.ReactNode, scope = ''): GridItem[] {
-  return React.Children.toArray(children).flatMap((child, index) => {
-    const key = `${scope}${React.isValidElement(child) && child.key !== null ? child.key : index}`;
-    return React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? gridItems(child.props.children, `${key}/`)
-      : [{ key, child }];
-  });
 }
 
 /**
@@ -187,13 +171,25 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
   const floor = trackFloor(grid.autoRows);
   const stacked = floor === undefined ? undefined : { minHeight: floor };
   let column = 0;
-  return gridItems(children).map(({ key, child }) => {
+  return flatChildren(children).map(({ key, child }) => {
     const hidden = hiddenItem(child, widths);
     const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
     if (!hidden) column += 1;
     const { stretch, place } = itemPlacement(child, align);
     return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{filling(child, stretch)}</View>;
   });
+}
+
+/**
+ * A {@link BoxCorner} as a `View` draws it: a multiple of the theme radius
+ * (`radius.md`), `rem(N)` as N dp, and a percentage as React Native's own
+ * percentage string.
+ */
+function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
+  const corner = parseCorner(radius);
+  if (corner === null) return null;
+  if (corner.unit === '%') return { borderRadius: `${corner.value}%` };
+  return { borderRadius: corner.unit === 'x' ? corner.value * theme.radius.md : corner.value };
 }
 
 /** Both handlers: the caller's own `onLayout`, and the measure a grid or a container needs. */
@@ -226,7 +222,8 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const measures = grid !== null || layout.container !== undefined;
   const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, measured.onLayout) } : onLayoutProp(onLayout);
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, width);
-  return { layout, rest, grid, cells, resolved, hidden, width, inside, layoutHandler };
+  const corner = cornerStyle(layout.radius, theme);
+  return { layout, rest, grid, cells, resolved, corner, hidden, width, inside, layoutHandler };
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
@@ -239,8 +236,10 @@ function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: b
   };
 }
 
-export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout, ...props }, ref) => {
-  const { layout, rest, grid, cells, resolved, hidden, width, inside, layoutHandler } = useNativeBox(props, style, onLayout);
+/** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
+const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
+  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, width, inside, layoutHandler } = useNativeBox(props, style, onLayout);
+  const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
   const inner = (
@@ -251,7 +250,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
+      <View ref={ref} style={[resolved, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
         {inner}
       </View>
     );
@@ -259,7 +258,7 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, ...extraStyle, style]} testID={testID} {...a11y} {...layoutHandler} {...rest}>
+    <View ref={ref} style={[box, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined}>
         {inner}
@@ -268,4 +267,6 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
   );
 });
 
-Box.displayName = 'Box';
+BoxElementView.displayName = 'Box';
+
+export const Box = BoxElementView as BoxComponent;

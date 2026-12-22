@@ -27,7 +27,7 @@ const meta: Meta<typeof Text> = {
   argTypes: {
     variant: {
       control: { type: 'select' },
-      options: ['body', 'heading', 'caption', 'overline', 'code'],
+      options: ['body', 'heading', 'caption', 'overline', 'figure', 'code'],
       description: 'Text variant',
     },
     color: {
@@ -51,6 +51,10 @@ const meta: Meta<typeof Text> = {
     strikethrough: {
       control: 'boolean',
       description: 'Strikethrough text',
+    },
+    balance: {
+      control: 'boolean',
+      description: 'Even out the lines of a wrapping text (web only)',
     },
     align: {
       control: { type: 'select' },
@@ -87,6 +91,7 @@ export const AllVariants: Story = {
       </Text>
       <Text variant="caption">Caption - Small descriptive text</Text>
       <Text variant="overline">Overline - A section title over its fields</Text>
+      <Text variant="figure">12</Text>
     </Stack>
   ),
 };
@@ -167,6 +172,18 @@ export const Align: Story = {
         </Text>
       ))}
     </LayoutBox>
+  ),
+};
+
+/** `balance`: in a narrow column the question keeps no lone word on its last line (the web; native changes nothing). */
+export const Balance: Story = {
+  render: () => (
+    <div style={{ width: 240 }}>
+      <Text as="p">Desconectar a impressora do balcão número 1?</Text>
+      <Text as="p" balance dataTestId="balanced">
+        Desconectar a impressora do balcão número 1?
+      </Text>
+    </div>
   ),
 };
 

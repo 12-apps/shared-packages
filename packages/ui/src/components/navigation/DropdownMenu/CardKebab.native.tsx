@@ -9,17 +9,28 @@ export function CardKebab({
   items,
   menuLabel,
   dataTestId,
+  tapSize,
 }: {
   items: DropdownMenuItem[];
   menuLabel: string;
   dataTestId?: string;
+  /** The trigger as a square of this many px, with no padding: the web's `tapSize`. */
+  tapSize?: number;
 }): JSX.Element {
   return (
     <DropdownMenu
       size="sm"
       items={items}
       trigger={
-        <Button variant="text" size="sm" aria-label={menuLabel} dataTestId={dataTestId}>
+        <Button
+          variant="text"
+          size="sm"
+          aria-label={menuLabel}
+          dataTestId={dataTestId}
+          {...(tapSize === undefined
+            ? {}
+            : { style: { width: tapSize, height: tapSize, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 } })}
+        >
           ⋮
         </Button>
       }

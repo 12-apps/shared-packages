@@ -38,7 +38,7 @@ A hook read with no provider above throws and names the provider.
 
 ## Which entry, and how the screen got there
 
-`useLocation()` returns `{ pathname, search, hash, key }`. `key` names the
+`useLocation()` returns `{ pathname, search, hash, key, state }`. `key` names the
 history entry and stays the same while the entry does, so a screen can keep a
 record per entry (what each one was pushed on top of). react-router's location
 carries it; a binding whose location has none reads `"default"`, the key
@@ -48,6 +48,11 @@ react-router gives a session's first entry.
 `'PUSH'`, `'REPLACE'` or `'POP'` (Back, Forward, or the first entry). It is the
 binding's optional `useNavigationType` hook; a binding without it reads `'POP'`,
 react-router's value for the first entry. Existing bindings keep compiling.
+
+`state` is the host state the entry was moved to with (`navigate(to, { state })`
+or `<Link state>`), typed `unknown`: check its shape before reading it.
+react-router's location carries it, `null` when the move gave none; a binding
+whose location has none reads `undefined`. Existing bindings keep compiling.
 
 ## matchPath
 
@@ -77,6 +82,7 @@ the segment to the next param.
 | `external` | `to` is an address outside the app; see below |
 | `replace`, `state` | passed to `navigate` |
 | `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`) |
+| `minTapHeight` | the least height a finger can press, in design px (`40`). On a text link only the anchor's box grows, above and below the words; the text, its line and its neighbours stay put, so leave room where another control is near |
 | `disabled` | muted, no `href`, goes nowhere |
 | `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
 | `aria-label`, `dataTestId` | default test id `link` |

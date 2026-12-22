@@ -235,11 +235,13 @@ export interface CatalogueCallContext extends AdapterCallContext {
     hostCategoryId?: string | null,
   ): Promise<{ id: string } | CatalogueFailure>;
   /**
-   * Forget the id stored for the host category `name` (the marketplace no
-   * longer has it: the store deleted it on the marketplace's portal), so the
-   * next `category` finds or creates it again.
+   * Forget `staleId`, the id stored for the host category `name` (the
+   * marketplace no longer has it: the store deleted it on the marketplace's
+   * portal), so the next `category` finds or creates it again. An id another
+   * publish stored, or is resolving, since is kept (FUT-7698). `staleId`
+   * absent, whichever id is stored is forgotten; a claim never is.
    */
-  forgetCategory(name: string, hostCategoryId?: string | null): Promise<void>;
+  forgetCategory(name: string, hostCategoryId?: string | null, staleId?: string): Promise<void>;
 }
 
 /** A publish's answer: the marketplace's id for the item, or the refusal and retry shapes of every outbound call. */

@@ -37,7 +37,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
 | `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
-| `radius` | `sm` `md` `lg` `xl` `full` or a `number` | the theme's radius scale (2, 4, 8, 16 px by default), or a corner in px between its steps |
+| `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
+| `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
@@ -52,7 +53,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
-| `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is) |
+| `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
@@ -112,6 +113,46 @@ A track is design px (`104`, written through `rem` on the web), `auto`,
 (`{ min, max }`, CSS's `minmax`). A `below` width is design px too, through
 `rem`: `width: 900` is "narrower than 900", exactly (`width < 56.25rem`).
 
+## `component`
+
+On the web a box is a `div`; `component` makes it another element, with that
+element's own attributes, events and `ref` typed:
+
+```tsx
+<Box component="label" htmlFor="name" ref={labelRef}>…</Box>
+<Stack component="ul" gap={1}>
+  <Box component="li">…</Box>
+</Stack>
+```
+
+The typed elements (`BoxElement`) only show or group content: `div`, `span`,
+`p`, `section`, `article`, `aside`, `header`, `footer`, `main`, `nav`,
+`figure`, `figcaption`, `address`, `h1` to `h6`, `strong`, `b`, `em`, `small`,
+`s`, `mark`, `code`, `pre`, `kbd`, `output`, `blockquote`, `ul`, `ol`, `li`,
+`dl`, `dt`, `dd`, `label`, `time`, `fieldset`, `legend`, `details`, `summary`,
+`table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `td`
+and `th`. Any other value still works as before and is deprecated in the type:
+a control has a component of its own. The element keeps the browser's default
+styles (a `p`'s or an `ul`'s margin), which `m={0}` removes.
+
+On native `component` picks no element and reaches no react-native prop, and
+neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
+`open`, `colSpan`, `scope`…): a `fieldset`'s `disabled` disables nothing there.
+`h1` to `h6` get the heading role and level, unless the box names a `role` or
+`accessibilityRole` of its own. The box is not made `accessible` (on iOS that
+would hide the controls inside it from VoiceOver), so iOS may not announce the
+role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
+
+## Corners
+
+A number is px. Each other corner has its own spelling:
+
+| `radius` | the `sx` it replaces | native |
+| --- | --- | --- |
+| `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
+| `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
+| `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
 ## What differs between renderers
 
 A `View` is always a flex column; MUI's `Box` is a `div`, a block, until a
@@ -131,5 +172,5 @@ Yoga has no grid and no container query. A grid box measures its own width
 (`onLayout`) and lays its children out in cells of a wrapping row with
 `Columns`' arithmetic (`box-grid.ts`); a `container` box measures itself and
 hands its width down, and a `below` entry holds once that width is under its
-line (`box-below.ts`). Both arrive after the first frame, as `Columns` and
+line (`box-below.ts`); a `phoneOrTouch` entry always holds. Both arrive after the first frame, as `Columns` and
 `WidthQuery` do. `rows`, a track's maximum, and `focusRing` are web only.

@@ -116,12 +116,17 @@ host.adoptServer({
 The route copy (`MarketplaceServerCopy`) and each adapter's copy
 (`IfoodAdapterCopy`, `NinetyNineFoodAdapterCopy`, `RappiAdapterCopy`) are
 required config; pt-BR and en-US packs ship beside each. The 99Food adapter
-needs nothing else: its API host and its portal are built in. So a host that
-registered it only when their URLs were set must keep another gate: 99Food's
-order calls do not work yet (README, "99Food"). The Rappi adapter requires its
-`apiBaseUrl` and `tokenUrl` per environment (on Rappi's country domains), its
-`portalUrl` and its `amountUnit` (how Rappi states money for the host's
-country); see the README's Rappi section for what is still ESTIMATED.
+needs nothing else: its API host and its portal are built in. Bind its optional
+`logger` (`{ warn }`) to hear of a payment channel it does not know, whose order
+reads as not paid unless 99Food delivers it (FUT-7707). A host that registered the adapter only when their
+URLs were set must keep another gate: 99Food's order calls do not work yet
+(README, "99Food"). A 99Food
+connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
+and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
+adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
+country domains), its `portalUrl` and its `amountUnit` (how Rappi states money
+for the host's country); see the README's Rappi section for what is still
+ESTIMATED.
 
 ## 4. What the origin host changes when it adopts this package
 
@@ -227,7 +232,10 @@ so the mapping dies with the category, and may delete its rows with a NULL
 `host_category_id` (keyed by name before it) so they are found again. An item in no
 category (`hostCategoryId: null`) stays keyed by name through a PARTIAL unique index
 (`marketplace_catalogue_categories_unkeyed_name_key`, `WHERE host_category_id IS NULL`),
-SQL-only like the other partial indexes. A host that states no id is unchanged.
+SQL-only like the other partial indexes. A host that states no id keeps the name key,
+once it has applied this migration and regenerated its Prisma client: the engine writes
+`hostCategoryId` on every row, and a client without the column refuses it ("Unknown
+argument `hostCategoryId`").
 
 The migrations are replay-safe. `20261112120000_marketplace_cancellation_failure`
 (1.1) adds `marketplace_acceptances.cancellation_failure_reason` (REFUSED or
@@ -772,14 +780,14 @@ stay pinned).
 
 | field | meaning | iFood source | other adapters |
 |---|---|---|---|
-| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). An option whose stated price does not divide by its count arrives as two rows of the same name (the floor, then one unit carrying the remainder), so the counts still sum to the stated count. Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | absent: Open Delivery (99Food, Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
-| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | equals `unitPriceCents × quantity` (no options) |
+| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). An option whose stated price does not divide by its count arrives as two rows of the same name (the floor, then one unit carrying the remainder), so the counts still sum to the stated count. Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | 99Food: `sub_item_list[]` (FUT-7707). Absent: Open Delivery (Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
+| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | 99Food: the same sum. Others: equals `unitPriceCents × quantity` (no options) |
 | `ResolvedOrderLine.options?` | the same options, handed to `order.create` with the resolved lines | — | absent |
-| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber` |
+| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber`; 99Food's `receive_address.cpf` |
 | `NormalizedBuyer.phoneLocalizer?` | the extension that reaches the buyer through the marketplace's masked number | `customer.phone.localizer` | absent |
 | `MarketplaceOrderType` gains `DINE_IN` and `INDOOR` | eaten at the store; ordered from inside it (a table) | `orderType` | unchanged (Open Delivery's `INDOOR` still reads null) |
-| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | absent |
-| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | absent |
+| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | 99Food: `pay_channel`, `change_for`. Others: absent |
+| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | 99Food: `price.others_fees`. Others: absent |
 
 Every new field is optional, and an unstated one is ABSENT (not null): a
 payload that states none of these parts normalizes deep-equal to what `main`
@@ -793,7 +801,7 @@ normalized orders sees each of these:
   and `phoneLocalizer` (`customer.phone.localizer`);
 - an iFood `orderType` of `DINE_IN` or `INDOOR` reads as that value, where
   `main` read null;
-- an Open Delivery buyer (99Food, Keeta) gains `document` when the order
+- an Open Delivery buyer (Keeta) gains `document` when the order
   states `customer.documentNumber`.
 
 ### 13.2 The cases

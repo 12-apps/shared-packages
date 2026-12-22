@@ -29,6 +29,12 @@ export interface NavigationLocation {
    * react-router gives the first entry of a session.
    */
   readonly key?: string;
+  /**
+   * The host state this entry was moved to with (`navigate(to, { state })`,
+   * `<Link state>`). react-router's location carries it, `null` when the move
+   * gave none. A binding may leave it out: it then reads `undefined`.
+   */
+  readonly state?: unknown;
 }
 
 /** How the screen got to the current entry: a push, a replace, or a move through history (Back, Forward, the first entry). */
@@ -118,7 +124,12 @@ export interface LinkBaseProps {
   iconPosition?: 'left' | 'right';
   /** `appearance="button"` only: the label's weight (`bold` is the theme's bold), as `Button`'s. */
   weight?: ButtonWeight;
-  /** `appearance="button"` only: a floor under the button's height in design px, as `Button`'s. */
+  /**
+   * A floor under the height a finger can press, in design px (`40`). With
+   * `appearance="button"` it is `Button`'s. On a text link only the anchor's
+   * box grows, above and below the words: the text, its line and what stands
+   * around it do not move, so leave the room where another control is near.
+   */
   minTapHeight?: number;
   /** A disabled link is drawn muted and goes nowhere. */
   disabled?: boolean;

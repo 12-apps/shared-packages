@@ -168,3 +168,39 @@ describe('Text (web): the ink on a role\'s fill (FUT-7441)', () => {
     expect(getContrastRatio(mui.palette.primary.contrastText, '#fff')).toBeGreaterThan(4.5);
   });
 });
+
+describe('Text (web): balance', () => {
+  it.each([['span', undefined], ['p', 'p']] as const)('balances a %s as a block of its own', (tag, as) => {
+    render(<Text as={as} balance dataTestId="question">Desconectar a impressora 1?</Text>);
+    const question = screen.getByTestId('question');
+    expect(question.tagName.toLowerCase()).toBe(tag);
+    expect(question).toHaveStyle({ display: 'block' });
+    expect(rulesOf(question)).toContain('text-wrap:balance');
+    expect(question).not.toHaveAttribute('balance');
+  });
+
+  it('declares nothing when unset', () => {
+    render(<Text dataTestId="plain">Desconectar a impressora 1?</Text>);
+    expect(rulesOf(screen.getByTestId('plain'))).not.toContain('text-wrap');
+    expect(rulesOf(screen.getByTestId('plain'))).not.toContain('display:block');
+  });
+
+  it('leaves a one-line text on one line: text-wrap would undo nowrap', () => {
+    render(
+      <>
+        <Text balance noWrap dataTestId="nowrap">12 pratos</Text>
+        <Text balance truncate dataTestId="truncate">12 pratos</Text>
+      </>,
+    );
+    expect(rulesOf(screen.getByTestId('nowrap'))).not.toContain('text-wrap');
+    expect(rulesOf(screen.getByTestId('truncate'))).not.toContain('text-wrap');
+  });
+
+  it('balances a clamped text and keeps the clamp\'s own box', () => {
+    render(<Text balance lines={2} dataTestId="clamped">Desconectar a impressora 1?</Text>);
+    const rules = rulesOf(screen.getByTestId('clamped'));
+    expect(rules).toContain('text-wrap:balance');
+    expect(rules).toContain('display:-webkit-box');
+    expect(rules.lastIndexOf('display:-webkit-box')).toBeGreaterThan(rules.lastIndexOf('display:block'));
+  });
+});

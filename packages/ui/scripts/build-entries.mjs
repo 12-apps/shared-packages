@@ -34,8 +34,10 @@ import { glob } from 'glob';
  * an unused module and disappears.
  *
  * Internal entries are namespaced under `_internal/` and are not in the exports
- * map: they are reachable only through the relative imports the barrels already
- * emit, so this changes what `dist` looks like and not what the package offers.
+ * map, with one exception: they are reachable only through the relative imports
+ * the barrels already emit, so this changes what `dist` looks like and not what
+ * the package offers. The exception is `_internal/icons/glyphs/`, one data module
+ * per glyph, which the `./icons/glyphs/*` pattern exports (`sync-exports.mjs`).
  *
  * A file that is ALREADY a public entry is skipped rather than added twice.
  * Listing one module under two names is how a build ends up emitting two copies
