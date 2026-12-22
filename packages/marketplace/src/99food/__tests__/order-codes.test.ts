@@ -74,23 +74,44 @@ describe("99Food's mark in a remark", () => {
     "privacy protection, PrivacyProtection",
     ["privacy protection"],
     ["Privacy Protection", " "],
+    "sem sal, privacy privacy protection protection",
   ])("[guard] %j alone is no note, on the order or on a line", (remark) => {
     expect(notesOf(remark)).toEqual({ order: null, line: null });
   });
 
   it.each([
     ["sem cebola privacy protection", "sem cebola"],
-    ["sem cebola. PRIVACY  PROTECTION", "sem cebola"],
-    ["Privacy\tProtection - sem cebola!", "sem cebola!"],
-    ["sem sal, privacyprotection, sem cebola", "sem sal, sem cebola"],
-    ["sem sal - (Privacy Protection) sem cebola", "sem sal - sem cebola"],
-    ["sem privacy protection privacy protection cebola", "sem cebola"],
-    ["sem sal, privacy privacy protection protection", "sem sal"],
-    ["sem sal\nprivacy protection\nsem cebola", "sem sal\nsem cebola"],
+    ["sem cebola. PRIVACY  PROTECTION", "sem cebola."],
+    ["Privacy\tProtection - sem cebola!", "- sem cebola!"],
+    ["sem sal, privacyprotection, sem cebola", "sem sal,  , sem cebola"],
+    ["sem sal - (Privacy Protection) sem cebola", "sem sal - ( ) sem cebola"],
+    ["sem privacy protection privacy protection cebola", "sem     cebola"],
+    ["sem sal\nprivacy protection\nsem cebola", "sem sal\n \nsem cebola"],
+    ["sem sal privacy protection\ncebola extra", "sem sal  \ncebola extra"],
+    ["privacy protection .5 kg", ".5 kg"],
+    ["privacy protection -18 graus", "-18 graus"],
+    ["privacy protection 2", "2"],
+    ["privacy protection 🌶️", "🌶️"],
+    ["🇧🇷 privacy protection", "🇧🇷"],
     ["- 1/2 sem cebola (alergia) privacy protection", "- 1/2 sem cebola (alergia)"],
-    [["sem sal", "Privacy Protection", "sem cebola; privacy protection"], "sem sal · sem cebola"],
+    [["sem sal", "Privacy Protection", "sem cebola; privacy protection"], "sem sal · sem cebola;"],
   ])("[guard] beside a real note, %j, only the mark goes, on the order and on a line", (remark, note) => {
     expect(notesOf(remark)).toEqual({ order: note, line: note });
+  });
+
+  /** Long enough that a read slower than linear outlasts the test's own limit. */
+  const LONG = 100_000;
+  it.each([
+    ["spaces", `sem sal privacy protection${" ".repeat(LONG)}`, "sem sal"],
+    ["spaces inside the mark", `sem sal privacy${" ".repeat(LONG)}protection`, "sem sal"],
+    ["dots", `privacy protection${".".repeat(LONG)}`, null],
+    ["dots before a word", `privacy protection${".".repeat(LONG)}sem sal`, `${".".repeat(LONG)}sem sal`],
+    ["half marks", `privacy protection ${"privacy ".repeat(LONG)}`, "privacy ".repeat(LONG).trim()],
+    ["marks nested in marks", `${"privacy ".repeat(LONG)}${"protection ".repeat(LONG)}`, null],
+  ])("[guard] a very long remark of %s is read whole", (_name, remark, note) => {
+    // `===`, not `toEqual`: a diff of texts this long would hide which case failed.
+    const read = notesOf(remark);
+    expect(read.order === note && read.line === note).toBe(true);
   });
 
   it("[guard] a weighed line keeps its weight when its remark is the mark alone", () => {

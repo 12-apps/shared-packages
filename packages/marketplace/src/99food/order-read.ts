@@ -20,24 +20,22 @@ export function disclosed(source: unknown, key: string): string | null {
   return text === null || isMasked(text) ? null : text;
 }
 
-const SEPARATOR = /[.,;:·|/–—-]/u;
-const MARK = Array.from(MASKED).join("\\s*");
-/** The mark, alone or in quotes or brackets, once or more, with the spaces and separators around it. */
-const MARK_RUN = new RegExp(`([\\s.,;:·|/–—-]*)(?:(?:"${MARK}"|'${MARK}'|\\(${MARK}\\)|\\[${MARK}\\]|${MARK})([\\s.,;:·|/–—-]*))+`, "giu");
+/** The mark's letters, with any spaces between them. */
+const MARK = new RegExp(Array.from(MASKED).join("\\s*"), "giu");
+
+/** What a note must hold to say something: a letter, a number or an emoji. */
+const SAYS = /[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
 
 /**
- * The buyer's own words, with 99Food's mark taken out and the rest kept: an
- * instruction is never lost for standing beside it. Null when nothing is left.
+ * A remark without 99Food's mark. Each mark becomes one space and nothing else
+ * is touched: a line break, a minus sign or a dot beside it is the buyer's.
+ * Null when no word, number or emoji is left, or when what stood around a mark
+ * still spells it.
  */
 export function withoutMark(text: string): string | null {
   if (!isMasked(text)) return text;
-  const rest = text.replace(MARK_RUN, (run: string, before: string, after: string, at: number) => {
-    if (at === 0 || at + run.length === text.length) return "";
-    // Between two parts, one of the separators that stood there still parts them.
-    return [before, after].find((gap) => SEPARATOR.test(gap)) ?? (before || after || " ");
-  });
-  // Again, for what the parts around it may spell once they meet.
-  return /[^\s\p{P}]/u.test(rest) ? withoutMark(rest.trim()) : null;
+  const rest = text.replace(MARK, " ").trim();
+  return isMasked(rest) || !SAYS.test(rest) ? null : rest;
 }
 
 /** An amount: 99Food states money in integer cents already, so it is never multiplied. */
