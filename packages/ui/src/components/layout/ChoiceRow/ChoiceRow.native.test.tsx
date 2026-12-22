@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ChoiceRow } from './ChoiceRow.native';
 import { decide } from './decide.native';
 import { Button } from '../../form/Button/Button.native';
+import { Box } from '../Box/Box.native';
 import { RowButton } from '../RowButton/RowButton.native';
 
 /**
@@ -238,6 +239,78 @@ describe('ChoiceRow (native)', () => {
     layOut(row(), 300);
     await waitFor(() => expect(drawn()).toBe(true));
     expect(row()).toHaveStyle({ flexDirection: 'row' });
+  });
+
+  describe('with what the Button does besides', () => {
+    const PHOTO = { fraction: 0.5, label: 'Enviando foto' };
+
+    it('lets a fullWidth option fill its column or its row, and measures it by its label', async () => {
+      render(
+        <ChoiceRow dataTestId="row">
+          <Button dataTestId="a" fullWidth>Agora</Button>
+          <Button dataTestId="b" fullWidth>Depois</Button>
+        </ChoiceRow>,
+      );
+      for (const [room, flexDirection] of [[400, 'row'], [200, 'column']] as const) {
+        await measured(room, 120, 120);
+        expect(row()).toHaveStyle({ flexDirection });
+        for (const id of ['a', 'b']) {
+          expect(screen.getByTestId(id)).toHaveStyle({ alignSelf: 'stretch', flexGrow: '1' });
+          expect(copyOf(id)).toHaveStyle({ alignSelf: 'flex-start', flexGrow: '0', width: 'auto' });
+        }
+      }
+    });
+
+    it('leaves a fullWidth button beside the row at the width of its label', () => {
+      render(
+        <Box direction="row">
+          {two()}
+          <Button dataTestId="next" fullWidth>Continuar</Button>
+        </Box>,
+      );
+      expect(screen.getByTestId('next')).not.toHaveStyle({ flexGrow: '1' });
+    });
+
+    it.each([
+      ['a known fraction', PHOTO, ['a-progress-track', 'a-progress-fill', 'a-progress-label']],
+      ['no fraction', { ...PHOTO, fraction: null }, ['a-progress-label', 'a-progress-spinner']],
+    ])('copies an option that shows progress, %s, with its words and no test id, said once', async (_name, progress, ids) => {
+      render(
+        <ChoiceRow dataTestId="row">
+          <Button dataTestId="a" progress={progress}>Agora</Button>
+          <Button dataTestId="b">Depois</Button>
+        </ChoiceRow>,
+      );
+      await measured(400, 100, 100);
+      for (const id of ids) expect(screen.getAllByTestId(id)).toHaveLength(1);
+      expect(clipOf('a')?.querySelectorAll('[id], [data-testid], [data-value]')).toHaveLength(0);
+      expect(copyOf('a')).toHaveTextContent(PHOTO.label);
+      // The spinner takes room beside the words, so the copy has it too.
+      expect(copyOf('a').querySelectorAll('[role="progressbar"]')).toHaveLength(progress.fraction === null ? 1 : 0);
+      expect(screen.getAllByRole('button', { name: PHOTO.label })).toEqual([screen.getByTestId('a')]);
+      expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
+    });
+
+    it('measures the words of a progress that starts and ends', async () => {
+      const pair = (progress?: typeof PHOTO) => (
+        <ChoiceRow dataTestId="row">
+          <Button dataTestId="a" progress={progress}>Agora</Button>
+          <Button dataTestId="b">Depois</Button>
+        </ChoiceRow>
+      );
+      const { rerender } = render(pair());
+      await measured(400, 100, 100);
+      const option = screen.getByTestId('a');
+      const copy = copyOf('a');
+      for (const [progress, words, width, flexDirection] of [[PHOTO, PHOTO.label, 260, 'column'], [undefined, 'Agora', 100, 'row']] as const) {
+        rerender(pair(progress));
+        expect(copyOf('a')).toBe(copy);
+        expect(copy.textContent).toBe(words);
+        layOut(copy, width);
+        await waitFor(() => expect(row()).toHaveStyle({ flexDirection }));
+        expect(screen.getByTestId('a')).toBe(option);
+      }
+    });
   });
 
   describe('the copy of an option that holds several children', () => {

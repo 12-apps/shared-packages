@@ -30,7 +30,7 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
-import { ProgressContent } from './Button.native.progress';
+import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
@@ -334,7 +334,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 
   return (
     <OptionPressable
-      copy={content}
+      copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : content}
       ref={ref}
       role="button"
       aria-disabled={look.inactive}
