@@ -132,8 +132,8 @@ function InlineRows(): React.JSX.Element {
         <Box flex={1}>{inlineField('form-even-two', 'Bairro')}</Box>
       </Stack>
       <Stack direction="row" gap={2} wrap dataTestId="form-row-wrap">
-        <Box width={100}>{inlineField('form-wrap-one', 'CEP')}</Box>
-        <Box width={100}>{inlineField('form-wrap-two', 'UF')}</Box>
+        <Box width={100}>{inlineField('form-wrap-one', 'Andar')}</Box>
+        <Box width={100}>{inlineField('form-wrap-two', 'Mesa')}</Box>
       </Stack>
     </Form>
   );
