@@ -289,5 +289,8 @@ export function deviceSafe(root: XmlAST): XmlAST {
   const { style = {} } = root.props as { style?: Record<string, unknown> };
   delete root.props.overflow;
   delete style.overflow;
+  // `Svg` gives a `style` to its view and to the group inside: an opacity there would count twice.
+  if (style.opacity !== undefined) root.props.opacity = style.opacity as number;
+  delete style.opacity;
   return root;
 }

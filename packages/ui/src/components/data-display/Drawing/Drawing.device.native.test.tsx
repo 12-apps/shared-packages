@@ -159,6 +159,12 @@ describe('what reaches the device', () => {
     expect(root?.props).not.toHaveProperty('style.overflow');
   });
 
+  it('hands a root its style opacity once, over its attribute', () => {
+    const root = parse('<svg opacity="0.2" style="opacity: .5"/>', deviceSafe);
+    expect(root?.props).toMatchObject({ opacity: 0.5 });
+    expect(root?.props).not.toHaveProperty('style.opacity');
+  });
+
   it('reads a line break written as a reference as the space it is', () => {
     expect(handed('<path d="M0 0&#10;&#x9;L1 1"/>')).toStrictEqual({ d: 'M0 0  L1 1' });
     expect(handed('<polygon points="0,0&#10;1,1"/>')).toStrictEqual({ points: '0 0 1 1' });
