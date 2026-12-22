@@ -71,6 +71,15 @@ const LIVE_STREETS: [street: string, name: string][] = [
   ],
 ];
 
+/** Ranges in a row: each one is cut, with its side. */
+const REPEATED_RANGES = [
+  'de 1 a 9 - de 20 a 30',
+  'de 1 a 9 - de 20 a 30 - lado par',
+  'de 1 a 9 - lado par - de 20 a 30 - lado ímpar',
+  'até 9 - do km 1 ao km 2 - de 20 ao fim (lado par)',
+  'lado par - de 1 a 9',
+];
+
 /** A side after numbers in a form the cut does not know: half a stretch says less than the whole of it. */
 const UNKNOWN_STRETCHES = [
   'Avenida Um - entre 500 e 600 - lado par',
@@ -84,6 +93,31 @@ const UNKNOWN_STRETCHES = [
   'Avenida Um, de nº 5 a 9 - lado par',
   'Rodovia BR-101, km5 a km9 - lado par',
   'Avenida Um - 500 a 600 - Centro - lado par',
+  // Stretches told without a digit, set off from the name.
+  'Avenida Um - de s/n a s/n - lado par',
+  'Avenida Um, s/n - lado par',
+  'Avenida Um (s/n) - lado par',
+  'Avenida Um s/n - lado par',
+  'Avenida Um - do início ao fim - lado par',
+  'Avenida Um, do início ao fim - lado par',
+  'Avenida Um (do início ao fim) - lado par',
+  'Avenida Um - até o fim - lado par',
+  'Rodovia Um - km zero - lado par',
+  'Avenida Um - de quinhentos a seiscentos - lado par',
+  'Avenida Um [do início ao fim] - lado par',
+  'Avenida Um: do início ao fim - lado par',
+  'Avenida Um \u2013 do início ao fim - lado par',
+  'Avenida Um- do início ao fim - lado par',
+  // Numbers that are not ASCII digits.
+  'Avenida Um - de \uFF15 a \uFF19 - lado par',
+  'Avenida Um \uFF15 a \uFF19 - lado par',
+  'Avenida Um \u2167 - lado par',
+  // Sides in a row, and a side of unread numbers before a range.
+  'Avenida Um - lado par - lado ímpar',
+  'Avenida Um - lado par - lado ímpar - de 1 a 9',
+  'Avenida Um, 500 a 600 - lado par - de 700 a 800 - lado ímpar',
+  // A part of the name's own reads the same as a stretch in words.
+  'Rua Um - Setor Sul - lado ímpar',
   // A number that is the name's own reads the same as one of a stretch.
   'Rua 25 de Janeiro - lado par',
   'Rodovia BR-101 - lado par',
@@ -146,6 +180,10 @@ describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) 
     expect(await streetOf(`Avenida Paulista - ${range}`)).toBe('Avenida Paulista');
   });
 
+  it.each(REPEATED_RANGES)('cuts every range of "%s"', async (ranges) => {
+    expect(await streetOf(`Avenida Um - ${ranges}`)).toBe('Avenida Um');
+  });
+
   it('cuts only the range from a name that has a dash and a number of its own', async () => {
     expect(await streetOf('Rua 5 - Setor Sul - de 1 a 99 - lado ímpar')).toBe('Rua 5 - Setor Sul');
   });
@@ -154,9 +192,11 @@ describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) 
     expect(await streetOf(street)).toBe(name);
   });
 
-  it('cuts a side alone after a name with no number', async () => {
+  it('cuts a side alone after a plain name', async () => {
     expect(await streetOf('Avenida Um - lado par')).toBe('Avenida Um');
-    expect(await streetOf('Rua Um - Setor Sul - lado ímpar')).toBe('Rua Um - Setor Sul');
+    expect(await streetOf("Av. Dr. Olho d'Água de Mogi-Mirim - lado ímpar")).toBe("Av. Dr. Olho d'Água de Mogi-Mirim");
+    expect(await streetOf('Rua Olho d\u2019Água - lado par')).toBe('Rua Olho d\u2019Água');
+    expect(await streetOf('Praça São João - lado par'.normalize('NFD'))).toBe('Praça São João'.normalize('NFD'));
   });
 
   it.each(NUMBERED_PREFIXES)('answers "%s" bare after a range it reads, and as it came after a side alone', async (prefix) => {

@@ -64,7 +64,9 @@ It returns `{ lookup, searchByStreet, isFree, searchQuery, routes }`:
 - `lookup(raw)` resolves a masked or bare code to a `LookupResult`. Its
   `street` is the name alone: a range of numbers or kilometres a Brazilian
   provider writes after it ("Avenida Paulista - de 612 a 1510 - lado par",
-  "- do km 8,000 ao km 9,999") is cut.
+  "- do km 8,000 ao km 9,999") is cut. A side ("lado par") with no such range
+  before it is cut only after a name of words alone; otherwise the street
+  stays as the provider wrote it.
 - `searchByStreet({ street, city, state })` resolves to a `StreetSearchResult`.
 - `isFree(raw | search)` says whether the call would answer without asking any
   provider: the code is malformed, the search cannot be asked (a part under
