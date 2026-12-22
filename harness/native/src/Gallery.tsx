@@ -18,6 +18,7 @@ import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
+import { SidebarSection } from './SidebarSection';
 import {
   DashboardSection,
   DrawerSection,
@@ -210,6 +211,7 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
+      <SidebarSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
