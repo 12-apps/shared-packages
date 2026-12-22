@@ -105,3 +105,114 @@ describe('Slider (native) adjust gesture', () => {
     expect(onChange).toHaveBeenLastCalledWith(49);
   });
 });
+
+type Pair = [number, number];
+/** When a host puts the value it was handed on the screen. */
+const LATER = {
+  // eslint-disable-next-line test-flakiness/no-unconditional-wait -- the host's own delay; the tests wait on what it shows
+  'a timer': (apply: () => void) => void setTimeout(apply, 5),
+  'a promise': (apply: () => void) => void Promise.resolve().then(apply),
+  'a transition': (apply: () => void) => React.startTransition(apply),
+} as const;
+type Later = keyof typeof LATER;
+const LATE_HOSTS = Object.keys(LATER) as Later[];
+
+/** A step from the end that has the focus, or from end `first` before any has it. */
+const press = (key: string, first = 0) => (): void =>
+  void fireEvent.keyDown(focused() ?? (ends()[first] as HTMLElement), { key });
+const swipe = (action: 'increment' | 'decrement', first = 0) => (): void =>
+  adjust((focused() ?? ends()[first])?.getAttribute('aria-label') ?? '', action);
+const ends = (): HTMLElement[] => screen.getAllByRole('slider');
+const focused = (): HTMLElement | undefined => ends().find((end) => end === document.activeElement);
+
+/** A range whose host answers later, with `answer`; `asked` hears what each step asked for. */
+function renderLate(later: Later, start: Pair, { step = 1, answer = (next: Pair): Pair => next } = {}) {
+  const asked = vi.fn();
+  const answered = vi.fn();
+  const Host = (): React.JSX.Element => {
+    const [value, setValue] = React.useState<Pair>(start);
+    return (
+      <Slider
+        value={value}
+        step={step}
+        getAriaLabel={(index) => `Ponta ${index}`}
+        onChange={(_event, next) => {
+          asked(next);
+          LATER[later](() => {
+            setValue([...answer(next as Pair)]);
+            answered();
+          });
+        }}
+      />
+    );
+  };
+  render(<Host />);
+  return { asked, answered };
+}
+/** Steps once from the end in use, and waits for the host's answer and for the focus. */
+async function stepTo(step: () => void, values: string[], end?: number): Promise<void> {
+  step();
+  await waitFor(() => expect(shown()).toEqual(values));
+  if (end !== undefined) await waitFor(() => expect(ends()[end]).toHaveFocus());
+}
+
+describe('Slider (native) under a host that answers later', () => {
+  describe.each(LATE_HOSTS)('after %s', (later) => {
+    it.each([
+      ['a key', press('ArrowRight')],
+      ['the adjust gesture', swipe('increment')],
+    ])('goes on raising the same end past the other with %s', async (_with, up) => {
+      renderLate(later, [40, 41]);
+      await stepTo(up, ['41', '41']);
+      await stepTo(up, ['41', '42'], 1);
+      await stepTo(up, ['41', '43'], 1);
+      await stepTo(up, ['41', '44'], 1);
+    });
+
+    it.each([
+      ['a key', press('ArrowLeft', 1)],
+      ['the adjust gesture', swipe('decrement', 1)],
+    ])('goes on lowering the same end past the other with %s', async (_with, down) => {
+      renderLate(later, [40, 41], { step: 2 });
+      await stepTo(down, ['39', '40'], 0);
+      await stepTo(down, ['37', '40'], 0);
+      await stepTo(down, ['35', '40'], 0);
+    });
+
+    it('keeps the focus where it is when the swap is refused', async () => {
+      const { asked, answered } = renderLate(later, [50, 50], { answer: () => [50, 50] });
+      for (let step = 1; step <= 2; step += 1) {
+        press('ArrowRight')();
+        await waitFor(() => expect(answered).toHaveBeenCalledTimes(step));
+        expect(shown()).toEqual(['50', '50']);
+        expect(focused()).toBeUndefined();
+      }
+      expect(asked.mock.calls).toEqual([[[50, 51]], [[50, 51]]]);
+    });
+  });
+
+  const held = (value: Pair): React.JSX.Element => <Slider value={value} />;
+
+  it('does not move the focus for a change the host makes for its own reason', () => {
+    const { rerender } = render(held([50, 50]));
+    press('ArrowRight')();
+    rerender(held([20, 80]));
+    rerender(held([50, 51]));
+    expect(focused()).toBeUndefined();
+  });
+
+  it('does not take the focus back once the person has left the thumb', () => {
+    const { rerender } = render(held([50, 50]));
+    press('ArrowRight')();
+    fireEvent.blur(ends()[0] as HTMLElement);
+    rerender(held([50, 51]));
+    expect(focused()).toBeUndefined();
+  });
+
+  it('hands the focus to no one when a step at the limit changes nothing', () => {
+    const { rerender } = render(held([100, 100]));
+    fireEvent.keyDown(ends()[1] as HTMLElement, { key: 'End' });
+    rerender(held([100, 100]));
+    expect(focused()).toBeUndefined();
+  });
+});
