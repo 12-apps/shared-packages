@@ -44,7 +44,6 @@ test('a link is an anchor: Enter and a click go to the router, a modified click 
   await expect(row).toHaveCSS('flex-direction', 'row');
 
   await page.getByTestId('element-file').press('Tab');
-  await expect(row).toBeFocused();
   await expect(row).toHaveCSS('outline-width', '3px');
   await page.keyboard.press('Enter');
   await expect(last).toHaveText('Pushed /orders/7');

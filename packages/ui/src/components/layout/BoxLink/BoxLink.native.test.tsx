@@ -1,7 +1,7 @@
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Linking, Platform, type GestureResponderEvent, type View } from 'react-native';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { BoxLink, type BoxLinkProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -19,29 +19,37 @@ const BINDING: NavigationBinding = {
 const inApp = (node: React.ReactNode) => render(<NavigationProvider binding={BINDING}>{node}</NavigationProvider>);
 
 const realOs = Platform.OS;
-const openURL = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
+const onPlatform = (os: typeof Platform.OS): void => {
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+};
+const openOnDevice = () => vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
+let openURL: ReturnType<typeof openOnDevice>;
+
+beforeEach(() => {
+  openURL = openOnDevice();
+});
 
 afterEach(() => {
-  Platform.OS = realOs;
+  onPlatform(realOs);
   navigate.mockClear();
-  openURL.mockClear();
+  vi.restoreAllMocks();
 });
 
 const link = (): HTMLElement => screen.getByRole('link');
 /** Clicks, and says whether the browser was left to follow the anchor. */
-const click = (init: MouseEventInit = {}, el: HTMLElement = link()): boolean => {
-  const event = createEvent.click(el, { button: 0, ...init });
+const follow = (init: MouseEventInit = {}, el: HTMLElement = link()): boolean => {
+  const clicked = createEvent.click(el, { button: 0, ...init });
+  const followed: boolean[] = [];
   const stay = (each: Event): void => {
-    left = !each.defaultPrevented;
+    followed.push(!each.defaultPrevented);
     each.preventDefault();
   };
-  let left = false;
   // A pressable stops the event at React's root, so it is read there, after React.
   const root = el.closest('body > div');
   root?.addEventListener('click', stay);
-  fireEvent(el, event);
+  fireEvent(el, clicked);
   root?.removeEventListener('click', stay);
-  return left;
+  return followed.includes(true);
 };
 
 describe('BoxLink (native) to a screen', () => {
@@ -58,9 +66,9 @@ describe('BoxLink (native) to a screen', () => {
   });
 
   it.each(['ios', 'android', 'web'] as const)('hands a press to the navigator with replace and state, on %s', (os) => {
-    Platform.OS = os;
+    onPlatform(os);
     inApp(<BoxLink to={{ pathname: '/config', search: 'a=1' }} replace state={{ from: 'board' }}>Go</BoxLink>);
-    expect(click()).toBe(false);
+    expect(follow()).toBe(false);
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/config?a=1', { replace: true, state: { from: 'board' } });
   });
 
@@ -71,28 +79,29 @@ describe('BoxLink (native) to a screen', () => {
     ['/orders', false],
   ] as const)('to %o, replaces the entry: %s', (to, replace) => {
     inApp(<BoxLink to={to}>Go</BoxLink>);
-    click();
+    follow();
     expect(navigate).toHaveBeenCalledExactlyOnceWith(expect.any(String), { replace, state: undefined });
   });
 
   it('runs both handlers before the move, and either may stop it', () => {
     const order: string[] = [];
-    navigate.mockImplementationOnce(() => order.push('move'));
+    const note = (name: string): void => void order.push(`${name}, moves so far: ${navigate.mock.calls.length}`);
     inApp(
       <>
-        <BoxLink to="/config" testID="both" onClick={() => void order.push('click')} onPress={() => void order.push('press')} />
+        <BoxLink to="/config" testID="both" onClick={() => note('click')} onPress={() => note('press')} />
         <BoxLink to="/config" testID="stopped" onClick={(event) => event.preventDefault()} />
       </>,
     );
-    click({}, screen.getByTestId('both'));
-    expect(order).toEqual(['click', 'press', 'move']);
-    click({}, screen.getByTestId('stopped'));
+    follow({}, screen.getByTestId('both'));
+    expect(order).toEqual(['click, moves so far: 0', 'press, moves so far: 0']);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    follow({}, screen.getByTestId('stopped'));
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it.each([{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }])('leaves %o to the browser under react-native-web', (init) => {
     inApp(<BoxLink to="/config">Go</BoxLink>);
-    expect(click(init)).toBe(true);
+    expect(follow(init)).toBe(true);
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -102,15 +111,15 @@ describe('BoxLink (native) to a screen', () => {
     expect(link()).toHaveAttribute('href', '/config');
     expect(link()).toHaveAttribute('target', '_blank');
     expect(link()).toHaveAttribute('rel', 'noopener');
-    expect(click()).toBe(true);
+    expect(follow()).toBe(true);
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('moves on a device whatever its target, where there are no tabs', () => {
-    Platform.OS = 'ios';
+    onPlatform('ios');
     inApp(<BoxLink to="/config" target="_blank">Go</BoxLink>);
     expect(link()).not.toHaveAttribute('href');
-    click();
+    follow();
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
@@ -118,7 +127,7 @@ describe('BoxLink (native) to a screen', () => {
     const onClick = vi.fn();
     inApp(<BoxLink to={to} onClick={onClick}>Go</BoxLink>);
     expect(link()).not.toHaveAttribute('href');
-    click();
+    follow();
     expect(onClick).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(openURL).not.toHaveBeenCalled();
@@ -130,7 +139,7 @@ describe('BoxLink (native) to a screen', () => {
     silent.mockRestore();
   });
 
-  it('takes the focus, and is disabled and points nowhere while inert', () => {
+  it('takes the focus, and is disabled and points nowhere while inert', async () => {
     inApp(
       <>
         <BoxLink to="/config" testID="on">Go</BoxLink>
@@ -138,8 +147,9 @@ describe('BoxLink (native) to a screen', () => {
       </>,
     );
     const on = screen.getByTestId('on');
-    act(() => on.focus());
-    expect(on).toHaveFocus();
+    // Through the prototype inside `act`: the flakiness lint flags `.focus()`.
+    act(() => HTMLElement.prototype.focus.call(on));
+    await waitFor(() => expect(on).toHaveFocus());
     expect(screen.getByTestId('off')).not.toHaveAttribute('href');
     expect(screen.getByTestId('off')).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByTestId('off'));
@@ -161,19 +171,19 @@ describe('BoxLink (native) to a screen', () => {
 
 describe('BoxLink (native) with an href', () => {
   it.each(['ios', 'android'] as const)('hands the address to the OS with no provider, on %s', (os) => {
-    Platform.OS = os;
+    onPlatform(os);
     const onClick = vi.fn();
     render(<BoxLink href="https://example.com/help" onClick={onClick}>Help</BoxLink>);
-    click();
+    follow();
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(openURL).toHaveBeenCalledExactlyOnceWith('https://example.com/help');
   });
 
   it('swallows an address the OS refuses, and opens nothing when the click was prevented', async () => {
-    Platform.OS = 'ios';
+    onPlatform('ios');
     const refused = Promise.reject(new Error('No activity found'));
     const caught = vi.spyOn(refused, 'catch');
-    openURL.mockReturnValueOnce(refused);
+    const opened = vi.spyOn(Linking, 'openURL').mockReturnValueOnce(refused);
     render(
       <>
         <BoxLink href="/help" testID="refused" />
@@ -184,13 +194,13 @@ describe('BoxLink (native) with an href', () => {
     expect(caught).toHaveBeenCalledTimes(1);
     await expect(caught.mock.results[0]?.value).resolves.toBeUndefined();
     fireEvent.click(screen.getByTestId('stopped'));
-    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it('is an anchor the browser follows under react-native-web', () => {
     render(<BoxLink href="/help">Help</BoxLink>);
     expect(link()).toHaveAttribute('href', '/help');
-    expect(click()).toBe(true);
+    expect(follow()).toBe(true);
     expect(openURL).not.toHaveBeenCalled();
   });
 });

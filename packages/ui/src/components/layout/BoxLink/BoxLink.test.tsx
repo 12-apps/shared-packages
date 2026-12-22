@@ -57,17 +57,17 @@ const drawn = (node: React.ReactElement): object => {
   return result;
 };
 /** Clicks the link, and says whether the browser was left to follow it. */
-const click = (init: MouseEventInit = {}, el: HTMLElement = link()): boolean => {
-  const event = createEvent.click(el, { button: 0, ...init });
+const follow = (init: MouseEventInit = {}, el: HTMLElement = link()): boolean => {
+  const clicked = createEvent.click(el, { button: 0, ...init });
+  const followed: boolean[] = [];
   const stay = (each: Event): void => {
-    left = !each.defaultPrevented;
+    followed.push(!each.defaultPrevented);
     each.preventDefault();
   };
-  let left = false;
-  window.addEventListener('click', stay);
-  fireEvent(el, event);
-  window.removeEventListener('click', stay);
-  return left;
+  document.addEventListener('click', stay);
+  fireEvent(el, clicked);
+  document.removeEventListener('click', stay);
+  return followed.includes(true);
 };
 
 const TARGETS: (string | NavigateTarget)[] = [
@@ -100,7 +100,7 @@ describe('the href of BoxLink (web), against react-router', () => {
   it.each(TARGETS.map((to) => [JSON.stringify(to), to] as const))('its click goes where the Link goes, for %s', (_name, to) => {
     const goes = (node: React.ReactElement): string | null => {
       const { unmount } = inRouter(node);
-      expect(click()).toBe(false);
+      expect(follow()).toBe(false);
       const there = where();
       unmount();
       return there;
@@ -112,13 +112,13 @@ describe('the href of BoxLink (web), against react-router', () => {
 describe('the click of BoxLink (web)', () => {
   it('pushes the address, with the state', () => {
     inRouter(<BoxLink to="/x/config?a=1#b" state={{ from: 'board' }}>Go</BoxLink>);
-    click();
+    follow();
     expect(where()).toBe('PUSH /x/config?a=1#b {"from":"board"}');
   });
 
   it('replaces the entry when asked', () => {
     inRouter(<BoxLink to="/x/config" replace>Go</BoxLink>);
-    click();
+    follow();
     expect(where()).toBe('REPLACE /x/config null');
   });
 
@@ -127,36 +127,36 @@ describe('the click of BoxLink (web)', () => {
     ['an object', { search: 'tab=open', hash: 'top' }],
   ] as const)('replaces the entry when it is the current address, as %s', (_name, to) => {
     inRouter(<BoxLink to={to}>Go</BoxLink>);
-    click();
+    follow();
     expect(where()).toBe('REPLACE /x/orders/7?tab=open#top null');
   });
 
   it('pushes the current address when told not to replace it, and one that differs by its hash', () => {
     const { unmount } = inRouter(<BoxLink to="/x/orders/7?tab=open#top" replace={false}>Go</BoxLink>);
-    click();
+    follow();
     expect(where()).toMatch(/^PUSH /);
     unmount();
     inRouter(<BoxLink to="/x/orders/7?tab=open#end">Go</BoxLink>);
-    click();
+    follow();
     expect(where()).toBe('PUSH /x/orders/7?tab=open#end null');
   });
 
   it.each([{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }])('leaves %o to the browser', (init) => {
     inRouter(<BoxLink to="/x/config">Go</BoxLink>);
-    expect(click(init)).toBe(true);
+    expect(follow(init)).toBe(true);
     expect(where()).toMatch(/^POP /);
   });
 
   it.each([['_blank', true], ['_top', true], ['_self', false]] as const)('with the target %s, is left to the browser: %s', (target, browsers) => {
     inRouter(<BoxLink to="/x/config" target={target}>Go</BoxLink>);
-    expect(click()).toBe(browsers);
+    expect(follow()).toBe(browsers);
     expect(where()).toMatch(browsers ? /^POP / : /^PUSH /);
   });
 
   it("runs the caller's onClick first, which may stop the move", () => {
     const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
     inRouter(<BoxLink to="/x/config" onClick={onClick}>Go</BoxLink>);
-    click();
+    follow();
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(where()).toMatch(/^POP /);
   });
@@ -166,7 +166,7 @@ describe('the click of BoxLink (web)', () => {
     inRouter(<BoxLink to={to} onClick={onClick} data-testid="own">Go</BoxLink>);
     const own = screen.getByTestId('own');
     expect(own).not.toHaveAttribute('href');
-    expect(click({}, own)).toBe(false);
+    expect(follow({}, own)).toBe(false);
     expect(onClick).not.toHaveBeenCalled();
     expect(where()).toMatch(/^POP /);
   });
@@ -195,7 +195,7 @@ describe('BoxLink (web) under a host that binds no useHref', () => {
 
   it('still knows the current address', () => {
     render(<NavigationProvider binding={BARE}><BoxLink to={{ search: 'tab=open' }}>Go</BoxLink></NavigationProvider>);
-    click();
+    follow();
     expect(navigate).toHaveBeenCalledWith('?tab=open', { replace: true, state: undefined });
   });
 });
@@ -205,14 +205,14 @@ describe('BoxLink (web) with an href', () => {
     const onClick = vi.fn();
     render(<BoxLink href="/help" onClick={onClick}>Help</BoxLink>);
     expect(link().outerHTML).toMatch(/^<a class="[^"]*" href="\/help">Help<\/a>$/);
-    expect(click()).toBe(true);
+    expect(follow()).toBe(true);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('is an anchor that goes nowhere without one', () => {
     render(<BoxLink href={undefined}>Help</BoxLink>);
-    expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByText('Help').tagName).toBe('A');
+    expect(screen.getByText('Help')).not.toHaveAttribute('href');
   });
 });
 
@@ -255,7 +255,7 @@ describe('BoxLink (web), the anchor', () => {
     expect(link()).toHaveAttribute('href', '/loja/x/config');
     unmount();
     inRouter(<Button component={BoxLink} to="/x/config" replace>Go</Button>);
-    click();
+    follow();
     expect(where()).toBe('REPLACE /x/config null');
   });
 
