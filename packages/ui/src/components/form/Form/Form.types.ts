@@ -1,47 +1,9 @@
-import type { FormHTMLAttributes } from 'react';
+import type { FormHTMLAttributes, ReactNode } from 'react';
 
-export type FormVariant = 'vertical' | 'horizontal' | 'inline' | 'stepped';
+import type { FormBaseProps } from './Form.base';
 
-export interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
-  variant?: FormVariant;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  spacing?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  children: React.ReactNode;
-  dataTestId?: string;
-}
+export type { FormControlProps, FormFieldProps, FormLabelProps, FormMessageProps, FormVariant } from './Form.base';
 
-export interface FormFieldProps {
-  name: string;
-  label?: string;
-  required?: boolean;
-  error?: string;
-  helperText?: string;
-  children: React.ReactNode;
-  dataTestId?: string;
-}
-
-export interface FormLabelProps {
-  required?: boolean;
-  error?: boolean;
-  children: React.ReactNode;
-  htmlFor?: string;
-  dataTestId?: string;
-}
-
-export interface FormControlProps {
-  error?: boolean;
-  fullWidth?: boolean;
-  children: React.ReactNode;
-  dataTestId?: string;
-}
-
-export interface FormMessageProps {
-  error?: boolean;
-  children: React.ReactNode;
-  dataTestId?: string;
-  /**
-   * The message's element id. Point the control's `aria-describedby` at it, so
-   * a screen reader says why the field is invalid, not only that it is.
-   */
-  id?: string;
+export interface FormProps extends FormBaseProps, FormHTMLAttributes<HTMLFormElement> {
+  children: ReactNode;
 }

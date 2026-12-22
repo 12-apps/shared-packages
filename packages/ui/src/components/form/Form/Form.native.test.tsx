@@ -1,0 +1,194 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { errorTextInk } from './Form.ink.native';
+import { Form, FormControl, FormField, FormLabel, FormMessage } from './index.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+import { Input } from '../Input/Input.native';
+
+/** The props the native field hands `TextInput`: react-native-web drops `accessibilityHint` before the DOM. */
+const fieldProps = vi.hoisted(() => ({ last: {} as Record<string, unknown> }));
+vi.mock('react-native', async (original) => {
+  const native = await original<typeof import('react-native')>();
+  const { createElement, forwardRef } = await import('react');
+  const RealInput = native.TextInput as unknown as React.ComponentType<Record<string, unknown>>;
+  const TextInput = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    fieldProps.last = props;
+    return createElement(RealInput, { ...props, ref });
+  });
+  TextInput.displayName = 'TextInput';
+  return { ...native, TextInput };
+});
+
+const theme = createUiTheme();
+const LONG_LABEL = 'Nome do cliente que vai ficar responsável pelo pagamento da comanda';
+const FIELD = <FormMessage>Campo</FormMessage>;
+
+/** `rgb(...)` as the DOM writes the colour. */
+function drawn(color: string): string {
+  const probe = document.createElement('span');
+  probe.style.color = color;
+  return probe.style.color;
+}
+
+afterEach(() => {
+  fieldProps.last = {};
+});
+
+describe('Form (native)', () => {
+  const column = (): HTMLElement => screen.getByTestId('form').firstElementChild as HTMLElement;
+
+  it('is a full-width form that stacks its fields, 24 apart, with no width cap', () => {
+    render(<Form dataTestId="form"><FormLabel>A</FormLabel></Form>);
+    expect(screen.getByRole('form')).toBe(screen.getByTestId('form'));
+    expect(screen.getByTestId('form')).toHaveStyle({ width: '100%' });
+    expect(column().style.gap).toBe('24px');
+    expect(column().style.maxWidth).toBe('');
+  });
+
+  it.each([['xs', 8], ['sm', 16], ['md', 24], ['lg', 32], ['xl', 40]] as const)('spaces %s by %i', (spacing, gap) => {
+    render(<Form dataTestId="form" spacing={spacing}>{FIELD}</Form>);
+    expect(column().style.gap).toBe(`${gap}px`);
+  });
+
+  it.each([['sm', 600], ['md', 900], ['lg', 1200], ['xl', 1536]] as const)('caps %s at %i', (maxWidth, cap) => {
+    render(<Form dataTestId="form" maxWidth={maxWidth}>{FIELD}</Form>);
+    expect(column().style.maxWidth).toBe(`${cap}px`);
+  });
+
+  it('draws horizontal and stepped as the column vertical is, and inline as a row that wraps', () => {
+    const { rerender } = render(<Form dataTestId="form" variant="horizontal">{FIELD}</Form>);
+    expect(column().style.gap).toBe('24px');
+    rerender(<Form dataTestId="form" variant="stepped">{FIELD}</Form>);
+    expect(column().style.gap).toBe('24px');
+    rerender(<Form dataTestId="form" variant="inline">{FIELD}</Form>);
+    expect(column()).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(column().style.gap).toBe('');
+  });
+
+  it('hands its ref, style and view props to the outer view', () => {
+    const ref = React.createRef<never>();
+    render(<Form ref={ref} dataTestId="form" style={{ padding: 7 }} aria-label="Cliente">{FIELD}</Form>);
+    expect(ref.current).toBe(screen.getByTestId('form'));
+    expect(screen.getByRole('form', { name: 'Cliente' })).toHaveStyle({ padding: '7px' });
+  });
+});
+
+describe('FormField (native)', () => {
+  it('names its parts after its own test id, and none without one', () => {
+    const { rerender } = render(<FormField name="n" label="Nome" helperText="Como na comanda" dataTestId="f"><Input id="n" /></FormField>);
+    expect(screen.getByTestId('f-label')).toHaveTextContent('Nome');
+    expect(screen.getByTestId('f-control')).toContainElement(screen.getByTestId('input'));
+    expect(screen.getByTestId('f-message')).toHaveTextContent('Como na comanda');
+    rerender(<FormField name="n" label="Nome" helperText="Como na comanda"><Input id="n" /></FormField>);
+    expect(screen.queryAllByTestId(/label|control|message/)).toHaveLength(0);
+  });
+
+  it('draws the error in place of the helper, in the error ink, on the label too', () => {
+    render(<FormField name="n" label="Nome" error="Informe o nome" helperText="Como na comanda" dataTestId="f"><Input id="n" /></FormField>);
+    expect(screen.queryByText('Como na comanda')).toBeNull();
+    expect(screen.getByTestId('f-message')).toHaveTextContent('Informe o nome');
+    expect(screen.getByTestId('f-message').style.color).toBe(drawn(errorTextInk(theme)));
+    expect(screen.getByTestId('f-label').style.color).toBe(drawn(errorTextInk(theme)));
+  });
+
+  it('draws no label and no message it was not given', () => {
+    render(<FormField name="n" dataTestId="f"><Input id="n" /></FormField>);
+    expect(screen.queryByTestId('f-label')).toBeNull();
+    expect(screen.queryByTestId('f-message')).toBeNull();
+  });
+
+  it('focuses the field its label names, and names it', () => {
+    render(<FormField name="n" label="Nome" required dataTestId="f"><Input id="n" /></FormField>);
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toBe(screen.getByTestId('input'));
+    fireEvent.click(screen.getByTestId('f-label'));
+    expect(screen.getByTestId('input')).toHaveFocus();
+  });
+
+  it('leaves a field with another id, a disabled one and a loading one alone', () => {
+    const field = (props: React.ComponentProps<typeof Input>): React.JSX.Element => (
+      <FormField name="n" label="Nome" dataTestId="f"><Input {...props} /></FormField>
+    );
+    const { rerender } = render(field({ id: 'other' }));
+    for (const props of [{ id: 'other' }, { id: 'n', disabled: true }, { id: 'n', loading: true }]) {
+      rerender(field(props));
+      fireEvent.click(screen.getByTestId('f-label'));
+      expect(screen.getByTestId('input')).not.toHaveFocus();
+    }
+  });
+});
+
+describe('FormLabel (native)', () => {
+  it('is 14px medium, 4 above its control, with the mark in the error ink', () => {
+    render(<FormLabel required dataTestId="l">Nome</FormLabel>);
+    const label = screen.getByTestId('l');
+    expect(label).toHaveTextContent('Nome *');
+    expect(label.style).toMatchObject({ fontSize: '14px', fontWeight: '500', marginBottom: '4px' });
+    expect(label.style.color).toBe(drawn(theme.palette.text.primary));
+    expect(screen.getByText('*').style.color).toBe(drawn(errorTextInk(theme)));
+  });
+
+  it('wraps a long label, the mark after its last word', () => {
+    render(<FormLabel required dataTestId="l">{LONG_LABEL}</FormLabel>);
+    expect(screen.getByTestId('l')).toHaveTextContent(`${LONG_LABEL} *`);
+    expect(screen.getByTestId('l').style.whiteSpace).not.toBe('nowrap');
+  });
+
+  it('is not pressable with no htmlFor, nor outside a form control', () => {
+    render(<><FormLabel dataTestId="a">A</FormLabel><FormLabel htmlFor="b" dataTestId="b">B</FormLabel></>);
+    for (const id of ['a', 'b']) expect(screen.getByTestId(id)).not.toHaveAttribute('tabindex');
+  });
+});
+
+describe('FormControl and FormMessage (native)', () => {
+  it('joins a label, a field and its message on its own', () => {
+    render(
+      <FormControl dataTestId="c">
+        <FormLabel htmlFor="cep">CEP</FormLabel>
+        <Input id="cep" aria-describedby="cep-status" />
+        <FormMessage id="cep-status" error dataTestId="m">CEP {'inválido'}</FormMessage>
+      </FormControl>,
+    );
+    fireEvent.click(screen.getByText('CEP'));
+    expect(screen.getByTestId('input')).toHaveFocus();
+    expect(fieldProps.last.accessibilityHint).toBe('CEP inválido');
+    expect(screen.getByTestId('m')).toHaveAttribute('id', 'cep-status');
+    expect(screen.getByTestId('input')).toHaveAttribute('aria-describedby', 'cep-status');
+  });
+
+  it("keeps the field's own label, accessible name and hint over the ones around it", () => {
+    const control = (props: React.ComponentProps<typeof Input>): React.JSX.Element => (
+      <FormControl>
+        <FormLabel htmlFor="cep">CEP</FormLabel>
+        <Input id="cep" aria-describedby="s" {...props} />
+        <FormMessage id="s">Oito números</FormMessage>
+      </FormControl>
+    );
+    const { rerender } = render(control({ label: 'Do campo', accessibilityHint: 'Dica' }));
+    expect(fieldProps.last).toMatchObject({ 'aria-label': 'Do campo', accessibilityHint: 'Dica' });
+    rerender(control({ 'aria-label': 'Do chamador' }));
+    expect(fieldProps.last['aria-label']).toBe('Do chamador');
+    rerender(control({ accessibilityLabel: 'Do chamador' }));
+    expect(fieldProps.last['aria-label']).toBeUndefined();
+  });
+
+  it('fills its row unless told not to', () => {
+    render(<><FormControl dataTestId="a">{FIELD}</FormControl><FormControl fullWidth={false} dataTestId="b">{FIELD}</FormControl></>);
+    expect(screen.getByTestId('a')).toHaveStyle({ width: '100%' });
+    expect(screen.getByTestId('b').style.width).toBe('');
+  });
+
+  it('writes the message at 12px, 4 under the control, in the secondary ink', () => {
+    render(<FormMessage dataTestId="m">Oito números</FormMessage>);
+    expect(screen.getByTestId('m').style).toMatchObject({ fontSize: '12px', marginTop: '4px' });
+    expect(screen.getByTestId('m').style.color).toBe(drawn(theme.palette.text.secondary));
+  });
+
+  it('writes the night inks under a dark theme', () => {
+    const night = createUiTheme({ mode: 'dark' });
+    render(<UiProvider theme={night}><FormMessage error dataTestId="m">Erro</FormMessage></UiProvider>);
+    expect(screen.getByTestId('m').style.color).toBe(drawn(errorTextInk(night)));
+  });
+});

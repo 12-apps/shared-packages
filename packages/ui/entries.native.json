@@ -65,5 +65,6 @@
   "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
   "data-display/HeatMap": "src/components/data-display/HeatMap/index.native.ts",
   "data-display/StatCard": "src/components/data-display/StatCard/index.native.ts",
-  "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts"
+  "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts",
+  "form/Form": "src/components/form/Form/index.native.ts"
 }

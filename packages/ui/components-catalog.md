@@ -506,6 +506,7 @@ Components for user input and form interactions.
 **Purpose**: Form container with validation
 **Use Cases**: Data entry, user input collection, settings
 **Features**: Validation, error handling, submission handling
+**Native**: yes
 **Location**: `src/components/form/Form`
 **Docs**: `src/components/form/Form/Form.md`
 

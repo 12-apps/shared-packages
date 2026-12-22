@@ -489,6 +489,10 @@
       "default": "./dist/form/DateRangePicker.js"
     },
     "./form/Form": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Form/index.native.d.ts",
+        "default": "./dist/native/form/Form.js"
+      },
       "types": "./dist/types/components/form/Form/index.d.ts",
       "default": "./dist/form/Form.js"
     },
