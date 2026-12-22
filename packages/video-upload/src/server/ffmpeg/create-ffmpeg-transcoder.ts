@@ -68,6 +68,10 @@ function checkConfig({ ffmpegPath, ffprobePath, timeoutMs }: FfmpegTranscoderCon
     if (typeof path !== 'string' || path === '') {
       throw new VideoUploadConfigError(`${name} must name a binary, got ${String(path)}.`);
     }
+    // A path that starts with "-" would be read as an option by the shell that starts it.
+    if (path.startsWith('-')) {
+      throw new VideoUploadConfigError(`${name} must not start with "-", got ${path}.`);
+    }
   }
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMEOUT_MS) {
     throw new VideoUploadConfigError(

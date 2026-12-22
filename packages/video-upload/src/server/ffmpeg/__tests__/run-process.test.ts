@@ -33,6 +33,7 @@ describe('runProcess', () => {
     'Error submitting packet to decoder: Cannot allocate memory',
     'x264 [error]: malloc of size 9000000 failed',
     '[h264 @ 0x55] get_buffer() failed',
+    'pthread_create failed: Resource temporarily unavailable',
   ])('fails a process that says "%s" and still exits with 0', async (said) => {
     // Said early, in two halves, and buried under more than is kept.
     const script = 'printf "%s" "$1" >&2; sleep 0.1; echo "$2" >&2; head -c 300000 /dev/zero | tr "\\0" x >&2';

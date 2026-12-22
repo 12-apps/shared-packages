@@ -30,10 +30,12 @@ const LIMITED = `${SET_LIMIT} && export MALLOC_ARENA_MAX=2 && exec "$0" "$@"`;
 const NOT_STARTED = [126, 127];
 
 /**
- * How a process says it ran out: glibc's and musl's words for `ENOMEM`, x264's, and what
- * a decoder says when it gets no room for a picture. A damaged picture prints none of them.
+ * How a process says it ran out: glibc's and musl's words for `ENOMEM`, x264's, what a
+ * thread library says when it cannot make a thread (`EAGAIN`: "Resource temporarily
+ * unavailable"), and what a decoder says when it gets no room for a picture. A damaged
+ * picture prints none of them.
  */
-const OUT_OF_MEMORY = /allocat|out of memory|malloc of size|get_buffer\(\) failed/i;
+const OUT_OF_MEMORY = /allocat|out of memory|malloc of size|get_buffer\(\) failed|temporarily unavailable/i;
 /** Longer than any of those, to find one cut between two reads. */
 const LONGEST_PHRASE = 64;
 
