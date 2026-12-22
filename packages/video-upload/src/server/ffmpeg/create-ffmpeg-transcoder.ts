@@ -143,7 +143,10 @@ async function convert(run: Run, input: TranscodeInput): Promise<TranscodeResult
   const video = await writeVideo(run, original, source, limits).catch((error: unknown) => {
     if (!(error instanceof ConversionError)) throw error;
     const { codec, container, width, height } = source;
-    throw new ConversionError(`${codec} ${width}x${height} in ${container}: ${error.message}`);
+    throw new ConversionError(
+      `${codec} ${width}x${height} in ${container}: ${error.message}`,
+      error.failureCause,
+    );
   });
   const result = await probeVideo(run.ffprobePath, { path: video, demuxer: 'mov' }, run.deadline);
   if (result.durationSeconds === null) throw new ConversionError('the converted video has no length');
@@ -177,7 +180,8 @@ export function createFfmpegTranscoder(config: FfmpegTranscoderConfig): VideoTra
         return await convert({ ffmpegPath, ffprobePath, timeoutMs, folder, deadline }, input);
       } catch (error) {
         if (!(error instanceof ConversionError)) throw error;
-        return { ok: false, reason: 'conversion_failed', detail: error.message };
+        const cause = error.failureCause;
+        return { ok: false, reason: 'conversion_failed', detail: error.message, ...(cause && { cause }) };
       } finally {
         await rm(folder, { recursive: true, force: true });
       }

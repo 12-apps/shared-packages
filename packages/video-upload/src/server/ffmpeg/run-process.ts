@@ -2,6 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
 import { VideoUploadConfigError } from '../../limits';
+import type { VideoFailureCause } from '../../problems';
 
 /**
  * Run ffmpeg or ffprobe: under a memory limit the kernel holds, with a deadline that
@@ -46,9 +47,13 @@ const STDOUT_LIMIT = 64 * 1024;
 
 /** The file could not be converted. The message is for the log, never for a person. */
 export class ConversionError extends Error {
-  constructor(message: string) {
+  /** Why, when what the process printed says so in words this package recognises. */
+  readonly failureCause?: VideoFailureCause;
+
+  constructor(message: string, failureCause?: VideoFailureCause) {
     super(message);
     this.name = 'ConversionError';
+    if (failureCause) this.failureCause = failureCause;
   }
 }
 
