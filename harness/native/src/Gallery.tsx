@@ -13,6 +13,7 @@ import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleGridSection } from './ScheduleSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
@@ -180,6 +181,7 @@ export function Gallery(): React.JSX.Element {
       <SkeletonSection />
       <HeatMapSection />
       <StatCardSection />
+      <ScheduleGridSection />
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
