@@ -1,0 +1,61 @@
+/**
+ * YouTube addresses: the one parser a host runs a pasted link through, and the
+ * two facts the slot derives from an id (is it one, and where is its still).
+ * Framework-free, no DOM access.
+ */
+
+/** YouTube's id: 11 characters of a URL-safe alphabet. */
+const ID = /^[A-Za-z0-9_-]{11}$/;
+/** The path segment of an embedded playlist (`/embed/videoseries?list=`): 11 characters, so it fits the id's shape, and it is no video. */
+const PLAYLIST_EMBED = 'videoseries';
+const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
+const PATH_ID = /^\/(?:shorts|embed|live)\/([^/?#]+)\/?$/;
+
+/** Whether `value` is the shape of a YouTube video id. */
+export function isYouTubeVideoId(value: string): boolean {
+  return ID.test(value) && value !== PLAYLIST_EMBED;
+}
+
+/** The address as a plain https URL (no credentials, no port), or null. */
+function plainHttps(address: string): URL | null {
+  let url: URL;
+  try {
+    url = new URL(address.trim());
+  } catch {
+    return null;
+  }
+  const plain = url.protocol === 'https:' && url.username === '' && url.password === '' && url.port === '';
+  return plain ? url : null;
+}
+
+/** The id the link's host and path carry, before it is checked. */
+function candidateId(url: URL): string | null {
+  const host = url.hostname.toLowerCase();
+  if (host === 'youtu.be') return /^\/([^/?#]+)\/?$/.exec(url.pathname)?.[1] ?? null;
+  if (!HOSTS.has(host)) return null;
+  return url.pathname === '/watch' ? url.searchParams.get('v') : (PATH_ID.exec(url.pathname)?.[1] ?? null);
+}
+
+/**
+ * The 11-character video id of a YouTube link, or `null` when the address is not
+ * one. Accepted, over https only: `youtube.com/watch?v=<id>`, `/shorts/<id>`,
+ * `/embed/<id>` and `/live/<id>` (`www.` and `m.` included) and `youtu.be/<id>`.
+ * Refused: a playlist with no video (`/playlist?list=`), any other host (a
+ * lookalike such as `youtube.com.evil.test` included), an address carrying
+ * credentials or a port, plain http, a bare `youtu.be/...` with no scheme, and
+ * an embedded playlist (`/embed/videoseries`), and an id that is not 11 characters of `A-Z a-z 0-9 _ -`.
+ */
+export function parseYouTubeUrl(input: string): string | null {
+  if (typeof input !== 'string') return null;
+  const url = plainHttps(input);
+  const id = url === null ? null : candidateId(url);
+  return id !== null && isYouTubeVideoId(id) ? id : null;
+}
+
+/**
+ * YouTube's 16:9 still of a video (320x180, no black bars baked in, which the
+ * 4:3 `hqdefault` has). It is the slot's default poster.
+ */
+export function youtubeThumbnailUrl(id: string): string {
+  return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+}
