@@ -46,6 +46,38 @@ const RANGES = [
   'ATÉ 611 - LADO ÍMPAR',
   'até 611 - lado ímpar'.normalize('NFD'),
   'de 1 a 99 (lado par)',
+  'do km 97,802 ao km 102,248',
+  'do km 97,802 ao km 102,248 - lado par',
+  'do km 97,802 ao km 102,248 (lado par)',
+  'de km 8 a km 9',
+  'do km 8,000 ao 9,999',
+  'do km 47,001 ao fim',
+  'do km 47,001 ao fim - lado ímpar',
+  'até km 13,998',
+  'até km 13,998 - lado par',
+  'até o km 13,998 (lado ímpar)',
+  'DO KM 8,000 AO KM 9,999 - LADO PAR',
+];
+
+/** Streets a source of BrasilAPI gave live, and the name of each. */
+const LIVE_STREETS: [street: string, name: string][] = [
+  ['Rodovia Anhangüera - do km 97,802 ao km 102,248 - lado par', 'Rodovia Anhangüera'],
+  ['Rodovia Raposo Tavares - até km 13,998 - lado par', 'Rodovia Raposo Tavares'],
+  ['Rodovia BR-101 - do km 47,001 ao fim - lado ímpar', 'Rodovia BR-101'],
+  ['Rodovia Lix da Cunha - do km 8,000 ao km 9,999', 'Rodovia Lix da Cunha'],
+  [
+    'Rodovia BR-277 Curitiba-Ponta Grossa - de 4097/4098 a 7931/7932 (trechos posteriores pertencem a(o) Campo Largo)',
+    'Rodovia BR-277 Curitiba-Ponta Grossa',
+  ],
+];
+
+/** A side after numbers in a form the cut does not know: half a stretch says less than the whole of it. */
+const UNKNOWN_STRETCHES = [
+  'Avenida Um - entre 500 e 600 - lado par',
+  'Avenida Um - 500 a 600 - lado ímpar',
+  'Avenida Um - a partir de 500 - lado par',
+  'Rodovia Um, do km 5 ao km 9 - lado par',
+  'Rodovia Um km 5 - lado par',
 ];
 
 const WHOLE_NAMES = [
@@ -61,6 +93,11 @@ const WHOLE_NAMES = [
   'Rua Nova - de 1822 a Independência',
   'Avenida Central - lado par da praça',
   'Rua Sete - até 500 - Setor Sul',
+  'Rodovia Dom Pedro I, km 139/140',
+  'Rodovia BR-101 - km 47',
+  'Avenida Paulista, 1728',
+  'Avenida das Américas, 5150 Loja 1',
+  'Avenida Um - Vila Nova (Jardim Sul)',
 ];
 
 describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) => {
@@ -84,6 +121,20 @@ describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) 
 
   it('cuts only the range from a name that has a dash and a number of its own', async () => {
     expect(await streetOf('Rua 5 - Setor Sul - de 1 a 99 - lado ímpar')).toBe('Rua 5 - Setor Sul');
+  });
+
+  it.each(LIVE_STREETS)('answers "%s" as "%s"', async (street, name) => {
+    expect(await streetOf(street)).toBe(name);
+  });
+
+  it('cuts a side alone after a name with a number', async () => {
+    expect(await streetOf('Rua 25 de Janeiro - lado par')).toBe('Rua 25 de Janeiro');
+    expect(await streetOf('Rodovia BR-101 - lado par')).toBe('Rodovia BR-101');
+    expect(await streetOf('Rua 5 - Setor Sul - lado par')).toBe('Rua 5 - Setor Sul');
+  });
+
+  it.each(UNKNOWN_STRETCHES)('leaves "%s" whole, never without its side alone', async (street) => {
+    expect(await streetOf(street)).toBe(street);
   });
 
   it.each(WHOLE_NAMES)('keeps "%s" whole', async (street) => {
