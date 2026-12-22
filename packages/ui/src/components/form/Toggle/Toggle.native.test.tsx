@@ -155,8 +155,8 @@ describe('Toggle (native): interaction', () => {
     const onFocus = vi.fn();
     const onBlur = vi.fn();
     render(<Toggle value="a" dataTestId="t" onFocus={onFocus} onBlur={onBlur}>A</Toggle>);
-    fireEvent.focus(screen.getByTestId('t'));
-    fireEvent.blur(screen.getByTestId('t'));
+    fireEvent.focusIn(screen.getByTestId('t'));
+    fireEvent.focusOut(screen.getByTestId('t'));
     await waitFor(() => expect(onFocus).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(onBlur).toHaveBeenCalledTimes(1));
   });
