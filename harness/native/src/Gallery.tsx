@@ -13,6 +13,7 @@ import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
+import { TimingDiagramSection } from './TimingSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
@@ -183,6 +184,7 @@ export function Gallery(): React.JSX.Element {
       <LazyImageSection />
       <HeatMapSection />
       <StatCardSection />
+      <TimingDiagramSection />
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
