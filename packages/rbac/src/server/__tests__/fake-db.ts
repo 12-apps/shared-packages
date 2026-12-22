@@ -124,6 +124,18 @@ const id = (): string => `fake-${(counter.next += 1)}`;
 const BASE_TIME = Date.UTC(2026, 0, 1);
 const nextTimestamp = (): Date => new Date(BASE_TIME + (counter.tick += 1) * 1000);
 
+/**
+ * Only the columns the statement selected, as Prisma answers them: a column a
+ * read stops selecting has to go missing here too.
+ */
+function selected<T extends object, K extends keyof T>(
+  row: T,
+  select: Readonly<Record<K, true>>,
+): Pick<T, K> {
+  const columns = Object.keys(select) as K[];
+  return Object.fromEntries(columns.map((column) => [column, row[column]])) as Pick<T, K>;
+}
+
 function matchString(
   value: string | null,
   filter:
@@ -394,7 +406,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
       },
     },
     membershipRole: {
-      async findMany({ where }) {
+      async findMany({ where, select }) {
         return state.membershipRoles
           .filter((row) => membershipRoleMatches(row, where))
           .flatMap((row) => {
@@ -408,7 +420,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
                   clientId: membership.clientId,
                   role: membership.role,
                 },
-                role: { id: role.id, name: role.name, kind: role.kind },
+                role: selected(role, select.role.select),
               },
             ];
           });
