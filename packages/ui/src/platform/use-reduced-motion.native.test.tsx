@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useReducedMotion } from './use-reduced-motion.native';
+import { useReducedMotion, useReducedMotionAnswer } from './use-reduced-motion.native';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,5 +32,12 @@ describe('useReducedMotion', () => {
     // The first answer is a promise, so it lands here, after the change.
     await act(async () => {});
     expect(result.current).toBe(true);
+  });
+
+  it.each([true, false])('says it does not know until the system answers %s', async (answer) => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(answer);
+    const { result } = renderHook(() => useReducedMotionAnswer());
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(result.current).toBe(answer));
   });
 });

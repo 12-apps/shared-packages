@@ -3,11 +3,11 @@ import { AccessibilityInfo } from 'react-native';
 
 /**
  * Whether the person asked the system for less motion, followed while it
- * changes: what `prefers-reduced-motion` is on the web. The first answer comes
- * a moment after mount, so nothing should animate ON mount because of it.
+ * changes; `null` until the system's first answer, which comes a moment after
+ * mount. For what would animate on mount, and must not before the answer.
  */
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
+export function useReducedMotionAnswer(): boolean | null {
+  const [reduced, setReduced] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
     // The first answer, unless a change already told us more, or nobody listens.
@@ -31,3 +31,10 @@ export function useReducedMotion(): boolean {
 
   return reduced;
 }
+
+/**
+ * What `prefers-reduced-motion` is on the web: {@link useReducedMotionAnswer},
+ * with `false` before the first answer, so nothing should animate ON mount
+ * because of it.
+ */
+export const useReducedMotion = (): boolean => useReducedMotionAnswer() ?? false;

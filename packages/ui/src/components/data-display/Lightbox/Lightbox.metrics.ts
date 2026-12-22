@@ -43,3 +43,12 @@ export const THUMBNAIL = { width: 60, height: 40, border: 2, glyph: 16 } as cons
 
 /** One zoom step's movement, in ms. */
 export const ZOOM_MS = 200;
+
+/** The icon buttons and their glyph, MUI's `IconButton` sizes. */
+export const CONTROL = { size: 40, glyph: 24, gap: 8 } as const;
+
+/** The photo at 1x fits in this share of the screen. */
+export const PHOTO_BOX = { width: '90%', height: '80%' } as const;
+
+/** The caption's and the filmstrip's room, and their corners. */
+export const PANEL = { captionPadding: 16, captionMaxWidth: '80%', stripPadding: 8, stripGap: 8, stripMaxWidth: '90%', radius: 8, thumbnailRadius: 4 } as const;
