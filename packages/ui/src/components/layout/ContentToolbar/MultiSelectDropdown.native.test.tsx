@@ -650,12 +650,14 @@ describe('MultiSelectDropdown (native) inks', () => {
 
 /** A prop react-native-web draws nothing for, read where it was handed over: up from the DOM node. */
 const handed = (element: Element, name: string, type?: string): unknown => {
-  const key = Object.keys(element).find((k) => k.startsWith('__reactFiber')) as string;
   type Fiber = { memoizedProps: Record<string, unknown>; return: Fiber | null };
-  let fiber = (element as unknown as Record<string, Fiber | null>)[key];
-  const found = (value: unknown): boolean => (type === undefined ? value !== undefined : typeof value === type);
-  while (fiber && !found(fiber.memoizedProps[name])) fiber = fiber.return;
-  return fiber?.memoizedProps[name];
+  const key = Object.keys(element).find((k) => k.startsWith('__reactFiber')) as string;
+  const climb = (node: Fiber | null): unknown => {
+    const prop = node?.memoizedProps[name];
+    const found = type === undefined ? prop !== undefined : typeof prop === type;
+    return node === null || found ? prop : climb(node.return);
+  };
+  return climb((element as unknown as Record<string, Fiber | null>)[key] ?? null);
 };
 
 /** Every side or property asked for, as the browser computes it. */
