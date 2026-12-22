@@ -37,6 +37,7 @@ import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { hoverFill } from '../hover-fill';
 import { hoverFillOverrides } from '../hover-overrides';
+import { opaqueRole } from '../palette-role';
 import { createUiTheme } from '../theme';
 import { exactSeen } from './measure';
 
@@ -209,6 +210,23 @@ describe('the overrides', () => {
     const ruled = (components: ThemeOptions['components']) =>
       fillsIn(cssOf(createTheme({ palette: { primary: fine }, components }), <MuiFab color="primary">a</MuiFab>));
     expect(ruled(hoverFillOverrides())).toEqual(ruled({}));
+  });
+
+  it.each([
+    ['a contained Button', <MuiButton key="b" variant="contained">a</MuiButton>],
+    ['a Fab', <MuiFab key="f" color="primary">a</MuiFab>],
+    ['a filled Chip', <MuiChip key="c" label="a" color="primary" />],
+    ['a selected page', <MuiPagination key="p" count={1} color="primary" />],
+  ])('paint a see-through brand solid at rest: %s', (_name, node) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } })));
+    const { main, contrastText } = theme.palette.primary;
+    const fill = opaqueRole({ palette: theme.palette, contrast: { text: 7 } }, theme.palette.primary).main;
+    const css = cssOf(theme, node);
+    expect(css.indexOf(fill)).toBeGreaterThanOrEqual(0);
+    // MUI's Button states its fill once more as the variable it paints from.
+    const seeThrough = [...css.matchAll(/(?:containedBg|background-color):([^;}]*)/g)].map((rule) => rule[1]?.trim());
+    expect(seeThrough.lastIndexOf(fill)).toBeGreaterThan(seeThrough.lastIndexOf(main));
+    expect(exactSeen(contrastText, fill)).toBeGreaterThanOrEqual(7);
   });
 
   it('leave a role-less colour and an outlined look alone', () => {
