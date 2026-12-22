@@ -62,7 +62,7 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@12-apps/ui": ">=6.137.0",
+    "@12-apps/ui": ">=6.158.0",
     "@12-apps/wiring": ">=1.0.0",
     "@playwright/test": ">=1.40.0",
     "playwright-bdd": ">=8.0.0",
