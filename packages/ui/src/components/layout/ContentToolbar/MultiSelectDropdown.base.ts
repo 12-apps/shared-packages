@@ -1,0 +1,109 @@
+/**
+ * THE CONTRACT AND THE RULES BOTH RENDERERS OF `MultiSelectDropdown` HONOUR.
+ *
+ * No MUI and no react-native here: both builds read this file, and it is in both
+ * declaration outputs.
+ */
+
+/** A selectable option with an optional item count. */
+export interface MultiSelectOption<TValue extends string = string> {
+  value: TValue;
+  label: string;
+  count?: number;
+}
+
+/** A toggle in the optional "Options" section below the main list. */
+export interface MultiSelectExtraOption {
+  id: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}
+
+/** Props for {@link MultiSelectDropdown}. */
+export interface MultiSelectDropdownProps<TValue extends string = string> {
+  /** The extra-options section heading, and the clear-selection action. */
+  extraOptionsHeading: string;
+  clearText: string;
+  /** Label before the trigger (e.g. "Content Type"). */
+  label: string;
+  options: MultiSelectOption<TValue>[];
+  /** Selected values. Empty or full set both display `allLabel`. */
+  selected: ReadonlySet<TValue>;
+  onToggle: (value: TValue, checked: boolean) => void;
+  onClear: () => void;
+  /** Text when nothing or everything is selected. @default "All" */
+  allLabel?: string;
+  /**
+   * The clear affordance's accessible name. The pill's own label is already on
+   * screen, so this is all a screen reader gets for the little cross.
+   * REQUIRED: this package ships no default copy.
+   */
+  clearLabel: string;
+  /** Extra toggles under a labelled "Options" section. */
+  extraOptions?: MultiSelectExtraOption[];
+  /**
+   * Show a search box that filters options by label (case-insensitive). Useful
+   * for long lists (e.g. many categories). @default `options.length > 8`
+   */
+  searchable?: boolean;
+  /** Placeholder for the search box (when `searchable`). @default "Search…" */
+  searchPlaceholder?: string;
+  /** Shown when the search matches no options. @default "No results" */
+  noResultsLabel?: string;
+  /**
+   * Trigger layout. `inline` (default) renders a compact `Label:` text button for
+   * a horizontal toolbar. `stacked` renders the label on its own line above a
+   * full-width, outlined select-style control (a filter panel). `pill` renders a
+   * rounded outlined chip (`Label ▾`, with a count when a selection is active) —
+   * for a horizontal filter row.
+   * @default "inline"
+   */
+  layout?: 'inline' | 'stacked' | 'pill';
+  'data-testid'?: string;
+  /**
+   * Notified when the menu opens and closes.
+   *
+   * For a toolbar whose LAYOUT is measured: applying a filter changes this
+   * control's label and therefore its width, and re-measuring mid-interaction
+   * moves the row under the operator's cursor. A caller that measures uses this
+   * to hold still while the menu is open.
+   */
+  onOpenChange?: (open: boolean) => void;
+}
+
+/**
+ * Trigger label from the current selection: `allLabel` when none/all are
+ * selected, the single label when one, else "first (+N)". Uses Set iteration
+ * order so the label reflects the first-clicked option.
+ */
+export function buildTriggerLabel<TValue extends string>(
+  selected: ReadonlySet<TValue>,
+  options: MultiSelectOption<TValue>[],
+  allLabel: string,
+): string {
+  const size = selected.size;
+  if (size === 0 || size === options.length) return allLabel;
+  const labelMap = new Map(options.map((option) => [option.value, option.label]));
+  const firstValue = selected.values().next().value as TValue;
+  const firstLabel = labelMap.get(firstValue) ?? allLabel;
+  if (size === 1) return firstLabel;
+  return `${firstLabel} (+${size - 1})`;
+}
+
+/** The options a search query leaves: its label contains it, in any case. */
+export function filterOptions<TValue extends string>(
+  options: MultiSelectOption<TValue>[],
+  query: string,
+): MultiSelectOption<TValue>[] {
+  const trimmed = query.trim().toLowerCase();
+  return trimmed ? options.filter((option) => option.label.toLowerCase().includes(trimmed)) : options;
+}
+
+/** Whether there is nothing for "Clear" to clear: no option and no extra toggle. */
+export function isClearDisabled(
+  selected: ReadonlySet<string>,
+  extraOptions: MultiSelectExtraOption[] | undefined,
+): boolean {
+  return selected.size === 0 && !(extraOptions?.some((option) => option.checked) ?? false);
+}

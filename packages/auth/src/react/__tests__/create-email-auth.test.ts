@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createEmailAuth } from "../create-email-auth";
-import { parseSignInUrl } from "../password-signin";
+import { parseSignInUrl, postPasswordSignIn } from "../password-signin";
 
 /**
  * The browser client's half of the wire contract: which URL each call hits,
@@ -178,5 +178,29 @@ describe("parseSignInUrl", () => {
 
   it("treats a bare relative path as the success it is", () => {
     expect(parseSignInUrl("/pedidos")).toEqual({ ok: true, url: "/pedidos" });
+  });
+});
+
+describe("postPasswordSignIn", () => {
+  const input = (fetchImpl: typeof fetch) => ({
+    basePath: "/api/auth",
+    providerId: "credentials",
+    csrfToken: "csrf",
+    fields: { email: "a@b.co", password: "secret" },
+    callbackUrl: "/admin",
+    fetchImpl,
+  });
+
+  it("reads a refusal off the URL Auth.js answered with", async () => {
+    const { impl, calls } = fakeFetch({ status: 200, body: { url: "/login?error=CredentialsSignin&code=invalid-credentials" } });
+    await expect(postPasswordSignIn(input(impl))).resolves.toEqual({ ok: false, reason: "invalid-credentials" });
+    expect(calls[0]?.url).toBe("/api/auth/callback/credentials");
+  });
+
+  // FUT-7020: the credentials POST failing at the network rejected out of the
+  // form's submit, so the form showed nothing and Sentry got an unhandled rejection.
+  it("treats a dead network as a refusal, not an exception", async () => {
+    const { impl } = fakeFetch({ throws: true });
+    await expect(postPasswordSignIn(input(impl))).resolves.toEqual({ ok: false, reason: "unknown" });
   });
 });
