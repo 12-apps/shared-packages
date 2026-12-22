@@ -1,4 +1,4 @@
-import type { WebOnlyMessages } from './copy';
+import type { VideoUploadActionLabels, WebOnlyMessages } from './copy';
 
 /** The sentences only the browser half writes, in en-US. The server's refusals come from the root pack. */
 export const EN_US_WEB_ONLY_MESSAGES: WebOnlyMessages = {
@@ -7,4 +7,12 @@ export const EN_US_WEB_ONLY_MESSAGES: WebOnlyMessages = {
   session_expired: 'Your session ended. Sign in again and try once more.',
   unavailable: 'We could not reach the server right now. Try again in a moment.',
   unreadable_file: 'That file could not be read. Choose the video again.',
+};
+
+/** The package's own button words, in en-US. */
+export const EN_US_ACTION_LABELS: VideoUploadActionLabels = {
+  remove: 'Remove video',
+  cancel: 'Cancel upload',
+  retry: 'Try again',
+  dismiss: 'Close',
 };

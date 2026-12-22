@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Image } from '@12-apps/ui/data-display/Image';
 import { Progress } from '@12-apps/ui/data-display/Progress';
-import { Button } from '@12-apps/ui/form/Button';
 import { FilePicker } from '@12-apps/ui/form/FilePicker';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -24,12 +23,10 @@ export interface VideoUploadTileLabels {
   converting: string;
   /** The ready chip ("TV only"). Absent: no chip. */
   ready?: string;
-  /** The failed tile's one word ("Failed"). The reason is `VideoUploadFailure`'s. */
+  /** The failed tile's one word ("Failed"). The reason is `VideoUploadActions`'s. */
   failed: string;
   /** The offline tile's one word ("No connection"). */
   offline: string;
-  /** The accessible name of the remove button ("Remove the video"). */
-  remove: string;
 }
 
 export interface VideoUploadTileProps {
@@ -144,8 +141,8 @@ function ReadyOverlay({ upload, labels, dataTestId }: { upload: VideoUploadState
   return (
     <>
       {upload.posterUrl ? <Poster url={upload.posterUrl} dataTestId={`${dataTestId}-poster`} /> : null}
-      <Box position="absolute" inset={0} align="center" justify="center">
-        <Box width={28} height={28} radius="full" bg="paper" align="center" justify="center">
+      <Box position="absolute" top={12} left={0} right={0} bottom={0} align="center" justify="center">
+        <Box width={24} height={24} radius="full" bg="paper" bordered align="center" justify="center">
           <Icon name="PlayArrow" size="sm" color="inherit" />
         </Box>
       </Box>
@@ -189,39 +186,22 @@ function VideoBody({ upload, labels, dataTestId }: { upload: VideoUploadState; l
   );
 }
 
-function RemoveButton({ label, onRemove, dataTestId }: { label: string; onRemove: () => void; dataTestId: string }) {
-  return (
-    <Box position="absolute" top={-12} right={-12} zIndex={1}>
-      <Button
-        variant="solid"
-        color="neutral"
-        size="sm"
-        minTapHeight={40}
-        icon={<Icon name="Close" size="sm" />}
-        aria-label={label}
-        onClick={onRemove}
-        dataTestId={`${dataTestId}-remove`}
-      />
-    </Box>
-  );
-}
-
 /**
  * The tile of one video, 96 by 72, in the state of `upload.phase`: empty, sending (with the
  * bar), converting, ready (the poster, a play mark and the length), failed and offline. The
- * reason a video failed is NOT here (it does not fit 72 px): it is `VideoUploadFailure`,
- * which the host places below its row.
+ * reason a video failed, and what can be done to it (remove, cancel, retry), are NOT here
+ * (they do not fit 72 px, and nothing but its marks sits on the picture): they are
+ * `VideoUploadActions`, which the host places below its row.
  */
 export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upload-tile' }: VideoUploadTileProps) {
   const { phase } = upload;
   return (
-    <Box position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} dataTestId={dataTestId}>
+    <Box ref={upload.landRef} focusable position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} dataTestId={dataTestId}>
       {isPressPhase(phase) ? (
         <PressTile phase={phase} labels={labels} onPress={onAdd ?? upload.openPicker} dataTestId={dataTestId} />
       ) : (
         <VideoBody upload={upload} labels={labels} dataTestId={dataTestId} />
       )}
-      {isPressPhase(phase) ? null : <RemoveButton label={labels.remove} onRemove={upload.remove} dataTestId={dataTestId} />}
       <FilePicker ref={upload.pickerRef} accept={upload.accept} onFiles={(files) => files[0] && upload.pick(files[0])} />
     </Box>
   );

@@ -18,3 +18,15 @@ export type WebOnlyMessages = Readonly<Record<WebOnlyFailureKind, string>>;
 
 /** Both languages the package writes. */
 export type VideoUploadLocale = 'pt-BR' | 'en-US';
+
+/** The four buttons the package words itself, in one language. */
+export interface VideoUploadActionLabels {
+  /** "Remove video": forgets a ready or converting video. */
+  remove: string;
+  /** "Cancel upload": stops a send. */
+  cancel: string;
+  /** "Try again". */
+  retry: string;
+  /** "Close": hides a failure. */
+  dismiss: string;
+}

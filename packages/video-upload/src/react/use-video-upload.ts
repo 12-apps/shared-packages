@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 import { useFilePicker } from '@12-apps/ui/form/FilePicker';
 
@@ -56,12 +56,36 @@ export interface VideoUploadState {
   openPicker: () => void;
   /** The tile renders the hidden input with this ref; a host that never renders the tile cannot open the picker. */
   pickerRef: RefObject<HTMLInputElement | null>;
+  /**
+   * The tile puts this on its outer box. After a remove or a cancel the focus is moved
+   * there, so a keyboard is not left on a button that is gone.
+   */
+  landRef: RefObject<HTMLDivElement | null>;
 }
 
 function posterUrlOf(binding: VideoUploadBinding, view: View): string | null {
   if (view.stage !== 'ready' || !view.asset || !binding.mediaUrl) return null;
   const key = binding.core.posterKeyOf(view.asset.videoKey);
   return key ? binding.mediaUrl(key) : null;
+}
+
+/** Moves the focus to the tile once a remove or a cancel has changed what it shows. */
+function useLanding(stage: View['stage']) {
+  const landRef = useRef<HTMLDivElement | null>(null);
+  const pending = useRef(false);
+  useEffect(() => {
+    if (!pending.current) return;
+    pending.current = false;
+    landRef.current?.focus();
+  }, [stage]);
+  const landAfter = useCallback(
+    (action: () => void) => (): void => {
+      pending.current = true;
+      action();
+    },
+    [],
+  );
+  return { landRef, landAfter };
 }
 
 export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVideoUploadOptions = {}): VideoUploadState {
@@ -72,6 +96,7 @@ export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVid
   useMounted(ctl);
   useHostAsset(ctl, options.asset);
   const actions = useActions(ctl, setNonce);
+  const { landRef, landAfter } = useLanding(view.stage);
   useFollowStatus(ctl, view, nonce);
 
   const failure = view.failure ? { ...view.failure, retryable: view.failure.retryable && view.again !== null } : null;
@@ -83,7 +108,10 @@ export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVid
     failure,
     accept: ACCEPT,
     ...actions,
+    abort: landAfter(actions.abort),
+    remove: landAfter(actions.remove),
     openPicker: open,
     pickerRef: inputRef,
+    landRef,
   };
 }

@@ -3,9 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { VideoPhase, VideoUploadState } from '../use-video-upload';
-import { VideoUploadFailure } from '../video-upload-failure';
 import { VideoUploadTile, formatDuration, type VideoUploadTileLabels } from '../video-upload-tile';
-import { KEY_A, messages } from './harness';
+import { KEY_A } from './harness';
 
 const labels: VideoUploadTileLabels = {
   add: 'Vídeo',
@@ -15,7 +14,6 @@ const labels: VideoUploadTileLabels = {
   ready: 'Só na TV',
   failed: 'Falhou',
   offline: 'Sem conexão',
-  remove: 'Remover o vídeo',
 };
 
 function upload(phase: VideoPhase, extra: Partial<VideoUploadState> = {}): VideoUploadState {
@@ -33,6 +31,7 @@ function upload(phase: VideoPhase, extra: Partial<VideoUploadState> = {}): Video
     dismissFailure: vi.fn(),
     openPicker: vi.fn(),
     pickerRef: { current: null },
+    landRef: { current: null },
     ...extra,
   };
 }
@@ -51,7 +50,6 @@ describe('VideoUploadTile', () => {
     expect(screen.getByText('para a TV')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Vídeo' }));
     expect(state.openPicker).toHaveBeenCalledTimes(1);
-    expect(screen.queryAllByRole('button', { name: labels.remove })).toHaveLength(0);
   });
 
   it('empty with onAdd: a press calls the host, not the picker', () => {
@@ -63,27 +61,27 @@ describe('VideoUploadTile', () => {
     expect(state.openPicker).not.toHaveBeenCalled();
   });
 
-  it('sending: shows the word, a determinate bar and a remove', () => {
+  it('sending: shows the word and a determinate bar, and no button sits on the picture', () => {
     const state = upload('sending', { progress: 0.4 });
     render(<VideoUploadTile upload={state} labels={labels} />);
     expect(screen.getByText('Enviando')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
-    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
-    expect(state.remove).toHaveBeenCalledTimes(1);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('converting: shows the chip and an indeterminate bar', () => {
+  it('converting: shows the chip and an indeterminate bar, and no button on the picture', () => {
     render(<VideoUploadTile upload={upload('converting')} labels={labels} />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByText('Convertendo')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBeNull();
   });
 
-  it('ready: shows the length as 0:20, the chip, the poster and the remove', () => {
+  it('ready: shows the length as 0:20, the chip, the poster, and no button on the picture', () => {
     render(<VideoUploadTile upload={upload('ready', { posterUrl: 'https://m.test/p.webp' })} labels={labels} />);
     expect(screen.getByText('0:20')).toBeTruthy();
     expect(screen.getByText('Só na TV')).toBeTruthy();
     expect(screen.getByTestId('video-upload-tile-poster')).toBeTruthy();
-    expect(screen.getByRole('button', { name: labels.remove })).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('ready with no poster url draws no image at all', () => {
@@ -117,30 +115,5 @@ describe('VideoUploadTile', () => {
       return size.join('x');
     });
     expect(new Set(sizes).size).toBe(1);
-  });
-});
-
-describe('VideoUploadFailure', () => {
-  afterEach(cleanup);
-  const words = { retry: 'Tentar de novo', dismiss: 'Fechar' };
-
-  it('renders nothing without a failure', () => {
-    const { container } = render(<VideoUploadFailure upload={upload('empty')} labels={words} />);
-    expect(container.textContent).toBe('');
-  });
-
-  it('says the reason in its own words and offers a retry only when it can help', () => {
-    const state = upload('failed', { failure: { kind: 'network_lost', message: messages.network_lost, retryable: true } });
-    render(<VideoUploadFailure upload={state} labels={words} />);
-    expect(screen.getByText(messages.network_lost)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(state.retry).toHaveBeenCalledTimes(1);
-    cleanup();
-
-    const final = upload('failed', { failure: { kind: 'too_large', message: messages.too_large, retryable: false } });
-    render(<VideoUploadFailure upload={final} labels={words} />);
-    expect(screen.queryAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
-    expect(final.dismissFailure).toHaveBeenCalledTimes(1);
   });
 });

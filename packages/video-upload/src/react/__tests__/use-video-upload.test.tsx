@@ -357,4 +357,22 @@ describe('useVideoUpload', () => {
     const h = setup({ asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
     expect(h.result.current.posterUrl).toBeNull();
   });
+
+  it('moves the focus to the tile after a remove or a cancel, so a keyboard is not left on nothing', async () => {
+    const land = document.createElement('div');
+    land.tabIndex = -1;
+    document.body.append(land);
+    const h = setup({ asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
+    h.result.current.landRef.current = land;
+    act(() => h.result.current.remove());
+    expect(h.result.current.phase).toBe('empty');
+    expect(document.activeElement).toBe(land);
+    land.blur();
+    act(() => h.result.current.pick(mp4File()));
+    await settle();
+    expect(document.activeElement).not.toBe(land);
+    act(() => h.result.current.abort());
+    expect(document.activeElement).toBe(land);
+    land.remove();
+  });
 });

@@ -1,13 +1,13 @@
 import type { VideoUploadCore } from '../core';
-import type { VideoUploadLocale, WebVideoUploadMessages } from './copy';
-import { webVideoUploadMessages } from './locales';
+import type { VideoUploadActionLabels, VideoUploadLocale, WebVideoUploadMessages } from './copy';
+import { webVideoUploadActionLabels, webVideoUploadMessages } from './locales';
 import {
   useBoundVideoUpload,
   type UseVideoUploadOptions,
   type VideoUploadBinding,
   type VideoUploadState,
 } from './use-video-upload';
-import { VideoUploadFailure, type VideoUploadFailureProps } from './video-upload-failure';
+import { VideoUploadActions, type VideoUploadActionsProps } from './video-upload-actions';
 import { VideoUploadTile, type VideoUploadTileProps } from './video-upload-tile';
 
 export interface WebVideoUploadConfig {
@@ -32,7 +32,8 @@ export interface WebVideoUploadConfig {
 export interface WebVideoUpload {
   useVideoUpload: (options?: UseVideoUploadOptions) => VideoUploadState;
   VideoUploadTile: (props: VideoUploadTileProps) => React.ReactNode;
-  VideoUploadFailure: (props: VideoUploadFailureProps) => React.ReactNode;
+  /** The buttons below the row, worded in the package language; `labels` replaces any word. */
+  VideoUploadActions: (props: Omit<VideoUploadActionsProps, 'labels'> & { labels?: Partial<VideoUploadActionLabels> }) => React.ReactNode;
   /** Every sentence this binding can show. */
   messages: WebVideoUploadMessages;
 }
@@ -51,5 +52,10 @@ export function createWebVideoUpload(config: WebVideoUploadConfig): WebVideoUplo
     return useBoundVideoUpload(binding, options);
   }
 
-  return { useVideoUpload, VideoUploadTile, VideoUploadFailure, messages };
+  const words = webVideoUploadActionLabels(locale);
+  function BoundActions({ labels, ...props }: Omit<VideoUploadActionsProps, 'labels'> & { labels?: Partial<VideoUploadActionLabels> }) {
+    return <VideoUploadActions {...props} labels={{ ...words, ...labels }} />;
+  }
+
+  return { useVideoUpload, VideoUploadTile, VideoUploadActions: BoundActions, messages };
 }
