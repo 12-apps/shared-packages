@@ -41,10 +41,10 @@ const open = async (testId: string, canvasElement: HTMLElement): Promise<HTMLEle
 export const Triggers: Story = {
   render: () => (
     <Box p={2}>
-      <Stack spacing={2}>
+      <Stack gap={2}>
         <Tooltip title={HINT} dataTestId="row">
           <Box p={1}>
-            <Text color="text.secondary">Imprimir a conta da mesa 4</Text>
+            <Text color="neutral">Imprimir a conta da mesa 4</Text>
           </Box>
         </Tooltip>
         <Tooltip title="Fecha a conta da mesa" dataTestId="button">
@@ -68,7 +68,7 @@ export const Triggers: Story = {
 export const Looks: Story = {
   render: () => (
     <Box p={2}>
-      <Stack spacing={2}>
+      <Stack gap={2}>
         {(['default', 'dark', 'light'] as const).map((variant) => (
           <Tooltip key={variant} title={HINT} variant={variant} dataTestId={variant}>
             <Box p={1}>
