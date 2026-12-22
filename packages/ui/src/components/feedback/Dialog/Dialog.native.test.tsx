@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Keyboard, Pressable, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog } from './Dialog.native';
@@ -19,6 +19,7 @@ import {
   dialogSubtitleStyle,
   dialogTitleStyle,
 } from './DialogParts.native';
+import { pressWithMouse, tap } from '../../../__tests__/press.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { UiShadow } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
@@ -110,7 +111,7 @@ describe('Dialog (native)', () => {
     const onClose = vi.fn();
     const onDismiss = vi.fn();
     render(<Dialog open onClose={onClose} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
   });
@@ -119,7 +120,7 @@ describe('Dialog (native)', () => {
     const onClose = vi.fn();
     const onDismiss = vi.fn();
     render(<Dialog open persistent onClose={onClose} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
     expect(onDismiss).not.toHaveBeenCalled();
@@ -190,7 +191,7 @@ describe('Dialog (native)', () => {
         <DialogContent>x</DialogContent>
       </Dialog>,
     );
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -198,7 +199,7 @@ describe('Dialog (native)', () => {
         <DialogContent>x</DialogContent>
       </Dialog>,
     );
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -536,5 +537,38 @@ describe('Dialog (native) under the soft keyboard (FUT-3021)', () => {
     expect(dialogKeyboardLift(theme, 'glass', KEYBOARD)).toEqual({ paddingBottom: 16 + KEYBOARD });
     expect(dialogKeyboardLift(theme, 'fullscreen', KEYBOARD)).toEqual({ paddingBottom: KEYBOARD });
     expect(dialogKeyboardLift(theme, 'drawer', KEYBOARD)).toEqual({ paddingBottom: KEYBOARD });
+  });
+});
+
+describe('Dialog (native) kept mounted inside a Pressable', () => {
+  it.each([
+    ['the mouse', pressWithMouse],
+    ['a touch', tap],
+  ])('closes from a press outside by %s, and the parent is not pressed', async (_, press) => {
+    const card = vi.fn();
+    const closed = vi.fn();
+    function Card(): React.JSX.Element {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <Pressable onPress={card} testID="card">
+          <Dialog
+            open={open}
+            onClose={() => {
+              closed();
+              setOpen(false);
+            }}
+            dataTestId="d"
+          >
+            <RNText>Aviso</RNText>
+          </Dialog>
+        </Pressable>
+      );
+    }
+    render(<Card />);
+    press(screen.getByTestId('d-backdrop'));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(card).not.toHaveBeenCalled();
+    pressWithMouse(screen.getByTestId('card'));
+    expect(card).toHaveBeenCalledTimes(1);
   });
 });

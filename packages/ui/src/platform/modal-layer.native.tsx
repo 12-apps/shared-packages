@@ -1,14 +1,7 @@
 import * as React from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-  type ModalProps,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Backdrop } from './backdrop.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
 
@@ -68,15 +61,7 @@ export function ModalLayer({
         // A field in here is not in whatever renders this layer, a drawer say.
         onFocus={claimFocus}
       >
-        {backdrop ? (
-          <Pressable
-            aria-hidden
-            tabIndex={-1}
-            testID={backdrop.testID}
-            onPress={onRequestDismiss}
-            style={[StyleSheet.absoluteFill, backdrop.style]}
-          />
-        ) : null}
+        {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
         {typeof children === 'function' ? children(keyboard.overlap) : children}
       </View>
     </Modal>

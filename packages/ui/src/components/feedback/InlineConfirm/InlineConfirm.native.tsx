@@ -144,7 +144,7 @@ function Wording({
  * Under react-native-web, while the write is out the verb is `loading`, which the native `Button` makes natively
  * disabled (it has no busy mode that stays focusable), so the pressed verb would drop the focus to the page and an
  * Escape there would reach an enclosing Dialog. The row itself takes the focus the moment the write starts
- * (FUT-7400 R2-F1) and holds Tab and Shift+Tab meanwhile, which would otherwise land on a Dialog's backdrop
+ * (FUT-7400 R2-F1) and holds Tab and Shift+Tab meanwhile, which would otherwise land on another control of a Dialog
  * (R3-F4b); a failure gives the focus to the verb again once that is live. Only on the web: on a device a focus
  * move is a screen-reader jump, and there is no Tab (R3-F1).
  */

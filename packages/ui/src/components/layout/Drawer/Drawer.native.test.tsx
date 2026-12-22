@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, ScrollView, Text as RNText, TextInput, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text as RNText, TextInput, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +13,7 @@ import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/in
 import { UsableModal } from '../../feedback/UsableModal/index.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/index.native';
 import { TopLayer } from '../../utility/TopLayer/index.native';
+import { pressWithMouse, tap } from '../../../__tests__/press.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -93,7 +94,7 @@ describe('Drawer (native)', () => {
 
   it('closes on a backdrop press, once and with no argument', () => {
     const { onClose } = renderDrawer();
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     expect(onClose.mock.calls).toEqual([[]]);
   });
 
@@ -113,7 +114,7 @@ describe('Drawer (native)', () => {
     const { onClose } = renderDrawer({ backdrop: false });
     const clear = screen.getByTestId('d-backdrop');
     expect(getComputedStyle(clear).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    fireEvent.click(clear);
+    pressWithMouse(clear);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -834,5 +835,38 @@ describe('edgePanelLength', () => {
     [undefined, undefined],
   ] as const)('reads %s as %s', (value, expected) => {
     expect(edgePanelLength(value)).toBe(expected);
+  });
+});
+
+describe('Drawer (native) kept mounted inside a Pressable', () => {
+  it.each([
+    ['the mouse', pressWithMouse],
+    ['a touch', tap],
+  ])('closes from a press outside by %s, and the parent is not pressed', async (_, press) => {
+    const card = vi.fn();
+    const closed = vi.fn();
+    function Card(): React.JSX.Element {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <Pressable onPress={card} testID="card">
+          <Drawer
+            open={open}
+            onClose={() => {
+              closed();
+              setOpen(false);
+            }}
+            dataTestId="d"
+          >
+            <RNText>Aviso</RNText>
+          </Drawer>
+        </Pressable>
+      );
+    }
+    render(<Card />);
+    press(screen.getByTestId('d-backdrop'));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(card).not.toHaveBeenCalled();
+    pressWithMouse(screen.getByTestId('card'));
+    expect(card).toHaveBeenCalledTimes(1);
   });
 });

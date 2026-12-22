@@ -13,3 +13,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `aria-label` and `aria-labelledby` name the paper, as a group: React Native's `Modal` forwards no accessible name to the device.
 - The dark paper is the plain `background.paper`, without the white overlay MUI mixes into an elevated dark paper.
 - Titles and raw text children are set in MUI's default `h6` and `body1` numbers; a host that re-themes MUI's typography moves the web only.
+- In a browser (react-native-web) opening puts the keyboard on the first control that takes it, where MUI puts it on the paper: a text field that comes first takes it, and a phone's browser may then raise its keyboard. Content long enough to scroll takes it before what is inside it. Tab and Shift+Tab go round the paper alone, and closing gives the focus back to what had it at opening. On a device opening focuses nothing.
