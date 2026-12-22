@@ -70,7 +70,7 @@ for (const name of Object.keys(nativeEntries)) {
   }
 }
 // The one pattern: `src/icons/glyphs/` holds a generated module per glyph
-// (`generate-icon-paths.mjs`), and 319 lines here would say nothing a `*` does
+// (`generate-icon-paths.mjs`), and a line for each here would say nothing a `*` does
 // not. `buildEntries` already emits each as its own `_internal` module. They
 // are plain data, so there is no `react-native` condition: Metro takes the
 // same file every web bundler does.

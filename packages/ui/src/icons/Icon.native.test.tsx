@@ -120,7 +120,7 @@ const GLYPHS = Object.values(import.meta.glob<IconGlyph>('./glyphs/*.ts', { eage
 
 describe('Icon glyph={…} (native)', () => {
   it('reads the glyph modules', () => {
-    expect(GLYPHS).toHaveLength(319);
+    expect(GLYPHS).toHaveLength(320);
   });
 
   it.each(GLYPHS.map((glyph) => [glyph.name, glyph] as const))('draws %s with the paths the web draws', (name, glyph) => {

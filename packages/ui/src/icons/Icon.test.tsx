@@ -132,8 +132,8 @@ describe('Icon glyph={…} (web)', () => {
   });
 
   // `ICON_PATHS` reaches every page that draws any Icon: a new glyph goes in importable-glyphs.json.
-  it('keeps the by-name table at its 83 glyphs', () => {
-    expect(ICON_NAMES).toHaveLength(83);
+  it('keeps the by-name table at its 84 glyphs', () => {
+    expect(ICON_NAMES).toHaveLength(84);
     expect(ICON_NAMES.filter((name) => IMPORTABLE_NAMES.includes(name))).toEqual([]);
   });
 
