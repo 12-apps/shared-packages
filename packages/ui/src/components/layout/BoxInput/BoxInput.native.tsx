@@ -3,6 +3,7 @@ import { TextInput } from 'react-native';
 
 import type { BoxInputProps } from './BoxInput.types.native';
 import { webAria, webDisabled } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { typeProps } from '../../form/Input/Input.native';
@@ -40,3 +41,4 @@ export const BoxInput = React.forwardRef<TextInput, BoxInputProps>(({ style: own
 
 BoxInput.displayName = 'BoxInput';
 (BoxInput as RowReadable).rowReadable = true;
+(BoxInput as InlineLevel).inlineLevel = true;

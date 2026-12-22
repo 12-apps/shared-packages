@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type TextStyle } 
 import { DRAWER_CONTENT_MIN_HEIGHT, DRAWER_CONTENT_PADDING_UNITS } from './Drawer.metrics';
 import type { DrawerContentProps } from './Drawer.types.native';
 import { fieldOf, revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -49,6 +50,7 @@ export function DrawerContent(props: DrawerContentProps): React.JSX.Element {
 }
 
 DrawerContent.displayName = 'DrawerContent';
+(DrawerContent as InlineLevel).inlineLevel = false;
 
 const isContent = (child: React.ReactNode): child is React.ReactElement<DrawerContentProps> =>
   React.isValidElement(child) && child.type === DrawerContent;

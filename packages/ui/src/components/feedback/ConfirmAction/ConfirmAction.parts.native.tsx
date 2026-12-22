@@ -10,6 +10,7 @@ import { Input } from '../../form/Input/Input.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Dialog, DialogActions, DialogContent, DialogHeader } from '../Dialog/Dialog.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export { typedMatches } from './ConfirmAction.match';
 
@@ -108,3 +109,5 @@ export function ConfirmActionDialog({
     </Dialog>
   );
 }
+
+(ConfirmActionDialog as InlineLevel).inlineLevel = true;
