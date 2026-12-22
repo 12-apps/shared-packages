@@ -10,6 +10,13 @@ import { inkOn, isTranslucent } from '../tokens/hold-contrast';
  */
 export const CardInkContext = React.createContext<string | null>(null);
 
+/**
+ * The web's half of the same ink. A dialog or a popover written inside the card
+ * keeps React's context through its portal, but not the card's DOM, so a painter
+ * writes `var(CARD_INK_VAR, its own ink)`. A paper drawn in place unsets it.
+ */
+export const CARD_INK_VAR = '--ui-card-ink';
+
 /** Grounds that let the card through, so its ink still reads on them. */
 const SEE_THROUGH = new Set(['transparent', 'selected', 'hover']);
 

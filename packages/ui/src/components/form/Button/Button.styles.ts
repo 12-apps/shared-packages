@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { themeContrast } from '../../../tokens/contrast';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
@@ -309,10 +310,17 @@ export const buttonInline = (theme: Theme): CSSObject => ({
  * What a SEE-THROUGH button (outline, ghost, text, glass) paints on a gradient
  * card. Its label is read on the card's fill, not on the page its own ink was
  * held for, so it writes the card's ink, with an edge of the same ink where it
- * lays no ground.
+ * lays no ground. On a paper written inside the card it keeps its own.
  */
 export function inkedOnCard(styles: CSSObject, ink: string | null | undefined): CSSObject {
   if (!ink) return styles;
-  const own = { color: ink, ...(styles.backgroundColor === 'transparent' ? { borderColor: ink } : {}) };
-  return { ...styles, ...own, '&:hover': { ...(styles['&:hover'] as CSSObject), ...own }, '&.active': { ...(styles['&.active'] as CSSObject), ...own } };
+  const onCard = (own: unknown): string => `var(${CARD_INK_VAR}, ${String(own)})`;
+  const bare = styles.backgroundColor === 'transparent';
+  const inked = (part: CSSObject = {}): CSSObject => ({
+    ...part,
+    ...(part.color ? { color: onCard(part.color) } : {}),
+    ...(part.border && bare ? { border: String(part.border).replace(/ solid (.+)$/, (_, own) => ` solid ${onCard(own)}`) } : {}),
+    ...(part.borderColor ? { borderColor: onCard(part.borderColor) } : {}),
+  });
+  return { ...inked(styles), '&:hover': inked(styles['&:hover'] as CSSObject), '&.active': inked(styles['&.active'] as CSSObject) };
 }

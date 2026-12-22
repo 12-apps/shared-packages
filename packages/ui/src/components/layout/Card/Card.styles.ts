@@ -16,6 +16,7 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
+import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { themeContrast, themeHoverFill } from '../../../tokens/contrast';
 import { hoverUnderInk } from '../../../tokens/hover-fill';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
@@ -143,6 +144,9 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
     surface: {
       background: cardGradient(theme, false),
       color: theme.palette.primary.contrastText,
+      // Doubled, so a gradient card nested in another outranks the outer card's unset.
+      '&&': { [CARD_INK_VAR]: theme.palette.primary.contrastText },
+      '& :where(.MuiPaper-root)': { [CARD_INK_VAR]: 'initial' },
       boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },

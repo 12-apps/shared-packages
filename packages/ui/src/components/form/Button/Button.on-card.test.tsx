@@ -4,7 +4,9 @@
  * The two see-through layers made a ground nobody chose the ink for: the label
  * read 8.89:1 before the theme computed its roles, and 3.18:1 after.
  */
+import Paper from '@mui/material/Paper/index.js';
 import { render, screen } from '@testing-library/react';
+import type * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Button } from './Button';
@@ -14,7 +16,10 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn, isTranslucent } from '../../../tokens/hold-contrast';
 import { themeHoverFill } from '../../../tokens/scales';
 import { createUiTheme } from '../../../tokens/theme';
+import { Popover } from '../../data-display/Popover/Popover';
+import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Card } from '../../layout/Card/Card';
+import { Drawer } from '../../layout/Drawer/Drawer';
 
 const SEEDS = ['rgba(21, 101, 192, 0.6)', 'rgba(233, 30, 99, 0.6)', 'rgba(14, 159, 110, 0.4)'];
 const CASES = SEEDS.flatMap((seed) =>
@@ -30,6 +35,16 @@ const declared = (button: HTMLElement, state: '' | ':hover'): CSSStyleDeclaratio
     .map((rule) => rule.style);
 const lastOf = (rules: CSSStyleDeclaration[], property: string): string =>
   rules.map((rule) => rule.getPropertyValue(property)).filter(Boolean).at(-1) ?? '';
+/** The colour painted: `var(--name, own)` is the name's value on the nearest element that states it, or `own`. */
+const painted = (element: HTMLElement, value: string): string => {
+  const [, name, own] = /^var\((--[\w-]+),\s*(.+)\)$/.exec(value) ?? [];
+  if (name === undefined || own === undefined) return value;
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const stated = getComputedStyle(node).getPropertyValue(name).trim();
+    if (stated) return stated === 'initial' ? own : stated;
+  }
+  return own;
+};
 const coloursIn = (value: string): string[] => value.match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
 
 describe('a filled Button of a translucent brand on a gradient Card', () => {
@@ -88,8 +103,42 @@ describe('a see-through Button on a gradient Card', () => {
     const button = screen.getByTestId('on-card');
     const [rest, hover] = [declared(button, ''), declared(button, ':hover')];
     const card = theme.palette.primary.contrastText;
-    expect(lastOf(rest, 'color')).toBe(card);
-    expect(lastOf(hover, 'color')).toBe(card);
+    expect(painted(button, lastOf(rest, 'color'))).toBe(card);
+    expect(painted(button, lastOf(hover, 'color'))).toBe(card);
     for (const ground of under(theme, lastOf(rest, 'background-color'))) expect(exactSeen(card, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/** Each lays its own paper. All but the last leave the card's DOM through a portal and keep its React context. */
+const SURFACES: Record<string, (content: React.ReactElement) => React.ReactElement> = {
+  Dialog: (content) => <Dialog open>{content}</Dialog>,
+  Drawer: (content) => <Drawer open onClose={() => undefined}>{content}</Drawer>,
+  Popover: (content) => <Popover open anchorEl={document.body}>{content}</Popover>,
+  'nonModal Popover': (content) => <Popover nonModal open anchorEl={document.body}>{content}</Popover>,
+  'Paper in place': (content) => <Paper>{content}</Paper>,
+};
+
+describe('a see-through Button on a paper written inside a gradient Card', () => {
+  const cases = Object.keys(SURFACES).flatMap((surface) =>
+    (['light', 'dark'] as const).flatMap((mode) => (['outline', 'ghost', 'text', 'glass'] as const).map((variant) => ({ surface, mode, variant }))),
+  );
+
+  it.each(cases)('$variant in a $surface writes its own ink, not the card\u2019s, $mode', ({ surface, mode, variant }) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+    const button = <Button variant={variant} data-testid="on-paper">Abrir</Button>;
+    const inks = (): string[] => {
+      const drawn = screen.getByTestId('on-paper');
+      return (['', ':hover'] as const).map((state) => painted(drawn, lastOf(declared(drawn, state), 'color')));
+    };
+    const { unmount } = render(<ThemeProvider theme={theme}>{button}</ThemeProvider>);
+    const own = inks();
+    unmount();
+    render(
+      <ThemeProvider theme={theme}>
+        <Card variant="gradient">{SURFACES[surface]?.(button)}</Card>
+      </ThemeProvider>,
+    );
+    expect(own).not.toContain(theme.palette.primary.contrastText);
+    expect(inks()).toEqual(own);
   });
 });
