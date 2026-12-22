@@ -455,7 +455,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -726,6 +726,14 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/Columns`
 **Docs**: `src/components/layout/Columns/Columns.md`
 **Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.
+
+### ChoiceRow
+**Purpose**: The options of one question: two equal columns when both fit, stacked whole when they do not (web AND React Native)
+**Use Cases**: "Charge now / Charge later", yes or no, a payment method — any two to a few `Button`s or `RowButton`s that answer one question
+**Features**: two options measured against the row's OWN width (never the window's), three or more always stacked, one as wide as a column of two; `label` names the group; `maxWidth` caps two; `gap`; options fill their cell with no `fullWidth`; a label longer than the row wraps in its stacked button; measured again on a resize, a changed label and a late font
+**Location**: `src/components/layout/ChoiceRow`
+**Docs**: `src/components/layout/ChoiceRow/ChoiceRow.md`
+**Native**: yes — `@12-apps/ui/layout/ChoiceRow` resolves to `ChoiceRow.native.tsx` under Metro; a row of two is transparent until it has measured itself, the gaps are in `NATIVE-NOTES.md`.
 
 ### Accordion
 **Purpose**: Collapsible content sections
