@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, StyleSheet, type EmitterSubscription, type KeyboardEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Keyboard, Platform, StyleSheet, type EmitterSubscription, type KeyboardEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PickerSheet, type PickerSheetProps } from './index.native';
@@ -26,6 +26,7 @@ vi.mock('react-native', async (importOriginal) => {
     });
   return {
     ...actual,
+    Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } },
     Modal: record(actual.Modal, 'Modal'),
     Pressable: record(actual.Pressable, 'Pressable'),
     TextInput: record(actual.TextInput, 'TextInput'),
@@ -309,6 +310,17 @@ describe('PickerSheet on React Native: the list', () => {
     expect(field()).not.toHaveAttribute('aria-controls');
     rerender(element());
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('speaks the empty text on iOS, which has no live region', () => {
+    const announce = vi.fn();
+    // react-native-web has no such method: only iOS calls it.
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: announce });
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    show({ emptyText: (query) => `Nada para "${query}"` });
+    expect(announce).not.toHaveBeenCalled();
+    type('zzz');
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Nada para "zzz"', { queue: true });
   });
 
   it('opens empty with no list, and draws the foot under it', () => {

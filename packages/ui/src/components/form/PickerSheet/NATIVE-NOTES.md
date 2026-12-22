@@ -10,6 +10,5 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - There is no hover highlight; a pressed row or close button shows the wash instead. That wash and the rule under the head are a share of the divider's own strength, so they are fainter than the web's, which names an alpha for the divider and draws it stronger than the divider itself.
 - The search, check and close marks are the library's filled glyphs at the web's sizes; the web draws its own 2px strokes.
 - The sheet and the search field sit on the theme's `background.paper` (white under the field in light mode): the native theme has no `uiSurfaces.raised` step.
-- The empty text is announced through a polite live region in a browser and on Android; iOS reads it when it is reached.
 - The sheet does not pad the bottom safe area itself, as the `Dialog` sheet does not, and has no swipe down to close: it closes from its ✕, the backdrop, Escape (react-native-web) and Android's Back.
 - Sizes and type follow the theme's density factor; the web's follow the MUI type scale.

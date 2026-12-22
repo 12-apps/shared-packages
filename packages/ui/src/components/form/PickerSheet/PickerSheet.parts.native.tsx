@@ -26,6 +26,7 @@ import {
 import type { PickerSheetListState } from './PickerSheet.state';
 import type { PickerSheetProps } from './PickerSheet.types';
 import { Icon } from '../../../icons/Icon.native';
+import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria, webKeepsFocus, webRole } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { tapReach } from '../../../platform/tap-reach';
@@ -51,8 +52,7 @@ export function PickerSheetHead({ kicker, title, closeLabel, onClose, dataTestId
         aria-label={closeLabel}
         testID={`${dataTestId}-close`}
         hitSlop={tapReach(closeButtonSize(theme))}
-        // The press event stays here: `onClose` takes nothing.
-        onPress={() => onClose()}
+        onPress={onClose}
         style={({ pressed }) => closeButtonStyle(theme, { pressed, focused })}
         {...handlers}
       >
@@ -157,6 +157,7 @@ interface ListProps extends Pick<PickerSheetProps, 'createLabel' | 'createMeta' 
 /** Shown when nothing matches and nothing can be created. */
 function EmptyText({ text, dataTestId }: { text: string; dataTestId: string }): React.JSX.Element {
   const theme = useUiTheme();
+  useAnnouncement(text, 'polite');
   return (
     <View
       {...webRole('status')}
