@@ -93,7 +93,7 @@ export function ProgressContent({
 }
 
 const styles = StyleSheet.create({
-  clip: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', pointerEvents: 'none' },
+  clip: { ...StyleSheet.absoluteFill, overflow: 'hidden', pointerEvents: 'none' },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
   label: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   // The label says why the button waits, so a long one wraps, as on the web, and is never cut.
