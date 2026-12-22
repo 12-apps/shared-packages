@@ -7,6 +7,7 @@ import type { RbacGrantsOption } from './grants';
 import type { RbacInvitesPort } from './invites';
 import type { RbacNotifyPort } from './notifications';
 import type { InputProblem } from './problems';
+import type { RbacRoleGrantCheckOption } from './role-grant-check';
 
 /**
  * What every route in this surface shares (12-13): the actor, the request, the
@@ -213,7 +214,7 @@ export const GLOBAL_SCOPE = 'GLOBAL' as const;
 export interface RbacServerConfig<
   P extends string = string,
   E extends Record<string, unknown> = Record<string, unknown>,
-> extends RbacGrantsOption {
+> extends RbacGrantsOption, RbacRoleGrantCheckOption {
   /** Prisma-shaped client for the five owned models, through the seam. */
   db: RbacDbProvider;
   /**

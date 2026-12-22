@@ -28,3 +28,8 @@ export const External: Story = {
 export const AsAButton: Story = {
   args: { to: '/settings', appearance: 'button', children: 'Open settings', dataTestId: 'link' },
 };
+
+/** `minTapHeight` on a text link: a 40px box to press, the words and their line where they were. */
+export const TextTapHeight: Story = {
+  args: { to: '/settings', minTapHeight: 40, children: 'Open settings', dataTestId: 'link' },
+};

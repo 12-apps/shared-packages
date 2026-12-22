@@ -118,10 +118,13 @@ The route copy (`MarketplaceServerCopy`) and each adapter's copy
 required config; pt-BR and en-US packs ship beside each. The 99Food adapter
 needs nothing else: its API host and its portal are built in. So a host that
 registered it only when their URLs were set must keep another gate: 99Food's
-order calls do not work yet (README, "99Food"). The Rappi adapter requires its
-`apiBaseUrl` and `tokenUrl` per environment (on Rappi's country domains), its
-`portalUrl` and its `amountUnit` (how Rappi states money for the host's
-country); see the README's Rappi section for what is still ESTIMATED.
+order read and order calls do not work yet (README, "99Food"). A 99Food
+connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
+and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
+adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
+country domains), its `portalUrl` and its `amountUnit` (how Rappi states money
+for the host's country); see the README's Rappi section for what is still
+ESTIMATED.
 
 ## 4. What the origin host changes when it adopts this package
 

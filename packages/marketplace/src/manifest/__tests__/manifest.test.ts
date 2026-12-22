@@ -7,6 +7,7 @@ import {
   assertExportsMirror,
   defineManifest,
   defineServerManifest,
+  defineWebManifest,
 } from "@12-apps/wiring/producer";
 import { createWiringHost } from "@12-apps/wiring/consumer";
 
@@ -24,6 +25,8 @@ import { MARKETPLACE_JOBS } from "../../server/jobs";
 import { MARKETPLACE_SERVER_COPY_EN_US } from "../../server/en-US";
 import { marketplaceManifest } from "..";
 import { marketplaceServerManifest } from "../server";
+import { marketplaceWebManifest } from "../web";
+import { createWebMarketplace } from "../../react";
 
 /**
  * The wiring-compliance suite: the producer's assertions (the contract is a
@@ -47,6 +50,13 @@ describe("the manifests", () => {
   it("pass the producer assertions", () => {
     expect(defineManifest(marketplaceManifest)).toBe(marketplaceManifest);
     expect(defineServerManifest(marketplaceManifest, marketplaceServerManifest)).toBe(marketplaceServerManifest);
+    expect(defineWebManifest(marketplaceManifest, marketplaceWebManifest)).toBe(marketplaceWebManifest);
+  });
+
+  it("offer the connections card as the web surface, at its own subpath", () => {
+    expect(marketplaceManifest.web).toEqual(["surface"]);
+    expect(marketplaceWebManifest.surface.create).toBe(createWebMarketplace);
+    expect(Object.keys(packageJson.exports)).toContain("./manifest/web");
   });
 
   it("declare the identity, the inventory and the namespace", () => {
