@@ -69,8 +69,10 @@ describe("the time the token port asks a job to wait", () => {
 });
 
 /** The detail of the order asked for, for the connected shop. */
-const detail = (request: MarketplaceHttpRequest) =>
-  orderAnswer(storeDelivery({ order_id: new URL(request.url).searchParams.get("order_id"), shop: { app_shop_id: SPEC_MERCHANT_ID } }));
+const detail = (request: MarketplaceHttpRequest) => {
+  const { order_id } = Object.fromEntries(new URL(request.url).searchParams);
+  return orderAnswer(storeDelivery({ order_id, shop: { app_shop_id: SPEC_MERCHANT_ID } }));
+};
 
 /**
  * 99Food as FUT-6196 recorded it, on a clock: one `get` per 30 s, and a token
