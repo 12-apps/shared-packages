@@ -96,7 +96,7 @@ needs the same package. See [HtmlFrame](./src/components/media/HtmlFrame/HtmlFra
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **83 of 182** public subpaths carry a `react-native` condition.
+Ported: **83 of 183** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
