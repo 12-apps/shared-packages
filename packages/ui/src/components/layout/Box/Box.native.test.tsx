@@ -231,9 +231,10 @@ describe('Box (native)', () => {
 /** A rounded scroller clips to its corner, as the web's `overflow: auto` does (FUT-8111). */
 describe('Box (native), scroll', () => {
   const realOs = Platform.OS;
-  afterEach(() => {
-    Platform.OS = realOs;
-  });
+  const onPlatform = (os: typeof Platform.OS): void => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+  };
+  afterEach(() => onPlatform(realOs));
 
   const outer = (element: React.ReactElement): HTMLElement => {
     render(element);
@@ -275,7 +276,7 @@ describe('Box (native), scroll', () => {
   });
 
   it('keeps androidElevation beside the clip', () => {
-    Platform.OS = 'android';
+    onPlatform('android');
     const box = outer(<Box scroll radius={24} androidElevation={8} dataTestId="s" />);
     expect(box).toHaveStyle(clipped);
   });
@@ -285,7 +286,7 @@ describe('Box (native), scroll', () => {
     ['android', true],
     ['web', true],
   ] as const)('on %s, a style with an iOS shadow is clipped: %s', (os, clips) => {
-    Platform.OS = os;
+    onPlatform(os);
     const box = outer(<Box scroll radius={24} style={{ shadowOpacity: 0.3, shadowRadius: 4 }} dataTestId="s" />);
     expect(box.style.overflowY === 'hidden').toBe(clips);
   });
