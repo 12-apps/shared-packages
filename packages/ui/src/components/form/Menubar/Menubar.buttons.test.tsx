@@ -5,8 +5,10 @@
  * in light, 1.37 before. jsdom keeps the last rule and not the strongest, so these
  * read the declarations the bar's own rule gives the element.
  */
+import { __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react';
 import { ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Menubar, MenubarGroup } from './Menubar';
@@ -27,9 +29,20 @@ const FLAGS = { size: 'md', glow: false, pulse: false, transparent: false, glass
 const themeOf = (mode: 'light' | 'dark', primary?: string, text = 4.5) =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: primary ? { primary } : {} })));
 
+/** Drops the rules of the renders before: jsdom walks them all for every style it computes. */
+const FreshSheet = () => {
+  const cache = useEmotionCache();
+  useState(() => {
+    cache?.sheet.flush();
+    if (cache) cache.inserted = {};
+  });
+  return null;
+};
+
 const show = (theme: ReturnType<typeof themeOf>, endContent: React.ReactNode, bar: Partial<MenubarProps> = {}) =>
   render(
     <ThemeProvider theme={theme}>
+      <FreshSheet />
       <Menubar ariaLabel="bar" items={[]} color="primary" endContent={endContent} {...bar} />
     </ThemeProvider>,
   );
