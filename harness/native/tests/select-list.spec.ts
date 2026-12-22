@@ -18,6 +18,11 @@ async function openList(page: Page, id: string): Promise<void> {
   await expect(page.getByRole('listbox')).toBeVisible();
 }
 
+/** The focus is on this element; retried until it is. */
+async function expectFocusOn(page: Page, id: string): Promise<void> {
+  await expect(page.locator(`[data-testid="${id}"]:focus`)).toHaveCount(1);
+}
+
 /** The option values whose middle point answers something else: covered, clipped or off the window. */
 async function unreachable(page: Page, id: string): Promise<string[]> {
   return page.evaluate((field) => {
@@ -27,7 +32,7 @@ async function unreachable(page: Page, id: string): Promise<string[]> {
       .filter((option) => {
         // Scrolls the list alone: the page itself may not move to make room.
         const scroller = option.closest('[role="listbox"]')?.firstElementChild;
-        if (scroller) scroller.scrollTop = (option as HTMLElement).offsetTop - 48;
+        scroller?.scroll({ top: (option as HTMLElement).offsetTop - 48 });
         const box = option.getBoundingClientRect();
         const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
         return hit?.closest('[role="option"]') !== option;
@@ -84,23 +89,22 @@ test.describe("a Select's open list is above the page", () => {
     await openList(page, 'last');
     await page.mouse.click(195, 830);
     await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(page.getByTestId('last-select')).toBeFocused();
+    await expectFocusOn(page, 'last-select');
     await expect(page.getByTestId('last-value')).toHaveText('Escolhido: ');
   });
 
   test('the keyboard opens, picks and comes back to the field', async ({ page }) => {
     await openPage(page, 390, 844);
-    await page.getByTestId('last-select').focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByTestId('last-option-alfa')).toBeFocused();
+    await page.getByTestId('last-select').press('ArrowDown');
+    await expectFocusOn(page, 'last-option-alfa');
     await page.keyboard.press('Tab');
-    await expect(page.getByTestId('last-option-beta')).toBeFocused();
+    await expectFocusOn(page, 'last-option-beta');
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('last-value')).toHaveText('Escolhido: beta');
-    await expect(page.getByTestId('last-select')).toBeFocused();
+    await expectFocusOn(page, 'last-select');
     // Open again on the chosen one.
     await page.keyboard.press('Space');
-    await expect(page.getByTestId('last-option-beta')).toBeFocused();
+    await expectFocusOn(page, 'last-option-beta');
   });
 
   test('in a dialog every option is reachable, and Escape closes the list before the dialog', async ({ page }) => {
@@ -111,7 +115,7 @@ test.describe("a Select's open list is above the page", () => {
       await expect.poll(() => unreachable(page, 'in-dialog'), `${width}`).toEqual([]);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('listbox')).toHaveCount(0);
-      await expect(page.getByTestId('in-dialog-select')).toBeFocused();
+      await expectFocusOn(page, 'in-dialog-select');
       await expect(page.getByTestId('list-dialog')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('list-dialog')).toHaveCount(0);
@@ -136,11 +140,10 @@ test.describe("a Select's open list is above the page", () => {
     await openList(page, 'last');
     await page.mouse.move(195, 490);
     await page.mouse.wheel(0, 150);
-    // Two frames: a scroll the page had taken would be drawn by then.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    expect(await field.boundingBox()).toEqual(before);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
+    // A scroll the page had taken would be drawn by now, and nothing puts it back.
+    expect(await field.boundingBox()).toEqual(before);
     await page.mouse.wheel(0, 150);
     await expect.poll(async () => (await field.boundingBox())?.y).toBeLessThan(before?.y ?? 0);
   });

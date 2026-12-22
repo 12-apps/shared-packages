@@ -17,16 +17,16 @@ const OPTIONS = [
   { value: 'c', label: 'Gama', disabled: true },
 ];
 
+/** Puts the field at this box in the window: what the renderer answers from now on. */
+function putField(x: number, y: number, width: number): void {
+  vi.spyOn(UIManager, 'measureInWindow').mockImplementation((_node, done) => done(x, y, width, 40));
+}
+
 let layout: LaidOut;
-/** The field's box in the window, as the renderer answers it now. */
-let field = { x: 20, y: 100, width: 300, height: 40 };
 
 beforeEach(() => {
   layout = layOut(WINDOW, LIST);
-  field = { x: 20, y: 100, width: 300, height: 40 };
-  vi.spyOn(UIManager, 'measureInWindow').mockImplementation((_node, done) => {
-    done(field.x, field.y, field.width, field.height);
-  });
+  putField(20, 100, 300);
 });
 
 afterEach(() => {
@@ -37,11 +37,11 @@ afterEach(() => {
 const trigger = (id = 's'): HTMLElement => screen.getByTestId(`${id}-select`);
 const paper = (id = 's'): HTMLElement => screen.getByTestId(`${id}-select-list-paper`);
 
-async function open(props: Partial<SelectProps> = {}): Promise<ReturnType<typeof render>> {
+async function open(props: Partial<SelectProps> = {}): Promise<ReturnType<typeof render> & { laid: LaidOut }> {
   const view = render(<Select dataTestId="s" options={OPTIONS} {...props} />);
   fireEvent.click(trigger());
   await layout.settle();
-  return view;
+  return { ...view, laid: layout };
 }
 
 describe('the open list (native): its place', () => {
@@ -52,7 +52,7 @@ describe('the open list (native): its place', () => {
   });
 
   it('stays whole inside the window near its bottom and its right-hand edge', async () => {
-    field = { x: 200, y: 740, width: 180, height: 40 };
+    putField(200, 740, 180);
     await open();
     const at = drawnAt(paper());
     expect(at.bottom).toBe(WINDOW.height - POPOVER_EDGE_GAP);
@@ -60,33 +60,32 @@ describe('the open list (native): its place', () => {
   });
 
   it('is never wider than the window leaves room for', async () => {
-    field = { x: 0, y: 100, width: 390, height: 40 };
+    putField(0, 100, 390);
     await open();
     expect(screen.getByRole('listbox')).toHaveStyle({ width: `${WINDOW.width - 2 * POPOVER_EDGE_GAP}px` });
   });
 
   it('follows the field when the window changes size', async () => {
-    await open();
-    field = { x: 40, y: 60, width: 500, height: 40 };
-    layout.resizeWindow({ width: 900, height: 600 });
-    await layout.settle();
+    const { laid } = await open();
+    putField(40, 60, 500);
+    laid.resizeWindow({ width: 900, height: 600 });
+    await laid.settle();
     expect(drawnAt(paper())).toMatchObject({ left: 40, top: 100 });
     expect(screen.getByRole('listbox')).toHaveStyle({ width: '500px' });
   });
 
   it('puts the soft keyboard away, and goes with the field when the page moves it back', async () => {
-    let hidden = (): void => undefined;
     const remove = vi.fn();
-    vi.spyOn(Keyboard, 'addListener').mockImplementation((_event, listener) => {
-      hidden = () => (listener as () => void)();
-      return { remove } as unknown as ReturnType<typeof Keyboard.addListener>;
-    });
+    const listen = vi
+      .spyOn(Keyboard, 'addListener')
+      .mockReturnValue({ remove } as unknown as ReturnType<typeof Keyboard.addListener>);
     const dismiss = vi.spyOn(Keyboard, 'dismiss');
-    const { unmount } = await open();
+    const { unmount, laid } = await open();
     expect(dismiss).toHaveBeenCalledTimes(1);
-    field = { ...field, y: 300 };
-    act(() => hidden());
-    await layout.settle();
+    expect(listen).toHaveBeenCalledWith('keyboardDidHide', expect.any(Function));
+    putField(20, 300, 300);
+    act(() => listen.mock.calls.forEach(([, hidden]) => (hidden as () => void)()));
+    await laid.settle();
     expect(drawnAt(paper()).top).toBe(340);
     unmount();
     expect(remove).toHaveBeenCalled();
