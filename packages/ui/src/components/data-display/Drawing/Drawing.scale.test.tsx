@@ -19,6 +19,7 @@ describe('Drawing (web) with a root sized by width and height alone', () => {
     ['px', 'width="50px" height="40px"', '0 0 50 40'],
     ['absolute units', `height='1in' width='12pt'`, '0 0 16 96'],
     ['decimals', 'width="10.5" height=".5"', '0 0 10.5 0.5'],
+    ['an exponent and a plus sign', 'width="5e1" height="+4E+1px"', '0 0 50 40'],
   ])('reads %s', (_case, attributes, expected) => {
     expect(viewBox(attributes)).toBe(expected);
   });
@@ -32,6 +33,7 @@ describe('Drawing (web) with a root sized by width and height alone', () => {
     ['a percentage', 'width="100%" height="40"'],
     ['a font unit', 'width="2em" height="2em"'],
     ['a zero', 'width="0" height="40"'],
+    ['a number past what a double holds', 'width="1e999" height="40"'],
     ['the size of something else', 'data-width="5" stroke-width="5" height="40"'],
     ['the size inside another value', `aria-label='width="5"' height="40"`],
   ])('adds none for %s', (_case, attributes) => {

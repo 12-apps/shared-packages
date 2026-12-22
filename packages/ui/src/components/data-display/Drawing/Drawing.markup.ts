@@ -19,7 +19,7 @@ const REFERENCE = /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|&([A-Za-z_:][\w.:-]*
 /** The most text the declared entities may add to one document. */
 const ENTITY_BUDGET = 1_000_000;
 const ATTRIBUTE = /([^\s"'=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-const LENGTH = /^\s*(\d+(?:\.\d+)?|\.\d+)(px|pt|pc|mm|cm|in|q)?\s*$/i;
+const LENGTH = /^\s*(\+?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)(px|pt|pc|mm|cm|in|q)?\s*$/i;
 /** CSS px in one of each absolute unit. */
 const PIXELS = new Map([
   ['px', 1],
@@ -76,7 +76,8 @@ function fromRoot(svg: string): string {
 /** An absolute length in px, or 0 for one that names no size of its own (`50%`, `2em`). */
 function pixels(length: string | undefined): number {
   const [, size, unit = 'px'] = LENGTH.exec(length ?? '') ?? [];
-  return size === undefined ? 0 : Number(size) * (PIXELS.get(unit.toLowerCase()) ?? 0);
+  const value = Number(size) * (PIXELS.get(unit.toLowerCase()) ?? 0);
+  return Number.isFinite(value) ? value : 0;
 }
 
 /**
