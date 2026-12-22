@@ -105,7 +105,7 @@ function LegExits(props: TerminalWaitProps & { leg: FlowLeg; onManual: (via: Els
   const own = leg.exits.filter((exit) => !instead.includes(exit) && !isManual(exit));
   function button(id: string, label: string, onClick: () => void, rank: ActionRank): JSX.Element {
     return (
-      <ActionButton key={id} rank={rank} onClick={onClick} data-testid={`${dataTestId}-${id}`}>
+      <ActionButton key={id} rank={rank} onClick={onClick} dataTestId={`${dataTestId}-${id}`}>
         {label}
       </ActionButton>
     );
@@ -122,7 +122,7 @@ function LegExits(props: TerminalWaitProps & { leg: FlowLeg; onManual: (via: Els
       {choosing ? (
         <Box role="group" aria-label={copy.otherLabel} sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
           {tenders.map((tender) => (
-            <ActionButton key={tender.id} rank="secondary" onClick={() => run.other(tender.id)} data-testid={`${dataTestId}-other-${tender.id}`}>
+            <ActionButton key={tender.id} rank="secondary" onClick={() => run.other(tender.id)} dataTestId={`${dataTestId}-other-${tender.id}`}>
               {tender.name}
             </ActionButton>
           ))}
@@ -250,7 +250,7 @@ export function TerminalWait(props: TerminalWaitProps): JSX.Element {
       <LegCard flow={flow} index={index} leg={leg} props={props} />
       <LegExits key={`${index}:${leg.status}`} {...props} leg={leg} onManual={setManual} />
       {pending === null ? null : (
-        <ActionButton rank="secondary" onClick={() => run.cancelPending()} data-testid={`${dataTestId}-cancel-pending`}>
+        <ActionButton rank="secondary" onClick={() => run.cancelPending()} dataTestId={`${dataTestId}-cancel-pending`}>
           {copy.cancelPending(money(pending.amountCents))}
         </ActionButton>
       )}

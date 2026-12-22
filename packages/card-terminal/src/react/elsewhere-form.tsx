@@ -113,10 +113,10 @@ export function ElsewhereForm(props: ElsewhereFormProps): JSX.Element {
         </Alert>
       ) : null}
       <ChoiceRow dataTestId={`${dataTestId}-actions`}>
-        <ActionButton rank="primary" onClick={confirm} data-testid={`${dataTestId}-confirm`}>
+        <ActionButton rank="primary" onClick={confirm} dataTestId={`${dataTestId}-confirm`}>
           {copy.confirm(money)}
         </ActionButton>
-        <ActionButton rank="secondary" onClick={onBack} data-testid={`${dataTestId}-back`}>
+        <ActionButton rank="secondary" onClick={onBack} dataTestId={`${dataTestId}-back`}>
           {copy.back}
         </ActionButton>
       </ChoiceRow>

@@ -87,10 +87,10 @@ export function ReceivedTwiceBand({ money, copy, confirmCopy, onAct, onDone, dat
         <>
           <Question title={copy.title(money)} lede={copy.lede} />
           <ChoiceRow label={copy.title(money)}>
-            <ActionButton rank="primary" onClick={() => setChosen('give-back')} data-testid={`${dataTestId}-give-back`}>
+            <ActionButton rank="primary" onClick={() => setChosen('give-back')} dataTestId={`${dataTestId}-give-back`}>
               {copy.giveBack(money)}
             </ActionButton>
-            <ActionButton rank="secondary" onClick={() => setChosen('refund-card')} data-testid={`${dataTestId}-refund-card`}>
+            <ActionButton rank="secondary" onClick={() => setChosen('refund-card')} dataTestId={`${dataTestId}-refund-card`}>
               {copy.refundCard}
             </ActionButton>
           </ChoiceRow>
@@ -151,15 +151,15 @@ export function OverCaptureChoice(props: OverCaptureChoiceProps): JSX.Element {
     <Band dataTestId={dataTestId} band={band}>
       <Question title={copy.title(excess)} lede={copy.lede} />
       <ChoiceRow label={copy.title(excess)}>
-        <ActionButton rank="primary" onClick={() => setChosen('change')} data-testid={`${dataTestId}-change`}>
+        <ActionButton rank="primary" onClick={() => setChosen('change')} dataTestId={`${dataTestId}-change`}>
           {labels.change}
         </ActionButton>
         {buyer === null ? null : (
-          <ActionButton rank="secondary" onClick={() => setChosen('credit')} data-testid={`${dataTestId}-credit`}>
+          <ActionButton rank="secondary" onClick={() => setChosen('credit')} dataTestId={`${dataTestId}-credit`}>
             {labels.credit}
           </ActionButton>
         )}
-        <ActionButton rank="tertiary" onClick={() => setChosen('refund-and-charge')} data-testid={`${dataTestId}-refund-and-charge`}>
+        <ActionButton rank="tertiary" onClick={() => setChosen('refund-and-charge')} dataTestId={`${dataTestId}-refund-and-charge`}>
           {labels['refund-and-charge']}
         </ActionButton>
       </ChoiceRow>
