@@ -37,12 +37,12 @@ export const MODAL_BORDER_WIDTH = 1;
 /**
  * `glass`: a 0.1 wash of the paper behind a 20px blur (web only), inside a
  * primary hairline. React Native has no backdrop blur, so a 0.1 wash would let
- * the page read through the text: native paints the paper at
- * `nativeFillAlpha` instead, which hides it.
+ * the page read through the text (0.94 still dropped a button under 4.5:1):
+ * native paints the paper opaque, at `nativeFillAlpha`, which hides it.
  */
 export const MODAL_GLASS = {
   backgroundAlpha: 0.1,
-  nativeFillAlpha: 0.94,
+  nativeFillAlpha: 1,
   blurPx: 20,
   borderAlpha: 0.2,
   shadow: { offsetY: 8, blurRadius: 32, alpha: 0.1 },

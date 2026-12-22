@@ -130,7 +130,7 @@ function surface(theme: UiTheme, a: ModalLookArgs): ViewStyle {
 
   // With no backdrop blur, a see-through wash lets the page behind read
   // through the panel's text: gradient's first stop is laid on the paper as an
-  // opaque tint, and glass is paper at `nativeFillAlpha`.
+  // opaque tint, and glass is the paper at `nativeFillAlpha` (opaque).
   const fill = a.gradient
     ? blend(background.paper, primary.main, MODAL_GRADIENT.stopAlpha)
     : a.glass

@@ -9,13 +9,14 @@ import {
   modalContentPadding,
   modalLook,
   modalRadius,
+  modalTextStyle,
   modalWidth,
   type ModalLookArgs,
   type ModalWindow,
 } from './Modal.look.native';
 import { MODAL_WIDTH_PX } from './Modal.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, blend } from '../../../tokens/color';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { BLACK, type UiShadow } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
@@ -242,10 +243,10 @@ describe('Modal (native) look', () => {
     expect(panel.borderWidth).toBeUndefined();
   });
 
-  it('paints glass as mostly opaque paper inside a primary hairline, dropped 8 over 32', () => {
+  it('paints glass as opaque paper inside a primary hairline, dropped 8 over 32', () => {
     const { panel } = look({ glass: true });
     // No backdrop blur on native: the 0.1 wash would let the page read through the text.
-    expect(panel.backgroundColor).toBe(alpha(theme.palette.background.paper, 0.94));
+    expect(panel.backgroundColor).toBe(alpha(theme.palette.background.paper, 1));
     expect(panel).toMatchObject({ borderWidth: 1, borderColor: alpha(theme.palette.primary.main, 0.2) });
     expect(shadows(panel)).toEqual([
       { offsetX: 0, offsetY: 8, blurRadius: 32, spreadDistance: 0, color: alpha(BLACK, 0.1) },
@@ -265,6 +266,23 @@ describe('Modal (native) look', () => {
     expect(look({ gradient: true }).panel.backgroundColor).toBe(
       blend(theme.palette.background.paper, theme.palette.primary.main, 0.1),
     );
+  });
+
+  it('keeps its own text at 4.5:1 or more on every fill, light and dark, hiding the page behind', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const themed = createUiTheme({ mode });
+      for (const flags of [{}, { glass: true }, { gradient: true }, { glass: true, gradient: true }]) {
+        const { panel } = modalLook(
+          themed,
+          { variant: 'center', size: 'md', borderRadius: 'lg', glass: false, gradient: false, glow: false, pulse: false, ...flags },
+          PHONE,
+        );
+        const fill = String(panel.backgroundColor);
+        // Opaque: nothing behind the panel reaches its text.
+        expect(decomposeColor(fill).values[3] ?? 1).toBe(1);
+        expect(getContrastRatio(String(modalTextStyle(themed).color), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it('darkens the scrim to half, or a fifth for glass', () => {
