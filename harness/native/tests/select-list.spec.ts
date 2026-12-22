@@ -128,4 +128,20 @@ test.describe("a Select's open list is above the page", () => {
     }).toPass();
     await expect.poll(() => unreachable(page, 'last')).toEqual([]);
   });
+
+  test('the page does not scroll away from under an open list', async ({ page }) => {
+    await openPage(page, 390, 500);
+    const field = page.getByTestId('last-select');
+    const before = await field.boundingBox();
+    await openList(page, 'last');
+    await page.mouse.move(195, 490);
+    await page.mouse.wheel(0, 150);
+    // Two frames: a scroll the page had taken would be drawn by then.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await field.boundingBox()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await page.mouse.wheel(0, 150);
+    await expect.poll(async () => (await field.boundingBox())?.y).toBeLessThan(before?.y ?? 0);
+  });
 });
