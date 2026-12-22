@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box/index.js';
 import React from 'react';
 
+import { FilePicker } from '../FilePicker';
 import { useUploadButton } from './UploadButton.hooks';
 import {
   UploadDropzone,
@@ -31,7 +32,7 @@ const UploadButton = React.forwardRef<HTMLInputElement, UploadButtonProps>((prop
     className,
     'data-testid': dataTestId,
   } = props;
-  const { inputRef, inputId, state, drag, derived, openPicker, handleInputChange } =
+  const { inputRef, inputId, state, drag, derived, openPicker, handleFiles } =
     useUploadButton(props);
 
   const trigger: TriggerProps = {
@@ -47,17 +48,14 @@ const UploadButton = React.forwardRef<HTMLInputElement, UploadButtonProps>((prop
 
   return (
     <Box>
-      <input
+      <FilePicker
         ref={ref || inputRef}
         id={inputId}
-        type="file"
         accept={accept}
         multiple={multiple}
         capture={capture}
-        onChange={handleInputChange}
-        style={{ display: 'none' }}
+        onFiles={handleFiles}
         disabled={disabled}
-        aria-hidden="true"
       />
 
       {variant === 'dropzone' ? (
