@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, UIManager } from 'react-native';
+import { Keyboard, Platform, UIManager } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Select } from './Select.native';
@@ -108,6 +108,71 @@ describe('the open list (native): its place', () => {
     expect(drawnAt(paper()).top).toBe(340);
     unmount();
     expect(remove).toHaveBeenCalled();
+  });
+});
+
+/** The document is scrolled this far, and says so. */
+async function scrollDocument(y: number): Promise<void> {
+  vi.stubGlobal('scrollY', y);
+  fireEvent.scroll(window);
+  await layout.settle();
+}
+
+describe('the open list (native): when the document scrolls', () => {
+  it('goes with the field', async () => {
+    await open();
+    putField(20, 60, 300);
+    await scrollDocument(40);
+    expect(drawnAt(paper()).top).toBe(100);
+  });
+
+  it('goes with the field off the window, and back', async () => {
+    await open();
+    putField(20, -640, 300);
+    await scrollDocument(740);
+    expect(drawnAt(paper()).top).toBe(-600);
+    putField(20, 100, 300);
+    await scrollDocument(0);
+    expect(drawnAt(paper()).top).toBe(140);
+  });
+
+  it('stays where it is over a field the scroll does not move, as in a dialog', async () => {
+    putField(20, 740, 300);
+    const { laid } = await open();
+    await scrollDocument(150);
+    expect(drawnAt(paper()).bottom).toBe(WINDOW.height - POPOVER_EDGE_GAP);
+    // Nor is that scroll taken for the reason of a later move.
+    putField(20, 700, 300);
+    laid.resizeWindow({ width: 380, height: 800 });
+    await laid.settle();
+    expect(drawnAt(paper()).bottom).toBe(WINDOW.height - POPOVER_EDGE_GAP);
+  });
+
+  it('comes back inside the window when the field then moves for another reason', async () => {
+    const { laid } = await open();
+    putField(20, -640, 300);
+    await scrollDocument(740);
+    putField(20, 740, 300);
+    laid.resizeWindow({ width: 380, height: 800 });
+    await laid.settle();
+    expect(drawnAt(paper()).bottom).toBe(WINDOW.height - POPOVER_EDGE_GAP);
+  });
+
+  it('listens while it is open and no longer, and not at all on a device', async () => {
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const scrolls = (spy: typeof added | typeof removed): number =>
+      spy.mock.calls.filter(([type]) => type === 'scroll').length;
+    const { unmount } = await open();
+    expect(scrolls(added)).toBeGreaterThan(0);
+    fireEvent.click(trigger());
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    expect(scrolls(removed)).toBe(scrolls(added));
+    unmount();
+    added.mockClear();
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios' as typeof Platform.OS);
+    await open();
+    expect(scrolls(added)).toBe(0);
   });
 });
 
