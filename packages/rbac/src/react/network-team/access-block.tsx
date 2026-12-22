@@ -11,7 +11,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 import type { AccessBlock } from './access-draft';
 import type { NetworkTeamCopy } from './copy';
-import type { RowWords } from './people-rows';
+import { placeLabel, type RowWords } from './people-rows';
 import { roleGroupsAt, type RoleGroup } from './tree';
 import type { NetworkPlace, NetworkRole } from './types';
 
@@ -21,7 +21,7 @@ import type { NetworkPlace, NetworkRole } from './types';
  * the root's note and "Tirar este acesso".
  */
 
-export interface AccessBlockViewProps {
+interface AccessBlockViewProps {
   words: RowWords;
   block: AccessBlock;
   /** Its position, for the test ids (`network-team-access-<n>`). */
@@ -29,6 +29,11 @@ export interface AccessBlockViewProps {
   /** The places the viewer may give at (R-Q5), as the picker's options. */
   placeOptions: { id: string; name: string; parentId: string | null }[];
   grantable: readonly string[];
+  /**
+   * At a place the viewer does not manage (R-Q5): its place and roles are
+   * shown, and nothing in it moves, ticks or comes off.
+   */
+  locked: boolean;
   canRemove: boolean;
   onMove: (placeId: string) => void;
   onToggle: (role: string, checked: boolean) => void;
@@ -81,33 +86,57 @@ function RoleGroupView(props: {
   );
 }
 
+/** "Onde": the picker, or the place in words when the block is locked. */
+function WhereField(props: AccessBlockViewProps & { testId: string }): JSX.Element {
+  const { words, block, testId } = props;
+  const { copy } = words;
+  if (props.locked) {
+    return (
+      <Stack gap={0.25} dataTestId={`${testId}-where-locked`}>
+        <Text variant="caption" fade={false} color="secondary" weight="medium">
+          {copy.panel.where}
+        </Text>
+        <Text weight="semibold">{placeLabel(words, block.placeId)}</Text>
+        <Text variant="caption" fade={false} color="secondary">
+          {copy.panel.lockedNote}
+        </Text>
+      </Stack>
+    );
+  }
+  return (
+    <CategorySelect
+      mode="single"
+      allowParentSelection
+      clearable={false}
+      copy={copy.placePicker}
+      label={copy.panel.where}
+      options={props.placeOptions}
+      value={block.placeId}
+      onChange={(placeId) => {
+        if (placeId !== null) props.onMove(placeId);
+      }}
+      fullWidth
+      size="sm"
+      dataTestId={`${testId}-where`}
+    />
+  );
+}
+
 export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
   const { words, block } = props;
   const { copy } = words;
   const place = words.tree.byId.get(block.placeId);
   const testId = `network-team-access-${props.index}`;
+  // A locked block offers no role: it shows what it holds, each one locked.
+  const grantable = props.locked ? [] : props.grantable;
   const groups = place
     ? roleGroupsAt(words.roles, place)
-        .map((group) => ({ group, roles: offeredRoles(group, block.roles, props.grantable) }))
+        .map((group) => ({ group, roles: offeredRoles(group, block.roles, grantable) }))
         .filter((entry) => entry.roles.length > 0)
     : [];
   return (
     <Stack gap={1.5} p={2} radius="md" bordered dataTestId={testId}>
-      <CategorySelect
-        mode="single"
-        allowParentSelection
-        clearable={false}
-        copy={copy.placePicker}
-        label={copy.panel.where}
-        options={props.placeOptions}
-        value={block.placeId}
-        onChange={(placeId) => {
-          if (placeId !== null) props.onMove(placeId);
-        }}
-        fullWidth
-        size="sm"
-        dataTestId={`${testId}-where`}
-      />
+      <WhereField {...props} testId={testId} />
       {place &&
         groups.map(({ group, roles }) => (
           <RoleGroupView
@@ -115,7 +144,7 @@ export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
             title={groupTitle(copy, group, place)}
             roles={roles}
             block={block}
-            grantable={props.grantable}
+            grantable={grantable}
             onToggle={props.onToggle}
             testId={`${testId}-${group.kind}`}
           />
@@ -138,7 +167,7 @@ export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
           {copy.panel.rootNote}
         </Text>
       )}
-      {props.canRemove && (
+      {props.canRemove && !props.locked && (
         <Stack align="start">
           <Button
             variant="text"

@@ -64,11 +64,13 @@ export const PT_BR_NETWORK_TEAM_COPY: NetworkTeamCopy = {
     removeAccess: 'Tirar este acesso',
     rootNote:
       'Dados em toda a rede, Proprietário e Administrador também cuidam das lojas da rede, do cardápio da rede e da cobrança.',
+    lockedNote: 'Fora das unidades que você gerencia: só quem gerencia lá muda este acesso.',
     save: 'Salvar',
     send: 'Enviar convite',
     resend: 'Reenviar convite',
     cancelInvite: 'Cancelar convite',
     lostAnswer: 'A resposta não chegou: a conexão caiu. Confira a lista antes de tentar de novo.',
+    alreadyInvited: 'Este e-mail já tem um convite na lista.',
     refusedTitle: 'Não foi salvo',
   },
   notices: {

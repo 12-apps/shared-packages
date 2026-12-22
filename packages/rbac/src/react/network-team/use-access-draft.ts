@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 
 import {
   blocksOf,
@@ -42,11 +42,21 @@ export interface AccessDraftOptions {
   notify: (message: string) => void;
   /** A write went through: the screen reads again and closes the panel. */
   onDone: () => void;
+  /**
+   * A write's answer was lost: it may have applied, so the screen reads again
+   * and the panel stays open on its draft. A retry is then made against what
+   * the list shows, never against the old one (a second invite, a stale diff).
+   */
+  onLost: () => void;
   onClose: () => void;
 }
 
 export interface AccessDraft {
   blocks: readonly AccessBlock[];
+  /** Per block, whether it is at a place the viewer does not manage (R-Q5): shown, never changed. */
+  locked: readonly boolean[];
+  /** How many blocks the viewer may change; the last of them never comes off. */
+  editable: number;
   email: string;
   setEmail: (email: string) => void;
   emailRef: RefObject<HTMLInputElement | null>;
@@ -84,20 +94,13 @@ function freshBlock(options: AccessDraftOptions): AccessBlock[] {
   return [newBlock(placeId, options.defaultRole, roles, viewer.grantableRoles, options.tree)];
 }
 
-/** The panel's state and its acts; the panel only draws it. */
-export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
-  const { target, copy, port, snapshot, tree } = options;
-  const [blocks, setBlocks] = useState<AccessBlock[]>(() =>
-    target.kind === 'new' ? freshBlock(options) : blocksOf(accessesOf(target)),
-  );
-  const [email, setEmail] = useState('');
+/**
+ * One write at a time: its busy flag, and what it says when it does not go
+ * through (the server's sentence, or the lost answer, which reads the list again).
+ */
+function useWrite(options: AccessDraftOptions) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const emailRef = useRef<HTMLInputElement | null>(null);
-
-  const update = (index: number, change: (block: AccessBlock) => AccessBlock): void =>
-    setBlocks((current) => current.map((block, at) => (at === index ? change(block) : block)));
-
   const run = async (write: () => Promise<NetworkTeamWriteResult>, notice: string): Promise<void> => {
     setBusy(true);
     setFailure(null);
@@ -110,11 +113,34 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
         setFailure(result.message);
       }
     } catch {
-      setFailure(copy.panel.lostAnswer);
+      setFailure(options.copy.panel.lostAnswer);
+      options.onLost();
     } finally {
       setBusy(false);
     }
   };
+  return { busy, failure, setFailure, run };
+}
+
+/** The panel's state and its acts; the panel only draws it. */
+export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
+  const { target, copy, port, snapshot, tree } = options;
+  const [blocks, setBlocks] = useState<AccessBlock[]>(() =>
+    target.kind === 'new' ? freshBlock(options) : blocksOf(accessesOf(target)),
+  );
+  const [email, setEmail] = useState('');
+  const { busy, failure, setFailure, run } = useWrite(options);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+
+  const offered = useMemo(
+    () => new Set(offeredPlaces(tree, snapshot.viewer).map((place) => place.id)),
+    [tree, snapshot.viewer],
+  );
+  const locked = blocks.map((block) => !offered.has(block.placeId));
+  const update = (index: number, change: (block: AccessBlock) => AccessBlock): void =>
+    setBlocks((current) =>
+      current.map((block, at) => (at === index && offered.has(block.placeId) ? change(block) : block)),
+    );
 
   const save = (): void => {
     const after = mergeAccesses(blocks);
@@ -122,6 +148,11 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
       const address = email.trim();
       if (address === '') {
         emailRef.current?.focus();
+        return;
+      }
+      // After a lost answer the list was read again: an invite already there is never sent twice.
+      if (snapshot.invites.some((invite) => invite.email.toLowerCase() === address.toLowerCase())) {
+        setFailure(copy.panel.alreadyInvited);
         return;
       }
       void run(() => port.invite(address, after), copy.notices.inviteSent);
@@ -144,6 +175,8 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
   const inviteId = target.kind === 'invite' ? target.invite.id : null;
   return {
     blocks,
+    locked,
+    editable: locked.filter((isLocked) => !isLocked).length,
     email,
     setEmail,
     emailRef,
@@ -153,7 +186,8 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
     add: () => setBlocks((current) => [...current, ...freshBlock(options)]),
     move: (index, placeId) => update(index, (block) => moveBlock(block, placeId, snapshot.roles, tree)),
     toggle: (index, role, checked) => update(index, (block) => toggleRole(block, role, checked)),
-    remove: (index) => setBlocks((current) => current.filter((_block, at) => at !== index)),
+    remove: (index) =>
+      setBlocks((current) => current.filter((block, at) => at !== index || !offered.has(block.placeId))),
     save,
     resend: () => {
       if (inviteId !== null) void run(() => port.resendInvite(inviteId), copy.notices.inviteResent);

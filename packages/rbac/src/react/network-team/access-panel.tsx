@@ -2,7 +2,6 @@
 
 import { useMemo, type JSX } from 'react';
 
-import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
@@ -10,6 +9,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import { RefusalAlert } from '../refusal-alert';
 import { AccessBlockView } from './access-block';
 import { inviteSentence, type RowWords } from './people-rows';
 import { placeOptions } from './people-tab';
@@ -22,7 +22,7 @@ import { useAccessDraft, type AccessDraft, type AccessDraftOptions } from './use
  * refusal or a lost answer keeps it open with the sentence on top.
  */
 
-export type AccessPanelProps = Omit<AccessDraftOptions, 'copy' | 'tree'> & { words: RowWords };
+type AccessPanelProps = Omit<AccessDraftOptions, 'copy' | 'tree'> & { words: RowWords };
 
 function panelTitle(props: AccessPanelProps): string {
   const { target, words } = props;
@@ -84,6 +84,8 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
   const { words, target } = props;
   const { copy } = words;
   const draft = useAccessDraft({ ...props, copy, tree: words.tree });
+  // One object per sentence shown: the alert scrolls itself into view on each new one.
+  const refusal = useMemo(() => (draft.failure === null ? null : { error: draft.failure }), [draft.failure]);
   const options = useMemo(
     () => placeOptions(words, offeredPlaces(words.tree, props.snapshot.viewer)),
     [words, props.snapshot.viewer],
@@ -101,14 +103,8 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
       <DialogContent>
         <Stack gap={2}>
           <Who {...props} draft={draft} />
-          {draft.failure !== null && (
-            <Alert
-              variant="danger"
-              role="alert"
-              title={copy.panel.refusedTitle}
-              description={draft.failure}
-              dataTestId="network-team-panel-failure"
-            />
+          {refusal !== null && (
+            <RefusalAlert title={copy.panel.refusedTitle} refusal={refusal} testId="network-team-panel-failure" />
           )}
           <Text variant="caption" fade={false} color="secondary">
             {copy.panel.scope}
@@ -121,7 +117,8 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
               block={block}
               placeOptions={options}
               grantable={props.snapshot.viewer.grantableRoles}
-              canRemove={draft.blocks.length > 1}
+              locked={draft.locked[index] ?? false}
+              canRemove={draft.editable > 1}
               onMove={(placeId) => draft.move(index, placeId)}
               onToggle={(role, checked) => draft.toggle(index, role, checked)}
               onRemove={() => draft.remove(index)}

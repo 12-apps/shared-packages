@@ -64,11 +64,13 @@ export const EN_US_NETWORK_TEAM_COPY: NetworkTeamCopy = {
     removeAccess: 'Remove this access',
     rootNote:
       'Given across the whole network, Owner and Administrator also look after the network’s stores, the network’s menu and billing.',
+    lockedNote: 'Outside the places you manage: only who manages there changes this access.',
     save: 'Save',
     send: 'Send invite',
     resend: 'Resend invite',
     cancelInvite: 'Cancel invite',
     lostAnswer: 'The answer never came back: the connection dropped. Check the list before trying again.',
+    alreadyInvited: 'This e-mail already has an invite in the list.',
     refusedTitle: 'Not saved',
   },
   notices: {

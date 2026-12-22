@@ -57,12 +57,16 @@ export interface NetworkTeamCopy {
     addAccess: string;
     removeAccess: string;
     rootNote: string;
+    /** Under an access at a place the viewer does not manage: shown, never changed here (R-Q5). */
+    lockedNote: string;
     save: string;
     send: string;
     resend: string;
     cancelInvite: string;
     /** A save the answer of which never came back. */
     lostAnswer: string;
+    /** "Enviar convite" again for an address the list already has an invite for. */
+    alreadyInvited: string;
     refusedTitle: string;
   };
   notices: {

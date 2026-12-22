@@ -63,6 +63,22 @@ function canInvite(snapshot: NetworkTeamSnapshot): boolean {
   return snapshot.viewer.managePlaceIds.length > 0 && snapshot.viewer.grantableRoles.length > 0;
 }
 
+/**
+ * The opened row as the last read has it: after a lost answer the list is read
+ * again, and a retry diffs against what the server now holds.
+ */
+function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapshot): NetworkTeamPanelTarget {
+  if (target.kind === 'person') {
+    const person = snapshot.people.find((candidate) => candidate.userId === target.person.userId);
+    return person ? { kind: 'person', person } : target;
+  }
+  if (target.kind === 'invite') {
+    const invite = snapshot.invites.find((candidate) => candidate.id === target.invite.id);
+    return invite ? { kind: 'invite', invite } : target;
+  }
+  return target;
+}
+
 function PeopleBody(props: {
   data: NetworkTeamData;
   copy: NetworkTeamCopy;
@@ -169,7 +185,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
           {state.opened && (
             <AccessPanel
               key={state.opened.key}
-              target={state.opened.target}
+              target={freshTarget(state.opened.target, snapshot)}
               words={words}
               snapshot={snapshot}
               port={props.port}
@@ -181,6 +197,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
                 state.close();
                 void reload();
               }}
+              onLost={() => void reload()}
             />
           )}
         </>
