@@ -20,7 +20,7 @@ const FIRST = { attempt: 1, maxAttempts: 3 };
 const SECOND = 1_000;
 
 function silent(answer: MarketplaceDisputeApi["answer"], announcesSettlement = false): MarketplaceAdapter {
-  return { ...createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), disputes: { announcesSettlement, answer } };
+  return { ...createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), disputes: announcesSettlement ? { answer } : { announcesSettlement: false, answer } };
 }
 
 async function disputed(answer: MarketplaceDisputeApi["answer"], announcesSettlement = false): Promise<{ h: Harness; deadline: number; calls: { count: number } }> {
