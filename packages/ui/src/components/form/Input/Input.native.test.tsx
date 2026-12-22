@@ -178,6 +178,22 @@ describe('Input (native)', () => {
     expect(screen.getByTestId('plain')).toHaveAttribute('type', 'text');
   });
 
+  it('types an e-mail as it was typed: no capital first letter, no correction, unless the caller asks', () => {
+    render(
+      <>
+        <Input dataTestId="mail" type="email" />
+        <Input dataTestId="own" type="email" autoCapitalize="words" autoCorrect />
+        <Input dataTestId="plain" type="text" />
+      </>,
+    );
+    expect(screen.getByTestId('mail')).toHaveAttribute('autocapitalize', 'none');
+    expect(screen.getByTestId('mail')).toHaveAttribute('autocorrect', 'off');
+    expect(screen.getByTestId('own')).toHaveAttribute('autocapitalize', 'words');
+    expect(screen.getByTestId('own')).toHaveAttribute('autocorrect', 'on');
+    expect(screen.getByTestId('plain')).toHaveAttribute('autocapitalize', 'sentences');
+    expect(screen.getByTestId('plain')).toHaveAttribute('autocorrect', 'on');
+  });
+
   it('fires onClick and onPress, both spelled, and reports changes', () => {
     const onClick = vi.fn();
     const onPress = vi.fn();
