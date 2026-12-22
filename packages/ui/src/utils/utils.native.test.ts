@@ -78,7 +78,7 @@ describe('@12-apps/ui/utils (native)', () => {
   });
 
   it('withDefaults fills only what the caller left undefined', () => {
-    expect(utils.withDefaults({ a: undefined, b: 0, c: null as string | null }, { a: 1, b: 2, c: 'x' })).toEqual({
+    expect(utils.withDefaults({ a: undefined as number | undefined, b: 0, c: null as string | null }, { a: 1, b: 2, c: 'x' })).toEqual({
       a: 1,
       b: 0,
       c: null,
