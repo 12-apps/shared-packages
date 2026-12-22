@@ -299,7 +299,13 @@ export function useCancelInviteConfirm(
   });
 }
 
-/** The role-edit popup's state and its save, over the EXISTING endpoints. */
+/**
+ * The role-edit popup's state and its save, over the EXISTING endpoints.
+ *
+ * A refused save is said in the dialog, which stays open on what was ticked.
+ * `onError`, the page banner, hears one only when the dialog that asked is gone
+ * by the time the answer lands: there is no longer a dialog to say it in.
+ */
 export function useRoleEditor(
   api: RbacApiClient,
   refresh: () => void,
@@ -307,17 +313,28 @@ export function useRoleEditor(
 ): {
   editing: MemberWithRoles | null;
   busy: boolean;
+  /** Why the last save was refused; cleared by opening, closing and saving again. */
+  refusal: RbacRefusal | null;
   open: (row: TeamRow) => void;
   close: () => void;
   save: (roleNames: string[]) => Promise<void>;
 } {
   const [editing, setEditing] = useState<MemberWithRoles | null>(null);
   const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<RbacRefusal | null>(null);
+  // Which opening of the dialog is on screen, so a late answer never lands in another's.
+  const opening = useRef(0);
+  const show = (member: MemberWithRoles | null): void => {
+    opening.current += 1;
+    setRefusal(null);
+    setEditing(member);
+  };
   return {
     editing,
     busy,
+    refusal,
     open: (row) =>
-      setEditing({
+      show({
         userId: row.userId,
         role: row.role,
         email: row.email,
@@ -328,18 +345,23 @@ export function useRoleEditor(
         customRoles: row.customRoles,
         roles: row.roles,
       }),
-    close: () => setEditing(null),
+    close: () => show(null),
     async save(roleNames) {
       if (!editing) return;
+      const asked = opening.current;
       setBusy(true);
+      setRefusal(null);
       onError(null);
       const failure = await applyRoleSet(api, editing, roleNames);
       setBusy(false);
-      onError(failure);
-      if (!failure) {
-        setEditing(null);
-        refresh();
+      const stillOpen = opening.current === asked;
+      if (failure) {
+        if (stillOpen) setRefusal(failure);
+        else onError(failure.error);
+        return;
       }
+      if (stillOpen) show(null);
+      refresh();
     },
   };
 }
