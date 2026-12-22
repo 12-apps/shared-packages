@@ -551,6 +551,10 @@ describe('GET /network/address', () => {
     ).resolves.toMatchObject({
       body: { data: { free: true } },
     });
+    await expect(address(s, actor(at('net')), { parentId: 'north', address: 'new-one' })).resolves.toMatchObject({
+      status: 200,
+      body: { data: { free: true } },
+    });
   });
 
   it('refuses a blank field (422), an unknown parent (404) and a parent outside the grant (403)', async () => {
