@@ -536,3 +536,40 @@ export const AndroidElevation: Story = {
     </Box>
   ),
 };
+
+/**
+ * A rounded scroller whose rows paint their own ground, plain and `scroll="end"` (FUT-8111):
+ * the rows stop at the corner and leave the border round, on the web and on native alike.
+ */
+export const RoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" gap={2} p={1} bg="default">
+      {([true, 'end'] as const).map((scroll) => (
+        <Box key={String(scroll)} scroll={scroll} height={160} width={150} radius={24} bordered bg="paper" dataTestId={scroll === 'end' ? 'rounded-end' : 'rounded'}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <Box key={index} p={1} bg="inverse-opaque" bordered="bottom">
+              <Text ink="inverse">{`Linha ${index + 1}`}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller padded by `style` (FUT-8111): the padding goes with the content and the scroller
+ * clips at its border, so the first letter is whole on both renderers.
+ */
+export const PaddedRoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingInline: 16 }, { paddingInline: 8 }, { padding: 4 }, { padding: 8 }].map((style, index) => (
+        <Box key={index} scroll direction="column" height={80} width={150} radius={24} bordered bg="paper" style={style} dataTestId={`padded-${index}`}>
+          <Text>Hello</Text>
+          <Text>{JSON.stringify(style)}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
