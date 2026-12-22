@@ -5,6 +5,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ToastPosition } from './toast-host.base';
+import { TOAST_LAYER } from './toast-host.layer.native';
 import { TOAST_HOST } from './toast-host.metrics';
 import { ToastHost, ToastHostItem } from './ToastHost.native';
 
@@ -173,6 +174,14 @@ describe('ToastHost (native)', () => {
     place(layer(), 100, 700);
     await showKeyboard(500);
     expect(stackStyle().paddingBottom).toBe('316px');
+  });
+
+  it('is drawn over an elevated sibling on Android, and casts no shadow of its own', () => {
+    // react-native-web drops `elevation`, so the style itself is read.
+    expect(TOAST_LAYER.elevation).toBe(24);
+    expect(TOAST_LAYER.pointerEvents).toBe('box-none');
+    const drawn = Object.keys(TOAST_LAYER).filter((key) => /background|shadow|border/i.test(key));
+    expect(drawn).toEqual([]);
   });
 
   it('does not move at the top while the keyboard is up', async () => {

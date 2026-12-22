@@ -11,6 +11,7 @@ import {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { enterSide, type ToastPosition } from './toast-host.base';
+import { TOAST_LAYER } from './toast-host.layer.native';
 import { TOAST_HOST } from './toast-host.metrics';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -130,12 +131,7 @@ export function ToastHostItem({ testID, children }: { testID?: string; children:
 }
 
 const styles = StyleSheet.create({
-  layer: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: TOAST_HOST.zIndex,
-    overflow: 'hidden',
-    pointerEvents: 'box-none',
-  },
+  layer: TOAST_LAYER,
   stack: { position: 'absolute', left: 0, right: 0, pointerEvents: 'box-none' },
   item: { maxWidth: '100%', pointerEvents: 'auto' },
 });
