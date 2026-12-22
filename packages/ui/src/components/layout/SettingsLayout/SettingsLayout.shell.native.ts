@@ -16,7 +16,7 @@ import {
 } from './SettingsLayout.metrics';
 import type { SettingsShape } from './SettingsLayout.shape.native';
 import { alpha } from '../../../tokens/color';
-import { muiTypeStyle } from '../../../tokens/mui-type';
+import { MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** A radius given in steps of the theme's shape, as the web's `borderRadius: 1.5` is. */
@@ -111,10 +111,6 @@ export function groupLabelStyle(theme: UiTheme): TextStyle {
   };
 }
 
-export function groupDescriptionStyle(theme: UiTheme): TextStyle {
-  return { ...captionStyle(theme), color: theme.palette.text.disabled };
-}
-
 /** The list of a group, in one column or two; each cell carries half of the gap on either side. */
 export function groupListStyle({ spacing }: UiTheme, twoColumns: boolean): ViewStyle {
   const top: ViewStyle = { marginTop: spacing(GROUP.listGap) };
@@ -183,6 +179,36 @@ export function rowTextStyle(theme: UiTheme, active: boolean, card: boolean): Te
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 0,
+  };
+}
+
+/** A label and its status word: one line, or the word on its own under a label it leaves no room. */
+export function labelledStyle({ spacing }: UiTheme): ViewStyle {
+  return {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing(ROW.gap),
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  };
+}
+
+/**
+ * The room a label asks for beside a word: its longest word whole, so the word
+ * wraps before the label is broken inside one. A device has no `min-content`,
+ * the web's width for this, so it is counted in letters. A label of one word is
+ * its own measure. It never shrinks: the layout engine takes the only child that
+ * both grows and shrinks for one that asks for nothing, and would not wrap.
+ */
+export function besideWordStyle(label: string, fontScale: number): TextStyle {
+  const words = label.trim().split(/\s+/u);
+  const longest = Math.max(...words.map(({ length }) => length));
+  return {
+    flexShrink: 0,
+    maxWidth: '100%',
+    flexBasis: words.length > 1 ? longest * ROW.letterEm * MUI_TYPE.body2.fontSize * fontScale : 'auto',
   };
 }
 

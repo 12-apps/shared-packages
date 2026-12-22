@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { SettingsLayout as EntryLayout } from './index.native';
 import type { SettingsNavGroup } from './SettingsLayout.base';
 import { SettingsLayout } from './SettingsLayout.native';
+import { besideWordStyle } from './SettingsLayout.shell.native';
 import type { SettingsLayoutProps } from './SettingsLayout.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -72,8 +73,8 @@ const chips = () => [
 const WIDE = 1280;
 const NARROW = 390;
 const window = vi.spyOn(ReactNative, 'useWindowDimensions');
-const resize = (width: number): void => {
-  window.mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
+const resize = (width: number, fontScale = 1): void => {
+  window.mockReturnValue({ width, height: 800, scale: 1, fontScale });
 };
 
 /** An open screen that holds what was typed in it, and says when it is mounted again. */
@@ -425,7 +426,7 @@ describe('a group', () => {
     expect(getComputedStyle(label).color).toBe(css(palette.text.secondary));
     expect(parseFloat(getComputedStyle(label).letterSpacing)).toBeCloseTo(0.72);
     const description = within(at('group-store')).getByText('O que o cliente vê.');
-    expectDrawn(description, { color: css(palette.text.disabled), marginTop: '2px', paddingLeft: '8px' });
+    expectDrawn(description, { color: css(palette.text.secondary), marginTop: '2px', paddingLeft: '8px' });
     expect(within(at('group-store')).getAllByRole('listitem')).toHaveLength(3);
     expect(styleOf('group-store').marginBottom).toBe('16px');
   });
@@ -548,10 +549,33 @@ describe('a row', () => {
 
   it('gives its label two lines, and what the marker leaves of the row', () => {
     draw(WIDE);
-    const label = screen.getByText('Contato');
+    const label = screen.getByText('Perfil e marca');
     expect(lines(label)).toBe('2');
-    // The margin is what makes a row 44 high; shrinking is what keeps the word and the marker in it.
+    // The margin is what makes a row 44 high; shrinking is what keeps the marker in it.
     expectDrawn(label, { flexGrow: '1', flexShrink: '1', minWidth: '0px', marginTop: '4px', marginBottom: '4px' });
+  });
+
+  it('puts the word on its own line rather than break the label inside a word', () => {
+    const items = [
+      { id: 'one', label: 'Contato', status: 'attention', statusText: 'Pendente' },
+      { id: 'more', label: 'Dados do atendimento', status: 'attention', statusText: 'Pendente' },
+      { id: 'none', label: 'Dados fiscais', status: 'ok' },
+    ] as const;
+    const rows = [{ id: 'store', label: 'Loja', items: [...items] }];
+    const { rerender } = draw(WIDE, { groups: rows });
+    const label = screen.getByText('Dados do atendimento');
+    expectDrawn(label.parentElement!, { flexWrap: 'wrap', alignItems: 'center', columnGap: '12px', flexGrow: '1', flexShrink: '1', minWidth: '0px' });
+    expect(label.parentElement).toContainElement(at('status-text-more'));
+    // "atendimento", 11 letters of 0.55em at 14px. It never shrinks, or a device would not wrap.
+    expect(parseFloat(getComputedStyle(label).flexBasis)).toBeCloseTo(84.7);
+    expectDrawn(label, { flexGrow: '1', flexShrink: '0' });
+    expectDrawn(screen.getByText('Contato'), { flexBasis: 'auto', flexShrink: '0' });
+    // Read from the style: react-native-web caps a clamped text by itself, a device does not.
+    expect(besideWordStyle('Contato', 1).maxWidth).toBe('100%');
+    expect(screen.getByText('Dados fiscais').parentElement).toBe(at('item-none'));
+    resize(WIDE, 2);
+    rerender(tree({ groups: rows }));
+    expect(parseFloat(getComputedStyle(label).flexBasis)).toBeCloseTo(169.4);
   });
 
   it('is denser and darker on a card', () => {

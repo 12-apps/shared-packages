@@ -319,6 +319,24 @@ describe('the label beside a word', () => {
     expect(css).not.toContain('white-space:nowrap');
   });
 
+  it('asks for its longest word, so the status word wraps before the label is broken', () => {
+    renderRail();
+    const item = labelOf('address').closest('.MuiListItemText-root')!;
+    const box = item.parentElement!;
+    expect(box).toContainElement(screen.getByTestId('settings-status-text-address'));
+    expect(styleTextOf(box)).toMatch(/flex-wrap:wrap/u);
+    expect(styleTextOf(box)).toContain('.muilistitemtext-root{width:min-content;}');
+    // `anywhere` would count one letter as the longest word.
+    expect(styleTextOf(labelOf('address'))).toContain('overflow-wrap:break-word');
+  });
+
+  it('is a child of the row itself when there is no word', () => {
+    renderRail();
+    for (const id of ['profile', 'domain']) {
+      expect(labelOf(id).closest('.MuiListItemText-root')?.parentElement).toBe(screen.getByTestId(`settings-item-${id}`));
+    }
+  });
+
   it('stays one line on every row without a word', () => {
     renderRail();
     for (const id of ['profile', 'hours', 'fiscal', 'domain']) {

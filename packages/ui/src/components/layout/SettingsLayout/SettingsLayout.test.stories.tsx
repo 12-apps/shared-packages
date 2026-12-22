@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { SettingsLayout } from './SettingsLayout';
 import type { SettingsNavGroup, SettingsNavItem } from './SettingsLayout.types';
+import { Icon } from '../../../icons/Icon';
 
 const GROUPS: SettingsNavGroup[] = [
   {
@@ -263,6 +264,55 @@ export const SituationMarkers: Story = {
       await expect(
         canvas.getByRole('button', { name: /Domínio e app.*Incluído no plano Pro/ }),
       ).toBeVisible();
+    });
+  },
+};
+
+const pending = { status: 'attention', statusText: 'Pendente', statusLabel: 'Pendente' } as const;
+const LONG = 'Telefone, endereço e canais de atendimento da loja';
+const WORDED: SettingsNavGroup[] = [
+  {
+    id: 'store',
+    label: 'Loja',
+    items: [
+      { id: 'contact', label: LONG, icon: <Icon name="Info" size={20} />, ...pending },
+      { id: 'short', label: 'Oi da loja', ...pending },
+    ],
+  },
+];
+
+export const StatusWordLine: Story = {
+  name: '🏷️ Status Word Line Test',
+  render: () => (
+    <>
+      <SettingsLayout title="Cartão" groups={WORDED} railBreakpoint={1} railVariant="card" testIdPrefix="card">
+        {null}
+      </SettingsLayout>
+      <SettingsLayout title="Coluna" groups={WORDED} railBreakpoint={1} testIdPrefix="column">
+        {null}
+      </SettingsLayout>
+    </>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const boxes = (prefix: string, id: string, label: string): { label: DOMRect; word: DOMRect } => ({
+      label: within(canvas.getByTestId(`${prefix}-item-${id}`)).getByText(label).getBoundingClientRect(),
+      word: canvas.getByTestId(`${prefix}-status-text-${id}`).getBoundingClientRect(),
+    });
+
+    await step('In the card, the word goes under a label it would leave a few letters', async () => {
+      const { label, word } = boxes('card', 'contact', LONG);
+      await expect(word.top).toBeGreaterThanOrEqual(label.bottom);
+      await expect(word.left).toBe(label.left);
+      await expect(label.width).toBeGreaterThan(80);
+    });
+
+    await step('Beside a label that has the room, it stays on the line', async () => {
+      for (const { label, word } of [boxes('card', 'short', 'Oi da loja'), boxes('column', 'contact', LONG)]) {
+        await expect(word.left - label.right).toBeCloseTo(12, 0);
+        await expect(word.top).toBeGreaterThan(label.top);
+        await expect(word.bottom).toBeLessThan(label.bottom);
+      }
     });
   },
 };

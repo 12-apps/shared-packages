@@ -74,6 +74,8 @@ export const ROW = {
   focusWidth: 2,
   cardMinHeight: 36,
   cardPaddingY: 6,
+  /** The width of a letter of a label, in em, where text cannot be measured before it is laid out. */
+  letterEm: 0.55,
 } as const;
 /** How much of `primary.main` the open section's row carries at rest; `SELECTED_ROW_OPACITY` is under a pointer. */
 export const ACTIVE_ROW_OPACITY = 0.12;
