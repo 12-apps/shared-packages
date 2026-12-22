@@ -14,6 +14,8 @@ export interface Ctl {
   /** What the tile shows again after an abort or a dismissed failure. */
   rest: { current: View };
   run: { current: number };
+  /** The key of the host's asset as last applied: a re-render with the same key changes nothing. */
+  hostKey: { current: string | null };
   send: { current: VideoSend | null };
   file: { current: File | null };
   mounted: { current: boolean };
@@ -34,11 +36,13 @@ export function useCtl(
   onChange: ((asset: VideoAsset | null) => void) | undefined,
   view: View,
   setView: Dispatch<SetStateAction<View>>,
+  hostKey: string | null,
 ): Ctl {
   const ctl = useRef<Ctl>({
     view: { current: view },
-    rest: { current: view.stage === 'ready' ? view : EMPTY },
+    rest: { current: view.asset ? view : EMPTY },
     run: { current: 0 },
+    hostKey: { current: hostKey },
     send: { current: null },
     file: { current: null },
     mounted: { current: false },
@@ -68,15 +72,23 @@ export function useMounted(ctl: Ctl): void {
   }, [ctl]);
 }
 
-/** The host's asset, when its key is not the one on screen (a reopened screen, another product). */
+/**
+ * The host's asset, when its key changed since the last one applied (a reopened screen, another
+ * product). A change aborts a send in flight: nothing of it may reach the new `onChange`. The
+ * key of our own accepted upload or removal is the echo of what the view shows, and changes
+ * nothing. The same key again changes nothing either, so a re-render never aborts a send.
+ */
 export function useHostAsset(ctl: Ctl, asset: VideoAsset | null | undefined): void {
   const hostKey = asset?.videoKey ?? null;
   useEffect(() => {
+    if (hostKey === ctl.hostKey.current) return;
+    ctl.hostKey.current = hostKey;
     const current = ctl.view.current;
-    if (current.stage === 'sending' || (current.asset?.videoKey ?? null) === hostKey) return;
+    if (current.stage !== 'sending' && (current.asset?.videoKey ?? null) === hostKey) return;
     halt(ctl);
+    ctl.file.current = null;
     const next = viewOf(asset, ctl.binding.current.messages);
-    ctl.rest.current = next.stage === 'ready' ? next : EMPTY;
+    ctl.rest.current = next.asset ? next : EMPTY;
     ctl.setView(next);
     // `asset` is read for its key only.
   }, [ctl, hostKey]);

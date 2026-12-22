@@ -16,11 +16,22 @@ function sources(dir: string): string[] {
   });
 }
 
+/** A static import, a side-effect import, a dynamic `import()` and a `require()`, of react, react-dom, ui or `./react`. */
+const IMPORT =
+  /(?:from|import|require)\s*\(?\s*['"](?:react|react-dom|@12-apps\/ui)(?:\/[^'"]*)?['"]|(?:from|import|require)\s*\(?\s*['"]\.\.?\/(?:\.\.\/)*react['"/]/;
+
 describe('the entries that are not ./react', () => {
   it('never import react or @12-apps/ui, so a server bundle carries neither', () => {
     const offenders = sources(ROOT).filter((file) =>
-      /(?:from|import)\s+['"](react|react-dom|@12-apps\/ui)(\/[^'"]*)?['"]|(?:from|import)\s+['"]\.\.?\/(?:\.\.\/)*react['"/]/.test(readFileSync(file, 'utf8')),
+      IMPORT.test(readFileSync(file, 'utf8')),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('the guard sees a dynamic import and a require, not only a static one', () => {
+    for (const line of [`import('react')`, `await import("@12-apps/ui/layout/Box")`, `require('react-dom')`, `import './react/x'`, `from "react"`]) {
+      expect(IMPORT.test(line), line).toBe(true);
+    }
+    expect(IMPORT.test(`import { z } from 'zod'`)).toBe(false);
   });
 });

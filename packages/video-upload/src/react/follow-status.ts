@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import type { WebFailureKind } from './copy';
 import type { Ctl } from './control';
 import { failureOf, failureOfState } from './failures';
-import { POLL_GIVE_UP_MS, POLL_MAX_BAD_ANSWERS, pollDelay } from './poll';
+import { POLL_GIVE_UP_MS, POLL_MAX_BAD_ANSWERS, POLL_MAX_LOST, pollDelay } from './poll';
 import { statusUrl } from './video-request';
 import { EMPTY, readStatus, type VideoAsset, type View } from './view';
 
@@ -20,12 +20,27 @@ interface Follow {
   ctl: Ctl;
   key: string;
   control: AbortController;
-  started: number;
+  /** The run this follow belongs to: any action that retires answers retires this follow too. */
+  run: number;
+  /** Milliseconds the tab was visible before `visibleSince`; the give-up counts only these. */
+  elapsed: number;
+  visibleSince: number | null;
   stopped: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
   waitingForTab: boolean;
   attempt: number;
   bad: number;
+  /** Requests in a row that never got an answer. */
+  lost: number;
+}
+
+/** False once the follow was stopped or any action retired its run. */
+function live(f: Follow): boolean {
+  return !f.stopped && f.ctl.run.current === f.run;
+}
+
+function visibleMs(f: Follow): number {
+  return f.elapsed + (f.visibleSince === null ? 0 : Date.now() - f.visibleSince);
 }
 
 /** Change the view only while it still shows the video this follow is for. */
@@ -35,6 +50,7 @@ function onKey(f: Follow, change: (v: View) => View): void {
 }
 
 function stop(f: Follow, kind: WebFailureKind, again: View['again']): void {
+  if (!live(f)) return;
   f.stopped = true;
   const failure = failureOf(kind, f.ctl.binding.current.messages);
   onKey(f, (v) => ({ ...v, stage: 'failed', failure, again: failure.retryable ? again : null }));
@@ -51,7 +67,11 @@ function unsettled(f: Follow): void {
   else later(f);
 }
 
-/** The status request; a lost connection shows "offline" and tries again later, and answers `null`. */
+/**
+ * The status request. A lost request says nothing to the person: the video is on the server
+ * and keeps converting. A long run of them says so, in a sentence true of a conversion, and
+ * the follow goes on with its back-off. Answers `null` when there is no response to read.
+ */
 async function ask(f: Follow): Promise<Response | null> {
   const { fetchImpl, apiBase, credentials, messages } = f.ctl.binding.current;
   try {
@@ -61,9 +81,12 @@ async function ask(f: Follow): Promise<Response | null> {
       headers: { accept: 'application/json' },
     });
   } catch {
-    if (f.stopped) return null;
-    const failure = failureOf(navigator.onLine === false ? 'offline' : 'network_lost', messages);
-    onKey(f, (v) => ({ ...v, failure: { ...failure, retryable: true }, again: 'poll' }));
+    if (!live(f)) return null;
+    f.lost += 1;
+    if (f.lost >= POLL_MAX_LOST) {
+      const failure = failureOf('status_unreachable', messages);
+      onKey(f, (v) => ({ ...v, failure, again: 'poll' }));
+    }
     later(f);
     return null;
   }
@@ -105,10 +128,12 @@ function settleFailed(f: Follow, state: Extract<StatusData, { status: 'failed' }
 
 function settle(f: Follow, state: StatusData): void {
   if (state.status === 'processing') {
+    if (visibleMs(f) > POLL_GIVE_UP_MS) return stop(f, 'unavailable', 'poll');
     onKey(f, (v) => (v.failure ? { ...v, failure: null, again: null } : v));
     later(f);
     return;
   }
+  if (!live(f)) return;
   f.stopped = true;
   if (state.status === 'ready') settleReady(f, state.durationSeconds);
   else settleFailed(f, state);
@@ -116,10 +141,11 @@ function settle(f: Follow, state: StatusData): void {
 
 /** What an answer means; a 401 or a 404 ends the follow, a state is settled, anything else counts as bad. */
 async function handle(f: Follow, response: Response): Promise<void> {
+  f.lost = 0;
   if (response.status === 401) return stop(f, 'session_expired', 'poll');
-  if (response.status === 404) return stop(f, 'unavailable', null);
+  if (response.status === 404) return stop(f, 'video_gone', null);
   const body = await readJson(response);
-  if (f.stopped) return;
+  if (!live(f)) return;
   const parsed = response.ok ? readStatus(f.ctl.binding.current.core, body) : null;
   if (!parsed?.success) return unsettled(f);
   f.bad = 0;
@@ -129,14 +155,13 @@ async function handle(f: Follow, response: Response): Promise<void> {
 async function tick(f: Follow): Promise<void> {
   f.timer = undefined;
   f.waitingForTab = false;
-  if (f.stopped) return;
+  if (!live(f)) return;
   if (document.visibilityState === 'hidden') {
     f.waitingForTab = true;
     return;
   }
-  if (Date.now() - f.started > POLL_GIVE_UP_MS) return stop(f, 'unavailable', 'poll');
   const response = await ask(f);
-  if (!response || f.stopped) return;
+  if (!response || !live(f)) return;
   await handle(f, response);
 }
 
@@ -146,15 +171,24 @@ function follow(ctl: Ctl, key: string): () => void {
     ctl,
     key,
     control: new AbortController(),
-    started: Date.now(),
+    run: ctl.run.current,
+    elapsed: 0,
+    visibleSince: document.visibilityState === 'hidden' ? null : Date.now(),
     stopped: false,
     timer: undefined,
     waitingForTab: false,
     attempt: 0,
     bad: 0,
+    lost: 0,
   };
   const onVisible = (): void => {
-    if (f.waitingForTab && document.visibilityState === 'visible') void tick(f);
+    if (document.visibilityState === 'hidden') {
+      if (f.visibleSince !== null) f.elapsed += Date.now() - f.visibleSince;
+      f.visibleSince = null;
+      return;
+    }
+    f.visibleSince ??= Date.now();
+    if (f.waitingForTab) void tick(f);
   };
   const onOnline = (): void => {
     if (f.stopped || !f.timer) return;

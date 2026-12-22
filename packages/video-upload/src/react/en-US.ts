@@ -7,6 +7,9 @@ export const EN_US_WEB_ONLY_MESSAGES: WebOnlyMessages = {
   session_expired: 'Your session ended. Sign in again and try once more.',
   unavailable: 'We could not reach the server right now. Try again in a moment.',
   unreadable_file: 'That file could not be read. Choose the video again.',
+  video_gone: 'That video no longer exists on the server. Close this and choose another.',
+  status_unreachable:
+    'We cannot check the conversion right now. The video is on the server and keeps converting; we keep trying.',
 };
 
 /** The package's own button words, in en-US. */

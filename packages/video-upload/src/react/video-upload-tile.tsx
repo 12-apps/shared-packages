@@ -82,7 +82,7 @@ function isPressPhase(phase: VideoPhase): phase is PressPhase {
   return phase === 'empty' || phase === 'failed' || phase === 'offline';
 }
 
-/** The tile that asks for a file: empty, or failed and offline (a press tries again). */
+/** The tile that asks for a file: empty, or failed and offline (a press opens the picker). */
 function PressTile({
   phase,
   labels,
@@ -112,11 +112,11 @@ function PressTile({
       dataTestId={`${dataTestId}-press`}
     >
       <Icon name={icon} color={color} />
-      <Text variant="caption" weight="bold" color={color} align="center" lines={1}>
+      <Text variant="caption" weight="bold" color={color} ink="onTint" fade={false} align="center" lines={1}>
         {first}
       </Text>
       {phase === 'empty' && labels.addHint ? (
-        <Text variant="caption" size={11} color="secondary" align="center" lines={1}>
+        <Text variant="caption" size={11} color="secondary" ink="onTint" fade={false} align="center" lines={1}>
           {labels.addHint}
         </Text>
       ) : null}
@@ -128,7 +128,7 @@ function PressTile({
 function Word({ color, children }: { color: 'secondary' | 'warning'; children: string }) {
   return (
     <Box position="absolute" inset={0} align="center" justify="center" px={0.75}>
-      <Text variant="caption" weight="bold" color={color} align="center" lines={1}>
+      <Text variant="caption" weight="bold" color={color} ink="onTint" fade={false} align="center" lines={1}>
         {children}
       </Text>
     </Box>
@@ -163,12 +163,12 @@ function ReadyOverlay({ upload, labels, dataTestId }: { upload: VideoUploadState
 }
 
 /** The bar along the foot of a tile that is sending (with its value) or converting (running). */
-function Bar({ upload, dataTestId }: { upload: VideoUploadState; dataTestId: string }) {
+function Bar({ upload, labels, dataTestId }: { upload: VideoUploadState; labels: VideoUploadTileLabels; dataTestId: string }) {
   const sending = upload.phase === 'sending';
   const value = sending && upload.progress !== null ? { value: Math.round(upload.progress * 100) } : {};
   return (
     <Box position="absolute" left={0} right={0} bottom={0}>
-      <Progress variant="linear" size="sm" color={sending ? 'primary' : 'warning'} {...value} dataTestId={`${dataTestId}-progress`} />
+      <Progress variant="linear" size="sm" color={sending ? 'primary' : 'warning'} aria-label={sending ? labels.sending : labels.converting} {...value} dataTestId={`${dataTestId}-progress`} />
     </Box>
   );
 }
@@ -181,7 +181,7 @@ function VideoBody({ upload, labels, dataTestId }: { upload: VideoUploadState; l
       {phase === 'ready' ? <ReadyOverlay upload={upload} labels={labels} dataTestId={dataTestId} /> : null}
       {phase === 'sending' ? <Word color="secondary">{labels.sending}</Word> : null}
       {phase === 'converting' ? <Word color="warning">{labels.converting}</Word> : null}
-      {phase === 'ready' ? null : <Bar upload={upload} dataTestId={dataTestId} />}
+      {phase === 'ready' ? null : <Bar upload={upload} labels={labels} dataTestId={dataTestId} />}
     </Box>
   );
 }
@@ -196,7 +196,17 @@ function VideoBody({ upload, labels, dataTestId }: { upload: VideoUploadState; l
 export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upload-tile' }: VideoUploadTileProps) {
   const { phase } = upload;
   return (
-    <Box ref={upload.landRef} focusable position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} dataTestId={dataTestId}>
+    <Box
+      ref={upload.landRef}
+      focusable
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      position="relative"
+      width={TILE_WIDTH}
+      height={TILE_HEIGHT}
+      dataTestId={dataTestId}
+    >
       {isPressPhase(phase) ? (
         <PressTile phase={phase} labels={labels} onPress={onAdd ?? upload.openPicker} dataTestId={dataTestId} />
       ) : (

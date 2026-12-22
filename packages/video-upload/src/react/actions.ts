@@ -2,7 +2,15 @@ import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
 import { halt, type Ctl } from './control';
 import { startSend } from './send';
-import { EMPTY } from './view';
+import { EMPTY, type View } from './view';
+
+/** What a view returns to when a replacement is cancelled or closed: the video, with no message over it. */
+function restOf(current: View): View | null {
+  if (current.stage === 'sending') return null;
+  if (!current.asset) return current.stage === 'empty' ? current : null;
+  if (current.asset.status === 'failed' || current.failure?.kind === 'video_gone') return current;
+  return { ...current, stage: current.asset.status === 'ready' ? 'ready' : 'processing', failure: null, again: null };
+}
 
 interface Actions {
   pick: (file: File) => void;
@@ -19,7 +27,7 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
       const current = ctl.view.current;
       halt(ctl);
       const run = ctl.run.current;
-      if (current.stage === 'empty' || current.stage === 'ready') ctl.rest.current = current;
+      ctl.rest.current = restOf(current) ?? ctl.rest.current;
       ctl.file.current = file;
       ctl.setView({ stage: 'sending', fraction: 0, asset: null, failure: null, again: null });
       void startSend(ctl, file, run);
@@ -51,11 +59,29 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
     if (had) ctl.onChange.current?.(null);
   }, [ctl]);
 
+  /**
+   * Close a message. Over a send that failed it returns to what was there before the pick.
+   * Over a video the host holds it never loses the video: a conversion still running goes on
+   * and is followed; a video that failed, or is gone, is cleared for the host too.
+   */
   const dismissFailure = useCallback((): void => {
-    ctl.run.current += 1;
-    ctl.file.current = null;
-    ctl.setView(ctl.rest.current);
-  }, [ctl]);
+    const current = ctl.view.current;
+    const { asset } = current;
+    if (asset && (asset.status === 'failed' || current.failure?.kind === 'video_gone')) {
+      ctl.run.current += 1;
+      ctl.file.current = null;
+      ctl.rest.current = EMPTY;
+      ctl.setView(EMPTY);
+      ctl.onChange.current?.(null);
+    } else if (asset) {
+      ctl.setView({ ...current, stage: asset.status === 'ready' ? 'ready' : 'processing', failure: null, again: null });
+      if (current.stage === 'failed') setNonce((n) => n + 1);
+    } else {
+      ctl.run.current += 1;
+      ctl.file.current = null;
+      ctl.setView(ctl.rest.current);
+    }
+  }, [ctl, setNonce]);
 
   return { pick, retry, abort, remove, dismissFailure };
 }

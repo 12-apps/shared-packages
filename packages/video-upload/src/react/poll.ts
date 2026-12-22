@@ -16,3 +16,6 @@ export const POLL_MAX_BAD_ANSWERS = 6;
 export function pollDelay(attempt: number): number {
   return Math.min(POLL_MAX_MS, Math.round(POLL_FIRST_MS * POLL_FACTOR ** attempt));
 }
+
+/** This many requests in a row with no answer at all (the connection) are worth a sentence; fewer are silent. */
+export const POLL_MAX_LOST = 6;

@@ -20,7 +20,7 @@ function Failure({ upload, labels, dataTestId }: VideoUploadActionsProps & { dat
   if (!failure) return null;
   return (
     <>
-      <Box direction="row" gap={0.75} align="start">
+      <Box direction="row" gap={0.75} align="start" role="alert">
         <Icon name="ErrorOutline" color="danger" size="sm" />
         <Text variant="body" color="danger" dataTestId={`${dataTestId}-message`}>
           {failure.message}
@@ -62,15 +62,16 @@ function Hold({ upload, labels, dataTestId }: VideoUploadActionsProps & { dataTe
 
 /**
  * What can be done to the video, as labelled buttons BELOW the row of tiles (nothing but its
- * marks sits on the picture): remove a ready or converting video, cancel a send, and, when it
- * failed, the reason in its own words with a retry when trying again can help. Nothing
+ * marks sits on the picture): remove a ready or converting video (also while a message about it is shown), cancel a send,
+ * and, when it failed, the reason in its own words with a retry when trying again can help. Nothing
  * renders for an empty tile with no failure. The host places it under its row.
  */
 export function VideoUploadActions({ upload, labels, dataTestId = 'video-upload-actions' }: VideoUploadActionsProps) {
   if (upload.phase === 'empty' && !upload.failure) return null;
   return (
     <Box direction="column" gap={1} align="start" dataTestId={dataTestId}>
-      {upload.failure ? <Failure upload={upload} labels={labels} dataTestId={dataTestId} /> : <Hold upload={upload} labels={labels} dataTestId={dataTestId} />}
+      {upload.failure ? <Failure upload={upload} labels={labels} dataTestId={dataTestId} /> : null}
+      {upload.failure && upload.phase !== 'converting' ? null : <Hold upload={upload} labels={labels} dataTestId={dataTestId} />}
     </Box>
   );
 }

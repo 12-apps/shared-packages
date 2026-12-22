@@ -262,13 +262,14 @@ describe('useVideoUpload', () => {
     hidden.mockRestore();
   });
 
-  it('keeps following through a dropped request, showing offline, and recovers by itself', async () => {
+  it('keeps following through a dropped request, still converting and saying nothing, and recovers by itself', async () => {
     const h = setup({ asset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => {
       net.drop();
       net.answer(200, ready(KEY_A));
     });
     await settle();
-    expect(h.result.current.phase).toBe('offline');
+    expect(h.result.current.phase).toBe('converting');
+    expect(h.result.current.failure).toBeNull();
     await tick(1000);
     expect(h.result.current.phase).toBe('ready');
   });
@@ -358,7 +359,7 @@ describe('useVideoUpload', () => {
     expect(h.result.current.posterUrl).toBeNull();
   });
 
-  it('moves the focus to the tile after a remove or a cancel, so a keyboard is not left on nothing', async () => {
+  it('moves the focus to the tile after a pick, a remove or a cancel, so a keyboard is not left on nothing', async () => {
     const land = document.createElement('div');
     land.tabIndex = -1;
     document.body.append(land);
@@ -372,7 +373,7 @@ describe('useVideoUpload', () => {
     act(() => h.result.current.pick(mp4File()));
     await settle();
     // eslint-disable-next-line test-flakiness/no-focus-check -- the focus moves inside act(), synchronously; this is the behaviour under test, not a wait
-    expect(document.activeElement).not.toBe(land);
+    expect(document.activeElement).toBe(land);
     act(() => h.result.current.abort());
     // eslint-disable-next-line test-flakiness/no-focus-check -- the focus moves inside act(), synchronously; this is the behaviour under test, not a wait
     expect(document.activeElement).toBe(land);

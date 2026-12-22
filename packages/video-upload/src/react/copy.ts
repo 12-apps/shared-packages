@@ -5,7 +5,7 @@ import type { VideoFailureCause, VideoUploadProblem } from '../problems';
  * on the way (no connection, a session that ended, a file the browser could not
  * read) and not in the server's own words.
  */
-export type WebOnlyFailureKind = 'network_lost' | 'offline' | 'session_expired' | 'unavailable' | 'unreadable_file';
+export type WebOnlyFailureKind = 'network_lost' | 'offline' | 'session_expired' | 'unavailable' | 'unreadable_file' | 'video_gone' | 'status_unreachable';
 
 /** Every WHY a person may be told: the server's refusals, the conversion's causes, the web-only ones. */
 export type WebFailureKind = VideoUploadProblem | VideoFailureCause | WebOnlyFailureKind;
