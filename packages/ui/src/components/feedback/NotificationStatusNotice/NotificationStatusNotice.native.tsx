@@ -21,6 +21,7 @@ import type {
   NotificationStatusNoticeProps,
 } from './NotificationStatusNotice.types.native';
 import { webAria } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -214,3 +215,5 @@ export const NotificationStatusNotice = React.forwardRef<View, NotificationStatu
 });
 
 NotificationStatusNotice.displayName = 'NotificationStatusNotice';
+// The web notice is an Alert, a block: it takes a line of its own.
+(NotificationStatusNotice as InlineLevel).inlineLevel = false;
