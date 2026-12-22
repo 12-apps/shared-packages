@@ -1,0 +1,9 @@
+- The bar learns its width from `onLayout`: its percents appear one frame after the bar, as on the web.
+- Nothing on a device can measure text before it is drawn; both builds use the same generous estimate, so a percent is drawn only where it surely fits.
+- The reader's font scale takes `rem`'s place: the bar, its gaps, its corners and the swatches grow with it, and a percent leaves the bar once its text no longer fits.
+- A row too long for its line wraps, its percent and figure each kept whole: where only the figure does not fit, the percent stays on the name's line and the figure goes below; under a name that itself wraps, both go below. The web shrinks all three side by side, and can break a percent in two ("10" over "0%").
+- A screen reader stops once on each row and reads its name, percent and figure together; a browser reads them as the texts of a list item.
+- On iOS, VoiceOver is not expected to say the list's `label`: the list's `View` is not `accessible`, and making it so would swallow its rows. Read in react-native 0.83.1, not heard on a device; TalkBack is not known. `layout/List` has the same shape.
+- The names, percents and figures are set in MUI's default `body2` numbers; a host that re-themes MUI's typography variants moves the web only.
+- The percent inside a segment takes the theme's contrast text for that fill, as on the web. On three default fills that is white under 4.5:1: `info` (3.9) and `warning` (3.1) in light, `info.dark` (3.9) in dark; the same percent is in the list, in the text ink.
+- `className` is not in the native props.

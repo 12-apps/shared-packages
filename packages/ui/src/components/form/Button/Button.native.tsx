@@ -31,7 +31,9 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, solidAtRest } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
+import { ProgressContent } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
+import { paintOnCard, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { CardInkContext, themeOnCard } from '../../../provider/card-ink';
@@ -252,19 +254,16 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
-function buttonLook(theme: UiTheme, props: ResolvedProps, cardInk: string | null): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, style } = props;
+function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, cardInk: string | null): ButtonLook {
+  const { variant, color, size, icon, children, glow, pulse, active, underline, weight, minTapHeight, inline, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
-  const inactive = Boolean(disabled) || loading;
-  const own = inactive ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
-  // A see-through button on a gradient card writes the card's ink, as on the web (`inkedOnCard`).
-  const edge = own.container.backgroundColor === 'transparent' ? { borderColor: cardInk ?? undefined } : null;
-  const paint: Paint =
-    inactive || cardInk === null
-      ? own
-      : { container: { ...own.container, ...edge }, pressed: { ...own.pressed, ...edge }, label: { color: cardInk } };
+  const inactive = activity !== 'idle';
+  const greyed = activity === 'disabled' || activity === 'loading';
+  const own = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  const paint: Paint = inactive || cardInk === null ? own : paintOnCard(own, cardInk);
+  const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
   const metrics = BUTTON_SIZES[size];
@@ -287,6 +286,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, cardInk: string | null
       // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
       ...(underline ? { textDecorationLine: 'underline' as const } : null),
       ...paint.label,
+      ...waiting?.label,
     },
     pressedInk: paint.pressedInk,
     container: (state) => [
@@ -295,6 +295,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, cardInk: string | null
       sized,
       ...floors,
       paint.container,
+      waiting?.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
       fullWidth ? styles.fullWidth : null,
@@ -308,8 +309,10 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
   // reach the Pressable (see overflowOf, and NATIVE-NOTES.md for `keepFocus`).
   const {
-    loading,
+    loading: _loading,
     loadingLabel,
+    progress,
+    type: _type,
     icon,
     iconPosition,
     pulse,
@@ -321,9 +324,11 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     ...others
   } = resolved;
   const theme = useUiTheme();
+  const activity = useButtonActivity(resolved);
+  const loading = activity === 'loading';
   const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';
   const cardInk = React.useContext(CardInkContext);
-  const look = buttonLook(filled && cardInk ? themeOnCard(theme) : theme, resolved, filled ? null : cardInk);
+  const look = buttonLook(filled && cardInk ? themeOnCard(theme) : theme, resolved, activity, filled ? null : cardInk);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
@@ -349,8 +354,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       ref={ref}
       role="button"
       aria-disabled={look.inactive}
-      aria-busy={loading}
-      aria-label={loadingName(loading, children)}
+      aria-busy={loading || activity === 'progress'}
+      aria-label={progress ? progress.label : loadingName(loading, children)}
       disabled={look.inactive}
       onPress={handlePress}
       style={look.container}
@@ -360,12 +365,18 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {({ pressed }) => (
         <>
           {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
-          {iconPosition === 'left' ? iconNode : null}
-          <Label loading={loading} label={pressed && look.pressedInk ? { ...look.label, color: look.pressedInk } : look.label} testID={idFor('busy-label')}>
-            {children}
-          </Label>
-          {iconPosition === 'right' ? iconNode : null}
-          {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
+          {progress ? (
+            <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
+          ) : (
+            <>
+              {iconPosition === 'left' ? iconNode : null}
+              <Label loading={loading} label={pressed && look.pressedInk ? { ...look.label, color: look.pressedInk } : look.label} testID={idFor('busy-label')}>
+                {children}
+              </Label>
+              {iconPosition === 'right' ? iconNode : null}
+              {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
+            </>
+          )}
         </>
       )}
     </Pressable>
