@@ -132,6 +132,14 @@ describe('SearchPalette on React Native: the field', () => {
     expect(getComputedStyle(field()).height).toBe('56px');
   });
 
+  it('draws no browser focus ring of its own, which a width of 0 alone does not turn off', () => {
+    show();
+    expect(StyleSheet.flatten(lastWith('role', 'combobox')?.style as StyleProp<ViewStyle>)).toMatchObject({
+      outlineStyle: 'solid',
+      outlineWidth: 0,
+    });
+  });
+
   it('shows a named spinner only while loading', () => {
     const { rerender } = show();
     expect(screen.queryAllByLabelText(EN_US_UI_LABELS.common.loading)).toHaveLength(0);

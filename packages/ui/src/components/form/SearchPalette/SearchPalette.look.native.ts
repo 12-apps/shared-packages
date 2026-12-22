@@ -59,6 +59,9 @@ export function fieldStyle(theme: UiTheme): TextStyle {
     paddingBottom: FIELD_LINE.bottom + inset,
     paddingHorizontal: 0,
     borderWidth: 0,
+    // A browser's own focus ring is `outline-style: auto`, which ignores a
+    // width of 0: naming a style is what turns it off, as the web's field does.
+    outlineStyle: 'solid',
     outlineWidth: 0,
     includeFontPadding: false,
     textAlignVertical: 'center',
