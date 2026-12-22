@@ -639,6 +639,7 @@ Components for user input and form interactions.
 **Purpose**: Toggle button
 **Use Cases**: View switching, option toggling
 **Features**: Icon support, variants, states
+**Native**: yes
 **Location**: `src/components/form/Toggle`
 **Docs**: `src/components/form/Toggle/Toggle.md`
 
