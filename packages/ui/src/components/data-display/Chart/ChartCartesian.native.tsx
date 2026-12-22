@@ -7,7 +7,7 @@ import type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.types.nati
 import { AXIS_STRIP, AxisLines, AxisTexts, ChartGrid } from './ChartAxes.native';
 import { ChartLegendRow, legendRowPx } from './ChartLegendRow.native';
 import { barDesignPx, resolveAxisConfig } from './chart-axis.base';
-import { CARTESIAN, cartesianLayout, seriesKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';
+import { CARTESIAN, cartesianLayout, plotFits, seriesKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';
 import { chartPalette, RECHARTS_INK, TICK_LINE, tickStyle } from './chart-look.native';
 import { Grow, Still, Uncover, useDrawIn } from './chart-motion.native';
 import type { ChartPoint } from './chart-paths';
@@ -231,6 +231,16 @@ function useGeometry({ chart, width, height }: ChartPlotProps, series: ChartSeri
 const imageProps = (label: string): object =>
   label ? { role: 'img', accessible: true, 'aria-label': label } : { 'aria-hidden': true, importantForAccessibility: 'no-hide-descendants' };
 
+const readingOf = (chart: ChartPlotProps['chart'], series: ChartSeries[], xAxisKey: string): string =>
+  chartReading({
+    data: chart.data,
+    series,
+    xAxisKey,
+    xAxisLabel: chart.xAxisLabel,
+    yAxisLabel: chart.yAxisLabel,
+    formatValue: chart.valueFormatter ?? String,
+  });
+
 /** Lines, bars and areas over a category axis and a value axis. */
 export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
   const { chart, width, height, testID } = props;
@@ -245,7 +255,7 @@ export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
   const { layout, texts, ruler, margin } = useGeometry(props, series, legend ? legendPx : 0);
 
   // A box too small for its own axes has no plot: the web draws it inside out.
-  const fits = layout.plot.right > layout.plot.left && layout.plot.bottom > layout.plot.top;
+  const fits = plotFits(layout.plot);
 
   const inkOf: SeriesLayersProps['inkOf'] = (mark) =>
     markInk(kind === 'composed', mark.series, mark.kind, palette[mark.index % palette.length] ?? theme.palette.primary.main);
@@ -253,18 +263,10 @@ export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
     const mark = { series: one, index, kind: seriesKind(kind, one) };
     return { name: seriesName(one), color: inkOf(mark).stroke, dashed: mark.kind !== 'bar' && Boolean(one.strokeDasharray) };
   });
-  const reading = chartReading({
-    data: chart.data,
-    series,
-    xAxisKey,
-    xAxisLabel: chart.xAxisLabel,
-    yAxisLabel: chart.yAxisLabel,
-    formatValue: chart.valueFormatter ?? String,
-  });
 
   return (
     <>
-      <View testID={`${testID}-plot`} style={styles.fill} {...imageProps(reading)}>
+      <View testID={`${testID}-plot`} style={styles.fill} {...imageProps(readingOf(chart, series, xAxisKey))}>
         {fits ? (
           <>
             {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} variant={chart.variant} width={width} height={height} />}

@@ -159,10 +159,12 @@ interface TickCandidate {
 
 const uniqueOf = (values: readonly number[]): number[] => [...new Set(values)];
 
+/** Which way an axis runs: 1 along its pixels, -1 against them. */
+const directionOf = ([first, second]: readonly TickCandidate[]): 1 | -1 => (first && second && second.at < first.at ? -1 : 1);
+
 /** Drops the labels that would touch, walking from the last one, which is always kept. */
 function thinTicks(candidates: readonly TickCandidate[], length: number): AxisTick[] {
-  const [first, second] = candidates;
-  const sign = first && second && second.at < first.at ? -1 : 1;
+  const sign = directionOf(candidates);
   const start = sign === 1 ? 0 : length;
   let end = sign === 1 ? length : 0;
   const kept: AxisTick[] = [];
@@ -227,22 +229,28 @@ function valueAxisWidth(input: CartesianInput, labels: readonly string[]): numbe
   return Math.round(widest + CARTESIAN.tickSize + input.tickMargin + name);
 }
 
+type PlotBox = CartesianLayout['plot'];
+
+const plotOf = (input: CartesianInput, labels: readonly string[]): PlotBox => ({
+  left: input.inset.left + valueAxisWidth(input, labels),
+  top: input.inset.top,
+  right: input.width - input.inset.right,
+  bottom: input.height - input.inset.bottom,
+});
+
+/** Whether anything is left to draw in, once the axes took their room. */
+export const plotFits = (plot: PlotBox): boolean => plot.right > plot.left && plot.bottom > plot.top;
+
 export function cartesianLayout(input: CartesianInput): CartesianLayout {
   const { stacked, spans } = spansOf(input);
   // A stack also counts where each part starts; a lone series only what it reaches.
   const reached = spans.flat().flatMap((span) => (span ? span.slice(stacked ? 0 : 1) : []));
   const domain = valueDomain(reached, CARTESIAN.valueTicks, input.allowDecimals);
   const labels = (domain?.ticks ?? []).map(input.formatValue);
-  const plot = {
-    left: input.inset.left + valueAxisWidth(input, labels),
-    top: input.inset.top,
-    right: input.width - input.inset.right,
-    bottom: input.height - input.inset.bottom,
-  };
+  const plot = plotOf(input, labels);
   const kinds = input.series.map((series) => seriesKind(input.kind, series));
   const { rows, band } = categoryScale(input, plot.left, plot.right, kinds.includes('bar'));
-  const fits = plot.right > plot.left && plot.bottom > plot.top;
-  if (!fits) {
+  if (!plotFits(plot)) {
     const grid = { horizontal: [], vertical: [] };
     return { plot, valueAxis: null, categoryAxis: [], baseline: plot.bottom, grid, marks: [], rows };
   }
