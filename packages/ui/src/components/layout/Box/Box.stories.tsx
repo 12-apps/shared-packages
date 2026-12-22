@@ -536,3 +536,23 @@ export const AndroidElevation: Story = {
     </Box>
   ),
 };
+
+/**
+ * A rounded scroller whose rows paint their own ground, plain and `scroll="end"` (FUT-8111):
+ * the rows stop at the corner and leave the border round, on the web and on native alike.
+ */
+export const RoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" gap={2} p={1} bg="default">
+      {([true, 'end'] as const).map((scroll) => (
+        <Box key={String(scroll)} scroll={scroll} height={160} width={150} radius={24} bordered bg="paper" dataTestId={scroll === 'end' ? 'rounded-end' : 'rounded'}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <Box key={index} p={1} bg="inverse-opaque" bordered="bottom">
+              <Text ink="inverse">{`Linha ${index + 1}`}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
