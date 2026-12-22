@@ -131,6 +131,10 @@ for (const width of [390, 1280]) {
       const message = dialog.getByTestId('total-form-field-code-message');
       await expect(dialog.getByTestId('discount-steps-rules')).toHaveAttribute('aria-current', 'step');
       await expect(message).toHaveText('Este código de cupom já existe nesta loja.');
+      // The refusal takes the caret to the code a moment AFTER its message shows. A
+      // `fill` that starts before that types into the code, which clears the message (FUT-8215).
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
+      await expect(typedInput(dialog, 'total-form-field-code')).toBeFocused();
       await dialog.getByTestId('total-form-field-usageLimit').fill('5');
       await expect(message).toHaveText('Este código de cupom já existe nesta loja.');
       await fill(dialog, 'total-form-field-code', 'XSALADA6');
@@ -200,11 +204,14 @@ async function openCreate(page: Page): Promise<Locator> {
 }
 
 /** A field by test id, on the input itself or around it. */
-async function fill(dialog: Locator, testId: string, text: string): Promise<void> {
+function typedInput(dialog: Locator, testId: string): Locator {
   // The test id sits on the input itself or on its wrapper, depending on the field.
   const typed = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])';
-  const input = dialog.locator(`${typed}[data-testid="${testId}"], [data-testid="${testId}"] ${typed}`);
-  await input.fill(text);
+  return dialog.locator(`${typed}[data-testid="${testId}"], [data-testid="${testId}"] ${typed}`);
+}
+
+async function fill(dialog: Locator, testId: string, text: string): Promise<void> {
+  await typedInput(dialog, testId).fill(text);
 }
 
 async function pick(page: Page, dialog: Locator, testId: string, text: string): Promise<void> {

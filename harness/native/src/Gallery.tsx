@@ -8,7 +8,7 @@ import * as React from 'react';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { OverlayFocusSection } from './FocusSections';
-import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { MapPreviewSection } from './MapPreviewSection';
@@ -17,6 +17,7 @@ import { PortableEntriesSection } from './PortableEntriesSection';
 import { RegionMapSection } from './RegionMapSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
+import { SidebarSection } from './SidebarSection';
 import {
   DashboardSection,
   DrawerSection,
@@ -208,10 +209,12 @@ export function Gallery(): React.JSX.Element {
       <ChartSection />
       <ShareBarSection />
       <RegionMapSection />
+      <SidebarSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
       <InputSection />
+      <TextareaSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
