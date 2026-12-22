@@ -11,12 +11,16 @@
  * A hit with no street at all is a range placeholder (common for the single
  * code of a small municipality): it is still `found`, because it fills the
  * city and the state.
+ *
+ * `street` is the name alone: a provider that writes the code's number range
+ * after it has the range cut ({@link withoutRange}).
  */
 
 import { isUf } from '@12-apps/forms-core';
 
 import { cleanText } from '../../core/transport';
 import type { GetJson, PostalCodeProvider, ProviderOutcome } from '../../core/types';
+import { withoutRange } from './street-range';
 
 /** BrasilAPI `GET /api/cep/v2/{code}`. */
 interface BrasilApiBody {
@@ -66,7 +70,7 @@ export const brasilApiProvider: PostalCodeProvider = {
       status: 'found',
       address: {
         postalCode,
-        street: cleanText(body.street),
+        street: withoutRange(cleanText(body.street)),
         neighborhood: cleanText(body.neighborhood),
         city: cleanText(body.city),
         state: toUf(body.state),
@@ -87,7 +91,7 @@ export const viaCepProvider: PostalCodeProvider = {
       status: 'found',
       address: {
         postalCode,
-        street: cleanText(body.logradouro),
+        street: withoutRange(cleanText(body.logradouro)),
         neighborhood: cleanText(body.bairro),
         city: cleanText(body.localidade),
         state: toUf(body.uf),
