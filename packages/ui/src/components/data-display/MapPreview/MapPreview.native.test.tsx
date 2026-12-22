@@ -487,6 +487,16 @@ describe('MapPreview (native)', () => {
     });
   });
 
+  it.each([
+    ['200px', true, '54px'],
+    ['359px', true, '54px'],
+    ['360px', true, '16px'],
+    ['200px', false, '16px'],
+  ])('ends the bottom row of a %s map, controls %s, at %s', (height, showControls, right) => {
+    draw({ height, showControls });
+    expect(screen.getByTestId('coordinates-display').parentElement).toHaveStyle({ right });
+  });
+
   describe('overlays', () => {
     it('draws one circle per heat point by its weight, and none without the flag', () => {
       const heatmapData = [

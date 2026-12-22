@@ -24,33 +24,31 @@ const overlap = (a: Box, b: Box): boolean =>
 const inside = (a: Box, b: Box): boolean =>
   a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.width <= b.x + b.width + 0.5 && a.y + a.height <= b.y + b.height + 0.5;
 
-for (const width of [320, 390, 768]) {
-  test(`at ${width} no piece over the map covers another or leaves it`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    const over = await open(page);
-    const frame = await boxOf(over.getByTestId('map-field'));
-    const pieces = await Promise.all(
-      [...CONTROLS, 'map-compass', 'map-search', 'coordinates-display', 'map-scale'].map(async (id) => ({
-        id,
-        box: await boxOf(over.getByTestId(id)),
-      })),
-    );
-    for (const [index, one] of pieces.entries()) {
-      expect(inside(one.box, frame), `${one.id} leaves the map`).toBe(true);
-      for (const other of pieces.slice(index + 1)) {
-        expect(overlap(one.box, other.box), `${one.id} over ${other.id}`).toBe(false);
-      }
+const PIECES = [...CONTROLS, 'map-compass', 'coordinates-display', 'map-scale'];
+
+const expectApart = async (shown: Locator, ids: string[]): Promise<void> => {
+  const frame = await boxOf(shown.getByTestId('map-field'));
+  const pieces = await Promise.all(ids.map(async (id) => ({ id, box: await boxOf(shown.getByTestId(id)) })));
+  for (const [index, one] of pieces.entries()) {
+    expect(inside(one.box, frame), `${one.id} leaves the map`).toBe(true);
+    for (const other of pieces.slice(index + 1)) {
+      expect(overlap(one.box, other.box), `${one.id} over ${other.id}`).toBe(false);
     }
+  }
+};
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`at ${width} no piece over the map covers another or leaves it, tall or short`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await expectApart(await open(page), [...PIECES, 'map-search']);
+    await expectApart(page.getByTestId('map-still'), PIECES);
   });
 }
 
-test('a map 200 px tall keeps every control on it, 44 px each', async ({ page }) => {
+test('every control of a map 200 px tall takes a press of 44 px', async ({ page }) => {
   await open(page);
-  const short = page.getByTestId('map-still');
-  const frame = await boxOf(short.getByTestId('map-field'));
   for (const id of CONTROLS) {
-    const box = await boxOf(short.getByTestId(id));
-    expect(inside(box, frame), `${id} leaves the map`).toBe(true);
+    const box = await boxOf(page.getByTestId('map-still').getByTestId(id));
     expect([box.width, box.height]).toEqual([44, 44]);
   }
 });

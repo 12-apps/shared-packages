@@ -129,5 +129,5 @@ const styles = StyleSheet.create({
     outlineStyle: 'solid',
     outlineOffset: 2,
   },
-  disabled: { opacity: 0.5 },
+  disabled: { opacity: 0.5, backgroundColor: 'transparent' },
 });

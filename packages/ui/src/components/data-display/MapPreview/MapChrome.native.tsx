@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { controlColumns, EDGE, LAYOUT, searchEnd } from './chromeLayout.native';
+import { clearOf, columnsAtBottom, controlColumns, EDGE, LAYOUT } from './chromeLayout.native';
 import { MapControlBar, type MapControlBarProps } from './MapControlBar.native';
 import { getScaleDistance } from './mapProjection';
 import { COMPASS, SCALE_BAR, SEARCH_MAX_WIDTH } from './MapPreview.metrics';
@@ -151,14 +151,14 @@ export function MapChrome({
 }: MapChromeProps): React.JSX.Element {
   return (
     <>
-      <View aria-hidden style={styles.bottom}>
+      <View aria-hidden style={[styles.bottom, clearOf(showControls ? columnsAtBottom(height) : 0)]}>
         <Coordinates position={position} zoom={bar.zoom} copy={bar.copy} />
         <ScaleBar zoom={bar.zoom} />
       </View>
       <Compass />
       {showControls ? <MapControlBar {...bar} /> : null}
       {search ? (
-        <View testID="map-search" style={[LAYOUT.search, searchEnd(showControls ? controlColumns(height) : 0)]}>
+        <View testID="map-search" style={[LAYOUT.search, clearOf(showControls ? controlColumns(height) : 0)]}>
           <SearchBar label={bar.copy.search} search={search} />
         </View>
       ) : null}
@@ -182,7 +182,6 @@ const styles = StyleSheet.create({
   // Where both do not fit side by side, the scale goes above the coordinates.
   bottom: {
     position: 'absolute',
-    right: EDGE,
     bottom: EDGE,
     left: EDGE,
     flexDirection: 'row',

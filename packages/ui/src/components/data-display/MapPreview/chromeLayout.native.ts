@@ -47,7 +47,14 @@ export const LAYOUT = StyleSheet.create({
   },
 });
 
-/** Where the search field ends, clear of that many columns of controls. */
-export const searchEnd = (columns: number): ViewStyle => ({
+/** Where a piece ends, clear of that many columns of controls. */
+export const clearOf = (columns: number): ViewStyle => ({
   right: columns === 0 ? EDGE : CONTROLS_EDGE + columns * CONTROL.press,
 });
+
+/** The column of controls, and under it the scale over three lines of coordinates. */
+const ROOM_FOR_BOTH = CONTROLS_EDGE + CONTROL.press * CONTROL.count + 130;
+
+/** How many columns come down to the bottom row: on a short map the first one does. */
+export const columnsAtBottom = (height: number | undefined): number =>
+  height !== undefined && height < ROOM_FOR_BOTH ? 1 : 0;
