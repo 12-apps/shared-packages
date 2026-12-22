@@ -1,0 +1,18 @@
+# ScrollArea on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- The system draws the scrollbar, so `scrollbarSize`, `scrollbarColor`, `scrollbarTrackColor`, `autoHide` and `autoHideDelay` are web-only, and the `overlay` variant looks like `default`. `alwaysShowScrollbar` works on Android only; iOS has no such setting.
+- `className` and `sx` are web-only, because a device has no CSS; `style` places the area.
+- `width`, `height`, `maxWidth` and `maxHeight` take dp, `'auto'` or a percentage. CSS lengths such as `50vh` or `clamp()` are web-only. Lengths do not follow the device's text size; the web scales them with the theme's type scale.
+- `contentPadding` is a number of spacing steps; the web also takes a CSS string.
+- `variant="glass"` tints the scroll-to-top button without the web's backdrop blur, because React Native has no backdrop filter.
+- The content dims at once while it loads; the web fades it over 300ms.
+- A press on the scroll-to-top button shows the colour the web shows under the mouse, because a device has no hover; there is no ripple.
+- The scroll-to-top arrow takes the ink that reads on its background; the web draws it in MUI's default button ink.
+- `smoothScroll` drives the scroll-to-top button only; a host that scrolls through `scrollRef` says `animated` itself. A person who asked for less motion goes back at once.
+- `onScroll` gives React Native's event (`nativeEvent.contentOffset`), and `scrollRef` a `ScrollView`: the vertical one when `orientation` is `both`.
+- A `VirtualList` or `VirtualGrid` inside is not handed the area's scroller, as the web does; neither has a native build yet (FUT-7815).
+- On Android an area with a height of its own ends where the soft keyboard starts, so `onResize` reports the smaller size; one as tall as its content leaves the keyboard to the scroller around it. A sideways area does nothing about the keyboard.
+- VoiceOver reads the content and not `regionLabel`, because it does not announce a container that is not itself an element; TalkBack and a browser read the name.
+- Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only.

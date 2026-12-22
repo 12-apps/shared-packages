@@ -738,6 +738,10 @@
       "default": "./dist/layout/Panel.js"
     },
     "./layout/Resizable": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Resizable/index.native.d.ts",
+        "default": "./dist/native/layout/Resizable.js"
+      },
       "types": "./dist/types/components/layout/Resizable/index.d.ts",
       "default": "./dist/layout/Resizable.js"
     },
@@ -750,6 +754,10 @@
       "default": "./dist/layout/RowButton.js"
     },
     "./layout/ScrollArea": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/ScrollArea/index.native.d.ts",
+        "default": "./dist/native/layout/ScrollArea.js"
+      },
       "types": "./dist/types/components/layout/ScrollArea/index.d.ts",
       "default": "./dist/layout/ScrollArea.js"
     },

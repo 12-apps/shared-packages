@@ -82,5 +82,7 @@
   "form/SearchPalette": "src/components/form/SearchPalette/index.native.ts",
   "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.native.ts",
-  "utility/Portal": "src/components/utility/Portal/index.native.ts"
+  "utility/Portal": "src/components/utility/Portal/index.native.ts",
+  "layout/Resizable": "src/components/layout/Resizable/index.native.ts",
+  "layout/ScrollArea": "src/components/layout/ScrollArea/index.native.ts"
 }

@@ -824,6 +824,7 @@ Components for structuring and organizing page layouts.
 **Features**: Drag handles, min/max sizes, save state
 **Location**: `src/components/layout/Resizable`
 **Docs**: `src/components/layout/Resizable/Resizable.md`
+**Native**: yes — `@12-apps/ui/layout/Resizable` resolves to `Resizable.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### ScrollArea
 **Purpose**: Custom scrollbar for content areas
@@ -831,6 +832,7 @@ Components for structuring and organizing page layouts.
 **Features**: Horizontal/vertical scroll, custom scrollbar styling
 **Location**: `src/components/layout/ScrollArea`
 **Docs**: `src/components/layout/ScrollArea/ScrollArea.md`
+**Native**: yes — `@12-apps/ui/layout/ScrollArea` resolves to `ScrollArea.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### Separator
 **Purpose**: Visual separator between content
