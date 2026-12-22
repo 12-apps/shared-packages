@@ -58,7 +58,10 @@ test('the list scrolls inside its own height, and the button takes it back to th
   await page.mouse.wheel(0, 400);
   await expect(first).not.toBeInViewport();
   await expect(area.getByText('Pedido 10', { exact: true })).toBeInViewport();
-  await page.getByRole('button', { name: 'Voltar ao início' }).click();
+  // Pressed while it still grows in, Playwright retries and scrolls the page itself.
+  const toTop = page.getByRole('button', { name: 'Voltar ao início' });
+  await expect.poll(async () => (await boxOf(toTop)).width).toBeCloseTo(40, 0);
+  await toTop.click();
   await expect(first).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Voltar ao início' })).toHaveCount(0);
 });
