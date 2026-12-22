@@ -202,6 +202,7 @@ export const FailedPhoto: Story = {
   play: async () => {
     await opened();
     await waitFor(() => expect(body.getByTestId('lightbox-image')).toHaveTextContent('Sobremesa da casa'));
+    await waitFor(() => expect(body.queryByTestId('lightbox-zoom-controls')).toBeNull());
     await press(copy.next);
     await photoCame('Prato 1');
     await press(copy.previous);

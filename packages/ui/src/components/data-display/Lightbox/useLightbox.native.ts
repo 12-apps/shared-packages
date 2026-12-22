@@ -100,7 +100,9 @@ export function useLightbox(props: ResolvedLightboxProps, ref: React.ForwardedRe
   useNeighbours(props, gallery.index);
 
   const item = items[gallery.index];
-  const canZoom = zoomable && isImageItem(item);
+  // A photo that did not come has nothing to zoom, as a video has not, and a zoom would hold the swipes.
+  const [photoFailed, setPhotoFailed] = React.useState(false);
+  const canZoom = zoomable && isImageItem(item) && !photoFailed;
   const zoom = canZoom ? gallery.zoom : 1;
 
   const close = React.useCallback(() => {
@@ -116,7 +118,7 @@ export function useLightbox(props: ResolvedLightboxProps, ref: React.ForwardedRe
     answers[direction]?.();
   };
 
-  return { ...gallery, item, canZoom, zoom, isZoomedIn: zoom > 1, isPlaying, togglePlaying: toggle, close, onSwipe };
+  return { ...gallery, item, canZoom, zoom, isZoomedIn: zoom > 1, isPlaying, togglePlaying: toggle, close, onSwipe, setPhotoFailed };
 }
 
 export type LightboxState = ReturnType<typeof useLightbox>;

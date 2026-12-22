@@ -180,10 +180,12 @@ export interface LightboxPhotoProps {
   duration: number;
   testId: TestId;
   onDoubleTap: () => void;
+  /** `true` when the photo does not come, `false` once it is no longer the one shown. */
+  onFailedChange: (failed: boolean) => void;
 }
 
 /** One photo, from its spinner to what is said when it does not come. A new photo is a new one of these. */
-export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap }: LightboxPhotoProps): React.JSX.Element {
+export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap, onFailedChange }: LightboxPhotoProps): React.JSX.Element {
   const [status, setStatus] = React.useState<'loading' | 'loaded' | 'failed'>('loading');
   const { style, at, panTo, onLayout, onSize } = useZoomAndPan(zoom, duration);
   const touch = usePhotoTouch({ onDoubleTap, at, panTo });
@@ -197,6 +199,13 @@ export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap 
     [onSize],
   );
   const onError = React.useCallback(() => setStatus('failed'), []);
+
+  // Before the paint, so the zoom buttons go and come with the picture.
+  React.useLayoutEffect(() => {
+    if (status !== 'failed') return undefined;
+    onFailedChange(true);
+    return () => onFailedChange(false);
+  }, [status, onFailedChange]);
 
   if (status === 'failed') return <StandIn glyph="BrokenImage" label={label} testID={testId('image')} />;
   return (

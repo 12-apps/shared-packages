@@ -155,6 +155,7 @@ describe('Lightbox on React Native: paging', () => {
     ['the photo turns', 'image', false, async ({ ref }: Mounted) => act(() => ref().goTo(1))],
     ['the photo turns while zoomed in', 'image', true, async ({ ref }: Mounted) => act(() => ref().goTo(1))],
     ['the photo fails', 'image', false, async () => act(() => (photoProps().onError as () => void)())],
+    ['the photo fails while zoomed in', 'image', true, async () => act(() => (photoProps().onError as () => void)())],
     ['the viewer closes', 'image', false, closeAndReopen],
     ['the viewer closes while zoomed in', 'image', true, closeAndReopen],
     ['the viewer closes, touched beside the photo,', 'content', false, closeAndReopen],
@@ -361,6 +362,42 @@ describe('Lightbox on React Native: what it is given', () => {
     expect(shown()).toBe('b');
     expect(missing('loading')).toBe(false);
     expect(part('image')).not.toHaveTextContent('Foto b');
+  });
+
+  it.each([
+    ['as it is', false],
+    ['zoomed in', true],
+  ])('has no zoom for a photo that failed %s, by button or double tap, and still pages and closes', async (_name, isZoomed) => {
+    const { onClose } = await mount({ startIndex: 1 });
+    if (isZoomed) press('zoom-in');
+    act(() => photoProps().onError?.());
+    const pressed = missing('zoom-in') ? 0 : fireEvent.click(part('zoom-in'));
+    tap(1000);
+    tap(1150);
+    pan(0, 150);
+    expect(onClose).toHaveBeenCalledOnce();
+    pan(-150, 0);
+    expect(shown()).toBe('c');
+    expect(pressed).toBe(0);
+    // The zoom is back with a photo that may come, at 1x.
+    expect([missing('zoom-in'), zoom()]).toEqual([false, 1]);
+    // A press this soon after a drag is taken for its end, so by double tap.
+    tap(9000);
+    tap(9150);
+    expect(zoom()).toBe(1.2);
+  });
+
+  it('allows the zoom again when a failed photo is asked for again', async () => {
+    const { update } = await mount({ items: photos(1) });
+    act(() => photoProps().onError?.());
+    expect(missing('zoom-controls')).toBe(true);
+    update({ items: photos(1), isOpen: false });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    update({ items: photos(1), isOpen: true });
+    expect([missing('loading'), missing('zoom-controls')]).toEqual([false, false]);
+    act(() => photoProps().onError?.());
+    update({ items: [{ src: 'https://x.test/z.jpg' }] });
+    expect([shown(), missing('zoom-controls')]).toEqual(['z', false]);
   });
 
   it('spins until the photo comes, and again for a new address', async () => {
