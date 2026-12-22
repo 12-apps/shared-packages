@@ -18,6 +18,7 @@ import {
   type BadgeSizeMetrics,
 } from './Badge.metrics';
 import { alpha } from '../../../tokens/color';
+import { filledPair } from '../../../tokens/hover-fill';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -35,16 +36,16 @@ function variantPaint(
   variant: BadgeVariant,
   accent: UiPaletteColor,
 ): BadgePaint {
-  const filled = (background: string, ink: string): BadgePaint => ({
-    box: { backgroundColor: background },
-    ink,
+  const filled = (role: UiPaletteColor): BadgePaint => ({
+    box: { backgroundColor: role.main },
+    ink: filledPair({ ...role, contrastText: role.contrastText || '#fff' }, theme.contrast.text).ink,
     fontWeight: BADGE_FONT_WEIGHT,
     uppercase: false,
   });
   switch (variant) {
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { ...filled(accent.main, accent.contrastText || '#fff'), uppercase: true };
+      return { ...filled(accent), uppercase: true };
     case 'glass':
       return {
         box: {
@@ -80,15 +81,15 @@ function variantPaint(
       };
     case 'destructive':
       return {
-        ...filled(theme.palette.danger.main, theme.palette.danger.contrastText),
+        ...filled(theme.palette.danger),
         fontWeight: BADGE_DESTRUCTIVE_FONT_WEIGHT,
       };
     case 'success':
-      return filled(theme.palette.success.main, theme.palette.success.contrastText);
+      return filled(theme.palette.success);
     case 'warning':
-      return filled(theme.palette.warning.main, theme.palette.warning.contrastText);
+      return filled(theme.palette.warning);
     default:
-      return filled(accent.main, accent.contrastText || '#fff');
+      return filled(accent);
   }
 }
 

@@ -15,6 +15,7 @@ import {
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
+  DELETE_ICON_ON_COLOR_ALPHA,
   HOVER_LIFT_PX,
   HOVER_SHADOW,
   SOFT_FOCUS_RING,
@@ -25,6 +26,7 @@ import {
 import { softInk } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
+import { filledPair } from '../../../tokens/hover-fill';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -152,6 +154,26 @@ const accentedStates = (
   },
 });
 
+/**
+ * `filled`: MUI's own chip, except where its ink misses the theme's `contrast.text` on
+ * the fill ({@link filledPair}). A plain letter as the avatar takes the fill's ink, where
+ * MUI's grey read under 3; only primary and secondary give the avatar a ground of its own.
+ */
+const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme): object => {
+  const key = paletteKey(color);
+  if (!key) return {};
+  const { ink, hover } = filledPair(theme.palette[key], themeContrast(theme).text);
+  const ownGround = key === 'primary' || key === 'secondary';
+  return {
+    ...(!ownGround && { '& .MuiChip-avatar:not(.MuiAvatar-root)': { color: ink } }),
+    ...(ink !== theme.palette[key].contrastText && {
+      color: ink,
+      '& .MuiChip-deleteIcon': { color: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA), '&:hover': { color: ink } },
+      '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': { backgroundColor: hover },
+    }),
+  };
+};
+
 /** Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height. */
 const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
   [theme.breakpoints.down('sm')]: { minHeight: rem(theme, CHIP_TAP_FLOOR_PX) },
@@ -203,6 +225,7 @@ const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['c
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
+    [args.variant === 'filled', () => filledStyles(color)],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],

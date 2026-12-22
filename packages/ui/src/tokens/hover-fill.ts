@@ -1,7 +1,8 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
 import { linearRgb } from './exact-luminance';
-import { fillUnderInk, holdsAt, isTranslucent, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
+import { fillUnderInk, holdsAt, isTranslucent, paintedOver, rgbaValues, solidAtRest, worstRatio } from './hold-contrast';
+import { ABSOLUTE_INK } from './ink.core';
 
 /**
  * THE FILL A HOVERED OR PRESSED SOLID PAINTS UNDER ITS INK (FUT-8028).
@@ -13,7 +14,6 @@ import { fillUnderInk, holdsAt, isTranslucent, paintedOver, rgbaValues, worstRat
  * stays the text and border shade, and the fill has its own: `hover`.
  */
 
-const ABSOLUTES = { white: '#fff', black: '#000' };
 const STEP = 0.04;
 const MAX_STEPS = 25;
 
@@ -60,7 +60,7 @@ const isVisibleShift = (rest: string, fill: string): boolean => {
  * and then darker, that shows and still holds, so a hover never disappears. A translucent `dark` is kept as typed.
  */
 export function hoverUnderInk(rest: string, dark: string, ink: string, min: number = DEFAULT_CONTRAST.text): string {
-  const held = fillUnderInk(dark, ink, ABSOLUTES, min);
+  const held = fillUnderInk(dark, ink, ABSOLUTE_INK, min);
   if (isTranslucent(dark) || isVisibleShift(rest, held)) return held;
   for (const shift of [lighten, darken]) {
     for (let step = 1; step <= MAX_STEPS; step += 1) {
@@ -81,6 +81,14 @@ export const hoverFill = (role: HoverRole, min: number = DEFAULT_CONTRAST.text):
   if (holdsAt(role.dark, role.contrastText, min)) return role.dark;
   return hoverUnderInk(role.main, role.dark, role.contrastText, min);
 };
+
+interface Pair {
+  main: string;
+  contrastText: string;
+}
+
+/** The pair a role was declared with, before its contrast was held; the role itself where nothing moved. */
+export const declaredPair = (role: Pair & { declared?: Pair }): Pair => role.declared ?? role;
 
 /**
  * The hover of a translucent role: its `dark`, or its `light` where the ink
@@ -107,3 +115,13 @@ export function solidHover(role: HoverRole, rest: { ink: string; fill: string },
   const serves = holdsAt(own, rest.ink, min) && isVisibleShift(rest.fill, own);
   return serves ? own : hoverUnderInk(rest.fill, role.dark, rest.ink, min);
 }
+
+/**
+ * A filled chip's or badge's one ink and its hovered fill (FUT-8028). The fill stays
+ * the role's `main`; the ink is chosen on it, because a stock semantic keeps MUI's white
+ * where that reads 3.11 (light warning). A pair that holds `min` is the role's own.
+ */
+export const filledPair = (role: HoverRole, min: number): { ink: string; hover: string } => {
+  const { ink } = solidAtRest(role.main, role.contrastText, ABSOLUTE_INK, undefined, min);
+  return { ink, hover: solidHover(role, { ink, fill: role.main }, min) };
+};

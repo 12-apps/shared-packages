@@ -1,7 +1,8 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import type { BadgePalette } from './Badge.styles';
-import { themeHoverFill } from '../../../tokens/contrast';
+import { themeContrast } from '../../../tokens/contrast';
+import { filledPair } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 
 /**
@@ -10,7 +11,7 @@ import { absoluteInk } from '../../../tokens/ink';
  * carry (FUT-8028).
  */
 export function badgeGradient(theme: Theme, { main, dark = main, contrastText, hover }: BadgePalette): { run: string; ink: string } {
-  const ink = contrastText || absoluteInk(theme).white;
-  const end = themeHoverFill(theme, { main, dark, contrastText: ink, hover });
+  const role = { main, dark, contrastText: contrastText || absoluteInk(theme).white, hover };
+  const { ink, hover: end } = filledPair(role, themeContrast(theme).text);
   return { run: `linear-gradient(135deg, ${main} 0%, ${end} 100%)`, ink };
 }

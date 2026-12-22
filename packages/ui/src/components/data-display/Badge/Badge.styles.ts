@@ -27,6 +27,8 @@ import {
 import type { BadgeSizeMetrics } from './Badge.metrics';
 import { badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
+import { themeContrast } from '../../../tokens/contrast';
+import { filledPair } from '../../../tokens/hover-fill';
 import { sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
@@ -189,6 +191,19 @@ interface BadgeStyleArgs {
   hasIcon?: boolean;
 }
 
+/**
+ * What a bubble that paints a palette fill writes in: the ink that reads on it, for its
+ * own content and a plain `Text` inside it. Never the children the badge hangs on.
+ */
+const onFillStyles = (theme: Theme, variant: BadgeVariant | undefined, accent: BadgePalette): CSSObject => {
+  const { error, success, warning } = theme.palette;
+  const fills: Record<string, BadgePalette> = { default: accent, count: accent, gradient: accent, destructive: error, success, warning };
+  const role = fills[variant ?? ''];
+  if (!role?.contrastText) return {};
+  const { ink } = filledPair({ ...role, dark: role.dark ?? role.main, contrastText: role.contrastText }, themeContrast(theme).text);
+  return { color: ink, '& [data-page-ink]': { color: 'inherit' } };
+};
+
 export const badgeStyles = ({
   theme,
   customVariant,
@@ -223,6 +238,7 @@ export const badgeStyles = ({
 
       // Adjust padding when icon is present
       ...badgeVariantStyles(theme, colorPalette, sizeStyles, customVariant),
+      ...onFillStyles(theme, customVariant, colorPalette),
       ...(hasIcon && {
         paddingLeft: sizeStyles.padding.split(' ')[1],
         display: 'inline-flex',

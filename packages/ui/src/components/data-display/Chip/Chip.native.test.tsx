@@ -6,7 +6,7 @@ import { chipPaint } from './Chip.look.native';
 import { Chip } from './Chip.native';
 import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, darken, hexToRgb } from '../../../tokens/color';
+import { alpha, darken, getContrastRatio, hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -298,5 +298,28 @@ describe('what a host puts in the slot of a chip', () => {
   it('a node that states its colour keeps it', () => {
     render(<Chip label="a" icon={<Text testID="own" color="danger">!</Text>} />);
     expect(screen.getByTestId('own').style.color).not.toBe(paint(theme.palette.primary.contrastText));
+  });
+});
+
+/** MUI's white read 3.11 on a light warning fill, the label and the letter alike (FUT-8028). */
+describe('the one ink of a filled chip', () => {
+  it.each([
+    ['light', 'warning'],
+    ['light', 'info'],
+    ['dark', 'danger'],
+  ] as const)('%s %s: label, letter and pressed fill hold the declared ratio', (mode, color) => {
+    const own = createUiTheme({ mode });
+    render(<UiProvider theme={own}><Chip label="a" color={color} avatar="AB" /></UiProvider>);
+    const { container, pressed, label } = chipPaint(own, 'filled', color, false);
+    const ink = label.color as string;
+    expect(getContrastRatio(ink, container.backgroundColor as string)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(ink, pressed.backgroundColor as string)).toBeGreaterThanOrEqual(4.5);
+    expect(screen.getByTestId('chip-label').style.color).toBe(paint(ink));
+    expect(screen.getByText('AB').style.color).toBe(paint(ink));
+  });
+
+  it.each(['primary', 'secondary', 'success', 'danger'] as const)('a light %s one already holds, and keeps the role\'s ink', (color) => {
+    const role = theme.palette[color];
+    expect(chipPaint(theme, 'filled', color, false).label.color).toBe(role.contrastText);
   });
 });

@@ -2,8 +2,7 @@ import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from './Chip.metrics';
 import { blend } from '../../../tokens/color';
 import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { holdContrast } from '../../../tokens/hold-contrast';
-
-const ABSOLUTES = { white: '#fff', black: '#000' };
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 
 /**
  * A soft chip's ink, held at the theme's `contrast.text` on its own tint over
@@ -18,5 +17,5 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 export const softInk = (ink: string, main: string, page: { default: string; paper: string }, min: number): string => {
   const tints = min > DEFAULT_CONTRAST.text ? [SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA] : [SOFT_GROUND_ALPHA];
   const grounds = tints.flatMap((alpha) => [page.default, page.paper].map((ground) => blend(ground, main, alpha)));
-  return holdContrast(ink, grounds, min, ABSOLUTES);
+  return holdContrast(ink, grounds, min, ABSOLUTE_INK);
 };

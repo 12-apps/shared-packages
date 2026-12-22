@@ -21,7 +21,7 @@ import {
 } from './Chip.metrics';
 import { softInk } from './Chip.soft-ink';
 import { alpha, darken } from '../../../tokens/color';
-import { hoverFill } from '../../../tokens/hover-fill';
+import { filledPair } from '../../../tokens/hover-fill';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
@@ -52,11 +52,12 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
     };
   }
   const accent = theme.palette[color];
+  const { ink, hover } = filledPair(accent, theme.contrast.text);
   return {
     container: { backgroundColor: accent.main },
-    pressed: { backgroundColor: hoverFill(accent, theme.contrast.text) },
-    label: { color: accent.contrastText },
-    deleteColor: alpha(accent.contrastText, DELETE_ICON_ON_COLOR_ALPHA),
+    pressed: { backgroundColor: hover },
+    label: { color: ink },
+    deleteColor: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA),
   };
 }
 
