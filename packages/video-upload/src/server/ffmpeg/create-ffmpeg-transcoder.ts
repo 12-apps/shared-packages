@@ -8,7 +8,7 @@ import type { TranscodeInput, TranscodeResult, VideoTranscoder } from '../ports'
 import { ffmpegInput, type Demuxer, type VideoFile } from './input-arguments';
 import { outputSize } from './output-size';
 import { probeVideo, type ProbedVideo } from './probe';
-import { ConversionError, runProcess, startDeadline, type Deadline } from './run-process';
+import { ConversionError, checkMemoryLimit, runProcess, startDeadline, type Deadline } from './run-process';
 
 /**
  * The conversion, by the host's own ffmpeg: H.264 in an MP4 that any TV plays, and
@@ -117,7 +117,7 @@ async function writePoster(run: Run, video: string): Promise<string> {
       [
         ...QUIET,
         ...['-ss', second, ...ffmpegInput({ path: video, demuxer: 'mov' }), '-frames:v', '1'],
-        ...['-c:v', 'libwebp', '-quality', '80', '-f', 'image2', '-update', '1', path],
+        ...['-c:v', 'libwebp', '-quality', '80', '-threads', '1', '-f', 'image2', '-update', '1', path],
       ],
       run.deadline,
     );
@@ -157,11 +157,13 @@ async function convert(run: Run, input: TranscodeInput): Promise<TranscodeResult
 
 /**
  * A {@link VideoTranscoder} over the host's ffmpeg. Throws {@link VideoUploadConfigError}
- * on a path or a timeout it cannot use. A file it cannot convert answers
+ * on a path or a timeout it cannot use, and on a host where the memory of ffmpeg cannot be
+ * limited. A file it cannot convert answers
  * `conversion_failed`, with what ffmpeg printed in `detail`, for the log.
  */
 export function createFfmpegTranscoder(config: FfmpegTranscoderConfig): VideoTranscoder {
   checkConfig(config);
+  checkMemoryLimit();
   const { ffmpegPath, ffprobePath, timeoutMs } = config;
   return {
     async transcode(input) {

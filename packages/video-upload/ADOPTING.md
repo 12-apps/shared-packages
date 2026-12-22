@@ -170,9 +170,12 @@ const transcoder = createFfmpegTranscoder({
   `ffmpeg -encoders`.
 - The queue must give a job longer than `timeoutMs`, or it delivers the job again
   while the first is still converting.
-- Run few conversions at once: one keeps about four cores busy. Allow 2 GB of memory
-  for each (README.md has the measurements), and set a memory limit on the worker's
-  container. Leave its temporary directory room for the original plus the result.
+- The worker must run on Linux with a `/bin/sh`. Elsewhere `createFfmpegTranscoder`
+  throws `VideoUploadConfigError`, because it cannot limit the memory of ffmpeg.
+- Run few conversions at once: one keeps about four cores busy. Allow 1.5 GiB of memory
+  for each, on top of the worker's own needs: ffprobe and ffmpeg run one at a time, each
+  held to 1500 MiB (README.md). Leave its temporary directory room for the original plus
+  the result.
 - README.md states what comes out, and why it has no sound.
 
 ## 7. `onSettled`

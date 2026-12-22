@@ -109,7 +109,8 @@ send (HEVC, H.264, VP8, VP9).
 | `ffmpegPath`, `ffprobePath` | the two binaries, as paths or as names on the `PATH` |
 | `timeoutMs` | how long one video may take, all steps together, before it is killed |
 
-A field that cannot be used throws `VideoUploadConfigError`.
+A field that cannot be used throws `VideoUploadConfigError`, and so does a host that
+cannot limit the memory of a process (below).
 
 What comes out:
 
@@ -128,8 +129,9 @@ What comes out:
   past the limit and the result is measured, so nothing longer gets through.
 - **An upload is not trusted.** ffmpeg opens it only as the container its bytes
   showed, and may read local files only through that container: a streaming
-  manifest or a playlist is a `conversion_failed`, and nothing it names is opened. No
-  shell is involved.
+  manifest or a playlist is a `conversion_failed`, and nothing it names is opened. A
+  shell sets the memory limit and becomes ffmpeg; paths and arguments reach it as data,
+  never as shell text.
 - **Nothing is left behind.** The work happens in a folder of its own under the
   system's temporary directory, removed on success, refusal, failure and timeout. A
   timeout kills ffmpeg and anything it started. Only a worker that is itself killed
@@ -138,24 +140,35 @@ What comes out:
   printed (4 KB at most), for the log.
 - **What it takes.** Pictures in H.264, HEVC, VP8, VP9 or AV1, up to 9,000,000
   pixels: 4K, upright or not. An 8K clip, ProRes, Motion JPEG, the older MPEG-4 Part 2
-  or a file of more than 16 streams is a `conversion_failed`, and `detail` says why.
+  or a file of more than 16 streams is a `conversion_failed`, and `detail` says why. So
+  is an MP4 whose header states a picture of 0x0, which no recorder we know of writes.
   Sound, a cover picture and a phone's data tracks can be in any format: they are not
-  read.
-- **Memory.** The limits above are there because a file of a few MB could take
-  gigabytes. Give the worker **2 GB for each conversion it runs at once**, on top of
-  its own needs. Measured with ffmpeg 6.1.1, the peak of the ffmpeg process:
+  read. Of several pictures, only the first is converted, and only its format counts.
+- **Memory.** A file of a few MB can take gigabytes, and no option of ffmpeg bounds
+  its total. So ffprobe and ffmpeg each run under a limit the kernel holds: **1500 MiB**
+  of address space (`ulimit -v`), which their real memory cannot pass. One conversion
+  runs them one after the other, never together, so give the worker **1.5 GiB for each
+  conversion it runs at once**. Add its own needs: Node holds the original and the
+  result, and the working files count too where the temporary directory is in memory.
+
+  A process that reaches the limit is a `conversion_failed`, also when ffmpeg wrote
+  part of the video and ended well: any message about memory fails it. The most real
+  memory ffmpeg took, on 6.1.1 and 8.0.1:
 
   | clip | peak |
   |---|---|
   | 1080p | 0.2 GB |
-  | 4K H.264, 8-bit | 0.35 GB |
-  | 4K HEVC, 10-bit | 0.55 GB |
-  | the worst file we could make within the limits | 1.8 GB |
+  | 4K H.264, 8-bit, 60 frames a second | 0.45 GB |
+  | 4K HEVC, 10-bit, 60 frames a second | 0.6 GB |
+  | the heaviest 4K file we made that still converts | 1.0 GB |
 
-  That is a measurement and not a proof, so also set a memory limit on the worker's
-  container. ffmpeg decodes on two threads and encodes on four whatever the machine
-  has, so more cores should not raise it (measured on 4). 8K is refused because the
-  worst such file takes over 3 GB.
+  4K clips from the table need up to 1070 MiB of address space, on a simulated 128
+  cores as on 4: the threads are fixed, two to decode and four to encode.
+- **Linux only.** Windows has no such limit and macOS does not hold a process to it.
+  There, or where `/bin/sh` is missing or refuses `ulimit -v`, `createFfmpegTranscoder`
+  throws `VideoUploadConfigError` at once: it neither runs without the limit nor fails
+  each video later. To develop on such a machine, use `createFakeTranscoder` from
+  `/server/testing`, or run the worker in a Linux container.
 - **ffmpeg 4.4 or later**, the first with `-fpsmax`. Run with 6.1.1 and 8.0.1; the
   options were looked up in the source of 4.4 and 5.1, which were not run. An older one
   fails every conversion.

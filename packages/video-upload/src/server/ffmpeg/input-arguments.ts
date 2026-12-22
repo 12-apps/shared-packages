@@ -52,12 +52,13 @@ function limitedInput({ path, demuxer }: VideoFile): string[] {
 
 /**
  * For ffprobe. It reads the headers and decodes nothing (`-nofind_stream_info`): it
- * would otherwise decode a picture of every stream. `:V` keeps the list to real
- * pictures, because ffprobe refuses the whole file over one stream that is not on it,
- * and a phone's sound or a cover picture is no reason to refuse a clip.
+ * would otherwise decode a picture of every stream. `:V:0` keeps the list to the first
+ * real picture, the one converted, because ffprobe refuses the whole file over one stream
+ * that is not on it, and a phone's sound, a cover or a second picture is no reason to
+ * refuse a clip.
  */
 export function ffprobeInput(file: VideoFile): string[] {
-  return ['-nofind_stream_info', '-codec_whitelist:V', PICTURE_DECODERS, ...limitedInput(file)];
+  return ['-nofind_stream_info', '-codec_whitelist:V:0', PICTURE_DECODERS, ...limitedInput(file)];
 }
 
 /**

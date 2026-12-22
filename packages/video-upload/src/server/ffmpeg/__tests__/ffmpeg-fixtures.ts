@@ -11,7 +11,7 @@ import { join } from 'node:path';
  * which way the picture was turned.
  */
 
-const NEEDED_ENCODERS = ['libx264', 'libx265', 'libvpx', 'libwebp'];
+const NEEDED_ENCODERS = ['libx264', 'libx265', 'libvpx', 'libvpx-vp9', 'libaom-av1', 'libwebp'];
 
 function whyMissing(): string | null {
   for (const binary of ['ffmpeg', 'ffprobe']) {
@@ -112,6 +112,21 @@ export function coverFirstClip(folder: string, clip: Clip): Buffer {
   const end = udta + bytes.readUInt32BE(udta);
   const [head, tracks, tail] = [bytes.subarray(0, track), bytes.subarray(track, udta), bytes.subarray(end)];
   return Buffer.concat([head, bytes.subarray(udta, end), tracks, tail]);
+}
+
+/** A clip in one codec and container, with nothing else in it. */
+export function codecClip(folder: string, clip: Clip, encoder: string, container: 'mp4' | 'webm'): Buffer {
+  const path = join(folder, `codec.${container}`);
+  ffmpeg(...picture(clip), '-c:v', encoder, '-pix_fmt', 'yuv420p', path);
+  return readFileSync(path);
+}
+
+/** An H.264 clip whose second video stream is Motion JPEG, and not marked as a cover. */
+export function secondPictureClip(folder: string, clip: Clip): Buffer {
+  const path = join(folder, 'second.mov');
+  const maps = ['-map', '0', '-map', '0', '-c:v:0', 'libx264', '-pix_fmt:v:0', 'yuv420p', '-c:v:1', 'mjpeg'];
+  ffmpeg(...picture(clip), ...maps, '-pix_fmt:v:1', 'yuvj420p', path);
+  return readFileSync(path);
 }
 
 /** `count` pictures side by side in one file, each a stream of its own. */

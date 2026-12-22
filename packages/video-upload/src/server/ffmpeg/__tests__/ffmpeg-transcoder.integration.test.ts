@@ -13,6 +13,7 @@ import {
   FFMPEG_MISSING,
   busyClip,
   claimLength,
+  codecClip,
   coverFirstClip,
   dashManifest,
   edges,
@@ -23,6 +24,7 @@ import {
   manyPictures,
   mp4Clip,
   script,
+  secondPictureClip,
   unmeasuredWebm,
   webmClip,
 } from './ffmpeg-fixtures';
@@ -87,6 +89,17 @@ describe('createFfmpegTranscoder', () => {
     expect(() => createFfmpegTranscoder({ ...HOST, ...wrong })).toThrow(VideoUploadConfigError);
   });
 
+  it.each(['darwin', 'win32'])('refuses to be made on %s, where it cannot limit the memory', (platform) => {
+    const real = process.platform;
+    Object.defineProperty(process, 'platform', { value: platform });
+    try {
+      expect(() => createFfmpegTranscoder(HOST)).toThrow(VideoUploadConfigError);
+      expect(() => createFfmpegTranscoder(HOST)).toThrow(`on Linux, not on ${platform}`);
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real });
+    }
+  });
+
   it('answers a failed conversion when the binary is not there, and keeps no file', async () => {
     const result = await convert(Uint8Array.of(1), 'video/mp4', { ffprobePath: '/nowhere/ffprobe' });
     expect(detailOf(result)).toMatch(/\/nowhere\/ffprobe could not be started/);
@@ -145,6 +158,18 @@ describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
     expect(streams).toHaveLength(1);
     expect(streams[0]).toMatchObject({ codec_name: 'h264', pix_fmt: 'yuv420p', width: 160, height: 90 });
     expect(edges(clips, result.poster)).toMatchObject({ left: 'red', right: 'blue' });
+  });
+
+  it.each([
+    ['h264', 'libx264', 'video/mp4'],
+    ['hevc', 'libx265', 'video/mp4'],
+    ['vp8', 'libvpx', 'video/webm'],
+    ['vp9', 'libvpx-vp9', 'video/webm'],
+    ['av1', 'libaom-av1', 'video/webm'],
+  ])('takes %s pictures', async (codec, encoder, contentType) => {
+    const original = codecClip(clips, { ...SMALL, seconds: 0.5 }, encoder, contentType === 'video/mp4' ? 'mp4' : 'webm');
+    expect(inspect(clips, original).streams[0]?.codec_name).toBe(codec);
+    expect(converted(await convert(original, contentType))).toMatchObject({ width: 160, height: 90 });
   });
 
   it('takes a clip with several kinds of sound, a phone\'s data tracks and chapters, and keeps the picture', async () => {
@@ -282,13 +307,17 @@ describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
 
     it('gives every ffprobe and ffmpeg it runs the same limits', async () => {
       const log = join(clips, 'commands.txt');
+      const memory = join(clips, 'memory.txt');
       const logging = (tool: string): string =>
-        script(clips, `logging-${tool}`, `echo "${tool} $*" >> "${log}"\nexec ${tool} "$@"`);
+        script(clips, `logging-${tool}`, `echo "${tool} $*" >> "${log}"\nulimit -v >> "${memory}"\nexec ${tool} "$@"`);
       const host = { ffmpegPath: logging('ffmpeg'), ffprobePath: logging('ffprobe') };
       converted(await convert(mp4Clip(clips, { ...SMALL, seconds: 2 }), 'video/mp4', host));
 
       const commands = readFileSync(log, 'utf8').trim().split('\n');
       expect(commands.map((command) => command.split(' ')[0])).toEqual(['ffprobe', 'ffmpeg', 'ffprobe', 'ffmpeg']);
+      // AV1 is there by each name a build may give its decoder.
+      const codecs = 'h264,hevc,vp8,vp9,libdav1d,libaom-av1,av1';
+      expect(readFileSync(memory, 'utf8')).toBe('1536000\n'.repeat(4));
       for (const command of commands) {
         const beforeInput = command.slice(0, command.indexOf(' -i '));
         expect(beforeInput).toContain('-max_alloc 40000000 -max_streams 16 -max_pixels 9000000');
@@ -296,11 +325,26 @@ describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
         expect(beforeInput).toContain('-enable_drefs 0 -use_absolute_path 0');
         // ffprobe decodes nothing. ffmpeg does, on two threads whatever the machine has.
         const own = command.startsWith('ffprobe')
-          ? '-nofind_stream_info -codec_whitelist:V h264,'
-          : '-threads 2 -codec_whitelist h264,';
+          ? `-nofind_stream_info -codec_whitelist:V:0 ${codecs} `
+          : `-threads 2 -codec_whitelist ${codecs} `;
         expect(beforeInput).toContain(own);
       }
       expect(commands[1]?.split(' -i ')[1]).toContain('-threads 4');
+      expect(commands[3]?.split(' -i ')[1]).toContain('-threads 1');
+    });
+
+    it('answers a failed conversion when memory ran out and ffmpeg wrote part of the video', async () => {
+      // What a real ffmpeg did: no room for most of the pictures, a short video, and an exit with 0.
+      const partial = script(clips, 'partial', 'echo "[h264] get_buffer() failed" >&2\nexec ffmpeg -t 0.2 "$@"');
+      const original = mp4Clip(clips, { ...SMALL, seconds: 2 });
+      expect(detailOf(await convert(original, 'video/mp4', { ffmpegPath: partial }))).toMatch(/out of memory/);
+    });
+
+    it('takes a clip with a second picture of another codec, and keeps the first', async () => {
+      const original = secondPictureClip(clips, { ...SMALL, seconds: 1 });
+      expect(inspect(clips, original).streams.map((stream) => stream.codec_name)).toEqual(['h264', 'mjpeg']);
+      const result = converted(await convert(original, 'video/quicktime'));
+      expect(edges(clips, result.video)).toMatchObject({ left: 'red', right: 'blue' });
     });
   });
 
