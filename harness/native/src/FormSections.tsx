@@ -64,9 +64,9 @@ export function SelectSection(): React.JSX.Element {
         testID="select-uf"
       />
       <Text testID="select-uf-value">{`Escolhido: ${String(uf)}`}</Text>
+      <MenuSelect aria-label="Estado da entrega" options={UF_OPTIONS} testID="menu-select-uf" />
       <Select label="Com erro" options={UF_OPTIONS} error helperText="Escolha um estado" testID="select-error" />
       <Select label="Desabilitado" options={UF_OPTIONS} disabled testID="select-disabled" />
-      <MenuSelect aria-label="Estado da entrega" options={UF_OPTIONS} testID="menu-select-uf" />
     </Section>
   );
 }
