@@ -1,4 +1,5 @@
 import type { AdapterCallContext, OutboundResult } from "./adapter";
+import type { CategoryUpdates } from "./category-sync-port";
 
 /**
  * The catalogue half of the adapter port (FUT-4768): a store turns one of its
@@ -300,7 +301,7 @@ export interface CataloguePartialSend {
 }
 
 /** A marketplace the store's software writes to. */
-export interface PushCatalogue {
+export interface PushCatalogue extends CategoryUpdates {
   readonly mode: "push";
   /** Create or replace ONE item in the marketplace's catalogue, available for sale. Idempotent by `item.ref`. */
   publishItem(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult>;

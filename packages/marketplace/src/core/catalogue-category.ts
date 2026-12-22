@@ -1,4 +1,5 @@
 import type { CatalogueFailure } from "./catalogue-port";
+import { renamesInPlace } from "./category-updates";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
 
@@ -97,11 +98,21 @@ async function release(table: CategoryTable, key: CategoryKey, name: string, cla
  * is never reset: "another name" may be the newer one, and a publish still
  * holding the old name would wipe the claim of the one creating the category
  * under the new name (FUT-7700). It retries, with the item as it is by then.
+ *
+ * Where the sync renames categories in place (`keepsId`, FUT-7684), a row that
+ * has an id is answered as it is, whatever its name: the category is the same
+ * one, and its name on the marketplace is the sync's to bring over.
  */
-async function storedRow(table: CategoryTable, key: CategoryKey, name: string, now: Date): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
+async function storedRow(
+  table: CategoryTable,
+  key: CategoryKey,
+  name: string,
+  now: Date,
+  keepsId: boolean,
+): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
   const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
   const row = await read();
-  if (!row || row.name === name) return row;
+  if (!row || row.name === name || (keepsId && row.externalId)) return row;
   const reset = await table.updateMany({ where: { ...key, name: row.name, ...unclaimed(now) }, data: { name, externalId: null, claimedAt: null } });
   if (reset.count > 0) return { name, externalId: null };
   const again = await read();
@@ -128,12 +139,13 @@ export async function resolveCategory(
   state: CategoryRunState = { waited: false },
   hostCategoryId?: string | null,
 ): Promise<{ id: string } | CatalogueFailure> {
-  const table = (await ctx.ports.db()).marketplaceCatalogueCategory;
+  const db = await ctx.ports.db();
+  const table = db.marketplaceCatalogueCategory;
   if (!table) return resolve();
   const key = keyOf(connection, name, hostCategoryId);
   const trimmed = name.trim();
   const now = ctx.ports.clock.now();
-  const row = await storedRow(table, key, trimmed, now);
+  const row = await storedRow(table, key, trimmed, now, renamesInPlace(ctx, db, connection.provider));
   if (row === RENAMED_MEANWHILE) {
     // It waits for another publish, like a lost claim: its last attempt is left to the sweep, not failed.
     state.waited = true;

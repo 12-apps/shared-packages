@@ -101,6 +101,7 @@ describe('the adoption', () => {
     // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs;
     // FUT-7392 (ADOPTING §12.5): the events poll; FUT-7394 (ADOPTING §20): the opening hours;
     // FUT-7710 (ADOPTING §25): what a marketplace is told once a store is connected.
+    // FUT-7684 (ADOPTING §27): the category names.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
       'marketplace.acknowledge',
       'marketplace.after-link',
@@ -108,6 +109,7 @@ describe('the adoption', () => {
       'marketplace.availability-sweep',
       'marketplace.cancellation-reasons',
       'marketplace.catalogue',
+      'marketplace.categories',
       'marketplace.dispute-answer',
       'marketplace.events-poll',
       'marketplace.expire-acceptances',

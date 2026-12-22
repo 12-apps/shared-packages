@@ -1,5 +1,6 @@
 import type { MarketplaceHttpResponse } from "../core/adapter";
 import type { CatalogueCallContext, CatalogueItem, CatalogueItemOut } from "../core/catalogue-port";
+import type { CategoryCallContext } from "../core/category-sync-port";
 import { categoriesPath, defaultCatalogIdIn } from "./catalogs";
 import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 
@@ -23,7 +24,7 @@ function categoryIdIn(body: string, name: string): string | null {
 }
 
 /** The merchant's DEFAULT catalog id, or the failure that ends the publish. */
-async function catalogOf(ctx: CatalogueCallContext): Promise<{ catalogId: string } | Failure> {
+export async function catalogOf(ctx: CategoryCallContext): Promise<{ catalogId: string } | Failure> {
   const listed = await call(ctx, "GET", "catalogs");
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
