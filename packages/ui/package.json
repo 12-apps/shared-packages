@@ -337,6 +337,10 @@
       "default": "./dist/data-display/Table.js"
     },
     "./data-display/Timeline": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Timeline/index.native.d.ts",
+        "default": "./dist/native/data-display/Timeline.js"
+      },
       "types": "./dist/types/components/data-display/Timeline/index.d.ts",
       "default": "./dist/data-display/Timeline.js"
     },

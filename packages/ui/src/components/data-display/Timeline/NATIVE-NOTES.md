@@ -1,0 +1,10 @@
+- The gradients of the dot, the line, the card and the action are painted flat at their first colour, and there is no `backdropFilter`.
+- The line ends at the next dot. On the web it runs on behind that dot and its card, unseen in the default look.
+- There is no pointer to hover: a card with `onItemClick` lifts while it is pressed. One without it does not react; the web's shows a pointer and lifts, yet a click on it does nothing.
+- With `onItemClick`, a device's screen reader finds the press on the heading block (time and title), beside the toggle and the action; there it reads a button, not a heading, and the card's own `labels.item` name is not read.
+- The toggle and the action take a 44 px press, drawn and laid out at the web's 34 and 31 px. The toggle tells whether it is open (`aria-expanded`), which the web's does not. In `detailed` it only turns, as on the web, so it tells no state there.
+- Details open and close at once, without the web's `Collapse` and `Fade`. In `horizontal` closed details keep their width, as on the web, so opening one moves no card sideways.
+- A house `Icon` in a dot takes the web's size and ink there, centred; the web's rides about 3 px high. Any other icon is drawn as the caller made it: a device has no `& svg` rule to reach into it. A bare word is written in body text.
+- A metadata chip too long for its card wraps; the web cuts it with an ellipsis.
+- The entrance, the pulse and the toggle's turn do not run for a person who asked for less motion.
+- The reader's font scale takes `rem`'s place: dots, lines and the least width of an entry grow with it.
