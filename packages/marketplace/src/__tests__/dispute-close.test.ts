@@ -136,7 +136,7 @@ describe("a marketplace that never says how a dispute ended", () => {
     await expect(h.engine.runDisputeAnswer(PAYLOAD, FIRST)).rejects.toThrow("no answer");
     expect(await h.engine.runDisputeAnswer(PAYLOAD, { attempt: 2, maxAttempts: 3 })).toMatchObject({ kind: "skipped" });
 
-    expect(h.http.requests.map((request) => request.url).filter((url) => url.startsWith("https://m.test"))).toEqual(["https://m.test/token"]);
+    expect(h.http.requests.map((request) => request.url).filter((url) => new URL(url).origin === "https://m.test")).toEqual(["https://m.test/token"]);
     expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "EXPIRED" } });
   });
 
