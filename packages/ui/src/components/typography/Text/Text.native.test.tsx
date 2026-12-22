@@ -215,4 +215,13 @@ describe('Text (native): the ink on a role\'s fill (FUT-7441)', () => {
     expect(getContrastRatio(ink, yellow.palette.primary.main)).toBeGreaterThanOrEqual(4.5);
     expect(getContrastRatio(ink, '#fff')).toBeGreaterThan(4.5);
   });
+
+  it('a figure is 28dp, bold, on a 1.1 line, unless told otherwise', () => {
+    const figure = textStyle(theme, base({ variant: 'figure' }));
+    expect(figure.fontSize).toBe(28);
+    expect(figure.fontWeight).toBe('700');
+    expect(figure.lineHeight).toBeCloseTo(30.8);
+    const told = textStyle(theme, base({ variant: 'figure', size: 40, weight: 'medium', lineHeight: 1 }));
+    expect(told).toMatchObject({ fontSize: 40, fontWeight: '500', lineHeight: 40 });
+  });
 });
