@@ -62,6 +62,12 @@ const pendingInviteSchema = z.object({
 export const teamContextSchema = z.object({
   customRolesByMember: z.array(memberCustomRolesSchema),
   assignableRoles: z.array(z.string()),
+  /**
+   * The assignable roles that are the tenant's own. When present, one of these
+   * missing from `customRolesByMember` is not held, even by a member whose tier
+   * has the same name. Optional: absent when the server cannot tell.
+   */
+  customRoleNames: z.array(z.string()).optional(),
   pendingInvites: z.array(pendingInviteSchema),
   /**
    * Whether this deployment wired an invites port at all (`Boolean(config.invites)`).

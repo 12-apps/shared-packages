@@ -2,22 +2,10 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  DEFAULT_AUTOPLAY_INTERVAL_MS,
-  MAX_ZOOM,
-  MIN_ZOOM,
-  minSwipeDistance,
-  WHEEL_ZOOM_FACTOR,
-  ZOOM_STEP,
-} from './Lightbox.constants';
+import { minSwipeDistance, WHEEL_ZOOM_FACTOR } from './Lightbox.constants';
+import { autoplayInterval, clampIndex, clampZoom, isImageItem, landingIndex, zoomedIn, zoomedOut } from './Lightbox.logic';
 import { classifySwipe } from '../../../utils/swipe';
 import type { LightboxItem, LightboxProps } from './Lightbox.types';
-
-const clampZoom = (zoom: number): number => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
-
-// Items with no explicit type are images.
-const isImageItem = (item?: LightboxItem): item is LightboxItem =>
-  Boolean(item && (item.type === 'image' || !item.type));
 
 // Images are fetched once and remembered, so stepping back to one is instant.
 export const usePreloader = () => {
@@ -53,11 +41,8 @@ export const useZoomState = (): ZoomState => {
     setPanOffset({ x: 0, y: 0 });
   }, []);
 
-  const zoomIn = useCallback(() => setZoomLevel((prev) => Math.min(MAX_ZOOM, prev * ZOOM_STEP)), []);
-  const zoomOut = useCallback(
-    () => setZoomLevel((prev) => Math.max(MIN_ZOOM, prev / ZOOM_STEP)),
-    [],
-  );
+  const zoomIn = useCallback(() => setZoomLevel(zoomedIn), []);
+  const zoomOut = useCallback(() => setZoomLevel(zoomedOut), []);
 
   return { zoomLevel, panOffset, setZoomLevel, resetZoom, zoomIn, zoomOut };
 };
@@ -93,18 +78,13 @@ export const useNavigation = ({
   resetZoom: () => void;
   preloadImage: (src: string) => void;
 }) => {
-  const [currentIndex, setCurrentIndex] = useState(
-    Math.max(0, Math.min(startIndex, items.length - 1)),
-  );
+  const [currentIndex, setCurrentIndex] = useState(clampIndex(startIndex, items.length));
 
   const goToIndex = useCallback(
     (index: number) => {
       if (items.length === 0) return;
 
-      // Looping wraps both ways; otherwise the index sticks at the ends.
-      const newIndex = loop
-        ? ((index % items.length) + items.length) % items.length
-        : Math.max(0, Math.min(index, items.length - 1));
+      const newIndex = landingIndex(index, items.length, loop);
 
       setCurrentIndex(newIndex);
       resetZoom();
@@ -147,12 +127,7 @@ export const useAutoplay = ({
   useEffect(() => {
     if (!isAutoPlaying || !autoplay || itemCount <= 1) return;
 
-    const interval =
-      typeof autoplay === 'object'
-        ? autoplay.interval || DEFAULT_AUTOPLAY_INTERVAL_MS
-        : DEFAULT_AUTOPLAY_INTERVAL_MS;
-
-    timerRef.current = window.setTimeout(next, interval);
+    timerRef.current = window.setTimeout(next, autoplayInterval(autoplay));
 
     return () => window.clearTimeout(timerRef.current);
   }, [isAutoPlaying, autoplay, currentIndex, next, itemCount]);
