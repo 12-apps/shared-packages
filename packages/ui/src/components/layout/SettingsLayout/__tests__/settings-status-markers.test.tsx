@@ -13,7 +13,9 @@ import { describe, expect, it } from 'vitest';
 
 import { SettingsLayout } from '../SettingsLayout';
 import type { SettingsNavItem } from '../SettingsLayout.types';
+import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { getContrastRatio } from '../../../../tokens/color';
+import { createUiTheme } from '../../../../tokens/theme';
 import {
   SettingsStatusMarker,
   STATUS_WORD_MIN_CONTRAST,
@@ -288,6 +290,13 @@ describe('the word’s contrast', () => {
     'a host palette': theme,
     'a host palette in dark mode': createTheme({ palette: { mode: 'dark', primary: { main: '#EE7B1F' }, warning: { main: '#CF960C' } } }),
   };
+
+  it.each(['light', 'dark'] as const)('holds a contrast of 7 the theme declares, %s', (mode) => {
+    const declared = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
+    for (const surface of statusWordSurfaces(declared)) {
+      expect(getContrastRatio(statusWordColor(declared), surface)).toBeGreaterThanOrEqual(7);
+    }
+  });
 
   for (const [name, subject] of Object.entries(themes)) {
     it(`reads at 4.5:1 or more on every surface it sits on, in ${name}`, () => {

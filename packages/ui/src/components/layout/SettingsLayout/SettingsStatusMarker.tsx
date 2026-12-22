@@ -5,20 +5,29 @@ import Box from '@mui/material/Box/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import {
+  readableStatusInk,
+  type SettingsNavStatus,
+  type SettingsStatusMarkerBaseProps,
+  type SettingsStatusWordBaseProps,
+} from './SettingsLayout.base';
+import {
+  SELECTED_ROW_OPACITY,
+  STATUS_LOCK_SIZE,
+  STATUS_MARK_SIZES,
+  STATUS_RING_WIDTH,
+  STATUS_WORD,
+} from './SettingsLayout.metrics';
 import { SR_ONLY_SX, STATUS_COLOR } from './SettingsLayout.styles';
-import type { SettingsNavItem, SettingsNavStatus } from './SettingsLayout.types';
-import { blend, darken, getContrastRatio, lighten } from '../../../tokens/color';
+import { blend } from '../../../tokens/color';
+import { themeContrast } from '../../../tokens/contrast';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
-export interface SettingsStatusMarkerProps {
-  /** Which situation to draw. */
-  status: SettingsNavStatus;
-  /** What it means, in the host's language — the only carrier a screen reader gets. */
-  label?: string;
-  /** `data-testid` for the marker element. */
-  testId?: string;
-}
+export { visibleStatusWord } from './SettingsLayout.base';
+export { STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
+
+export type SettingsStatusMarkerProps = SettingsStatusMarkerBaseProps;
 
 /**
  * Each situation's mark, by SHAPE as well as colour.
@@ -36,36 +45,18 @@ export interface SettingsStatusMarkerProps {
 function markShape(status: Exclude<SettingsNavStatus, 'locked'>): Record<string, unknown> {
   if (status === 'new') {
     return {
-      width: sxRem(9),
-      height: sxRem(9),
+      width: sxRem(STATUS_MARK_SIZES.new),
+      height: sxRem(STATUS_MARK_SIZES.new),
       boxSizing: 'border-box',
       borderStyle: 'solid',
-      borderWidth: sxRem(2),
+      borderWidth: sxRem(STATUS_RING_WIDTH),
       borderColor: STATUS_COLOR.new,
       bgcolor: 'transparent',
     };
   }
-  const size = status === 'attention' ? 10 : 8;
+  const size = STATUS_MARK_SIZES[status];
   return { width: sxRem(size), height: sxRem(size), bgcolor: STATUS_COLOR[status] };
 }
-
-/**
- * The visible word an item carries beside its marker, or `undefined` for none.
- *
- * Only `attention` draws one. The other situations are background information
- * a rail repeats on most rows, and a word on each of them would be the noise
- * the attention word exists to stand out from.
- */
-export function visibleStatusWord(
-  item: Pick<SettingsNavItem, 'status' | 'statusText'>,
-): string | undefined {
-  if (item.status !== 'attention') return undefined;
-  const word = item.statusText?.trim();
-  return word ? word : undefined;
-}
-
-/** The contrast WCAG asks of 13px text. */
-export const STATUS_WORD_MIN_CONTRAST = 4.5;
 
 /**
  * The surfaces the word can sit on: the panel, the attention chip's soft
@@ -73,34 +64,12 @@ export const STATUS_WORD_MIN_CONTRAST = 4.5;
  */
 export function statusWordSurfaces(theme: Theme): string[] {
   const paper = theme.palette.background.paper;
-  return [paper, softSignal(theme, 'warning'), blend(paper, theme.palette.primary.main, 0.18)];
+  return [paper, softSignal(theme, 'warning'), blend(paper, theme.palette.primary.main, SELECTED_ROW_OPACITY)];
 }
 
-/**
- * The word's ink: the darker step of `warning` on a light surface, the lighter
- * on a dark one, since `warning.main` itself is tuned to be a FILL. A theme
- * whose step still reads under 4.5:1 on any surface the word sits on (MUI's
- * default `warning.dark`, #e65100, is 3.79:1 on white) gets it moved towards
- * black, or white in dark mode, until it passes on all of them, and falls back
- * to the body text colour if no step does.
- */
+/** The word's ink on this theme: {@link readableStatusInk} over the surfaces above. */
 export function statusWordColor(theme: Theme): string {
-  const dark = theme.palette.mode === 'dark';
-  const start = dark ? theme.palette.warning.light : theme.palette.warning.dark;
-  try {
-    const surfaces = statusWordSurfaces(theme);
-    const passes = (ink: string): boolean =>
-      surfaces.every((surface) => getContrastRatio(ink, surface) >= STATUS_WORD_MIN_CONTRAST);
-    for (let step = 0; step <= 20; step += 1) {
-      const ink = step === 0 ? start : dark ? lighten(start, step * 0.05) : darken(start, step * 0.05);
-      if (passes(ink)) return ink;
-    }
-    // Nothing on the ramp passes: the body text colour, which the theme already pairs with the panel.
-    return theme.palette.text.primary;
-  } catch {
-    // A colour this cannot decompose (a CSS variable): trust the theme's step.
-    return start;
-  }
+  return readableStatusInk(theme.palette, () => statusWordSurfaces(theme), themeContrast(theme).text);
 }
 
 /**
@@ -131,7 +100,7 @@ export function SettingsStatusMarker({
         data-status={status}
         sx={{ display: 'inline-flex', alignItems: 'center', color: 'text.disabled' }}
       >
-        <LockOutlinedIcon sx={{ fontSize: sxRem(16) }} />
+        <LockOutlinedIcon sx={{ fontSize: sxRem(STATUS_LOCK_SIZE) }} />
         {hidden}
       </Box>
     );
@@ -156,14 +125,7 @@ export function SettingsStatusMarker({
 
 SettingsStatusMarker.displayName = 'SettingsStatusMarker';
 
-export interface SettingsStatusWordProps {
-  /** The word, in the host's language. */
-  text: string;
-  /** `data-testid` for the word. */
-  testId?: string;
-  /** Lead the word with a middle dot, for a word that follows a label inline (the chip). */
-  separated?: boolean;
-}
+export type SettingsStatusWordProps = SettingsStatusWordBaseProps;
 
 /**
  * The short visible word an `attention` marker carries — "Pending".
@@ -185,10 +147,10 @@ export function SettingsStatusWord({
       sx={(theme) => ({
         flex: '0 0 auto',
         whiteSpace: 'nowrap',
-        fontSize: rem(theme, 13),
-        fontWeight: 700,
+        fontSize: rem(theme, STATUS_WORD.fontSize),
+        fontWeight: STATUS_WORD.weight,
         color: statusWordColor(theme),
-        ...(separated ? { '&::before': { content: '"·"', marginInlineEnd: rem(theme, 4) } } : null),
+        ...(separated ? { '&::before': { content: `"${STATUS_WORD.separator}"`, marginInlineEnd: rem(theme, STATUS_WORD.separatorGap) } } : null),
       })}
     >
       {text}
