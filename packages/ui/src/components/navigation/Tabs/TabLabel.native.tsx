@@ -69,7 +69,7 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
   const theme = useUiTheme();
   const text = badgeText(badge);
   if (text === null) return null;
-  const { ground, ink } = solidLook(theme.palette.danger);
+  const { ground, ink } = solidLook(theme.palette.danger, theme.contrast.text);
   return (
     <View style={[styles.badge, { backgroundColor: ground }]}>
       <RNText

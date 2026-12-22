@@ -86,3 +86,28 @@ describe.each(['light', 'dark'] as const)('what Tabs paints reads, %s', (mode) =
     expect(ratio(solid.ink, primary.main, ...washed(solid))).toBeGreaterThanOrEqual(GLYPH);
   });
 });
+
+describe.each(['light', 'dark'] as const)('a theme that declares 7:1 for text, %s', (mode) => {
+  const theme = createUiTheme({ mode, contrast: { text: 7 } });
+  const pill = tabsPaint(theme, {
+    variant: 'pills',
+    size: 'md',
+    density: 'normal',
+    color: 'primary',
+    orientation: 'horizontal',
+    scrollable: false,
+    centered: false,
+    viewportWidth: undefined,
+  });
+
+  it.each([false, true])('a selected pill, pressed %s', (pressed) => {
+    const state = { selected: true, disabled: false, pressed };
+    const ground = pill.tab(state).backgroundColor as string;
+    expect(ratio(pill.label(state).color as string, ground)).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(['neutral', 'warning', 'danger'] as const)('a %s count', (tone) => {
+    const { ground, ink } = countLook(theme, tone);
+    expect(ratio(ink, theme.palette.background.paper, ground)).toBeGreaterThanOrEqual(7);
+  });
+});

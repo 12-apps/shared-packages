@@ -19,7 +19,7 @@ import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over'
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { fillUnderInk, holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
 
-/** The two ends a colour is stepped towards when its text would read under 4.5:1. */
+/** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
 
 /** What one tab is, when it is drawn. */
@@ -86,7 +86,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   if (!selected) return { ...frame, backgroundColor: pressed ? alpha(main, PILL_TAB.hoverWash) : 'transparent' };
   return {
     ...frame,
-    backgroundColor: pressed ? fillUnderInk(dark, contrastText, INK_ENDS) : main,
+    backgroundColor: pressed ? fillUnderInk(dark, contrastText, INK_ENDS, theme.contrast.text) : main,
     boxShadow: `0px ${y}px ${blur}px ${alpha(main, opacity)}`,
   };
 }
@@ -189,9 +189,9 @@ export interface Look {
   ink: string;
 }
 
-/** Text on a palette colour's own fill, at 4.5:1: the look a native solid `Button` has at rest. */
-export function solidLook({ main, contrastText }: UiPaletteColor): Look {
-  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
+/** Text on a palette colour's own fill, at `min`: the look a native solid `Button` has at rest. */
+export function solidLook({ main, contrastText }: UiPaletteColor, min = LABEL_MIN_CONTRAST): Look {
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS, undefined, min);
   return { ground: fill, ink };
 }
 
@@ -202,10 +202,14 @@ export function solidLook({ main, contrastText }: UiPaletteColor): Look {
  */
 export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): Look {
   const { action, background, danger, text, warning } = theme.palette;
-  if (tone === 'danger') return solidLook(danger);
+  if (tone === 'danger') return solidLook(danger, theme.contrast.text);
   const warned = tone === 'warning';
   const ground = warned ? blend(background.paper, warning.main, COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
-  return { ground, ink: holdContrast(warned ? warning.dark : text.secondary, [ground], LABEL_MIN_CONTRAST, INK_ENDS) };
+  const own = warned ? warning.dark : text.secondary;
+  // `text.secondary` is translucent: laid on the ground first, or no step can move it.
+  const seen = inkOn(own, ground);
+  const held = holdContrast(seen, [ground], theme.contrast.text, INK_ENDS);
+  return { ground, ink: held === seen ? own : held };
 }
 
 /** The close affordance: `onSolid` is on a selected pill, where a grey or a red glyph is lost in the fill. */
