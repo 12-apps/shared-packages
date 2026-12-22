@@ -5,6 +5,7 @@ import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
 import {
   ACCENT_ALPHA,
   CHECK_MARK,
@@ -30,10 +31,19 @@ import {
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
-/** Accent family, derived so a white-labelled palette carries through. */
-const accent = (theme: Theme) => ({
+/** The grounds the trigger's words are read on: its own tint. */
+const TRIGGER_WASHES = [[ACCENT_ALPHA.soft]];
+
+/** The lightest and the deepest ground of a chip: its own tint, and the hovered remove button's over the chip's over the tray's. */
+const CHIP_WASHES = [
+  [ACCENT_ALPHA.soft],
+  [ACCENT_ALPHA.pinnedTray, ACCENT_ALPHA.soft, ACCENT_ALPHA.chipRemoveHover],
+];
+
+/** Accent family, derived so a white-labelled palette carries through; its ink is held on `washes`. */
+const accent = (theme: Theme, washes: readonly (readonly number[])[]) => ({
   main: theme.palette.primary.main,
-  ink: theme.palette.primary.dark,
+  ink: inkOnPrimaryWash(theme, theme.palette.primary.dark, washes),
   soft: alpha(theme.palette.primary.main, ACCENT_ALPHA.soft),
   edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
   ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),
@@ -41,7 +51,7 @@ const accent = (theme: Theme) => ({
 
 /** The closed control. `selected` swaps it to the accent-tinted "has filter" skin. */
 export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSObject => {
-  const brand = accent(theme);
+  const brand = accent(theme, TRIGGER_WASHES);
   return {
     display: 'flex',
     alignItems: 'center',
@@ -187,7 +197,7 @@ export const chipWrapSx = (theme: Theme): CSSObject => ({
 
 /** A selected-category chip, in the pinned tray and the applied bar alike. */
 export const chipSx = (theme: Theme): CSSObject => {
-  const brand = accent(theme);
+  const brand = accent(theme, CHIP_WASHES);
   return {
     display: 'inline-flex',
     alignItems: 'center',
