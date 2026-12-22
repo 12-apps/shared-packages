@@ -23,6 +23,30 @@ const meta: Meta<typeof Text> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** `family="mono"` on a figure: the family alone changes, and the browser keeps the figure's 28px (a bare `monospace` can shrink a default size). */
+export const MonoFamilyKeepsTheFigure: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text variant="figure" tracking={0.12} dataTestId="figure">7K4P9Q</Text>
+      <Text variant="figure" family="mono" tracking={0.12} dataTestId="figure-mono">7K4P9Q</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const plain = getComputedStyle(canvas.getByTestId('figure'));
+    const mono = getComputedStyle(canvas.getByTestId('figure-mono'));
+    await expect(mono.fontFamily).toMatch(/^monospace/u);
+    await expect(plain.fontFamily).not.toContain('monospace');
+    await expect(mono.fontSize).toBe('28px');
+    await expect(mono.fontWeight).toBe('700');
+    await expect(parseFloat(mono.lineHeight)).toBeCloseTo(30.8, 1);
+    await expect(parseFloat(mono.letterSpacing)).toBeCloseTo(3.36, 2);
+    for (const key of ['fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color', 'padding', 'borderTopWidth', 'backgroundColor'] as const) {
+      await expect(mono[key]).toBe(plain[key]);
+    }
+  },
+};
+
 /**
  * FUT-6094: `align="center"` on a line that wraps. Every line is centred in
  * the 240px column — the gap on its left equals the gap on its right — on
