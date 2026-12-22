@@ -1,3 +1,4 @@
+import type { FetchOrderResult } from "./adapter";
 import { settleInboxEvent } from "./inbox";
 import type { EngineContext } from "./ports";
 import type { NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
@@ -28,6 +29,11 @@ export type OrderChangeOutcome =
   | { kind: "changed"; orderId: string }
   | { kind: "skipped"; reason: string }
   | { kind: "retry"; reason: string };
+
+/** Why there is nothing to tell, when the read of a changed order found it cancelled, or every item of it. */
+export function nothingLeftOf(event: NormalizedEvent, result: FetchOrderResult): string | null {
+  return event.orderChanged && result.kind === "refused" && result.nothingLeft ? result.message : null;
+}
 
 /** Settle a change nobody is told of, so the reconciliation does not read it again. */
 export async function ignoreOrderChange(ctx: EngineContext, inboxId: string, reason: string): Promise<{ kind: "skipped"; reason: string }> {

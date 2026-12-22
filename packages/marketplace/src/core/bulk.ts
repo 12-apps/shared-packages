@@ -154,6 +154,21 @@ async function writeIntegration(
   return saveMarketplaceIntegration(ctx, { clientId, ...(settings as Omit<SaveMarketplaceIntegrationInput, "clientId">) }, db);
 }
 
+/** Queue what a marketplace must hear of each connection this call brought on, after the commit. */
+async function queueAfterLinks(
+  ctx: EngineContext,
+  input: { clientId: string; rows: readonly IntegrationRowInput[] },
+  stored: readonly MarketplaceIntegrationView[],
+  saved: readonly MarketplaceIntegrationView[],
+): Promise<void> {
+  for (const view of saved) {
+    const row = input.rows.find((candidate) => candidate.provider === view.provider);
+    const credentialsSaved = row !== undefined && "credentials" in row && row.credentials !== undefined;
+    const before = stored.find((candidate) => candidate.provider === view.provider);
+    if (cameOn(before, view, credentialsSaved)) await connectionCameOn(ctx, input.clientId, view);
+  }
+}
+
 /**
  * Create, patch, archive or unarchive many connections at once. A connection
  * is never deleted: archiving is reversible, and each archive and unarchive is
@@ -195,11 +210,7 @@ export async function upsertIntegrations(
   const rows = validateOnly
     ? []
     : await listMarketplaceIntegrations(ctx, input.clientId, { providers, includeArchived: true });
-  for (const view of rows) {
-    const saved = input.rows.find((row) => row.provider === view.provider);
-    const credentialsSaved = saved !== undefined && "credentials" in saved && saved.credentials !== undefined;
-    if (cameOn(stored.find((row) => row.provider === view.provider), view, credentialsSaved)) await connectionCameOn(ctx, input.clientId, view);
-  }
+  await queueAfterLinks(ctx, input, stored, rows);
   return { kind: "saved", validateOnly, rows };
 }
 

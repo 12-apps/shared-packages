@@ -511,8 +511,9 @@ and the store answers inside 5 minutes, through the engine's disputes
 
 - the 5 minutes count from the first delivery of the request here. No call leaves
   at or after them, and the request then ends SETTLED, EXPIRED;
-- yes is `POST /v1/order/apply/cancel` with no reason; no takes one of four,
-  worded by the copy pack (`disputeRejectReasons`);
+- yes is `POST /v1/order/apply/cancel` with no reason; no takes one of the
+  reasons that came with the request, worded by the copy pack
+  (`refusalReasonLabels`; `refusalWithoutReason` when none came);
 - 99Food never says how a request ended
   (`disputes.announcesSettlement: false`), so the accepted answer settles it.
   Only `orderCancel` cancels the order;

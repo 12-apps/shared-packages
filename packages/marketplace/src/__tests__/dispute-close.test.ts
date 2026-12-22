@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AdapterCallContext, MarketplaceAdapter, OutboundResult } from "../core/adapter";
+import type { AdapterCallContext, MarketplaceAdapter } from "../core/adapter";
 import type { DisputeAnswerResult, MarketplaceDisputeApi, NormalizedDisputeOpened } from "../core/dispute-port";
 import { withAnswerDeadline } from "../core/dispute-close";
 import { createIfoodAdapter } from "../ifood";
@@ -69,8 +69,8 @@ describe("a marketplace that never says how a dispute ended", () => {
   });
 
   it("leaves an answer still waiting for its reply to its job: the sweep of the same instant does not call it expired", async () => {
-    let reply: (result: OutboundResult) => void = () => undefined;
-    const { h, deadline, calls } = await disputed(() => new Promise<DisputeAnswerResult>((resolve) => (reply = resolve as typeof reply)));
+    const replies: ((result: DisputeAnswerResult) => void)[] = [];
+    const { h, deadline, calls } = await disputed(() => new Promise<DisputeAnswerResult>((resolve) => void replies.push(resolve)));
     at(h, deadline - SECOND);
     await agree(h);
     const sending = h.engine.runDisputeAnswer(PAYLOAD, FIRST);
@@ -78,7 +78,7 @@ describe("a marketplace that never says how a dispute ended", () => {
     at(h, deadline + SECOND);
     await h.engine.expireLapsed();
     expect(await state(h)).toMatchObject({ status: "SENDING" });
-    reply({ kind: "accepted" });
+    replies[0]!({ kind: "accepted" });
     await sending;
 
     expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "ACCEPTED" } });
@@ -146,6 +146,6 @@ describe("withAnswerDeadline", () => {
 
   it("changes nothing of a dispute that states an instant, or no deadline", () => {
     const event = opened({ expiresAt: new Date("2026-11-11T12:40:00.000Z") });
-    expect(withAnswerDeadline(event, new Date())).toBe(event);
+    expect(withAnswerDeadline(event, new Date("2026-11-11T12:00:00.000Z"))).toBe(event);
   });
 });

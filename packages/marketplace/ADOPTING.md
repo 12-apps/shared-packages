@@ -29,7 +29,7 @@ error at mount, never a default that quietly adopts another host's policy.
 | `secrets` | `{ seal(plaintext): string; open(sealed): string }` | Seal and open the credential blob with the host's key. `open` THROWS on a blob that will not open. |
 | `http` | `(req: MarketplaceHttpRequest) => Promise<MarketplaceHttpResponse>` | The only way the engine reaches a marketplace. Answer any status; throw only when no answer arrived (timeout, network). The host owns the timeout, proxy and CA. `method` is `GET`, `POST`, `PUT` or, since the catalogue (1.2), `PATCH`. |
 | `audit` | `{ record(entry: { clientId; actorId: string \| null; action: "marketplace.integration.archive" \| "marketplace.integration.unarchive"; provider; reason: string \| null; at: Date }, db: MarketplaceDb): Promise<void> }` | Every archive and unarchive of a connection, INSIDE the same transaction: write the line through `db`, so an archive never lands without its line and a failing audit rolls the archive back. `actorId` is `MarketplaceActor.userId`. |
-| `enqueue` | `{ enqueue(name, payload, { dedupeKey? }) => Promise<{ enqueued: boolean; reason?: string }> }` | The wiring `JobsEnqueuePort`. Never throws. The engine queues only its own three on-demand jobs: `marketplace.outbound` (`{ clientId, orderId, action }`, dedupe key `marketplace.outbound:<action>:<orderId>`; `validatePickupCode` adds `code`, the one non-identifier a payload carries, a short-lived code no log line prints, and keys on the hand-over's instant), `marketplace.fetch-order` (`{ clientId, inboxId }`, dedupe key `marketplace.fetch-order:<inboxId>`) and `marketplace.catalogue` (`{ clientId, publicationId, action }`, dedupe key `marketplace.catalogue:<action>:<publicationId>:<asked at, ms>`); the sweeps re-queue each under a key of their own. |
+| `enqueue` | `{ enqueue(name, payload, { dedupeKey? }) => Promise<{ enqueued: boolean; reason?: string }> }` | The wiring `JobsEnqueuePort`. Never throws. The engine queues only its own on-demand jobs, among them `marketplace.outbound` (`{ clientId, orderId, action }`, dedupe key `marketplace.outbound:<action>:<orderId>`; `validatePickupCode` adds `code`, the one non-identifier a payload carries, a short-lived code no log line prints, and keys on the hand-over's instant), `marketplace.fetch-order` (`{ clientId, inboxId }`, dedupe key `marketplace.fetch-order:<inboxId>`) and `marketplace.catalogue` (`{ clientId, publicationId, action }`, dedupe key `marketplace.catalogue:<action>:<publicationId>:<asked at, ms>`); the sweeps re-queue each under a key of their own. |
 | `clock` | `{ now(): Date }` | What time it is. |
 | `logger` | `{ info, warn, error }` | The wiring `LoggerPort`; bind `assembled.loggers["@12-apps/marketplace"]`. |
 | `publishChanged` | `(clientId) => void` | Tell the staff surfaces something moved. Fire-and-forget. |
@@ -1420,12 +1420,13 @@ for 99Food, so everything in §15 applies to it. What differs from iFood:
 
 | | 99Food |
 |---|---|
-| The answers | ACCEPT, or REJECT with one of the four `rejectReasons`. No alternatives, so no Propor |
+| The answers | ACCEPT, or REJECT with one of the dispute's `rejectReasons` (99Food lists four today). No alternatives, so no Propor |
 | The time | 5 minutes from the request's arrival (`expiresAt`). An answer after it is `EXPIRED`, and one still queued is not sent |
 | The end | 99Food does not announce it. The engine settles the dispute: on the answer 99Food took, or EXPIRED by the every-minute `marketplace.expire-acceptances` pass. `order.onDispute` hears `settled` as ever |
 | The order | still moved by nothing but `orderCancel` |
 
-A host that writes iFood's name in a sentence about a dispute must take it from the
+A 99Food copy pack of your own needs two new keys: `refusalReasonLabels` and
+`refusalWithoutReason`. A host that writes iFood's name in a sentence about a dispute must take it from the
 dispute's own provider. An adapter of your own whose marketplace does not announce
 the end states `disputes.announcesSettlement: false`.
 

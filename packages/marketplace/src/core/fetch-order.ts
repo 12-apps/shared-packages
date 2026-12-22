@@ -5,7 +5,7 @@ import { readSealedOutboundConnection, resolveIngestionTarget } from "./integrat
 import type { FetchOrderResult } from "./adapter";
 import { cancelAcceptance } from "./acceptance";
 import { CANCELLED_BEFORE_INGEST_REASON, cancelledBeforeIngest } from "./order-fetch-marks";
-import { bodyIsOwed, ignoreOrderChange, tellOrderChanged } from "./order-changed";
+import { bodyIsOwed, ignoreOrderChange, nothingLeftOf, tellOrderChanged } from "./order-changed";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
 import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
@@ -267,20 +267,16 @@ export async function runFetchOrder(
   }
   const { result, sealed } = await fetchThroughAdapter(ctx, payload.clientId, event.provider, event.externalOrderId ?? "");
   const stamp = sealed === null ? null : { clientId: payload.clientId, provider: event.provider, sealed };
-  if (result.kind === "order") {
-    // No sale (FUT-6944): no pedido, no confirm, and the connection is not stamped by an order that is not one.
-    if (result.order.offPlatform) {
-      await settleInboxEvent(ctx, row.id, "IGNORED", OFF_PLATFORM_REASON);
-      return { kind: "skipped", reason: OFF_PLATFORM_REASON };
-    }
-    // The credentials worked: a FAILED stamp left by an earlier refusal of these same ones is lifted.
-    if (stamp) await markCredentialsAccepted(ctx, stamp);
-    const done = await ingestFetched(ctx, row, payload.clientId, result.order, target, event.orderChanged === true);
-    return done.kind === "retry" ? endUnfetched(ctx, { row, event, result: done, attempt, stamp }) : done;
+  if (result.kind !== "order") return endUnfetched(ctx, { row, event, result, attempt, stamp });
+  // No sale (FUT-6944): no pedido, no confirm, and the connection is not stamped by an order that is not one.
+  if (result.order.offPlatform) {
+    await settleInboxEvent(ctx, row.id, "IGNORED", OFF_PLATFORM_REASON);
+    return { kind: "skipped", reason: OFF_PLATFORM_REASON };
   }
-  // Nothing is left to tell, and only the marketplace's own cancellation cancels the order.
-  if (event.orderChanged && result.kind === "refused" && result.nothingLeft) return ignoreOrderChange(ctx, row.id, result.message);
-  return endUnfetched(ctx, { row, event, result, attempt, stamp });
+  // The credentials worked: a FAILED stamp left by an earlier refusal of these same ones is lifted.
+  if (stamp) await markCredentialsAccepted(ctx, stamp);
+  const done = await ingestFetched(ctx, row, payload.clientId, result.order, target, event.orderChanged === true);
+  return done.kind === "retry" ? endUnfetched(ctx, { row, event, result: done, attempt, stamp }) : done;
 }
 
 /**
@@ -303,6 +299,9 @@ async function endUnfetched(
   },
 ): Promise<FetchOrderOutcome> {
   const { row, event, result, attempt } = input;
+  // Nothing is left to tell, and only the marketplace's own cancellation cancels the order.
+  const nothingLeft = nothingLeftOf(event, result);
+  if (nothingLeft !== null) return ignoreOrderChange(ctx, row.id, nothingLeft);
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.fetchOrder, askedAt: row.receivedAt }, attempt);
