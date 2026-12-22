@@ -23,7 +23,8 @@ export interface FlagsState {
   busy: boolean;
   select: (key: string) => void;
   setPage: (update: (current: number) => number) => void;
-  run: (work: () => Promise<unknown>) => void;
+  /** Resolves to whether the write landed; it never rejects. */
+  run: (work: () => Promise<unknown>) => Promise<boolean>;
 }
 
 export function useFlagsState(api: FeatureFlagsApiClient, copy: FeatureFlagsCopy): FlagsState {
@@ -72,12 +73,18 @@ export function useFlagsState(api: FeatureFlagsApiClient, copy: FeatureFlagsCopy
   }, [api, copy.loadError, selected, page, version]);
 
   const run = useCallback(
-    (work: () => Promise<unknown>): void => {
+    (work: () => Promise<unknown>): Promise<boolean> => {
       setBusy(true);
       setError(null);
-      work()
-        .then(() => setVersion((current) => current + 1))
-        .catch((cause: unknown) => setError(messageOf(cause, copy.loadError)))
+      return work()
+        .then(() => {
+          setVersion((current) => current + 1);
+          return true;
+        })
+        .catch((cause: unknown) => {
+          setError(messageOf(cause, copy.loadError));
+          return false;
+        })
         .finally(() => setBusy(false));
     },
     [copy.loadError],
@@ -102,7 +109,7 @@ export function grantActions(
   state: FlagsState,
   selected: string,
 ): {
-  add: (email: string, note: string) => void;
+  add: (email: string, note: string) => Promise<boolean>;
   toggle: (grant: GrantView) => void;
   revoke: (grant: GrantView) => void;
 } {
@@ -110,7 +117,7 @@ export function grantActions(
     add: (email, note) =>
       state.run(() => api.grantByEmail(selected, note.trim() === "" ? { email } : { email, note })),
     toggle: (grant) =>
-      state.run(() => api.setGrant(selected, grant.userId, { enabled: !grant.enabled })),
-    revoke: (grant) => state.run(() => api.revoke(selected, grant.userId)),
+      void state.run(() => api.setGrant(selected, grant.userId, { enabled: !grant.enabled })),
+    revoke: (grant) => void state.run(() => api.revoke(selected, grant.userId)),
   };
 }

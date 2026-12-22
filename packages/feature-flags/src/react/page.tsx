@@ -199,7 +199,7 @@ function GrantRow(props: {
 function AddGrantForm(props: {
   copy: FeatureFlagsCopy;
   busy: boolean;
-  onAdd: (email: string, note: string) => void;
+  onAdd: (email: string, note: string) => Promise<boolean>;
 }): JSX.Element {
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
@@ -208,9 +208,12 @@ function AddGrantForm(props: {
   const blocked = props.busy || !EMAIL.test(address);
   const submit = (): void => {
     if (blocked) return;
-    props.onAdd(address, note);
-    setEmail("");
-    setNote("");
+    void props.onAdd(address, note).then((landed) => {
+      if (!landed) return;
+      // Only what was sent: the next address may be typed while this one is written.
+      setEmail((current) => (current === email ? "" : current));
+      setNote((current) => (current === note ? "" : current));
+    });
   };
   return (
     <Panel

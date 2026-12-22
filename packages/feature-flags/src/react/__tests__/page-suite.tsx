@@ -56,6 +56,10 @@ function type(testID: string, value: string): void {
   fireEvent.change(screen.getByTestId(testID), { target: { value } });
 }
 
+function fieldValue(testID: string): string {
+  return screen.getByTestId<HTMLInputElement>(testID).value;
+}
+
 function isDisabled(testID: string): boolean {
   const node = screen.getByTestId(testID);
   return node.hasAttribute("disabled") || node.getAttribute("aria-disabled") === "true";
@@ -159,15 +163,51 @@ export function describeSharedPage(platform: "web" | "native"): void {
       expect(api.grantByEmail).not.toHaveBeenCalled();
     });
 
-    it("trims the address, leaves out a blank note and clears both fields", async () => {
-      const api = await openFlag();
+    it("trims the address, leaves out a blank note and clears both fields once it landed", async () => {
+      const landing: Array<() => void> = [];
+      const api = await openFlag({
+        grantByEmail: vi.fn(
+          () => new Promise<{ grant: GrantView }>((done) => void landing.push(() => done({ grant: GRANT }))),
+        ),
+      });
       type("ff-add-email", " bia@example.com ");
       type("ff-add-note", "  ");
       fireEvent.click(screen.getByTestId("ff-add-submit"));
       expect(api.grantByEmail).toHaveBeenCalledWith("beta", { email: "bia@example.com" });
-      expect(screen.getByTestId<HTMLInputElement>("ff-add-email").value).toBe("");
-      expect(screen.getByTestId<HTMLInputElement>("ff-add-note").value).toBe("");
+      await waitFor(() => expect(isDisabled("ff-add-submit")).toBe(true));
+      expect(fieldValue("ff-add-email")).toContain("bia@example.com");
+      landing.forEach((land) => land());
+      await waitFor(() => expect(fieldValue("ff-add-email")).toBe(""));
+      expect(fieldValue("ff-add-note")).toBe("");
       await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(2));
+    });
+
+    it("keeps what was typed when the write is refused", async () => {
+      await openFlag({ grantByEmail: () => Promise.reject(new Error("Nobody by that address")) });
+      type("ff-add-email", "bia@example.com");
+      type("ff-add-note", "Second tester");
+      fireEvent.click(screen.getByTestId("ff-add-submit"));
+      expect((await screen.findByTestId("ff-error")).textContent).toContain("Nobody by that address");
+      await waitFor(() => expect(isDisabled("ff-add-submit")).toBe(false));
+      expect(fieldValue("ff-add-email")).toBe("bia@example.com");
+      expect(fieldValue("ff-add-note")).toBe("Second tester");
+    });
+
+    it("leaves alone what was typed while the write ran", async () => {
+      const landing: Array<() => void> = [];
+      const api = await openFlag({
+        grantByEmail: vi.fn(
+          () => new Promise<{ grant: GrantView }>((done) => void landing.push(() => done({ grant: GRANT }))),
+        ),
+      });
+      type("ff-add-email", "bia@example.com");
+      type("ff-add-note", "Second tester");
+      fireEvent.click(screen.getByTestId("ff-add-submit"));
+      type("ff-add-email", "caio@example.com");
+      landing.forEach((land) => land());
+      await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(fieldValue("ff-add-note")).toBe(""));
+      expect(fieldValue("ff-add-email")).toBe("caio@example.com");
     });
 
     it("names both fields and the list of people", async () => {
