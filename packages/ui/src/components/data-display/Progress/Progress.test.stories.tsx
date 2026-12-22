@@ -2166,3 +2166,65 @@ export const CircularTrackAndRoundCapTest: Story = {
     }
   },
 };
+
+/** Every parent that stretches a child whose own size is `auto`. */
+const STRETCHING = {
+  column: { display: 'flex', flexDirection: 'column', width: 240 },
+  row: { display: 'flex', alignItems: 'stretch', height: 72 },
+  cell: { display: 'grid', gridTemplateColumns: '240px', gridTemplateRows: '72px' },
+} as const;
+
+/** A caller's margins, by both of the web's routes; native takes `style` alone. */
+const MARGINS = {
+  'style-round': { style: { margin: 12 } },
+  'style-left': { style: { marginLeft: 24 } },
+  'sx-round': { sx: { m: 1.5 } },
+  'sx-top': { sx: { mt: 3 } },
+} as const;
+
+export const CircularPlacementTest: Story = {
+  render: () => (
+    <Stack spacing={1} sx={{ width: 240 }}>
+      {Object.entries(STRETCHING).flatMap(([parent, sx]) =>
+        [true, false].map((track) => (
+          <Box key={`${parent}-${track}`} sx={{ ...sx, outline: '1px dashed', outlineColor: 'divider' }}>
+            <Progress variant="circular" value={40} track={track} aria-label={parent}
+              testID={`${parent}-${track}`} centerContent={<Typography variant="caption">3</Typography>} />
+          </Box>
+        )),
+      )}
+      <Box sx={STRETCHING.column}>
+        <Progress variant="circular" value={40} showLabel aria-label="Label" testID="labelled" />
+      </Box>
+      <Stack direction="row" spacing={1}>
+        {Object.entries(MARGINS).map(([id, margin]) => (
+          <Progress key={id} variant="circular" value={40} track aria-label={id} testID={id} {...margin} />
+        ))}
+      </Stack>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const centre = (id: string): [number, number] => {
+      const box = canvas.getByTestId(id).getBoundingClientRect();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    /** How far apart two centres are, in px. */
+    const apart = (one: string, other: string): number => {
+      const [a, b] = [centre(one), centre(other)];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    };
+    const offs = [
+      ...Object.keys(STRETCHING).flatMap((parent) =>
+        [true, false].map((track) => [`${parent}-${track}`, 'center'] as const),
+      ),
+      ...Object.keys(STRETCHING).map((parent) => [`${parent}-true`, 'track'] as const),
+      ['labelled', 'label'] as const,
+      ...Object.keys(MARGINS).map((id) => [id, 'track'] as const),
+    ]
+      .map(([id, part]) => [`${id}-${part}`, Math.round(apart(`${id}-circular`, `${id}-${part}`))] as const)
+      .filter(([, px]) => px > 0)
+      .map(([part, px]) => `${part} ${px}px`);
+    await expect(offs.join(', ')).toBe('');
+  },
+};

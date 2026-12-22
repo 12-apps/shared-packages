@@ -104,4 +104,53 @@ describe('Progress circular track and cap (web)', () => {
       expect(container.querySelectorAll('circle, [track], [roundcap]')).toHaveLength(0);
     },
   );
+
+  it.each([
+    ['style, all round', { style: { margin: 12 } }],
+    ['style, one side', { style: { marginLeft: 12 } }],
+    ['sx, all round', { sx: { m: 1.5 } }],
+    ['sx, two sides', { sx: { mt: 1.5, mr: 2 } }],
+    ['style, resized', { style: { width: 64, height: 64 } }],
+    ['sx, resized', { sx: { width: 64, height: 64 } }],
+  ] as const)('keeps the track on the arc’s box: %s', (_name, props) => {
+    draw(<Progress variant="circular" value={40} track {...props} />);
+    const bar = getComputedStyle(screen.getByTestId('progress-circular'));
+    const ring = getComputedStyle(screen.getByTestId('progress-track'));
+    for (const side of ['marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'width', 'height'] as const)
+      expect(ring[side], side).toBe(bar[side]);
+    expect([ring.position, ring.top, ring.left]).toEqual(['absolute', '0px', '0px']);
+  });
+
+  it('takes a transform where the arc does: from style, not from sx', () => {
+    const scale = { transform: 'scale(1.5)' };
+    const { unmount } = draw(<Progress variant="circular" value={40} track sx={scale} />);
+    expect(screen.getByTestId('progress-circular').style.transform).toBe('rotate(-90deg)');
+    expect(screen.getByTestId('progress-track').style.transform).toBe('none');
+    unmount();
+    draw(<Progress variant="circular" value={40} track style={scale} />);
+    expect(screen.getByTestId('progress-circular').style.transform).toBe('scale(1.5)');
+    expect(screen.getByTestId('progress-track').style.transform).toBe('scale(1.5)');
+  });
+
+  it.each([true, false])('leaves the caller’s props on the progressbar (track %s)', (on) => {
+    draw(
+      <Progress variant="circular" value={40} track={on} className="mine" style={{ opacity: 0.5 }}
+        sx={{ color: 'rgb(1, 2, 3)', m: 1 }} aria-label="Time" data-kind="deadline" />,
+    );
+    const bar = screen.getByRole('progressbar', { name: 'Time' });
+    expect(bar).toHaveClass('mine');
+    expect(bar).toHaveAttribute('data-kind', 'deadline');
+    expect(getComputedStyle(bar)).toMatchObject({ color: 'rgb(1, 2, 3)', opacity: '0.5', marginLeft: '8px' });
+    expect(document.querySelectorAll('[data-kind], [aria-label]')).toHaveLength(1);
+    const wrapper = screen.getByTestId('progress');
+    expect(wrapper).not.toHaveClass('mine');
+    expect(wrapper).not.toHaveAttribute('style');
+    expect(getComputedStyle(wrapper).marginLeft).toBe('');
+  });
+
+  it.each([true, false])('sizes the wrapper to the dial, never to the parent (track %s)', (on) => {
+    draw(<Progress variant="circular" value={40} track={on} centerContent="3" />);
+    const box = getComputedStyle(screen.getByTestId('progress'));
+    expect([box.width, box.height]).toEqual(['fit-content', 'fit-content']);
+  });
 });
