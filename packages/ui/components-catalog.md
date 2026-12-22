@@ -240,7 +240,7 @@ Components for displaying data, visualizations, and information to users.
 ### Popover
 **Purpose**: Display floating content anchored to an element
 **Use Cases**: Context menus, tooltips with complex content, dropdown panels
-**Features**: Positioning, arrow indicator, click/hover triggers
+**Features**: Positioning, neutral `paperStyle`, `bare` look for content that draws its own box, opt-in `nonModal` notice that takes no click (web/native)
 **Location**: `src/components/data-display/Popover`
 **Docs**: `src/components/data-display/Popover/Popover.md`
 
@@ -646,6 +646,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
+### FilePicker
+**Purpose**: The file input with no look, opened from the press of any control
+**Use Cases**: A tile or a menu item that picks a file; `UploadButton` draws over the same input
+**Features**: `useFilePicker()` (`inputRef`, `open`), same file twice fires twice
+**Native**: no (a browser's file dialog)
+**Location**: `src/components/form/FilePicker`
+**Docs**: `src/components/form/FilePicker/FilePicker.md`
+
 ### UploadButton
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
@@ -675,8 +683,8 @@ Components for structuring and organizing page layouts.
 
 ### List
 **Purpose**: A plain list: rows in a column with a gap, no bullets unless asked for, no indent or margin (web AND React Native)
-**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`
-**Features**: `gap` in spacing units, `bullets` (a disc per `List.Item`, 20px indent), `List.Item`; a `Card as="li"` is a row of its own
+**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`; rows that end in optional buttons or links which must start at one edge
+**Features**: `gap` in spacing units, `bullets` (a disc per `List.Item`, 20px indent; `columns` wins over it), `List.Item` (`py`, a `bordered` hairline on one edge); a `Card as="li"` is a row of its own; `columns` (`tracks` such as `[1, 'auto', 'auto']`, `from` the list's own width, `gap`, `stackGap`) with `List.Cell column={n}` lines the rows' actions up in shared columns, a row that lacks one included: a subgrid on the web, measured widths on native
 **Native**: yes
 **Location**: `src/components/layout/List`
 **Docs**: `src/components/layout/List/List.md`
@@ -754,6 +762,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
+**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -965,7 +974,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, whose `minTapHeight` grows only the box a finger presses, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams`, `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, whose `minTapHeight` grows only the box a finger presses, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate` (a path, a history delta, or a `{ pathname, search, hash }` target that lands as react-router's does; options `replace`, `state`, `preventScrollReset`), `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams` (`useParams<{ slug: string }>()` names its segments), `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged); a test setup installs one binding for every test with `setDefaultNavigationBinding`
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
@@ -1049,7 +1058,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), `family="mono"` (a monospace font on any variant, only the family changes: a pairing code), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 
@@ -1239,6 +1248,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display code | Code | CodeEditor (editable) |
 | Load more items | InfiniteScroll | Pagination |
 | File upload | UploadButton | Input (type="file") |
+| File upload from your own control (a tile, a menu item) | FilePicker + the control | UploadButton drawn over a custom face |
 | Scan a QR or a barcode with the camera | QrCamera | — |
 | Play a YouTube video on the page | VideoEmbed | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
