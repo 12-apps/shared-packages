@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Keyboard, Pressable, ScrollView, Text as RNText, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, Text as RNText, View, useWindowDimensions } from 'react-native';
 
 import type { SelectItem } from './Select.helpers';
 import { menuStyle, optionStyle, optionTextStyle } from './Select.look.native';
@@ -7,6 +7,7 @@ import { SELECT_MENU } from './Select.metrics';
 import type { SelectValue } from './Select.types.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { webRole } from '../../../platform/aria';
+import { moveKeyboardFocus } from '../../../platform/focus.native';
 import { usePageLock } from '../../../platform/page-lock.native';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -53,6 +54,17 @@ function useNoKeyboard(): void {
 }
 
 /**
+ * Gives the focus back to the trigger as the list goes, without scrolling the
+ * page to it. react-native-web's focus trap does it too, right after this and
+ * with a scroll, and a trigger that has the focus already is not scrolled to.
+ */
+function useFocusBack(triggerRef: React.RefObject<View | null>): void {
+  React.useEffect(() => () => {
+    if (Platform.OS === 'web') moveKeyboardFocus(triggerRef.current, { preventScroll: true });
+  }, [triggerRef]);
+}
+
+/**
  * The open list: MUI's `Menu`, over the page. The native `Popover` draws it in a
  * `Modal` and places it, so nothing on the page can cover or clip it. In a browser
  * the page stands still under it, as under MUI's. Mount it to open and unmount it
@@ -67,6 +79,7 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
   const firstRef = React.useRef<View>(null);
   useNoKeyboard();
   usePageLock();
+  useFocusBack(triggerRef);
   const room = window.width - 2 * POPOVER_EDGE_GAP;
   const width = field === null ? undefined : Math.min(field.width, room);
   const textStyle = optionTextStyle(theme);

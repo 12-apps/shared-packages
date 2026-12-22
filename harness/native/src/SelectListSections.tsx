@@ -121,6 +121,19 @@ export function SelectListSections(): React.JSX.Element {
   );
 }
 
+/** A field the page can take away: a spec presses the button with the list open, which no person can. */
+function RemovableField(): React.JSX.Element {
+  const [there, setThere] = React.useState(true);
+  return (
+    <>
+      <Button onClick={() => setThere(false)} testID="remove-low">
+        Tirar o campo
+      </Button>
+      {there ? <Field id="low" /> : null}
+    </>
+  );
+}
+
 /** A page with no `ScrollView`: taller than the window, so in a browser the document itself scrolls. */
 export function SelectListDocument(): React.JSX.Element {
   return (
@@ -128,6 +141,9 @@ export function SelectListDocument(): React.JSX.Element {
       <View style={{ height: 240 }} />
       <Field id="last" />
       <DialogCase />
+      <PlainDialogCase />
+      <View style={{ height: 120 }} />
+      <RemovableField />
     </View>
   );
 }

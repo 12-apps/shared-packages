@@ -51,30 +51,80 @@ async function boxOf(page: Page, id: string): Promise<{ x: number; y: number; wi
   return (await page.getByTestId(id).boundingBox()) ?? { x: NaN, y: NaN, width: NaN, height: NaN };
 }
 
-/** The list hangs from the field's bottom left corner; retried, as it follows a scroll by a frame. */
+/** The list hangs from the field's bottom left corner; retried until it is placed. */
 async function expectListOn(page: Page, id: string): Promise<void> {
   await expect(async () => {
     const [list, field] = [await page.getByRole('listbox').boundingBox(), await boxOf(page, `${id}-select`)];
-    expect(list?.y).toBeCloseTo(field.y + field.height, 0);
-    expect(list?.x).toBeCloseTo(field.x, 0);
+    // The list stands on a whole pixel; a centred dialog's field may not.
+    expect(Math.abs((list?.y ?? NaN) - field.y - field.height)).toBeLessThan(1);
+    expect(Math.abs((list?.x ?? NaN) - field.x)).toBeLessThan(1);
   }).toPass({ timeout: 5_000 });
 }
 
-/** Asks the document for a scroll: the wheel beside the open list, a finger on it, or the keyboard. */
-async function scrollBy(page: Page, way: 'wheel' | 'swipe' | 'PageDown'): Promise<void> {
-  if (way === 'PageDown') return page.keyboard.press('PageDown');
+const KEYS = ['PageDown', 'End', 'ArrowDown', 'ArrowUp'] as const;
+type Way = 'wheel' | 'swipe' | (typeof KEYS)[number];
+
+/** Asks the document for a scroll: the wheel beside the open list, a finger on it, or a key. */
+async function askForScroll(page: Page, way: Way): Promise<void> {
   if (way === 'wheel') {
     await page.mouse.move(195, 700);
     return page.mouse.wheel(0, 150);
   }
+  if (way !== 'swipe') return page.keyboard.press(way);
   const touch = await page.context().newCDPSession(page);
   const at = (y: number) => [{ x: 195, y }];
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(440) });
-  for (const y of [400, 340, 280, 220]) {
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(400) });
+  for (const y of [360, 300, 240, 180]) {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y) });
   }
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
+
+interface Watched {
+  frames: number;
+  places: Set<string>;
+}
+
+/** Notes, on every frame from now on, where the field is and how far under it the open list hangs. */
+async function watchFrames(page: Page, id: string): Promise<void> {
+  /* eslint-disable test-flakiness/no-animation-wait -- it waits for nothing: it reads the layout of every frame painted, which is what is under test. */
+  await page.evaluate((field) => {
+    const watched: Watched = { frames: 0, places: new Set() };
+    (window as unknown as { watched: Watched }).watched = watched;
+    const look = (): void => {
+      const list = document.querySelector('[role="listbox"]')?.getBoundingClientRect();
+      const at = document.querySelector(`[data-testid="${field}-select"]`)?.getBoundingClientRect();
+      if (list && at) {
+        watched.frames += 1;
+        watched.places.add(`field ${Math.round(at.y)}, gap ${Math.round(list.y - at.bottom)}`);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, id);
+  /* eslint-enable test-flakiness/no-animation-wait */
+}
+
+const watched = (page: Page): Promise<{ frames: number; places: string[] }> =>
+  page.evaluate(() => {
+    const { frames, places } = (window as unknown as { watched: Watched }).watched;
+    return { frames, places: [...places] };
+  });
+
+/**
+ * The page scrolls, and by this wheel alone. A scroll is drawn some time after
+ * it is asked for, so "it has not moved" proves nothing yet: had the page taken
+ * anything before this, the field would never rest at just this place.
+ */
+async function expectOnlyThisScroll(page: Page, id: string, before: number): Promise<void> {
+  await page.mouse.move(195, 200);
+  await page.mouse.wheel(0, 90);
+  await expect.poll(async () => (await boxOf(page, `${id}-select`)).y).toBeCloseTo(before - 90, 0);
+}
+
+/** What the page's own code wrote on the two elements that can scroll the window. */
+const pageStyles = (page: Page): Promise<string[]> =>
+  page.evaluate(() => [document.documentElement, document.body].map((element) => element.style.cssText));
 
 const FRAMES = [
   [390, 844],
@@ -212,50 +262,110 @@ test.describe("a Select's open list is above the page", () => {
     await expect.poll(async () => (await field.boundingBox())?.y).toBeCloseTo((before?.y ?? 0) - 100, 0);
   });
 
-  for (const way of ['wheel', 'swipe', 'PageDown'] as const) {
-    test(`on a page whose document scrolls, a ${way} takes the list along with its field`, async ({ browser }) => {
+  for (const way of ['wheel', 'swipe', ...KEYS] as const) {
+    test(`on a page whose document scrolls, ${way} moves neither the page nor the list on any frame`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
       const page = await context.newPage();
       await openDocument(page);
+      // Room to scroll up as well.
+      const top = (await boxOf(page, 'last-select')).y;
+      await expectOnlyThisScroll(page, 'last', top);
       const before = (await boxOf(page, 'last-select')).y;
       await openList(page, 'last');
       await expectListOn(page, 'last');
-      await scrollBy(page, way);
-      // The page took the scroll, a PageDown's far enough to carry the field off the window.
-      await expect.poll(async () => (await boxOf(page, 'last-select')).y).toBeLessThan(way === 'PageDown' ? -100 : before - 100);
-      await expectListOn(page, 'last');
+      await watchFrames(page, 'last');
+      await askForScroll(page, way);
+      await expect.poll(async () => (await watched(page)).frames).toBeGreaterThan(30);
+      expect((await watched(page)).places).toEqual([`field ${Math.round(before)}, gap 0`]);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expectOnlyThisScroll(page, 'last', before);
       await context.close();
     });
   }
 
-  test('with a scrollbar that takes room, a dialog under the list neither moves nor resizes', async ({
-    playwright,
-    launchOptions,
-    baseURL,
-  }) => {
-    // Playwright hides every scrollbar; Windows, Linux and some Macs do not.
-    const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
-    const page = await browser.newPage({ baseURL, viewport: { width: 900, height: 700 } });
-    await openDocument(page);
-    expect(await page.locator('html').evaluate((html) => html.clientWidth)).toBeLessThan(900);
-    await page.getByTestId('list-dialog-open').click();
-    await expect(page.getByTestId('list-dialog')).toBeVisible();
-    const [dialog, field] = [await boxOf(page, 'list-dialog'), await boxOf(page, 'in-dialog-select')];
-    await openList(page, 'in-dialog');
-    await expectListOn(page, 'in-dialog');
-    expect(await boxOf(page, 'list-dialog')).toEqual(dialog);
-    // The page behind scrolls, the dialog's field does not, and the list stays on it.
-    const behind = (await boxOf(page, 'last-select')).y;
-    await page.mouse.move(20, 600);
-    await page.mouse.wheel(0, 150);
-    await expect.poll(async () => (await boxOf(page, 'last-select')).y).toBeCloseTo(behind - 150, 0);
-    await expectListOn(page, 'in-dialog');
-    expect(await boxOf(page, 'in-dialog-select')).toEqual(field);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    expect(await boxOf(page, 'list-dialog')).toEqual(dialog);
-    await browser.close();
-  });
+  for (const rule of ['html { overflow: visible }', 'html { overflow-x: hidden }', 'html { overflow-y: scroll }', 'body { overflow-y: auto !important }']) {
+    test(`however the list closes, the page scrolls again, with its styles as they were: ${rule}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const closings: Record<string, () => Promise<void>> = {
+        Escape: () => page.keyboard.press('Escape'),
+        'a tap outside': () => page.mouse.click(195, 60),
+        'a pick': async () => {
+          await page.getByTestId('low-option-beta').click();
+        },
+        'the field gone': () => page.getByTestId('remove-low').dispatchEvent('click'),
+      };
+      for (const [closing, close] of Object.entries(closings)) {
+        await openDocument(page);
+        await page.addStyleTag({ content: rule });
+        await page.locator('body').evaluate((body) => body.style.setProperty('overflow-x', 'clip', 'important'));
+        const [styles, before] = [await pageStyles(page), (await boxOf(page, 'last-select')).y];
+        await openList(page, 'low');
+        expect(await pageStyles(page), closing).not.toEqual(styles);
+        await page.mouse.move(195, 200);
+        await page.mouse.wheel(0, 150);
+        await close();
+        await expect(page.getByRole('listbox')).toHaveCount(0);
+        expect(await pageStyles(page), closing).toEqual(styles);
+        await expectOnlyThisScroll(page, 'last', before);
+      }
+    });
+  }
+
+  for (const [dialog, field] of [
+    ['list-dialog', 'in-dialog'],
+    ['plain-dialog', 'plain-few'],
+  ] as const) {
+    test(`with a scrollbar that takes room, neither the page nor ${dialog} under the list moves or resizes`, async ({
+      playwright,
+      launchOptions,
+      baseURL,
+    }) => {
+      // Playwright hides every scrollbar; Windows, Linux and some Macs do not.
+      const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+      const page = await browser.newPage({ baseURL, viewport: { width: 900, height: 700 } });
+      await openDocument(page);
+      expect(await page.locator('html').evaluate((html) => html.clientWidth)).toBeLessThan(900);
+      await page.getByTestId(`${dialog}-open`).click();
+      await expect(page.getByTestId(dialog)).toBeVisible();
+      const boxes = () => Promise.all([dialog, `${field}-select`, 'last-select'].map((id) => boxOf(page, id)));
+      const before = await boxes();
+      await openList(page, field);
+      await expectListOn(page, field);
+      expect(await boxes()).toEqual(before);
+      await page.mouse.move(20, 600);
+      await page.mouse.wheel(0, 150);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      expect(await boxes()).toEqual(before);
+      await browser.close();
+    });
+  }
+
+  for (const [width, height] of [
+    [390, 420],
+    [844, 390],
+  ] as const) {
+    test(`a window that becomes ${width}x${height} keeps the list inside, and closing it does not jump the page`, async ({ page }) => {
+      for (const closing of ['Escape', 'tap', 'pick']) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openDocument(page);
+        await openList(page, 'low');
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => unreachable(page, 'low')).toEqual([]);
+        const list = (await page.getByRole('listbox').boundingBox()) ?? { y: NaN, height: NaN };
+        expect(list.y).toBeGreaterThanOrEqual(0);
+        expect(list.y + list.height).toBeLessThanOrEqual(height);
+        // The field itself is off the window by now.
+        const before = (await boxOf(page, 'low-select')).y;
+        expect(before).toBeGreaterThan(height);
+        if (closing === 'Escape') await page.keyboard.press('Escape');
+        else if (closing === 'tap') await page.mouse.click(8, 8);
+        else await page.getByTestId('low-option-beta').click();
+        await expect(page.getByRole('listbox')).toHaveCount(0);
+        await expectFocusOn(page, 'low-select');
+        await expectOnlyThisScroll(page, 'low', before);
+      }
+    });
+  }
 });

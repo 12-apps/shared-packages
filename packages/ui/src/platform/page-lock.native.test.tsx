@@ -26,6 +26,17 @@ function scrollbarOf(width: number): void {
   vi.spyOn(html, 'clientWidth', 'get').mockReturnValue(1000 - width);
 }
 
+/** A browser's visual viewport: its width is the prototype's to answer, the gutter of a hidden bar included. */
+class Viewport {
+  constructor(
+    private readonly drawn: number,
+    readonly scale: number,
+  ) {}
+  get width(): number {
+    return this.drawn;
+  }
+}
+
 /** The inline value and priority of one property. */
 const inline = (element: HTMLElement, name: string): string =>
   `${element.style.getPropertyValue(name)}!${element.style.getPropertyPriority(name)}`;
@@ -137,4 +148,20 @@ describe('usePageLock (native, in a browser): the room of a scrollbar', () => {
       expect(gutters()).toEqual([]);
     },
   );
+
+  it.each([
+    ['auto', 1, 985],
+    ['stable', 1, 985],
+    ['auto', 2, 992.5],
+    [undefined, 1, 1000],
+  ])('is not in the width react-native-web reads, while a gutter keeps it: %s at scale %i', (scrollbarGutter, scale, width) => {
+    computed({ scrollbarGutter });
+    scrollbarOf(15);
+    const viewport = new Viewport(1000, scale);
+    vi.stubGlobal('visualViewport', viewport);
+    const { unmount } = render(<List />);
+    expect(viewport.width).toBe(width);
+    unmount();
+    expect(viewport.width).toBe(1000);
+  });
 });
