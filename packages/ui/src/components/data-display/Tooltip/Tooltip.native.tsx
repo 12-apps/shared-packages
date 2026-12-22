@@ -12,6 +12,7 @@ import {
 import { closeDelay, tooltipLook } from './Tooltip.look.native';
 import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import type { TakesTooltipPress } from '../../../platform/tooltip-press';
@@ -335,3 +336,6 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
     </>
   );
 }
+
+// The web's adds no element round its child, so it takes the line the child takes.
+(Tooltip as InlineLevel).inlineLevel = byWhatItHolds;
