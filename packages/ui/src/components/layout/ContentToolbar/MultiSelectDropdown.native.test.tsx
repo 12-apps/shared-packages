@@ -414,6 +414,12 @@ describe('MultiSelectDropdown (native) options section and clear', () => {
     expect(paper()).toBeInTheDocument();
   });
 
+  it('ticks an extra toggle that is on', () => {
+    render(<Held extraOptions={[{ id: 'x', label: 'Extra', checked: true, onCheckedChange: vi.fn() }]} />);
+    openMenu();
+    expect(option('Extra')).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('has no section when there is no extra toggle', async () => {
     const { rerender } = render(<Held />);
     openMenu();
@@ -478,6 +484,15 @@ describe('MultiSelectDropdown (native) placement', () => {
     openMenu();
     await at(20, 80);
     await waitFor(() => expect(css(paper()).width).toBe('240px'));
+  });
+
+  it('grows a stacked menu to the right when it is wider than its trigger', async () => {
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockReturnValue({
+      x: 100, y: 40, left: 100, top: 40, width: 100, height: 40, right: 200, bottom: 80, toJSON: () => ({}),
+    });
+    render(<Held layout="stacked" />);
+    openMenu();
+    await at(100, 80);
   });
 
   it('takes the room a rotated window has', async () => {
@@ -577,6 +592,27 @@ describe('MultiSelectDropdown (native) inks', () => {
       },
     };
   };
+  it('holds every ink on its ground when the theme one would vanish into it', () => {
+    const theme = faint();
+    const { paper: card, default: page } = theme.palette.background;
+    const triggers = triggerInks(theme);
+    const menu = menuInks(theme, card);
+    const pill = pillLook(theme, false);
+    for (const ink of [triggers.text, triggers.muted]) expect(ratio(ink, page)).toBeGreaterThanOrEqual(4.5);
+    for (const ink of [triggers.fieldMuted, menu.text, menu.muted, menu.clear, pill.text]) {
+      expect(ratio(ink, card)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(ratio(pill.cross, card)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('tints the pill while something is selected', () => {
+    const { rerender } = render(<Held layout="pill" />);
+    const theme = createUiTheme();
+    sameColor(css(trigger()).backgroundColor, theme.palette.background.paper);
+    rerender(<Held layout="pill" selected={new Set(['lanches'])} />);
+    sameColor(css(trigger()).backgroundColor, theme.palette.action.selected);
+  });
+
   const paints = (text: string, ink: string): void => sameColor(css(screen.getByText(text)).color, ink);
 
   it('keeps the trigger and the clear action legible over the wash a press paints', () => {
@@ -767,6 +803,13 @@ describe('MultiSelectDropdown (native) measures', () => {
     const washed = (pressed: boolean) => style({ pressed }).map((part) => part?.backgroundColor).filter(Boolean);
     expect(washed(false)).toEqual([]);
     expect(washed(true)).toEqual([menuInks(theme, css(paper()).backgroundColor).pressed]);
+  });
+
+  it('holds a small search field to the query, and leaves the clear action unfilled', () => {
+    render(<Held searchable initial={['lanches']} />);
+    openMenu();
+    expect([handed(search(), 'size'), handed(search(), 'value')]).toEqual(['sm', '']);
+    expect(styleOf(screen.getByTestId('roles-clear'), 'background-color')).toEqual(['rgba(0, 0, 0, 0)']);
   });
 
   it('draws the no-results line as a row', () => {
