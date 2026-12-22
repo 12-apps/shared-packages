@@ -576,7 +576,7 @@ export const PaddedRoundedScroller: Story = {
 
 /**
  * A scroller with `p`, its sides set again by `style` (FUT-8210): the `style` wins on the sides it
- * covers, on the web and on native alike.
+ * covers. `paddingHorizontal` is a native name, not a CSS one, so on the web the first box keeps `p`.
  */
 export const StylePaddingOverProps: Story = {
   render: () => (
