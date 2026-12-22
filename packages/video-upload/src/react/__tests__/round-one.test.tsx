@@ -1,5 +1,6 @@
-/* eslint-disable test-flakiness/no-test-isolation, test-flakiness/no-global-state-mutation --
-   `net`, `log` and the rendered screen are the locals of each test; the rule reads the names as shared state. */
+/* eslint-disable test-flakiness/no-test-isolation, test-flakiness/no-global-state-mutation, test-flakiness/no-focus-check, test-flakiness/await-async-events --
+   `net`, `log` and the rendered screen are the locals of each test; the rule reads the names as shared state.
+   The focus moves inside act(), synchronously: where it lands is the behaviour under test, not a wait. */
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
@@ -136,7 +137,7 @@ describe('round 1', () => {
       press('Fechar');
       await settle();
       expect(text('phase')).toBe('converting');
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryAllByRole('alert')).toHaveLength(0);
       await tick(15_000);
       expect(text('phase')).toBe('ready');
       expect(log.filter((x) => x === null)).toHaveLength(0);
@@ -239,7 +240,7 @@ describe('round 1', () => {
       expect(screen.getByRole('button', { name: 'Remover vídeo' })).toBeTruthy();
       net.answer(200, processing(KEY_A));
       await tick(15_000);
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryAllByRole('alert')).toHaveLength(0);
     });
   });
 
@@ -264,9 +265,11 @@ describe('round 1', () => {
       }
       const root = createRoot(document.createElement('div'));
       root.render(<Host />);
+      // eslint-disable-next-line test-flakiness/no-unconditional-wait -- real timers here on purpose: the proof is that nothing arrives later, there is no state to wait for
       await new Promise((resolve) => setTimeout(resolve, 50));
       give(200, ready(KEY_A));
       upload.remove();
+      // eslint-disable-next-line test-flakiness/no-unconditional-wait -- real timers here on purpose: the proof is that nothing arrives later, there is no state to wait for
       await new Promise((resolve) => setTimeout(resolve, 50));
       root.unmount();
       (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -341,7 +344,7 @@ describe('round 1', () => {
       screenOf(net, proc(), log);
       await settle();
       expect(screen.getByRole('alert').textContent).toContain(messages.video_gone);
-      expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+      expect(screen.queryAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(0);
       press('Fechar');
       await settle();
       expect([text('phase'), text('saved'), log]).toEqual(['empty', 'none', [null]]);
