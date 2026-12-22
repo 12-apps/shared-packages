@@ -1,0 +1,11 @@
+- XML entities in text are not decoded (`react-native-svg`): `&amp;` is drawn as written. Write the character itself. The entities a DOCTYPE declares with plain text are written out on both renderers.
+- Some attributes are parsed in native code that does not catch its own errors, so they are checked first (`Drawing.device.ts`): a `d` or `points` is cut at its first error, and a value the device cannot read is left out.
+- A `<style>` block and `class` selectors are not applied; use presentation attributes. A tag `react-native-svg` does not know draws nothing.
+- The parser is lenient: XML broken inside the root (a mismatched tag) may draw in part, where the web leaves the box empty.
+- An `<image>` with a remote `href` may be fetched on a device, where the web's `<img>` loads nothing: keep the document self-contained.
+- Some valid values are rewritten to what the device reads: `rem` (16px each), `Q`, units in capitals, angles and `auto-start-reverse` in `orient`, the font-size keywords, `oblique` with an angle (the device leans by its own) and `text-decoration` with two lines (the first is drawn). `auto-start-reverse` is drawn as `auto`, so an arrow at the start of a line points forwards.
+- The device blends `normal`, `multiply`, `screen`, `darken` and `lighten` only; another `feBlend` mode is drawn as `normal`. `ex` is left out of a font size, a letter or word spacing and the size of a nested `<svg>`.
+- A root `<svg>`, a nested one and a `feOffset` are handed only the attributes listed in `Drawing.device.ts`, and no element is handed `on…`, `testID`, `accessible` or `accessibilityLabel`.
+- A device ignores a nested `<svg>`'s `x` and `y`, so its content sits at the top left, though the native preview in a browser places it: move it with a `<g transform>` instead.
+- An attribute that takes a DOCTYPE entity and then holds both kinds of quote keeps `&quot;` or `&apos;`, which a device does not decode; in a `style` that leaves the drawing empty on a device.
+- A device does not draw a clip, a mask, a filter or a marker written as an attribute on an `<svg>`; written in its `style` it is drawn.

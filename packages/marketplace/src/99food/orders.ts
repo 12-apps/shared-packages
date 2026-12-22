@@ -35,21 +35,30 @@ const TRANSACTION_FAILED = 12007;
 const aboutTheOrder = (errno: number): boolean => errno >= 12000 && errno <= 12999 && errno !== TRANSACTION_FAILED;
 
 /** An errno that is not about our access (`./token.ts` judges those). One the docs do not list is a retry. */
-function judged(errno: number, message: string): OutboundResult {
+export function judged(errno: number, message: string): OutboundResult {
   const said = `99Food errno ${errno}: ${message}`;
   if (OUR_SIDE.has(errno)) return { kind: "refused", status: 0, message: said, own: true };
   return aboutTheOrder(errno) ? { kind: "refused", status: 200, message: said } : { kind: "retry", reason: said };
 }
 
-/** Make one of the five calls. Never throws. */
-async function orderCall(ctx: AdapterCallContext, order: OutboundOrderRef, call: OrderCall, fields: NinetyNineFoodFields = {}): Promise<OutboundResult> {
+/**
+ * Make one call that acts on an order: `POST /v1/order/<group>/<call>`, the
+ * five above under `order`. Never throws.
+ */
+export async function orderCall(
+  ctx: AdapterCallContext,
+  order: Pick<OutboundOrderRef, "externalOrderId">,
+  call: string,
+  fields: NinetyNineFoodFields = {},
+  group: "order" | "apply" = "order",
+): Promise<OutboundResult> {
   // 99Food takes the id as an integer, past 2^53.
   if (!/^[1-9]\d*$/.test(order.externalOrderId)) {
     return { kind: "refused", status: 0, message: "the 99Food order id is not a number", own: true };
   }
   const answer = await ninetyNineFoodStoreCall(ctx, {
     method: "POST",
-    path: `/v1/order/order/${call}`,
+    path: `/v1/order/${group}/${call}`,
     fields: { order_id: BigInt(order.externalOrderId), ...fields },
   });
   if (answer.kind === "errno") return judged(answer.errno, answer.message);

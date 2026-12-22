@@ -22,7 +22,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { stepFills, stepInkOver } from '../../../tokens/step-tones';
+import { stepDisabledInk, stepFills, stepInkOver } from '../../../tokens/step-tones';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import type { UiTheme } from '../../../tokens/theme';
 import { resolveLabels } from '../../../utils/resolve-labels';
@@ -88,7 +88,7 @@ interface ItemProps {
 
 /** The circle's ink: contrast text on a lit circle, disabled grey, or the body colour. */
 function stepInk(theme: UiTheme, lit: boolean, disabled: boolean): string {
-  if (disabled) return theme.palette.text.disabled;
+  if (disabled) return stepDisabledInk(theme);
   if (lit) return theme.palette.primary.contrastText;
   return stepInkOver(theme, stepFills(theme).idle, theme.palette.text.primary);
 }

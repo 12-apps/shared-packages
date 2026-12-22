@@ -34,6 +34,13 @@ export const DIALOG_MAX_WIDTH: Record<DialogSize, number> = {
 };
 
 /**
+ * `bottom-sheet`: below this width it is flush with the screen's side and bottom
+ * edges, from it up an inset card. MUI's `sm`; the web reads it from the theme
+ * (`theme.breakpoints.down('sm')`), native from the window (FUT-4807).
+ */
+export const DIALOG_PHONE_BELOW_PX = 600;
+
+/**
  * `side-panel`: the width from which it is the right-hand panel rather than the
  * bottom sheet. MUI's `md`; the web reads it from the theme
  * (`theme.breakpoints.up('md')`), native from the window (ADR 0369).
