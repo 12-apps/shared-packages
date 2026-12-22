@@ -116,9 +116,11 @@ describe("the build emits one module per component", () => {
     // 177 → 178 adds `media/QrCamera`, the camera that reads codes (FUT-6993).
     // 178 → 179 adds `utility/FixedLayer`, the layer held to a screen edge (FUT-7331).
     // 179 → 180 adds `layout/TargetCard`, the card whose heading's button is the
-    // whole card's target (FUT-7062). 180 → 181 adds `data-display/Drawing`,
-    // an SVG document drawn from its text (FUT-7070).
-    expect(Object.keys(entries).length - internal.length).toBe(181);
+    // whole card's target (FUT-7062).
+    // 180 → 181 adds `media/VideoEmbed`, a provider's player (FUT-7886).
+    // 181 → 182 adds `data-display/Drawing`, an SVG document drawn from its
+    // text (FUT-7070).
+    expect(Object.keys(entries).length - internal.length).toBe(182);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {
