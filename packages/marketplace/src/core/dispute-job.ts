@@ -1,4 +1,5 @@
 import type { DisputeAnswer, DisputeAnswerResult, DisputeFailureCode, MarketplaceDisputeDelegate } from "./dispute-port";
+import { answerDeadline, closeDispute, endsHere, httpUntil, isPast, outcomeOfAnswer } from "./dispute-close";
 import { MARKETPLACE_DISPUTE_ANSWER_JOB, alternativesOf, disputeTable, findDispute, type DisputeRow } from "./dispute-store";
 import { enqueueDisputeAnswer } from "./disputes";
 import { readOutboundConnection } from "./integration";
@@ -65,16 +66,30 @@ async function giveBack(
   return { kind: "failed", code };
 }
 
-/** The marketplace took the answer, or someone else's answer stands: ANSWERED either way. */
+/**
+ * The marketplace took the answer, or someone else's answer stands: ANSWERED
+ * either way, until the marketplace says how it ended. One that never says so
+ * is over now.
+ */
 async function stampAnswered(
   ctx: EngineContext,
   table: MarketplaceDisputeDelegate,
   row: DisputeRow,
   failure: DisputeFailureCode | null,
 ): Promise<DisputeAnswerOutcome> {
+  if (endsHere(ctx, row.provider)) {
+    await closeDispute(ctx, table, row, failure === null ? outcomeOfAnswer(row) : "OTHER");
+    return { kind: "answered" };
+  }
   await table.updateMany({ where: { id: row.id, status: "SENDING" }, data: { status: "ANSWERED", answerFailure: failure } });
   ctx.ports.publishChanged(row.clientId);
   return { kind: "answered" };
+}
+
+/** How long the answer was worth sending when it was given; null when no deadline of ours stands. */
+function answerWindow(ctx: EngineContext, row: DisputeRow): number | null {
+  const deadline = answerDeadline(ctx, row);
+  return deadline && row.answeredAt ? deadline.getTime() - row.answeredAt.getTime() : null;
 }
 
 /** What the marketplace's answer makes of the row. */
@@ -90,7 +105,8 @@ async function settleSend(
     return result.code === "ALREADY_ANSWERED" ? stampAnswered(ctx, table, row, "ALREADY_ANSWERED") : giveBack(ctx, table, row, result.code);
   }
   if (attempt.attempt < attempt.maxAttempts) {
-    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.disputeAnswer, askedAt: row.answeredAt }, attempt);
+    const room = { job: SWEPT_JOBS.disputeAnswer, askedAt: row.answeredAt, windowMs: answerWindow(ctx, row) };
+    const wait = waitThatFits(ctx, result.retryAfterMs, room, attempt);
     throw new DisputeAnswerRetryError(`dispute ${row.disputeId}: ${result.reason}`, wait);
   }
   return giveBack(ctx, table, row, "UNREACHABLE");
@@ -105,12 +121,17 @@ export async function runDisputeAnswer(
   const table = await disputeTable(ctx);
   const row = table ? await findDispute(table, payload.clientId, payload.disputeId) : null;
   if (!table || !row || row.status !== "SENDING") return { kind: "skipped", reason: "no answer to send" };
+  const deadline = answerDeadline(ctx, row);
+  if (isPast(ctx, deadline)) {
+    await closeDispute(ctx, table, row, "EXPIRED");
+    return { kind: "skipped", reason: "its deadline passed" };
+  }
   const api = ctx.registry.get(row.provider)?.disputes;
   const answer = answerToSend(row);
   if (!api || !answer) return giveBack(ctx, table, row, "UNSUPPORTED");
   const connection = await readOutboundConnection(ctx, row.clientId, row.provider).catch(() => null);
   if (!connection) return giveBack(ctx, table, row, "NOT_CONNECTED");
-  const call = { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection };
+  const call = { http: httpUntil(ctx, deadline), tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection };
   const result = await api.answer(call, { externalOrderId: row.externalOrderId, disputeId: row.disputeId }, answer);
   return settleSend(ctx, table, row, result, attempt);
 }

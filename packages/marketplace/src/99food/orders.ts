@@ -41,15 +41,24 @@ function judged(errno: number, message: string): OutboundResult {
   return aboutTheOrder(errno) ? { kind: "refused", status: 200, message: said } : { kind: "retry", reason: said };
 }
 
-/** Make one of the five calls. Never throws. */
-async function orderCall(ctx: AdapterCallContext, order: OutboundOrderRef, call: OrderCall, fields: NinetyNineFoodFields = {}): Promise<OutboundResult> {
+/**
+ * Make one call that acts on an order: `POST /v1/order/<group>/<call>`, the
+ * five above under `order`. Never throws.
+ */
+export async function orderCall(
+  ctx: AdapterCallContext,
+  order: Pick<OutboundOrderRef, "externalOrderId">,
+  call: string,
+  fields: NinetyNineFoodFields = {},
+  group: "order" | "apply" = "order",
+): Promise<OutboundResult> {
   // 99Food takes the id as an integer, past 2^53.
   if (!/^[1-9]\d*$/.test(order.externalOrderId)) {
     return { kind: "refused", status: 0, message: "the 99Food order id is not a number", own: true };
   }
   const answer = await ninetyNineFoodStoreCall(ctx, {
     method: "POST",
-    path: `/v1/order/order/${call}`,
+    path: `/v1/order/${group}/${call}`,
     fields: { order_id: BigInt(order.externalOrderId), ...fields },
   });
   if (answer.kind === "errno") return judged(answer.errno, answer.message);

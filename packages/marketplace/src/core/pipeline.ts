@@ -17,6 +17,7 @@ import type {
 import { followCourierAndLifecycle } from "./courier";
 import { enqueueAcknowledge } from "./acknowledge";
 import { applyMarketplaceConfirmation } from "./marketplace-confirmed";
+import { withAnswerDeadline } from "./dispute-close";
 import { applyDisputeEvent } from "./disputes";
 import { offerShippingEvent } from "./shipping";
 
@@ -95,6 +96,7 @@ export async function processDelivery(
   },
 ): Promise<DeliveryOutcome> {
   const { clientId, event, settings } = input;
+  const arrivedAt = ctx.ports.clock.now();
   const record = await recordInboxEvent(ctx, { clientId, event, payload: input.payload });
   if (!record.fresh) return { kind: "duplicate" };
   // The marketplace hears it was recorded, from a job after this commit (FUT-5984); a queue call only.
@@ -117,7 +119,7 @@ export async function processDelivery(
   }
 
   try {
-    return await applyEvent(ctx, record.id, clientId, event, settings, input.now);
+    return await applyEvent(ctx, record.id, clientId, withAnswerDeadline(event, arrivedAt), settings, input.now);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     await settleInboxEvent(ctx, record.id, "FAILED", reason);
@@ -342,7 +344,7 @@ export async function reprocessStoredDelivery(
       ctx,
       input.id,
       input.clientId,
-      event,
+      withAnswerDeadline(event, input.receivedAt ?? ctx.ports.clock.now()),
       { autoAccept: target.autoAccept, ackSlaSeconds: target.ackSlaSeconds, followStatus: target.followStatus },
       undefined,
     );

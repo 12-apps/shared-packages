@@ -1,0 +1,151 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { AdapterCallContext, MarketplaceAdapter, OutboundResult } from "../core/adapter";
+import type { DisputeAnswerResult, MarketplaceDisputeApi, NormalizedDisputeOpened } from "../core/dispute-port";
+import { withAnswerDeadline } from "../core/dispute-close";
+import { createIfoodAdapter } from "../ifood";
+import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
+import { DISPUTE_ID, ifoodDispute } from "./dispute-fixtures";
+import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
+import { createMemoryDb } from "./memory-db";
+
+/**
+ * FUT-7710, the engine's half: a marketplace that never says how a dispute
+ * ended (`announcesSettlement: false`), whichever it is. Here it is iFood's own
+ * adapter with that one fact changed, so nothing below knows a provider.
+ */
+
+const PAYLOAD = { clientId: TENANT, disputeId: DISPUTE_ID };
+const FIRST = { attempt: 1, maxAttempts: 3 };
+const SECOND = 1_000;
+
+function silent(answer: MarketplaceDisputeApi["answer"]): MarketplaceAdapter {
+  return { ...createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), disputes: { announcesSettlement: false, answer } };
+}
+
+async function disputed(answer: MarketplaceDisputeApi["answer"]): Promise<{ h: Harness; deadline: number; calls: { count: number } }> {
+  const calls = { count: 0 };
+  const h = createHarness({
+    disputeHook: true,
+    http: scriptedHttp(() => ({ status: 200, body: "" })),
+    adapters: [
+      silent(async (...args) => {
+        calls.count += 1;
+        return answer(...args);
+      }),
+    ],
+  });
+  await h.connect();
+  await deliverIfood(h, ifoodPlaced("ext-1"));
+  await deliverIfood(h, ifoodDispute("ext-1"));
+  const [view] = await h.engine.disputes({ clientId: TENANT });
+  return { h, calls, deadline: view!.expiresAt!.getTime() };
+}
+
+const accepted = async (): Promise<DisputeAnswerResult> => ({ kind: "accepted" });
+const at = (h: Harness, ms: number) => h.setNow(new Date(ms));
+const agree = (h: Harness) => h.engine.answerDispute({ ...PAYLOAD, answer: { kind: "ACCEPT" } });
+const state = async (h: Harness) => (await h.engine.disputes({ clientId: TENANT, orderIds: [h.disputeCalls[0]!.orderId] }))[0];
+const heard = (h: Harness) => h.disputeCalls.map((call) => call.change.kind);
+
+describe("a marketplace that never says how a dispute ended", () => {
+  it("closes on the accepted answer, and two workers closing it tell the host once", async () => {
+    const { h, deadline } = await disputed(accepted);
+    at(h, deadline - 60 * SECOND);
+    await agree(h);
+    await Promise.all([h.engine.runDisputeAnswer(PAYLOAD, FIRST), h.engine.runDisputeAnswer(PAYLOAD, FIRST)]);
+
+    expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "ACCEPTED" } });
+    expect(heard(h)).toEqual(["opened", "settled"]);
+  });
+
+  it("closes when somebody else answered first, without saying which way", async () => {
+    const { h, deadline } = await disputed(async () => ({ kind: "refused", status: 409, message: "answered", code: "ALREADY_ANSWERED" }));
+    at(h, deadline - 60 * SECOND);
+    await agree(h);
+    await h.engine.runDisputeAnswer(PAYLOAD, FIRST);
+
+    expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "OTHER" } });
+  });
+
+  it("leaves an answer still waiting for its reply to its job: the sweep of the same instant does not call it expired", async () => {
+    let reply: (result: OutboundResult) => void = () => undefined;
+    const { h, deadline, calls } = await disputed(() => new Promise<DisputeAnswerResult>((resolve) => (reply = resolve as typeof reply)));
+    at(h, deadline - SECOND);
+    await agree(h);
+    const sending = h.engine.runDisputeAnswer(PAYLOAD, FIRST);
+    await vi.waitFor(() => expect(calls.count).toBe(1));
+    at(h, deadline + SECOND);
+    await h.engine.expireLapsed();
+    expect(await state(h)).toMatchObject({ status: "SENDING" });
+    reply({ kind: "accepted" });
+    await sending;
+
+    expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "ACCEPTED" } });
+    expect(heard(h)).toEqual(["opened", "settled"]);
+  });
+
+  it("sends nothing when the deadline passed while the adapter waited for a token", async () => {
+    let harness: Harness | null = null;
+    let end = 0;
+    const slow = async (ctx: AdapterCallContext): Promise<DisputeAnswerResult> => {
+      await ctx.http({ method: "POST", url: "https://m.test/token", headers: {} });
+      at(harness!, end);
+      const lost = await ctx.http({ method: "POST", url: "https://m.test/answer", headers: {} }).catch(() => null);
+      return lost ? { kind: "accepted" } : { kind: "retry", reason: "no answer" };
+    };
+    const { h, deadline } = await disputed(slow);
+    harness = h;
+    end = deadline;
+    at(h, deadline - SECOND);
+    await agree(h);
+    await expect(h.engine.runDisputeAnswer(PAYLOAD, FIRST)).rejects.toThrow("no answer");
+    expect(await h.engine.runDisputeAnswer(PAYLOAD, { attempt: 2, maxAttempts: 3 })).toMatchObject({ kind: "skipped" });
+
+    expect(h.http.requests.map((request) => request.url).filter((url) => url.startsWith("https://m.test"))).toEqual(["https://m.test/token"]);
+    expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "EXPIRED" } });
+  });
+
+  it("carries the marketplace's wait only while it ends before the deadline", async () => {
+    const { h, deadline } = await disputed(async () => ({ kind: "retry", reason: "later", retryAfterMs: 90 * SECOND }));
+    at(h, deadline - 100 * SECOND);
+    await agree(h);
+    await expect(h.engine.runDisputeAnswer(PAYLOAD, FIRST)).rejects.toMatchObject({ retryAfterMs: 90 * SECOND });
+    at(h, deadline - 80 * SECOND);
+    await expect(h.engine.runDisputeAnswer(PAYLOAD, FIRST)).rejects.toMatchObject({ retryAfterMs: undefined });
+  });
+});
+
+describe("a marketplace that says how a dispute ended", () => {
+  it("costs the minute's sweep no read of the disputes", async () => {
+    const memory = createMemoryDb();
+    const reads = vi.spyOn(memory.db.marketplaceDispute!, "findMany");
+    await createHarness({ store: memory }).engine.expireLapsed();
+    expect(reads).not.toHaveBeenCalled();
+  });
+});
+
+describe("withAnswerDeadline", () => {
+  const opened = (patch: Partial<NormalizedDisputeOpened>) => ({
+    provider: "ANY",
+    eventId: "e",
+    eventType: "asked",
+    externalMerchantId: null,
+    externalOrderId: "1",
+    order: null,
+    cancelled: false,
+    dispute: { kind: "opened" as const, dispute: { disputeId: "d", expiresAt: null, openedAt: null, ...patch } as NormalizedDisputeOpened },
+  });
+
+  it("dates the deadline from the arrival, by the window THIS dispute states", () => {
+    const arrived = new Date("2026-11-11T12:00:00.000Z");
+    const dated = (ms: number) => withAnswerDeadline(opened({ answerWindowMs: ms }), arrived).dispute;
+    expect(dated(300_000)).toMatchObject({ dispute: { openedAt: arrived, expiresAt: new Date("2026-11-11T12:05:00.000Z") } });
+    expect(dated(86_400_000)).toMatchObject({ dispute: { expiresAt: new Date("2026-11-12T12:00:00.000Z") } });
+  });
+
+  it("changes nothing of a dispute that states an instant, or no deadline", () => {
+    const event = opened({ expiresAt: new Date("2026-11-11T12:40:00.000Z") });
+    expect(withAnswerDeadline(event, new Date())).toBe(event);
+  });
+});

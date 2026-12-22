@@ -3,7 +3,6 @@ import { merchantEngine, type MarketplaceMerchantEngine } from "./merchant";
 import { openingHoursEngine, type MarketplaceOpeningHoursEngine } from "./opening-hours";
 import {
   cancelAcceptance,
-  expireLapsedAcceptances,
   listPendingAcceptances,
   type ExpirySweepResult,
   type PendingAcceptance,
@@ -53,6 +52,7 @@ import {
   type FetchOrderJobPayload,
   type FetchOrderOutcome,
 } from "./fetch-order";
+import { expireLapsed } from "./expiry-sweep";
 import { sweepOutbound, type OutboundSweepResult } from "./outbound-sweep";
 import type {
   AdapterTokenCache,
@@ -218,7 +218,7 @@ export interface MarketplaceEngine
   /** Where each of these orders' acceptance and cancellation stand. */
   orderStates(clientId: string, orderIds: readonly string[]): Promise<Map<string, MarketplaceOrderState>>;
 
-  /** Expire every order whose deadline has passed, across all tenants. */
+  /** Expire every order and every dispute whose deadline has passed, across all tenants; the result counts the orders. */
   expireLapsed(now?: Date): Promise<ExpirySweepResult>;
   /** Deliveries recorded but never processed, oldest first. */
   retryable(): Promise<PendingInboxEvent[]>;
@@ -360,7 +360,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     cancel: (input) => cancelAcceptance(ctx, input),
     orderStates: (clientId, orderIds) => readOrderStates(ctx, clientId, orderIds),
 
-    expireLapsed: (now) => expireLapsedAcceptances(ctx, now ?? ports.clock.now()),
+    expireLapsed: (now) => expireLapsed(ctx, now ?? ports.clock.now()),
     retryable: () => listRetryableInboxEvents(ctx),
     reprocess: (event) => reprocessStoredDelivery(ctx, event),
     pollEvents: () => pollEvents(ctx),
