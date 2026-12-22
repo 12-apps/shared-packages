@@ -214,13 +214,12 @@ test.describe('the overlays of the native build', () => {
     });
 
     test('a loading Avatar opens its Tooltip by pointer and keeps its keyboard press', async ({ page }) => {
-      await page.goto('/');
+      await openOverlays(page, 320);
       const face = page.getByTestId('tooltip-avatar-face');
       const bubble = page.getByTestId('tooltip-avatar-content');
       const count = page.getByTestId('tooltip-avatar-count');
       await face.scrollIntoViewIfNeeded();
       await expect(face).toBeEnabled();
-      await face.focus();
       await face.press('Enter');
       await face.press('Space');
       await expect(count).toHaveText('Aberturas: 2');

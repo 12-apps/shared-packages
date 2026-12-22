@@ -105,6 +105,7 @@ const wrapped = (child: React.ReactElement): void => {
   );
 };
 const wrapper = (): Record<string, unknown> | undefined => given.filter((props) => props.testID === 'tip-trigger').pop();
+const outside = (): Array<Record<string, unknown>> => given.filter((props) => props.testID !== 'tip-trigger');
 
 const onDevice = (os: 'ios' | 'android') => vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
 
@@ -157,8 +158,7 @@ describe('Tooltip over a child that operates itself (native)', () => {
     expect(screen.getByTestId('tip-trigger').matches('[tabindex="0"]')).toBe(true);
   });
 
-  const hinted = (): number =>
-    given.filter((props) => props.testID !== 'tip-trigger' && props.accessibilityHint === HINT).length;
+  const hinted = (): number => outside().filter((props) => props.accessibilityHint === HINT).length;
 
   it.each(CONTROLS.filter(([name]) => ['ToggleGroup', 'Select', 'Input', 'Switch', 'Checkbox'].includes(name)))(
     'gives %s the hint to read',
@@ -172,7 +172,7 @@ describe('Tooltip over a child that operates itself (native)', () => {
   it('leaves a child that operates itself its own hint', () => {
     onDevice('ios');
     wrapped(<Own onChangeText={noop} accessibilityHint="Abre o teclado" />);
-    expect(given.filter((props) => props.testID !== 'tip-trigger').pop()?.accessibilityHint).toBe('Abre o teclado');
+    expect(outside().pop()?.accessibilityHint).toBe('Abre o teclado');
   });
 });
 

@@ -246,7 +246,7 @@ export function TooltipSection(): React.JSX.Element {
         <Chip label="Salão" />
       </Tooltip>
       <Tooltip title="Enviando a foto." dataTestId="tooltip-avatar">
-        <Avatar loading fallback="MA" data-testid="tooltip-avatar-face" onClick={() => setFaces((now) => now + 1)} />
+        <Avatar loading fallback="MA" dataTestId="tooltip-avatar-face" onClick={() => setFaces((now) => now + 1)} />
       </Tooltip>
       <Text testID="tooltip-avatar-count">{`Aberturas: ${faces}`}</Text>
       <Pressable

@@ -62,9 +62,9 @@ describe('an Avatar keeps what is in it', () => {
 
   // What is in it is not drawn while it loads, so the box itself is followed.
   it('while loading comes and goes', () => {
-    const view = render(avatar(noop, {}));
+    const { rerender } = render(avatar(noop, {}));
     const box = screen.getByTestId('avatar');
-    for (const given of [{ loading: true }, {}]) view.rerender(avatar(noop, given));
+    for (const given of [{ loading: true }, {}]) rerender(avatar(noop, given));
     expect(screen.getByTestId('avatar')).toBe(box);
   });
 });
