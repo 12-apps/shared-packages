@@ -80,6 +80,7 @@
   "data-display/ShareBar": "src/components/data-display/ShareBar/index.native.ts",
   "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts",
   "form/SearchPalette": "src/components/form/SearchPalette/index.native.ts",
+  "form/PickerSheet": "src/components/form/PickerSheet/index.native.ts",
   "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.native.ts",
   "utility/Portal": "src/components/utility/Portal/index.native.ts",
