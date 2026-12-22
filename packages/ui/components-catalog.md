@@ -207,7 +207,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display images in full-screen overlay
 **Use Cases**: Image galleries, photo viewers, media previews
 **Features**: Zoom, navigation, thumbnails, keyboard shortcuts
-**Native**: yes: no pinch zoom, and a video is named but not played; more gaps in `NATIVE-NOTES.md`.
+**Native**: yes. No pinch zoom, and a video is named but not played; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/data-display/Lightbox`
 **Docs**: `src/components/data-display/Lightbox/Lightbox.md`
 
