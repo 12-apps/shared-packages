@@ -1,7 +1,7 @@
 import type { BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
 import type * as React from 'react';
 
-import { BOX_BASE_KEYS, type BoxBaseProps, type BoxRadius } from './Box.base';
+import { BOX_BASE_KEYS, type BoxBaseProps, type BoxRadius, type BoxViewportHeight } from './Box.base';
 import type { BoxCorner } from './box-corner';
 import type { BoxElement } from './box-element';
 
@@ -23,21 +23,26 @@ export type {
   BoxJustify,
   BoxLayer,
   BoxMargin,
+  BoxMaxHeight,
   BoxOffset,
   BoxPosition,
   BoxRadius,
   BoxSpacingProps,
   BoxTint,
   BoxTintColor,
+  BoxViewportHeight,
 } from './Box.base';
 export { BOX_BASE_KEYS } from './Box.base';
+
+/** `P` with every `maxHeight` MUI takes (a CSS string, a value per breakpoint, a theme function) beside the neutral ones. */
+export type WithCssMaxHeight<P> = Omit<P, 'maxHeight'> & { maxHeight?: MuiBoxProps['maxHeight'] | BoxViewportHeight };
 
 /**
  * The web `Box`: the neutral props, plus whatever MUI's `Box` accepts that they
  * do not already name. `sx` stays available — it is the web's escape hatch and
  * the reason nothing a web screen does today has to change.
  */
-export type BoxProps = BoxBaseProps & Omit<MuiBoxProps, (typeof BOX_BASE_KEYS)[number] | 'children'>;
+export type BoxProps = WithCssMaxHeight<BoxBaseProps> & Omit<MuiBoxProps, (typeof BOX_BASE_KEYS)[number] | 'children'>;
 
 /** `P` with a `radius` that also takes a {@link BoxCorner}. */
 export type WithCorner<P> = Omit<P, 'radius'> & { radius?: BoxRadius | number | BoxCorner };
@@ -61,7 +66,7 @@ type ElementEvents<E extends BoxElement> = Omit<React.DOMAttributes<HTMLElementT
  * `sx`, and `E`'s own attributes, events and `ref`.
  */
 export type BoxElementProps<E extends BoxElement> = Flat<
-  WithCorner<BoxBaseProps> &
+  WithCorner<WithCssMaxHeight<BoxBaseProps>> &
     Omit<MuiBoxProps<E>, keyof BoxBaseProps | 'component' | 'children' | 'ref' | keyof ElementEvents<E>> &
     ElementEvents<E> & {
       component: E;

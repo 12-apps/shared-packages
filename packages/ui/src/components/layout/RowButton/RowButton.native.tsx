@@ -16,7 +16,7 @@ export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | 
  * The native `RowButton`: a `Pressable` laid out with `Box`'s resolver, the
  * hover wash drawn while pressed (a touch screen has no hover).
  */
-export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, pressed, plain, children, 'aria-label': label, ...props }) => {
+export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
@@ -25,9 +25,9 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, pressed
       role="button"
       aria-label={label}
       // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
-      // announces the toggle's state from `aria-selected` (accessibilityState.selected).
+      // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
       aria-pressed={pressed}
-      aria-selected={pressed}
+      aria-selected={current ? true : pressed}
       aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={onClick}

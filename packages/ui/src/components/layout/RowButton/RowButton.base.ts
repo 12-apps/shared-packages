@@ -1,4 +1,4 @@
-import type { BoxBaseProps } from '../Box/Box.base';
+import type { BoxBaseProps, BoxPosition } from '../Box/Box.base';
 
 /**
  * THE CONTRACT BOTH `RowButton` RENDERERS HONOUR.
@@ -8,9 +8,9 @@ import type { BoxBaseProps } from '../Box/Box.base';
 /**
  * A row lays its words out in flex: the grid, the container and its overrides
  * are a `Box`'s. Its keyboard ring is its own unless it names one
- * (`focusRing`, Box's).
+ * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's.
  */
-type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation'>;
+type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */
@@ -18,6 +18,14 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** The button's accessible name ("Open Kitchen printer"): the row's words are what it shows, not what it says. */
   'aria-label': string;
   disabled?: boolean;
+  position?: Exclude<BoxPosition, 'sticky'>;
+  /**
+   * This row is the one shown beside the list (the open message, the chosen
+   * template): `aria-current` on the web, the selected state on native. Not a
+   * toggle, which is `pressed`. The look of it is the caller's (`bg`,
+   * `borderColor`).
+   */
+  current?: boolean;
   /**
    * Makes the row a toggle: `true` on, `false` off (`aria-pressed` on both
    * renderers); unset, a plain button. The look of "on" is the caller's (an

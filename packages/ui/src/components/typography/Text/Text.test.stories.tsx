@@ -895,3 +895,22 @@ export const TruncateTest: Story = {
     await expect(cut.getBoundingClientRect().height).toBeLessThan(parseFloat(style.lineHeight) * 1.5);
   },
 };
+
+/** `preserveLines`: the text's own lines and indentation, a long line still wrapped, on both renderers. */
+export const PreserveLinesTest: Story = {
+  name: '↩️ Preserve Lines',
+  render: () => (
+    <LayoutBox width={200}>
+      <Text family="mono" preserveLines wrapAnywhere dataTestId="kept">{'{\n    "id": 1\n}'}</Text>
+      <Text family="mono" preserveLines wrapAnywhere dataTestId="long">{`a\n${'x'.repeat(60)}`}</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lines = lineBoxes(canvas.getByTestId('kept'));
+    await expect(lines).toHaveLength(3);
+    await expect(lineBoxes(canvas.getByTestId('long')).length).toBeGreaterThan(2);
+    await expect(canvas.getByTestId('long').getBoundingClientRect().width).toBeLessThanOrEqual(200);
+    await expect(window.getComputedStyle(canvas.getByTestId('kept')).whiteSpace).toBe('pre-wrap');
+  },
+};

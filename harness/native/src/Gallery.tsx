@@ -10,6 +10,7 @@ import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSec
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { ListPaneSection } from './ListPaneSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
@@ -165,6 +166,7 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <HtmlFrameSection />
+      <ListPaneSection />
       <PortableEntriesSection />
       <TableFilterSection />
       <HeadingSection />

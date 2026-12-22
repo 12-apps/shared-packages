@@ -351,3 +351,48 @@ export const RingEdgeAndPointer: Story = {
     await expect(style.overflowX).toBe('hidden');
   },
 };
+
+/** A pane beside a long page: it stops at its offset while the page scrolls past, and leaves with its parent. */
+export const StickyPane: Story = {
+  name: '📌 Sticky Pane',
+  // Asserts the scrolled position of a stuck box: React Native has no `sticky`, so native draws the box in place (Box.max-height.native.test.tsx covers it).
+  tags: ['native-skip'],
+  render: () => (
+    <Box scroll height={200} width={300} dataTestId="page">
+      <Box direction="row" align="start" gap={2} height={600}>
+        <Box position="sticky" top={16} width={100} height={80} bg="paper" bordered dataTestId="pane"><Text>pane</Text></Box>
+        <Box dataTestId="content"><Text>content</Text></Box>
+      </Box>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = canvas.getByTestId('page');
+    const offset = (id: string) => Math.round(canvas.getByTestId(id).getBoundingClientRect().top - page.getBoundingClientRect().top);
+    await expect(offset('pane')).toBe(16);
+    page.scrollTop = 300;
+    await waitFor(() => expect(offset('content')).toBe(-300));
+    await expect(offset('pane')).toBe(16);
+    page.scrollTop = 400;
+    await waitFor(() => expect(offset('content')).toBe(-400));
+  },
+};
+
+/** The viewport's height less so many px: long content stops there and scrolls, short content keeps its own height. */
+export const ViewportCap: Story = {
+  name: '📐 Viewport Cap',
+  render: () => (
+    <Box direction="row" align="start" gap={2}>
+      <Box scroll maxHeight={{ viewportMinus: 200 }} width={120} bordered dataTestId="long"><Box height={4000}><Text>long</Text></Box></Box>
+      <Box scroll maxHeight={{ viewportMinus: 200 }} width={120} dataTestId="short"><Box height={40}><Text>short</Text></Box></Box>
+      <Box scroll maxHeight={{ viewportMinus: 100000 }} minHeight={48} width={120} dataTestId="floor"><Box height={400}><Text>floor</Text></Box></Box>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const height = (id: string) => Math.round(canvas.getByTestId(id).getBoundingClientRect().height);
+    await expect(height('long')).toBe(window.innerHeight - 200);
+    await expect(height('short')).toBe(40);
+    await expect(height('floor')).toBe(48);
+  },
+};

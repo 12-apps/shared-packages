@@ -197,6 +197,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       noWrap,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
+      // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
+      preserveLines: _preserveLines,
       tabularNums,
       tracking,
       lineHeight,

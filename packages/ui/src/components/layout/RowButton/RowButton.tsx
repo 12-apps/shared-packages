@@ -54,7 +54,7 @@ const statesFor = (plain: boolean | undefined, ownRing: boolean): SxProps<Theme>
  * `aria-label`. Lays out with `Box`'s own props.
  */
 export const RowButton: React.FC<RowButtonProps> = (props) => {
-  const { onClick, disabled, pressed, plain, children, 'aria-label': label, ...boxProps } = props;
+  const { onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...boxProps } = props;
   const uiTheme = useUiTheme();
   const muiTheme = useTheme();
   const { layout } = splitBoxProps(boxProps);
@@ -66,6 +66,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
+      aria-current={current ? 'true' : undefined}
       aria-pressed={pressed}
       data-testid={resolveTestId(layout)}
       sx={[RESETS, resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
