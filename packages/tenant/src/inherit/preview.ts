@@ -4,9 +4,10 @@
  * propagation applies after.
  *
  * Every place the item reaches is resolved before and after the change, and
- * the two are compared: a field that FOLLOWS moves to its new value; a field
- * the place OVERRIDES stays, and the place is due a notice carrying the
- * source's value before and after and its own; an own value that stops
+ * the two are compared: a field that FOLLOWS moves to its new value, and so
+ * does a field whose own value is edited; a field the place OVERRIDES stays
+ * when what it would follow changes, and the place is due a notice carrying
+ * the source's value before and after and its own; an own value that stops
  * applying is KEPT, one that applies again is RESTORED; the item may be
  * ADDED to or REMOVED from a place; a switch may flip.
  */
@@ -14,6 +15,7 @@ import type { TenantTreeNode } from '../port';
 import {
   TenantInheritanceError,
   pathIds,
+  placesAboveOffered,
   resolveItem,
   resolveSwitches,
   sameValue,
@@ -38,7 +40,7 @@ export type InheritanceChange<V = unknown> =
 
 /** What happens to one field at one place. */
 export type FieldEffect<V = unknown> =
-  /** The place follows the field: its value moves. */
+  /** The field's value at the place moves: the value it follows changed, or its own value was edited. */
   | { field: string; kind: 'moves'; before: V | undefined; after: V | undefined }
   /**
    * The place overrides the field and what it would follow changed: a notice
@@ -118,12 +120,13 @@ function ownApplies<V>(field: ResolvedField<V>, placeId: string): boolean {
   return field.from === placeId && !field.following;
 }
 
-/** The effect on a field whose own value applies before or after: kept, restored or a notice. */
+/** The effect on a field whose own value applies before or after: kept, restored, its own edit (moves) or a notice. */
 function ownEffect<V>(field: string, was: ResolvedField<V>, now: ResolvedField<V>, placeId: string): FieldEffect<V> | null {
   const ownBefore = ownApplies(was, placeId);
   const ownAfter = ownApplies(now, placeId);
   if (!ownAfter) return now.kept === undefined ? null : { field, kind: 'kept', own: now.kept.value, after: now.value };
   if (!ownBefore) return was.kept === undefined ? null : { field, kind: 'restored', before: was.value, own: now.value as V };
+  if (!sameValue(was.value, now.value)) return { field, kind: 'moves', before: was.value, after: now.value };
   if (sameValue(was.inherited, now.inherited) || sameValue(now.value, now.inherited)) return null;
   return { field, kind: 'notice', sourceBefore: was.inherited, sourceAfter: now.inherited, own: now.value };
 }
@@ -145,14 +148,18 @@ function fieldEffect<V>(
   return { field, kind: 'moves', before: was.value, after: now.value };
 }
 
-function placeEffect<V>(
-  node: TenantTreeNode,
-  before: InheritanceState<V>,
-  after: InheritanceState<V>,
-): PlaceEffect<V> | null {
+/** A state with the places that reach an offered place below them, read once per preview. */
+interface Side<V> {
+  state: InheritanceState<V>;
+  above: ReadonlySet<string>;
+}
+
+function placeEffect<V>(node: TenantTreeNode, beforeSide: Side<V>, afterSide: Side<V>): PlaceEffect<V> | null {
+  const before = beforeSide.state;
+  const after = afterSide.state;
   const ids = pathIds(node);
-  const wasItem = resolveItem({ ...before, place: node });
-  const nowItem = resolveItem({ ...after, place: node });
+  const wasItem = resolveItem({ ...before, place: node, offeredBelow: beforeSide.above.has(node.id) });
+  const nowItem = resolveItem({ ...after, place: node, offeredBelow: afterSide.above.has(node.id) });
   const offered = wasItem.offered === nowItem.offered ? null : nowItem.offered ? 'added' : 'removed';
   const wasSwitches = resolveSwitches(ids, before.switches, before.rules.switches);
   const nowSwitches = resolveSwitches(ids, after.switches, after.rules.switches);
@@ -163,9 +170,10 @@ function placeEffect<V>(
       before: wasSwitches[switchId]?.on === true,
       after: nowSwitches[switchId]?.on === true,
     }));
-  // A place the item is not offered at, before and after, has no fields to tell.
+  // A place the item reaches neither before nor after (not offered there nor below it) has no fields to tell.
+  const reached = wasItem.offered || nowItem.offered || beforeSide.above.has(node.id) || afterSide.above.has(node.id);
   const fields =
-    wasItem.offered || nowItem.offered
+    reached
       ? before.rules.fields
           .map((field) => fieldEffect(field, wasItem, nowItem, node.id))
           .filter((effect): effect is FieldEffect<V> => effect !== null)
@@ -201,6 +209,8 @@ export function previewChange<V = unknown>(
   change: InheritanceChange<V>,
 ): InheritanceImpact<V> {
   const after = applyChange(state, change);
+  const beforeSide: Side<V> = { state, above: placesAboveOffered(state.source, places) };
+  const afterSide: Side<V> = { state: after, above: placesAboveOffered(after.source, places) };
   const effects: Array<PlaceEffect<V>> = [];
   for (const node of places) {
     if (!pathIds(node).includes(state.source.sourceId)) {
@@ -209,7 +219,7 @@ export function previewChange<V = unknown>(
         `place "${node.id}" is not "${state.source.sourceId}" nor below it`,
       );
     }
-    const effect = placeEffect(node, state, after);
+    const effect = placeEffect(node, beforeSide, afterSide);
     if (effect !== null) effects.push(effect);
   }
   return { places: effects, counts: countEffects(effects) };

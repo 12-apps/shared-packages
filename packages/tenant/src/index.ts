@@ -96,6 +96,7 @@ export {
   applyChange,
   createTenantInheritance,
   isOffered,
+  placesAboveOffered,
   previewChange,
   resolveItem,
   resolveSwitches,

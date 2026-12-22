@@ -40,7 +40,7 @@ const RULES = {
   gates: { amount: 'changeAmount', title: 'changeTitle' },
 };
 
-function treePort(): TenantTreePort<FakeTx> {
+function treePort(calls: string[] = []): TenantTreePort<FakeTx> {
   const byId = new Map(NODES.map((n) => [n.id, n]));
   return {
     treeNode: async (id) => byId.get(id) ?? null,
@@ -49,6 +49,7 @@ function treePort(): TenantTreePort<FakeTx> {
       return NODES.filter((n) => ids.has(n.id));
     },
     treeDescendants: async (id) => {
+      calls.push('treeDescendants');
       const top = byId.get(id);
       return top ? NODES.filter((n) => n.path.startsWith(top.path)) : [];
     },
@@ -96,7 +97,7 @@ function memoryHost(
       return values.delete(`${placeId}|${field}`);
     },
   };
-  const inheritance = createTenantInheritance({ ...RULES, tree: createTenantTree(treePort()), port });
+  const inheritance = createTenantInheritance({ ...RULES, tree: createTenantTree(treePort(calls)), port });
   const setSwitch = (p: PlacedSwitch) => switches.set(`${p.placeId}|${p.switchId}`, p);
   return { inheritance, port, calls, txs, setSwitch };
 }
@@ -163,6 +164,36 @@ describe('createTenantInheritance', () => {
     await expect(inh.follow('a', 'top', 'amount', TX)).rejects.toBeInstanceOf(TenantInheritanceError);
     // The source edits its own locked field.
     await expect(inh.set('a', 'east', 'title', 'Source', TX)).resolves.toBeUndefined();
+  });
+
+  it('an item offered at a group: a place below it may override, a group may override for the offered places below it', async () => {
+    const host = memoryHost({ sourceId: 'top', offeredAt: ['east'], locked: [] });
+    await expect(host.inheritance.set('a', 'one', 'amount', 80, TX)).resolves.toBeUndefined();
+    expect((await host.inheritance.resolve('a', 'one')).fields.amount).toMatchObject({ value: 80, from: 'one' });
+    await expect(host.inheritance.set('a', 'three', 'amount', 1, TX)).rejects.toMatchObject({ code: 'not-offered' });
+
+    const below = memoryHost({ sourceId: 'top', offeredAt: ['one'], locked: [] });
+    await expect(below.inheritance.set('a', 'east', 'amount', 90, TX)).resolves.toBeUndefined();
+    expect((await below.inheritance.resolve('a', 'one')).fields.amount).toMatchObject({ value: 90, from: 'east' });
+    expect((await below.inheritance.resolve('a', 'east')).fields.amount).toMatchObject({
+      value: 90,
+      from: 'east',
+      following: false,
+    });
+    expect((await below.inheritance.resolve('a', 'two')).fields.amount).toMatchObject({ value: 100, from: 'top' });
+    // A group with no offered place below it is refused.
+    await expect(below.inheritance.set('a', 'three', 'amount', 1, TX)).rejects.toMatchObject({ code: 'not-offered' });
+  });
+
+  it('reads the subtree only for a place the item is not offered at, when the reach is a list', async () => {
+    const host = memoryHost({ sourceId: 'top', offeredAt: ['one'], locked: [] });
+    await host.inheritance.resolve('a', 'one');
+    expect(host.calls).not.toContain('treeDescendants');
+    await host.inheritance.resolve('a', 'east');
+    expect(host.calls.filter((c) => c === 'treeDescendants')).toHaveLength(1);
+    const all = memoryHost();
+    await all.inheritance.set('a', 'east', 'amount', 1, TX);
+    expect(all.calls).not.toContain('treeDescendants');
   });
 
   it('refuses a switches read that answers a place it was not asked about', async () => {

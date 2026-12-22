@@ -17,6 +17,7 @@ import {
   assertName,
   isOffered,
   pathIds,
+  placesAboveOffered,
   resolveItem,
   resolveSwitches,
   type InheritanceRules,
@@ -31,6 +32,7 @@ import { previewChange, type InheritanceChange, type InheritanceImpact } from '.
 export {
   TenantInheritanceError,
   isOffered,
+  placesAboveOffered,
   resolveItem,
   resolveSwitches,
   sameValue,
@@ -215,18 +217,21 @@ function assertChange<V>(rules: InheritanceRules, change: InheritanceChange<V>):
   }
 }
 
-/** Refuse an override below the source: a locked field, a place not offered, or the field's switch off there. */
+/**
+ * Refuse an override below the source: a locked field, a place the item
+ * reaches neither there nor below it, or the field's switch off there.
+ */
 function assertOverride(
   rules: InheritanceRules,
-  read: { source: ItemSource; ids: readonly string[]; switches: readonly PlacedSwitch[] },
+  read: { source: ItemSource; ids: readonly string[]; switches: readonly PlacedSwitch[]; offeredBelow: boolean },
   itemId: string,
   field: string,
 ): void {
   const { source, ids, switches } = read;
   const placeId = ids[ids.length - 1] as string;
   if (source.locked.includes(field)) throw new TenantInheritanceError('locked', `item "${itemId}" locks "${field}"`);
-  if (!isOffered(source, ids)) {
-    throw new TenantInheritanceError('not-offered', `item "${itemId}" is not offered at "${placeId}"`);
+  if (!isOffered(source, ids) && !read.offeredBelow) {
+    throw new TenantInheritanceError('not-offered', `item "${itemId}" is not offered at "${placeId}" nor below it`);
   }
   const gate = rules.gates[field];
   if (gate !== undefined && resolveSwitches(ids, switches, rules.switches)[gate]?.on !== true) {
@@ -234,12 +239,8 @@ function assertOverride(
   }
 }
 
-export function createTenantInheritance<V = unknown, Tx = unknown>(
-  config: TenantInheritanceConfig<V, Tx>,
-): TenantInheritance<V, Tx> {
-  const rules = validateInheritance(config);
-  const { tree, port } = config;
-
+/** The reads every call starts from: the item's source, a place, and both at once. */
+function readsOf<V, Tx>(tree: TenantInheritanceConfig<V, Tx>['tree'], port: TenantInheritanceConfig<V, Tx>['port']) {
   async function sourceOf(itemId: string, tx: Tx | undefined): Promise<ItemSource> {
     assertName('an item id', itemId);
     const source = await port.itemSource(itemId, tx);
@@ -254,22 +255,47 @@ export function createTenantInheritance<V = unknown, Tx = unknown>(
     return node;
   }
 
+  /**
+   * Whether the item is offered at a place below `placeId`, read only for a
+   * place the item is not offered at itself, and only when the reach is a
+   * list: the subtree below the place is read then.
+   */
+  async function offeredBelowOf(source: ItemSource, ids: readonly string[], tx: Tx | undefined): Promise<boolean> {
+    if (isOffered(source, ids) || source.offeredAt === null || source.offeredAt.length === 0) return false;
+    const placeId = ids[ids.length - 1] as string;
+    return placesAboveOffered(source, await tree.descendantsOf(placeId, tx)).has(placeId);
+  }
+
   async function readAt(itemId: string, placeId: string, tx: Tx | undefined) {
     const [source, place] = await Promise.all([sourceOf(itemId, tx), placeOf(placeId, tx)]);
     const ids = pathIds(place);
     if (!ids.includes(source.sourceId)) {
       throw new TenantInheritanceError('outside', `place "${placeId}" is not "${source.sourceId}" nor below it`);
     }
-    const [values, switches] = await Promise.all([port.itemValues(itemId, tx), port.switchesAt(ids, tx)]);
-    return { source, place, ids, values, switches: onlyAsked(ids, switches) };
+    const [values, switches, offeredBelow] = await Promise.all([
+      port.itemValues(itemId, tx),
+      port.switchesAt(ids, tx),
+      offeredBelowOf(source, ids, tx),
+    ]);
+    return { source, place, ids, values, switches: onlyAsked(ids, switches), offeredBelow };
   }
+
+  return { sourceOf, placeOf, readAt };
+}
+
+export function createTenantInheritance<V = unknown, Tx = unknown>(
+  config: TenantInheritanceConfig<V, Tx>,
+): TenantInheritance<V, Tx> {
+  const rules = validateInheritance(config);
+  const { tree, port } = config;
+  const { sourceOf, placeOf, readAt } = readsOf(tree, port);
 
   return {
     rules,
 
     async resolve(itemId, placeId, tx) {
-      const { source, place, values, switches } = await readAt(itemId, placeId, tx);
-      return resolveItem({ rules, source, place, values, switches });
+      const { source, place, values, switches, offeredBelow } = await readAt(itemId, placeId, tx);
+      return resolveItem({ rules, source, place, values, switches, offeredBelow });
     },
 
     async switchesOf(placeId, tx) {

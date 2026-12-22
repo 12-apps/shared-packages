@@ -72,9 +72,10 @@ export interface ItemSource {
   /** The place the item is defined at. */
   sourceId: string;
   /**
-   * The places below the source the item is offered at; null: every place
-   * below the source (a new item reaches every place at once). The source
-   * itself always holds the item.
+   * Where below the source the item is offered, as subtree roots: offering
+   * it at a group offers it at every place below that group. null: every
+   * place below the source (a new item reaches every place at once). The
+   * source itself always holds the item.
    */
   offeredAt: readonly string[] | null;
   /** Fields the item locks: below the source, the source's value applies, whatever is set. */
@@ -106,7 +107,11 @@ export interface ResolvedField<V = unknown> {
   value: V | undefined;
   /** The place whose value applies; null when none does. */
   from: string | null;
-  /** True unless the place's own value applies. */
+  /**
+   * False when a value set at the place itself, below the source, applies
+   * (an override); true otherwise. The source's own values define the item,
+   * so the source always reads true.
+   */
   following: boolean;
   /**
    * What the place would follow without a value of its own (the value set
@@ -190,34 +195,57 @@ export interface ResolveInput<V = unknown> {
   values: readonly PlacedValue<V>[];
   /** The switches; switches of places off the path are ignored. */
   switches: readonly PlacedSwitch[];
+  /**
+   * Whether the item is offered at some place below this one (see
+   * `placesAboveOffered`). Only read when it is not offered at the place
+   * itself: a group's own value then still applies, since it reaches the
+   * offered places below it. Absent: false.
+   */
+  offeredBelow?: boolean;
 }
 
-/** Whether the item is offered at a place whose path is `ids`. */
+/**
+ * Whether the item is offered at a place whose path is `ids`: the place is
+ * the source, or `offeredAt` is null, or it names the place or a group on the
+ * place's path below the source.
+ */
 export function isOffered(source: ItemSource, ids: readonly string[]): boolean {
   const at = ids.indexOf(source.sourceId);
   if (at < 0) return false;
-  if (at === ids.length - 1 || source.offeredAt === null) return true;
-  return source.offeredAt.includes(ids[ids.length - 1] as string);
+  const { offeredAt } = source;
+  if (at === ids.length - 1 || offeredAt === null) return true;
+  return ids.slice(at + 1).some((id) => offeredAt.includes(id));
+}
+
+/**
+ * The ids of the places among `nodes` that have a place the item is offered
+ * at strictly below them: a value they set reaches those places. `nodes` is
+ * the host's read of a subtree (every place below the ones asked about).
+ */
+export function placesAboveOffered(source: ItemSource, nodes: readonly TenantTreeNode[]): Set<string> {
+  const above = new Set<string>();
+  for (const node of nodes) {
+    const ids = pathIds(node);
+    if (!isOffered(source, ids)) continue;
+    ids.slice(0, -1).forEach((id) => above.add(id));
+  }
+  return above;
 }
 
 /**
  * Why a value set at `ids[at]` does not apply, or null when it does. The
  * source's own values always apply; a value below it is held by the item's
- * lock, its reach and the field's switch at the place that set it.
+ * lock, by its reach (judged at the place resolved: a group's value reaches
+ * every offered place below it, listed or not) and by the field's switch at
+ * the place that set it.
  */
-function blockedBy<V>(
-  input: ResolveInput<V>,
-  ids: readonly string[],
-  at: number,
-  field: string,
-  switchesAt: (depth: number) => Record<string, ResolvedSwitch>,
-): KeptReason | null {
-  const sourceAt = ids.indexOf(input.source.sourceId);
-  if (at === sourceAt) return null;
+function blockedBy<V>(scope: FieldScope<V>, at: number, field: string): KeptReason | null {
+  const { input } = scope;
+  if (at === scope.sourceAt) return null;
   if (input.source.locked.includes(field)) return 'locked';
-  if (!isOffered(input.source, ids.slice(0, at + 1))) return 'not-offered';
+  if (!scope.reached) return 'not-offered';
   const gate = input.rules.gates[field];
-  if (gate !== undefined && switchesAt(at)[gate]?.on !== true) return 'switch-off';
+  if (gate !== undefined && scope.switchesAt(at)[gate]?.on !== true) return 'switch-off';
   return null;
 }
 
@@ -227,6 +255,10 @@ interface FieldScope<V> {
   ids: readonly string[];
   /** The depth of the place itself, the last id. */
   own: number;
+  /** The depth of the item's source. */
+  sourceAt: number;
+  /** Whether values below the source reach the place: offered there, or at a place below it. */
+  reached: boolean;
   switchesAt: (depth: number) => Record<string, ResolvedSwitch>;
 }
 
@@ -246,7 +278,7 @@ function pickValues<V>(
 ): PickedValues<V> {
   const picked: PickedValues<V> = {};
   for (const { placed, at } of set) {
-    const blocked = blockedBy(scope.input, scope.ids, at, field, scope.switchesAt);
+    const blocked = blockedBy(scope, at, field);
     if (blocked !== null) {
       if (at === scope.own) picked.kept = { value: placed.value, reason: blocked };
       continue;
@@ -266,10 +298,10 @@ function resolveField<V>(
   field: string,
   set: readonly { placed: PlacedValue<V>; at: number }[],
 ): ResolvedField<V> {
-  const { input, ids, own } = scope;
+  const { input, own } = scope;
   const { applying, inherited, kept } = pickValues(scope, field, set);
   const from = applying === undefined ? null : applying.placeId;
-  const following = from !== input.place.id || ids.indexOf(input.source.sourceId) === own;
+  const following = from !== input.place.id || scope.sourceAt === own;
   const resolved: ResolvedField<V> = { value: applying?.value, from, following, inherited: inherited?.value };
   if (kept !== undefined) resolved.kept = kept;
   return resolved;
@@ -313,9 +345,11 @@ export function resolveItem<V = unknown>(input: ResolveInput<V>): ResolvedItem<V
     }
     return found;
   };
-  const scope: FieldScope<V> = { input, ids, own: ids.length - 1, switchesAt };
+  const offered = isOffered(input.source, ids);
+  const reached = offered || input.offeredBelow === true;
+  const scope: FieldScope<V> = { input, ids, own: ids.length - 1, sourceAt, reached, switchesAt };
   const byField = valuesByField(input.values, ids, sourceAt);
   const fields: Record<string, ResolvedField<V>> = {};
   for (const field of input.rules.fields) fields[field] = resolveField(scope, field, byField.get(field) ?? []);
-  return { placeId: input.place.id, offered: isOffered(input.source, ids), fields };
+  return { placeId: input.place.id, offered, fields };
 }

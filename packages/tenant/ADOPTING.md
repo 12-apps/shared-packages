@@ -207,7 +207,7 @@ const tenant = createApiTenant({
     switches: { changeAmount: true, changeTitle: false }, // each switch's default
     gates: { amount: 'changeAmount', title: 'changeTitle' }, // field -> switch
     port: {
-      itemSource: (itemId, tx) => …, // { sourceId, offeredAt: ids | null (everywhere below), locked: fields } | null — one read
+      itemSource: (itemId, tx) => …, // { sourceId, offeredAt: ids | null (everywhere below), locked: fields } | null — one read; each id offers its whole subtree
       itemValues: (itemId, tx) => …, // every { placeId, field, value } of the item — one read
       switchesAt: (placeIds, tx) => …, // every { placeId, switchId, on } at those places — one read
       setValue: (itemId, placeId, field, value, tx) => …, // upsert ON tx
@@ -228,7 +228,9 @@ is checked at startup by name (`inheritance.port.setValue`,
   the default);
 - `set(itemId, placeId, field, value, tx)`: at the source, its own edit; below
   it, an override, refused (`TenantInheritanceError`) when the field is
-  `locked`, the item is `not-offered` there, or the gate is off (`forbidden`);
+  `locked`, the item is offered neither at that place nor anywhere below it
+  (`not-offered`; a group's override reaches its offered places), or the gate
+  is off (`forbidden`);
 - `follow(itemId, placeId, field, tx)`: back to following;
 - `preview(itemId, change)`: what a change would do at the source and every
   place below it, writing nothing. A change is a value (`{ kind: 'value' }`,
@@ -236,7 +238,8 @@ is checked at startup by name (`inheritance.port.setValue`,
   drops the exception), the reach (`{ kind: 'offered', offeredAt }`) or the
   locks (`{ kind: 'locked', locked }`). It lists only the places where
   something happens: the item `added` or `removed`, switches flipped, and per
-  field `moves` (a follower's value changes), `notice` (an overriding place
+  field `moves` (a follower's value changes, or the edited place's own value),
+  `notice` (an overriding place
   whose followed value changed: before, after and its own), `kept` and
   `restored`, with `counts` of each. Write the change yourself, then.
 

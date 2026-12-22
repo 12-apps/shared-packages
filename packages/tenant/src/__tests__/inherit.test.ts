@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   TenantInheritanceError,
   applyChange,
+  isOffered,
+  placesAboveOffered,
   previewChange,
   resolveItem,
   resolveSwitches,
@@ -233,15 +235,42 @@ describe('the preview', () => {
 
   it('a reach change: places removed keep their values, places added get them back', () => {
     const s = state({ values: [...BASE, { placeId: 'two', field: 'amount', value: 120 }] });
-    const smaller = previewChange(s, NODES, { kind: 'offered', offeredAt: ['east', 'north', 'one'] });
-    expect(smaller.counts).toEqual({ places: 2, added: 0, removed: 2, moves: 0, notices: 0, kept: 1, restored: 0, switched: 0 });
+    // Offered at north only: north and one keep it; east, two and three lose it.
+    const smaller = previewChange(s, NODES, { kind: 'offered', offeredAt: ['north'] });
+    expect(smaller.counts).toEqual({ places: 3, added: 0, removed: 3, moves: 0, notices: 0, kept: 1, restored: 0, switched: 0 });
     expect(smaller.places.map((p) => [p.placeId, p.offered])).toEqual([
+      ['east', 'removed'],
       ['two', 'removed'],
       ['three', 'removed'],
     ]);
-    const after = applyChange(s, { kind: 'offered', offeredAt: ['east', 'north', 'one'] });
+    const after = applyChange(s, { kind: 'offered', offeredAt: ['north'] });
     const larger = previewChange(after, NODES, { kind: 'offered', offeredAt: null });
-    expect(larger.counts).toMatchObject({ added: 2, removed: 0, restored: 1 });
+    expect(larger.counts).toMatchObject({ added: 3, removed: 0, restored: 1 });
+  });
+
+  it('an edit of an own value lists the place, and a group edit lists the group and what it reaches', () => {
+    const s = state({
+      values: [
+        ...BASE,
+        { placeId: 'east', field: 'amount', value: 90 },
+        { placeId: 'one', field: 'amount', value: 80 },
+        { placeId: 'two', field: 'amount', value: 120 },
+      ],
+    });
+    const ownEdit = previewChange(s, NODES, { kind: 'value', placeId: 'two', field: 'amount', value: 150 });
+    expect(ownEdit.places).toEqual([
+      { placeId: 'two', offered: null, switches: [], fields: [{ field: 'amount', kind: 'moves', before: 120, after: 150 }] },
+    ]);
+    expect(ownEdit.counts).toEqual({ places: 1, added: 0, removed: 0, moves: 1, notices: 0, kept: 0, restored: 0, switched: 0 });
+
+    const group = previewChange(s, NODES, { kind: 'value', placeId: 'east', field: 'amount', value: 95 });
+    expect(group.places.map((p) => [p.placeId, p.fields])).toEqual([
+      ['east', [{ field: 'amount', kind: 'moves', before: 90, after: 95 }]],
+      ['north', [{ field: 'amount', kind: 'moves', before: 90, after: 95 }]],
+      ['one', [{ field: 'amount', kind: 'notice', sourceBefore: 90, sourceAfter: 95, own: 80 }]],
+      ['two', [{ field: 'amount', kind: 'notice', sourceBefore: 90, sourceAfter: 95, own: 120 }]],
+    ]);
+    expect(group.counts).toMatchObject({ places: 4, moves: 2, notices: 2 });
   });
 
   it('refuses a place outside the source', () => {
@@ -249,6 +278,66 @@ describe('the preview', () => {
     expect(() => previewChange(state(), outside, { kind: 'offered', offeredAt: null })).toThrow(
       expect.objectContaining({ code: 'corrupt-read' }),
     );
+  });
+});
+
+describe('the reach: offeredAt names subtree roots', () => {
+  const groupOverride = (offeredAt: string[]) =>
+    state({ source: { ...SOURCE, offeredAt }, values: [...BASE, { placeId: 'east', field: 'amount', value: 90 }] });
+
+  it('offering at a group offers at every place below it, and only there', () => {
+    const s = state({ source: { ...SOURCE, offeredAt: ['east'] } });
+    expect(['top', 'east', 'north', 'one', 'two'].map((id) => isOffered(s.source, ids(id)))).toEqual([true, true, true, true, true]);
+    expect(isOffered(s.source, ids('three'))).toBe(false);
+    expect(at('one', s).offered).toBe(true);
+  });
+
+  it('a value set at a place under an offered group applies there', () => {
+    const s = state({
+      source: { ...SOURCE, offeredAt: ['east'] },
+      values: [...BASE, { placeId: 'one', field: 'amount', value: 80 }],
+    });
+    expect(at('one', s).fields.amount).toEqual({ value: 80, from: 'one', following: false, inherited: 100 });
+  });
+
+  it('a group override reaches an offered place below it though the group is not listed', () => {
+    const s = groupOverride(['one']);
+    expect(at('one', s).fields.amount).toEqual({ value: 90, from: 'east', following: true, inherited: 90 });
+    // A place below the group the item is not offered at follows the source.
+    expect(at('two', s).fields.amount).toEqual({ value: 100, from: 'top', following: true, inherited: 100 });
+    // At the group, its own value applies when the item is offered below it, and is kept when it is not.
+    const group = resolveItem({ ...s, place: node('east'), offeredBelow: true });
+    expect(group).toMatchObject({ offered: false, fields: { amount: { value: 90, from: 'east', following: false } } });
+    expect(at('east', groupOverride(['three'])).fields.amount).toMatchObject({
+      value: 100,
+      kept: { value: 90, reason: 'not-offered' },
+    });
+  });
+
+  it('placesAboveOffered names every place with an offered place below it', () => {
+    expect([...placesAboveOffered(groupOverride(['one']).source, NODES)].sort()).toEqual(['east', 'north', 'top']);
+    expect([...placesAboveOffered(groupOverride(['two', 'three']).source, NODES)].sort()).toEqual(['east', 'top']);
+  });
+
+  it('the preview of a group edit lists the group and the offered place below it', () => {
+    const impact = previewChange(groupOverride(['one']), NODES, { kind: 'value', placeId: 'east', field: 'amount', value: 95 });
+    expect(impact.places.map((p) => [p.placeId, p.fields.map((f) => f.kind)])).toEqual([
+      ['east', ['moves']],
+      ['north', ['moves']],
+      ['one', ['moves']],
+    ]);
+  });
+
+  it('offering at a group adds every place below it in the preview', () => {
+    const s = state({ source: { ...SOURCE, offeredAt: ['three'] } });
+    const impact = previewChange(s, NODES, { kind: 'offered', offeredAt: ['east', 'three'] });
+    expect(impact.places.map((p) => [p.placeId, p.offered])).toEqual([
+      ['east', 'added'],
+      ['north', 'added'],
+      ['one', 'added'],
+      ['two', 'added'],
+    ]);
+    expect(impact.counts).toMatchObject({ added: 4, removed: 0 });
   });
 });
 

@@ -19,7 +19,6 @@ import { createTenantSlugs, type KeptMemory, type TenantSlugPort, type TenantSlu
 import { createTenantTree, type TenantTree } from '../tree';
 import {
   createTenantInheritance,
-  validateInheritance,
   type TenantInheritance,
   type TenantInheritanceConfig,
 } from '../inherit';
@@ -184,7 +183,7 @@ function treeAndInheritance<Tx>(config: {
   }
   const tree = createTenantTree(config.tree);
   if (inheritance === undefined) return { tree };
-  validateInheritance({ ...(inheritance as object), tree });
+  // createTenantInheritance validates the config (and names a wrong key) at startup.
   return { tree, inheritance: createTenantInheritance({ ...inheritance, tree }) };
 }
 
