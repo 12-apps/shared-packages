@@ -4,6 +4,8 @@ import { PT_BR_MCP_AI_COPY } from "./pt-BR";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { createTheme, ThemeProvider } from "@12-apps/ui/mui/styles";
+
 import type { AiHostGuide } from "../guide";
 import { AiStatusBoard, type HostStatus } from "./ai-status-board";
 
@@ -128,5 +130,20 @@ describe("AiStatusBoard — disconnecting an assistant", () => {
     expect(error.textContent).toContain("A loja recusou o pedido.");
     // Still open — a failed revoke must not read as a completed one.
     expect(screen.queryByTestId("ai-status-disconnect-confirm-claude")).not.toBeNull();
+  });
+});
+
+describe("AiStatusBoard — the connected mark", () => {
+  it.each(["light", "dark"] as const)("writes the ink of its own fill, %s", (mode) => {
+    const theme = createTheme({ palette: { mode, success: { main: "rgb(34, 134, 59)", contrastText: "rgb(255, 255, 255)" } } });
+    render(
+      <ThemeProvider theme={theme}>
+        <AiStatusBoard copy={PT_BR_MCP_AI_COPY.statusBoard} statuses={statuses()} onConnect={vi.fn()} />
+      </ThemeProvider>,
+    );
+
+    const words = screen.getByText(PT_BR_MCP_AI_COPY.statusBoard.connected);
+    expect(getComputedStyle(words.parentElement as HTMLElement).backgroundColor).toBe("rgb(34, 134, 59)");
+    expect(getComputedStyle(words).color).toBe("rgb(255, 255, 255)");
   });
 });
