@@ -50,9 +50,20 @@ const WORDS: CarouselItem[] = [
 
 const base = { copy: PT_BR_CAROUSEL_COPY, autoPlay: false } satisfies Partial<CarouselProps>;
 
+/**
+ * `ready` once the page's effects ran: a parent's run after its children's, and
+ * react-native-web listens for touches from one. The page is painted before that.
+ */
 function Page({ children }: { children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
-  return <View style={[styles.page, { backgroundColor: theme.palette.background.default }]}>{children}</View>;
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => setReady(true), []);
+  const state: object = { dataSet: { ready } };
+  return (
+    <View testID="page" {...state} style={[styles.page, { backgroundColor: theme.palette.background.default }]}>
+      {children}
+    </View>
+  );
 }
 
 function Case({ title, id, children }: { title: string; id: string; children: React.ReactNode }): React.JSX.Element {
@@ -124,6 +135,7 @@ export const ProductGallery: Story = {
     onClick.mockClear();
     const canvas = within(canvasElement);
     const gallery = within(await canvas.findByTestId('gallery'));
+    await waitFor(() => expect(canvas.getByTestId('page')).toHaveAttribute('data-ready', 'true'));
     const frame = gallery.getByTestId('carousel-container');
     const box = frame.getBoundingClientRect();
     await expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
