@@ -140,17 +140,21 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(px(label('50%').style.left) + px(label('50%').style.width)).toBeLessThan(MIDDLE - 66);
     });
 
-    it('makes its circle smaller for a wide value, and cuts one no circle has room for inside the chart', async () => {
-      const wide = { type: 'pie', showValues: true, valueFormatter: (value: number) => `R$ ${value}.000.000.000,00` } as const;
+    it('makes its circle smaller for a wide value, and leaves out one no circle has room for, with its line', async () => {
+      const valueFormatter = (value: number): string => (value === 2 ? 'R$ 2.000.000.000,00' : `${value} un`);
       const { rerender } = await draw({ type: 'pie', showValues: true });
       const radius = (): number => Number(/A([\d.]+)/.exec(attributes('', 'd')[0] ?? '')?.[1]);
+      const lines = (): number => attributes('', 'd').filter((d) => /^M[^MAZ]*L[^LAZ]*$/.test(d ?? '')).length;
       const full = radius();
-      rerender(chartOf(wide));
+      expect(lines()).toBe(3);
+      rerender(chartOf({ type: 'pie', showValues: true, valueFormatter }));
       expect(radius()).toBeLessThan(full);
       expect(radius()).toBeGreaterThanOrEqual(66);
-      const cut = label('R$ 2.000.000.000,00');
-      expect(px(cut.style.left)).toBe(0);
-      expect(getComputedStyle(cut).textOverflow).toBe('ellipsis');
+      expect(plot().textContent).toBe('1 un1 un');
+      expect(lines()).toBe(2);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toContain('Cartão R$ 2.000.000.000,00');
+      rerender(chartOf({ type: 'pie', showValues: true, valueFormatter: (value) => (value === 1 ? 'R$ 1.000.000.000,00' : `${value} un`) }));
+      expect(plot().textContent).toBe('2 un');
     });
 
     it('shows its centre’s words in the hole and says them first, and has none without a hole', async () => {

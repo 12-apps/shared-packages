@@ -55,8 +55,15 @@ interface PieLayersProps extends ChartPlotProps {
   text: ChartText;
 }
 
+/** Whether a slice's value has room beside its line. A number cut short would read as another number, so one with no room is left out. */
+function hasRoom({ side, to }: PieSlice['label'], length: number, width: number): boolean {
+  if (side === 'middle') return length <= width;
+  return length <= (side === 'start' ? width - to.x : to.x);
+}
+
 function PieLayers({ chart, width, height, testID, slices, ring, labels, colorOf, text }: PieLayersProps): React.JSX.Element {
   const progress = useDrawIn(chartAnimationMs(chart));
+  const labelled = slices.filter(({ row, label }) => hasRoom(label, text.measure(labels?.[row] ?? ''), width));
   return (
     <>
       <Bloom progress={progress} width={width} height={height} cx={ring.cx} cy={ring.cy}>
@@ -69,11 +76,11 @@ function PieLayers({ chart, width, height, testID, slices, ring, labels, colorOf
       {labels ? (
         <Fade progress={progress}>
           <Svg width={width} height={height}>
-            {slices.map(({ row, label: { from, to } }) => (
+            {labelled.map(({ row, label: { from, to } }) => (
               <Path key={row} d={`M${from.x},${from.y}L${to.x},${to.y}`} stroke={colorOf(row)} fill="none" />
             ))}
           </Svg>
-          {slices.map(({ row, label }) => (
+          {labelled.map(({ row, label }) => (
             <SideText key={row} x={label.to.x} y={label.textY} side={label.side} width={width} line={text.line} style={{ ...text.style, color: colorOf(row) }}>
               {labels[row] ?? ''}
             </SideText>
