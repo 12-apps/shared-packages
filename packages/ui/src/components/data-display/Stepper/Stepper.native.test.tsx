@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { circleStyle, connectorStyle, Stepper } from './Stepper.native';
 import { CIRCLE_SIZE } from './Stepper.metrics';
 import type { Step } from './Stepper.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** Rendered through react-native-web: `testID` is `data-testid`, `role` is the DOM role. */
@@ -98,5 +100,64 @@ describe('Stepper (native)', () => {
   it('takes the test id under any of its spellings', () => {
     render(<Stepper steps={makeSteps()} activeId="pin" dataTestId="scale-steps" />);
     expect(screen.getByTestId('scale-steps')).toHaveAttribute('role', 'list');
+  });
+
+  it('keeps every digit readable on its circle in dark mode (FUT-7124)', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    const steps: Step[] = [...makeSteps(), { id: 'off', label: 'Off', disabled: true }];
+    render(
+      <UiProvider theme={dark}>
+        <Stepper steps={steps} activeId="weighing" completed={new Set(['pin'])} />
+      </UiProvider>,
+    );
+    const contrast = (index: number): number => {
+      const circle = screen.getByTestId(`stepper-step-icon-${index}`);
+      const fill = getComputedStyle(circle).backgroundColor;
+      const ink = getComputedStyle(circle.firstElementChild as HTMLElement).color;
+      return getContrastRatio(blend(fill, ink, decomposeColor(ink).values[3] ?? 1), fill);
+    };
+    const idle = contrast(2);
+    const disabled = contrast(3);
+    expect(contrast(1)).toBeGreaterThanOrEqual(4.5);
+    expect(idle).toBeGreaterThanOrEqual(4.5);
+    expect(disabled).toBeGreaterThanOrEqual(2.5);
+    expect(disabled).toBeLessThan(idle);
+  });
+
+  it('keeps the same numbers on a night theme with off-white text and a dim disabled ink (FUT-7124)', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    const offWhite = {
+      ...dark,
+      palette: {
+        ...dark.palette,
+        primary: { ...dark.palette.primary, main: '#EE7B1F', contrastText: 'rgba(0, 0, 0, 0.87)' },
+        text: { ...dark.palette.text, primary: '#F4F6F3', disabled: '#929B90' },
+      },
+    };
+    const steps: Step[] = [...makeSteps(), { id: 'off', label: 'Off', disabled: true }];
+    render(
+      <UiProvider theme={offWhite}>
+        <Stepper steps={steps} activeId="weighing" completed={new Set(['pin'])} />
+      </UiProvider>,
+    );
+    const contrast = (index: number): number => {
+      const circle = screen.getByTestId(`stepper-step-icon-${index}`);
+      const fill = getComputedStyle(circle).backgroundColor;
+      const ink = getComputedStyle(circle.firstElementChild as HTMLElement).color;
+      return getContrastRatio(blend(fill, ink, decomposeColor(ink).values[3] ?? 1), fill);
+    };
+    const idle = contrast(2);
+    const disabled = contrast(3);
+    expect(contrast(1)).toBeGreaterThanOrEqual(4.5);
+    expect(idle).toBeGreaterThanOrEqual(4.5);
+    expect(disabled).toBeGreaterThanOrEqual(2.5);
+    expect(disabled).toBeLessThan(idle);
+  });
+
+  it('takes the dark end of the grey ramp for the idle circle and line in dark mode', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(circleStyle(dark, 'md', false, false).backgroundColor).toBe(dark.palette.grey[700]);
+    expect(circleStyle(dark, 'md', true, true).backgroundColor).toBe(dark.palette.grey[800]);
+    expect(connectorStyle(dark, 'vertical', false, 'md').backgroundColor).toBe(dark.palette.grey[700]);
   });
 });
