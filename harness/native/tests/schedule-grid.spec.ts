@@ -183,6 +183,7 @@ async function recordFrames(page: Page, grid: string): Promise<void> {
       }
     };
     const watch = (): void => {
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- it checks no size: it is the last callback before the paint
       const last = new ResizeObserver(() => {
         last.disconnect();
         sample();
