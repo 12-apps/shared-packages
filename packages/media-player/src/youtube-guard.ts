@@ -106,12 +106,19 @@ function restart(target: YouTubePlayer): void {
   target.playVideo();
 }
 
+/**
+ * Captions are the viewer's own setting, not the video's: off, whatever `cc_load_policy` meant to this browser.
+ * The player loads the module again when a muted video starts, on every pass, so this runs at every start.
+ */
+function silenceCaptions(target: YouTubePlayer): void {
+  target.unloadModule?.('captions');
+  target.unloadModule?.('cc');
+}
+
 /** Mutes, turns the captions off, takes the frame out of the tab order and starts the video. */
 function prepareFrame(target: YouTubePlayer): void {
   target.mute();
-  // Captions are the viewer's own setting, not the video's: off, whatever `cc_load_policy` meant to this browser.
-  target.unloadModule?.('captions');
-  target.unloadModule?.('cc');
+  silenceCaptions(target);
   const frame = target.getIframe();
   // The slot takes no focus: out of the tab order and out of the accessibility tree.
   frame.tabIndex = -1;
@@ -217,6 +224,7 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     if (done) return;
     const target = event.target;
     if (event.data === PLAYER_STATE.playing) {
+      attempt(() => silenceCaptions(target));
       view.setPlaying(true);
       playhead.mark(target);
       return;

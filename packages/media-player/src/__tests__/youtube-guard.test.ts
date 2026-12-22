@@ -74,6 +74,20 @@ describe('guardYouTube', () => {
     expect(player?.unloadModule).toHaveBeenCalledWith('cc');
   });
 
+  it('turns the captions module off again at every start, because the player loads it back on each pass', async () => {
+    const { player } = await start();
+    player?.ready();
+    player?.unloadModule.mockClear();
+    player?.emitState(1);
+    expect(player?.unloadModule).toHaveBeenCalledWith('captions');
+    expect(player?.unloadModule).toHaveBeenCalledWith('cc');
+    player?.unloadModule.mockClear();
+    player?.emitState(-1);
+    player?.emitState(3);
+    player?.emitState(1);
+    expect(player?.unloadModule).toHaveBeenCalledWith('captions');
+  });
+
   it('builds a muted player with no controls, no related videos, no captions and a one-video playlist loop', async () => {
     const { player } = await start();
     expect(player?.options.videoId).toBe(ID);
