@@ -76,6 +76,8 @@ export const SpecArea: Story = {
 };
 
 export const SpecPie: Story = {
+  // The native chart draws no pie or donut yet (FUT-7890).
+  tags: ['native-skip'],
   args: {
     spec: {
       type: 'pie',
@@ -89,6 +91,8 @@ export const SpecPie: Story = {
 };
 
 export const SpecDonut: Story = {
+  // The native chart draws no pie or donut yet (FUT-7890).
+  tags: ['native-skip'],
   args: {
     spec: {
       type: 'donut',
