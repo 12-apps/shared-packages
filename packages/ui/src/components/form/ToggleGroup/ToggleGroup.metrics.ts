@@ -45,6 +45,9 @@ export const FIT_PART: SegmentPart = {
   chosenWeight: 500,
 };
 
+/** The `framed` look's frame, design px: its corner and the padding round the parts. */
+export const FRAMED_FRAME = { radius: 6, padding: 4 } as const;
+
 /** A grouped part's label weights, the numbers `Text` draws them at. */
 export const GROUPED_LABEL_WEIGHTS = { medium: 500, semibold: 600, bold: 700 } as const;
 
@@ -63,21 +66,24 @@ export interface GroupedSizing {
 
 /** The grouped look's sizing from the props; unset keys keep the size's own. */
 export function groupedSizing(props: {
-  /** Only the grouped look reads the caller's sizing: `segmented` and `fit` take theirs from the look. */
-  look?: 'grouped' | 'segmented' | 'fit';
+  /**
+   * The grouped and framed looks read the caller's sizing (`framed` not
+   * `groupHeight`); `segmented` and `fit` take theirs from the look.
+   */
+  look?: 'grouped' | 'segmented' | 'fit' | 'framed';
   partMinHeight?: number;
   partPaddingX?: number;
   labelSize?: number;
   labelWeight?: keyof typeof GROUPED_LABEL_WEIGHTS;
   groupHeight?: number;
 }): GroupedSizing {
-  if (props.look !== undefined && props.look !== 'grouped') return { fontWeight: GROUPED_LABEL_WEIGHTS.medium };
+  if (props.look === 'segmented' || props.look === 'fit') return { fontWeight: GROUPED_LABEL_WEIGHTS.medium };
   return {
     minHeight: props.partMinHeight,
     px: props.partPaddingX,
     fontSize: props.labelSize,
     fontWeight: GROUPED_LABEL_WEIGHTS[props.labelWeight ?? 'medium'],
-    groupHeight: props.groupHeight,
+    groupHeight: props.look === 'framed' ? undefined : props.groupHeight,
   };
 }
 

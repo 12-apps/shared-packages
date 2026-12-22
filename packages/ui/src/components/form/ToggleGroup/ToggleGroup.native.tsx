@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, Text as RNText, View, type GestureResponderEvent, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
-import { groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
+import { FRAMED_FRAME, groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
@@ -35,6 +35,8 @@ interface Paint {
   frame: ViewStyle;
   part: (chosen: boolean, disabled: boolean, first: boolean, previousChosen: boolean) => ViewStyle;
   label: (chosen: boolean, disabled: boolean) => TextStyle;
+  /** `framed` only: each side padding, a spacer that gives its room to the label. */
+  sidePadding?: number;
 }
 
 interface GroupedArgs {
@@ -98,11 +100,50 @@ function segmentColours(
   };
 }
 
+/**
+ * The `framed` look: the grouped parts, equal and on the paper ground, in one
+ * frame. A disabled part reads disabled, the chosen one included (FUT-3830).
+ */
+function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args: GroupedArgs): Paint {
+  const grouped = groupedPaint(theme, fill, size, { ...args, fullWidth: true });
+  const paper = theme.palette.background.paper;
+  const greyed = surfaceDisabledOf(theme.palette);
+  return {
+    frame: {
+      flexDirection: 'row',
+      alignSelf: args.fullWidth ? 'stretch' : 'flex-start',
+      maxWidth: '100%',
+      padding: FRAMED_FRAME.padding,
+      borderWidth: FIELD_BORDER_WIDTH,
+      borderColor: theme.palette.divider,
+      borderRadius: FRAMED_FRAME.radius,
+      backgroundColor: paper,
+    },
+    part: (chosen, disabled, first, previousChosen) => ({
+      ...grouped.part(chosen, disabled, first, previousChosen),
+      // Equal parts: a row that hugs them sizes each from the widest label (the sizers).
+      flexBasis: args.fullWidth ? 0 : 'auto',
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: 0,
+      paddingHorizontal: 0,
+      flexDirection: 'row',
+      ...(chosen ? {} : { backgroundColor: paper }),
+      ...(disabled ? { backgroundColor: chosen ? greyed.chosenGround : greyed.ground } : {}),
+    }),
+    label: (chosen, disabled) => ({
+      ...grouped.label(chosen, disabled),
+      ...(disabled ? { color: chosen ? greyed.chosenInk : greyed.ink } : {}),
+    }),
+    sidePadding: args.sizing.px === undefined ? SIZE[size].px : theme.spacing(args.sizing.px),
+  };
+}
+
 function segmentedPaint(
   theme: UiTheme,
   fill: UiPaletteColor,
   size: SizeValue,
-  look: Exclude<ToggleGroupLook, 'grouped'>,
+  look: Exclude<ToggleGroupLook, 'grouped' | 'framed'>,
   tone: ToggleGroupTone,
   part: SegmentPart,
   fullWidth: boolean,
@@ -156,14 +197,60 @@ const fieldAria = ({ 'aria-invalid': invalid, 'aria-describedby': describedBy }:
     ...(describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
   });
 
-const styles = StyleSheet.create({ content: { flexDirection: 'row', alignItems: 'center', gap: 8 } });
+const styles = StyleSheet.create({
+  content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  framedContent: { flexShrink: 0, maxWidth: '100%', overflow: 'hidden', alignItems: 'center' },
+  framedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
+  framedLabel: { flexShrink: 1, minWidth: 0 },
+  // Takes a width, never a height, and is neither seen nor spoken.
+  sizer: { height: 0, overflow: 'hidden', opacity: 0 },
+});
+
+/**
+ * A `framed` part's label, on one line, between two spacers that shrink before
+ * the label is cut. `sizers` (a control that hugs its parts) are every option's
+ * label, unseen, so each part is as wide as the widest.
+ */
+function FramedContent({ option, sidePadding, labelStyle, sizers }: {
+  option: ToggleOption;
+  sidePadding: number;
+  labelStyle: TextStyle;
+  sizers: readonly ToggleOption[];
+}): React.JSX.Element {
+  const spacer = <View style={{ width: sidePadding, flexShrink: 1 }} />;
+  const row = (entry: ToggleOption) => (
+    <View style={styles.framedRow}>
+      {entry.icon}
+      <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
+        {entry.label}
+      </RNText>
+    </View>
+  );
+  return (
+    <>
+      {spacer}
+      <View style={styles.framedContent}>
+        {row(option)}
+        {sizers.map((entry) => (
+          <View key={entry.value} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sizer}>
+            {row(entry)}
+          </View>
+        ))}
+      </View>
+      {spacer}
+    </>
+  );
+}
 
 /** The paint for the props' look. */
 function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
   const { color = 'primary', size = 'md', look = 'grouped', tone = 'surface', fullWidth } = props;
   const fill = theme.palette[color as ColorValue] ?? theme.palette.primary;
-  if (look === 'grouped') {
-    return groupedPaint(theme, fill, size, { quiet: props.selection === 'quiet', fullWidth: fullWidth === true, sizing: groupedSizing(props) });
+  if (look === 'grouped' || look === 'framed') {
+    const args = { quiet: props.selection === 'quiet', sizing: groupedSizing(props) };
+    return look === 'framed'
+      ? framedPaint(theme, fill, size, { ...args, fullWidth: fullWidth ?? true })
+      : groupedPaint(theme, fill, size, { ...args, fullWidth: fullWidth === true });
   }
   const part = segmentPart(look, tone, props.partMinWidth, props.partMinHeight, props.partPaddingX);
   return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
@@ -179,6 +266,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const theme = useUiTheme();
   const multiple = variant === 'multiple';
   const paint = paintFor(theme, props);
+  const sizers = props.look === 'framed' && props.fullWidth === false ? options : [];
 
   const press = (option: ToggleOption) => (event: GestureResponderEvent) => {
     if (busy) return;
@@ -212,10 +300,14 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             onPress={press(option)}
             style={paint.part(chosen, off, index === 0, previousChosen)}
           >
-            <View style={styles.content}>
-              {option.icon}
-              <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
-            </View>
+            {paint.sidePadding === undefined ? (
+              <View style={styles.content}>
+                {option.icon}
+                <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
+              </View>
+            ) : (
+              <FramedContent option={option} sidePadding={paint.sidePadding} labelStyle={paint.label(chosen, off)} sizers={sizers} />
+            )}
           </Pressable>
         );
       })}
