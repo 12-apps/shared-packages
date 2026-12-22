@@ -4,8 +4,8 @@ A paired card terminal at a point of sale, as a package of its own: the capture
 ledger, the LAN link between a station and its terminal, the station's link
 server, and the charge screens.
 
-It depends on no other `@12-apps` package, and no payments package depends on
-it. A point of sale depends on payments and on this package; payments knows
+Only `./react` needs another `@12-apps` package (`@12-apps/ui`, which draws its
+screens), and no payments package depends on it. A point of sale depends on payments and on this package; payments knows
 nothing of either, so a storefront that loads payments pulls none of the
 terminal flow (FUT-4996).
 
@@ -14,10 +14,17 @@ terminal flow (FUT-4996).
 | `./server` | the capture ledger, its stores (memory, Prisma), the readers, the refund sweep's job blueprint, and the caller-driven acts, excess and typed claims | any server |
 | `./link` | the LAN protocol: messages, strict reading, HMAC-SHA256 signing | Node and React Native |
 | `./station` | the station's link server, its sealed link cache, the offline capture book | Node |
-| `./react` | the headless charge flow and its MUI screens (every word a prop) | browser |
+| `./react` | the headless charge flow and its screens (every word a prop) | browser and React Native |
 
-`react`, `react-dom`, `@mui/material` and Emotion are optional peers: only
-`./react` needs them.
+Every peer is optional, because only `./react` needs any:
+
+| host of `./react` | installs |
+|---|---|
+| web | `react`, `react-dom`, `@mui/material`, `@emotion/react`, `@emotion/styled` and `@12-apps/ui` 6.186.0 or later |
+| React Native | `react`, `react-native` and `@12-apps/ui` 6.186.0 or later, with the native peers `@12-apps/ui` names |
+
+The screens are one set of files for both. They take their colours, type and
+shape from the host's theme, through `@12-apps/ui`.
 
 ## Caller-driven: the package decides, the caller writes
 

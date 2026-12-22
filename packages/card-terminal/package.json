@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "sideEffects": false,
-  "description": "A paired card terminal at a point of sale, apart from any payments platform: the capture ledger (one record per capture the terminal took, bound to a sale's payment row exactly once), the operator's acts on a capture and the over-capture decision as caller-driven results, typed-capture claims, the LAN link protocol between a station and its terminal, the station's link server, and the headless + MUI charge screens. The engine decides payment state only; the host writes its own sale, legs, till and audit. Depends on no other @12-apps package.",
+  "description": "A paired card terminal at a point of sale, apart from any payments platform: the capture ledger (one record per capture the terminal took, bound to a sale's payment row exactly once), the operator's acts on a capture and the over-capture decision as caller-driven results, typed-capture claims, the LAN link protocol between a station and its terminal, the station's link server, and the charge flow with its screens, drawn by @12-apps/ui on the web and on React Native. The engine decides payment state only; the host writes its own sale, legs, till and audit. Only ./react needs @12-apps/ui; the other entries depend on no @12-apps package.",
   "exports": {
     "./server": "./src/server/index.ts",
     "./link": "./src/link/index.ts",

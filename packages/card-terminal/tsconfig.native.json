@@ -4,6 +4,6 @@
     "moduleResolution": "bundler",
     "customConditions": ["react-native"]
   },
-  "include": ["src/react/**/*"],
-  "exclude": ["node_modules", "dist", "src/react/__tests__/**/*.test.tsx"]
+  "include": ["src/react/*", "src/**/*.native.test.tsx"],
+  "exclude": ["node_modules", "dist"]
 }

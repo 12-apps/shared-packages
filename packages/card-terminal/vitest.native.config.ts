@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
  * The native lane, in a browser-shaped DOM — `@12-apps/ui`'s own approach:
  * `react-native` aliases to `react-native-web`, and the `react-native` export
  * condition makes `@12-apps/ui` resolve to its NATIVE primitives, so the
- * thread renders through the components a React Native app would get.
+ * charge screens render through the components a React Native app would get.
  */
 export default defineConfig({
   plugins: [react()],
