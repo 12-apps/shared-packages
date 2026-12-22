@@ -745,6 +745,10 @@
       "default": "./dist/layout/SettingsLayout.js"
     },
     "./layout/Sidebar": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Sidebar/index.native.d.ts",
+        "default": "./dist/native/layout/Sidebar.js"
+      },
       "types": "./dist/types/components/layout/Sidebar/index.d.ts",
       "default": "./dist/layout/Sidebar.js"
     },

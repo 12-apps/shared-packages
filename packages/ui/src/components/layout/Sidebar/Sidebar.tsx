@@ -3,6 +3,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { isFraction, SIDEBAR_FLOATING, SIDEBAR_GLASS, SIDEBAR_PADDING, sidebarWidth } from './Sidebar.metrics';
 import type {
   SidebarContentProps,
   SidebarFooterProps,
@@ -17,7 +18,7 @@ import { rem, rems } from '../../../tokens/relative';
  * parent, and that stays so; any other number is design px, through the type scale.
  */
 const widthCss = (theme: Theme, value: number): string =>
-  value <= 1 && value !== 0 ? `${value * 100}%` : rem(theme, value);
+  isFraction(value) ? `${value * 100}%` : rem(theme, value);
 
 export const Sidebar: React.FC<SidebarProps> = ({
   children,
@@ -35,28 +36,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
   void _onToggle;
   const theme = useTheme();
 
-  const isCollapsed = variant === 'collapsible' && !open;
-  // Design px: 280 open, 64 collapsed, unless the caller says otherwise.
-  const currentWidth = isCollapsed ? (collapsedWidth ?? 64) : (width ?? 280);
+  const currentWidth = sidebarWidth({ variant, open, width, collapsedWidth });
 
   const getVariantStyles = () => {
     switch (variant) {
       case 'floating':
         return {
           position: 'fixed' as const,
-          top: theme.spacing(2),
-          bottom: theme.spacing(2),
-          [position]: theme.spacing(2),
-          borderRadius: theme.spacing(2),
+          top: theme.spacing(SIDEBAR_FLOATING.inset),
+          bottom: theme.spacing(SIDEBAR_FLOATING.inset),
+          [position]: theme.spacing(SIDEBAR_FLOATING.inset),
+          borderRadius: theme.spacing(SIDEBAR_FLOATING.radius),
           boxShadow: theme.shadows[8],
           zIndex: theme.zIndex.drawer,
         };
       case 'glass':
         return {
-          backgroundColor: alpha(theme.palette.background.paper, 0.1),
-          backdropFilter: `blur(${rem(theme, 20)})`,
-          border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
-          boxShadow: `${rems(theme, 0, 8, 32)} ${shadowInk(theme, 0.1)}`,
+          backgroundColor: alpha(theme.palette.background.paper, SIDEBAR_GLASS.backgroundAlpha),
+          backdropFilter: `blur(${rem(theme, SIDEBAR_GLASS.blur)})`,
+          border: `1px solid ${alpha(theme.palette.primary.main, SIDEBAR_GLASS.borderAlpha)}`,
+          boxShadow: `${rems(theme, 0, SIDEBAR_GLASS.shadow.offsetY, SIDEBAR_GLASS.shadow.blurRadius)} ${shadowInk(theme, SIDEBAR_GLASS.shadow.alpha)}`,
         };
       case 'collapsible':
         return {
@@ -100,7 +99,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({ children, dataTest
       data-testid={dataTestId}
       {...rest}
       sx={{
-        padding: theme.spacing(2),
+        padding: theme.spacing(SIDEBAR_PADDING),
         borderBottom: `1px solid ${theme.palette.divider}`,
         flexShrink: 0,
         overflow: 'hidden',
@@ -132,7 +131,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({ children, dataTest
       data-testid={dataTestId}
       {...rest}
       sx={{
-        padding: theme.spacing(2),
+        padding: theme.spacing(SIDEBAR_PADDING),
         borderTop: `1px solid ${theme.palette.divider}`,
         flexShrink: 0,
       }}
