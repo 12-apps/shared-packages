@@ -1,4 +1,5 @@
 import type { ChartDataPoint, ChartSeries } from './Chart.types';
+import { CARTESIAN } from './Chart.metrics';
 import { categoryValues } from './chart-axis.base';
 import { areaPath, barPath, linePath, runsOf, type ChartPoint, type ChartPoints } from './chart-paths';
 import { valueDomain } from './chart-scale';
@@ -9,22 +10,6 @@ import { valueDomain } from './chart-scale';
  * draws with it), held by a test to the coordinates measured in the web chart.
  * It draws nothing and knows no renderer.
  */
-
-/** Recharts' own numbers, which the web chart leaves as they are. */
-export const CARTESIAN = {
-  /** Length of a tick mark. */
-  tickSize: 6,
-  /** Ticks asked of the value axis. */
-  valueTicks: 5,
-  /** Space kept between two tick labels. */
-  tickGap: 5,
-  /** Space between the value axis' name and its ticks. */
-  axisLabelGap: 5,
-  /** Share of a category's band left empty at each side of its bars. */
-  bandPadding: 0.1,
-  /** Space between two bars of one category. */
-  barGap: 4,
-} as const;
 
 export type CartesianKind = 'line' | 'bar' | 'area' | 'composed';
 export type SeriesKind = 'line' | 'bar' | 'area';
@@ -80,7 +65,8 @@ export interface CartesianMark {
 }
 
 export interface CartesianLayout {
-  plot: { left: number; top: number; right: number; bottom: number };
+  /** The plot's corners: `x0`, `y0` at the top left. */
+  plot: { x0: number; y0: number; x1: number; y1: number };
   /** Null when no row has a value: there is nothing to name on the axis. */
   valueAxis: AxisTick[] | null;
   categoryAxis: AxisTick[];
@@ -154,7 +140,8 @@ function categoryScale(input: CartesianInput, left: number, right: number, bande
 interface TickCandidate {
   at: number;
   text: string;
-  size: number;
+  /** How far it runs along its axis. */
+  extent: number;
 }
 
 const uniqueOf = (values: readonly number[]): number[] => [...new Set(values)];
@@ -171,7 +158,7 @@ function thinTicks(candidates: readonly TickCandidate[], length: number): AxisTi
   for (let index = candidates.length - 1; index >= 0; index -= 1) {
     const tick = candidates[index];
     if (!tick) continue;
-    const half = tick.size / 2;
+    const half = tick.extent / 2;
     const over = index === candidates.length - 1 ? Math.max(0, sign * (tick.at + sign * half - end)) : 0;
     const textAt = tick.at - sign * over;
     if (sign * (textAt - sign * half - start) < 0 || sign * (textAt + sign * half - end) > 0) continue;
@@ -188,7 +175,7 @@ interface Thinned {
 }
 
 function thinBoth(candidates: readonly TickCandidate[], length: number, gridText: number, edges: readonly number[]): Thinned {
-  const lines = thinTicks(candidates.map((tick) => ({ ...tick, size: tick.size * gridText })), length);
+  const lines = thinTicks(candidates.map((tick) => ({ ...tick, extent: tick.extent * gridText })), length);
   return { labels: thinTicks(candidates, length), lines: uniqueOf([...lines.map((tick) => tick.at), ...edges]) };
 }
 
@@ -198,13 +185,13 @@ function categoryTicks(input: CartesianInput, rows: ReadonlyArray<number | null>
     const value = input.data[index]?.[input.xAxisKey];
     if (at === null || value === null || value === undefined || (wanted && !wanted.has(value))) return [];
     const text = input.formatCategory(value);
-    return [{ at, text, size: input.measure(text) }];
+    return [{ at, text, extent: input.measure(text) }];
   });
 }
 
 interface BarSlot {
-  offset: number;
-  size: number;
+  start: number;
+  thickness: number;
 }
 
 /** Where the bars of one category stand in its band: `count` of them, side by side. */
@@ -214,10 +201,10 @@ export function barSlots(band: number, count: number, maxSize: number): BarSlot[
   const gap = room - (count - 1) * CARTESIAN.barGap <= 0 ? 0 : CARTESIAN.barGap;
   const share = (room - (count - 1) * gap) / count;
   const slot = share > 1 ? Math.round(share) : share;
-  const size = Math.min(slot, maxSize);
+  const thickness = Math.min(slot, maxSize);
   return Array.from({ length: count }, (_, index) => ({
-    offset: padding + (slot + gap) * index + (slot - size) / 2,
-    size,
+    start: padding + (slot + gap) * index + (slot - thickness) / 2,
+    thickness,
   }));
 }
 
@@ -232,14 +219,14 @@ function valueAxisWidth(input: CartesianInput, labels: readonly string[]): numbe
 type PlotBox = CartesianLayout['plot'];
 
 const plotOf = (input: CartesianInput, labels: readonly string[]): PlotBox => ({
-  left: input.inset.left + valueAxisWidth(input, labels),
-  top: input.inset.top,
-  right: input.width - input.inset.right,
-  bottom: input.height - input.inset.bottom,
+  x0: input.inset.left + valueAxisWidth(input, labels),
+  y0: input.inset.top,
+  x1: input.width - input.inset.right,
+  y1: input.height - input.inset.bottom,
 });
 
 /** Whether anything is left to draw in, once the axes took their room. */
-export const plotFits = (plot: PlotBox): boolean => plot.right > plot.left && plot.bottom > plot.top;
+export const plotFits = (plot: PlotBox): boolean => plot.x1 > plot.x0 && plot.y1 > plot.y0;
 
 export function cartesianLayout(input: CartesianInput): CartesianLayout {
   const { stacked, spans } = spansOf(input);
@@ -249,20 +236,20 @@ export function cartesianLayout(input: CartesianInput): CartesianLayout {
   const labels = (domain?.ticks ?? []).map(input.formatValue);
   const plot = plotOf(input, labels);
   const kinds = input.series.map((series) => seriesKind(input.kind, series));
-  const { rows, band } = categoryScale(input, plot.left, plot.right, kinds.includes('bar'));
+  const { rows, band } = categoryScale(input, plot.x0, plot.x1, kinds.includes('bar'));
   if (!plotFits(plot)) {
     const grid = { horizontal: [], vertical: [] };
-    return { plot, valueAxis: null, categoryAxis: [], baseline: plot.bottom, grid, marks: [], rows };
+    return { plot, valueAxis: null, categoryAxis: [], baseline: plot.y1, grid, marks: [], rows };
   }
-  const categories = thinBoth(categoryTicks(input, rows), input.width, input.gridText, [plot.left, plot.right]);
+  const categories = thinBoth(categoryTicks(input, rows), input.width, input.gridText, [plot.x0, plot.x1]);
   const categoryAxis = categories.labels;
   if (!domain) {
-    const grid = { horizontal: [plot.top, plot.bottom], vertical: categories.lines };
-    return { plot, valueAxis: null, categoryAxis, baseline: plot.bottom, grid, marks: [], rows };
+    const grid = { horizontal: [plot.y0, plot.y1], vertical: categories.lines };
+    return { plot, valueAxis: null, categoryAxis, baseline: plot.y1, grid, marks: [], rows };
   }
 
   const y = (value: number): number =>
-    plot.bottom - ((value - domain.min) / (domain.max - domain.min)) * (plot.bottom - plot.top);
+    plot.y1 - ((value - domain.min) / (domain.max - domain.min)) * (plot.y1 - plot.y0);
   // An all-negative chart hangs from the top of its plot, where zero would be.
   const zero = Math.min(Math.max(0, domain.min), domain.max);
   const floor = (span: readonly [number, number]): number => y(stacked ? span[0] : zero);
@@ -284,7 +271,7 @@ export function cartesianLayout(input: CartesianInput): CartesianLayout {
         if (!span || centre === null) return '';
         const top = y(span[1]);
         const height = floor(span) - top;
-        return height === 0 ? '' : barPath(centre - band / 2 + slot.offset, top, slot.size, height, input.bar.radius);
+        return height === 0 ? '' : barPath(centre - band / 2 + slot.start, top, slot.thickness, height, input.bar.radius);
       })
       .join('');
   };
@@ -309,10 +296,10 @@ export function cartesianLayout(input: CartesianInput): CartesianLayout {
   });
 
   const values = thinBoth(
-    domain.ticks.map((value, index) => ({ at: y(value), text: labels[index] ?? '', size: input.tickLine })),
+    domain.ticks.map((value, index) => ({ at: y(value), text: labels[index] ?? '', extent: input.tickLine })),
     input.height,
     input.gridText,
-    [plot.top, plot.bottom],
+    [plot.y0, plot.y1],
   );
   const grid = { horizontal: values.lines, vertical: categories.lines };
   return { plot, valueAxis: values.labels, categoryAxis, baseline: y(zero), grid, marks, rows };

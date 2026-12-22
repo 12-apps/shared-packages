@@ -42,7 +42,7 @@ async function draw(props: Partial<SpecChartProps> = {}): Promise<void> {
   await waitFor(() => expect(screen.queryByTestId('s-plot')).not.toBeNull());
 }
 
-const inks = (): Set<string | null> => new Set([...screen.getByTestId('s-plot').querySelectorAll('path')].map((path) => path.getAttribute('stroke')));
+const inks = (): Set<string | null> => new Set([...screen.getByTestId('s-plot').querySelectorAll('path')].map((mark) => mark.getAttribute('stroke')));
 
 describe('SpecChart (native)', () => {
   beforeEach(() => vi.stubGlobal('ResizeObserver', LayoutObserver));

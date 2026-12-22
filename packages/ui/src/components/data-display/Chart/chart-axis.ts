@@ -1,7 +1,8 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import type { ChartProps } from './Chart.types';
-import { barDesignPx } from './chart-axis.base';
+import { barDesignPx } from './Chart.metrics';
+import { resolveCategoryLabels, type CategoryLabels } from './chart-axis.base';
 import { remPx } from '../../../tokens/relative';
 
 /**
@@ -25,8 +26,17 @@ import { remPx } from '../../../tokens/relative';
  *   what turns them back into bars.
  */
 
-export { categoryValues, resolveAxisConfig, selectCategoryTicks, truncateTickLabel } from './chart-axis.base';
-export type { CartesianAxisConfig } from './chart-axis.base';
+export { categoryValues, selectCategoryTicks, truncateTickLabel } from './chart-axis.base';
+
+/** Resolved geometry for the shared cartesian axes. */
+export interface CartesianAxisConfig extends CategoryLabels {
+  /** Gap between an axis line and its tick labels, px. */
+  tickMargin: number;
+}
+
+export function resolveAxisConfig(props: ChartProps, tickMargin: number): CartesianAxisConfig {
+  return { tickMargin, ...resolveCategoryLabels(props) };
+}
 
 /** Resolved geometry for bar series. */
 export interface BarGeometry {

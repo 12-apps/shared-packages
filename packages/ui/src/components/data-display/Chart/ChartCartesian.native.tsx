@@ -2,12 +2,12 @@ import * as React from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
-import { chartAnimationMs, chartMargin, presetOf, resolveSeries } from './Chart.metrics';
+import { barDesignPx, CARTESIAN, chartAnimationMs, chartMargin, presetOf, resolveSeries } from './Chart.metrics';
 import type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.types.native';
 import { AXIS_STRIP, AxisLines, AxisTexts, ChartGrid } from './ChartAxes.native';
 import { ChartLegendRow, legendRowPx } from './ChartLegendRow.native';
-import { barDesignPx, resolveAxisConfig } from './chart-axis.base';
-import { CARTESIAN, cartesianLayout, plotFits, seriesKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';
+import { resolveCategoryLabels } from './chart-axis.base';
+import { cartesianLayout, plotFits, seriesKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';
 import { chartPalette, RECHARTS_INK, TICK_LINE, tickStyle } from './chart-look.native';
 import { Grow, Still, Uncover, useDrawIn } from './chart-motion.native';
 import type { ChartPoint } from './chart-paths';
@@ -171,10 +171,10 @@ function PlotPress({ layout, data, onPick, testID }: { layout: CartesianLayout; 
       focusable={false}
       tabIndex={-1}
       onPressIn={(event: GestureResponderEvent) => {
-        x.current = plot.left + event.nativeEvent.locationX;
+        x.current = plot.x0 + event.nativeEvent.locationX;
       }}
       onPress={pick}
-      style={[styles.press, { left: plot.left, top: plot.top, width: plot.right - plot.left, height: plot.bottom - plot.top }]}
+      style={[styles.press, { left: plot.x0, top: plot.y0, width: plot.x1 - plot.x0, height: plot.y1 - plot.y0 }]}
     />
   );
 }
@@ -198,7 +198,7 @@ function useGeometry({ chart, width, height }: ChartPlotProps, series: ChartSeri
     // The category axis' name has a line of its own under the labels.
     bottom: side(margin.bottom) + legendPx + AXIS_STRIP * fontScale + (chart.xAxisLabel ? line : 0),
   };
-  const axis = resolveAxisConfig(chart, tickMargin);
+  const axis = resolveCategoryLabels(chart);
   const bar = barDesignPx(chart);
   const format = chart.axisValueFormatter ?? chart.valueFormatter ?? String;
   const layout = cartesianLayout({

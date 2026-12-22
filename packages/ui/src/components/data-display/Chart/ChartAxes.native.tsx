@@ -2,8 +2,9 @@ import * as React from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { CARTESIAN } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
-import { CARTESIAN, type AxisTick, type CartesianLayout } from './chart-cartesian';
+import type { AxisTick, CartesianLayout } from './chart-cartesian';
 import { gridInk, RECHARTS_INK } from './chart-look.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -25,8 +26,8 @@ export function ChartGrid({ layout, variant, ...size }: Size & { layout: Cartesi
   const { plot, grid } = layout;
   const { stroke, opacity } = gridInk(useUiTheme(), variant);
   const lines = [
-    ...grid.horizontal.map((y) => across(y, plot.left, plot.right)),
-    ...grid.vertical.map((x) => down(x, plot.top, plot.bottom)),
+    ...grid.horizontal.map((y) => across(y, plot.x0, plot.x1)),
+    ...grid.vertical.map((x) => down(x, plot.y0, plot.y1)),
   ];
   return (
     <Svg {...size} style={styles.layer}>
@@ -39,10 +40,10 @@ export function ChartGrid({ layout, variant, ...size }: Size & { layout: Cartesi
 export function AxisLines({ layout, ...size }: Size & { layout: CartesianLayout }): React.JSX.Element {
   const { plot, valueAxis, categoryAxis } = layout;
   const lines = [
-    across(plot.bottom, plot.left, plot.right),
-    ...categoryAxis.map((tick) => down(tick.at, plot.bottom, plot.bottom + CARTESIAN.tickSize)),
-    ...(valueAxis ? [down(plot.left, plot.top, plot.bottom)] : []),
-    ...(valueAxis ?? []).map((tick) => across(tick.at, plot.left - CARTESIAN.tickSize, plot.left)),
+    across(plot.y1, plot.x0, plot.x1),
+    ...categoryAxis.map((tick) => down(tick.at, plot.y1, plot.y1 + CARTESIAN.tickSize)),
+    ...(valueAxis ? [down(plot.x0, plot.y0, plot.y1)] : []),
+    ...(valueAxis ?? []).map((tick) => across(tick.at, plot.x0 - CARTESIAN.tickSize, plot.x0)),
   ];
   return (
     <Svg {...size} style={styles.layer}>
@@ -80,12 +81,12 @@ const keyed = (ticks: readonly AxisTick[]): Array<AxisTick & { key: string }> =>
 export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxisLabel, yAxisLabel, style }: AxisTextsProps): React.JSX.Element {
   const { plot, valueAxis, categoryAxis } = layout;
   const reach = CARTESIAN.tickSize + tickMargin;
-  const categoryY = plot.bottom + reach + CATEGORY_MIDDLE_EM * em;
+  const categoryY = plot.y1 + reach + CATEGORY_MIDDLE_EM * em;
   const name = { ...style, color: RECHARTS_INK.axisName };
   return (
     <View style={styles.layer}>
       {keyed(valueAxis ?? []).map((tick) => (
-        <Text key={tick.key} numberOfLines={1} style={[styles.label, style, { right: width - plot.left + reach, top: tick.textAt - line / 2 }]}>
+        <Text key={tick.key} numberOfLines={1} style={[styles.label, style, { right: width - plot.x0 + reach, top: tick.textAt - line / 2 }]}>
           {tick.text}
         </Text>
       ))}
@@ -95,12 +96,12 @@ export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxi
         </CentredText>
       ))}
       {xAxisLabel ? (
-        <CentredText x={(plot.left + plot.right) / 2} y={categoryY + line} width={width} line={line} style={name}>
+        <CentredText x={(plot.x0 + plot.x1) / 2} y={categoryY + line} width={width} line={line} style={name}>
           {xAxisLabel}
         </CentredText>
       ) : null}
       {yAxisLabel ? (
-        <Text numberOfLines={1} style={[styles.label, name, { left: nameStrip.left, width: nameStrip.width, top: (plot.top + plot.bottom - line) / 2 }]}>
+        <Text numberOfLines={1} style={[styles.label, name, { left: nameStrip.left, width: nameStrip.width, top: (plot.y0 + plot.y1 - line) / 2 }]}>
           {yAxisLabel}
         </Text>
       ) : null}

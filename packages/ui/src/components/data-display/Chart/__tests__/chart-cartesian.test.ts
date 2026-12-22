@@ -2,9 +2,9 @@ import { getNiceTickValues } from 'recharts';
 import { describe, expect, it } from 'vitest';
 
 import golden from './chart-cartesian.golden.json';
-import { chartMargin, presetOf, resolveSeries } from '../Chart.metrics';
+import { barDesignPx, chartMargin, presetOf, resolveSeries } from '../Chart.metrics';
 import type { ChartProps } from '../Chart.types';
-import { barDesignPx, resolveAxisConfig } from '../chart-axis.base';
+import { resolveCategoryLabels } from '../chart-axis.base';
 import { cartesianLayout, type CartesianInput, type CartesianKind, type CartesianLayout } from '../chart-cartesian';
 import { niceTicks } from '../chart-scale';
 
@@ -32,7 +32,7 @@ function inputOf(painted: Painted): CartesianInput {
   const props = painted.props as unknown as ChartProps;
   const xAxisKey = props.xAxisKey ?? 'name';
   const { fontPx, tickMarginPx: tickMargin } = presetOf(props.size);
-  const axis = resolveAxisConfig(props, tickMargin);
+  const axis = resolveCategoryLabels(props);
   return {
     kind: props.type as CartesianKind,
     data: props.data,
@@ -57,7 +57,7 @@ function inputOf(painted: Painted): CartesianInput {
   };
 }
 
-const numbers = (path: string): number[] => (path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+const numbers = (d: string): number[] => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 function expectClose(actual: readonly number[], expected: readonly number[], what: string): void {
   expect(actual.length, `${what}: how many numbers`).toBe(expected.length);

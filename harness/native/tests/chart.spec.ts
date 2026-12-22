@@ -32,6 +32,10 @@ function expectSameCurve(drawn: string | null, web: string): void {
   wanted.forEach((value, at) => expect(Math.abs((got[at] ?? NaN) - value), `number ${at}`).toBeLessThan(0.1));
 }
 
+/** The one line of a colour. */
+const curveOf = (page: Page, chart: string, stroke: string): Promise<string | null> =>
+  page.getByTestId(`${chart}-plot`).locator(`path[stroke="${stroke}"][fill="none"]`).getAttribute('d');
+
 /** The box around every bar of one colour, in the plot's own pixels. */
 async function barsBox(page: Page, chart: string, fill: string): Promise<number[]> {
   const boxes = await page.getByTestId(`${chart}-plot`).locator(`path[fill="${fill}"]`).evaluateAll((bars) =>
@@ -45,7 +49,7 @@ test.describe('the charts of the native build', () => {
   test('a line follows the web’s curve, over the web’s ticks', async ({ page }) => {
     await openGallery(page);
     const plot = page.getByTestId('chart-line-plot');
-    expectSameCurve(await plot.locator(`path[stroke="${SALES}"][stroke-width="2"][fill="none"]`).first().getAttribute('d'), WEB.curve);
+    expectSameCurve(await curveOf(page, 'chart-line', SALES), WEB.curve);
     for (const tick of ['0', '2500', '5000', '7500', '10000', 'Jan', 'Jun']) await expect(plot.getByText(tick, { exact: true })).toBeVisible();
     await expect(page.getByTestId('chart-line-legend')).toContainText('Revenue');
     await page.getByTestId('section-chart').screenshot({ path: 'test-results/chart.png' });
@@ -60,10 +64,8 @@ test.describe('the charts of the native build', () => {
 
   test('an area and a line over bars keep the web’s curves', async ({ page }) => {
     await openGallery(page);
-    const area = page.getByTestId('chart-area-plot').locator(`path[stroke="${SALES}"][fill="none"]`).first();
-    expectSameCurve(await area.getAttribute('d'), WEB.curve);
-    const over = page.getByTestId('chart-composed-plot').locator(`path[stroke="${REVENUE}"][fill="none"]`).first();
-    expectSameCurve(await over.getAttribute('d'), WEB.overBars);
+    expectSameCurve(await curveOf(page, 'chart-area', SALES), WEB.curve);
+    expectSameCurve(await curveOf(page, 'chart-composed', REVENUE), WEB.overBars);
   });
 
   test('a press on the plot gives back the row under it', async ({ page }) => {

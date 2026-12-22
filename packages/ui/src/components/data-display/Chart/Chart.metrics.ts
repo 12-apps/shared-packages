@@ -73,3 +73,27 @@ export function resolveSeries(
       color: palette[index % palette.length],
     }));
 }
+
+/** Bars in design px: the corner radius and the thickness cap, unless the caller says otherwise. */
+export const barDesignPx = (props: Pick<ChartProps, 'barRadius' | 'maxBarWidth' | 'stacked'>): { radius: number; maxSize: number } => ({
+  // A stacked segment rounded on its top corners tears a notch out of the
+  // segment above it, so stacks stay square.
+  radius: props.stacked ? 0 : (props.barRadius ?? 3),
+  maxSize: props.maxBarWidth ?? 38,
+});
+
+/** Recharts' own numbers, which the web chart leaves as they are. */
+export const CARTESIAN = {
+  /** Length of a tick mark. */
+  tickSize: 6,
+  /** Ticks asked of the value axis. */
+  valueTicks: 5,
+  /** Space kept between two tick labels. */
+  tickGap: 5,
+  /** Space between the value axis' name and its ticks. */
+  axisLabelGap: 5,
+  /** Share of a category's band left empty at each side of its bars. */
+  bandPadding: 0.1,
+  /** Space between two bars of one category. */
+  barGap: 4,
+} as const;

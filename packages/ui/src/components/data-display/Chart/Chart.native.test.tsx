@@ -61,7 +61,7 @@ async function draw(props: Partial<ChartProps> = {}, size: [number, number] = [3
 
 const plot = (): HTMLElement => screen.getByTestId('c-plot');
 const paths = (match: string): Element[] => [...plot().querySelectorAll(`path${match}`)];
-const attributes = (match: string, name: string): Array<string | null> => paths(match).map((path) => path.getAttribute(name));
+const attributes = (match: string, name: string): Array<string | null> => paths(match).map((mark) => mark.getAttribute(name));
 /** The plot's bottom: where the category axis' line is. */
 const floor = (): number => Number(/M[\d.]+,([\d.]+)H/.exec(attributes('[stroke="#666"]', 'd')[0] ?? '')?.[1]);
 /** A label of the plot, by its text. */
@@ -84,9 +84,9 @@ describe('Chart (native)', () => {
   describe('its box', () => {
     it('draws nothing until it has a width, then draws', async () => {
       render(chartOf({}));
-      expect(screen.queryByTestId('c-plot')).toBeNull();
+      expect(screen.queryAllByTestId('c-plot')).toHaveLength(0);
       await layOut(screen.getByTestId('c-container'), 0, 400);
-      expect(screen.queryByTestId('c-plot')).toBeNull();
+      expect(screen.queryAllByTestId('c-plot')).toHaveLength(0);
       await layOut(screen.getByTestId('c-container'), 358, 400);
       await waitFor(() => expect(paths('[stroke="#111111"]').length).toBeGreaterThan(0));
     });
@@ -118,7 +118,7 @@ describe('Chart (native)', () => {
     it('leaves the plot out, not inside out, in a box too small for its axes', async () => {
       await draw({ onClick: vi.fn(), height: 60 }, [358, 60]);
       expect(paths('')).toHaveLength(0);
-      expect(screen.queryByTestId('c-press')).toBeNull();
+      expect(screen.queryAllByTestId('c-press')).toHaveLength(0);
       expect(screen.getByTestId('c-legend').textContent).toBe('CustoVendas');
     });
 
@@ -184,7 +184,7 @@ describe('Chart (native)', () => {
           { dataKey: 'sales', type: 'area', color: '#333333' },
         ],
       });
-      const inks = paths('').map((path) => [path.getAttribute('fill'), path.getAttribute('stroke')].find((ink) => /^#(.)\1{5}$/.test(ink ?? '')));
+      const inks = paths('').map((mark) => [mark.getAttribute('fill'), mark.getAttribute('stroke')].find((ink) => /^#(.)\1{5}$/.test(ink ?? '')));
       expect(inks.filter(Boolean)).toEqual(['#333333', '#333333', '#222222', '#111111', '#111111']);
     });
 
@@ -197,7 +197,7 @@ describe('Chart (native)', () => {
         ],
       });
       expect(paths('[stroke="#111111"][fill="#fff"]')).toHaveLength(1);
-      expect(screen.getByTestId('c-legend').querySelector('[data-legend-dashed]')).toBeNull();
+      expect(screen.getByTestId('c-legend').querySelectorAll('[data-legend-dashed]')).toHaveLength(0);
     });
 
     it('gives a composed chart only its series’ colour, and recharts’ thinner line', async () => {
@@ -323,7 +323,7 @@ describe('Chart (native)', () => {
       await layOut(screen.getByTestId('c-legend').parentElement as Element, 338, 64);
       await waitFor(() => expect(floor()).toBeLessThan(one - 30));
       rerender(chartOf({ showLegend: false }));
-      expect(screen.queryByTestId('c-legend')).toBeNull();
+      expect(screen.queryAllByTestId('c-legend')).toHaveLength(0);
       expect(floor()).toBeGreaterThan(one);
     });
   });
@@ -336,7 +336,7 @@ describe('Chart (native)', () => {
 
     it('says nothing of a chart with no value', async () => {
       await draw({ data: [] });
-      expect(screen.queryByRole('img')).toBeNull();
+      expect(screen.queryAllByRole('img')).toHaveLength(0);
       expect(plot().getAttribute('aria-hidden')).toBe('true');
     });
 
@@ -356,7 +356,7 @@ describe('Chart (native)', () => {
       const onClick = vi.fn();
       await draw({ onClick });
       const target = screen.getByTestId('c-press');
-      expect(target.getAttribute('tabindex')).toBe('-1');
+      expect(target.outerHTML).toContain('tabindex="-1"');
       fireEvent.mouseDown(target, { clientX: x, clientY: 5, buttons: 1 });
       fireEvent.mouseUp(target, { clientX: x, clientY: 5 });
       fireEvent.click(target, { clientX: x, clientY: 5 });
@@ -366,7 +366,7 @@ describe('Chart (native)', () => {
 
     it('has no target without a handler', async () => {
       await draw();
-      expect(screen.queryByTestId('c-press')).toBeNull();
+      expect(screen.queryAllByTestId('c-press')).toHaveLength(0);
     });
 
     it('never picks a row with no category', () => {
@@ -383,7 +383,7 @@ describe('Chart (native)', () => {
       expect(screen.getByTestId('c-loading-spinner').outerHTML).toMatch(/#d32f2f|211, ?47, ?47/i);
       const { alignItems, justifyContent } = getComputedStyle(screen.getByTestId('c-loading'));
       expect([alignItems, justifyContent]).toEqual(['center', 'center']);
-      expect(screen.queryByText('Vendas')).toBeNull();
+      expect(screen.queryAllByText('Vendas')).toHaveLength(0);
     });
 
     it('wears neon on every part', async () => {

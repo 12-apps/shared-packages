@@ -58,23 +58,19 @@ export function truncateTickLabel(value: unknown, maxChars: number): string {
   return `${text.slice(0, maxChars - 1)}…`;
 }
 
-/** Resolved geometry for the shared cartesian axes. */
-export interface CartesianAxisConfig {
-  /** Gap between an axis line and its tick labels, px. */
-  tickMargin: number;
+/** Which categories are labelled, and how. */
+export interface CategoryLabels {
   /** Explicit category ticks once thinning applies; `undefined` = Recharts decides. */
   categoryTicks: Array<string | number> | undefined;
   /** Category tick label formatter (truncation). */
   tickFormatter: (value: unknown) => string;
 }
 
-export function resolveAxisConfig(
+export function resolveCategoryLabels(
   props: Pick<ChartProps, 'data' | 'xAxisKey' | 'maxCategoryTicks' | 'tickLabelMaxChars'>,
-  tickMargin: number,
-): CartesianAxisConfig {
+): CategoryLabels {
   const maxChars = props.tickLabelMaxChars ?? DEFAULT_TICK_LABEL_MAX_CHARS;
   return {
-    tickMargin,
     categoryTicks: selectCategoryTicks(
       categoryValues(props.data, props.xAxisKey ?? 'name'),
       props.maxCategoryTicks ?? DEFAULT_MAX_CATEGORY_TICKS,
@@ -82,11 +78,3 @@ export function resolveAxisConfig(
     tickFormatter: (value: unknown) => truncateTickLabel(value, maxChars),
   };
 }
-
-/** Bars in design px: the corner radius and the thickness cap, unless the caller says otherwise. */
-export const barDesignPx = (props: Pick<ChartProps, 'barRadius' | 'maxBarWidth' | 'stacked'>): { radius: number; maxSize: number } => ({
-  // A stacked segment rounded on its top corners tears a notch out of the
-  // segment above it, so stacks stay square.
-  radius: props.stacked ? 0 : (props.barRadius ?? 3),
-  maxSize: props.maxBarWidth ?? 38,
-});
