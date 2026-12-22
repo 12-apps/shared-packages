@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Command } from '../../components/form/Command/Command';
 import { commandInkTheme } from '../../components/form/Command/Command.styles';
 import { Box } from '../../components/layout/Box/Box';
-import { Card } from '../../components/layout/Card/Card';
+import { Card, CardHeader } from '../../components/layout/Card/Card';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { Text } from '../../components/typography/Text/Text';
 import { createTheme, ThemeProvider, type Theme } from '../../mui/styles';
@@ -55,6 +55,17 @@ describe.each(CASES)('$mode, declared $text, $primary', (one) => {
       expect(exactSeen(inkOf(id), primary.main), id).toBeGreaterThanOrEqual(text);
       expect(exactSeen(inkOf(id), themeHoverFill(theme, primary)), id).toBeGreaterThanOrEqual(text);
     }
+  });
+
+  it('the subtitle of a gradient Card writes the ink of the fill, and stays muted on paper', () => {
+    show(
+      <Card variant="gradient">
+        <CardHeader title="Total" subtitle={<span data-testid="on-fill">Hoje</span>} />
+        <Card><CardHeader title="Total" subtitle={<span data-testid="on-paper">Hoje</span>} /></Card>
+      </Card>,
+    );
+    expect(exactSeen(inkOf('on-fill'), primary.main)).toBeGreaterThanOrEqual(text);
+    expect(inkOf('on-paper')).not.toBe(inkOf('on-fill'));
   });
 
   it('a Text on its own ground inside that Card, or with its own colour, keeps it', () => {

@@ -70,8 +70,8 @@ export const cardTitleStyle = (
 
 /**
  * MUI's header subheader: `body1` (or `body2` beside an avatar), in the muted
- * ink — which does NOT follow the card's own ink, because MUI's `CardHeader`
- * pins the subheader to `textSecondary` explicitly rather than inheriting.
+ * ink. On a gradient card it takes the card's own ink instead: the page's grey
+ * does not read on the brand.
  */
 export const cardSubtitleStyle = (theme: UiTheme, hasAvatar: boolean): TextStyle => ({
   ...muiTypeStyle(theme, hasAvatar ? 'body2' : 'body1'),
@@ -116,7 +116,7 @@ export function CardHeader({
         {subtitle != null ? (
           <RNText
             testID={childTestId(others, 'subtitle', 'card')}
-            style={cardSubtitleStyle(theme, hasAvatar)}
+            style={[cardSubtitleStyle(theme, hasAvatar), ink !== null && { color: ink }]}
           >
             {subtitle}
           </RNText>

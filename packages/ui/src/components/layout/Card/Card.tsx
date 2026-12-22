@@ -224,6 +224,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
   children,
   ...others
 }) => {
+  const onFill = React.useContext(CardInkContext) !== null;
   const ownTestId = resolveTestId(others, 'card-header');
   const props = withoutTestIdProps(others);
 
@@ -247,6 +248,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
       } as Record<string, unknown>}
       subheaderTypographyProps={{
         'data-testid': childTestId(others, 'subtitle', 'card'),
+        ...(onFill && { color: 'inherit' }),
       } as Record<string, unknown>}
       {...props}
     />

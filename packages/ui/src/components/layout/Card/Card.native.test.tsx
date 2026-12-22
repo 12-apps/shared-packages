@@ -195,10 +195,7 @@ describe('Card (native)', () => {
     expect(screen.getByText('solto')).toHaveStyle({ color: ink });
     expect(screen.getByTestId('hdr-title')).toHaveStyle({ color: ink });
     expect(screen.getByText('dentro')).toHaveStyle({ color: ink });
-    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink.
-    expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({
-      color: theme.palette.text.secondary,
-    });
+    expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({ color: ink });
   });
 
   it('leaves the slots on the body ink under a card that does not flip it', () => {
