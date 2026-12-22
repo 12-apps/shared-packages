@@ -1401,6 +1401,8 @@ new rows of it. Every sentence takes the marketplace's name from the facts, so
 a new marketplace needs no code on the screen.
 
 **What the host passes.** One new required key, `order`; nothing has a default.
+It breaks every call of `createWebMarketplace` that lacks it, a host that mounts
+only the connections card included: pass it in the same change as the bump.
 
 ```ts
 createWebMarketplace({
