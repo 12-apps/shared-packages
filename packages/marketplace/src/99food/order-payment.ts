@@ -10,7 +10,7 @@ import { centsAt, codeAt } from "./order-read";
  */
 
 interface Channel {
-  /** 99Food's own name for it. */
+  /** 99Food's name for it; a meal voucher's is its brand. */
   name: string;
   method: MarketplacePaymentMethod;
   /** Collected by whoever hands the order over. */
@@ -34,14 +34,14 @@ const CHANNELS: ReadonlyMap<number, Channel> = new Map([
   [229, { name: "NuPay", method: "DIGITAL_WALLET" }],
   [234, { name: "Apple Pay", method: "DIGITAL_WALLET" }],
   [235, { name: "Apple Pay", method: "DIGITAL_WALLET" }],
-  [257, { name: "Vale Refeição Pluxee", method: "MEAL_VOUCHER" }],
-  [258, { name: "Vale Refeição Ticket", method: "MEAL_VOUCHER" }],
-  [259, { name: "Vale Refeição VR", method: "MEAL_VOUCHER" }],
-  [260, { name: "Vale Refeição Alelo", method: "MEAL_VOUCHER" }],
+  [257, { name: "Pluxee", method: "MEAL_VOUCHER" }],
+  [258, { name: "Ticket", method: "MEAL_VOUCHER" }],
+  [259, { name: "VR", method: "MEAL_VOUCHER" }],
+  [260, { name: "Alelo", method: "MEAL_VOUCHER" }],
   [261, { name: "NEQUI", method: "DIGITAL_WALLET" }],
   [262, { name: "POS Credit Card", method: "CREDIT", atTheDoor: true }],
   [263, { name: "POS Debit Card", method: "DEBIT", atTheDoor: true }],
-  [264, { name: "POS Vale Refeição", method: "MEAL_VOUCHER", atTheDoor: true }],
+  [264, { name: "POS Meal Voucher", method: "MEAL_VOUCHER", atTheDoor: true }],
   [272, { name: "Google Pay", method: "DIGITAL_WALLET" }],
   [273, { name: "Google Pay", method: "DIGITAL_WALLET" }],
   [280, { name: "PIX", method: "PIX" }],

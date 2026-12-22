@@ -424,7 +424,7 @@ order has been seen yet: the tests read the examples of 99Food's docs.
 |---|---|
 | a line | `order_items[]`: `amount`, `sku_price`, `remark`. Its SKU is `app_item_id`, else its `name`, else `mdu_id` (which changes with the options chosen) |
 | an option | `sub_item_list[]`, nested ones flattened; its quantity is for the whole line |
-| `totalCents` | `customer_need_paying_money`, else `real_pay_price`, else items + delivery + fees - discounts (a delivery by 99Food states no total) |
+| `totalCents` | `customer_need_paying_money`, else `real_pay_price` (0 is unstated), else items + delivery + fees - discounts (a delivery by 99Food states no total) |
 | `deliveryFeeCents` | `delivery_price`, else `store_charged_delivery_price` less `delivery_discount`, else null |
 | `additionalFees` | `others_fees`: `SMALL_ORDER_PRICE`, `SERVICE_PRICE`, `MEAL_TOP_UP_PRICE`, `TOTAL_TIP_MONEY` (the tip only when the total holds it) |
 | `discounts` | `promotions[]`: `shop_subside_price` is `MERCHANT`, the rest `MARKETPLACE`; what no promotion explains is `OTHER`. Delivery promotions (types 3 and 12) are left out: the fee is net of them |

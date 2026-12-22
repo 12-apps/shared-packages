@@ -140,6 +140,13 @@ describe("money", () => {
     expect(must(withPrice({ customer_need_paying_money: 0 }))).toMatchObject({ totalCents: 3180700, additionalFees: [] });
   });
 
+  it("[guard] reads a stated total of 0 as unstated, and a free order as 0", () => {
+    const zero = { customer_need_paying_money: 0, real_pay_price: 0 };
+    expect(must(withPrice(zero)).totalCents).toBe(3280700);
+    const free = must(pickup({ price: { order_price: 1000, items_discount: 1000, ...zero }, promotions: [{ promo_type: 11, promo_discount: 1000 }] }));
+    expect(free).toMatchObject({ totalCents: 0, payments: { prepaidCents: 0, pendingCents: 0 } });
+  });
+
   it("takes the delivery's promotions off its original price when only that is stated", () => {
     expect(must(platformDelivery({ price: { order_price: 4590000, store_charged_delivery_price: 900, delivery_discount: 400 } }))).toMatchObject({
       deliveryFeeCents: 500,

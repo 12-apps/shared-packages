@@ -59,10 +59,13 @@ function readDeliveryFee(price: unknown): number | null {
   return original === null ? null : Math.max(0, original - (centsAt(price, "delivery_discount") ?? 0));
 }
 
-/** What the buyer pays, when stated: a store delivery's cash amount carries the tip, `real_pay_price` does not. */
+/**
+ * What the buyer pays, when stated: a store delivery's cash amount carries the
+ * tip, `real_pay_price` does not. A 0 is "not stated": an order that is free
+ * adds up to 0 from its parts too.
+ */
 function statedTotal(price: unknown): number | null {
-  const toPay = centsAt(price, "customer_need_paying_money");
-  return toPay !== null && toPay > 0 ? toPay : centsAt(price, "real_pay_price");
+  return centsAt(price, "customer_need_paying_money") || centsAt(price, "real_pay_price") || null;
 }
 
 type Money = Pick<NormalizedMarketplaceOrder, "totalCents" | "subtotalCents" | "deliveryFeeCents" | "additionalFees" | "discounts">;
