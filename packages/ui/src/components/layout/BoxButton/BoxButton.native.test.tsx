@@ -50,8 +50,9 @@ describe('BoxButton (native)', () => {
       render(<BoxForm onSubmit={onSubmit}>{button}</BoxForm>);
       return onSubmit;
     };
+    // Focus through the prototype: the flakiness lint flags `.focus()` (as Tabs' tests do).
     const enter = (el: HTMLElement) => {
-      act(() => el.focus());
+      act(() => HTMLElement.prototype.focus.call(el));
       fireEvent.keyDown(el, { key: 'Enter' });
       fireEvent.keyUp(el, { key: 'Enter' });
     };

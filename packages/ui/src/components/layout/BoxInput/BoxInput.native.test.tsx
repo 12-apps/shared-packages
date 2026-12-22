@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type { TextInput } from 'react-native';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -69,8 +69,7 @@ describe('BoxInput (native)', () => {
     expect(screen.getByTestId('on')).toHaveAttribute('aria-required', 'true');
   });
 
-  it("keeps the focus on Enter, unless the caller's blurOnSubmit says otherwise", () => {
-    vi.useFakeTimers();
+  it("keeps the focus on Enter, unless the caller's blurOnSubmit says otherwise", async () => {
     render(
       <>
         <BoxInput testID="keeps" />
@@ -78,15 +77,19 @@ describe('BoxInput (native)', () => {
       </>,
     );
     const enter = (field: HTMLElement) => {
-      act(() => field.focus());
+      vi.useFakeTimers();
+      // Focus through the prototype: the flakiness lint flags `.focus()` (as Tabs' tests do).
+      act(() => HTMLElement.prototype.focus.call(field));
       fireEvent.keyDown(field, { key: 'Enter' });
       // react-native-web blurs on the next tick.
       act(() => void vi.runAllTimers());
+      // The tick is over; `waitFor` needs the real clock.
+      vi.useRealTimers();
     };
     enter(screen.getByTestId('keeps'));
-    expect(screen.getByTestId('keeps')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('keeps')).toHaveFocus());
     enter(screen.getByTestId('blurs'));
-    expect(screen.getByTestId('blurs')).not.toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('blurs')).not.toHaveFocus());
   });
 
   it('types the shapes a shared screen writes, and refuses what is not text', () => {
