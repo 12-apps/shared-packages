@@ -120,3 +120,13 @@ export function SelectListSections(): React.JSX.Element {
     </Stack>
   );
 }
+
+/** A page with no `ScrollView`: taller than the window, so in a browser the document itself scrolls. */
+export function SelectListDocument(): React.JSX.Element {
+  return (
+    <View testID="gallery-select-document" style={{ padding: 16, height: 2400 }}>
+      <View style={{ height: 240 }} />
+      <Field id="last" />
+    </View>
+  );
+}

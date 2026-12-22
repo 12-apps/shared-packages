@@ -2,6 +2,7 @@ import * as React from 'react';
 import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+import { usePageLock } from '../../../platform/page-lock.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
 
@@ -35,6 +36,7 @@ const noop = (): void => undefined;
  * the panels under it, which the platform draws above them. Escape (react-native-web)
  * and Android's Back close it through `onRequestClose`, and VoiceOver's
  * two-finger scrub, the only such way out on iOS, through `onAccessibilityEscape`;
+ * in a browser the page under it does not scroll while it is open;
  * the focus lands on `initialFocusRef` once it is shown. No paper, no veil, no chrome: the caller's
  * children fill it, as a column.
  */
@@ -47,6 +49,7 @@ export function TopLayer({
   closeOnEscape = true,
   dataTestId,
 }: TopLayerProps): React.JSX.Element {
+  usePageLock(open);
   // Once the `Modal` is shown, not when it mounts. In react-native-web the focus
   // trap of the `Modal` under this one still stands then, and pulls the focus
   // back. `onShow` hands the trap over in the same render as this count, and a

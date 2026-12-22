@@ -41,6 +41,22 @@ async function unreachable(page: Page, id: string): Promise<string[]> {
   }, id);
 }
 
+/** Asks the document for a scroll: the wheel beside the open list, a finger on it, or the keyboard. */
+async function scrollBy(page: Page, way: 'wheel' | 'swipe' | 'PageDown'): Promise<void> {
+  if (way === 'PageDown') return page.keyboard.press('PageDown');
+  if (way === 'wheel') {
+    await page.mouse.move(195, 700);
+    return page.mouse.wheel(0, 150);
+  }
+  const touch = await page.context().newCDPSession(page);
+  const at = (y: number) => [{ x: 195, y }];
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(440) });
+  for (const y of [400, 340, 280, 220]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y) });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
 const FRAMES = [
   [390, 844],
   [1280, 800],
@@ -122,26 +138,24 @@ test.describe("a Select's open list is above the page", () => {
     }
   });
 
-  for (const [dialog, ids] of [
-    ['list-dialog', ['usable-few', 'usable-many']],
-    ['plain-dialog', ['plain-few', 'plain-many']],
+  for (const [dialog, field, chosen] of [
+    ['list-dialog', 'usable-few', 'beta'],
+    ['list-dialog', 'usable-many', 'n30'],
+    ['plain-dialog', 'plain-few', 'beta'],
+    ['plain-dialog', 'plain-many', 'n30'],
   ] as const) {
-    test(`in ${dialog} the list opens on the chosen option, and Enter keeps it`, async ({ page }) => {
+    test(`${field}, in a dialog: the list opens on the chosen option, and Enter keeps it`, async ({ page }) => {
       await openPage(page, 390, 844);
       await page.getByTestId(`${dialog}-open`).click();
-      for (const id of ids) {
-        const chosen = id.endsWith('few') ? 'beta' : 'n30';
-        const option = page.getByTestId(`${id}-option-${chosen}`);
-        for (const way of ['Enter', 'Space', 'ArrowDown', 'click'] as const) {
-          const field = page.getByTestId(`${id}-select`);
-          await (way === 'click' ? field.click() : field.press(way));
-          await expectFocusOn(page, `${id}-option-${chosen}`);
-          await expect(option).toBeInViewport({ ratio: 1 });
-          await page.keyboard.press('Enter');
-          await expect(page.getByRole('listbox')).toHaveCount(0);
-          await expect(page.getByTestId(`${id}-value`), way).toHaveText(`Escolhido: ${chosen}`);
-          await expectFocusOn(page, `${id}-select`);
-        }
+      for (const way of ['Enter', 'Space', 'ArrowDown', 'click']) {
+        if (way === 'click') await page.getByTestId(`${field}-select`).click();
+        else await page.getByTestId(`${field}-select`).press(way);
+        await expectFocusOn(page, `${field}-option-${chosen}`);
+        await expect(page.getByTestId(`${field}-option-${chosen}`)).toBeInViewport({ ratio: 1 });
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('listbox')).toHaveCount(0);
+        await expect(page.getByTestId(`${field}-value`), way).toHaveText(`Escolhido: ${chosen}`);
+        await expectFocusOn(page, `${field}-select`);
       }
     });
   }
@@ -171,4 +185,29 @@ test.describe("a Select's open list is above the page", () => {
     await page.mouse.wheel(0, 100);
     await expect.poll(async () => (await field.boundingBox())?.y).toBeCloseTo((before?.y ?? 0) - 100, 0);
   });
+
+  for (const way of ['wheel', 'swipe', 'PageDown'] as const) {
+    test(`on a page whose document scrolls, a ${way} never parts the list from its field`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto('/?view=select-list-document');
+      // Expo's own page never scrolls; this one does, as an app without a `ScrollView` does.
+      await page.addStyleTag({ content: 'html, body, #root { height: auto } body { overflow: visible }' });
+      const top = async (): Promise<number> => (await page.getByTestId('last-select').boundingBox())?.y ?? NaN;
+      const before = await top();
+      await openList(page, 'last');
+      await scrollBy(page, way);
+      // The list hangs from the field, and the page under it has not moved.
+      const list = await page.getByRole('listbox').boundingBox();
+      const field = await page.getByTestId('last-select').boundingBox();
+      expect(list?.y).toBeCloseTo((field?.y ?? 0) + (field?.height ?? 0), 0);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      // Closed, the page scrolls again, and from where it was: a scroll it had taken would add up.
+      await page.mouse.move(195, 700);
+      await page.mouse.wheel(0, 90);
+      await expect.poll(top).toBeCloseTo(before - 90, 0);
+      await context.close();
+    });
+  }
 });

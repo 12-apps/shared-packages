@@ -7,7 +7,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { CameraSection } from './CameraSections';
 import { Gallery, OverlaySections } from './Gallery';
-import { SelectListSections } from './SelectListSections';
+import { SelectListDocument, SelectListSections } from './SelectListSections';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -22,8 +22,9 @@ function queryParam(name: string): string | null {
  * the overlay sections alone, so a viewport-sized shot holds them, and
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
  * the camera. `?view=select-list` renders the places a `Select`'s open list has
- * to escape. The toast container is written in the root view, beside the
- * `Screen`, as an app writes it.
+ * to escape, and `?view=select-list-document` one on a page whose document
+ * scrolls, with no `Screen` around it. The toast container is written in the
+ * root view, beside the `Screen`, as an app writes it.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -34,19 +35,23 @@ export function App(): React.JSX.Element {
     <UiProvider theme={theme}>
       <ToastProvider>
         <View style={{ flex: 1 }}>
-          <Screen dataTestId="app-root" p={2} gap={3}>
-            {queryParam('view') === 'overlays' ? (
-              <Stack gap={3} testID="gallery-overlays">
-                <OverlaySections />
-              </Stack>
-            ) : queryParam('view') === 'camera' ? (
-              <CameraSection />
-            ) : queryParam('view') === 'select-list' ? (
-              <SelectListSections />
-            ) : (
-              <Gallery />
-            )}
-          </Screen>
+          {queryParam('view') === 'select-list-document' ? (
+            <SelectListDocument />
+          ) : (
+            <Screen dataTestId="app-root" p={2} gap={3}>
+              {queryParam('view') === 'overlays' ? (
+                <Stack gap={3} testID="gallery-overlays">
+                  <OverlaySections />
+                </Stack>
+              ) : queryParam('view') === 'camera' ? (
+                <CameraSection />
+              ) : queryParam('view') === 'select-list' ? (
+                <SelectListSections />
+              ) : (
+                <Gallery />
+              )}
+            </Screen>
+          )}
           <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
         </View>
       </ToastProvider>
