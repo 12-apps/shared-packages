@@ -53,8 +53,7 @@ export function displayAcrossRail(
   return { display: narrow, [atLeastRail(theme, breakpoint)]: { display: wide } };
 }
 
-/** Minimum touch target, in px. Held down to 320px-wide phones, deliberately. */
-export const TOUCH_TARGET = 44;
+export { TOUCH_TARGET } from './SettingsLayout.metrics';
 
 /**
  * Palette role per situation.
