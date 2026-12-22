@@ -19,33 +19,33 @@ const FIELD: AnchorRect = { x: 16, y: 120, width: 288, height: 56 };
 const LAYER: AnchorRect = { x: 0, y: 0, width: 320, height: 640 };
 const HIDDEN: AnchorRect = { x: 0, y: 0, width: 0, height: 0 };
 
-/** What the device answers for the field; each measure reads it. */
-let field = FIELD;
-const measureField = vi.fn((done: (x: number, y: number, width: number, height: number) => void) =>
-  done(field.x, field.y, field.width, field.height),
-);
-const views = {
-  field: { current: { measureInWindow: measureField } },
-  layer: {
-    current: {
-      measureInWindow: (done: (x: number, y: number, width: number, height: number) => void) =>
-        done(LAYER.x, LAYER.y, LAYER.width, LAYER.height),
-    },
-  },
-};
+type Done = (x: number, y: number, width: number, height: number) => void;
+const answer = ({ x, y, width, height }: AnchorRect, done: Done): void => done(x, y, width, height);
 
-const rendered = vi.fn<(boxes: Record<'field' | 'layer', AnchorRect> | null) => void>();
-
-function Follower(): null {
-  rendered(useFollowedBoxes(views));
-  return null;
+/** A field and its layer, followed. `move` changes what the device answers for the field from then on. */
+function follow() {
+  const measured = vi.fn((done: Done) => answer(FIELD, done));
+  const drawn = vi.fn<(boxes: Record<'field' | 'layer', AnchorRect> | null) => void>();
+  const views = {
+    field: { current: { measureInWindow: measured } },
+    layer: { current: { measureInWindow: (done: Done) => answer(LAYER, done) } },
+  };
+  function Follower(): null {
+    drawn(useFollowedBoxes(views));
+    return null;
+  }
+  const view = render(<Follower />);
+  return {
+    measured,
+    drawn,
+    close: () => view.rerender(<></>),
+    unmount: view.unmount,
+    move: (to: AnchorRect) => void measured.mockImplementation((done) => answer(to, done)),
+  };
 }
 
 beforeEach(() => {
   frames.clear();
-  field = FIELD;
-  measureField.mockClear();
-  rendered.mockClear();
   vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
     asked += 1;
     frames.set(asked, run);
@@ -57,44 +57,40 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('useFollowedBoxes (native)', () => {
   it('follows a view that moves with no event of its own', () => {
-    render(<Follower />);
-    expect(rendered).toHaveBeenLastCalledWith({ field: FIELD, layer: LAYER });
-    field = { ...FIELD, y: 40 };
+    const { drawn, move } = follow();
+    expect(drawn).toHaveBeenLastCalledWith({ field: FIELD, layer: LAYER });
+    move({ ...FIELD, y: 40 });
     drawFrame();
-    expect(rendered).toHaveBeenLastCalledWith({ field: { ...FIELD, y: 40 }, layer: LAYER });
+    expect(drawn).toHaveBeenLastCalledWith({ field: { ...FIELD, y: 40 }, layer: LAYER });
   });
 
-  it.each([
-    ['closed', ({ rerender }: ReturnType<typeof render>) => rerender(<></>)],
-    ['unmounted', ({ unmount }: ReturnType<typeof render>) => unmount()],
-  ])('asks for no frame and no measure once %s', (_how, end) => {
-    const view = render(<Follower />);
+  it.each(['close', 'unmount'] as const)('asks for no frame and no measure after %s', (end) => {
+    const followed = follow();
     drawFrame();
     expect(frames.size).toBe(1);
-    end(view);
-    measureField.mockClear();
+    const before = followed.measured.mock.calls.length;
+    followed[end]();
     drawFrame();
-    expect(measureField).not.toHaveBeenCalled();
+    expect(followed.measured).toHaveBeenCalledTimes(before);
     expect(frames.size).toBe(0);
   });
 
   it('renders nothing for an answer equal to the last', () => {
-    render(<Follower />);
-    rendered.mockClear();
-    measureField.mockClear();
+    const { measured, drawn } = follow();
+    const [reads, renders] = [measured.mock.calls.length, drawn.mock.calls.length];
     drawFrame();
     drawFrame();
-    expect(measureField).toHaveBeenCalledTimes(2);
-    expect(rendered).not.toHaveBeenCalled();
+    expect(measured).toHaveBeenCalledTimes(reads + 2);
+    expect(drawn).toHaveBeenCalledTimes(renders);
   });
 
   it('keeps the last place of a view the device hid, and takes the next real one', () => {
-    render(<Follower />);
-    field = HIDDEN;
+    const { drawn, move } = follow();
+    move(HIDDEN);
     drawFrame();
-    expect(rendered).toHaveBeenLastCalledWith({ field: FIELD, layer: LAYER });
-    field = { ...FIELD, y: 200 };
+    expect(drawn).toHaveBeenLastCalledWith({ field: FIELD, layer: LAYER });
+    move({ ...FIELD, y: 200 });
     drawFrame();
-    expect(rendered).toHaveBeenLastCalledWith({ field: { ...FIELD, y: 200 }, layer: LAYER });
+    expect(drawn).toHaveBeenLastCalledWith({ field: { ...FIELD, y: 200 }, layer: LAYER });
   });
 });
