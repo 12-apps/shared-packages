@@ -47,6 +47,7 @@
   "form/SearchPalette": "src/components/form/SearchPalette/index.native.ts",
   "form/Select": "src/components/form/Select/index.native.ts",
   "form/Switch": "src/components/form/Switch/index.native.ts",
+  "form/Textarea": "src/components/form/Textarea/index.native.ts",
   "form/Toggle": "src/components/form/Toggle/index.native.ts",
   "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",
   "icons": "src/icons/index.native.ts",
