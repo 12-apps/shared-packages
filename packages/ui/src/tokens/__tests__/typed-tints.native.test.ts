@@ -1,0 +1,66 @@
+/**
+ * NO WASH READS LOWER BECAUSE THE SOLID FILL MOVED (FUT-8028), on React Native.
+ *
+ * Each `was` is the ratio the same pair read before the theme held its fills. The ground is
+ * the wash the part paints, over a gradient Card (one flat colour here) or over the page.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { exactSeen } from './measure';
+import { paintFor } from '../../components/form/Button/Button.native';
+import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
+import { crumbInk, pressStateStyle } from '../../components/navigation/Breadcrumbs/Breadcrumbs.look.native';
+import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
+import { inkOn } from '../hold-contrast';
+import { roleAsText } from '../palette-role';
+import { createUiTheme, type UiTheme } from '../theme';
+
+const GREEN = '#0E9F6E';
+const at = (mode: 'light' | 'dark', text: number, primary = '#6366F1'): UiTheme => createUiTheme({ mode, contrast: { text }, palette: { primary } });
+const card = ({ palette }: UiTheme): string => palette.primary.declared?.main ?? palette.primary.main;
+const seen = (ink: unknown, wash: unknown, ground: string): number => exactSeen(String(ink), inkOn(String(wash), ground));
+
+describe('a wash on React Native is painted from the brand as typed', () => {
+  it.each([
+    ['green, light', at('light', 4.5, GREEN), 1.83],
+    ['green at 7, dark', at('dark', 7, GREEN), 1.54],
+  ])('a pressed ghost Button on a gradient Card, %s', (_name, theme, was) => {
+    const { label, pressed, pressedInk } = paintFor(theme, 'ghost', 'primary', theme.palette.primary, false);
+    expect(seen(pressedInk ?? (label as { color: string }).color, pressed.backgroundColor, card(theme))).toBeGreaterThanOrEqual(was - 0.005);
+  });
+
+  it('a soft Chip on a gradient Card, green, light', () => {
+    const theme = at('light', 4.5, GREEN);
+    const { container, label } = chipPaint(theme, 'soft', 'primary', false);
+    expect(seen(label.color, container.backgroundColor, card(theme))).toBeGreaterThanOrEqual(1.825);
+  });
+
+  it('a pressed crumb on the page, a declared 7, light', () => {
+    const look = { theme: at('light', 7), variant: 'default', size: 'md', narrow: false } as unknown as Parameters<typeof crumbInk>[0];
+    const { backgroundColor } = pressStateStyle(look, { pressed: true, focused: false });
+    expect(seen(crumbInk(look, false), backgroundColor, look.theme.palette.background.default)).toBeGreaterThanOrEqual(5.48);
+  });
+});
+
+describe('a role that moved, written as text on a gradient Card', () => {
+  it('muted text reads no lower than it did', () => {
+    const theme = at('light', 4.5);
+    expect(exactSeen(roleAsText(theme, theme.palette.secondary), card(theme))).toBeGreaterThanOrEqual(1.05);
+  });
+
+  it.each([
+    ['light', 4.5, 1.071],
+    ['dark', 7, 1.102],
+  ] as const)('a selected Tab reads no lower while it is pressed, %s', (mode, text, was) => {
+    const theme = at(mode, text);
+    const paint = tabsPaint(theme, { variant: 'default', size: 'md', density: 'normal', color: 'primary', orientation: 'horizontal', scrollable: false, centered: false });
+    const on = { selected: true, disabled: false, pressed: true };
+    expect(seen(paint.label(on).color, paint.tab(on).backgroundColor, card(theme))).toBeGreaterThanOrEqual(was - 0.005);
+  });
+
+  it('a role that did not move stays as typed', () => {
+    const theme = at('light', 4.5, GREEN);
+    const held = { ...theme.palette.primary, main: '#abcdef', declared: undefined };
+    expect(roleAsText(theme, held)).toBe('#abcdef');
+  });
+});
