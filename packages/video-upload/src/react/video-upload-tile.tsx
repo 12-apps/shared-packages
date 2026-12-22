@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Image } from '@12-apps/ui/data-display/Image';
 import { Progress } from '@12-apps/ui/data-display/Progress';
 import { FilePicker } from '@12-apps/ui/form/FilePicker';
@@ -149,12 +148,14 @@ function ReadyOverlay({ upload, labels, dataTestId }: { upload: VideoUploadState
         </Box>
       </Box>
       {labels.ready ? (
-        <Box position="absolute" top={4} left={4}>
-          <Chip label={labels.ready} size="xs" variant="soft" weight="bold" color="primary" />
+        <Box position="absolute" top={4} left={4} bg="inverse-opaque" radius="sm" px={0.5}>
+          <Text variant="caption" ink="inverse" size={11} weight="bold">
+            {labels.ready}
+          </Text>
         </Box>
       ) : null}
       {seconds ? (
-        <Box position="absolute" right={4} bottom={4} bg="inverse" radius="sm" px={0.5}>
+        <Box position="absolute" right={4} bottom={4} bg="inverse-opaque" radius="sm" px={0.5}>
           <Text variant="caption" ink="inverse" size={11} weight="bold" tabularNums>
             {formatDuration(seconds)}
           </Text>

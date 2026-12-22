@@ -69,19 +69,26 @@ const inkOn = (page: Page, testId: string) =>
       const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
       return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     };
-    const ground = (node: Element): number[] => {
+    const poster = root.querySelector('img');
+    const ground = (node: Element): { rgb: number[]; hidden: boolean } => {
       const layers: number[][] = [];
+      let hidden = true;
       for (let at: Element | null = node; at; at = at.parentElement) {
         const layer = parse(getComputedStyle(at).backgroundColor);
         if ((layer[3] ?? 1) > 0) layers.unshift(layer);
-        if ((layer[3] ?? 1) === 1) break;
+        if ((layer[3] ?? 1) === 1) {
+          // an opaque ground that holds the poster is painted over by it: the word sits on the picture
+          hidden = poster !== null && at.contains(poster);
+          break;
+        }
       }
-      return layers.reduce<number[]>(
+      const rgb = layers.reduce<number[]>(
         (under, [r = 0, g = 0, b = 0, a = 1]) => [r, g, b].map((c, i) => c * a + (under[i] ?? 255) * (1 - a)),
         [255, 255, 255],
       );
+      return { rgb, hidden: hidden && poster !== null };
     };
-    const out: { text: string; ratio: number }[] = [];
+    const out: { text: string; ratio: number; overPoster: boolean }[] = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const text = (n.textContent ?? '').trim();
@@ -90,11 +97,11 @@ const inkOn = (page: Page, testId: string) =>
       let opacity = 1;
       for (let at: Element | null = el; at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
       const [r = 0, g = 0, b = 0, a = 1] = parse(getComputedStyle(el).color);
-      const bg = ground(el);
+      const { rgb: bg, hidden } = ground(el);
       const k = a * opacity;
       const mixed = [r, g, b].map((c, i) => c * k + (bg[i] ?? 255) * (1 - k));
       const [hi, lo] = [lum(mixed), lum(bg)].sort((x, y) => y - x);
-      out.push({ text, ratio: Math.round((((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)) * 100) / 100 });
+      out.push({ text, ratio: Math.round((((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)) * 100) / 100, overPoster: hidden });
     }
     return out;
   });
@@ -104,7 +111,8 @@ const checkInk = async (page: Page, testId: string, state: string, mode: Mode) =
   const words = await inkOn(page, testId);
   expect(words.length).toBeGreaterThan(0);
   for (const word of words) {
-    appendFileSync(`${SHOTS}/video-upload/contrast.txt`, `${mode} ${state} "${word.text}" ${word.ratio}\n`);
+    appendFileSync(`${SHOTS}/video-upload/contrast.txt`, `${mode} ${state} "${word.text}" ${word.ratio}${word.overPoster ? ' OVER THE POSTER' : ''}\n`);
+    expect(word.overPoster, `${mode} ${state} "${word.text}" has no ground of its own: the poster shows through it`).toBe(false);
     expect(word.ratio, `${mode} ${state} "${word.text}"`).toBeGreaterThanOrEqual(CONTRAST_MIN);
   }
 };

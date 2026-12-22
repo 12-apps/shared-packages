@@ -309,7 +309,7 @@ What it does, and what it leaves out on purpose:
 - **Every refusal has its own sentence**, in `pt-BR` and `en-US` (`locale`), and the host may override any (`messages`).
 
 `VideoUploadTile` is 96 by 72 in every state, so a row of photo tiles never jumps. Its words (`add`, `addHint`, `sending`, `converting`, `ready`, `failed`, `offline`) are all the host's `labels`:
-the package has no product word. Nothing but its marks sits on the picture: the "TV only" chip, the play mark and the length. There is no button on it. Pressing the empty tile opens the file picker, or calls `onAdd` when the host opens a menu first (then it calls `upload.openPicker()` from the menu's item).
+the package has no product word. Nothing but its marks sits on the picture: the "TV only" label, the play mark and the length (both labels on an opaque ground of their own, so any poster reads under them). There is no button on it. Pressing the empty tile opens the file picker, or calls `onAdd` when the host opens a menu first (then it calls `upload.openPicker()` from the menu's item).
 It is built only from `@12-apps/ui` components.
 
 `VideoUploadActions` is everything that can be done to the video, as labelled buttons of at least 44 px: **Remove video** (ready or converting), **Cancel upload** (sending; it keeps a video that was there before),
