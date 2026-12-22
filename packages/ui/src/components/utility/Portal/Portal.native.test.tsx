@@ -34,17 +34,43 @@ describe('Portal (native)', () => {
     const view = render(
       <PortalHost>
         <Portal>
-          <Text>a</Text>
+          <View testID="floating">
+            <Text>a</Text>
+          </View>
         </Portal>
       </PortalHost>,
     );
     expect(getComputedStyle(layer() as HTMLElement).pointerEvents).toBe('none');
+    expect(getComputedStyle(screen.getByTestId('floating')).pointerEvents).toBe('auto');
     view.rerender(
       <PortalHost>
         <Text>b</Text>
       </PortalHost>,
     );
     expect(layer()).toBeNull();
+  });
+
+  it('draws the layer at the modal height of the theme', () => {
+    render(
+      <PortalHost>
+        <Portal>
+          <Text>a</Text>
+        </Portal>
+      </PortalHost>,
+    );
+    expect(getComputedStyle(layer() as HTMLElement).zIndex).toBe('1300');
+  });
+
+  it('takes the height of its content in a parent that gives it none', () => {
+    render(
+      <PortalHost>
+        <View testID="app" />
+      </PortalHost>,
+    );
+    const root = screen.getByTestId('app').parentElement as HTMLElement;
+    expect(getComputedStyle(root).flexGrow).toBe('1');
+    expect(getComputedStyle(root).flexShrink).toBe('1');
+    expect(getComputedStyle(root).flexBasis).not.toBe('0%');
   });
 
   it('follows its content, keeps its state and leaves the host on unmount', () => {
