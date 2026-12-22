@@ -43,7 +43,23 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     const written = bodyOf(declaring(subset, body));
     expect(written).toContain(`a="&quot;'"`);
     expect(written).toContain(`b='&apos;"'`);
-    expect(written).toContain(`style="font-family: 'a'; x: '"`);
+    expect(written).toContain(`style="font-family: &quot;a&quot;; x: '"`);
+  });
+
+  it('keeps a style whose value holds both quotes meaning what it did', () => {
+    const body = `<text style="font-family:&s;Bob's Font&s;,monospace;fill:red">Wi</text>`;
+    render(<Drawing svg={declaring(`<!ENTITY s '"'>`, body)} width={32} height={32} />);
+    const src = screen.getByTestId('drawing').getAttribute('src') ?? '';
+    const parsed = new DOMParser().parseFromString(
+      decodeURIComponent(src.slice(src.indexOf(',') + 1)),
+      'image/svg+xml',
+    );
+    expect(parsed.querySelector('text')?.getAttribute('style')).toBe(`font-family:"Bob's Font",monospace;fill:red`);
+  });
+
+  it('reads past a `>` inside a quoted attribute of a tag that takes an entity', () => {
+    const body = '<g id="a>b" style="font-family:&s;"/>';
+    expect(bodyOf(declaring(`<!ENTITY s '"A"'>`, body))).toBe(`<g id="a>b" style='font-family:"A"'/>`);
   });
 
   it('keeps the first declaration of a name', () => {

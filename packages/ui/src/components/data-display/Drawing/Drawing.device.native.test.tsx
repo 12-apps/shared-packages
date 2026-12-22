@@ -61,6 +61,7 @@ describe('what reaches the device', () => {
     ['event handlers', '<g onClick="go()" on-press="1" onLayout="1"/>', {}],
     ['view props on an offset', '<feOffset border-color="red" hit-slop="1" in1="2"/>', {}],
     ['view props on a nested svg', '<svg border-color="red" hit-slop="1" min-x="2"/>', {}],
+    ['view props a nested svg shares a name with', '<svg overflow="1" direction="2" display="7"/>', {}],
     ['filters', '<filter filterUnits="box" primitiveUnits="1"/>', {}],
     ['a blend', '<feBlend mode="overlay"/>', {}],
     ['a colour matrix', '<feColorMatrix type="tint"/>', {}],
@@ -94,8 +95,22 @@ describe('what reaches the device', () => {
     ['font-size="smaller"', { fontSize: '0.83em' }],
     ['font-style="oblique 10deg"', { fontStyle: 'oblique' }],
     ['text-decoration="underline overline"', { textDecoration: 'underline' }],
+    ['orient="1.5rad"', { orient: String(1.5 * (180 / Math.PI)) }],
+    ['orient="45GRAD"', { orient: '40.5' }],
+    ['font-size="xx-small"', { fontSize: '9' }],
+    ['font-size="x-small"', { fontSize: '10' }],
+    ['font-size="small"', { fontSize: '13' }],
+    ['font-size="medium"', { fontSize: '16' }],
+    ['font-size="large"', { fontSize: '18' }],
+    ['font-size="xx-large"', { fontSize: '32' }],
+    ['font-size="xxx-large"', { fontSize: '48' }],
+    ['font-size="larger"', { fontSize: '1.2em' }],
   ])('rewrites %s to what the device draws', (attribute, expected) => {
     expect(handed(`<marker ${attribute}/>`)).toStrictEqual(expected);
+  });
+
+  it('rewrites the units a text takes per glyph', () => {
+    expect(handed('<text x="1rem 2rem" y="10PX"/>')).toStrictEqual({ x: '16px 32px', y: '10px' });
   });
 
   it('checks a style as it does the attributes', () => {
@@ -110,9 +125,22 @@ describe('what reaches the device', () => {
     '<stop type="anything" mode="x"/>',
     '<feOffset x="0" y="0" width="5" height="5" result="a" in="b" dx="1" dy="2" id="c"/>',
     '<svg viewBox="0 0 1 1" width="5" height="5" fill="red" opacity="0.5" transform="scale(2)" id="n"/>',
+    '<svg x="14.4" y="14.4" overflow="visible" visibility="hidden" direction="rtl" dominant-baseline="hanging"/>',
+    '<svg clip="rect(0 1 1 0)" clip-path="url(#c)" clip-rule="evenodd" mask="url(#m)" filter="url(#f)" background="red"/>',
+    '<svg marker="url(#a)" marker-start="url(#a)" marker-mid="url(#a)" marker-end="url(#a)"/>',
+    '<svg writing-mode="tb" paint-order="stroke" shape-rendering="crispEdges" text-rendering="auto" xml:space="preserve"/>',
+    '<svg color-interpolation="linearRGB" style="mask: url(#m); clip-path: url(#c); filter: url(#f)"/>',
   ])('leaves %s as written', (element) => {
     const written = firstChild(element, (root) => root);
     expect(handed(element)).toStrictEqual(written);
+  });
+
+  it.each([
+    ['<svg style="opacity: .3"/>', { style: { opacity: 0.3 } }],
+    ['<svg style="opacity: 50%"/>', { style: { opacity: 0.5 } }],
+    ['<svg style="opacity: half"/>', { style: {} }],
+  ])('hands the view of %s a number', (element, expected) => {
+    expect(handed(element)).toStrictEqual(expected);
   });
 
   it('reads a line break written as a reference as the space it is', () => {

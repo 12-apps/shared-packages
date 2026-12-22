@@ -57,7 +57,9 @@ const ONLY: Record<string, Set<string>> = {
       'fill fillOpacity fillRule stroke strokeWidth strokeOpacity strokeDasharray strokeDashoffset strokeLinecap ' +
       'strokeLinejoin strokeMiterlimit font fontSize fontFamily fontWeight fontStyle fontStretch fontVariant ' +
       'fontVariantLigatures fontFeatureSettings fontVariationSettings letterSpacing wordSpacing kerning ' +
-      'textAnchor textDecoration'
+      'textAnchor textDecoration x y overflow visibility clip clipPath clipRule mask filter marker markerStart markerMid ' +
+      'markerEnd direction dominantBaseline background writingMode paintOrder shapeRendering textRendering ' +
+      'colorInterpolation xmlSpace'
     ).split(' '),
   ),
   feOffset: new Set(['x', 'y', 'width', 'height', 'result', 'in', 'dx', 'dy', 'id']),
@@ -128,6 +130,13 @@ const orientation: Rule = (value) => {
   const [, size, unit = ''] = ANGLE.exec(String(value)) ?? [];
   if (size !== undefined) return String(Number(size) * (DEGREES.get(unit.toLowerCase()) ?? 1));
   return PLAIN_NUMBER.test(String(value)) ? value : undefined;
+};
+/** `0.5` or `50%` as a number: a `style` on an `<svg>` reaches its view, which takes no text. */
+const fraction: Rule = (value) => {
+  const written = String(value).trim();
+  const amount = written.endsWith('%') ? written.slice(0, -1) : written;
+  if (!PLAIN_NUMBER.test(amount)) return undefined;
+  return Number(amount) / (amount === written ? 1 : 100);
 };
 const dropped: Rule = () => undefined;
 
@@ -218,6 +227,9 @@ const RULES: Record<string, Rule> = {
   xlinkHref: text,
   id: textOnly,
   display: only('svg', oneOf('none')),
+  overflow: oneOf('visible', 'hidden', 'scroll'),
+  direction: oneOf('ltr', 'rtl'),
+  opacity: only('svg', fraction),
   mode: only('feBlend', oneOf('normal', 'multiply', 'screen', 'darken', 'lighten')),
   type: only('feColorMatrix', oneOf('matrix', 'saturate', 'hueRotate', 'luminanceToAlpha')),
   operator: only('feComposite', oneOf('over', 'in', 'out', 'atop', 'xor', 'arithmetic')),

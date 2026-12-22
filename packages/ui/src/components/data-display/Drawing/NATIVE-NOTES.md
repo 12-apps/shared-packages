@@ -5,4 +5,6 @@
 - An `<image>` with a remote `href` may be fetched on a device, where the web's `<img>` loads nothing: keep the document self-contained.
 - Some valid values are rewritten to what the device reads: `rem` (16px each), `Q`, units in capitals, angles and `auto-start-reverse` in `orient`, the font-size keywords, `oblique` with an angle (the device leans by its own) and `text-decoration` with two lines (the first is drawn). `auto-start-reverse` is drawn as `auto`, so an arrow at the start of a line points forwards.
 - The device blends `normal`, `multiply`, `screen`, `darken` and `lighten` only; another `feBlend` mode is drawn as `normal`. `ex` is left out of a font size, a letter or word spacing and the size of a nested `<svg>`.
-- A root `<svg>`, a nested one and a `feOffset` are handed only the attributes the device reads there, and no element is handed `on…`, `testID`, `accessible` or `accessibilityLabel`.
+- A root `<svg>`, a nested one and a `feOffset` are handed only the attributes listed in `Drawing.device.ts`, and no element is handed `on…`, `testID`, `accessible` or `accessibilityLabel`.
+- A device ignores a nested `<svg>`'s `x` and `y`, so its content sits at the top left, though the native preview in a browser places it: move it with a `<g transform>` instead.
+- An attribute that takes a DOCTYPE entity and then holds both kinds of quote keeps `&quot;` or `&apos;`, which a device does not decode; in a `style` that leaves the drawing empty on a device.

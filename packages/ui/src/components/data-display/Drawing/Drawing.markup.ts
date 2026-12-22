@@ -56,8 +56,7 @@ function quote(name: string, value: string, own: string): string {
   const other = own === '"' ? "'" : '"';
   if (!value.includes(own)) return `${name}=${own}${value}${own}`;
   if (!value.includes(other)) return `${name}=${other}${value}${other}`;
-  // CSS takes either quote around a string.
-  const escaped = name === 'style' ? other : own === '"' ? '&quot;' : '&apos;';
+  const escaped = own === '"' ? '&quot;' : '&apos;';
   return `${name}=${own}${value.replaceAll(own, escaped)}${own}`;
 }
 
