@@ -51,6 +51,7 @@
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
   "data-display/FactList": "src/components/data-display/FactList/index.native.ts",
   "layout/RowButton": "src/components/layout/RowButton/index.native.ts",
+  "layout/TargetCard": "src/components/layout/TargetCard/index.native.ts",
   "layout/WidthQuery": "src/components/layout/WidthQuery/index.native.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
@@ -61,5 +62,8 @@
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
   "layout/Accordion": "src/components/layout/Accordion/index.native.ts",
-  "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts"
+  "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
+  "data-display/HeatMap": "src/components/data-display/HeatMap/index.native.ts",
+  "data-display/StatCard": "src/components/data-display/StatCard/index.native.ts",
+  "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts"
 }

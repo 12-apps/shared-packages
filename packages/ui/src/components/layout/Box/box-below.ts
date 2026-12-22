@@ -34,9 +34,11 @@ export function withContainer(outer: ContainerWidths, name: string, width: numbe
 /**
  * Whether an entry holds: its container is measured and narrower than the
  * entry's width. A container not measured yet (native's first frame), or none
- * at all, holds nothing — the web's query matches no container either.
+ * at all, holds nothing — the web's query matches no container either. A
+ * `phoneOrTouch` entry always holds here: a native screen is a touch screen.
  */
 export function belowApplies(entry: BoxBelow, widths: ContainerWidths): boolean {
+  if (entry.phoneOrTouch === true) return true;
   const width = entry.container === undefined ? widths.nearest : widths.named[entry.container];
   return typeof width === 'number' && width < entry.width;
 }

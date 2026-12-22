@@ -12,6 +12,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     env: { TZ: 'UTC' },
-    include: ['src/**/*.test.ts'],
+    // The web half's suites (`src/react`) opt into jsdom with a
+    // "// @vitest-environment jsdom" comment; a first render on a contended
+    // runner can pass the 5 s default, as on @12-apps/rbac.
+    testTimeout: 20_000,
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 });

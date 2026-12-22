@@ -6,7 +6,6 @@ import {
   firstTaxId,
   pick,
   toCents,
-  verifyHmacSha256Hex,
 } from "../core/payload-read";
 import type {
   MarketplaceLifecycle,
@@ -20,15 +19,16 @@ import type {
 
 /**
  * The INBOUND half every Open Delivery adapter shares (Abrasel's standard;
- * 99Food speaks v1.7.1, Keeta v1.5.0 with its own changes). Each reader takes
- * the provider id the result is stamped with.
+ * Keeta speaks v1.5.0 with its own changes; 99Food's order is still read as
+ * v1.7.1's until FUT-7707, its events no longer). Each reader takes the
+ * provider id the result is stamped with.
  *
  * Open Delivery splits what iFood sends at once: the webhook's `Event` names
  * an order (`eventId`, `eventType`, `orderId`, `orderURL`, `createdAt`) and
  * carries no body, and `GET /v1/orders/{orderId}` answers the `Order`. So
- * there are two readers here: {@link normalizeOpenDeliveryEvent} for the
+ * there are two readers here: {@link normalizeOpenDeliveryEventAs} for the
  * webhook (a `CREATED` becomes `orderToFetch`), and
- * {@link normalizeOpenDeliveryOrder} for what the engine's fetch job reads.
+ * {@link normalizeOpenDeliveryOrderAs} for what the engine's fetch job reads.
  *
  * Every shape below is the spec's (`components/schemas/Event`, `Order`,
  * `Price`, `Address`), and every fixture in the tests is the spec's own
@@ -44,26 +44,6 @@ const CANCELLED = "CANCELLED";
 const LIFECYCLE_OF: Readonly<Record<string, MarketplaceLifecycle>> = { DISPATCHED: "DISPATCHED", CONCLUDED: "CONCLUDED" };
 /** The marketplace refused the store's own cancellation request. */
 const CANCELLATION_REQUEST_DENIED = "CANCELLATION_REQUEST_DENIED";
-
-/**
- * Verify a delivery: Open Delivery's `X-App-Signature` is "a lowercased
- * hexadecimal HMAC signature of the webhook HTTP request body, using the
- * client secret as a key and SHA256 as the hash function". The key is the
- * merchant app's CLIENT SECRET, so a store's connection keeps that same value
- * as its webhook secret.
- *
- * Unlike iFood (whose secret is issued after certification), the key exists
- * from the moment the store connects, so an unset secret REFUSES: an unsigned
- * CANCELLED for a known order id would otherwise cancel it.
- */
-export function verifyOpenDeliverySignature(
-  rawBody: string,
-  signature: string | null,
-  webhookSecret: string | null,
-): boolean {
-  if (!webhookSecret) return false;
-  return verifyHmacSha256Hex(rawBody, signature, webhookSecret);
-}
 
 /**
  * Normalize one webhook `Event`. Null only when it names no order.
