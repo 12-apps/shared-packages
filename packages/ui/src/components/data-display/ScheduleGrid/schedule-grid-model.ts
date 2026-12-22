@@ -37,3 +37,19 @@ export function stepDay(day: number, direction: -1 | 1, dayCount: number): numbe
   const next = day + direction;
   return next >= 0 && next < dayCount ? next : undefined;
 }
+
+/** The day the days were last scrolled to, and of how many (`scrollToDay`). */
+export interface DayAnchor {
+  day: number;
+  dayCount: number;
+}
+
+/** Whether `day` names one of the `dayCount` columns. */
+export function isColumn(day: number | undefined, dayCount: number): day is number {
+  return day !== undefined && Number.isInteger(day) && day >= 0 && day < dayCount;
+}
+
+/** Whether this value was already anchored (a re-render, a refetch): the person's scroll stays. */
+export function sameAnchor(done: DayAnchor | null, day: number, dayCount: number): boolean {
+  return done !== null && done.day === day && done.dayCount === dayCount;
+}
