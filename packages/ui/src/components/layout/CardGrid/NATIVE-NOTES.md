@@ -1,0 +1,8 @@
+# CardGrid on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- `className` and the DOM `containerRef` are web-only.
+- The columns come from the grid's own measured width, so the first frame lays the cards out at `cardWidth` and the next one at their real width.
+- Each card sits in a cell as tall as its row, but does not fill that cell by itself as a CSS grid item does: a card that should match its neighbours' height takes `flexGrow: 1`.
+- A null or `false` child takes no place in the `scroll` rail, and a fragment's children are cards of their own; the web's `Children.count` counts the first and takes the second as one card.
