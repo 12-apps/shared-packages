@@ -1,0 +1,19 @@
+{
+ "modals": 1,
+ "elements": 15,
+ "focus": "DIV[menuitem|native-menu-rename|Rename]",
+ "boxes": [
+  "DIV[|dropdown-menu-backdrop|] 0,0,390,844",
+  "DIV[menu|dropdown-menu|RenameMove toPanel A (current)] 163,442,180,191",
+  "DIV[menuitem|native-menu-rename|Rename] 171,446,164,32",
+  "DIV[||Rename] 187,453.5,132,17",
+  "H1[heading||Move to] 163,482,180,31",
+  "DIV[menuitem||Panel A (current)] 171,517,164,32",
+  "DIV[||Panel A (current)] 187,524.5,132,17",
+  "DIV[menuitem|native-menu-move-b|Panel B] 171,557,164,32",
+  "DIV[||Panel B] 187,564.5,132,17",
+  "DIV[menuitem||More] 171,597,164,32",
+  "DIV[||More] 187,604.5,118.61,17",
+  "DIV[||›] 313.61,604.5,5.39,17"
+ ]
+}

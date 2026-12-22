@@ -1,0 +1,17 @@
+{
+ "modals": 1,
+ "elements": 14,
+ "focus": "DIV[|dialog-backdrop|]",
+ "boxes": [
+  "DIV[|dialog-backdrop|] 0,0,1280,800",
+  "DIV[|dialog|Default DialogA clean, minimal] 240,283.73,800,232.52",
+  "DIV[|dialog-title|Default DialogA clean, minimal] 240,283.73,800,80.02",
+  "H2[heading||Default Dialog] 264,299.73,205.17,32",
+  "DIV[||A clean, minimal dialog design] 264,335.73,205.17,20.02",
+  "DIV[|dialog-content|This is a default dialog with ] 240,363.75,800,84",
+  "P[||This is a default dialog with ] 264,375.75,752,48",
+  "DIV[|dialog-actions|CancelConfirm] 240,447.75,800,68.5",
+  "BUTTON[||Cancel] 840.67,463.75,75.2,36.5",
+  "BUTTON[||Confirm] 923.88,463.75,100.13,36.5"
+ ]
+}

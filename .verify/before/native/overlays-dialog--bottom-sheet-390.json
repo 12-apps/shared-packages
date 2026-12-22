@@ -1,0 +1,16 @@
+{
+ "modals": 1,
+ "elements": 14,
+ "focus": "DIV[|dialog-backdrop|]",
+ "boxes": [
+  "DIV[|dialog-backdrop|] 0,0,390,844",
+  "DIV[|dialog|End session?Save the completed] 16,562.5,358,265.5",
+  "DIV[|dialog-title|End session?] 16,562.5,358,64",
+  "H2[heading||End session?] 40,578.5,127.36,32",
+  "DIV[|dialog-content|Save the completed work before] 16,626.5,358,201.5",
+  "P[||Save the completed work before] 40,638.5,310,24",
+  "BUTTON[||Save and end] 40,678.5,310,36.5",
+  "BUTTON[||Discard] 40,723,310,36.5",
+  "BUTTON[||Continue] 40,767.5,310,36.5"
+ ]
+}

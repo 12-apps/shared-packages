@@ -1,0 +1,18 @@
+{
+ "modals": 1,
+ "elements": 15,
+ "focus": "DIV[|dialog-backdrop|]",
+ "boxes": [
+  "DIV[|dialog-backdrop|] 0,0,1280,800",
+  "DIV[|dialog|Drawer DialogSlide-in panel de] 680,0,600,800",
+  "DIV[|dialog-title|Drawer DialogSlide-in panel de] 680,0,600,80.02",
+  "H2[heading||Drawer Dialog] 704,16,142.39,32",
+  "DIV[||Slide-in panel design] 704,52,142.39,20.02",
+  "DIV[|dialog-content|The drawer variant slides in f] 680,80.02,600,651.48",
+  "P[||The drawer variant slides in f] 704,92.02,552,48",
+  "P[||This design pattern is especia] 704,156.02,552,48",
+  "DIV[|dialog-actions|CloseApply] 680,731.5,600,68.5",
+  "BUTTON[||Close] 1112.42,747.5,65.47,36.5",
+  "BUTTON[||Apply] 1185.89,747.5,78.11,36.5"
+ ]
+}

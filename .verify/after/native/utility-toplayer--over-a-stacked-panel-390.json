@@ -1,0 +1,19 @@
+{
+ "modals": 2,
+ "elements": 24,
+ "focus": "BUTTON[button|button|Close the camera]",
+ "boxes": [
+  "DIV[||] 0,0,390,844",
+  "BUTTON[button||Close] 16,16.5,30,30",
+  "svg[img|icon-Close|] 21,21.5,20,20",
+  "path[||] 25.17,25.67,11.67,11.67",
+  "H2#modal-title-top-layer-story-panel[heading||Reader] 54,15.5,68.73,32",
+  "DIV[||] 374,31.5,0,0",
+  "BUTTON[button|button|Scan a code] 24,88,126.25,40",
+  "DIV[||Scan a code] 40,94,94.25,28",
+  "DIV[|top-layer|Close the cameraPoint at the c] 0,0,390,844",
+  "BUTTON[button|button|Close the camera] 24,24,167.75,40",
+  "DIV[||Close the camera] 41,30,133.75,28",
+  "DIV[||Point at the code.] 24,80,342,24"
+ ]
+}
