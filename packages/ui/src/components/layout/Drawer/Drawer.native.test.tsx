@@ -330,12 +330,8 @@ describe('Drawer (native) scrolling', () => {
     type Handlers = {
       onLayout: (event: { nativeEvent: { layout: Layout } }) => void;
       onContentSizeChange: (width: number, height: number) => void;
-      onScroll: (event: { nativeEvent: { contentOffset: { y: number } } }) => void;
     };
-    type Host = HTMLElement & {
-      measureInWindow: (tell: (x: number, y: number, width: number, height: number) => void) => void;
-      scrollTo: ReturnType<typeof vi.fn>;
-    };
+    type Host = HTMLElement & { scrollTo: ReturnType<typeof vi.fn> };
     /** The handlers of the newest render: jsdom lays nothing out, so the test says the heights. */
     const handlers = (testID: string | undefined): Handlers =>
       vi
@@ -349,13 +345,37 @@ describe('Drawer (native) scrolling', () => {
       await act(async () => handlers(testID).onContentSizeChange(320, height));
     };
     const column = (): HTMLElement => paper().firstElementChild?.firstElementChild as HTMLElement;
-    /** Puts `node` at `top` of the window, and records where it is told to scroll. */
-    const stand = (node: Element, top: number, height: number): Host =>
-      Object.assign(node as Host, {
-        measureInWindow: (tell: (x: number, y: number, width: number, height: number) => void) =>
-          tell(0, top, 320, height),
-        scrollTo: vi.fn(),
+    /** Puts `node` at `top` of the window. */
+    const stand = (node: Element, top: number, height: number): Host => {
+      const at = new DOMRect(0, top, 320, height);
+      return Object.assign(node as Host, { getBoundingClientRect: () => at });
+    };
+    /** A scroller at `top`, scrolled by `offset` through content `length` high; it records where it is told to go. */
+    const standScroller = (node: Element, top: number, height: number, length: number, offset = 0): Host => {
+      stand(node.firstElementChild as Element, top - offset, length);
+      return Object.assign(stand(node, top, height), { scrollTo: vi.fn() });
+    };
+    const outerScroller = (testID = 'd-paper'): Element => screen.getByTestId(testID).firstElementChild as Element;
+    /** The empty views at the foot of the content and of the column. */
+    const marks = (): { foot: Element; end: Element } => ({
+      foot: screen.getByTestId('drawer-content').nextElementSibling as Element,
+      end: column().lastElementChild as Element,
+    });
+    /** The frame that mounts a new layout goes by. */
+    const frame = async (): Promise<void> => {
+      await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+    };
+    /** react-native-web keeps a view's `onLayout` on its node. */
+    const laidOut = async (mark: Element): Promise<void> => {
+      await act(async () => {
+        (mark as Element & { __reactLayoutHandler: () => void }).__reactLayoutHandler();
       });
+    };
+    /** The room of the drawer changes, and the frame that mounts it goes by. */
+    const roomIs = async (height: number): Promise<void> => {
+      await lay(undefined, { height });
+      await frame();
+    };
     const FIELD = 'Motivo';
     const focus = (field: Host): void => act(() => TextInput.State.focusTextInput(field as never));
     const withField = (
@@ -392,18 +412,46 @@ describe('Drawer (native) scrolling', () => {
       expect(column()).toHaveStyle({ minHeight: '124px' });
     });
 
+    it('adds the foot to the least height, wherever the drawer is scrolled to', async () => {
+      renderDrawer({ children: slots });
+      await needs('drawer-content', 2000);
+      await lay('drawer-content', { y: 64, height: 504 });
+      const { foot, end } = marks();
+      stand(outerScroller(), 20, 640);
+      stand(foot, 568, 0);
+      stand(end, 640, 0);
+      await laidOut(foot);
+      expect(column()).toHaveStyle({ flexShrink: '1', minHeight: '256px' });
+      stand(end, 600, 0);
+      await laidOut(end);
+      expect(column()).toHaveStyle({ minHeight: '216px' });
+    });
+
+    it('scrolls everything while the foot cannot be measured, so it stays in reach', async () => {
+      renderDrawer({ children: slots });
+      await needs('drawer-content', 2000);
+      await lay('drawer-content', { y: 64, height: 504 });
+      const { foot, end } = marks();
+      stand(foot, 568, 0);
+      stand(end, 640, 0);
+      paper().style.display = 'none';
+      await laidOut(end);
+      expect(column()).toHaveStyle({ flexShrink: '0' });
+      expect(column().style.minHeight).toBe('');
+      paper().style.display = '';
+      await laidOut(end);
+      expect(column()).toHaveStyle({ flexShrink: '1', minHeight: '256px' });
+    });
+
     it('brings the focused field back into view when the keyboard takes the room, once', async () => {
       renderDrawer({ children: withField });
       await lay(undefined, { height: 640 });
-      await needs(undefined, 640);
-      await needs('drawer-content', 1000);
       const field = stand(screen.getByLabelText(FIELD), 500, 40);
-      const content = stand(screen.getByTestId('drawer-content'), 64, 120);
-      const outer = stand(paper().firstElementChild as Element, 0, 184);
+      const content = standScroller(screen.getByTestId('drawer-content'), 64, 120, 1000, 100);
+      const outer = standScroller(outerScroller(), 0, 184, 184);
       focus(field);
-      await act(async () => handlers('drawer-content').onScroll({ nativeEvent: { contentOffset: { y: 100 } } }));
 
-      await lay(undefined, { height: 184 });
+      await roomIs(184);
       // 100 already scrolled, 356 to bring its foot to the edge, 8 of air.
       expect(content.scrollTo.mock.calls).toEqual([[{ y: 464, animated: false }]]);
       expect(outer.scrollTo).not.toHaveBeenCalled();
@@ -411,20 +459,68 @@ describe('Drawer (native) scrolling', () => {
       // Scrolled away from by hand: the keyboard closing hides nothing, so it moves nothing.
       stand(field, 900, 40);
       content.scrollTo.mockClear();
-      await lay(undefined, { height: 640 });
+      await roomIs(640);
       expect(content.scrollTo).not.toHaveBeenCalled();
+    });
+
+    /** A drawer with room for all of it, and a field that a room of 184 px hides. */
+    const focusedDrawer = async (): Promise<{ content: Host }> => {
+      renderDrawer({ children: withField });
+      await lay(undefined, { height: 640 });
+      const field = stand(screen.getByLabelText(FIELD), 500, 40);
+      const content = standScroller(screen.getByTestId('drawer-content'), 64, 120, 1000, 100);
+      standScroller(outerScroller(), 0, 184, 184);
+      focus(field);
+      return { content };
+    };
+
+    it('scrolls to the same place twice when the keyboard moves on before the first scroll is reported', async () => {
+      const { content } = await focusedDrawer();
+      await roomIs(190);
+      await roomIs(184);
+      expect(content.scrollTo.mock.calls).toEqual([[{ y: 464, animated: false }], [{ y: 464, animated: false }]]);
+    });
+
+    it('scrolls only once the frame that mounts the new room has gone by', async () => {
+      const { content } = await focusedDrawer();
+      const frames: FrameRequestCallback[] = [];
+      const next = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
+      await lay(undefined, { height: 184 });
+      const before = content.scrollTo.mock.calls.length;
+      await act(async () => frames.forEach((run) => run(0)));
+      next.mockRestore();
+      expect([before, content.scrollTo.mock.calls.length]).toEqual([0, 1]);
+    });
+
+    it('moves nothing for a field that is not displayed, which a device places at zero', async () => {
+      const { content } = await focusedDrawer();
+      screen.getByLabelText(FIELD).style.display = 'none';
+      await roomIs(184);
+      expect(content.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('moves the drawer by what the content could not bring into view', async () => {
+      renderDrawer({ children: withField });
+      await lay(undefined, { height: 640 });
+      const field = stand(screen.getByLabelText(FIELD), 500, 40);
+      const content = standScroller(screen.getByTestId('drawer-content'), 164, 120, 1000);
+      const outer = standScroller(outerScroller(), 0, 150, 300);
+      focus(field);
+      await roomIs(150);
+      // Up 264 in the content, to 236; its foot is then 126 under the drawer's edge, and 8 of air.
+      expect(content.scrollTo.mock.calls).toEqual([[{ y: 264, animated: false }]]);
+      expect(outer.scrollTo.mock.calls).toEqual([[{ y: 134, animated: false }]]);
     });
 
     it('leaves a place scrolled to by hand alone when no field has the focus', async () => {
       renderDrawer({ children: withField });
       await lay(undefined, { height: 640 });
-      await needs('drawer-content', 1000);
       const field = stand(screen.getByLabelText(FIELD), 500, 40);
-      const content = stand(screen.getByTestId('drawer-content'), 64, 120);
-      stand(paper().firstElementChild as Element, 0, 184);
+      const content = standScroller(screen.getByTestId('drawer-content'), 64, 120, 1000);
+      standScroller(outerScroller(), 0, 184, 184);
       focus(field);
       act(() => TextInput.State.blurTextInput(field as never));
-      await lay(undefined, { height: 184 });
+      await roomIs(184);
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
 
@@ -436,14 +532,12 @@ describe('Drawer (native) scrolling', () => {
         ],
       });
       await lay(undefined, { height: 640 });
-      await needs('drawer-content', 2000);
       // As it stands in a 150 px room: 100 of header, 120 of content, 80 of foot.
-      await lay('drawer-content', { y: 180, height: 120 });
       const field = stand(screen.getByLabelText(FIELD), 220, 80);
-      const content = stand(screen.getByTestId('drawer-content'), 100, 120);
-      const outer = stand(paper().firstElementChild as Element, 0, 150);
+      const content = standScroller(screen.getByTestId('drawer-content'), 100, 120, 2000);
+      const outer = standScroller(outerScroller(), 0, 150, 300);
       focus(field);
-      await lay(undefined, { height: 150 });
+      await roomIs(150);
       expect(content.scrollTo).not.toHaveBeenCalled();
       expect(outer.scrollTo.mock.calls).toEqual([[{ y: 150, animated: false }]]);
     });
@@ -464,13 +558,10 @@ describe('Drawer (native) scrolling', () => {
       // Opened after, as a tap does: the one mounted last holds the focus.
       const { rerender } = render(drawers(false));
       rerender(drawers(true));
-      await lay('drawer-content', { y: 0, height: 640 });
-      await needs('drawer-content', 2000);
       const field = stand(screen.getByLabelText(FIELD), 500, 40);
-      const content = stand(screen.getByTestId('drawer-content'), 0, 120);
-      const innerContent = stand(screen.getByTestId('inner-content'), 0, 120);
-      await needs('inner-content', 1000);
-      for (const id of ['d-paper', 'inner-paper']) stand(screen.getByTestId(id).firstElementChild as Element, 0, 120);
+      const content = standScroller(screen.getByTestId('drawer-content'), 0, 120, 2000);
+      const innerContent = standScroller(screen.getByTestId('inner-content'), 0, 120, 1000);
+      for (const id of ['d-paper', 'inner-paper']) standScroller(outerScroller(id), 0, 120, 120);
       focus(field);
       // Both drawers' scrollers are untagged: each hears of the keyboard.
       const rooms = vi
@@ -480,6 +571,7 @@ describe('Drawer (native) scrolling', () => {
       for (const height of [640, 120]) {
         await act(async () => rooms.forEach(({ onLayout }) => onLayout({ nativeEvent: { layout: { height } } })));
       }
+      await frame();
       expect(innerContent.scrollTo).toHaveBeenCalled();
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
@@ -517,18 +609,18 @@ describe('Drawer (native) scrolling', () => {
       );
       const { rerender } = render(drawer(false));
       await lay(undefined, { height: 640 });
-      await needs('drawer-content', 2000);
       const room = handlers(undefined);
       rerender(drawer(true));
       const field = stand(await screen.findByLabelText(FIELD), 500, 40);
-      const content = stand(screen.getByTestId('drawer-content'), 0, 120);
-      stand(screen.getByTestId('d-paper').firstElementChild as Element, 0, 120);
+      const content = standScroller(screen.getByTestId('drawer-content'), 0, 120, 2000);
+      standScroller(outerScroller(), 0, 120, 120);
       // An overlay takes the focus to itself as it opens; only then does the field keep it.
       await waitFor(() => {
         focus(field);
         expect(document.activeElement).toBe(field);
       });
       await act(async () => room.onLayout({ nativeEvent: { layout: { height: 120 } } }));
+      await frame();
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
 
