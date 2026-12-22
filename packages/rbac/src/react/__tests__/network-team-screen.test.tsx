@@ -94,6 +94,9 @@ describe('Equipe da rede screen: the panel', () => {
     const { saveAccesses, notify } = mount();
     const panel = await openPerson('u-marina');
     expect(within(panel).queryByTestId('network-team-access-0-remove')).toBeNull();
+    // "Onde" always holds a place: its picker offers no clear.
+    expect(within(panel).queryByTestId('network-team-access-0-where-clear-trigger')).toBeNull();
+    expect(within(panel).getByTestId('network-team-access-0-where-trigger')).toBeTruthy();
     fireEvent.click(within(panel).getByTestId('network-team-panel-add'));
     const added = within(panel).getByTestId('network-team-access-1');
     expect(within(added).getByRole('checkbox', { name: 'Garçom' })).toHaveProperty('checked', true);

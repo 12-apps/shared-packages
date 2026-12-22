@@ -96,6 +96,7 @@ export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
       <CategorySelect
         mode="single"
         allowParentSelection
+        clearable={false}
         copy={copy.placePicker}
         label={copy.panel.where}
         options={props.placeOptions}
