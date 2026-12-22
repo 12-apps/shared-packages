@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Platform } from 'react-native';
 
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDownCapture, webKeyUp } from '../../../platform/web-keys';
@@ -36,7 +37,8 @@ export function useListDismiss(open: boolean, onDismiss: () => void): Dismissal 
       leaveDismissers();
     };
   }, [open, host]);
-  useEscapeKey(onDismiss, { active: open });
+  // A browser has no Back, and react-native-web logs an error when it is listened for.
+  useEscapeKey(onDismiss, { active: open && Platform.OS !== 'web' });
 
   // The field closes the list when Escape goes down. react-native-web's `Modal`
   // closes when it comes up, and that would be a second answer to one press.

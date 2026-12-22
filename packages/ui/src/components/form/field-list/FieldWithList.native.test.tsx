@@ -124,6 +124,7 @@ describe('where the list is drawn', () => {
   });
 
   it('is under its field in the page where no host is mounted', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { container } = draw(<Subject />, false);
     expect(container).toContainElement(screen.getByTestId('paper'));
@@ -195,7 +196,13 @@ describe('ways out', () => {
     expect(screen.getByTestId('b-paper')).toBeInTheDocument();
   });
 
+  it('listens for no Back in a browser, which has none', () => {
+    draw(<Subject />);
+    expect(backs.size).toBe(0);
+  });
+
   it('takes Back only while it is open', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     draw(<Subject />);
     act(() => void expect(back()).toBe(true));
     expect(screen.queryByTestId('paper')).toBeNull();
