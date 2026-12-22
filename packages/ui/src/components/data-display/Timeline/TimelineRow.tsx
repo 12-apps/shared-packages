@@ -14,13 +14,15 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import type { TimelineItem, TimelineProps } from './Timeline.types';
+import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
+import { TIMELINE_METRICS as M } from './Timeline.metrics';
+import type { TimelineItem } from './Timeline.types';
 import { onMedia, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 const slideInAnimation = (theme: Theme) =>
-  keyframes`from { opacity: 0; transform: translateX(${rem(theme, -20)}); } to { opacity: 1; transform: translateX(0); }`;
-const pulseAnimation = keyframes`0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.8; }`;
+  keyframes`from { opacity: 0; transform: translateX(${rem(theme, M.slide.fromX)}); } to { opacity: 1; transform: translateX(0); }`;
+const pulseAnimation = keyframes`0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(${M.pulse.scale}); opacity: ${M.pulse.opacity}; }`;
 
 const TimelineItemContainer = styled(Box, {
   shouldForwardProp: (prop) => !['animated', 'alternating', 'index'].includes(prop as string),
@@ -28,54 +30,54 @@ const TimelineItemContainer = styled(Box, {
   animated: boolean;
   alternating: boolean;
   index: number;
-  orientation: 'vertical' | 'horizontal';
+  orientation: TimelineOrientation;
 }>(({ theme, animated, alternating, index, orientation }) => ({
   display: 'flex',
-  gap: theme.spacing(2),
+  gap: theme.spacing(M.gapUnits),
   position: 'relative',
   ...(animated && {
-    animation: `${slideInAnimation(theme)} 0.5s ease ${index * 0.1}s both`,
+    animation: `${slideInAnimation(theme)} ${M.slide.durationMs / 1000}s ease ${(index * M.slide.staggerMs) / 1000}s both`,
   }),
   ...(orientation === 'vertical' &&
     alternating && {
-      flexDirection: index % 2 === 0 ? 'row' : 'row-reverse',
-      textAlign: index % 2 === 0 ? 'left' : 'right',
+      flexDirection: isMirrored(index, alternating) ? 'row-reverse' : 'row',
+      textAlign: isMirrored(index, alternating) ? 'right' : 'left',
     }),
   ...(orientation === 'horizontal' && {
     flexDirection: 'column',
     alignItems: 'center',
-    minWidth: rem(theme, 280),
+    minWidth: rem(theme, M.itemMinWidth),
   }),
 }));
 
 const TimelineConnector = styled(Box, {
   shouldForwardProp: (prop) => !['isLast'].includes(prop as string),
 })<{
-  orientation: 'vertical' | 'horizontal';
+  orientation: TimelineOrientation;
   isLast: boolean;
 }>(({ theme, orientation, isLast }) => ({
   position: 'absolute',
   background: `linear-gradient(180deg, ${theme.palette.primary.main} 0%, ${alpha(theme.palette.primary.main, 0.3)} 100%)`,
   ...(orientation === 'vertical'
     ? {
-        width: rem(theme, 2),
+        width: rem(theme, M.connector.thickness),
         height: isLast ? 0 : `calc(100% + ${rem(theme, 16)})`,
-        left: rem(theme, 19),
-        top: rem(theme, 40),
+        left: rem(theme, M.connector.inset),
+        top: rem(theme, M.dot.size),
       }
     : {
-        height: rem(theme, 2),
-        width: isLast ? 0 : rem(theme, 240),
-        top: rem(theme, 19),
-        left: rem(theme, 40),
+        height: rem(theme, M.connector.thickness),
+        width: isLast ? 0 : rem(theme, M.connector.length),
+        top: rem(theme, M.connector.inset),
+        left: rem(theme, M.dot.size),
       }),
 }));
 
 const TimelineDot = styled(Box, {
   shouldForwardProp: (prop) => !['dotColor', 'hasIcon', 'animated'].includes(prop as string),
 })<{ dotColor?: string; hasIcon: boolean; animated: boolean }>(({ theme, dotColor, hasIcon, animated }) => ({
-  width: rem(theme, 40),
-  height: rem(theme, 40),
+  width: rem(theme, M.dot.size),
+  height: rem(theme, M.dot.size),
   borderRadius: '50%',
   display: 'flex',
   alignItems: 'center',
@@ -83,38 +85,38 @@ const TimelineDot = styled(Box, {
   background: dotColor
     ? `linear-gradient(135deg, ${dotColor} 0%, ${alpha(dotColor, 0.8)} 100%)`
     : `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.light} 100%)`,
-  boxShadow: `${rems(theme, 0, 4, 12)} ${alpha(dotColor || theme.palette.primary.main, 0.3)}`,
-  border: `${rem(theme, 2)} solid ${theme.palette.background.paper}`,
+  boxShadow: `${rems(theme, 0, M.dot.shadow.offsetY, M.dot.shadow.blurRadius)} ${alpha(dotColor || theme.palette.primary.main, M.dot.shadow.alpha)}`,
+  border: `${rem(theme, M.dot.borderWidth)} solid ${theme.palette.background.paper}`,
   zIndex: 1,
   flexShrink: 0,
   ...(animated && {
-    animation: `${pulseAnimation} 2s ease infinite`,
+    animation: `${pulseAnimation} ${M.pulse.durationMs / 1000}s ease infinite`,
   }),
   '& svg': {
-    fontSize: rem(theme, hasIcon ? 19.2 : 12.8),
+    fontSize: rem(theme, hasIcon ? M.dot.iconSize : M.dot.plainIconSize),
     color: theme.palette.background.paper,
   },
 }));
 
 const TimelineCard = styled(Card, {
   shouldForwardProp: (prop) => !['timelineVariant', 'isClickable'].includes(prop as string),
-})<{ timelineVariant: 'default' | 'compact' | 'detailed'; isClickable: boolean }>(
+})<{ timelineVariant: TimelineVariant; isClickable: boolean }>(
   ({ theme, timelineVariant, isClickable }) => ({
     flex: 1,
-    background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.9)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
+    background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.card.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
     backdropFilter: `blur(${rem(theme, 10)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
+    border: `1px solid ${alpha(theme.palette.divider, M.card.borderAlpha)}`,
     transition: theme.transitions.create(['transform', 'box-shadow']),
     ...(isClickable && {
       cursor: 'pointer',
       '&:hover': {
-        transform: `translateY(${rem(theme, -2)})`,
+        transform: `translateY(${rem(theme, M.card.liftY)})`,
         boxShadow: theme.shadows[8],
       },
     }),
     ...(timelineVariant === 'compact' && {
-      padding: theme.spacing(1.5),
+      padding: theme.spacing(M.card.compactPaddingUnits),
       '& .MuiCardContent-root': {
         padding: 0,
         '&:last-child': {
@@ -127,17 +129,17 @@ const TimelineCard = styled(Card, {
 
 const TimelineTimestamp = styled(Typography)(({ theme }) => ({
   color: theme.palette.text.secondary,
-  fontSize: rem(theme, 12),
+  fontSize: rem(theme, M.timestamp.fontSize),
   fontWeight: 500,
-  letterSpacing: rem(theme, 0.5),
+  letterSpacing: rem(theme, M.timestamp.letterSpacing),
   textTransform: 'uppercase',
 }));
 
 const MetadataChip = styled(Chip)(({ theme }) => ({
-  height: rem(theme, 24),
-  fontSize: rem(theme, 12),
-  background: alpha(theme.palette.primary.main, 0.08),
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+  height: rem(theme, M.chip.minHeight),
+  fontSize: rem(theme, M.chip.fontSize),
+  background: alpha(theme.palette.primary.main, M.chip.fillAlpha),
+  border: `1px solid ${alpha(theme.palette.primary.main, M.chip.borderAlpha)}`,
 }));
 
 // Description, metadata chips and the action button, revealed on expand — or
@@ -145,9 +147,9 @@ const MetadataChip = styled(Chip)(({ theme }) => ({
 const TimelineDetails: React.FC<{
   item: TimelineItem;
   isExpanded: boolean;
-  variant: NonNullable<TimelineProps['variant']>;
+  variant: TimelineVariant;
 }> = ({ item, isExpanded, variant }) => {
-  const open = isExpanded || variant === 'detailed';
+  const open = areDetailsOpen(isExpanded, variant);
 
   return (
     <Collapse in={open}>
@@ -161,8 +163,8 @@ const TimelineDetails: React.FC<{
 
           {item.metadata && (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              {Object.entries(item.metadata).map(([key, value]) => (
-                <MetadataChip key={key} label={`${key}: ${value}`} size="small" />
+              {metadataLines(item).map(({ key, text }) => (
+                <MetadataChip key={key} label={text} size="small" />
               ))}
             </Box>
           )}
@@ -194,7 +196,7 @@ const TimelineDetails: React.FC<{
 // Timestamp, title and the expand toggle.
 const TimelineCardHeader: React.FC<{
   item: TimelineItem;
-  variant: NonNullable<TimelineProps['variant']>;
+  variant: TimelineVariant;
   isExpanded: boolean;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
@@ -214,14 +216,14 @@ const TimelineCardHeader: React.FC<{
         {item.title}
       </Typography>
     </Box>
-    {item.description && variant !== 'compact' && (
+    {hasToggle(item, variant) && (
       <IconButton
         size="small"
         onClick={(e) => onExpandClick(item.id, e)}
         aria-label={isExpanded ? labels.collapseDetails : labels.expandDetails}
         sx={{
           transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-          transition: 'transform 0.3s ease',
+          transition: `transform ${M.turnMs / 1000}s ease`,
         }}
       >
         <ExpandIcon />
@@ -234,7 +236,7 @@ const TimelineCardHeader: React.FC<{
 // detail body.
 const TimelineRowCard: React.FC<{
   item: TimelineItem;
-  variant: NonNullable<TimelineProps['variant']>;
+  variant: TimelineVariant;
   isClickable: boolean;
   isExpanded: boolean;
   onItemClick?: (item: TimelineItem) => void;
@@ -278,8 +280,8 @@ export const TimelineRow: React.FC<{
   item: TimelineItem;
   index: number;
   isLast: boolean;
-  variant: NonNullable<TimelineProps['variant']>;
-  orientation: 'vertical' | 'horizontal';
+  variant: TimelineVariant;
+  orientation: TimelineOrientation;
   showConnector: boolean;
   animated: boolean;
   alternating: boolean;
@@ -306,8 +308,7 @@ export const TimelineRow: React.FC<{
   // Determine if item should be clickable:
   // - Has onItemClick callback, OR
   // - Has description and variant is not compact (so it can be expanded)
-  const hasExpandableContent = item.description && variant !== 'compact';
-  const isClickable = !!onItemClick || !!hasExpandableContent;
+  const isClickable = !!onItemClick || hasToggle(item, variant);
 
   return (
     <TimelineItemContainer
