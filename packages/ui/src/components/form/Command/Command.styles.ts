@@ -63,12 +63,11 @@ const surfaceStyles = (
     case 'gradient': {
       const { from, hover, ink, inks } = filledGround(theme, color, '.MuiDialog-paper', 'main');
       // The brand's wash brought a row nearer to its words; the opposite of their ink only adds contrast.
-      const { hoverOpacity, selectedOpacity } = theme.palette.action;
       const wash = (share: number): CSSObject => ({ backgroundColor: alpha(oppositeAbsolute(theme, ink, hover), share) });
       return {
         background: `linear-gradient(135deg, ${from}, ${hover})`,
         ...inks,
-        '&& .MuiListItemButton-root': { '&:hover': wash(hoverOpacity), '&.Mui-selected': wash(selectedOpacity) },
+        '&& .MuiListItemButton-root': { '&:hover': wash(0.08), '&.Mui-selected': { ...wash(0.12), '&:hover': wash(0.16) } },
       };
     }
     case 'elevated':

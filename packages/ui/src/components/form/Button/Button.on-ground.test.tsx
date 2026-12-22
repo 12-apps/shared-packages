@@ -94,7 +94,7 @@ describe.each(['light', 'dark'] as const)('words on a ground of another colour, 
       const paperRules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules] as CSSStyleRule[]);
       const own = (selector: string) => [...document.querySelector('.MuiDialog-paper')!.classList].some((name) => selector.startsWith(`.${name}.${name} .MuiListItemButton-root`));
       const washes = paperRules.filter(({ selectorText = '', style }) => own(selectorText) && style.length > 0);
-      expect(washes).toHaveLength(2);
+      expect(washes).toHaveLength(3);
       for (const { style } of washes) for (const stop of stops) expect(exactSeen(row, inkOn(style.getPropertyValue('background-color'), stop)), 'a lit row').toBeGreaterThan(exactSeen(row, stop));
       for (const stop of stops) expect(exactSeen(row, stop)).toBeGreaterThanOrEqual(Math.min(text, Math.max(exactSeen('#fff', stop), exactSeen('#000', stop))));
       unmount();
