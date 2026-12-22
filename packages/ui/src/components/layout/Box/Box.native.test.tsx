@@ -424,6 +424,16 @@ describe('Box (native), scroll', () => {
     expect(contentSides(<Box scroll pl={1} pr={2} style={{ paddingStart: 4 }} dataTestId="s" />)).toBe(' 16px  4px');
   });
 
+  it.each([
+    ['logical widths', { borderStartWidth: 8, borderEndWidth: 8 }, '16px', '16px'],
+    ['a logical width over the width of all four', { borderWidth: 12, borderStartWidth: 8, borderEndWidth: 4 }, '16px', '20px'],
+    ['a physical width over the logical one', { borderStartWidth: 8, borderLeftWidth: 2, borderEndWidth: 8, borderRightWidth: 4 }, '22px', '20px'],
+  ])('takes %s off the scroller\'s corner', (_name, widths, left, right) => {
+    const style = { borderRadius: 24, borderTopWidth: 12, borderBottomWidth: 12, ...widths };
+    const { scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect([scroller.style.borderTopLeftRadius, scroller.style.borderTopRightRadius]).toEqual([left, right]);
+  });
+
   // Inside the box, a percentage would be a share of the box instead of its parent.
   it.each([
     ['padding 10%', { padding: '10%' }, { paddingTop: '10%', paddingLeft: '10%' }],

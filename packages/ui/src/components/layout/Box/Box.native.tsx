@@ -216,6 +216,9 @@ const CORNERS = [
   ['borderBottomRightRadius', 'Bottom', 'Right', 'borderBottomEndRadius', 'borderEndEndRadius'],
 ] as const;
 
+/** The logical width that also sets a left or right border, read as `contentWidth` reads it. */
+const LOGICAL_BORDER: Partial<Record<'Top' | 'Right' | 'Bottom' | 'Left', string>> = { Left: 'borderStartWidth', Right: 'borderEndWidth' };
+
 /**
  * The web's `overflow: auto` clips a rounded scroller's content to its corner,
  * and leaves its focus ring and shadow alone. So the corner goes on the
@@ -230,7 +233,8 @@ const CORNERS = [
 function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
   const drawn: Record<string, unknown> = { ...StyleSheet.flatten(styles) };
   if (drawn.overflow === 'visible') return null;
-  const border = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => (drawn[`border${side}Width`] ?? drawn.borderWidth ?? 0) as number;
+  const border = (side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
+    (drawn[`border${side}Width`] ?? drawn[LOGICAL_BORDER[side] ?? ''] ?? drawn.borderWidth ?? 0) as number;
   const corners = CORNERS.flatMap(([corner, block, inline, ...logical]) => {
     const radius = [corner, ...logical, 'borderRadius'].map((key) => drawn[key]).find((value) => value !== undefined);
     if (typeof radius !== 'number' || radius === 0) return [];
