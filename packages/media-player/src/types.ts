@@ -1,13 +1,15 @@
 /**
- * Why a source was given up on. Three, and only three, and the host maps each
+ * Why a source was given up on. Three today; the union may grow (a later version
+ * can add one, such as an offline reason), so a host's `switch` needs a default
+ * branch. The host maps each
  * to its own fallback (skip the slide, show the next one, log it):
  *
  * - `error`: the element reported a media error (a broken or unreachable
- *   `src`, an undecodable stream), or an image failed to load.
+ *   `src`, an undecodable stream, a `play()` rejected with `NotSupportedError`),
+ *   or an image failed to load.
  * - `stall`: no `timeupdate` progress for the host's N seconds, counted from the
  *   moment the source was attached (a stream that never starts stalls too).
- * - `play-rejected`: `play()` was refused (autoplay policy, an unsupported
- *   source). An `AbortError` is never this: it is what an interrupted `play()`
+ * - `play-rejected`: `play()` was refused (autoplay policy). An `AbortError` is never this: it is what an interrupted `play()`
  *   (a release, a new source) rejects with, and that is not a failure.
  */
 export type MediaFailReason = 'error' | 'stall' | 'play-rejected';

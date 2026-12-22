@@ -10,6 +10,8 @@ export interface FakeVideo {
   play: ReturnType<typeof vi.fn>;
   pause: ReturnType<typeof vi.fn>;
   load: ReturnType<typeof vi.fn>;
+  /** What the element's own `error` says: `null` is Chromium 90's poster failure. */
+  setError: (error: { code: number } | null) => void;
   /** Moves the playhead and fires `timeupdate`, as the engine does while playing. */
   tick: (seconds: number) => void;
 }
@@ -22,11 +24,16 @@ export function fakeVideo(video: HTMLVideoElement, playResult: () => Promise<voi
   Object.defineProperty(video, 'pause', { value: pause, configurable: true });
   Object.defineProperty(video, 'load', { value: load, configurable: true });
   Object.defineProperty(video, 'currentTime', { value: 0, configurable: true });
+  // An `error` event on a real element comes with `video.error` set (code 4: source not supported).
+  Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
   return {
     video,
     play,
     pause,
     load,
+    setError: (error) => {
+      Object.defineProperty(video, 'error', { value: error, configurable: true });
+    },
     tick: (seconds: number) => {
       Object.defineProperty(video, 'currentTime', { value: seconds, configurable: true });
       video.dispatchEvent(new Event('timeupdate'));

@@ -1,3 +1,4 @@
+import { createStallTimer } from './stall-timer';
 import type { MediaFailReason } from './types';
 
 /**
@@ -15,14 +16,20 @@ export type GuardedVideo = Pick<
   | 'pause'
   | 'load'
   | 'currentTime'
+  | 'paused'
+  | 'error'
   | 'muted'
   | 'loop'
   | 'playsInline'
 >;
 
 export interface VideoGuardOptions {
-  /** Milliseconds without `timeupdate` progress before the source is a stall. */
-  stallMs: number;
+  /**
+   * Milliseconds without `timeupdate` progress before the source is a stall, or a
+   * function read each time the timer is armed (so a host can change it without
+   * restarting playback). See `normalizeStallMs` for the range.
+   */
+  stallMs: number | (() => number);
   /** Called at most once, after the element has been released. */
   onFail: (reason: MediaFailReason) => void;
 }
@@ -38,6 +45,23 @@ export interface VideoGuard {
 /** What a rejected `play()` carries when something interrupted it, not refused it. */
 function isInterruption(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError';
+}
+
+function isUnsupportedSource(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'NotSupportedError';
+}
+
+/** `play()`, and what its rejection means: an interruption is nothing, the rest ends the attempt. */
+function startPlay(video: GuardedVideo, isDone: () => boolean, finish: (reason: MediaFailReason) => void): void {
+  const started = video.play() as Promise<void> | undefined;
+  if (started === undefined || typeof started.catch !== 'function') return;
+  started.catch((error: unknown) => {
+    if (isDone() || isInterruption(error)) return;
+    // `NotSupportedError` is the engine saying the SOURCE is bad (a missing or
+    // undecodable file): the same fact as the `error` event, which lands in the
+    // same task either side of it. One reason, whichever comes first.
+    finish(isUnsupportedSource(error) ? 'error' : 'play-rejected');
+  });
 }
 
 /**
@@ -69,37 +93,51 @@ function releaseElement(video: GuardedVideo): void {
  */
 export function guardVideo(video: GuardedVideo, src: string, options: VideoGuardOptions): VideoGuard {
   let done = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let lastTime = 0;
-
-  const disarm = (): void => {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
-    video.removeEventListener('error', onError);
-    video.removeEventListener('timeupdate', onProgress);
-  };
 
   const finish = (reason: MediaFailReason | null): void => {
     if (done) return;
     done = true;
-    disarm();
+    stall.dispose();
+    video.removeEventListener('error', onError);
+    video.removeEventListener('timeupdate', onProgress);
+    video.removeEventListener('seeked', onLoop);
     releaseElement(video);
     if (reason !== null) options.onFail(reason);
   };
 
-  const arm = (): void => {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(() => finish('stall'), options.stallMs);
-  };
+  const stall = createStallTimer(
+    options.stallMs,
+    () => finish('stall'),
+    () => {
+      lastTime = video.currentTime;
+      if (video.paused) startPlay(video, () => done, finish);
+    },
+  );
 
+  /**
+   * Only an error the element OWNS is the source's: Chromium 90 also fires `error`
+   * on the `<video>` when its POSTER fails to load, with `video.error === null`,
+   * and a good video must not be dropped for a bad still.
+   */
   function onError(): void {
+    if (video.error === null) return;
     finish('error');
+  }
+
+  /**
+   * A loop wrap is a seek, and it is progress: a clip shorter than the
+   * `timeupdate` cadence (about 250 ms), or a single frame, shows the SAME
+   * `currentTime` at every `timeupdate` (measured on Chromium 158) and would read as a stall.
+   */
+  function onLoop(): void {
+    lastTime = video.currentTime;
+    stall.arm();
   }
 
   function onProgress(): void {
     if (video.currentTime === lastTime) return;
-    lastTime = video.currentTime;
-    arm();
+    onLoop();
   }
 
   video.muted = true;
@@ -107,17 +145,16 @@ export function guardVideo(video: GuardedVideo, src: string, options: VideoGuard
   video.playsInline = true;
   video.addEventListener('error', onError);
   video.addEventListener('timeupdate', onProgress);
-  video.setAttribute('src', src);
+  video.addEventListener('seeked', onLoop);
   lastTime = video.currentTime;
-  arm();
-
-  const started = video.play() as Promise<void> | undefined;
-  if (started !== undefined && typeof started.catch === 'function') {
-    started.catch((error: unknown) => {
-      if (done || isInterruption(error)) return;
-      finish('play-rejected');
-    });
+  if (src === '') {
+    // An empty `src` gives no signal in every engine: it is a failed source.
+    finish('error');
+    return { release: () => finish(null) };
   }
+  video.setAttribute('src', src);
+  stall.arm();
+  startPlay(video, () => done, finish);
 
   return { release: () => finish(null) };
 }

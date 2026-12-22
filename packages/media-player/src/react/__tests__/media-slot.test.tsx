@@ -38,8 +38,8 @@ function mount(
     return made;
   });
   const onFail = vi.fn<(reason: MediaFailReason) => void>();
-  const wrap = (next: MediaSlotProps): ReactElement => {
-    const slot = <MediaSlot {...next} onFail={onFail} />;
+  const wrap = (next: MediaSlotProps, callback: (reason: MediaFailReason) => void = onFail): ReactElement => {
+    const slot = <MediaSlot {...next} onFail={callback} />;
     return options.strict ? <StrictMode>{slot}</StrictMode> : slot;
   };
   const utils = render(wrap(props));
@@ -51,7 +51,7 @@ function mount(
     get element() {
       return utils.container.querySelector('video') as HTMLVideoElement;
     },
-    rerenderWith: (next: MediaSlotProps) => utils.rerender(wrap(next)),
+    rerenderWith: (next: MediaSlotProps, callback?: (reason: MediaFailReason) => void) => utils.rerender(wrap(next, callback)),
   };
 }
 
@@ -147,14 +147,14 @@ describe('MediaSlot video', () => {
   });
 
   it('a new src after a failure is a new source: it plays and has its own verdict', () => {
-    const { element, onFail, rerenderWith } = mount(video());
-    fireEvent.error(element);
-    expect(element.hasAttribute('src')).toBe(false);
-    rerenderWith(video({ src: 'next.mp4' }));
-    expect(element.getAttribute('src')).toBe('next.mp4');
-    expect(element.parentElement?.getAttribute('data-media-failed')).toBe('false');
-    fireEvent.error(element);
-    expect(onFail).toHaveBeenCalledTimes(2);
+    const m = mount(video());
+    fireEvent.error(m.element);
+    expect(m.element.hasAttribute('src')).toBe(false);
+    m.rerenderWith(video({ src: 'next.mp4' }));
+    expect(m.element.getAttribute('src')).toBe('next.mp4');
+    expect(m.element.parentElement?.getAttribute('data-media-failed')).toBe('false');
+    fireEvent.error(m.element);
+    expect(m.onFail).toHaveBeenCalledTimes(2);
   });
 
   it('does not restart a failed source when the host re-renders', () => {
@@ -183,7 +183,7 @@ describe('MediaSlot video', () => {
 
 describe('MediaSlot image', () => {
   const image = (extra: Partial<MediaSlotProps> = {}) =>
-    ({ kind: 'image', src: 'photo.jpg', fit: 'contain-on-blur', ...extra }) as MediaSlotProps;
+    ({ kind: 'image', src: 'photo.jpg', fit: 'contain-on-blur', stallSeconds: 5, ...extra }) as MediaSlotProps;
 
   it('draws the whole image over a blurred copy of itself', () => {
     const { container } = mount(image());
@@ -201,6 +201,283 @@ describe('MediaSlot image', () => {
     fireEvent.error(shown);
     expect(onFail).toHaveBeenCalledTimes(1);
     expect(onFail).toHaveBeenCalledWith('error');
-    expect(shown.getAttribute('src')).toBe('poster.jpg');
+    const poster = container.querySelector('[data-testid="media-slot-poster"]') as HTMLImageElement;
+    expect(poster.getAttribute('src')).toBe('poster.jpg');
+    expect(poster.style.visibility).toBe('visible');
+    expect(shown.style.visibility).toBe('hidden');
+    expect(shown.hasAttribute('src')).toBe(false);
+  });
+});
+
+describe('MediaSlot attempts', () => {
+  it('a, b, a: the source that failed once plays and reports again when the host returns to it', () => {
+    const m = mount(video({ src: 'a.mp4' }));
+    fireEvent.error(m.element);
+    m.rerenderWith(video({ src: 'b.mp4' }));
+    expect(m.element.getAttribute('src')).toBe('b.mp4');
+    m.rerenderWith(video({ src: 'a.mp4' }));
+    expect(m.element.getAttribute('src')).toBe('a.mp4');
+    expect(m.element.parentElement?.getAttribute('data-media-failed')).toBe('false');
+    fireEvent.error(m.element);
+    expect(m.onFail).toHaveBeenCalledTimes(2);
+  });
+
+  it('a change of kind is a new attempt: an image that failed on x then plays x as a video', () => {
+    const m = mount({ kind: 'image', src: 'x', fit: 'cover', poster: 'p.jpg', stallSeconds: 5 });
+    fireEvent.error(m.container.querySelector('img[data-testid="media-slot-image"]') as HTMLImageElement);
+    m.rerenderWith(video({ src: 'x' }));
+    expect(m.element.getAttribute('src')).toBe('x');
+    expect(m.element.parentElement?.getAttribute('data-media-failed')).toBe('false');
+  });
+
+  it('a stall of the old slide never reaches the new slide: the callback of b is not called for a', () => {
+    const forA = vi.fn();
+    const forB = vi.fn();
+    const m = mount(video({ src: 'a.mp4' }));
+    m.rerenderWith(video({ src: 'a.mp4' }), forA);
+    m.rerenderWith(video({ src: 'b.mp4' }), forB);
+    act(() => { vi.advanceTimersByTime(4999); });
+    expect(forA).not.toHaveBeenCalled();
+    expect(forB).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(forB).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('the old guard is released with the new render: its error does not fail the new slide', () => {
+    const m = mount(video({ src: 'a.mp4' }));
+    const old = m.element;
+    m.rerenderWith(video({ src: 'b.mp4' }));
+    fireEvent.error(old);
+    expect(m.onFail).not.toHaveBeenCalled();
+    expect(m.element.parentElement?.getAttribute('data-media-failed')).toBe('false');
+  });
+
+  it('a new onFail between renders is the one called, and the old one is not', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const m = mount(video(), {});
+    m.rerenderWith(video(), first);
+    m.rerenderWith(video(), second);
+    fireEvent.error(m.element);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith('error');
+  });
+
+  it('a new stallSeconds does not restart the video, and the new value counts at the next arm', () => {
+    const m = mount(video({ stallSeconds: 5 }));
+    const first = m.fakes[0];
+    act(() => { vi.advanceTimersByTime(3000); });
+    m.rerenderWith(video({ stallSeconds: 3 }));
+    expect(m.fakes).toHaveLength(1);
+    expect(first?.play).toHaveBeenCalledTimes(1);
+    expect(m.element.getAttribute('src')).toBe('clip.mp4');
+    first?.tick(1);
+    act(() => { vi.advanceTimersByTime(2999); });
+    expect(m.onFail).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(m.onFail).toHaveBeenCalledWith('stall');
+  });
+
+  it('fit, poster and alt changes do not restart the video either', () => {
+    const m = mount(video());
+    m.rerenderWith(video({ fit: 'cover', poster: 'other.jpg', alt: 'x' }));
+    expect(m.fakes).toHaveLength(1);
+    expect(m.fakes[0]?.play).toHaveBeenCalledTimes(1);
+    expect(m.fakes[0]?.load).not.toHaveBeenCalled();
+  });
+
+  it('the stall window is the host seconds times 1000', () => {
+    const m = mount(video({ stallSeconds: 2 }));
+    act(() => { vi.advanceTimersByTime(1999); });
+    expect(m.onFail).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(m.onFail).toHaveBeenCalledWith('stall');
+  });
+
+  it('after a failure and after an unmount no timer or listener is left', () => {
+    const failed = mount(video());
+    const spy = vi.spyOn(failed.element, 'removeEventListener');
+    fireEvent.error(failed.element);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(spy.mock.calls.map((call) => call[0]).sort()).toEqual(['error', 'seeked', 'timeupdate']);
+    cleanup();
+    const gone = mount(video());
+    const spyGone = vi.spyOn(gone.element, 'removeEventListener');
+    gone.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(spyGone.mock.calls.map((call) => call[0]).sort()).toEqual(['error', 'seeked', 'timeupdate']);
+  });
+
+  it('StrictMode: a source that fails is still reported once, and a b after it plays', () => {
+    const m = mount(video({ src: 'a.mp4' }), { strict: true });
+    fireEvent.error(m.element);
+    m.rerenderWith(video({ src: 'b.mp4' }));
+    expect(m.onFail).toHaveBeenCalledTimes(1);
+    expect(m.element.getAttribute('src')).toBe('b.mp4');
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(m.onFail).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('MediaSlot style', () => {
+  it('blurs and darkens the copy, scaled up from a quarter to cover the slot', () => {
+    const { container } = mount(video());
+    const box = container.querySelector('[data-media-blur]') as HTMLElement;
+    const img = box.querySelector('img') as HTMLImageElement;
+    expect(img.style.filter).toMatch(/blur\(\d+px\)/);
+    expect(img.style.filter).toMatch(/brightness\(0?\.\d+\)/);
+    expect(box.style.width).toBe('25%');
+    expect(box.style.transform).toMatch(/scale\(4\.4\)/);
+  });
+});
+
+const imageProps = (extra: Partial<MediaSlotProps> = {}) =>
+  ({ kind: 'image', src: 'photo.jpg', fit: 'contain-on-blur', stallSeconds: 5, ...extra }) as MediaSlotProps;
+const q = (container: HTMLElement, id: string) => container.querySelector(`[data-testid="media-slot-${id}"]`) as HTMLImageElement | null;
+
+describe('MediaSlot poster failure is not a source failure', () => {
+  it('ignores an error event the video does not own (Chromium 90 poster), and keeps playing', () => {
+    const m = mount(video());
+    m.fakes[0]?.setError(null);
+    fireEvent.error(m.element);
+    expect(m.onFail).not.toHaveBeenCalled();
+    expect(m.element.getAttribute('src')).toBe('clip.mp4');
+    expect(m.fakes[0]?.pause).not.toHaveBeenCalled();
+    m.fakes[0]?.setError({ code: 4 });
+    fireEvent.error(m.element);
+    expect(m.onFail).toHaveBeenCalledWith('error');
+  });
+});
+
+describe('MediaSlot nothing broken is visible', () => {
+  it('image and poster both failing: both hidden or gone, onFail once', () => {
+    const m = mount(imageProps({ poster: 'poster.jpg' }));
+    fireEvent.error(q(m.container, 'image') as HTMLElement);
+    fireEvent.error(q(m.container, 'poster') as HTMLElement);
+    expect(m.onFail).toHaveBeenCalledTimes(1);
+    expect(q(m.container, 'poster')).toBeNull();
+    expect((q(m.container, 'image') as HTMLElement).style.visibility).toBe('hidden');
+  });
+
+  it('a blurred copy that fails removes itself', () => {
+    const m = mount(video());
+    fireEvent.error(m.container.querySelector('[data-media-blur] img') as HTMLElement);
+    expect(m.container.querySelectorAll('[data-media-blur]')).toHaveLength(0);
+    expect(m.onFail).not.toHaveBeenCalled();
+  });
+
+  it('an image is hidden until it has loaded, then shown', () => {
+    const m = mount(imageProps());
+    expect((q(m.container, 'image') as HTMLElement).style.visibility).toBe('hidden');
+    fireEvent.load(q(m.container, 'image') as HTMLElement);
+    expect((q(m.container, 'image') as HTMLElement).style.visibility).toBe('visible');
+  });
+});
+
+describe('MediaSlot source change leaves nothing of the old slide', () => {
+  it('a new src gives new media and blur nodes, and the old video is released', () => {
+    const m = mount(video({ src: 'a.mp4', poster: 'a.jpg' }));
+    const oldVideo = m.element;
+    const oldBlur = m.container.querySelector('[data-media-blur]');
+    m.rerenderWith(video({ src: 'b.mp4', poster: 'b.jpg' }));
+    expect(m.element).not.toBe(oldVideo);
+    expect(m.container.querySelector('[data-media-blur]')).not.toBe(oldBlur);
+    expect(m.container.querySelectorAll('[data-media-blur] img')).toHaveLength(1);
+    expect(m.container.querySelector('[data-media-blur] img')?.getAttribute('src')).toBe('b.jpg');
+    expect(oldVideo.hasAttribute('src')).toBe(false);
+    expect(m.container.querySelectorAll('video')).toHaveLength(1);
+  });
+
+  it('image to image: the old image node is gone, not kept until the new one loads', () => {
+    const m = mount(imageProps({ src: 'a.jpg' }));
+    fireEvent.load(q(m.container, 'image') as HTMLElement);
+    const old = q(m.container, 'image');
+    m.rerenderWith(imageProps({ src: 'b.jpg' }));
+    const next = q(m.container, 'image') as HTMLElement;
+    expect(next).not.toBe(old);
+    expect(next.style.visibility).toBe('hidden');
+    expect(m.container.querySelector('[data-media-blur] img')?.getAttribute('src')).toBe('b.jpg');
+  });
+
+  it('a new blur source under the same attempt is a new node (poster change)', () => {
+    const m = mount(video({ poster: 'a.jpg' }));
+    const old = m.container.querySelector('[data-media-blur]');
+    m.rerenderWith(video({ poster: 'b.jpg' }));
+    expect(m.container.querySelector('[data-media-blur]')).not.toBe(old);
+    expect(m.fakes).toHaveLength(1);
+  });
+});
+
+describe('MediaSlot image loading', () => {
+  it('draws the poster only after a short grace, so a fast load shows none', () => {
+    const m = mount(imageProps({ poster: 'poster.jpg' }));
+    expect((q(m.container, 'poster') as HTMLElement).style.visibility).toBe('hidden');
+    act(() => { vi.advanceTimersByTime(199); });
+    expect((q(m.container, 'poster') as HTMLElement).style.visibility).toBe('hidden');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect((q(m.container, 'poster') as HTMLElement).style.visibility).toBe('visible');
+    fireEvent.load(q(m.container, 'image') as HTMLElement);
+    expect((q(m.container, 'poster') as HTMLElement).style.visibility).toBe('hidden');
+    expect((q(m.container, 'image') as HTMLElement).style.visibility).toBe('visible');
+  });
+
+  it('an image that does not load within stallSeconds is a stall, once, and falls back to the poster', () => {
+    const m = mount(imageProps({ poster: 'poster.jpg', stallSeconds: 3 }));
+    act(() => { vi.advanceTimersByTime(2999); });
+    expect(m.onFail).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(m.onFail).toHaveBeenCalledTimes(1);
+    expect(m.onFail).toHaveBeenCalledWith('stall');
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(m.onFail).toHaveBeenCalledTimes(1);
+    expect((q(m.container, 'poster') as HTMLElement).style.visibility).toBe('visible');
+    expect(q(m.container, 'image')?.hasAttribute('src')).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a loaded image never stalls, and leaves no timer', () => {
+    const m = mount(imageProps({ stallSeconds: 3 }));
+    fireEvent.load(q(m.container, 'image') as HTMLElement);
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(m.onFail).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('stallSeconds %s turns the image stall off', (stallSeconds) => {
+    const m = mount(imageProps({ stallSeconds }));
+    act(() => { vi.advanceTimersByTime(600_000); });
+    expect(m.onFail).not.toHaveBeenCalled();
+  });
+
+  it('hidden page time is not an image stall', () => {
+    const m = mount(imageProps({ stallSeconds: 3 }));
+    act(() => { vi.advanceTimersByTime(2000); });
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); vi.advanceTimersByTime(600_000); });
+    expect(m.onFail).not.toHaveBeenCalled();
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); vi.advanceTimersByTime(3000); });
+    expect(m.onFail).toHaveBeenCalledWith('stall');
+  });
+
+  it('an empty image src is an error at once, and renders no src', () => {
+    const m = mount(imageProps({ src: '', poster: 'poster.jpg' }));
+    expect(m.onFail).toHaveBeenCalledTimes(1);
+    expect(m.onFail).toHaveBeenCalledWith('error');
+    expect(q(m.container, 'image')?.hasAttribute('src')).toBe(false);
+  });
+
+  it('an empty video src is an error at once, with nothing played', () => {
+    const m = mount(video({ src: '' }));
+    expect(m.onFail).toHaveBeenCalledWith('error');
+    expect(m.fakes[0]?.play).not.toHaveBeenCalled();
+  });
+
+  it('StrictMode: an image that stalls reports once', () => {
+    const m = mount(imageProps({ stallSeconds: 2 }), { strict: true });
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(m.onFail).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,7 +17,7 @@ Adopting it is an import and a sized parent.
    skip the slide, log the reason, show the next. It fires once per source.
 3. **Give the slot a size.** It fills its parent; a parent with no height shows
    nothing. Never size it with viewport or container units on an old TV box.
-4. **Pass a poster for a video.** It is the blur's source and the failure picture.
+4. **Always pass a poster.** It is a video's blur source, an image's loading picture and both's failure picture.
 5. **Pick `stallSeconds` for your network.** There is no default.
 6. **Say what the picture is.** `alt` is yours and in your language; empty is decorative.
 7. **Serve a format the box decodes.** A source the engine cannot decode is an `error`.

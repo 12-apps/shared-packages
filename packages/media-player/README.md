@@ -40,9 +40,9 @@ slide starts again from the beginning.
 |---|---|
 | `kind` | `'video'` or `'image'`. A union, so a later kind adds a member. |
 | `src` | the media URL. A new value is a new source with its own verdict. |
-| `poster` | a still of the media. Shown before the first frame and after a failure, and the source of a video's blurred copy. |
+| `poster` | a still of the media. Shown before the first frame and after a failure, and the source of a video's blurred copy. An image shows it while it loads (after a 200 ms grace, so a fast load shows none) and after a failure. **A host should always pass a poster**: without one a slow or failed slide is plain black. |
 | `fit` | `'contain-on-blur'` or `'cover'`. |
-| `stallSeconds` | video only, required: seconds without playback progress before the video is a stall. No default: the right number depends on the host's network. |
+| `stallSeconds` | required, for both kinds: seconds without playback progress (a video) or without the image loading (an image) before the slide is a stall. No default: the right number depends on the host's network. |
 | `onFail` | `(reason: 'error' \| 'stall' \| 'play-rejected') => void`. |
 | `alt` | what the picture shows, in the host's words; empty is decorative. The package carries no copy. |
 | `dataTestId` | default `media-slot`. |
@@ -68,21 +68,37 @@ no `backdrop-filter`.
 
 ## Failure
 
-`onFail(reason)` is called **at most once per source**, with the reason that came
-first:
+`onFail(reason)` is called **at most once per attempt**, with the reason that came
+first. An attempt is a mount, or a change of `src` or `kind`; nothing else (a new
+`onFail`, `stallSeconds`, `fit`, `poster`) starts one or restarts the video:
 
 | reason | when |
 |---|---|
-| `error` | the element's `error` event (a broken or unreachable `src`), or an image's load error |
-| `stall` | no `timeupdate` progress for `stallSeconds`, counted from the moment the source is attached (a stream that never starts stalls too) |
-| `play-rejected` | `play()` rejected for any reason but an `AbortError` |
+| `error` | an empty `src`, the element's `error` event (a broken or unreachable `src`; an `error` event with `video.error` null is a failed poster on Chromium 90, never a source failure), a `play()` rejected with `NotSupportedError` (the same fact, and the engine may deliver either first), or an image's load error |
+| `stall` | no `timeupdate` progress for `stallSeconds`, counted from the moment the source is attached (a stream that never starts stalls too). A loop wrap (`seeked`) counts as progress, so a one-frame clip or one shorter than the `timeupdate` cadence is not a stall. Time while the page is hidden is not counted |
+| `play-rejected` | `play()` rejected for any reason but an `AbortError` or `NotSupportedError` (autoplay policy, for example) |
 
 Then the slot has already stopped and released the video, shows the **poster**, or
 nothing when there is none, and **never retries**: the host decides what comes next.
 
+- A failed poster is never a source failure. It is dropped on its own (a broken `<img>` is removed) and the video plays on.
+- An image that has not loaded within `stallSeconds` is a `stall`, once, with the same range and hidden-page rules as a video.
+- Nothing broken is ever visible: a failed `<img>` (the image, its poster or the blurred copy) is hidden or removed, never the broken-image icon, the alt text or a grey frame. With no poster a failed slot is black.
+- A source change leaves nothing of the old slide: the media, the poster and the blur are new nodes. In between, a video shows black (or its new poster), an image shows nothing until the grace, then its poster.
 - Two signals together: the first wins; the guard is done and drops the rest.
-- A new `src` after a failure is a new source: it plays, and has its own verdict.
-  The same `src` again after another source's verdict is a new attempt.
+- A new `src` (or `kind`) after a failure is a new attempt: it plays, and has its
+  own verdict. So is returning to a source that failed earlier (a, b, a). The same
+  `src` re-rendered after its own failure is the same attempt: it stays failed.
+- A verdict of an old attempt is dropped; it never reaches the new slide's `onFail`.
+- Hidden page: Chrome pauses a background video, so the stall timer is off while
+  `document.visibilityState` is `hidden`. When the page is visible again the
+  guard calls `play()` if the video is paused and counts a full window afresh.
+- `stallSeconds` range: a finite number of 1 or more. A smaller positive number
+  counts as 1 (a clip's `timeupdate` comes every 250 ms or so); above about 24
+  days (2147483 s) it counts as 2147483. `0`, a negative, `NaN` or `Infinity` turns
+  the stall signal off (`error` and `play-rejected` still report).
+- The union of reasons grows (a later version may add one, such as an offline
+  reason): a host's `switch` needs a default branch.
 - Unmount while `play()` is pending: the release rejects it with an `AbortError`,
   which is not a failure, and the release itself never calls `onFail`.
 - `StrictMode`'s double mount releases the first guard silently and starts a second.
