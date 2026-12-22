@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import { FETCH_REQUEUE_AGE_MS, MARKETPLACE_FETCH_ORDER_JOB, type FetchOrderJobPayload } from "../../core/fetch-order";
+import type { NormalizedEvent } from "../../core/types";
 import { createIfoodAdapter } from "../../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../../ifood/en-US";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
-import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specEvent, specOrder } from "./fixtures";
+import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent, specOrder } from "./fixtures";
 
 /**
  * The engine, unchanged, driven through the 99Food adapter end to end:
@@ -62,10 +63,14 @@ function harness(
   return { h: mounted, http };
 }
 
-/** Deliver one Open Delivery event for the tenant, as the webhook route does. */
-async function deliver(subject: Harness, payload: unknown) {
-  const event = subject.engine.normalize(P, payload);
-  if (!event) throw new Error("did not normalize");
+/**
+ * Deliver one 99Food event for the tenant, as the webhook route does. `patch`
+ * states what the engine is to be told where 99Food has no event that says it.
+ */
+async function deliver(subject: Harness, payload: unknown, patch: Partial<NormalizedEvent> = {}) {
+  const normalized = subject.engine.normalize(P, payload);
+  if (!normalized) throw new Error("did not normalize");
+  const event = { ...normalized, ...patch };
   const target = await subject.engine.target(TENANT, P);
   return subject.engine.deliver({
     clientId: TENANT,
@@ -88,9 +93,9 @@ function fetchJobs(subject: Harness): FetchOrderJobPayload[] {
     .map((job) => job.payload as unknown as FetchOrderJobPayload);
 }
 
-/** CREATED → the fetch job → an ingested order's host id. */
+/** orderNew → the fetch job → an ingested order's host id. */
 async function arrive(subject: Harness, orderId: string): Promise<string> {
-  await deliver(subject, specEvent("CREATED", orderId));
+  await deliver(subject, foodEvent("orderNew", orderId));
   const job = fetchJobs(subject).at(-1);
   if (!job) throw new Error("no fetch queued");
   const outcome = await subject.engine.runFetchOrder(job, ATTEMPT);
@@ -108,11 +113,11 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.engine.appLink(P, { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345" })).toBe("https://merchant.99app.com/pt-BR/manager");
   });
 
-  it("[P1] records CREATED without calling out, then the fetch job ingests the spec's order", async () => {
+  it("[P1] records orderNew without calling out, then the fetch job ingests the spec's order", async () => {
     const { h, http } = harness();
     await connect(h);
 
-    const outcome = await deliver(h, specEvent("CREATED"));
+    const outcome = await deliver(h, foodEvent("orderNew"));
 
     // The request that delivered the event made no call: the fetch is a job's.
     expect(outcome).toEqual({ kind: "awaitingOrder" });
@@ -139,13 +144,13 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect((await h.engine.pending(TENANT)).map((row) => row.provider)).toEqual([P]);
   });
 
-  it("dedups a redelivered CREATED, and a second fetch of a settled row does nothing", async () => {
+  it("dedups a redelivered orderNew, and a second fetch of a settled row does nothing", async () => {
     const { h, http } = harness();
     await connect(h);
     await arrive(h, SPEC_ORDER_ID);
     const calls = http.requests.length;
 
-    expect(await deliver(h, specEvent("CREATED"))).toEqual({ kind: "duplicate" });
+    expect(await deliver(h, foodEvent("orderNew"))).toEqual({ kind: "duplicate" });
     expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toEqual({
       kind: "skipped",
       reason: "the row is already PROCESSED",
@@ -174,7 +179,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.acceptance(orderId)?.confirmedAt).toEqual(h.clock.at);
   });
 
-  it("[P1] a refusal builds the cancellation request; the CANCELLED event confirms it", async () => {
+  it("[P1] a refusal builds the cancellation request; the orderCancel event confirms it", async () => {
     const { h, http } = harness();
     await connect(h);
     const orderId = await arrive(h, SPEC_ORDER_ID);
@@ -188,20 +193,21 @@ describe("the engine through the 99Food adapter, end to end", () => {
     // 202 is "taken": the answer is an event.
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("REQUESTED");
 
-    expect(await deliver(h, specEvent("CANCELLATION_REQUESTED"))).toMatchObject({ kind: "ignored" });
-    expect(await deliver(h, specEvent("CANCELLED"))).toEqual({ kind: "cancelled" });
+    expect(await deliver(h, foodEvent("orderCancelApply", SPEC_ORDER_ID, { apply_id: "5764607801871631999" }))).toMatchObject({ kind: "ignored" });
+    expect(await deliver(h, foodEvent("orderCancel"))).toEqual({ kind: "cancelled" });
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("CONFIRMED");
     expect(h.cancellationConfirmed).toEqual([orderId]);
   });
 
-  it("CANCELLATION_REQUEST_DENIED fails the store's request, so a person finishes it on 99Food", async () => {
+  it("a request refused by event fails the store's request, so a person finishes it on 99Food", async () => {
     const { h } = harness();
     await connect(h);
     const orderId = await arrive(h, SECOND_ORDER_ID);
     await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "OUTSIDE_DELIVERY_HOURS" });
     await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, ATTEMPT);
 
-    expect(await deliver(h, specEvent("CANCELLATION_REQUEST_DENIED", SECOND_ORDER_ID))).toEqual({ kind: "cancellationFailed" });
+    // 99Food documents no such event: the engine's rule is held with the outcome stated.
+    expect(await deliver(h, foodEvent("orderUpdate", SECOND_ORDER_ID), { cancellationOutcome: "FAILED" })).toEqual({ kind: "cancellationFailed" });
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("FAILED");
     expect(h.cancellationFailed).toEqual([{ orderId, reason: "REFUSED" }]);
   });
@@ -253,7 +259,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const http = openDelivery({ order: () => ({ status: 503, body: "busy" }) });
     const { h } = harness({ http });
     await connect(h);
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
     const [job] = fetchJobs(h);
 
     await expect(h.engine.runFetchOrder(job!, ATTEMPT)).rejects.toThrow(/busy/);
@@ -275,7 +281,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
   it("[N2] the sweep leaves a row still inside the fetch's retry span alone: no attempt spent, nothing queued", async () => {
     const { h } = harness({ queueDown: true });
     await connect(h);
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
     const attempts = h.memory.tables.marketplaceInboxEvent.rows[0]?.attempts;
 
     const [stored] = await h.engine.retryable();
@@ -285,15 +291,17 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.enqueued.filter((job) => job.name === MARKETPLACE_FETCH_ORDER_JOB)).toHaveLength(1);
   });
 
-  it("[B1] a CANCELLED that outruns the fetch wins: no pedido, no confirm, the CREATED row IGNORED", async () => {
+  it("[B1] an orderCancel that outruns the fetch wins: no pedido, no confirm, the orderNew row IGNORED", async () => {
     const { h, http } = harness({ queueDown: true });
     await connect(h, { autoAccept: true });
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
     const created = h.memory.tables.marketplaceInboxEvent.rows[0]!;
 
     // The fetch is held; 99Food cancels meanwhile.
-    expect(await deliver(h, specEvent("CANCELLED"))).toEqual({ kind: "cancelled" });
-    expect(await deliver(h, { ...specEvent("CANCELLED"), eventId: "redelivered" })).toEqual({ kind: "cancelled" });
+    expect(await deliver(h, foodEvent("orderCancel"))).toEqual({ kind: "cancelled" });
+    expect(await deliver(h, foodEvent("orderCancel"))).toEqual({ kind: "duplicate" });
+    // Another event cancelling the same order changes nothing either.
+    expect(await deliver(h, foodEvent("orderCancel"), { eventId: "redelivered" })).toEqual({ kind: "cancelled" });
     const outcome = await h.engine.runFetchOrder({ clientId: TENANT, inboxId: String(created.id) }, ATTEMPT);
 
     expect(outcome).toEqual({ kind: "skipped", reason: "cancelled before its order body arrived" });
@@ -308,7 +316,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const { h } = harness();
     await connect(h);
     const arrived = h.clock.at;
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
     h.clock.at = new Date(arrived.getTime() + 3 * 60_000);
 
     const outcome = await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT);
@@ -321,7 +329,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const { h } = harness();
     await connect(h, { autoAccept: true });
     const arrived = h.clock.at;
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
     const ingestedAt = new Date(arrived.getTime() + 3 * 60_000);
     h.clock.at = ingestedAt;
 
@@ -336,17 +344,17 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.memory.tables.marketplaceIntegration.rows[0]?.lastEventAt).toEqual(ingestedAt);
   });
 
-  it("[NEW-1] a CANCELLED that lands while the fetched order is being written still wins, through the cancel path", async () => {
+  it("[NEW-1] an orderCancel that lands while the fetched order is being written still wins, through the cancel path", async () => {
     const box: { h?: Harness } = {};
     const { h } = harness({
-      // 99Food's CANCELLED arrives inside the ingest's transaction, before the acceptance row exists.
+      // 99Food's orderCancel arrives inside the ingest's transaction, before the acceptance row exists.
       onCreate: async () => {
-        if (box.h) expect(await deliver(box.h, specEvent("CANCELLED"))).toEqual({ kind: "cancelled" });
+        if (box.h) expect(await deliver(box.h, foodEvent("orderCancel"))).toEqual({ kind: "cancelled" });
       },
     });
     box.h = h;
     await connect(h, { autoAccept: true });
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
 
     const outcome = await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT);
     if (outcome.kind !== "ingested") throw new Error(outcome.kind);
@@ -363,7 +371,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const { h } = harness();
     await connect(h);
     h.patchIntegration({ externalMerchantId: "another-merchant" });
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
 
     const outcome = await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT);
 
@@ -384,7 +392,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const { h, http } = harness({ queueDown: true });
     await connect(h);
 
-    expect(await deliver(h, specEvent("CREATED"))).toEqual({ kind: "awaitingOrder" });
+    expect(await deliver(h, foodEvent("orderNew"))).toEqual({ kind: "awaitingOrder" });
     expect(http.requests).toEqual([]);
     expect(h.memory.tables.marketplaceInboxEvent.rows[0]?.status).toBe("PENDING");
     expect(h.logged.some((line) => line.level === "warn" && line.message.includes(MARKETPLACE_FETCH_ORDER_JOB))).toBe(true);
@@ -393,7 +401,7 @@ describe("the engine through the 99Food adapter, end to end", () => {
   it("refuses the fetch with no credentials on file, and skips it while the connection is off", async () => {
     const { h, http } = harness();
     await connect(h);
-    await deliver(h, specEvent("CREATED"));
+    await deliver(h, foodEvent("orderNew"));
     const [job] = fetchJobs(h);
 
     h.patchIntegration({ enabled: false });
