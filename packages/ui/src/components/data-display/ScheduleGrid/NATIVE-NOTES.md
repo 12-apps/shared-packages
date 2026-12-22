@@ -9,4 +9,4 @@
 - There is no `title` tooltip: a block says its `title` to a screen reader only, and a name longer than two lines ends in an ellipsis.
 - A block and a name are drawn smaller than 44 px and their press area reaches past them, inside the cell. Two one-line blocks in one cell share its height, so neither reaches 44.
 - The hatches of a blocked day and of a break are SVG patterns, for the web's CSS gradients.
-- Every person and every day is drawn, on or off the screen, as on the web. 50 people by 31 days (1,550 cells, 1,033 of them a "+") took 0.55 s to draw first and 0.24 to 0.31 s to draw again, in a production bundle in a desktop browser; four times slower, 2.9 s and 1.5 to 1.7 s. Scrolling kept 60 frames a second in both. A host with that many people should page them.
+- Every person and every day is drawn, on or off the screen, as on the web. 50 people by 31 days (1,550 cells, 1,033 of them a "+") took 0.87 s to draw first, the measuring included, and 0.25 to 0.30 s to draw again, in a production bundle in a desktop browser; four times slower, 4.1 s and 1.8 to 2.0 s. Scrolling kept 60 frames a second in both. A host with that many people should page them.
