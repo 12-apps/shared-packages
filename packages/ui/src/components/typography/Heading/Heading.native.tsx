@@ -19,6 +19,7 @@ import type { HeadingLevel } from '../../../tokens/heading-scale';
 import { roleAsText } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
 const inkFor = (theme: UiTheme, color: ColorValue): string =>
@@ -108,3 +109,4 @@ export const Heading = React.forwardRef<RNText, HeadingProps>(
 );
 
 Heading.displayName = 'Heading';
+(Heading as InlineLevel).inlineLevel = false;

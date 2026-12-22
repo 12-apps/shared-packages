@@ -18,6 +18,7 @@ import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/hover-fill';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -294,3 +295,4 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
 });
 
 RadioGroup.displayName = 'RadioGroup';
+(RadioGroup as InlineLevel).inlineLevel = false;

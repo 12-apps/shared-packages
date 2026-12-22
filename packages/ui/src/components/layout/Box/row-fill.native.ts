@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { InlineLevel } from '../../../platform/inline-level';
+
 /** The static a component carries to have its `fullWidth` fill a row (`Button` does). */
-export interface FillsRow {
+export interface FillsRow extends InlineLevel {
   fillsRow?: boolean;
 }
 
