@@ -11,7 +11,7 @@ import { LightboxControls } from './LightboxControls.native';
 import { LightboxPhoto, LightboxVideo } from './LightboxPhoto.native';
 import { LightboxThumbnails } from './LightboxThumbnails.native';
 import { type LightboxState, type ResolvedLightboxProps, useLightbox } from './useLightbox.native';
-import { useReducedMotionAnswer } from '../../../platform/reduced-motion.native';
+import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -25,9 +25,9 @@ const SWIPE = { axis: 'both', slop: 8, distance: SWIPE_DISTANCE } as const;
  * it on an open modal would play it again. Until the system has said whether
  * motion is welcome there is none, so a viewer mounted open just appears.
  */
-function useFade(isOpen: boolean, reducedMotion: boolean | null): 'fade' | 'none' {
+function useFade(isOpen: boolean, reducedMotion: boolean): 'fade' | 'none' {
   const [turn, setTurn] = React.useState<{ isOpen: boolean; animation: 'fade' | 'none' }>({ isOpen, animation: 'none' });
-  if (turn.isOpen !== isOpen) setTurn({ isOpen, animation: reducedMotion === false ? 'fade' : 'none' });
+  if (turn.isOpen !== isOpen) setTurn({ isOpen, animation: reducedMotion ? 'none' : 'fade' });
   return turn.animation;
 }
 
@@ -97,7 +97,7 @@ export const Lightbox = React.forwardRef<LightboxRef, LightboxProps>((given, ref
   const { copy, isOpen, items, dataTestId } = props;
   const testId = makeTestId(dataTestId);
   const insets = useEdgeInsets();
-  const reducedMotion = useReducedMotionAnswer();
+  const reducedMotion = useReducedMotion();
   const animationType = useFade(isOpen, reducedMotion);
   const state = useLightbox(props, ref);
   const swipe = useSwipe({ ...SWIPE, enabled: isOpen && !state.isZoomedIn, onSwipe: state.onSwipe });

@@ -429,6 +429,10 @@
       "default": "./dist/feedback/StackedModal.js"
     },
     "./feedback/Toast": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Toast/index.native.d.ts",
+        "default": "./dist/native/feedback/Toast.js"
+      },
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
     },

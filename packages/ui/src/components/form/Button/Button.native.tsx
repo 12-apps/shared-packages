@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
@@ -340,8 +341,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const look = buttonLook(theme, resolved);
 
-  // The shared stories pass `'data-testid'` as a plain prop; honour it here and
-  // keep all three spellings off the element (react-native-web would drop them).
+  // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
@@ -385,6 +385,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 });
 
 Button.displayName = 'Button';
+(Button as FillsRow).fillsRow = true;
 
 const styles = StyleSheet.create({
   base: {
