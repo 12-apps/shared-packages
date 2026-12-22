@@ -112,7 +112,7 @@ export const Panel = React.forwardRef<HTMLElement, PanelProps>(function Panel(
   const titleId = React.useId();
   return (
     <Box ref={ref} component="section" {...formProps(onSubmit)} aria-labelledby={titleId} data-testid={dataTestId} sx={frameSx(maxWidth)}>
-      <Stack spacing={0.75} sx={{ px: 3, pt: 3, pb: 2, flexShrink: 0 }}>
+      <Stack spacing={0.75} sx={{ px: 3, pt: 3, pb: 1, flexShrink: 0 }}>
         <Box id={titleId}>{title}</Box>
         {hint ? (
           <Box data-testid={panelPart(dataTestId, 'hint')} sx={hintSx(narrowBelow)}>
@@ -120,7 +120,8 @@ export const Panel = React.forwardRef<HTMLElement, PanelProps>(function Panel(
           </Box>
         ) : null}
       </Stack>
-      <Box data-testid={panelPart(dataTestId, 'body')} sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', px: 3, pb: 2 }}>
+      {/* `pt` is half the gap under the header: a field's raised label draws above the field, and the scrolling box cuts there. */}
+      <Box data-testid={panelPart(dataTestId, 'body')} sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', px: 3, pt: 1, pb: 2 }}>
         {children}
       </Box>
       {aside ? (
