@@ -1,3 +1,4 @@
+import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { oppositeAbsolute } from './Button.ripple';
@@ -127,4 +128,20 @@ export const filledGround = (theme: Theme, color: ColorValue, within: string, gr
   const { ink, hover } = filledPair({ main, ...role }, min);
   const from = gradient === 'light' ? fillUnderInk(light, ink, absoluteInk(theme), min) : main;
   return { from, hover, ink, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };
+};
+
+/**
+ * A stated danger, with no fill, on a gradient Card: at a declared 7 the page's red sank into a dark one.
+ * The other Buttons there keep the page's ink. Its hovered wash is of the other mode, so it only adds contrast.
+ */
+export const dangerOnGradient = (theme: Theme, stops: readonly string[]): CSSObject => {
+  const { shade } = shadeOn(theme, 'danger', stops);
+  return {
+    '& .MuiButton-root[data-page-ink="danger"]:not(.Mui-disabled):not([aria-disabled="true"]):not(& .MuiPaper-root *)': {
+      color: shade,
+      borderColor: 'currentColor',
+      backgroundColor: 'transparent',
+      '&:hover, &:active, &.active': { backgroundColor: alpha(oppositeAbsolute(theme, shade, stops[0] ?? shade), theme.palette.action.hoverOpacity) },
+    },
+  };
 };

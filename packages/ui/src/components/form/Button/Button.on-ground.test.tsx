@@ -114,3 +114,34 @@ it('the words of a paper inside the bar, of a filled Button and of a disabled Li
   show(themeOf('light', 7), <Menubar ariaLabel="bar" items={[]} color="primary" endContent={mine.slice(1)} />);
   for (const id of ['red', 'link']) expect(fromGround(screen.getByTestId(id), '.MuiToolbar-root')).toEqual({});
 });
+
+describe('a stated danger on a gradient Card', () => {
+  const onCard = (element: Element) => {
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules] as CSSStyleRule[]);
+    return rules.filter(({ selectorText = '' }) => selectorText.includes('data-page-ink="danger"') && element.matches(selectorText));
+  };
+
+  it.each(['light', 'dark'] as const)('%s: it reads as the theme declares, or as well as a colour can', (mode) => {
+    for (const text of [4.5, 7]) {
+      const { unmount } = show(themeOf(mode, text), <Card variant="gradient" dataTestId="card"><Button variant="outline" color="danger" dataTestId="b">Excluir</Button></Card>);
+      const [rule] = onCard(screen.getByTestId('b'));
+      const stops = stopsOf(getComputedStyle(screen.getByTestId('card')).background);
+      const reads = (ink: string) => Math.min(...stops.map((stop) => exactSeen(ink, stop)));
+      expect(reads(rule!.style.color)).toBeGreaterThanOrEqual(Math.min(text, Math.max(reads('#fff'), reads('#000'))) - 0.01);
+      unmount();
+    }
+  });
+
+  it('the other Buttons there, a disabled one and one on a Card inside it are not reached', () => {
+    const danger = { variant: 'outline', color: 'danger' } as const;
+    show(
+      themeOf('dark', 7),
+      <Card variant="gradient">
+        <Button variant="outline" dataTestId="a">a</Button>
+        <Button {...danger} disabled dataTestId="b">a</Button>
+        <Card><Button {...danger} dataTestId="c">a</Button></Card>
+      </Card>,
+    );
+    for (const id of ['a', 'b', 'c']) expect(onCard(screen.getByTestId(id)), id).toEqual([]);
+  });
+});
