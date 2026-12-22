@@ -6,12 +6,10 @@ import { rem } from '../../../tokens/relative';
 
 import { TILE_WORLD_UNITS } from './mapProjection';
 import { tileBackground } from './mapSurface';
+import { TILES } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 
-// Two extra rows and columns so panning does not expose an edge.
-const VISIBLE_TILES = Math.ceil(800 / TILE_WORLD_UNITS) + 2;
-// Tile coordinates are only legible once the grid is reasonably fine.
-const LABEL_MIN_ZOOM = 10;
+const VISIBLE_TILES = TILES.perSide;
 
 export interface MapTilesProps {
   origin: { x: number; y: number } | null;
@@ -22,7 +20,7 @@ export interface MapTilesProps {
 
 export const MapTiles: FC<MapTilesProps> = ({ origin, zoom, mapType, panOffset }) => {
   const theme = useTheme();
-  const borderOpacity = theme.palette.mode === 'dark' ? 0.15 : 0.1;
+  const borderOpacity = TILES.borderOpacity[theme.palette.mode];
   const background = tileBackground(mapType, theme);
   const half = Math.floor(VISIBLE_TILES / 2);
   // A tile is drawn at one design px per world unit, through the type scale.
@@ -62,13 +60,13 @@ export const MapTiles: FC<MapTilesProps> = ({ origin, zoom, mapType, panOffset }
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: rem(theme, 10),
-              color: alpha(theme.palette.text.secondary, 0.3),
+              fontSize: rem(theme, TILES.labelFontSize),
+              color: alpha(theme.palette.text.secondary, TILES.labelOpacity),
               fontFamily: 'monospace',
               userSelect: 'none',
             }}
           >
-            {zoom > LABEL_MIN_ZOOM && `${tileX},${tileY}`}
+            {zoom > TILES.labelMinZoom && `${tileX},${tileY}`}
           </div>
         );
       })}

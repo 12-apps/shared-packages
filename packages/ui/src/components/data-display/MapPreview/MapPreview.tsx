@@ -5,6 +5,7 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { glassStyles, resolveMapCopy, resolveMapPreviewProps } from './MapPreview.helpers';
+import { DEFAULT_MAP_HEIGHT } from './MapPreview.metrics';
 import type { MapPreviewProps } from './MapPreview.types';
 import { MapLayers } from './MapLayers';
 import { MapCoordinates, MapMarkers } from './MapMarkers';
@@ -39,8 +40,7 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
   const theme = useTheme();
   const { containerRef, view, controls, pointer, search, handleMapClick } = useMapPreview(props);
 
-  // The map's own default height is 400 design px, through the theme's type scale.
-  const height = controls.isFullscreen ? '100vh' : (props.height ?? rem(theme, 400));
+  const height = controls.isFullscreen ? '100vh' : (props.height ?? rem(theme, DEFAULT_MAP_HEIGHT));
   const grabbing = pointer.isDragging || pointer.isPanning;
 
   return (
