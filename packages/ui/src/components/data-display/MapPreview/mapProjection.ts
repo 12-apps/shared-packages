@@ -52,6 +52,6 @@ const MOCK_GEOCODE_RESULTS: Record<string, { lat: number; lng: number }> = {
 // Stands in for a Places lookup, delay included so the disabled search field is
 // actually observable.
 export const geocode = async (address: string): Promise<{ lat: number; lng: number } | null> => {
-  await new Promise((resolve) => window.setTimeout(resolve, GEOCODE_DELAY_MS));
+  await new Promise((resolve) => setTimeout(resolve, GEOCODE_DELAY_MS));
   return MOCK_GEOCODE_RESULTS[address.toLowerCase().trim()] || null;
 };

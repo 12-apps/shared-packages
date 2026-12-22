@@ -29,6 +29,7 @@ import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -312,3 +313,4 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
 });
 
 Chip.displayName = 'Chip';
+(Chip as InlineLevel).inlineLevel = true;

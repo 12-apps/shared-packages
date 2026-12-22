@@ -128,6 +128,112 @@ checked); otherwise
 charged is always the row's, unchanged. `./server` re-exports
 `BillingBreakdownError` for the host's catch.
 
+## Pricing per unit
+
+`createUnitPricing` prices a cycle as **units × the unit price**, in integer
+cents, with the same breakdown guarantee as usage: every charge it returns has
+passed `checkBreakdown` and is frozen. A unit is the host's opaque thing (one
+site, one seat, one location); the package only counts them.
+
+```ts
+import { createUnitPricing, createUsagePricing } from "@12-apps/billing";
+
+const units = createUnitPricing({ currency: "BRL" });
+
+const charge = units.cycle({
+  subscriptionId: sub.id,
+  units: 3,
+  unitPriceCents: 9_960,
+  promotion: { unitPriceCents: 4_980, until: promoEnd }, // one unit's line, while period.start < until
+  period: nextCycle,
+});
+// { amountCents: 24_900, units: 3, idempotencyKey: '["cycle","sub_1","2027-01-01T00:00:00.000Z"]',
+//   lines: [PROMOTED_UNIT 1 × 4_980, UNITS 2 × 9_960] }
+// null when it comes to 0: never a zero charge
+
+// units and usage in ONE charge: hand the unit base to compose
+usage.compose({ base: units.base(input), usagePeriod, readings, alreadyBilled });
+```
+
+The rules it holds:
+
+- **A total of 0 is no charge, on every path.** 0 units, a unit price of 0,
+  or one unit under a promotion of the whole price (100% off, or a fixed
+  amount off that reaches the price, floored at 0 by the host): `cycle` and
+  `base` answer `null`, `compose` bills the overage alone or nothing, and
+  `nextCharge` answers `{ kind: "NONE", reason: "NOTHING_DUE" }`. A promoted
+  unit at 0 beside other units keeps its 0 line in the breakdown.
+- **The unit count is kept on the charge** (`charge.units`), and
+  `checkBreakdown` refuses a charge whose `units` is not the sum of its unit
+  lines' quantities.
+- **A promotion prices ONE unit's line**, never the whole charge, and only
+  while the period starts before `until` (`null`: no end). It is a quantity-1
+  `PROMOTED_UNIT` line; the rest stay on the `UNITS` line at the full price.
+- **A unit count or price that is not whole, or an amount past safe
+  integers**, is `BillingUnitError`. Nothing is rounded into a charge.
+- **Every line states its own arithmetic** (`quantity × unitPriceCents`), and
+  `checkBreakdown` refuses one that lies, a repeated line, or a promotion line
+  with a quantity other than 1.
+
+### Proration of a paid year
+
+A unit that joins a yearly subscription mid-cycle pays its share of the year,
+from its entry day to the renewal:
+
+```ts
+units.prorate({
+  subscriptionId: sub.id, unitId: unit.id, yearPriceCents: 119_520,
+  periodStart, entry: unit.joinedAt, renewal: sub.nextChargeAt, timeZone: host.timeZone,
+});
+// 235 days left: PRORATED 119_520 × 235 / 365 = 76_951, its own idempotency key per unit
+// null on the renewal day itself: the renewal charges the unit
+```
+
+- `prorationDaysLeft(entry, renewal, timeZone)` counts calendar days in the
+  host's IANA time zone, the entry day included and the renewal day not; an
+  invalid zone is `BillingUnitError`.
+- `prorateYear(yearPriceCents, daysLeft)` is
+  `round-half-up(yearPrice × days / 365)` in integers, capped at the year's
+  price (a leap year's 366 days never charge more than a year). An exact
+  half cent cannot occur, as 365 is odd.
+- An entry before the period start is refused (`BillingUnitError`).
+
+### Idempotency keys
+
+`cycleChargeKey(subscriptionId, periodStart)` and
+`proratedChargeKey(subscriptionId, unitId, periodStart)` are the keys the
+charges carry: the same input always yields the same key, and the host hands
+it to the provider and to its own unique index so a retry never charges
+twice.
+
+### A change at the next charge, with undo
+
+A change of plan or period never charges mid-cycle: it waits for the next
+charge. The functions are pure; the host persists `SubscriptionTerms`.
+
+```ts
+import { nextCharge, scheduleChange, undoChange } from "@12-apps/billing";
+
+let terms = scheduleChange(current, { kind: "PLAN", plan: "pro", interval: "YEAR" });
+terms = undoChange(terms, { chargeMade: false }); // back to no change
+nextCharge(terms, { units: 3, priceOf }); // { kind: "CHARGE", at, plan, interval, units, amountCents }
+                                          // or { kind: "NONE", reason: "FREE" | "NO_UNITS" | "NOTHING_DUE" }
+```
+
+- Scheduling the current terms again clears the waiting change; a new change
+  replaces the waiting one.
+- Undo once the charge is made is `BillingScheduleError`, and so is an
+  invalid date.
+
+### Only a root subscribes
+
+`createRootGuard({ isRoot })` is the check a subscribe or a switch flow runs
+first: `assertCanSubscribe(tenantId)` and `assertCanSwitch(tenantId)` resolve
+only when `isRoot` answers exactly `true`, and reject with
+`BillingNotRootError` (carrying `tenantId` and `act`) otherwise. A check that
+throws surfaces unchanged. Whether a unit may join during a trial is the
+host's call, made before it asks for a proration.
+
 ## The server half
 
 ```ts
@@ -382,6 +488,9 @@ silently:
 - **the usage count and the overage switch** — what a meter counts, when a
   count is final, who is `EXEMPT`, whether overage is `OFF`, and where a
   cycle's breakdown is persisted.
+- **the units, their prices and the tree** — what a unit is, its price and
+  promotion per plan and interval, the time zone a proration counts days in,
+  and which tenant is a root.
 
 Each one is checked at construction, not at the renewal that needed it: a
 mis-stated policy throws `BillingConfigError` at boot, where an operator is.

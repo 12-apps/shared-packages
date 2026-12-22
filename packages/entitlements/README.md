@@ -160,6 +160,7 @@ export const entitlements = createEntitlements({
   source,                // port: load(tenantId)
   usage,                 // port: count(tenantId, feature) — quotas only
   cache,                 // port: optional read-through cache
+  tree,                  // port: the tenant tree — invalidateSubtree only
 });
 ```
 
@@ -172,6 +173,7 @@ export const entitlements = createEntitlements({
 | `requireQuota(tenantId, feature, need?)` | throws `QuotaExceededError` → **402** |
 | `toSnapshot(tenantId)` | JSON-serializable projection for the browser |
 | `invalidate(tenantId)` | drop cached state |
+| `invalidateSubtree(rootId)` | drop the cached state of a root and every tenant below it; answers `{ dropped, failed }` |
 
 ### Ports — the entire host seam
 
@@ -183,7 +185,16 @@ interface EntitlementSource<F> {
     overrides?: EntitlementMap<F>;   // comped / beta / enterprise, layered OVER the plan
     settings?: SettingsMap<F>;       // the tenant's own off-switches
     status?: LifecycleStatus;
+    inheritedPlan?: {                // the ROOT's plan layer, for a tenant below one
+      plan: EntitlementMap<F>;
+      planKey?: string | null;
+      status?: LifecycleStatus;
+    } | null;
   }>;
+}
+
+interface EntitlementsTreePort {
+  descendantsOf(rootId: string): Promise<string[]>;   // every tenant below, any depth, never the root
 }
 
 interface UsageCounter<F> {
@@ -202,6 +213,42 @@ feature *and* revoke one, without touching the plan catalog. Because an override
 *replaces* the plan value rather than merging with it, a denial that came from
 one carries `requiredPlan: null` — no plan the tenant could buy would lift a
 platform revocation, and their current plan may well be the one that grants it.
+
+### Tenants in a tree: the root's plan
+
+A host whose tenants nest (a network of units, an organization of workspaces)
+may keep one plan on the root for everything below it. The package never reads
+the host's tenant table and never decides which tenants inherit: the host's
+`load` answers `inheritedPlan`, read in the **same** statement as the tenant's
+own row, so a resolution still costs one source read.
+
+| `inheritedPlan` | resolution |
+|---|---|
+| absent | the tenant's own `plan`, `planKey`, `status`: exactly the standalone path |
+| `{ plan, planKey?, status? }` | the root's `plan`, `planKey` and `status` replace the tenant's own (absent `status` reads `'active'`); the tenant's own `overrides` and `settings` still apply over it |
+| `null` | throws `InheritedPlanMissingError`: never the tenant's own or a free plan; never cached |
+
+`engine.load` answers the folded state. `applyInheritedPlan(state)` folds a
+state the same way for a host that resolves outside the engine
+(`resolveEntitlement` and `resolveAll` already do).
+
+A write to the root's plan or status changes the answer of every tenant below
+it, so it calls `invalidateSubtree(rootId)`: it reads `tree.descendantsOf(rootId)`
+and drops the root's key and each descendant's, with the engine's key prefix.
+A `descendantsOf` failure rejects before anything is dropped. A `del` that
+fails does not stop the others: every key is attempted, and the call answers
+`{ dropped: string[], failed: { tenantId, error }[] }` so the host reports the
+failed ones (they self-heal at the cache TTL) rather than failing its write.
+With no cache configured it reads nothing and answers empty lists; with no
+`tree` port it throws.
+
+The `tree` port is `EntitlementsTreePort { descendantsOf(rootId) }`, the one
+question the engine asks. A host on `@12-apps/tenant` adapts its tree service
+(whose `descendantsOf` answers nodes):
+
+```ts
+tree: { descendantsOf: async (id) => (await tenant.tree.descendantsOf(id)).map((n) => n.id) },
+```
 
 ### Quotas
 

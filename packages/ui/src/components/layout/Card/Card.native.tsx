@@ -18,6 +18,7 @@ import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -269,6 +270,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
 (Card as NoPressRuled<CardProps>).takesNoPressWith = ({ loading, onClick, onPress }) =>
   Boolean(loading && (onClick || onPress));
 Card.displayName = 'Card';
+(Card as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   spinner: {

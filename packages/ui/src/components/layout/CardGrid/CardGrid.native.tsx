@@ -13,6 +13,7 @@ import {
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasure } from "../WidthQuery/useMeasure.native";
+import type { InlineLevel } from '../../../platform/inline-level';
 
 interface LayoutProps {
   cells: FlatChild[];
@@ -97,3 +98,5 @@ export function CardGrid({ cardWidth, maxCardWidth, variant = "fixed", gridTestI
   if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} />;
   return <WrappingGrid {...shared} columnsFor={variant === "fluid" ? fluidColumns : fixedColumns} />;
 }
+
+(CardGrid as InlineLevel).inlineLevel = false;

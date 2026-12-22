@@ -1,9 +1,21 @@
 import * as React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
-import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from './Dialog.look.native';
-import { DIALOG_BODY_PADDING_UNITS, DIALOG_PULSE, DIALOG_SIDE_PANEL_FROM_PX } from './Dialog.metrics';
+import {
+  dialogBackdrop,
+  dialogKeyboardLift,
+  dialogLook,
+  dialogSheetGrip,
+  padsBottom,
+} from './Dialog.look.native';
+import {
+  DIALOG_BODY_PADDING_UNITS,
+  DIALOG_PHONE_BELOW_PX,
+  DIALOG_PULSE,
+  DIALOG_SIDE_PANEL_FROM_PX,
+} from './Dialog.metrics';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -12,12 +24,13 @@ import {
   DialogTitledContext,
   dialogBodyTextStyle,
 } from './DialogParts.native';
-import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { ModalLayer } from '../../../platform/modal-layer.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 // The shared stories import all four names from `./Dialog`, which resolves here
 // under Metro and in the native Storybook; the slots live in their own file to
@@ -89,7 +102,9 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // its media query: the panel from 900px, the edge-to-edge sheet below it.
   const { width } = useWindowDimensions();
   const shape = dialogShapeOf(variant, width >= DIALOG_SIDE_PANEL_FROM_PX);
-  const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse });
+  const phone = width < DIALOG_PHONE_BELOW_PX;
+  // Null with no provider above, which is no inset.
+  const insets = React.useContext(SafeAreaInsetsContext);
   const testID = resolveTestId(others, 'dialog');
   const { style, ...modalProps } = withoutTestIdProps(others);
 
@@ -97,28 +112,26 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // backdrop and Escape (which `Modal` routes through `onRequestClose`).
   const dismiss = persistent ? undefined : onClose;
 
-  // Edge-to-edge defeats the `SOFT_INPUT_ADJUST_RESIZE` that `Modal` asks for,
-  // so the window never shrinks for the keyboard and nothing else moves the
-  // paper: the overlay measures how much of it the keyboard covers and takes
-  // that off the paper's room itself (FUT-3021).
-  const keyboard = useKeyboardOverlap();
+  // The keyboard's overlap already covers the home indicator: never both.
+  const lookAt = (overlap: number) => {
+    const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - overlap);
+    return dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
+  };
+  const look = lookAt(0);
 
   return (
-    <Modal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
-      <View
-        style={[look.overlay, dialogKeyboardLift(theme, shape, keyboard.overlap)]}
-        onLayout={keyboard.onLayout}
-      >
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={`${testID}-backdrop`}
-          onPress={dismiss}
-          style={[StyleSheet.absoluteFill, dialogBackdrop(glass)]}
-        />
+    <ModalLayer
+      open={open}
+      onRequestDismiss={dismiss}
+      backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(glass) }}
+      layerStyle={look.overlay}
+      liftStyle={(overlap) => dialogKeyboardLift(theme, shape, overlap, phone)}
+      {...modalProps}
+    >
+      {(overlap) => (
         <View
           testID={testID}
-          style={[look.paper, style]}
+          style={[lookAt(overlap).paper, style]}
         >
           {shape === 'sheet' ? (
             <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
@@ -127,6 +140,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
             <PulseRing
               color={theme.palette.primary.main}
               radius={look.radius}
+              squareFoot={look.squareFoot}
               spread={DIALOG_PULSE.spread}
               durationMs={DIALOG_PULSE.durationMs}
               fadeAt={DIALOG_PULSE.fadeAt}
@@ -148,9 +162,10 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
             {bodyOf(theme, children, Boolean(title))}
           </DialogTitledContext.Provider>
         </View>
-      </View>
-    </Modal>
+      )}
+    </ModalLayer>
   );
 }
 
 Dialog.displayName = 'Dialog';
+(Dialog as InlineLevel).inlineLevel = true;

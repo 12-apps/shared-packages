@@ -7,6 +7,7 @@ import type { ScreenProps } from './Screen.types.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const styles = StyleSheet.create({ fill: { flex: 1 }, content: { flexGrow: 1 } });
 
@@ -64,3 +65,4 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
   );
 });
 Screen.displayName = 'Screen';
+(Screen as InlineLevel).inlineLevel = false;

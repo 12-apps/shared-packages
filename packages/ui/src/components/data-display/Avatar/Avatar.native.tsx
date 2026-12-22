@@ -24,6 +24,7 @@ import type { TakesTooltipPress, TooltipPress } from '../../../platform/tooltip-
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 interface AvatarModel {
   args: SurfaceArgs;
@@ -167,6 +168,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
 (Avatar as NoPressRuled<AvatarProps>).coversPointerWith = ({ loading, onClick, onPress, onLongPress }) =>
   Boolean(loading && (onClick || onPress || onLongPress));
 Avatar.displayName = 'Avatar';
+(Avatar as InlineLevel).inlineLevel = true;
 
 /**
  * The native `AvatarGroup`: the same overlap, and the same `+n` avatar past
@@ -207,6 +209,7 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
 };
 
 AvatarGroup.displayName = 'AvatarGroup';
+(AvatarGroup as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   relative: { position: 'relative', alignSelf: 'flex-start' },

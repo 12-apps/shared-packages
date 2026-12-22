@@ -11,6 +11,7 @@ import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, ty
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -186,7 +187,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
  * (`radius.md`), `rem(N)` as N dp, and a percentage as React Native's own
  * percentage string.
  */
-function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
+export function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
   const corner = parseCorner(radius);
   if (corner === null) return null;
   if (corner.unit === '%') return { borderRadius: `${corner.value}%` };
@@ -205,7 +206,7 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
  * `androidElevation`, on Android only and only when the caller sets it: a
  * `zIndex` box that names none gets no new shadow and no new order.
  */
-const elevationOf = (elevation: number | undefined): ViewStyle | null =>
+export const elevationOf = (elevation: number | undefined): ViewStyle | null =>
   elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
 
 /** Each corner React Native draws: its two sides, and the logical names that also set it. */
@@ -344,5 +345,8 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
 BoxElementView.displayName = 'Box';
 (BoxElementView as RowReadable).rowReadable = true;
+// A `<div>` on the web, unless a screen shared with it asks there for an inline box.
+(BoxElementView as InlineLevel).inlineLevel = ({ display, component }) =>
+  display === undefined ? component === 'span' : /^inline/.test(String(display));
 
 export const Box = BoxElementView as BoxComponent;

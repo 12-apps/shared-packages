@@ -30,6 +30,7 @@ import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -239,6 +240,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   'aria-checked': indeterminate ? 'mixed' : checked,
 });
 Checkbox.displayName = 'Checkbox';
+(Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 
 const styles = StyleSheet.create({
   box: {

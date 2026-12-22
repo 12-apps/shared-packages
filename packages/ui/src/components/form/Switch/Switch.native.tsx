@@ -46,6 +46,7 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const nativeDriver = Platform.OS !== 'web';
 
@@ -367,6 +368,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 /** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
 Switch.displayName = 'Switch';
+(Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   labelBlock: {

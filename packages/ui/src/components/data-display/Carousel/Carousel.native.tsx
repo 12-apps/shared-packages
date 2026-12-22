@@ -1,13 +1,15 @@
 import * as React from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CarouselCounter } from './Carousel.counter.native';
 import { useCarouselNavigation, useItemClick } from './Carousel.hooks';
 import { carouselKeyAction } from './Carousel.keys';
 import { CAROUSEL_DEFAULTS, DEFAULT_FRAME_HEIGHT, FRAME_HEIGHTS, SWIPE, TRANSITION_MS } from './Carousel.metrics';
-import { CarouselArrows, CarouselCounter, CarouselIndicators, CarouselThumbnails } from './Carousel.parts.native';
+import { CarouselArrows, CarouselIndicators, CarouselThumbnails } from './Carousel.parts.native';
 import { CarouselTrack } from './Carousel.slide.native';
 import type { CarouselProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useSwipe } from '../../../platform/use-swipe.native';
@@ -186,3 +188,4 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
 
 /** Loading, it draws a spinner in place of the slides, so there is nothing to press. */
 (Carousel as NoPressRuled<CarouselProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
+(Carousel as InlineLevel).inlineLevel = false;

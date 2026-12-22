@@ -10,6 +10,7 @@ import type { LazyImageProps } from './LazyImage.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 type Axis = ViewStyle['width'];
 
@@ -103,3 +104,4 @@ export const LazyImage = React.memo<LazyImageProps>(function LazyImage(rawProps)
 });
 
 LazyImage.displayName = 'LazyImage';
+(LazyImage as InlineLevel).inlineLevel = true;

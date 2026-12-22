@@ -363,6 +363,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
+(Button as FillsRow).inlineLevel = ({ fullWidth }) => fullWidth !== true;
 
 const styles = StyleSheet.create({
   base: {

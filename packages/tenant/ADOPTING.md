@@ -798,6 +798,130 @@ const archive = createPlatformArchive({
   `archive-back`, `archive-missing`, `archive-card`, `archive-open`,
   `archive-archived`, `archive-purge`, `archive-restore`.
 
+### The network (opt-in, skeleton, `@12-apps/tenant/network`)
+
+A host that runs several units as one network adopts this half through the
+wiring consumer, never by hand: `@12-apps/tenant/manifest/server` binds the
+routes to `http`, `@12-apps/tenant/manifest/web` binds the screen to `surface`.
+It is a skeleton today: the routes answer stubs and the screen draws one
+heading. The places' port and rules are below; their routes and screens arrive in later versions.
+
+```ts
+// backend: the http binding's config
+import { tenantManifest } from '@12-apps/tenant/manifest';
+import { tenantServerManifest } from '@12-apps/tenant/manifest/server';
+
+// `host` is your createWiringHost(...) from '@12-apps/wiring/consumer'
+host.adoptServer({
+  manifest: tenantManifest,
+  server: tenantServerManifest,
+  bindings: {
+    http: {
+      mountPath: '/api/admin/:tenantSlug',
+      config: {
+        isEnabled: (actor) => flags.isOn('network', actor), // your flag, closed by default
+        can: (actor, permission) => rbac.can(actor, permission), // you map the ids to roles
+        logger,
+      },
+    },
+  },
+});
+
+// frontend: the surface binding's config
+import { tenantWebManifest } from '@12-apps/tenant/manifest/web';
+
+webHost.adoptWeb({
+  manifest: tenantManifest,
+  web: tenantWebManifest,
+  bindings: { surface: { config: { isEnabled: () => flags.isOn('network'), copy: { heading } } } },
+});
+```
+
+- **Routes.** `GET /network/tree` (permission `tenant:network:read`) answers
+  `{ data: { places: [] } }`. `POST /network/places/bulk` (permission
+  `tenant:network:places:manage`) takes `{ rows: [], validateOnly?: boolean }`, the one
+  bulk write (no single-item route), and answers
+  `{ data: { validateOnly, results: [] } }`; a body without a `rows` array, or a
+  `validateOnly` that is not a boolean, is a 422 with
+  `{ error: 'invalid-body', problems: [{ path }] }`.
+- **Refusal order.** A closed flag answers 404 `{ error: 'not-found' }` before
+  any permission is asked, so a host without the feature sees no route. A
+  caller without the permission gets 403 `{ error: 'forbidden' }`. A host
+  callback that throws is logged (`tenant: <METHOD path> failed`) and answered
+  500 `{ error: 'internal' }`.
+- **Permissions.** The manifest declares the two ids (`TENANT_NETWORK_READ`,
+  `TENANT_NETWORK_MANAGE`, `kind: 'class'`) with no labels: your permission
+  registry names them in your language and grants them to your roles.
+- **The screen.** `NetworkScreen` renders nothing while `isEnabled()` is false,
+  else a section (test id `tenant-network`) with your `copy.heading` as its h1.
+- **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
+  `network.can`, `network.logger`, `network.logger.error`, `network.copy.heading`.
+
+#### The places: port and rules (`createTenantPlaces`)
+
+The network's places are your tenant rows, read and written through
+`TenantPlacesPort`, which EXTENDS `TenantTreePort` (the four tree members keep
+their meaning; a host that binds only the tree is unchanged). Every member is
+required, checked at startup (`TenantConfigError`, key `places.<method>`):
+
+```ts
+import { createTenantPlaces, type TenantPlacesPort } from '@12-apps/tenant/network';
+
+const placesPort: TenantPlacesPort<Tx> = {
+  ...tree,                                   // treeNode, treeAncestors, treeDescendants, moveSubtree
+  place: (id, tx) => …,                      // { id, parentId, path, kind, name, address, code } | null — one read
+  placesBelow: (id, tx) => …,                // the place and everything below it — ONE prefix read
+  placeChildren: (parentId, tx) => …,        // the places directly under it — one read
+  addressTaken: (address, { parentId, exceptId }, tx) => …, // YOUR scope: the platform, or the parent
+  createPlace: (draft, tx) => …,             // ONE row at `${draft.parentPath ?? '/'}${newId}/`; answer it
+  renamePlace: (id, name, tx) => …,          // rows written
+  setPlaceCode: (id, code, tx) => …,         // rows written; null clears
+  deletePlaces: (ids, tx) => …,              // ONE statement over every id; rows deleted
+};
+const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, each optional
+```
+
+- **Kinds.** `network` (always a root), `group` and `unit` (each under a
+  network or a group; nothing sits below a unit). The ids never reach a
+  person: you name each kind in your own words.
+- **Transactions.** `create`, `rename`, `setCode`, `move` and `delete` take
+  your `tx`, required, and hand it to every port call and hook of the act.
+  Every refusal is thrown before the first write; anything thrown (a refusal,
+  your hook) leaves your transaction to roll the act back.
+- **Hooks** (`TenantConfigError` `places.hooks.<name>` when one is not a
+  function): `beforeCreate({ draft, contactEmail })`,
+  `afterCreate({ place, contactEmail })` (the optional e-mail of who looks
+  after a new place: the package sends nothing), `beforeMove` and
+  `afterMove({ place, fromParentId, toParentId, rows })` (`place` as it is
+  after the move: write your audit line on it), `beforeDelete({ place, places })`.
+  A hook that throws undoes the act.
+- **Refusals** (`TenantPlaceError`, `code` and `field`): `invalid` (an empty
+  `name` or `address`, an unknown `kind`, a `code` that is not a string),
+  `unknown-place`, `kind` (`parentId`: a place where its kind cannot sit),
+  `code-taken` (`code`: a sibling has it, whatever the capitals, on create,
+  set-code and move), `address-taken` (`address`: your `addressTaken` said so,
+  on create and move), `not-a-group` (only a group is deleted), `has-units` (a
+  unit anywhere below the group), `confirm-required` (the group holds empty
+  groups: a dangerous act, asked first; `error.ids` names every place the
+  delete would remove; call again with `{ confirm: true }` and all of them go
+  in ONE `deletePlaces`). A move keeps the tree's `cycle` and `moved`
+  (`TenantTreeError`). Your unique index on the code and the address is still
+  what holds under two concurrent acts.
+- **Concurrent acts on the tree: the parent foreign key is required.** A
+  delete is planned from one read, so a place another transaction creates
+  below the group before the delete runs must stop it: `deletePlaces` deletes
+  NOTHING when a place outside `ids` has its parent among them. Give the
+  parent column a foreign key with `ON DELETE NO ACTION` (or `RESTRICT`): it
+  checks the latest rows and waits on the parent row's lock, so the statement
+  throws even when the other transaction has not committed yet. A
+  `NOT EXISTS` guard on the children in the same statement does NOT replace
+  it: under READ COMMITTED it reads a snapshot with no lock, misses a child
+  inserted by a transaction still open, and deletes every row. A `NOT EXISTS`
+  guard may sit on top of the key, never instead of it. `delete` turns
+  any count other than `ids.length` into `moved` and your transaction rolls
+  back. The same foreign key makes `createPlace` throw when its parent was
+  deleted since the plan.
+
 ### The schema and the migration
 
 - Copy the partial into your schema folder with
