@@ -1,6 +1,7 @@
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
+import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
@@ -49,6 +50,27 @@ function Target() {
     <TargetCard heading="Printers" onClick={() => setPresses((count) => count + 1)} dataTestId="pieces-target">
       <Text dataTestId="pieces-target-presses">{`Opened ${presses} times`}</Text>
     </TargetCard>
+  );
+}
+
+/** FUT-7069: rows with and without the optional cells share the list's columns. */
+function Downloads() {
+  return (
+    <List columns={{ tracks: [1, 'auto', 'auto'], from: 640, gap: 2 }} aria-label="Downloads" dataTestId="pieces-list">
+      <List.Item py={1}>
+        <List.Cell column={1}><Text>Desktop app</Text></List.Cell>
+        <List.Cell column={2} dataTestId="pieces-list-get-a"><Text>Get</Text></List.Cell>
+        <List.Cell column={3} dataTestId="pieces-list-link-a"><Text>Copy</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1}><Text>Phone app</Text></List.Cell>
+        <List.Cell column={2} dataTestId="pieces-list-get-b"><Text>Open the store</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1} dataTestId="pieces-list-name-c"><Text>Printer driver</Text></List.Cell>
+        <List.Cell column={3} dataTestId="pieces-list-link-c"><Text>Copy the address</Text></List.Cell>
+      </List.Item>
+    </List>
   );
 }
 
@@ -125,6 +147,7 @@ function Pieces() {
         </Text>
       </Box>
       <Target />
+      <Downloads />
       <Stack direction="row" gap={1.5} wrap dataTestId="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} dataTestId={`pieces-glyph-${name}`} />
