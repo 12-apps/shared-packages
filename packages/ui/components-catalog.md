@@ -243,7 +243,7 @@ Components for displaying data, visualizations, and information to users.
 ### Popover
 **Purpose**: Display floating content anchored to an element
 **Use Cases**: Context menus, tooltips with complex content, dropdown panels
-**Features**: Positioning, arrow indicator, click/hover triggers
+**Features**: Positioning, neutral `paperStyle`, `bare` look for content that draws its own box, opt-in `nonModal` notice that takes no click (web/native)
 **Location**: `src/components/data-display/Popover`
 **Docs**: `src/components/data-display/Popover/Popover.md`
 
@@ -679,8 +679,8 @@ Components for structuring and organizing page layouts.
 
 ### List
 **Purpose**: A plain list: rows in a column with a gap, no bullets unless asked for, no indent or margin (web AND React Native)
-**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`
-**Features**: `gap` in spacing units, `bullets` (a disc per `List.Item`, 20px indent), `List.Item`; a `Card as="li"` is a row of its own
+**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`; rows that end in optional buttons or links which must start at one edge
+**Features**: `gap` in spacing units, `bullets` (a disc per `List.Item`, 20px indent; `columns` wins over it), `List.Item` (`py`, a `bordered` hairline on one edge); a `Card as="li"` is a row of its own; `columns` (`tracks` such as `[1, 'auto', 'auto']`, `from` the list's own width, `gap`, `stackGap`) with `List.Cell column={n}` lines the rows' actions up in shared columns, a row that lacks one included: a subgrid on the web, measured widths on native
 **Native**: yes
 **Location**: `src/components/layout/List`
 **Docs**: `src/components/layout/List/List.md`
@@ -1054,7 +1054,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), `family="mono"` (a monospace font on any variant, only the family changes: a pairing code), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 

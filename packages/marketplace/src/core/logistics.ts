@@ -1,7 +1,8 @@
 import type { AdapterCallContext, MarketplaceAdapter, MarketplaceCredentials, OutboundOrderRef, OutboundResult } from "./adapter";
 import type { OutboundConnection } from "./integration";
 import { readOutboundConnection } from "./integration";
-import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
+import { CONFIRM_OWED, confirmGate, holdStep } from "./held-steps";
+import { LOGISTICS_ROW_PREFIX, MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
 import type { MarketplaceAppCredentialsPort } from "./linking-port";
 import type { EngineContext } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow, type StatusRowStep } from "./status-store";
@@ -110,9 +111,6 @@ export interface InformLogisticsInput {
   delayMs?: number;
 }
 
-/** The status-table step a Logistics claim is stored under. */
-export const LOGISTICS_ROW_PREFIX = "LOGISTICS_";
-
 const rowStep = (step: LogisticsStep): StatusRowStep => `${LOGISTICS_ROW_PREFIX}${step}` as StatusRowStep;
 
 /** The dedupe key of one move. */
@@ -192,18 +190,6 @@ function orderSkip(row: LogisticsJobRow, adapter: MarketplaceAdapter): string | 
   if (row.status !== "ACCEPTED") return `the order is ${row.status}, not ACCEPTED`;
   const standing = row.cancellationStatus !== null && row.cancellationStatus !== "FAILED";
   return standing ? `a cancellation request is ${row.cancellationStatus}` : null;
-}
-
-/**
- * As the status job (FUT-5673): a marketplace that wants its steps after the
- * store's confirm gets none before it. Still owed: retried while attempts are
- * left; failed or the last attempt: skipped.
- */
-function confirmSkip(row: LogisticsJobRow, adapter: MarketplaceAdapter, deps: LogisticsJobDeps): string | null {
-  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
-  if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
-  if (deps.attempt.attempt < deps.attempt.maxAttempts) throw deps.retryError(`logistics for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);
-  return "the store's confirm has not reached the marketplace";
 }
 
 /** The Logistics app's credentials, or null when the host configured none. */
@@ -365,8 +351,11 @@ export async function runLogistics(
 ): Promise<LogisticsJobOutcome> {
   const target = payload.logisticsStep;
   if (!target || !LOGISTICS_STEPS.includes(target)) return skipped("a logistics call names no step");
-  const stopped = orderSkip(row, adapter) ?? confirmSkip(row, adapter, deps);
+  const stopped = orderSkip(row, adapter);
   if (stopped) return skipped(stopped);
+  // As the status job: a marketplace that wants its steps after the store's confirm gets none before it.
+  const gate = confirmGate(row, adapter, deps, "logistics");
+  if (typeof gate === "object") return skipped(gate.stop);
   const table = statusTable(await ctx.ports.db());
   if (!table) return skipped("the host has not composed the status model");
   const call = await logisticsCallContext(ctx, payload.clientId, row.provider);
@@ -378,6 +367,10 @@ export async function runLogistics(
   const key = payload.claimKey ?? "";
   const driver = await courierWhileOwed(ctx, table, payload, row.orderId);
   if (driver === "none") return releaseHeld(ctx, table, row.orderId, chain, key);
+  if (gate === "hold") {
+    await holdStep(ctx, table, { clientId: payload.clientId, orderId: row.orderId, provider: row.provider }, rowStep(target), key);
+    return skipped(CONFIRM_OWED);
+  }
   return runChain({ ctx, table, payload, row, call, logistics: adapter.logistics!, driver, key, deps }, chain);
 }
 
