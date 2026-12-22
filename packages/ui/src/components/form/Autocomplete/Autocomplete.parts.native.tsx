@@ -134,6 +134,7 @@ export function ChipList<T>({ items, getKey, getLabel, onRemove, removeLabel }: 
         <Chip
           key={`${getKey(item)}-${index}`}
           label={getLabel(item)}
+          color="neutral"
           size="sm"
           deletable
           onDelete={() => onRemove(item)}

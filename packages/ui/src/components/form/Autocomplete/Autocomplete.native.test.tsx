@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Autocomplete } from './Autocomplete.native';
 import type { AutocompleteOption, AutocompleteProps } from './Autocomplete.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { hexToRgb } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
@@ -64,6 +66,8 @@ const hasFocus = async () => {
   vi.useRealTimers();
   await waitFor(() => expect(field()).toHaveFocus());
 };
+/** A colour of the palette, as the DOM writes it. */
+const paint = (color: string) => (color.startsWith('#') ? hexToRgb(color) : color);
 const press = (key: string, input = field()) => fireEvent.keyDown(input, { key });
 
 beforeEach(() => {
@@ -314,6 +318,19 @@ describe('several', () => {
     await hasFocus();
     press('Backspace');
     expect(screen.queryAllByTestId('selected-items-container')).toHaveLength(0);
+  });
+
+  it.each(['light', 'dark'] as const)('draws every chip in the neutral grey of the web, never the accent: %s', (mode) => {
+    const theme = createUiTheme({ mode });
+    render(
+      <UiProvider theme={theme}>
+        <Subject multiple disabled selectedItems={fruits} />
+      </UiProvider>,
+    );
+    fruits.forEach((_, index) => {
+      expect(screen.getByTestId(`selected-chip-${index}`).style.backgroundColor).toBe(theme.palette.action.selected);
+      expect(screen.getByTestId(`selected-chip-${index}-label`).style.color).toBe(paint(theme.palette.text.primary));
+    });
   });
 });
 
