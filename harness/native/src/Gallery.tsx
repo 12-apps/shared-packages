@@ -17,7 +17,7 @@ import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
-import { SeparatorSection } from './SmallPieceSections';
+import { CollapsibleSection, SeparatorSection } from './SmallPieceSections';
 import {
   DashboardSection,
   DrawerSection,
@@ -180,6 +180,7 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <SeparatorSection />
+      <CollapsibleSection />
       <ElementBoxesSection />
       <PortableEntriesSection />
       <TableFilterSection />

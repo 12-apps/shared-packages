@@ -1,0 +1,192 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { AccessibilityInfo, Animated, Pressable, Text } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Collapsible, CollapsibleContent } from './Collapsible.native';
+import { createUiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
+
+const region = (): HTMLElement => screen.getByTestId('region');
+const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
+
+function Counter(): React.JSX.Element {
+  const [count, setCount] = React.useState(0);
+  return (
+    <Pressable onPress={() => setCount((n) => n + 1)} testID="counter">
+      <Text>{`contou ${count}`}</Text>
+    </Pressable>
+  );
+}
+
+const panel = (open: boolean, props: Partial<React.ComponentProps<typeof Collapsible>> = {}) => (
+  <Collapsible open={open} testID="region" {...props}>
+    <Counter />
+  </Collapsible>
+);
+
+/** Lets the device's answer about motion land. */
+const settle = async (): Promise<void> => {
+  await act(async () => {});
+};
+
+const allowMotion = (): void => {
+  vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+};
+
+/** react-native-web finishes every animation at once under a test: hold them until told. */
+const holdAnimations = (): (() => void) => {
+  let done: Animated.EndCallback | undefined;
+  vi.spyOn(Animated, 'timing').mockReturnValue({
+    start: (callback) => {
+      done = callback;
+    },
+    stop: () => undefined,
+    reset: () => undefined,
+  });
+  return () => act(() => done?.({ finished: true }));
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Collapsible (native)', () => {
+  it('shows its children in a region while open', () => {
+    render(panel(true));
+
+    expect(region().getAttribute('role')).toBe('region');
+    expect(region().getAttribute('aria-expanded')).toBe('true');
+    expect(region().hasAttribute('aria-hidden')).toBe(false);
+    expect(screen.getByText('contou 0')).toBeTruthy();
+  });
+
+  it('follows `open` alone', () => {
+    const { rerender } = render(panel(false));
+    expect(screen.queryByText('contou 0')).toBeNull();
+
+    rerender(panel(true));
+    expect(screen.getByText('contou 0')).toBeTruthy();
+  });
+
+  it('unmounts the children once closed, so they start over', () => {
+    const { rerender } = render(panel(true));
+    fireEvent.click(screen.getByTestId('counter'));
+
+    rerender(panel(false));
+    expect(screen.queryByTestId('counter')).toBeNull();
+
+    rerender(panel(true));
+    expect(screen.getByText('contou 0')).toBeTruthy();
+  });
+
+  it('keeps the children and their state with `keepMounted`, hidden while closed', () => {
+    const { rerender } = render(panel(true, { keepMounted: true }));
+    fireEvent.click(screen.getByTestId('counter'));
+
+    rerender(panel(false, { keepMounted: true }));
+    expect(screen.getByText('contou 1')).toBeTruthy();
+    expect(styleOf(region()).display).toBe('none');
+    expect(region().getAttribute('aria-hidden')).toBe('true');
+    expect(region().getAttribute('aria-expanded')).toBe('false');
+
+    rerender(panel(true, { keepMounted: true }));
+    expect(screen.getByText('contou 1')).toBeTruthy();
+    expect(styleOf(region()).display).not.toBe('none');
+    expect(region().hasAttribute('aria-hidden')).toBe(false);
+  });
+
+  it('has an element inside to point at while closed', () => {
+    render(
+      <Collapsible open={false} keepMounted id="bill-region">
+        <Text nativeID="bill-rows">linhas</Text>
+      </Collapsible>,
+    );
+
+    expect(document.getElementById('bill-rows')?.textContent).toBe('linhas');
+    expect(document.getElementById('bill-region')?.getAttribute('role')).toBe('region');
+  });
+
+  it('is closed, dimmed and untouchable while disabled, and reports nothing', () => {
+    const onToggle = vi.fn();
+    render(panel(true, { disabled: true, keepMounted: true, onToggle }));
+
+    expect(styleOf(region()).display).toBe('none');
+    expect(styleOf(region()).opacity).toBe('0.6');
+    expect(region().getAttribute('aria-expanded')).toBe('false');
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('reports `open` on mount and on each change', () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(panel(false, { onToggle }));
+    rerender(panel(true, { onToggle }));
+
+    expect(onToggle.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('caps at `maxHeight`: a fraction of the parent, or design px', () => {
+    const { rerender } = render(panel(true, { maxHeight: 0.5 }));
+    expect(styleOf(region()).maxHeight).toBe('50%');
+    expect(styleOf(region()).overflowY).toBe('hidden');
+
+    rerender(panel(true, { maxHeight: 200 }));
+    expect(styleOf(region()).maxHeight).toBe('200px');
+  });
+
+  it('moves the height both ways, unreachable while it closes', async () => {
+    allowMotion();
+    const finish = holdAnimations();
+    const { rerender } = render(panel(true, { duration: 40 }));
+    await settle();
+
+    rerender(panel(false, { duration: 40 }));
+    expect(region().getAttribute('aria-hidden')).toBe('true');
+    expect(styleOf(region()).pointerEvents).toBe('none');
+    expect(styleOf(region()).display).not.toBe('none');
+    expect(screen.getByTestId('counter')).toBeTruthy();
+    finish();
+    expect(screen.queryByTestId('counter')).toBeNull();
+    expect(styleOf(region()).display).toBe('none');
+
+    rerender(panel(true, { duration: 40 }));
+    expect(screen.getByTestId('counter')).toBeTruthy();
+    expect(styleOf(region()).overflowY).toBe('hidden');
+    finish();
+    expect(styleOf(region()).overflowY).not.toBe('hidden');
+  });
+
+  it('times the move by `duration`', async () => {
+    allowMotion();
+    const timing = vi.spyOn(Animated, 'timing');
+    const { rerender } = render(panel(true, { duration: 120 }));
+    await settle();
+
+    rerender(panel(false, { duration: 120 }));
+    expect(timing.mock.calls.at(-1)?.[1]).toMatchObject({ toValue: 0, duration: 120 });
+  });
+
+  it('changes at once for a person who asked for less motion', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const { rerender } = render(panel(true));
+    await settle();
+
+    rerender(panel(false));
+    expect(screen.queryByTestId('counter')).toBeNull();
+  });
+
+  it('pads `CollapsibleContent` by two spacing units', () => {
+    render(
+      <CollapsibleContent testID="content">
+        <Text>texto</Text>
+      </CollapsibleContent>,
+    );
+
+    expect(styleOf(screen.getByTestId('content')).paddingTop).toBe(`${createUiTheme().spacing(2)}px`);
+  });
+
+  it('breaks the line it is in', () => {
+    expect((Collapsible as InlineLevel).inlineLevel).toBe(false);
+    expect((CollapsibleContent as InlineLevel).inlineLevel).toBe(false);
+  });
+});

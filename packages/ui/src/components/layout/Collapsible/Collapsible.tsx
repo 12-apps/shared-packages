@@ -9,9 +9,11 @@ import {
   dimmedStyles,
   regionAttrs,
   transitionSettings,
-  triggerStyles,
 } from './Collapsible.helpers';
-import type { CollapsibleContentProps,CollapsibleProps, CollapsibleTriggerProps } from './Collapsible.types';
+import { COLLAPSIBLE_CONTENT_SPACE, COLLAPSIBLE_DURATION_MS } from './Collapsible.metrics';
+import type { CollapsibleContentProps, CollapsibleProps } from './Collapsible.types';
+
+export { CollapsibleTrigger } from './Collapsible.trigger';
 
 /**
  * The smooth and spring variants animate an explicit pixel height, so the content
@@ -125,7 +127,7 @@ const AnimatedCollapsible: React.FC<VariantProps> = ({
 
 export const Collapsible: React.FC<CollapsibleProps> = ({
   variant = 'default',
-  duration = 300,
+  duration = COLLAPSIBLE_DURATION_MS,
   easing,
   onToggle,
   disabled = false,
@@ -158,37 +160,6 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
   );
 };
 
-export const CollapsibleTrigger: React.FC<CollapsibleTriggerProps> = ({
-  children,
-  onClick,
-  disabled = false,
-  expanded = false,
-  className,
-  dataTestId,
-  ...otherProps
-}) => {
-  const theme = useTheme();
-
-  return (
-    <Box
-      component="button"
-      onClick={disabled ? undefined : onClick}
-      disabled={disabled}
-      className={className}
-      data-testid={dataTestId}
-      aria-expanded={expanded}
-      aria-disabled={disabled}
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      data-state={expanded ? 'open' : 'closed'}
-      sx={triggerStyles(theme, { disabled, expanded })}
-      {...otherProps}
-    >
-      {children}
-    </Box>
-  );
-};
-
 export const CollapsibleContent: React.FC<CollapsibleContentProps> = ({
   children,
   className,
@@ -200,7 +171,7 @@ export const CollapsibleContent: React.FC<CollapsibleContentProps> = ({
     <Box
       className={className}
       sx={{
-        padding: theme.spacing(2),
+        padding: theme.spacing(COLLAPSIBLE_CONTENT_SPACE),
       }}
       {...otherProps}
     >

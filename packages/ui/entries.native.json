@@ -62,6 +62,7 @@
   "layout/Card": "src/components/layout/Card/index.native.ts",
   "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
   "layout/ChoiceRow": "src/components/layout/ChoiceRow/index.native.ts",
+  "layout/Collapsible": "src/components/layout/Collapsible/index.native.ts",
   "layout/Columns": "src/components/layout/Columns/index.native.ts",
   "layout/Container": "src/components/layout/Container/index.native.ts",
   "layout/ContentToolbar": "src/components/layout/ContentToolbar/index.native.ts",

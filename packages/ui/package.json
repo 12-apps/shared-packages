@@ -738,6 +738,10 @@
       "default": "./dist/layout/CardGrid.js"
     },
     "./layout/Collapsible": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Collapsible/index.native.d.ts",
+        "default": "./dist/native/layout/Collapsible.js"
+      },
       "types": "./dist/types/components/layout/Collapsible/index.d.ts",
       "default": "./dist/layout/Collapsible.js"
     },

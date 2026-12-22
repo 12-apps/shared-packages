@@ -54,3 +54,35 @@ for (const mode of ['light', 'dark'] as const) {
     });
   }
 }
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const width of [320, 390] as const) {
+    test(`collapsible at ${width}, ${mode}`, async ({ page }) => {
+      await open(page, width, mode);
+      const section = page.getByTestId('section-collapsible');
+      await section.scrollIntoViewIfNeeded();
+      const inside = page.getByTestId('col-inside');
+      const after = () => rect(page, 'col-after').then((r) => r.top);
+
+      // Closed: kept in the document, out of sight and of the accessibility tree.
+      await expect(inside).toBeHidden();
+      await expect(inside).toHaveCount(1);
+      const closedAt = await after();
+
+      await page.getByTestId('col-toggle').click();
+      await expect(inside).toBeVisible();
+      await inside.click();
+      await expect(inside).toHaveText('Somar 1');
+      await expect.poll(after).toBeGreaterThanOrEqual(closedAt + 40);
+      await section.screenshot({ path: `${SHOTS}/collapsible-open-${mode}-${width}.png` });
+
+      // It moves both ways and keeps its state.
+      await page.getByTestId('col-toggle').click();
+      await expect(inside).toBeHidden();
+      await expect.poll(after).toBeCloseTo(closedAt, 0);
+      await section.screenshot({ path: `${SHOTS}/collapsible-closed-${mode}-${width}.png` });
+      await page.getByTestId('col-toggle').click();
+      await expect(inside).toHaveText('Somar 1');
+    });
+  }
+}

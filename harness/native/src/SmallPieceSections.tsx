@@ -1,4 +1,6 @@
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
+import { Collapsible, CollapsibleContent } from '@12-apps/ui/layout/Collapsible';
 import { Separator } from '@12-apps/ui/layout/Separator';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -31,6 +33,26 @@ export function SeparatorSection(): React.JSX.Element {
         </Separator>
         <Text>Depois</Text>
       </Box>
+    </Section>
+  );
+}
+
+export function CollapsibleSection(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  const [count, setCount] = React.useState(0);
+  return (
+    <Section title="Collapsible" testID="section-collapsible">
+      <Button variant="outline" aria-expanded={open} onClick={() => setOpen((was) => !was)} testID="col-toggle">
+        Ver a conta
+      </Button>
+      <Collapsible open={open} keepMounted testID="col-region">
+        <CollapsibleContent testID="col-content">
+          <Button variant="text" onClick={() => setCount((n) => n + 1)} testID="col-inside">
+            {`Somar ${count}`}
+          </Button>
+        </CollapsibleContent>
+      </Collapsible>
+      <Text testID="col-after">Depois do painel</Text>
     </Section>
   );
 }
