@@ -440,6 +440,9 @@ describe('what the form measures (native)', () => {
     vi.unstubAllGlobals();
   });
 
+  const measure = (target: Element): void =>
+    act(() => layout.notify?.([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+
   it.each([
     ['FormField', <FormField key="f" name="n" label="Nome" dataTestId="box"><Input id="n" /></FormField>],
     ['FormControl', <FormControl key="c" dataTestId="box"><Input id="n" /></FormControl>],
@@ -450,7 +453,7 @@ describe('what the form measures (native)', () => {
     const content = box.firstElementChild as HTMLElement;
     expect(seen.has(content)).toBe(true);
     vi.spyOn(content, 'offsetHeight', 'get').mockReturnValue(66.6);
-    act(() => layout.notify?.([{ target: content } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    measure(content);
     await waitFor(() => expect(box).toHaveStyle({ minHeight: '66px' }));
   });
 
@@ -466,7 +469,7 @@ describe('what the form measures (native)', () => {
     const tall = vi.spyOn(line, 'offsetHeight', 'get');
     const measures = async (height: number, margin: boolean): Promise<void> => {
       tall.mockReturnValue(height);
-      act(() => layout.notify?.([{ target: line } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+      measure(line);
       await waitFor(() => expect(takenBack(line)).toBe(margin));
       expect(line).toHaveStyle({ width: '100%', position: 'static', alignSelf: 'flex-start' });
     };

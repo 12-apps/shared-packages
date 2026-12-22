@@ -51,6 +51,14 @@ const isSeenThrough = (type: unknown): boolean =>
   (type as { $$typeof?: symbol }).$$typeof === (InlineFormContext.Provider as unknown as { $$typeof: symbol }).$$typeof ||
   (type as InlineLevel).inlineLevel === seenThrough;
 
+/** Whether a child is placed out of the flow, where there is no line to take. */
+const isOutOfFlow = (props: InlineChild): boolean =>
+  props.position === 'absolute' || props.position === 'fixed' || styleOf(props).position === 'absolute';
+
+/** The line of a component of the caller's, which says nothing of itself. */
+const lineOfCallers = (props: InlineChild): Line =>
+  ![props.flex, props.grow, props.basis].some(isAsked) && holdsWords(props) ? 'shares' : 'measured';
+
 /** How what a child holds is laid out: one that takes a line takes it for all of them. */
 function lineOfAll(held: React.ReactNode): Line {
   const lines = flatChildren(held).map(({ child }) => (React.isValidElement<InlineChild>(child) ? lineOf(child) : 'shares'));
@@ -65,14 +73,10 @@ function lineOfAll(held: React.ReactNode): Line {
  * shares; and it may draw nothing at all, so its line is measured.
  */
 export function lineOf({ type, props }: InlineElement): Line {
-  // Out of the flow there is no line to take.
-  if (props.position === 'absolute' || props.position === 'fixed' || styleOf(props).position === 'absolute') return 'shares';
+  if (isOutOfFlow(props)) return 'shares';
   if (isSeenThrough(type)) return lineOfAll(props.children);
   const { inlineLevel } = type as InlineLevel;
-  if (inlineLevel === undefined) {
-    const asksShare = [props.flex, props.grow, props.basis].some(isAsked);
-    return !asksShare && holdsWords(props) ? 'shares' : 'measured';
-  }
+  if (inlineLevel === undefined) return lineOfCallers(props);
   const answer = typeof inlineLevel === 'function' ? inlineLevel({ ...props }) : inlineLevel;
   if (typeof answer === 'object') return lineOfAll(answer.holds);
   return answer ? 'shares' : 'line';

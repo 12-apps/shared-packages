@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { lineOf, type Line } from './Form.inline.native';
 import entries from '../../../../entries.native.json';
@@ -194,28 +194,31 @@ const componentsOf = (entry: string, module: object): Exported[] =>
       return [{ entry, name, component: value }, ...parts.map(([part, held]) => ({ entry, name: `${name}.${part}`, component: held }))];
     });
 
-describe('the line each native component takes in an inline Form', () => {
-  const modules = import.meta.glob<object>('/src/**/*.native.ts');
-  const exported: Exported[] = [];
+const modules = import.meta.glob<object>('/src/**/*.native.ts');
 
-  beforeAll(async () => {
-    for (const [entry, file] of Object.entries(entries)) {
-      const load = modules[`/${file}`];
-      if (!load) throw new Error(`${entry}: ${file} is not among the native modules this test can load`);
-      exported.push(...componentsOf(entry, await load()));
-    }
-  }, 60_000);
+/** Every component of the native entries. A module is loaded once, however often this is asked. */
+async function exportedComponents(): Promise<Exported[]> {
+  const loaded = Object.entries(entries).map(async ([entry, file]) => {
+    const load = modules[`/${file}`];
+    if (!load) throw new Error(`${entry}: ${file} is not among the native modules this test can load`);
+    return componentsOf(entry, await load());
+  });
+  return (await Promise.all(loaded)).flat();
+}
 
-  it('is said by every component the native entries export, none left to a guess', () => {
-    expect(exported.filter(({ component }) => component.inlineLevel === undefined).map(({ entry, name }) => `${entry} ${name}`)).toEqual([]);
+describe('the line each native component takes in an inline Form', { timeout: 60_000 }, () => {
+  it('is said by every component the native entries export, none left to a guess', async () => {
+    const silent = (await exportedComponents()).filter(({ component }) => component.inlineLevel === undefined);
+    expect(silent.map(({ entry, name }) => `${entry} ${name}`)).toEqual([]);
   });
 
-  it('is written here for every one of them, and for nothing else', () => {
-    expect([...new Set(exported.map(({ name }) => name))].sort()).toEqual(Object.keys(WEB).sort());
+  it('is written here for every one of them, and for nothing else', async () => {
+    const names = (await exportedComponents()).map(({ name }) => name);
+    expect([...new Set(names)].sort()).toEqual(Object.keys(WEB).sort());
   });
 
-  it.each(Object.entries(WEB))('is the one the web gives: %s', (name, rows) => {
-    const found = exported.filter((one) => one.name === name);
+  it.each(Object.entries(WEB))('is the one the web gives: %s', async (name, rows) => {
+    const found = (await exportedComponents()).filter((one) => one.name === name);
     expect(found).not.toHaveLength(0);
     for (const { component } of found) {
       for (const [props, expected] of rows) {
