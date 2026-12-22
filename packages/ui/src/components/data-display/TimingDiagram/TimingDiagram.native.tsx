@@ -7,6 +7,7 @@ import { frameStyle, headingStyle, legendLabelStyle, phaseColor, ruledStyle, typ
 import type { TimingDiagramProps, TimingDiagramVariant } from './TimingDiagram.types.native';
 import { HorizontalView, StackedView, WaterfallView, type TimingViewProps } from './TimingDiagram.views.native';
 import { webAria } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -69,3 +70,5 @@ export function TimingDiagram({
     </View>
   );
 }
+
+(TimingDiagram as InlineLevel).inlineLevel = false;
