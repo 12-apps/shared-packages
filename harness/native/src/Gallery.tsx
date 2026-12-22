@@ -5,6 +5,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { AlertDialogSection } from './AlertDialogSection';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { OverlayFocusSection } from './FocusSections';
@@ -231,6 +232,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
+      <AlertDialogSection />
       <MultiSelectSection />
     </>
   );
