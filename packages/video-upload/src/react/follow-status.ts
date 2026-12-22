@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 
 import type { WebFailureKind } from './copy';
-import type { Ctl } from './control';
+import { announce, isCurrent, turnOf, type Ctl, type Turn } from './control';
 import { failureOf, failureOfState } from './failures';
 import { POLL_GIVE_UP_MS, POLL_MAX_BAD_ANSWERS, POLL_MAX_LOST, pollDelay } from './poll';
 import { statusUrl } from './video-request';
@@ -20,8 +20,8 @@ interface Follow {
   ctl: Ctl;
   key: string;
   control: AbortController;
-  /** The run this follow belongs to: any action that retires answers retires this follow too. */
-  run: number;
+  /** The run and the subject this follow belongs to: any action or subject that retires answers retires it too. */
+  turn: Turn;
   /** Milliseconds the tab was visible before `visibleSince`; the give-up counts only these. */
   elapsed: number;
   visibleSince: number | null;
@@ -32,11 +32,13 @@ interface Follow {
   bad: number;
   /** Requests in a row that never got an answer. */
   lost: number;
+  /** The lost-answers sentence was shown in this outage: it is not shown again until an answer came in between. */
+  told: boolean;
 }
 
-/** False once the follow was stopped or any action retired its run. */
+/** False once the follow was stopped, any action retired its run, or another subject was committed. */
 function live(f: Follow): boolean {
-  return !f.stopped && f.ctl.run.current === f.run;
+  return !f.stopped && isCurrent(f.ctl, f.turn);
 }
 
 function visibleMs(f: Follow): number {
@@ -83,7 +85,8 @@ async function ask(f: Follow): Promise<Response | null> {
   } catch {
     if (!live(f)) return null;
     f.lost += 1;
-    if (f.lost >= POLL_MAX_LOST) {
+    if (f.lost >= POLL_MAX_LOST && !f.told) {
+      f.told = true;
       const failure = failureOf('status_unreachable', messages);
       onKey(f, (v) => ({ ...v, failure, again: 'poll' }));
     }
@@ -106,7 +109,7 @@ function settleReady(f: Follow, durationSeconds: number): void {
   const ready: View = { ...EMPTY, stage: 'ready', asset };
   onKey(f, () => ready);
   f.ctl.rest.current = ready;
-  f.ctl.onChange.current?.(asset);
+  announce(f.ctl, asset);
 }
 
 function settleFailed(f: Follow, state: Extract<StatusData, { status: 'failed' }>): void {
@@ -123,12 +126,12 @@ function settleFailed(f: Follow, state: Extract<StatusData, { status: 'failed' }
     failure: failureOfState(state, f.ctl.binding.current.messages),
   };
   onKey(f, () => failed);
-  f.ctl.onChange.current?.(asset);
+  announce(f.ctl, asset);
 }
 
 function settle(f: Follow, state: StatusData): void {
   if (state.status === 'processing') {
-    if (visibleMs(f) > POLL_GIVE_UP_MS) return stop(f, 'unavailable', 'poll');
+    if (visibleMs(f) > POLL_GIVE_UP_MS) return stop(f, 'conversion_slow', 'poll');
     onKey(f, (v) => (v.failure ? { ...v, failure: null, again: null } : v));
     later(f);
     return;
@@ -142,6 +145,7 @@ function settle(f: Follow, state: StatusData): void {
 /** What an answer means; a 401 or a 404 ends the follow, a state is settled, anything else counts as bad. */
 async function handle(f: Follow, response: Response): Promise<void> {
   f.lost = 0;
+  f.told = false;
   if (response.status === 401) return stop(f, 'session_expired', 'poll');
   if (response.status === 404) return stop(f, 'video_gone', null);
   const body = await readJson(response);
@@ -171,7 +175,7 @@ function follow(ctl: Ctl, key: string): () => void {
     ctl,
     key,
     control: new AbortController(),
-    run: ctl.run.current,
+    turn: turnOf(ctl),
     elapsed: 0,
     visibleSince: document.visibilityState === 'hidden' ? null : Date.now(),
     stopped: false,
@@ -180,6 +184,7 @@ function follow(ctl: Ctl, key: string): () => void {
     attempt: 0,
     bad: 0,
     lost: 0,
+    told: false,
   };
   const onVisible = (): void => {
     if (document.visibilityState === 'hidden') {

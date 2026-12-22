@@ -10,6 +10,7 @@ export const PT_BR_WEB_ONLY_MESSAGES: WebOnlyMessages = {
   video_gone: 'Esse vídeo não existe mais no servidor. Feche e escolha outro.',
   status_unreachable:
     'Não conseguimos confirmar a conversão agora. O vídeo segue no servidor e continua sendo convertido; tentamos de novo sozinhos.',
+  conversion_slow: 'A conversão está demorando mais do que de costume. Você pode perguntar de novo daqui a pouco.',
 };
 
 /** The package's own button words, in pt-BR. */

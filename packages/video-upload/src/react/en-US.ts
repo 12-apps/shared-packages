@@ -10,6 +10,7 @@ export const EN_US_WEB_ONLY_MESSAGES: WebOnlyMessages = {
   video_gone: 'That video no longer exists on the server. Close this and choose another.',
   status_unreachable:
     'We cannot check the conversion right now. The video is on the server and keeps converting; we keep trying.',
+  conversion_slow: 'The conversion is taking longer than usual. You can ask again in a moment.',
 };
 
 /** The package's own button words, in en-US. */

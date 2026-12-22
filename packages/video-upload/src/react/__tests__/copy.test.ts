@@ -6,7 +6,7 @@ import { webVideoUploadMessages } from '../locales';
 import { MB } from './harness';
 
 const context = { maxBytes: 50 * MB, maxSeconds: 20, maxPerScope: 10 };
-const WEB_ONLY = ['network_lost', 'offline', 'session_expired', 'unavailable', 'unreadable_file', 'video_gone', 'status_unreachable'] as const;
+const WEB_ONLY = ['network_lost', 'offline', 'session_expired', 'unavailable', 'unreadable_file', 'video_gone', 'status_unreachable', 'conversion_slow'] as const;
 const kinds = () => [...VIDEO_UPLOAD_PROBLEMS, ...VIDEO_FAILURE_CAUSES, ...WEB_ONLY];
 
 describe('the sentences of the browser half', () => {
@@ -42,7 +42,15 @@ describe('failures', () => {
 
   it('only what may pass by itself can be retried', () => {
     const retryable = kinds().filter((kind) => failureOf(kind, messages).retryable).sort();
-    expect(retryable).toEqual(['network_lost', 'offline', 'session_expired', 'source_unreachable', 'status_unreachable', 'unavailable']);
+    expect(retryable).toEqual(['conversion_slow', 'network_lost', 'offline', 'session_expired', 'source_unreachable', 'status_unreachable', 'unavailable']);
+  });
+
+  it('a slow conversion is told as one: no server out of reach, and no notification promised', () => {
+    for (const locale of ['pt-BR', 'en-US'] as const) {
+      const sentence = webVideoUploadMessages(locale, context).conversion_slow;
+      expect(sentence).not.toMatch(/servidor|server|notific|avis|notify|let you know/i);
+      expect(sentence).not.toBe(webVideoUploadMessages(locale, context).unavailable);
+    }
   });
 
   it('a known cause gives its sentence, an unknown or absent one the reason sentence', () => {

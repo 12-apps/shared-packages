@@ -24,6 +24,7 @@ const TRANSIENT: ReadonlySet<WebFailureKind> = new Set<WebFailureKind>([
   'source_unreachable',
   'session_expired',
   'status_unreachable',
+  'conversion_slow',
 ]);
 
 /** A failure of `kind`, in the sentence `messages` has for it. */
