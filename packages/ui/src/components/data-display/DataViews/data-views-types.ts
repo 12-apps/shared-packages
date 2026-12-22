@@ -1,5 +1,5 @@
-import type { GridColumn, GridSort } from "../DataGrid";
-import type { DropdownMenuItem } from "../../navigation/DropdownMenu";
+import type { GridColumn, GridSort } from "../DataGrid/DataGrid.types";
+import type { DropdownMenuItem } from "../../navigation/DropdownMenu/DropdownMenu.base";
 // A re-export does not bring the name into local scope, and the state/query
 // types below are written in terms of it.
 import type { RangeValue } from "./data-views-range-types";
