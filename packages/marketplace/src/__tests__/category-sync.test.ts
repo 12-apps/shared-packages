@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { CatalogueJobPayload } from "../core/catalogue-job";
-import type { CatalogueItem } from "../core/catalogue-port";
+import type { CatalogueItem, PushCatalogue } from "../core/catalogue-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
 import type { HostCategory } from "../core/category-sync-port";
+import { createIfoodAdapter } from "../ifood";
+import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { fakeIfood, type FakeCategory } from "./fake-ifood-categories";
 import { NOW, TENANT, createHarness, type Harness } from "./harness";
 
@@ -207,6 +209,109 @@ describe("a rename iFood refuses", () => {
 
     expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
     expect(await stateOf(h)).toMatchObject({ failureDetail: expect.stringContaining("name is not valid") });
+  });
+});
+
+describe("a rename iFood does not answer", () => {
+  const MINUTE = 60_000;
+  const minutesLater = (minutes: number) => new Date(NOW.getTime() + minutes * MINUTE);
+
+  /** One category behind; `down` is what iFood does to a PATCH, read live. */
+  async function behind(options?: Parameters<typeof mount>[0]["options"]) {
+    const down: { answer: Answer | null } = { answer: null };
+    const mounted = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [{ id: "cat-1", name: "Burgers" }],
+      answer: (request) => (request.method === "PATCH" && down.answer ? down.answer(request) : null),
+      options,
+    });
+    stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    return { ...mounted, down };
+  }
+
+  const timeout: Answer = () => {
+    throw new Error("socket timeout");
+  };
+
+  it("is retried by the queue, and the retry renames it", async () => {
+    const { h, ifood, down } = await behind();
+    await ask(h);
+    down.answer = timeout;
+
+    await expect(run(h, FIRST)).rejects.toThrow("socket timeout");
+    expect(categoryRows(h)[0]).toMatchObject({ name: "Burgers", externalId: "cat-1" });
+    expect(await stateOf(h)).toMatchObject({ state: "SENDING" });
+
+    down.answer = null;
+    expect(await run(h, { attempt: 2, maxAttempts: 3 })).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+  });
+
+  it("waits as long as the marketplace says when that ends before the sweep", async () => {
+    const wait = { ms: MINUTE };
+    const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+    const catalogue = { ...(ifood.catalogue as PushCatalogue), updateCategory: async () => ({ kind: "retry" as const, reason: "later", retryAfterMs: wait.ms }) };
+    const { h } = await behind({ adapters: [{ ...ifood, catalogue }] });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toMatchObject({ name: "CategorySyncRetryError", retryAfterMs: MINUTE });
+    wait.ms = 15 * MINUTE;
+    await expect(run(h, FIRST)).rejects.toMatchObject({ name: "CategorySyncRetryError", retryAfterMs: undefined });
+  });
+
+  it("is a retry too when it refused and its list is down: whether the category is gone is not known", async () => {
+    const { h } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [],
+      answer: (request) => refusing("cat-1")(request) ?? (request.url.endsWith("/categories") ? { status: 503, body: "" } : null),
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toMatchObject({ name: "CategorySyncRetryError" });
+
+    expect(categoryRows(h)[0]).toMatchObject({ externalId: "cat-1" });
+  });
+
+  it("stays owed after the last attempt, and the sweep queues it again once it is 10 minutes old", async () => {
+    const { h, down } = await behind({ dedupeQueue: true });
+    await ask(h);
+    down.answer = timeout;
+    expect(await run(h, LAST)).toEqual({ kind: "owed", reason: "socket timeout" });
+    expect(await stateOf(h)).toMatchObject({ state: "SENDING" });
+
+    h.clock.at = minutesLater(10);
+    expect(await h.engine.sweepOutbound()).toMatchObject({ requeued: 0 });
+    h.clock.at = minutesLater(11);
+    expect(await h.engine.sweepOutbound()).toMatchObject({ requeued: 1, givenUp: 0 });
+
+    expect(h.queued.filter((job) => job.name === "marketplace.categories")).toHaveLength(2);
+    down.answer = null;
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    h.clock.at = minutesLater(30);
+    expect(await h.engine.sweepOutbound()).toMatchObject({ requeued: 0 });
+  });
+
+  it("is FAILED once a day has passed, and a run that comes after does nothing", async () => {
+    const { h, ifood } = await behind();
+    await ask(h);
+
+    h.clock.at = minutesLater(24 * 60 + 1);
+    expect(await h.engine.sweepOutbound()).toMatchObject({ requeued: 0, givenUp: 1 });
+
+    expect(await stateOf(h)).toMatchObject({ state: "FAILED", failureCode: "UNANSWERED", failedAt: h.clock.at });
+    expect(await run(h)).toEqual({ kind: "skipped", reason: "already FAILED" });
+    expect(ifood.patches()).toEqual([]);
+  });
+
+  it("is the sweep's too when the queue refused the ask", async () => {
+    const { h } = await behind({ queueDown: true });
+
+    expect(await ask(h)).toEqual({ marketplaces: [{ provider: "IFOOD", outcome: "not-queued" }] });
+    expect(h.logged).toContainEqual({ level: "warn", message: expect.stringContaining("queue down") });
+
+    h.clock.at = minutesLater(11);
+    expect(await h.engine.sweepOutbound()).toMatchObject({ requeued: 1 });
   });
 });
 

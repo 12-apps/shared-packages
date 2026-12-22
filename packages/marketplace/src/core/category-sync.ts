@@ -4,6 +4,7 @@ import { catalogueConnection, truncateReason } from "./catalogue-store";
 import { liveConnections } from "./opening-hours";
 import type { OutboundAttempt } from "./outbound";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -72,6 +73,8 @@ export type CategorySyncRunOutcome =
   | { kind: "skipped"; reason: string }
   /** `renamed`: how many categories the marketplace took a new name for. */
   | { kind: "done"; renamed: number }
+  /** The last attempt had no answer: the ask stays SENDING, and the outbound sweep queues it again. */
+  | { kind: "owed"; reason: string }
   | { kind: "failed"; code: CategorySyncFailureCode };
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
@@ -121,6 +124,8 @@ async function syncCategories(ctx: EngineContext, input: { clientId: string; pro
     await host.asks.upsert({ where: { clientId_provider: key }, create: { ...key, ...asked }, update: asked });
     const payload: CategorySyncJobPayload = { ...key, requestedAt: requestedAt.toISOString() };
     const queued = await ctx.ports.enqueue.enqueue(MARKETPLACE_CATEGORIES_JOB, payload, { dedupeKey: categorySyncDedupeKey({ ...key, requestedAt }) });
+    // The ask is recorded all the same: the outbound sweep queues it again.
+    if (!queued.enqueued) ctx.ports.logger.warn(`${MARKETPLACE_CATEGORIES_JOB}: ${provider} of ${input.clientId} was not queued (${queued.reason ?? "no reason"})`);
     marketplaces.push({ provider, outcome: queued.enqueued ? "queued" : "not-queued" });
   }
   if (marketplaces.some(({ outcome }) => outcome === "queued" || outcome === "not-queued")) ctx.ports.publishChanged(input.clientId);
@@ -231,12 +236,28 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   return { kind: "done", renamed };
 }
 
-async function runCategorySync(ctx: EngineContext, payload: CategorySyncJobPayload): Promise<CategorySyncRunOutcome> {
+/** No answer (or a throw: the host's list, a write): the queue retries, and after the last attempt the ask is the sweep's. */
+function unanswered({ ctx, payload }: Run, attempt: OutboundAttempt, error: unknown): CategorySyncRunOutcome {
+  const reason = error instanceof Error ? error.message : String(error);
+  if (attempt.attempt >= attempt.maxAttempts) {
+    ctx.ports.logger.error(`${MARKETPLACE_CATEGORIES_JOB}: ${payload.provider} of ${payload.clientId} left to the sweep: ${reason}`);
+    return { kind: "owed", reason };
+  }
+  const asked = error instanceof CategorySyncRetryError ? error.retryAfterMs : undefined;
+  const room = { job: SWEPT_JOBS.categories, askedAt: new Date(payload.requestedAt) };
+  throw new CategorySyncRetryError(reason, waitThatFits(ctx, asked, room, attempt));
+}
+
+async function runCategorySync(ctx: EngineContext, payload: CategorySyncJobPayload, attempt: OutboundAttempt): Promise<CategorySyncRunOutcome> {
   const host = categorySyncHost(ctx, await ctx.ports.db());
   if (!host) return { kind: "skipped", reason: "the host has no categories port or model" };
   const run: Run = { ctx, host, payload };
-  const stale = await staleReason(run);
-  return stale === null ? renameAll(run) : { kind: "skipped", reason: stale };
+  try {
+    const stale = await staleReason(run);
+    return stale === null ? await renameAll(run) : { kind: "skipped", reason: stale };
+  } catch (error) {
+    return unanswered(run, attempt, error);
+  }
 }
 
 async function categorySyncState(ctx: EngineContext, clientId: string): Promise<CategorySyncView[]> {
@@ -259,6 +280,6 @@ export function categorySyncEngine(ctx: EngineContext): MarketplaceCategorySyncE
   return {
     syncCategories: (input) => syncCategories(ctx, input),
     categorySyncState: (clientId) => categorySyncState(ctx, clientId),
-    runCategorySync: (payload) => runCategorySync(ctx, payload),
+    runCategorySync: (payload, attempt) => runCategorySync(ctx, payload, attempt),
   };
 }
