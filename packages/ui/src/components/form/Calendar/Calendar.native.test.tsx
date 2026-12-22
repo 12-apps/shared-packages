@@ -130,6 +130,22 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByText('Escolha a data de entrega')).toBeInTheDocument();
   });
 
+  it("stops a month at seven touch targets, and fills the host's width only when asked", () => {
+    const { rerender } = render(<Single value={MARCH_14} />);
+    const maxWidth = (): string => getComputedStyle(screen.getByTestId('calendar-month-0')).maxWidth;
+    expect(maxWidth()).toBe('308px');
+    rerender(<Single value={MARCH_14} fullWidth />);
+    expect(maxWidth()).not.toBe('308px');
+  });
+
+  it('takes focus on arrival only when asked', async () => {
+    const { unmount } = render(<Single value={MARCH_14} />);
+    expect(document.body).toHaveFocus();
+    unmount();
+    render(<Single value={MARCH_14} autoFocus />);
+    await waitFor(() => expect(screen.getByTestId('calendar-container')).toHaveFocus());
+  });
+
   it("takes the host's ref, test id and style on the container", () => {
     const ref = React.createRef<View>();
     render(<Calendar ref={ref} ariaLabel="Datas" testID="prazo" style={{ padding: 0 }} />);
@@ -284,6 +300,29 @@ describe('Calendar (native): captionLayout="selectors"', () => {
     expect(yearButton()).toHaveTextContent('2001');
   });
 
+  it('scrolls a long list to the shown year once its row is laid out, one row of lead above it', async () => {
+    const layout: { notify?: ResizeObserverCallback } = {};
+    class LayoutObserver {
+      constructor(notify: ResizeObserverCallback) {
+        layout.notify = notify;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    renderBirth();
+    fireEvent.click(yearButton());
+    const row = must(screen.getByTestId('calendar-years-2001').parentElement);
+    const list = must(row.parentElement?.parentElement);
+    Object.defineProperty(row, 'offsetTop', { configurable: true, value: 300 });
+    act(() => layout.notify?.([{ target: row } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    await waitFor(() => expect(list.scrollTop).toBe(256));
+  });
+
   it('lands on the day grid after a pick by key', async () => {
     const picked = renderBirth();
     fireEvent.click(yearButton());
@@ -302,6 +341,46 @@ describe('Calendar (native): captionLayout="selectors"', () => {
     await waitFor(() => expect(october).toHaveFocus());
     fireEvent.keyDown(october, { key: 'Home' });
     await waitFor(() => expect(screen.getByTestId('calendar-months-0')).toHaveFocus());
+  });
+
+  it('takes the covered days out of the tab order while a grid is open', () => {
+    renderBirth();
+    const dayStops = (): number =>
+      screen.getAllByRole('gridcell', { hidden: true }).filter((cell) => cell.tabIndex === 0).length;
+    expect(dayStops()).toBe(1);
+    fireEvent.click(monthButton());
+    expect(dayStops()).toBe(0);
+  });
+
+  it.each(['calendar-prev-month', 'calendar-next-month'])('goes back to the days when %s is pressed', (arrow) => {
+    renderBirth();
+    fireEvent.click(monthButton());
+    expect(screen.getByTestId('calendar-months')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(arrow));
+    expect(screen.queryAllByTestId('calendar-months')).toHaveLength(0);
+  });
+
+  it('moves the one tab stop to the month that takes focus', async () => {
+    renderBirth();
+    fireEvent.click(monthButton());
+    const may = screen.getByTestId('calendar-months-4');
+    expect(may.tabIndex).toBe(-1);
+    act(() => HTMLElement.prototype.focus.call(may));
+    await waitFor(() => expect(may.tabIndex).toBe(0));
+    expect(screen.getByTestId('calendar-months-0').tabIndex).toBe(-1);
+  });
+
+  it('keeps Escape on the caption for an open grid, and leaves it to the host with none open', () => {
+    const host = vi.fn();
+    document.addEventListener('keydown', host);
+    onTestFinished(() => document.removeEventListener('keydown', host));
+    renderBirth();
+    fireEvent.click(monthButton());
+    fireEvent.keyDown(monthButton(), { key: 'Escape' });
+    expect(screen.queryAllByTestId('calendar-months')).toHaveLength(0);
+    expect(host).not.toHaveBeenCalled();
+    fireEvent.keyDown(monthButton(), { key: 'Escape' });
+    expect(host).toHaveBeenCalledTimes(1);
   });
 
   it("closes an open grid on Android's Back, and only then listens", () => {
