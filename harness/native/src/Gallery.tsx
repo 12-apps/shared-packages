@@ -34,6 +34,7 @@ import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSec
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
+import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -208,6 +209,7 @@ export function Gallery(): React.JSX.Element {
       <ChartSection />
       <ShareBarSection />
       <SidebarSection />
+      <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
