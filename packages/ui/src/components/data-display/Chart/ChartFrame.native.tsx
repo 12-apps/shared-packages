@@ -121,6 +121,21 @@ function RowBand({ target, row, width, height, testID }: React.ComponentProps<ty
   );
 }
 
+/** The shown row on the drawing it was pressed on; `null` when none is shown, or when it has no place there. */
+function openRow(shown: (Picked & { words: RowWords }) | null, target: ChartTarget | null) {
+  const anchor = shown && target ? target.anchorOf(shown.row, shown.point) : null;
+  return shown && target && anchor ? { marks: { target, row: shown.row }, words: shown.words, anchor, frame: target.frame } : null;
+}
+
+function LegendUnder({ room, margin, entries, testID }: Pick<ChartFrameProps, 'room' | 'margin' | 'entries' | 'testID'>): React.JSX.Element | null {
+  if (!room.shown) return null;
+  return (
+    <View style={[styles.placed, margin]} onLayout={room.onLayout}>
+      <ChartLegendRow entries={entries} testID={testID} />
+    </View>
+  );
+}
+
 interface ChartFrameProps extends ChartPlotProps {
   /** The drawing; `null` when the box has no room for one. */
   plot: React.ReactNode;
@@ -144,37 +159,34 @@ export function ChartFrame({ chart, width, height, testID, plot, target, rows, h
   const settled = useLastSettled({ plot, target }, text.settled() && room.known);
   const { plot: drawing, target: live } = settled.drawing;
 
+  const open = openRow(shown, live);
+  const box = { width, height };
+
   const onPoint = (point: ChartPoint): void => {
     const row = live?.rowAt(point) ?? null;
     pick(row, point);
     const data = row === null ? undefined : chart.data[row];
     if (data) chart.onClick?.(data);
   };
-  const anchor = shown && live ? live.anchorOf(shown.row, shown.point) : null;
-  const marks = shown && live && anchor ? { target: live, row: shown.row, width, height } : null;
 
   return (
     <>
-      {marks ? <RowBand {...marks} testID={`${testID}-band`} /> : null}
+      {open ? <RowBand {...open.marks} {...box} testID={`${testID}-band`} /> : null}
       <View testID={`${testID}-plot`} style={[styles.fill, settled.shown ? null : styles.unseen]} {...imageProps(chartReading(heads, rows))}>
         {drawing}
       </View>
       {text.ruler()}
-      {room.shown ? (
-        <View style={[styles.placed, margin]} onLayout={room.onLayout}>
-          <ChartLegendRow entries={entries} testID={`${testID}-legend`} />
-        </View>
-      ) : null}
-      {marks ? <RowMarks {...marks} testID={`${testID}-cursor`} /> : null}
+      <LegendUnder room={room} margin={margin} entries={entries} testID={`${testID}-legend`} />
+      {open ? <RowMarks {...open.marks} {...box} testID={`${testID}-cursor`} /> : null}
       {live && (tooltip || chart.onClick) ? <PlotPress target={live} onPoint={onPoint} onLeave={close} testID={`${testID}-press`} /> : null}
-      {shown && live && anchor ? (
+      {open ? (
         <ChartTooltip
-          key={JSON.stringify(shown.words)}
-          words={shown.words}
+          key={JSON.stringify(open.words)}
+          words={open.words}
           colorOf={colorOf}
-          anchor={anchor}
-          frame={live.frame}
-          room={{ width, height }}
+          anchor={open.anchor}
+          frame={open.frame}
+          room={box}
           testID={`${testID}-tooltip`}
         />
       ) : null}

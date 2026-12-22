@@ -94,27 +94,34 @@ function PieLayers({ chart, width, height, testID, slices, ring, labels, colorOf
   );
 }
 
+/** The pie's circle, its slices and their values' texts, in the room the legend leaves. */
+function pieDrawing({ chart, width, height }: ChartPlotProps, values: ReadonlyArray<number | null>, legend: number, text: ChartText) {
+  const { fontScale, line, measure } = text;
+  const formatValue = chart.valueFormatter ?? String;
+  const spans = sliceSpans(values);
+  const labels = chart.showValues ? values.map((value) => (value === null ? '' : formatValue(value))) : null;
+  const wanted = { outer: (plotHeightPx(chart.size, chart.height) * fontScale) / PIE.heightOverRadius, inner: (chart.innerRadius ?? 0) * fontScale };
+  const room = { width, height, legend, line };
+  // One px over: a width is rounded on the way to the screen, and an exact fit would be cut short.
+  const ring = pieRing(spans, labels?.map((label) => measure(label) + 1) ?? null, wanted, room);
+  if (!ring) return null;
+  const slices = pieSlices(spans, ring, line);
+  return { ring, slices, labels, target: pieTarget(spans, slices, ring, room) };
+}
+
 /** Each row's share of a circle, or of a ring with an `innerRadius`. */
 export function ChartPie(props: ChartPlotProps): React.JSX.Element {
-  const { chart, width, height } = props;
+  const { chart } = props;
   const text = useChartText(chart);
-  const { fontScale, line, measure } = text;
   const xAxisKey = chart.xAxisKey ?? 'name';
   const palette = chartPalette(text.theme, chart.variant, chart.colors);
   const series = resolveSeries(chart.data, chart.series, xAxisKey, palette);
-  const formatValue = chart.valueFormatter ?? String;
   const colorOf = (row: number): string => palette[row % palette.length] ?? text.theme.palette.primary.main;
   const entries = chart.data.map((row, index) => ({ name: placeOf(row, xAxisKey), color: colorOf(index), dashed: false }));
   const legend = useLegendRoom(chart.showLegend !== false && entries.length > 0);
 
   const values = chart.data.map((row) => numberOf(row[series[0]?.dataKey ?? 'value']));
-  const spans = sliceSpans(values);
-  const labels = chart.showValues ? values.map((value) => (value === null ? '' : formatValue(value))) : null;
-  const wanted = { outer: (plotHeightPx(chart.size, chart.height) * fontScale) / PIE.heightOverRadius, inner: (chart.innerRadius ?? 0) * fontScale };
-  const room = { width, height, legend: legend.px, line };
-  // One px over: a width is rounded on the way to the screen, and an exact fit would be cut short.
-  const ring = pieRing(spans, labels?.map((label) => measure(label) + 1) ?? null, wanted, room);
-  const slices = ring ? pieSlices(spans, ring, line) : [];
+  const drawing = pieDrawing(props, values, legend.px, text);
 
   return (
     <ChartFrame
@@ -124,10 +131,10 @@ export function ChartPie(props: ChartPlotProps): React.JSX.Element {
       margin={{ left: PIE.margin, right: PIE.margin, bottom: PIE.margin }}
       entries={entries}
       colorOf={colorOf}
-      heads={[ring && ring.inner > 0 ? centreWords(chart.centerLabel) : '']}
-      rows={chart.data.map((row, index) => sliceWords(row, index, { series, xAxisKey, formatValue }))}
-      plot={ring ? <PieLayers {...props} slices={slices} ring={ring} labels={labels} colorOf={colorOf} text={text} /> : null}
-      target={ring ? pieTarget(spans, slices, ring, room) : null}
+      heads={[drawing && drawing.ring.inner > 0 ? centreWords(chart.centerLabel) : '']}
+      rows={chart.data.map((row, index) => sliceWords(row, index, { series, xAxisKey, formatValue: chart.valueFormatter ?? String }))}
+      plot={drawing ? <PieLayers {...props} {...drawing} colorOf={colorOf} text={text} /> : null}
+      target={drawing?.target ?? null}
     />
   );
 }
