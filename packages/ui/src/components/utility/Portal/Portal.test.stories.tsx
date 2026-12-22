@@ -196,6 +196,8 @@ export const FormInteraction: Story = {
 };
 
 export const StateChange: Story = {
+  // native-skip: a web `container` element and `document.body` parents: the native `Portal` has neither (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => {
     const StateChangeComponent = () => {
       const [portalMode, setPortalMode] = useState<'disabled' | 'body' | 'custom'>('body');
@@ -1421,6 +1423,8 @@ export const Performance: Story = {
 // ================================
 
 export const EdgeCases: Story = {
+  // native-skip: a web `container` element and `document.body` parents: the native `Portal` has neither (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => {
     const EdgeCasesComponent = () => {
       const [testCase, setTestCase] = useState<string>('null-container');

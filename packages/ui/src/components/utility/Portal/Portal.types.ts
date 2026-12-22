@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import type { PortalBaseProps } from './Portal.base';
 
-export interface PortalProps {
-  children: ReactNode;
+export type { PortalBaseProps, PortalHostProps } from './Portal.base';
+
+export interface PortalProps extends PortalBaseProps {
   container?: HTMLElement | null;
-  disablePortal?: boolean;
 }
