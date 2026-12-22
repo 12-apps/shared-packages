@@ -133,11 +133,13 @@ describe('Form (native)', () => {
   it('leaves a box drawn over an inline form against the form, not a line of its own', () => {
     render(<Form dataTestId="form" variant="inline"><Box position="absolute" inset={0} dataTestId="over" /></Form>);
     expect(laidOut()[0]).toBe(screen.getByTestId('over'));
+    expect(screen.getByTestId('over').parentElement).toHaveStyle({ position: 'static' });
   });
 
   it.each([['Box', Box], ['Stack', Stack]] as const)('leaves a %s its style places over an inline form against the form too', (_name, Over) => {
     render(<Form dataTestId="form" variant="inline"><Over style={{ position: 'absolute', top: 0, bottom: 0 }} dataTestId="over" /></Form>);
     expect(laidOut()[0]).toBe(screen.getByTestId('over'));
+    expect(screen.getByTestId('over').parentElement).toHaveStyle({ position: 'static' });
   });
 
   it('is what a box drawn over it deep in a caller\'s component is placed against', () => {
@@ -277,8 +279,10 @@ describe('Form (native)', () => {
   });
 });
 
+/** What a `ConfirmAction` says of its own. */
+const COPY = { cancel: 'Cancelar', defaultError: 'Erro', irreversible: 'Sem volta', typeToConfirm: (word: string): string => word };
+
 describe('what a child of an inline form keeps while the line it is given changes (native)', () => {
-  const COPY = { cancel: 'Cancelar', defaultError: 'Erro', irreversible: 'Sem volta', typeToConfirm: (word: string): string => word };
   /** A field of the caller's: its line is measured until its children hold words, then shared. */
   const Noted = ({ children }: React.PropsWithChildren): React.JSX.Element => (
     <FormField name="n" error={children ? 'Obrigatório' : undefined}><Input id="n" dataTestId="n" /></FormField>
@@ -551,6 +555,24 @@ describe('what the form measures (native)', () => {
     expect(takenBack(line)).toBe(false);
     measure(line);
     await waitFor(() => expect(takenBack(line)).toBe(true));
+  });
+
+  it('gives an empty line no room only while what it holds may draw nothing, with no new measure', async () => {
+    const Nothing = (): null => null;
+    const form = (held: React.ReactNode): React.JSX.Element => (
+      <Form dataTestId="form" variant="inline">
+        <ConfirmAction title="Excluir a mesa?" entityName="Mesa 4" confirmText="Excluir" errorText="Erro" copy={COPY} onConfirm={vi.fn()}>
+          {() => held}
+        </ConfirmAction>
+      </Form>
+    );
+    const { rerender } = render(form(<Box />));
+    const line = screen.getByTestId('form').firstElementChild?.firstElementChild as HTMLElement;
+    measure(line);
+    rerender(form(<Nothing />));
+    await waitFor(() => expect(takenBack(line)).toBe(true));
+    rerender(form(<Box />));
+    expect(takenBack(line)).toBe(false);
   });
 
   it("gives a component of the caller's a line of an inline form only while it draws something", async () => {
