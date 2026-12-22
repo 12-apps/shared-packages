@@ -646,6 +646,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
+### FilePicker
+**Purpose**: The file input with no look, opened from the press of any control
+**Use Cases**: A tile or a menu item that picks a file; `UploadButton` draws over the same input
+**Features**: `useFilePicker()` (`inputRef`, `open`), same file twice fires twice
+**Native**: no (a browser's file dialog)
+**Location**: `src/components/form/FilePicker`
+**Docs**: `src/components/form/FilePicker/FilePicker.md`
+
 ### UploadButton
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
@@ -754,6 +762,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
+**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -1239,6 +1248,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display code | Code | CodeEditor (editable) |
 | Load more items | InfiniteScroll | Pagination |
 | File upload | UploadButton | Input (type="file") |
+| File upload from your own control (a tile, a menu item) | FilePicker + the control | UploadButton drawn over a custom face |
 | Scan a QR or a barcode with the camera | QrCamera | — |
 | Play a YouTube video on the page | VideoEmbed | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
