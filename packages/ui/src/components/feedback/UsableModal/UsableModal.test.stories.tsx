@@ -55,7 +55,10 @@ export const KeyboardOpenFocusesTheDialog: Story = {
     // The surface is a lazy chunk, and focus lands once the panel has slid in.
     const dialog = await page.findByRole('dialog', {}, { timeout: 5000 });
     const close = within(dialog).getByRole('button', { name: 'Fechar' });
-    await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
+    // Fechar is the first control, so the dialog takes the focus and Tab reaches Fechar (FUT-8199).
+    await waitFor(() => expect(dialog).toHaveFocus(), { timeout: 3000 });
+    await userEvent.tab();
+    await waitFor(() => expect(close).toHaveFocus());
 
     const cancel = within(dialog).getByRole('button', { name: 'Cancelar' });
     await userEvent.tab({ shift: true });

@@ -1183,3 +1183,23 @@ export const SidePanelTest: Story = {
     }
   },
 };
+
+/** The first control drawn and enabled takes the focus, not the hidden one before it (FUT-8199). */
+export const FirstFocusPassesAHiddenControl: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it.
+  tags: ['native-skip'],
+  render: () => (
+    <Dialog open onClose={fn()} showCloseButton={false} aria-label="Upload">
+      <DialogContent>
+        <input type="file" aria-label="Photo" style={{ display: 'none' }} />
+        <Button sx={{ visibility: 'hidden' }}>Hidden</Button>
+        <Button>Choose</Button>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await within(document.body).findByRole('dialog');
+    const choose = within(dialog).getByRole('button', { name: 'Choose' });
+    await waitFor(() => expect(choose).toHaveFocus(), { timeout: 3000 });
+  },
+};

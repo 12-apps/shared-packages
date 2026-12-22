@@ -48,7 +48,13 @@ const FOCUSABLE_SELECTOR = [
 ].join(',');
 
 /**
- * Move focus into `target`: its first tabbable descendant, or `target`
+ * Marks a panel's own Fechar or Voltar. As the first control it gets no first
+ * focus (FUT-8199): a stray Space, Enter or scanner's Enter would dismiss.
+ */
+export const PANEL_DISMISS_ATTRIBUTE = 'data-panel-dismiss';
+
+/**
+ * Move focus into `target`: its first drawn, enabled, tabbable descendant, or `target`
  * itself — given `tabIndex={-1}` if it does not already carry one, exactly as
  * `FocusTrap` gives its own root — when nothing inside is focusable.
  *
@@ -73,8 +79,17 @@ export function focusFirstTabbable(target: HTMLElement, options?: FocusOptions):
   focusItself(target, options);
 }
 
-const firstTabbable = (target: HTMLElement): HTMLElement | undefined =>
-  Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).find((element) => element.tabIndex >= 0);
+const tabbables = (target: HTMLElement): HTMLElement[] =>
+  Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    // `:disabled` also reaches what a disabled `<fieldset>` holds.
+    (element) => element.tabIndex >= 0 && !element.matches(':disabled'),
+  );
+
+/** Not `display: none`, not `visibility: hidden`, not folded away. jsdom lays nothing out, so all is drawn there. */
+const isDrawn = (element: Element): boolean =>
+  element.checkVisibility?.({ visibilityProperty: true, checkVisibilityCSS: true }) ?? true;
+
+const firstTabbable = (target: HTMLElement): HTMLElement | undefined => tabbables(target).find(isDrawn);
 
 /** Puts focus on an element that is no tab stop of its own. */
 function focusItself(target: HTMLElement, options?: FocusOptions): void {
@@ -110,26 +125,44 @@ export function focusDialogOnEntered(node: HTMLElement): void {
 }
 
 /**
- * The same move, leaving the dialog's scroll where it is, deciding before
- * anything is focused: a control out of view cannot be seen being pressed, so it
- * gets no focus (and no blur) and the box that hides it takes it (no tab stop, no
- * ring): the arrows scroll it and Tab goes on to the control. With no focus
- * `trapped`, or a control that cannot take focus yet (still `visibility: hidden`
- * when the slide ends), the dialog itself does. Focus the caller already placed
- * inside stays.
+ * A StackedModal's first focus, leaving its scroll where it is and deciding
+ * before anything is focused. The dialog itself takes it while the panel is
+ * `loading`, and when the first control is the panel's own Fechar or Voltar. A
+ * control out of view cannot be seen being pressed, so it gets no focus (and no
+ * blur) and the box that hides it takes it (no tab stop, no ring): the arrows
+ * scroll it and Tab goes on to the control. With no focus `trapped`, or a
+ * control that cannot take focus yet (still `visibility: hidden` when the slide
+ * ends), the dialog itself does. Focus the caller already placed inside stays.
  */
-export function focusDialogInPlace(node: HTMLElement, trapped: boolean): void {
+export function focusDialogInPlace(node: HTMLElement, { trapped, loading }: PanelState): void {
   const dialog = dialogOf(node);
   const active = dialog.ownerDocument.activeElement;
   if (active !== dialog && dialog.contains(active)) return;
 
-  const control = firstTabbable(dialog);
-  const box = control ? hidingBox(control, dialog) : null;
+  const target = loading ? dialog : focusFirstInPlace(dialog, trapped);
+  if (!target) return;
+  // No ring around the whole panel, nor around the box that scrolls it.
+  target.style.outline = 'none';
+  focusItself(target, { preventScroll: true });
+}
+
+interface PanelState {
+  trapped: boolean;
+  loading: boolean;
+}
+
+/** Focuses the first control where it may; else what is to take the focus in its place. */
+function focusFirstInPlace(dialog: HTMLElement, trapped: boolean): HTMLElement | undefined {
+  const controls = tabbables(dialog);
+  const control = controls.find(isDrawn);
+  if (control?.hasAttribute(PANEL_DISMISS_ATTRIBUTE)) return dialog;
+
+  // With nothing drawn yet, a control that has its place still tells which box scrolls to it.
+  const placed = control ?? controls.find((element) => element.getClientRects().length > 0);
+  const box = placed ? hidingBox(placed, dialog) : null;
   if (control && !box) {
     control.focus({ preventScroll: true });
-    if (dialog.ownerDocument.activeElement === control) return;
+    if (dialog.ownerDocument.activeElement === control) return undefined;
   }
-  const target = box && trapped ? box : dialog;
-  if (control) target.style.outline = 'none';
-  focusItself(target, { preventScroll: true });
+  return box && trapped && isDrawn(box) ? box : dialog;
 }

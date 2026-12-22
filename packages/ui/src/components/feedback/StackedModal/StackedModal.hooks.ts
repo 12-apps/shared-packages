@@ -15,12 +15,12 @@ import {
 import type { ModalPanelRole } from './StackedModal.types';
 
 /** Focus on something else on the page (an overlay above the panel) is left alone. */
-const focusUnlessElsewhere = (root: HTMLElement, trapped: boolean): void => {
+const focusUnlessElsewhere = (root: HTMLElement, state: { trapped: boolean; loading: boolean }): void => {
   const { activeElement, body } = root.ownerDocument;
   if (activeElement !== body && !root.contains(activeElement)) return;
   // The panel stays where it is: a long one opens at its start (or comes back
   // where it was left).
-  focusDialogInPlace(root, trapped);
+  focusDialogInPlace(root, state);
 };
 
 /**
@@ -30,26 +30,40 @@ const focusUnlessElsewhere = (root: HTMLElement, trapped: boolean): void => {
  * can reach them: the panel is focused from the transition's `onEntered`, and
  * again when it is back on top with the focus left outside its dialog (an
  * opener that is gone). Both back off from a focus already inside the dialog.
+ *
+ * While `loading` the dialog holds it (FUT-8199). When the loading veil leaves,
+ * the first focus is decided again only if the dialog still holds it: a control
+ * the person moved to is never left.
  */
 const useDialogFocus = (
   ref: RefObject<HTMLElement | null>,
   isPrimary: boolean,
   trapped: boolean,
+  loading: boolean,
 ): ((node: HTMLElement) => void) => {
   const primaryNow = useRef(isPrimary);
   const wasPrimary = useRef(isPrimary);
+  const loadingNow = useRef(loading);
 
   useEffect(() => {
     primaryNow.current = isPrimary;
     const returned = isPrimary && !wasPrimary.current;
     wasPrimary.current = isPrimary;
-    if (returned && ref.current) focusUnlessElsewhere(ref.current, trapped);
+    if (returned && ref.current) focusUnlessElsewhere(ref.current, { trapped, loading: loadingNow.current });
   }, [ref, isPrimary, trapped]);
+
+  useEffect(() => {
+    const loaded = loadingNow.current && !loading;
+    loadingNow.current = loading;
+    if (!loaded || !primaryNow.current) return;
+    const dialog = ref.current?.querySelector<HTMLElement>('[role="dialog"]');
+    if (dialog && dialog === dialog.ownerDocument.activeElement) focusDialogInPlace(dialog, { trapped, loading });
+  }, [ref, loading, trapped]);
 
   // A panel already covered when its slide ends must not take the focus.
   return useCallback(
     (node: HTMLElement) => {
-      if (primaryNow.current) focusUnlessElsewhere(node, trapped);
+      if (primaryNow.current) focusUnlessElsewhere(node, { trapped, loading: loadingNow.current });
     },
     [trapped],
   );
@@ -80,12 +94,13 @@ type KeyGuard = { onKeyDownCapture: KeyHandler; onKeyUpCapture: KeyHandler };
  * starts elsewhere (the container, while the panel slides in), or the window
  * losing focus, takes the key back: a release can be lost.
  */
-const useOpeningKeyGuard = (open: boolean): KeyGuard => {
+const useOpeningKeyGuard = (open: boolean, loading: boolean): KeyGuard => {
   const pressedHere = useRef(new Set<string>());
 
+  // A key still held as the veil leaves is taken back too: focus moves under it.
   useEffect(() => {
     if (open) pressedHere.current.clear();
-  }, [open]);
+  }, [open, loading]);
 
   useEffect(() => {
     const keys = pressedHere.current;
@@ -181,8 +196,8 @@ export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
   const isPrimary = modalRole === 'primary';
   const { canGoBack, isRoot } = usePanelPlace(modalId);
 
-  const focusOnEntered = useDialogFocus(dialogRef, isPrimary, !disableFocusTrap);
-  const keyGuard = useOpeningKeyGuard(Boolean(open));
+  const focusOnEntered = useDialogFocus(dialogRef, isPrimary, !disableFocusTrap, showSkeleton);
+  const keyGuard = useOpeningKeyGuard(Boolean(open), showSkeleton);
   useEscapeToClose(Boolean(open && closeOnEsc) && isPrimary, onClose);
 
   const { handleBack, handleClose } = useCloseHandlers({

@@ -84,6 +84,9 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
       aria-describedby={descId}
       data-testid={dataTestId}
       sx={{ zIndex }}
+      // With no header, the title `titleId` names is content, which the skeleton
+      // replaces: the dialog that holds the focus is then named by the wait itself.
+      PaperProps={hideHeader && isRoot && showSkeleton ? { 'aria-label': loadingText } : undefined}
       {...otherProps}
     >
       <ModalPanelContents
