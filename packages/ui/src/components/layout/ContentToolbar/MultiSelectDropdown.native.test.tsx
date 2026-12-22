@@ -423,6 +423,8 @@ describe('MultiSelectDropdown (native) search', () => {
     render(<Held searchable />);
     openMenu();
     await waitFor(() => expect(search()).toHaveFocus());
+    // In a browser the `Modal`'s focus trap gives it too; a device has only the prop.
+    expect(handed(search(), 'autoFocus')).toBe(true);
     expect(search().parentElement?.querySelector('svg')).not.toBeNull();
     expect(search().parentElement?.querySelector('svg')).toHaveAttribute('width', '16');
   });
@@ -680,6 +682,39 @@ describe('MultiSelectDropdown (native) inks', () => {
       expect(ratio(ink, card)).toBeGreaterThanOrEqual(4.5);
     }
     expect(ratio(pill.cross, card)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['light', 'dark'] as const)('outlines the resting pill at 3:1 on its paper in %s', (mode) => {
+    const theme = createUiTheme({ mode });
+    expect(theme.mode).toBe(mode);
+    render(
+      <UiProvider theme={theme}>
+        <Held layout="pill" />
+      </UiProvider>,
+    );
+    expect(ratio(css(trigger()).borderTopColor, theme.palette.background.paper)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps a pressed row legible under an ink that only just passes on the paper', () => {
+    const base = createUiTheme();
+    const card = base.palette.background.paper;
+    const edgy = '#767676';
+    const theme = {
+      ...base,
+      palette: {
+        ...base.palette,
+        background: { paper: card, default: card },
+        text: { ...base.palette.text, primary: edgy, secondary: edgy },
+        action: { ...base.palette.action, hover: 'rgba(0, 0, 0, 0.1)' },
+      },
+    };
+    const menu = menuInks(theme, card);
+    const pressed = inkOn(theme.palette.action.hover, card);
+    expect(menu.pressed).toBe(pressed);
+    expect(ratio(edgy, card)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(edgy, pressed)).toBeLessThan(4.5);
+    expect(ratio(menu.text, pressed)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(menu.muted, pressed)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('tints the pill while something is selected', () => {
