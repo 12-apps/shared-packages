@@ -29,7 +29,14 @@ import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
-import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import {
+  AlertSection,
+  AsyncStateSection,
+  EmptySection,
+  ErrorSection,
+  LoadingSection,
+  NotificationStatusNoticeSection,
+} from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
@@ -186,6 +193,7 @@ export function Gallery(): React.JSX.Element {
       <LayoutSection />
       <SpacingSection />
       <AlertSection onCount={onCount} />
+      <NotificationStatusNoticeSection />
       <LoadingSection />
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
