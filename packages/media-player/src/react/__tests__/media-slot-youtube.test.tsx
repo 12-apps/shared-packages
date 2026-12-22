@@ -81,6 +81,10 @@ describe('MediaSlot youtube', () => {
     const view = mount(youtube());
     await settle();
     act(() => { player().ready(); player().emitState(1); });
+    // YouTube's own title bar fades out a few seconds after the start: the poster covers it.
+    expect(view.frameHost.style.visibility).toBe('hidden');
+    expect(view.poster?.style.visibility).toBe('visible');
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
     expect(view.frameHost.style.visibility).toBe('visible');
     expect(view.poster?.style.visibility).toBe('hidden');
     act(() => { player().emitState(0); });

@@ -35,7 +35,44 @@ async function start(id = ID) {
   return { guard, onFail, onPlaying, player: FakePlayer.instances[0] };
 }
 
+/** A little over the guard's settle time: YouTube's own title bar is gone by then. */
+const SETTLE_MS = 4600;
+
 describe('guardYouTube', () => {
+  it('keeps the player hidden while YouTube draws its own title and buttons after a start', async () => {
+    const { player, onPlaying } = await start();
+    player?.ready();
+    player?.emitState(1);
+    for (let second = 1; second <= 4; second += 1) {
+      if (player !== undefined) player.time = second;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(onPlaying).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(onPlaying).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('starts the wait over when the player stops before it is over, and shows nothing after release', async () => {
+    const { guard, player, onPlaying } = await start();
+    player?.ready();
+    player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(3000);
+    player?.emitState(2);
+    player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(onPlaying).not.toHaveBeenCalled();
+    guard.release();
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    expect(onPlaying).not.toHaveBeenCalled();
+  });
+
+  it('turns the captions module off once the player is ready', async () => {
+    const { player } = await start();
+    player?.ready();
+    expect(player?.unloadModule).toHaveBeenCalledWith('captions');
+    expect(player?.unloadModule).toHaveBeenCalledWith('cc');
+  });
+
   it('builds a muted player with no controls, no related videos, no captions and a one-video playlist loop', async () => {
     const { player } = await start();
     expect(player?.options.videoId).toBe(ID);
@@ -111,6 +148,7 @@ describe('guardYouTube', () => {
     const { player, onFail, onPlaying } = await start();
     player?.ready();
     player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(onPlaying).toHaveBeenLastCalledWith(true);
     for (let second = 1; second <= 12; second += 1) {
       if (player !== undefined) player.time = second;
@@ -130,10 +168,11 @@ describe('guardYouTube', () => {
     expect(onFail).not.toHaveBeenCalled();
   });
 
-  it('hides the player the moment a pass ends, and restarts it from 0 without a failure', async () => {
+  it('hides the player the moment a pass ends, and restarts it from 0 and shows it at once, with no failure', async () => {
     const { player, onFail, onPlaying } = await start();
     player?.ready();
     player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     player?.emitState(0);
     expect(onPlaying).toHaveBeenLastCalledWith(false);
     expect(player?.seekTo).toHaveBeenCalledWith(0, true);
@@ -147,6 +186,7 @@ describe('guardYouTube', () => {
     const { player, onPlaying } = await start();
     player?.ready();
     player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     player?.emitState(3);
     expect(onPlaying).toHaveBeenLastCalledWith(true);
     player?.emitState(2);

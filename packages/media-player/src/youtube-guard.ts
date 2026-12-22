@@ -18,6 +18,14 @@ export interface YouTubeGuardOptions {
 const PLAYER_HOST = 'https://www.youtube-nocookie.com';
 /** How often the playhead is read: YouTube has no `timeupdate`. */
 const PROGRESS_MS = 500;
+/**
+ * After a start the player draws its own title bar, channel, "more videos" and
+ * share buttons over the picture, even with `controls: 0`, and takes them away by
+ * itself. Measured on a real video (Chromium, 2026-12): they stayed for 3 to 4 s
+ * after the first PLAYING state. The poster stays over the player for this long
+ * after each start, so the viewer never sees them.
+ */
+const OVERLAY_SETTLE_MS = 4500;
 
 /** `onError`'s codes: 2 invalid id, 5 HTML5 player error, 100 removed or private, 101 and 150 embedding not allowed. */
 function reasonOfCode(code: number): MediaFailReason {
@@ -79,10 +87,27 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
   let lastTime = -1;
   let progressTimer: ReturnType<typeof setInterval> | undefined;
 
+  // `playing` is what the player says; `revealed` is what the slot shows. They differ for OVERLAY_SETTLE_MS after each start.
+  let revealed = false;
+  // A pass that ended and restarted: the title bar only comes with the first start.
+  let looped = false;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const reveal = (next: boolean): void => {
+    if (done || revealed === next) return;
+    revealed = next;
+    options.onPlaying?.(next);
+  };
+
   const setPlaying = (next: boolean): void => {
     if (done || playing === next) return;
     playing = next;
-    options.onPlaying?.(next);
+    clearTimeout(settleTimer);
+    if (next) {
+      if (looped) reveal(true);
+      else settleTimer = setTimeout(() => reveal(true), OVERLAY_SETTLE_MS);
+    }
+    else reveal(false);
   };
 
   const finish = (reason: MediaFailReason | null): void => {
@@ -90,6 +115,7 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     done = true;
     stall.dispose();
     clearInterval(progressTimer);
+    clearTimeout(settleTimer);
     const current = player;
     player = null;
     if (current !== null) attempt(() => current.destroy());
@@ -121,6 +147,9 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     const target = event.target;
     attempt(() => {
       target.mute();
+      // Captions are the viewer's own setting, not the video's: off, whatever `cc_load_policy` meant to this browser.
+      target.unloadModule?.('captions');
+      target.unloadModule?.('cc');
       const frame = target.getIframe();
       // The slot takes no focus: out of the tab order and out of the accessibility tree.
       frame.tabIndex = -1;
@@ -152,6 +181,7 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     // Anything else (the end of a pass, a pause, a cue) hides the player at once, so its end screen never shows.
     setPlaying(false);
     if (event.data === PLAYER_STATE.ended) {
+      looped = true;
       attempt(() => {
         target.seekTo(0, true);
         target.playVideo();

@@ -18,6 +18,7 @@ export class FakePlayer implements YouTubePlayer {
     this.frame.remove();
   });
   readonly mute = vi.fn();
+  readonly unloadModule = vi.fn();
   readonly playVideo = vi.fn();
   readonly seekTo = vi.fn((seconds: number) => {
     this.time = seconds;

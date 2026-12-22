@@ -13,6 +13,8 @@ export const PLAYER_STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, bu
 export interface YouTubePlayer {
   destroy: () => void;
   mute: () => void;
+  /** Undocumented but long-stable: unloads a player module (`captions`, `cc`). Optional: a stub may lack it. */
+  unloadModule?: (name: string) => void;
   playVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
