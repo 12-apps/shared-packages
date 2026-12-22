@@ -22,8 +22,8 @@ import { getCookie } from 'hono/cookie';
 
 import { harnessLoggerFor, honoRouterFor } from './wire-hono';
 
-/** Where `mount-surfaces.ts` hangs the routes: `…/tenant/network/tree` and `…/tenant/network/places/bulk`. */
-export const TENANT_NETWORK_MOUNT_PATH = '/api/admin/:tenantSlug/tenant';
+/** Where `mount-surfaces.ts` hangs the routes: `…/network/tree` and `…/network/places/bulk`. */
+export const TENANT_NETWORK_MOUNT_PATH = '/api/admin/:tenantSlug';
 
 /** The cookie this host resolves the caller from — its stand-in for a session. */
 export const TENANT_NETWORK_PERSON_COOKIE = 'harness_tenant_network_person';

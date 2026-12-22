@@ -127,8 +127,9 @@ function mountTenantSurfaces(app: Hono, hosts: Hosts, pg: PGlite): void {
   // @12-apps/routing: one route, `POST …/routing/route`, under a literal no
   // mount above declares.
   app.route(ROUTING_MOUNT_PATH, hosts.routing.router);
-  // @12-apps/tenant: the network routes, `…/tenant/network/…`, under a literal
-  // no mount above declares.
+  // @12-apps/tenant: the network routes, `…/network/tree` and
+  // `…/network/places/bulk`, under the store prefix; the `network` literal is
+  // declared by no mount above.
   app.route(TENANT_NETWORK_MOUNT_PATH, hosts.tenantNetwork.router);
 
 }

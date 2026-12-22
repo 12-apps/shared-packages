@@ -29,8 +29,8 @@ beforeEach(async () => {
   expect(reset.status).toBe(204);
 });
 
-const TREE = '/api/admin/harness/tenant/network/tree';
-const BULK = '/api/admin/harness/tenant/network/places/bulk';
+const TREE = '/api/admin/harness/network/tree';
+const BULK = '/api/admin/harness/network/places/bulk';
 
 function cookieOf(person: string | null): Record<string, string> {
   return person ? { cookie: `${TENANT_NETWORK_PERSON_COOKIE}=${person}` } : {};
