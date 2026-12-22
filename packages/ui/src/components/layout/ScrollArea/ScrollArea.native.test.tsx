@@ -242,6 +242,11 @@ describe('ScrollArea (native) size', () => {
     expect(area()).toHaveStyle({ width: '100%', height: '100%', flexShrink: '1' });
   });
 
+  it('gives the scroller, and the ring on it, all of the area, and no more', () => {
+    render(<Area />);
+    expect(viewport().parentElement).toHaveStyle({ flexGrow: '1', flexShrink: '1' });
+  });
+
   it('keeps a height in dp, and reads 1 or less as a share, like the web', () => {
     render(<Area width={0.5} height={300} maxWidth="80%" maxHeight={0} />);
     expect(area()).toHaveStyle({ width: '50%', height: '300px', flexShrink: '0', maxWidth: '80%', maxHeight: '0px' });
