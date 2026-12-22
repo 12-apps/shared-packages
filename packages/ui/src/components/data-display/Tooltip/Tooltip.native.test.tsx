@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { BackHandler, Platform, Pressable, TextInput, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,9 +119,74 @@ describe('Tooltip (native)', () => {
   /** A display component with no handler takes no press from the wrapper around it. */
   it.each<[string, React.ReactElement, string]>([
     ['a plain Chip', <Chip key="c" label="Salão" />, 'Salão'],
-    ['a Chip that can only be deleted', <Chip key="d" label="Salão" onDelete={() => {}} />, 'Salão'],
+    ['a Chip that can only be deleted', <Chip key="d" label="Salão" deletable onDelete={() => {}} />, 'Salão'],
     ['a plain Avatar', <Avatar key="a">MA</Avatar>, 'MA'],
   ])('opens on a tap on the content of %s', (_name, child, content) => {
+    render(wrap(<Tooltip title={HINT} dataTestId="tip">{child}</Tooltip>));
+    tap(screen.getByText(content));
+    expect(bubble()?.textContent).toBe(HINT);
+  });
+
+  describe.each<[string, (extra: object) => React.ReactElement, string]>([
+    ['Chip', (extra) => <Chip label="Salão" deletable onDelete={() => {}} {...extra} />, 'Salão'],
+    ['Avatar', (extra) => <Avatar {...extra}>MA</Avatar>, 'MA'],
+  ])('a plain %s handed the bubble press', (_name, child, content) => {
+    const inRow = (title: string, around: () => void, extra: object = {}): React.JSX.Element =>
+      wrap(
+        <Pressable onPress={around}>
+          <Tooltip title={title} dataTestId="tip">
+            {child(extra)}
+          </Tooltip>
+        </Pressable>,
+      );
+
+    it('opens on a tap, closes on the next, and the row around hears neither', () => {
+      const around = vi.fn();
+      render(inRow(HINT, around));
+      tap(screen.getByText(content));
+      expect(bubble()?.textContent).toBe(HINT);
+      tap(screen.getByText(content));
+      expect(bubble()).toBeNull();
+      expect(around).not.toHaveBeenCalled();
+    });
+
+    it('stays open when a long press lifts', () => {
+      render(inRow(HINT, vi.fn()));
+      hold(screen.getByText(content));
+      expect(bubble()?.textContent).toBe(HINT);
+    });
+
+    it('is not said to act: it gets no role', () => {
+      render(inRow(HINT, vi.fn()));
+      expect(screen.getByText(content).closest('[role="button"]')).toBeNull();
+      expect(screen.getByText(content).closest('button')).toBeNull();
+    });
+
+    it('leaves the tap where it went without a Tooltip while the title is empty', () => {
+      const around = vi.fn();
+      const bare = vi.fn();
+      render(<Pressable onPress={bare}>{child({})}</Pressable>);
+      tap(screen.getByText(content));
+      cleanup();
+      render(inRow('', around));
+      tap(screen.getByText(content));
+      expect(around.mock.calls.length).toBe(bare.mock.calls.length);
+      expect(bubble()).toBeNull();
+    });
+  });
+
+  it('opens no bubble for the delete button of a plain Chip', () => {
+    const remove = vi.fn();
+    render(wrap(<Tooltip title={HINT} dataTestId="tip"><Chip label="Salão" deletable onDelete={remove} dataTestId="chip" /></Tooltip>));
+    tap(screen.getByTestId('chip-delete'));
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(bubble()).toBeNull();
+  });
+
+  it.each<[string, React.ReactElement, string]>([
+    ['a selectable Chip', <Chip key="s" label="Salão" selectable />, 'Salão'],
+    ['an interactive Avatar', <Avatar key="i" interactive>MA</Avatar>, 'MA'],
+  ])('opens once on a tap on %s with no handler', (_name, child, content) => {
     render(wrap(<Tooltip title={HINT} dataTestId="tip">{child}</Tooltip>));
     tap(screen.getByText(content));
     expect(bubble()?.textContent).toBe(HINT);
