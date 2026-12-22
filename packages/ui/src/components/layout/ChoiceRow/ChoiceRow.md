@@ -21,7 +21,7 @@ import { Button } from '@12-apps/ui/form/Button';
 |---|---|
 | none | nothing is rendered; `null` and `false` are not options |
 | one | the whole row, up to half of `maxWidth` |
-| two | equal columns when the widest one, twice, and the gap fit the row (half a px over still fits); otherwise stacked. Up to `maxWidth` |
+| two | equal columns when the widest one, twice, and the gap fit the row; otherwise stacked. Native needs up to 3px to spare ([why](./NATIVE-NOTES.md)). Up to `maxWidth` |
 | three or more | always stacked, the whole row, `maxWidth` ignored |
 
 ## Props

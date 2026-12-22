@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { View, type ViewStyle } from 'react-native';
 
-import { CHOICE_ROW_GAP, choiceRowMaxWidth, dataAttributes, fitsSideBySide } from './ChoiceRow.metrics';
+import { CHOICE_ROW_GAP, choiceRowMaxWidth, dataAttributes } from './ChoiceRow.metrics';
 import type { ChoiceRowProps } from './ChoiceRow.types.native';
+import { decide } from './decide.native';
 import { OptionSlotContext, type OptionSlot } from './option-slot.native';
 import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';
@@ -12,28 +13,6 @@ import { useMeasure } from '../WidthQuery/useMeasure.native';
 
 /** Each measurable option's natural width by its key; `null` until its copy is laid out. */
 type NaturalWidths = Readonly<Record<string, number | null>>;
-
-interface Decision {
-  /** Both widths are not known yet: the options hold their place, unseen. */
-  waiting: boolean;
-  stacked: boolean;
-  /** Between the columns, in px. */
-  gap: number;
-}
-
-/**
- * Where the options go. A pair counted as fitting while up to half a px over
- * takes that half px out of the gap, never out of a label, which would lose
- * its end to an ellipsis.
- */
-function decide(count: number, room: number | null, widths: (number | null)[], gap: number): Decision {
-  if (count !== 2) return { waiting: false, stacked: true, gap };
-  const known = widths.filter((width): width is number => width !== null);
-  if (!room || known.length < widths.length) return { waiting: true, stacked: false, gap };
-  const widest = Math.max(0, ...known);
-  if (!fitsSideBySide(widest, gap, room)) return { waiting: false, stacked: true, gap };
-  return { waiting: false, stacked: false, gap: Math.max(0, Math.min(gap, room - widest * 2)) };
-}
 
 const COLUMN: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 };
 
@@ -81,7 +60,8 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth,
   // An option the row cannot measure (neither a Button nor a RowButton) registers no width and asks for no room.
   const registered = options.flatMap(({ key }) => (key in widths ? [widths[key] ?? null] : []));
   const space = theme.spacing(gap);
-  const { waiting, stacked, gap: columnGap } = decide(count, room, registered, space);
+  const layout = count === 2 ? decide(room, registered, space) : 'stacked';
+  const stacked = layout === 'stacked';
   const data = Object.fromEntries(Object.entries(dataAttributes(others)).map(([name, value]) => [name.slice('data-'.length), value]));
 
   return (
@@ -97,8 +77,8 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth,
         maxWidth: choiceRowMaxWidth(count, maxWidth),
         flexDirection: stacked ? 'column' : 'row',
         rowGap: space,
-        columnGap,
-        opacity: waiting ? 0 : 1,
+        columnGap: space,
+        opacity: layout === null ? 0 : 1,
       }}
     >
       {options.map(({ key, child }) => (

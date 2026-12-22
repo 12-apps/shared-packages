@@ -3,6 +3,7 @@ import * as React from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ChoiceRow } from './ChoiceRow.native';
+import { decide } from './decide.native';
 import { Button } from '../../form/Button/Button.native';
 import { RowButton } from '../RowButton/RowButton.native';
 
@@ -70,7 +71,7 @@ describe('ChoiceRow (native)', () => {
 
   it('puts two that fit in equal columns the buttons fill, a label on one line', async () => {
     render(two());
-    await measured(400, 100, 196);
+    await measured(400, 100, 195);
     expect(row()).toHaveStyle({ flexDirection: 'row', columnGap: '8px' });
     expect(slotOf('a')).toHaveStyle({ flexGrow: '1', flexBasis: '0px' });
     expect(slotOf('b')).toHaveStyle({ flexGrow: '1', flexBasis: '0px' });
@@ -86,10 +87,42 @@ describe('ChoiceRow (native)', () => {
     expect(labelOf('b', 'Depois')).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
   });
 
-  it('takes half a px over the row out of the gap, never out of a label', async () => {
+  it('stacks a pair whose reported widths fit by less than their rounding', async () => {
+    // The widest is 142.44px, which react-native-web reports as 142: 0.88px too many, though 142 twice and 8 are 292.
     render(two());
-    await measured(400, 100, 196.25);
-    expect(row()).toHaveStyle({ flexDirection: 'row', columnGap: '7.5px' });
+    await measured(292, 137, 142);
+    expect(row()).toHaveStyle({ flexDirection: 'column' });
+  });
+
+  describe('decide', () => {
+    it('waits for the row and for both options, and gives two it cannot measure the columns', () => {
+      expect(decide(null, [100, 100], 8)).toBeNull();
+      expect(decide(400, [100, null], 8)).toBeNull();
+      expect(decide(400, [], 8)).toBe('columns');
+    });
+
+    it('stacks at the last width that rounding can hide, and not one past it', () => {
+      expect(decide(209.5, [40, 100], 8)).toBe('columns');
+      expect(decide(209.49, [40, 100], 8)).toBe('stacked');
+      expect(decide(210, [100, 40], 8)).toBe('columns');
+      expect(decide(209, [100, 40], 8)).toBe('stacked');
+    });
+
+    it.each([
+      ['whole px', Math.round],
+      ['a third of a px', (px: number) => Math.round(px * 3) / 3],
+      ['fractions', (px: number) => px],
+    ])('never cuts a label, nor stacks a pair with 3px to spare, when reports are in %s', (_name, report) => {
+      const wrong: string[] = [];
+      for (let option = 100; option < 101; option += 1 / 16) {
+        for (let room = 204; room < 214; room += 1 / 16) {
+          const spare = room - option * 2 - 8;
+          const answer = decide(report(room), [report(option), 40], 8);
+          if ((answer === 'columns' && spare < 0) || (answer === 'stacked' && spare >= 3)) wrong.push(`${option} twice in ${room}: ${answer}`);
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
   });
 
   it('follows a resized row and a changed label, though no frame of the option changed', async () => {

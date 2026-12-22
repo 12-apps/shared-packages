@@ -66,7 +66,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect(wrapped.cut).toBe(false);
 
       // No sideways scroll comes from the rows: each ends inside the window.
-      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-cards', 'choice-one', 'choice-three']) {
+      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-cards', 'choice-edge-buttons', 'choice-edge-cards', 'choice-one', 'choice-three']) {
         expect((await rect(page, id)).right).toBeLessThanOrEqual(width);
       }
       await page.getByTestId('choice-pieces').screenshot({ path: `${SHOTS}/native-choice-row-${width}-${mode}.png` });
@@ -112,3 +112,65 @@ test('a larger system font stacks a pair that no longer fits', async ({ page }) 
   expect(await labelOf(page, 'choice-changed-a', 'Again')).toEqual({ lines: 1, cut: false });
   await page.getByTestId('choice-changed').screenshot({ path: `${SHOTS}/native-choice-row-large-font.png` });
 });
+
+/**
+ * The pair at one row width, once its layout events have landed: every
+ * arrangement it showed over the next frames, the space it had to spare in two
+ * columns, by the copies' real boxes, and whether a label lost any of its line.
+ */
+const edgeAt = (page: Page, id: string, width: number, left: number, fontSize: number) =>
+  page.evaluate(async ({ id, width, left, fontSize }) => {
+    const find = (name: string) => document.querySelector<HTMLElement>(`[data-testid="${name}"]`) as HTMLElement;
+    const [room, row, ...options] = [`${id}-room`, id, `${id}-a`, `${id}-b`].map(find);
+    room.style.marginLeft = `${left}px`;
+    room.style.width = `${width}px`;
+    row.querySelectorAll<HTMLElement>('[dir="auto"]').forEach((text) => text.style.setProperty('font-size', `${fontSize}px`));
+    const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+    for (let i = 0; i < 4; i += 1) await frame();
+    const seen = new Set<string>();
+    for (let i = 0; i < 3; i += 1) {
+      seen.add(getComputedStyle(row).flexDirection);
+      await frame();
+    }
+    const copies = options.map((el) => el.nextElementSibling?.firstElementChild?.firstElementChild as HTMLElement);
+    const widest = Math.max(...copies.map((el) => el.getBoundingClientRect().width));
+    const cut = options.some((el) => {
+      const text = el.querySelector('[dir="auto"]') as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getClientRects().length > 1 || range.getBoundingClientRect().width > text.getBoundingClientRect().width + 0.05;
+    });
+    return { layouts: [...seen], spare: row.getBoundingClientRect().width - widest * 2 - parseFloat(getComputedStyle(row).rowGap), cut };
+  }, { id, width, left, fontSize });
+
+/** The most space, in px, a pair may leave unused in two columns and still stack: three widths each rounded by half a px, twice over. */
+const MOST_SPARED = 3;
+
+for (const pair of ['choice-edge-buttons', 'choice-edge-cards']) {
+  // Two font sizes, so the labels end on other parts of a px.
+  for (const fontSize of [16, 15]) {
+    test(`${pair} in ${fontSize}px: no label is cut at any width around the one where the pair stops fitting`, async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByTestId(pair)).toHaveCSS('opacity', '1');
+      const wrong: string[] = [];
+      // A row that starts on a px, and one that starts between two.
+      for (const left of [0, 0.4]) {
+        const { spare } = await edgeAt(page, pair, 400, left, fontSize);
+        const up = Array.from({ length: 17 }, (_, i) => Math.floor(400 - spare) - 3 + i / 2);
+        const answers = new Map<number, string>();
+        // Up, then down: the same width gets the same answer, whatever the row was before.
+        for (const width of [...up, ...up.toReversed()]) {
+          const { layouts, spare: over, cut } = await edgeAt(page, pair, width, left, fontSize);
+          const answer = layouts.join('/');
+          const before = answers.get(width) ?? answer;
+          answers.set(width, answer);
+          if (layouts.length > 1 || before !== answer || (answer === 'row' && cut) || (answer === 'column' && over >= MOST_SPARED)) {
+            wrong.push(`${width}px from ${left}: ${before}, then ${answer}, ${over.toFixed(2)}px spare, cut: ${cut}`);
+          }
+        }
+        expect([...new Set(answers.values())].sort()).toEqual(['column', 'row']);
+      }
+      expect(wrong).toEqual([]);
+    });
+  }
+}

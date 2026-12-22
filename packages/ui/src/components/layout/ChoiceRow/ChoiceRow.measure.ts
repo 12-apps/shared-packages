@@ -1,9 +1,6 @@
 import * as React from 'react';
 
-import { fitsSideBySide } from './ChoiceRow.metrics';
-
-/** `null` until the row has been measured (a server render, jsdom, a hidden parent). */
-export type ChoiceLayout = 'columns' | 'stacked' | null;
+import { fitsSideBySide, type ChoiceLayout } from './ChoiceRow.metrics';
 
 /** Two equal columns, whatever is in them. */
 export const EQUAL_COLUMNS = 'repeat(2, minmax(0, 1fr))';

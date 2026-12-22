@@ -44,6 +44,20 @@ export function ChoiceRowPieces(): React.JSX.Element {
           </RowButton>
         </ChoiceRow>
       </Box>
+      <Box testID="choice-edge-buttons-room">
+        <ChoiceRow dataTestId="choice-edge-buttons">
+          <Button testID="choice-edge-buttons-a">Cobrar agora</Button>
+          <Button variant="outline" testID="choice-edge-buttons-b">Cobrar depois</Button>
+        </ChoiceRow>
+      </Box>
+      <Box testID="choice-edge-cards-room">
+        <ChoiceRow dataTestId="choice-edge-cards">
+          <RowButton aria-label="Casa" bordered p={2} onClick={() => undefined} testID="choice-edge-cards-a"><Text>Casa</Text></RowButton>
+          <RowButton aria-label="Trabalho agora" bordered p={2} onClick={() => undefined} testID="choice-edge-cards-b">
+            <Text>Trabalho agora</Text>
+          </RowButton>
+        </ChoiceRow>
+      </Box>
       <ChoiceRow maxWidth={480} dataTestId="choice-one">
         <Button testID="choice-one-a">Continue</Button>
       </ChoiceRow>

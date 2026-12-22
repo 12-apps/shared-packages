@@ -6,4 +6,4 @@
 - An option is drawn twice for the measure, the second time clipped to nothing. Test ids, ids, refs and handlers are taken off the elements it is given; an id written inside a component of your own (an icon that names itself) cannot be, and is found twice.
 - A `Button` label takes a second line only as a stacked option. Outside a `ChoiceRow` it is one line, as before.
 - Each option sits in a `View` of its own, so its `testID` is one level below the group; on the web the options are the group's own children.
-- Under react-native-web a layout event carries whole px, so the measure can be up to half a px off per option. A device reports fractions.
+- A layout event's width can be off by up to half a px: react-native-web reports whole px, for the row and for each option's copy; a device reports the fractions it drew. Two columns are drawn only when they fit with all three off the wrong way, 1.5px in all, so a label is never cut. In exchange a pair that fits with less than 3px to spare (1.5px where the reports are exact) may stack, where the web, which reads exact widths, keeps two columns.

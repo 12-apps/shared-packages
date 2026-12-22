@@ -2,8 +2,8 @@ import MuiBox from '@mui/material/Box/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { EQUAL_COLUMNS, useChoiceLayout, type ChoiceLayout } from './ChoiceRow.measure';
-import { CHOICE_ROW_GAP, choiceRowMaxWidth, dataAttributes } from './ChoiceRow.metrics';
+import { EQUAL_COLUMNS, useChoiceLayout } from './ChoiceRow.measure';
+import { CHOICE_ROW_GAP, choiceRowMaxWidth, dataAttributes, type ChoiceLayout } from './ChoiceRow.metrics';
 import type { ChoiceRowProps } from './ChoiceRow.types';
 import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';

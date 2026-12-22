@@ -70,10 +70,10 @@ const two = (first = 'A', second = 'B') => (
 );
 
 describe('ChoiceRow decision', () => {
-  it('fits up to half a px over the row, and no more', () => {
+  it('fits up to the grain of a browser over the row, and no more: a quarter px off a column cuts a label', () => {
     expect(fitsSideBySide(100, 8, 208)).toBe(true);
-    expect(fitsSideBySide(100, 8, 207.5)).toBe(true);
-    expect(fitsSideBySide(100, 8, 207.4)).toBe(false);
+    expect(fitsSideBySide(100, 8, 208 - 1 / 32)).toBe(true);
+    expect(fitsSideBySide(100, 8, 207.95)).toBe(false);
   });
 
   it('caps two at maxWidth, one at half of it, three at nothing', () => {
