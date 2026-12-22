@@ -13,7 +13,7 @@ export interface SidebarBaseProps {
   width?: number;
   /** As `width`, for a `collapsible` sidebar that is not `open`. */
   collapsedWidth?: number;
-  /** The side it stands on: `floating` is placed there, and `fixed` draws its line on the opposite edge. */
+  /** The side it is on. `floating` is placed there; the other variants stay where their row puts them. */
   position?: 'left' | 'right';
   dataTestId?: string;
 }

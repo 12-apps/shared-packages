@@ -4,6 +4,8 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - The sidebar is as tall as its parent, where the web is `100vh`: give the parent a height (a full-screen view, or a fixed one). In a parent with no height it is as tall as its content.
 - `floating` is placed inside its parent, 16px from the top, the bottom and its side, where the web is `position: fixed` in the window. To float over a screen it must be a direct child of the view that fills it.
+- `floating` paints the theme's paper, on purpose: the web paints no ground, so the page shows through it. A background in `style` wins.
+- `fixed` with `position="right"` draws its line on the left edge, the one facing the content, on purpose: the web draws it on the right edge whatever the side.
 - `glass` has no backdrop blur: the 0.1 wash, the hairline and the shadow are drawn, and what is behind stays sharp.
 - `collapsible` paints no ground, as on the web: pass one in `style` where the page would show through.
 - `className` and `onToggle` are absent from the native types: there are no classes, and the web accepts `onToggle` without ever calling it. `style` is the override; the host's own control changes `open`.

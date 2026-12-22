@@ -25,7 +25,7 @@ export const SIDEBAR_NATIVE_THEME = {
   ms: 195,
 } as const;
 
-/** The edge of a `fixed` sidebar that carries its line: the one facing the content. */
+/** The edge of a native `fixed` sidebar that carries its line: the one facing the content. The web draws it on the right edge whatever the side. */
 export const contentEdge = (position: 'left' | 'right'): 'Left' | 'Right' => (position === 'right' ? 'Left' : 'Right');
 
 /** The width in force, as the caller wrote it. */

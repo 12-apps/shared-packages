@@ -3,7 +3,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { contentEdge, isFraction, SIDEBAR_FLOATING, SIDEBAR_GLASS, SIDEBAR_PADDING, sidebarWidth } from './Sidebar.metrics';
+import { isFraction, SIDEBAR_FLOATING, SIDEBAR_GLASS, SIDEBAR_PADDING, sidebarWidth } from './Sidebar.metrics';
 import type {
   SidebarContentProps,
   SidebarFooterProps,
@@ -43,16 +43,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'floating':
         return {
           position: 'fixed' as const,
-          // `top` and `bottom` give the height, so the footer stays in the window.
-          height: 'auto',
           top: theme.spacing(SIDEBAR_FLOATING.inset),
           bottom: theme.spacing(SIDEBAR_FLOATING.inset),
           [position]: theme.spacing(SIDEBAR_FLOATING.inset),
           borderRadius: theme.spacing(SIDEBAR_FLOATING.radius),
           boxShadow: theme.shadows[8],
           zIndex: theme.zIndex.drawer,
-          // No specificity: a caller's class that paints its own ground keeps winning.
-          ':where(&)': { backgroundColor: theme.palette.background.paper },
         };
       case 'glass':
         return {
@@ -71,7 +67,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       default:
         return {
           backgroundColor: theme.palette.background.paper,
-          [`border${contentEdge(position)}`]: `1px solid ${theme.palette.divider}`,
+          borderRight: `1px solid ${theme.palette.divider}`,
         };
     }
   };

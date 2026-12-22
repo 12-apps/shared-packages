@@ -45,7 +45,7 @@ function App() {
 
 ### Fixed Sidebar
 
-Default variant with a solid background and a line on the edge facing the content.
+Default variant with a solid background and border.
 
 ```tsx
 <Sidebar variant="fixed">{/* content */}</Sidebar>
@@ -71,7 +71,7 @@ const [open, setOpen] = useState(true);
 
 ### Floating Sidebar
 
-Positioned as a floating overlay with a solid background, shadow and rounded corners, 16px from the top, the bottom and its side of the window.
+Positioned as a floating overlay with shadow and rounded corners.
 
 ```tsx
 <Sidebar variant="floating">{/* content */}</Sidebar>
@@ -97,7 +97,7 @@ Translucent effect with backdrop blur for modern interfaces.
 | `onToggle`       | `() => void`                                        | -           | Callback when sidebar toggle state changes  |
 | `width`          | `number`                                            | `280`       | Sidebar width in pixels when expanded       |
 | `collapsedWidth` | `number`                                            | `64`        | Sidebar width in pixels when collapsed      |
-| `position`       | `'left' \| 'right'`                                 | `'left'`    | Its side; `fixed` has its line opposite      |
+| `position`       | `'left' \| 'right'`                                 | `'left'`    | Sidebar positioning                         |
 | `className`      | `string`                                            | -           | Additional CSS class name                   |
 | `dataTestId`     | `string`                                            | `'sidebar'` | Test identifier for testing purposes        |
 
