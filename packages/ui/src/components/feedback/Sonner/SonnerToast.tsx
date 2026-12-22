@@ -48,7 +48,7 @@ const buildToastStyles = (
   const { shadow } = SONNER_GLASS;
   const baseStyles: CSSObject = {
     borderRadius: theme.spacing(SONNER.radiusUnits),
-    border: `${SONNER.borderWidth}px solid ${theme.palette.divider}`,
+    border: `1px solid ${theme.palette.divider}`,
     backgroundColor: theme.palette.background.paper,
     boxShadow: theme.shadows[4],
     transition: theme.transitions.create(['all', 'transform', 'opacity'], {
@@ -64,7 +64,7 @@ const buildToastStyles = (
         ...baseStyles,
         backgroundColor: alpha(theme.palette.background.paper, SONNER_GLASS.paperAlpha),
         backdropFilter: `blur(${rem(theme, SONNER_GLASS.blur)})`,
-        border: `${SONNER.borderWidth}px solid ${alpha(theme.palette.primary.main, SONNER_GLASS.borderAlpha)}`,
+        border: `1px solid ${alpha(theme.palette.primary.main, SONNER_GLASS.borderAlpha)}`,
         boxShadow: `${rems(theme, 0, shadow.offsetY, shadow.blur)} ${shadowInk(theme, shadow.alpha)}`,
       };
 
