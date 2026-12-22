@@ -101,8 +101,16 @@ no runtime dependency.
 
 **Data that cannot be read does not leave, and does not throw.** A breadcrumb whose
 `data` has a getter that throws keeps its other fields and gets
-`{ unreadable: true }` as its data. A part of an event that cannot be read is left
-out, and the rest of the event arrives.
+`{ unreadable: true }` as its data. A part of an event (`request`, `contexts`,
+`exception`…) that cannot be read is left out whole, and the rest of the event
+arrives with the names of those parts under the extra
+`@12-apps/observability-backend:left_out`, for errors and transactions. That extra
+holds names only, never the error's text; an event that lost nothing does not have
+it. If it shows up on many events, suspect the scrubber.
+
+This covers what the scrubber walks, which is six levels of nesting. A value deeper
+than that is not read here: if it throws when the SDK serializes the event, the SDK
+sends `{ ERROR: "**non-serializable**" }` in place of the whole event, with no names.
 
 A URL written into a log **message** is text, not one of those fields, and is
 sent as it is: do not log one that holds a credential.

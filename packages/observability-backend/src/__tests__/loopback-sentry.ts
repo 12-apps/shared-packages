@@ -19,11 +19,11 @@ interface SentryEvent {
   environment?: string;
   release?: string;
   message?: string;
-  exception?: { values?: { value?: string }[] };
+  exception?: { values?: { value?: string; stacktrace?: { frames?: { filename?: string; function?: string }[] } }[] };
   extra?: Record<string, unknown>;
   request?: { headers?: Record<string, string>; cookies?: unknown };
   breadcrumbs?: { category?: string; message?: string; data?: Record<string, unknown> }[];
-  contexts?: { trace?: { data?: Record<string, unknown> } };
+  contexts?: { trace?: { data?: Record<string, unknown> }; runtime?: { name?: string; version?: string } };
   spans?: { data?: Record<string, unknown> }[];
 }
 
@@ -59,6 +59,8 @@ interface Loopback {
   call(client: Client, query: string): Promise<void>;
   /** Log a warning through the package's own transport, as a host does. */
   warn(message: string): Promise<void>;
+  /** Log an error with the `Error` that caused it, as Winston hands it over. */
+  fail(message: string, cause: Error): Promise<void>;
   /** Serve one request with these headers, and log a warning while serving it. */
   receive(headers: http.OutgoingHttpHeaders): Promise<void>;
   /** The one event of this kind that arrived, and every byte that arrived with it. */
@@ -91,6 +93,8 @@ export async function startLoopback(tracesSampleRate: string): Promise<Loopback>
     new Promise((resolve) => transport.log?.({ level: 'warn', message }, () => resolve()));
 
   return {
+    fail: (message, cause) =>
+      new Promise((resolve) => transport.log?.({ level: 'error', message, [Symbol.for('splat')]: [cause] }, () => resolve())),
     async receive(headers) {
       const server = http.createServer((_request, response) => {
         void warn('the request could not be served').then(() => response.end('ok'));
@@ -161,6 +165,9 @@ export function expectRequestWithoutCredentials(event: SentryEvent): void {
     'user-agent': 'loopback-browser/1',
   });
 }
+
+/** Where an event names the parts of it that were left out. */
+export const LEFT_OUT = '@12-apps/observability-backend:left_out';
 
 /** An object that no code can read whole: a property beside its secret throws. */
 export function unreadable(): Record<string, unknown> {

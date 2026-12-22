@@ -9,6 +9,7 @@ import {
   CLIENTS,
   expectOneRedacted,
   expectRequestWithoutCredentials,
+  LEFT_OUT,
   revokedProxy,
   secretsIn,
   SECRET_QUERY,
@@ -153,7 +154,7 @@ describe('an error event after an outgoing call, with traces at 0', () => {
     expect(raw).not.toContain('made-up');
   });
 
-  it('delivers the event without the part it cannot read, and nothing in clear', async () => {
+  it('delivers the event without the part it cannot read, names that part, and sends nothing in clear', async () => {
     await withPrivateScope(async () => {
       Sentry.getIsolationScope().addEventProcessor((event) => ({ ...event, request: { method: 'GET', data: unreadable() } }));
       await loopback.warn('the provider refused the call');
@@ -163,8 +164,43 @@ describe('an error event after an outgoing call, with traces at 0', () => {
 
     expect(event.message).toBe('the provider refused the call');
     expect(event).not.toHaveProperty('request');
-    expect(event.extra).toEqual({ cpf: '[redacted]' });
+    expect(event.extra).toEqual({ cpf: '[redacted]', [LEFT_OUT]: ['request'] });
     expect(raw).not.toContain('made-up');
+    expect(raw).not.toContain('not ready');
+  });
+
+  it("names each part left out, beside the host's own extras", async () => {
+    await Sentry.withIsolationScope(async (scope) => {
+      scope.setExtras({ left_out: 'of the host', unreadable: 'of the host' });
+      scope.addEventProcessor((event) => Object.assign(event, { request: unreadable(), tags: unreadable() }));
+      await loopback.warn('the provider refused the call');
+    });
+
+    const { event } = await loopback.delivered('event');
+
+    expect(event.extra).toMatchObject({ left_out: 'of the host', unreadable: 'of the host' });
+    expect(new Set(event.extra?.[LEFT_OUT] as string[])).toEqual(new Set(['request', 'tags']));
+    expect(Object.keys(event.extra ?? {})).toHaveLength(3);
+  });
+
+  it('names the extras themselves when they are the part it cannot read', () => {
+    // On the installed hook: the SDK makes the extras plain before it, so only a fault in the scrubber gets here.
+    const beforeSend = Sentry.getClient()?.getOptions().beforeSend;
+
+    expect(beforeSend?.({ type: undefined, extra: unreadable() }, {})).toEqual({ extra: { [LEFT_OUT]: ['extra'] } });
+  });
+
+  it('delivers a logged error with its value, its frames and the runtime, and names no part left out', async () => {
+    await loopback.fail('the order could not be read', new Error('the lamp is wet'));
+
+    const { event } = await loopback.delivered('event');
+    const thrown = event.exception?.values?.[0];
+
+    expect(thrown?.value).toBe('the lamp is wet');
+    expect(thrown?.stacktrace?.frames?.at(-1)?.filename).toContain('sentry-envelope-errors.test.ts');
+    expect(event.contexts?.runtime).toEqual({ name: 'node', version: process.version });
+    expect(event).not.toHaveProperty('request');
+    expect(event.extra).toEqual({ log: 'the order could not be read' });
   });
 
   it('sends no cookie and no credential header of the request being served', async () => {

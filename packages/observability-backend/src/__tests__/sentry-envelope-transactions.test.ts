@@ -9,6 +9,7 @@ import {
   CLIENTS,
   expectOneRedacted,
   expectRequestWithoutCredentials,
+  LEFT_OUT,
   secretsIn,
   SECRET_QUERY,
   SIGNED_IN_HEADERS,
@@ -103,7 +104,7 @@ describe('a transaction with an outgoing call, with traces at 1', () => {
     expect(secretsIn(raw)).toEqual([]);
   });
 
-  it('delivers the transaction without the part it cannot read, and nothing in clear', async () => {
+  it('delivers the transaction without the part it cannot read, names that part, and sends nothing in clear', async () => {
     await withPrivateScope(() => {
       Sentry.getIsolationScope().addEventProcessor((event) => ({ ...event, request: { method: 'GET', data: unreadable() } }));
       Sentry.startSpan({ name: 'sync orders' }, () => undefined);
@@ -112,8 +113,18 @@ describe('a transaction with an outgoing call, with traces at 1', () => {
     const { event, raw } = await loopback.delivered('transaction');
 
     expect(event).not.toHaveProperty('request');
-    expect(event.extra).toEqual({ cpf: '[redacted]' });
+    expect(event.extra).toEqual({ cpf: '[redacted]', [LEFT_OUT]: ['request'] });
     expect(raw).not.toContain('made-up');
+    expect(raw).not.toContain('not ready');
+  });
+
+  it('delivers the runtime of a transaction, and names no part left out', async () => {
+    Sentry.startSpan({ name: 'sync orders' }, () => undefined);
+
+    const { event } = await loopback.delivered('transaction');
+
+    expect(event.contexts?.runtime).toEqual({ name: 'node', version: process.version });
+    expect(event).not.toHaveProperty('extra');
   });
 
   it('sends no cookie and no credential header of the request being served', async () => {

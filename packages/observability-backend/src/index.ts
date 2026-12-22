@@ -85,6 +85,12 @@ function scrubField(key: string, item: unknown, depth: number): unknown {
 }
 
 /**
+ * The `extra` that names the parts of an event that were left out. It carries
+ * the package's name so that it is never a host's own key.
+ */
+const LEFT_OUT = '@12-apps/observability-backend:left_out';
+
+/**
  * The one step every event passes on its way out, an error or a transaction.
  *
  * `sdkProcessingMetadata` is passed through by reference: the SDK reads it
@@ -96,18 +102,27 @@ function scrubField(key: string, item: unknown, depth: number): unknown {
  * A part that cannot be read is left out, so nothing throws from here. On a
  * throw the SDK drops the event and reports the failure in one of its own,
  * which skips this step and carries the scope's extras, tags and user in clear.
+ *
+ * The event then names those parts, or a fault in this step would strip every
+ * event and nobody would know. Only the name: the error's text may hold data.
  */
 function scrubEvent<T extends Sentry.Event>(event: T): T {
   const { sdkProcessingMetadata, ...sent } = event;
-  const scrubbed = Object.fromEntries(Object.entries(sent).flatMap(scrubPart)) as unknown as T;
+  const leftOut: string[] = [];
+  const scrubbed = Object.fromEntries(
+    Object.entries(sent).flatMap(([key, part]) => scrubPart(key, part, leftOut)),
+  ) as unknown as T;
   delete scrubbed.request?.cookies;
+  if (leftOut.length > 0) scrubbed.extra = { ...scrubbed.extra, [LEFT_OUT]: leftOut };
   return sdkProcessingMetadata ? { ...scrubbed, sdkProcessingMetadata } : scrubbed;
 }
 
-function scrubPart([key, part]: [string, unknown]): [string, unknown][] {
+/** The scrubbed part, or nothing and its name in `leftOut`. */
+function scrubPart(key: string, part: unknown, leftOut: string[]): [string, unknown][] {
   try {
     return [[key, scrubField(key, part, 0)]];
   } catch {
+    leftOut.push(key);
     return [];
   }
 }
