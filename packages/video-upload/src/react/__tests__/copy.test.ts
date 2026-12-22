@@ -7,20 +7,20 @@ import { MB } from './harness';
 
 const context = { maxBytes: 50 * MB, maxSeconds: 20, maxPerScope: 10 };
 const WEB_ONLY = ['network_lost', 'offline', 'session_expired', 'unavailable', 'unreadable_file'] as const;
-const KINDS = [...VIDEO_UPLOAD_PROBLEMS, ...VIDEO_FAILURE_CAUSES, ...WEB_ONLY];
+const kinds = () => [...VIDEO_UPLOAD_PROBLEMS, ...VIDEO_FAILURE_CAUSES, ...WEB_ONLY];
 
 describe('the sentences of the browser half', () => {
   it.each(['pt-BR', 'en-US'] as const)('%s: every refusal, cause and web-only failure has its own sentence', (locale) => {
     const messages = webVideoUploadMessages(locale, context);
-    const sentences = KINDS.map((kind) => messages[kind]);
+    const sentences = kinds().map((kind) => messages[kind]);
     for (const sentence of sentences) expect(sentence.trim().length).toBeGreaterThan(10);
-    expect(new Set(sentences).size).toBe(KINDS.length);
+    expect(new Set(sentences).size).toBe(kinds().length);
   });
 
   it('the two languages differ for every kind', () => {
     const pt = webVideoUploadMessages('pt-BR', context);
     const en = webVideoUploadMessages('en-US', context);
-    for (const kind of KINDS) expect(pt[kind]).not.toBe(en[kind]);
+    for (const kind of kinds()) expect(pt[kind]).not.toBe(en[kind]);
   });
 
   it('names the host limits, never a number of its own', () => {
@@ -41,7 +41,7 @@ describe('failures', () => {
   const messages = webVideoUploadMessages('pt-BR', context);
 
   it('only what may pass by itself can be retried', () => {
-    const retryable = KINDS.filter((kind) => failureOf(kind, messages).retryable).sort();
+    const retryable = kinds().filter((kind) => failureOf(kind, messages).retryable).sort();
     expect(retryable).toEqual(['network_lost', 'offline', 'session_expired', 'source_unreachable', 'unavailable']);
   });
 

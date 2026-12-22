@@ -1,3 +1,6 @@
+/* eslint-disable test-flakiness/no-unmocked-fs --
+   This test reads the package's own source tree on purpose: the files ARE the subject, and the
+   tree is read-only here, so there is nothing to mock. */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 

@@ -1,3 +1,6 @@
+/* eslint-disable test-flakiness/no-test-isolation, test-flakiness/no-global-state-mutation --
+   `net` and `h` are the locals of each test (the fake network and the rendered hook), created in
+   `setup()` per test; the rule reads the names as shared state. */
 // @vitest-environment jsdom
 import { StrictMode, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
@@ -9,16 +12,18 @@ import { FakeXhr, KEY_A, KEY_B, MB, bigFile, binding, failed, fakeFetch, message
 /** Let the microtasks (a file read, a fetch answer) settle inside `act`. */
 // jsdom's FileReader finishes on the real event loop, which fake timers do not move: wait it out first.
 const realTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
-const settle = () =>
-  act(async () => {
+const settle = async () => {
+  await act(async () => {
     await realTurn();
     await realTurn();
     await vi.advanceTimersByTimeAsync(0);
   });
-const tick = (ms: number) =>
-  act(async () => {
+};
+const tick = async (ms: number) => {
+  await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+};
 
 /** `answers` are queued BEFORE the render: a poll starts the moment a conversion is on screen. */
 function setup(options: UseVideoUploadOptions = {}, strict = false, answers: (net: ReturnType<typeof fakeFetch>) => void = () => {}) {

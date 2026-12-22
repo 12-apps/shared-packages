@@ -51,7 +51,7 @@ describe('VideoUploadTile', () => {
     expect(screen.getByText('para a TV')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Vídeo' }));
     expect(state.openPicker).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: labels.remove })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: labels.remove })).toHaveLength(0);
   });
 
   it('empty with onAdd: a press calls the host, not the picker', () => {
@@ -88,13 +88,13 @@ describe('VideoUploadTile', () => {
 
   it('ready with no poster url draws no image at all', () => {
     render(<VideoUploadTile upload={upload('ready')} labels={labels} />);
-    expect(screen.queryByTestId('video-upload-tile-poster')).toBeNull();
+    expect(screen.queryAllByTestId('video-upload-tile-poster')).toHaveLength(0);
   });
 
   it('ready whose poster fails to load drops the image and keeps the ground', () => {
     render(<VideoUploadTile upload={upload('ready', { posterUrl: 'https://m.test/p.webp' })} labels={labels} />);
     fireEvent.error(screen.getByTestId('video-upload-tile-poster'));
-    expect(screen.queryByTestId('video-upload-tile-poster')).toBeNull();
+    expect(screen.queryAllByTestId('video-upload-tile-poster')).toHaveLength(0);
     expect(screen.getByText('0:20')).toBeTruthy();
   });
 
@@ -139,7 +139,7 @@ describe('VideoUploadFailure', () => {
 
     const final = upload('failed', { failure: { kind: 'too_large', message: messages.too_large, retryable: false } });
     render(<VideoUploadFailure upload={final} labels={words} />);
-    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(final.dismissFailure).toHaveBeenCalledTimes(1);
   });

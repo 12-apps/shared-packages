@@ -111,6 +111,7 @@ export function fakeFetch() {
     defer(): (status: number, body: unknown) => void {
       let give!: (response: Response) => void;
       const pending = new Promise<Response>((resolve) => {
+        // eslint-disable-next-line test-flakiness/no-global-state-mutation -- the executor hands `resolve` to this call's own `give`
         give = resolve;
       });
       queue.push(() => pending);

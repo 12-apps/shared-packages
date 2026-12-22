@@ -1,3 +1,6 @@
+/* eslint-disable test-flakiness/no-global-state-mutation, test-flakiness/no-unmocked-fs --
+   The counters are closures a route handler updates in its own test, and the 60 MB case needs a
+   sparse file on disk (Playwright refuses a buffer over 50 MB) written under the test's outputPath. */
 import { truncateSync, writeFileSync } from 'node:fs';
 
 import { expect, test, type Page, type Route } from '@playwright/test';
