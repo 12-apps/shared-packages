@@ -298,13 +298,16 @@ function pointerLayout({ cursor, outline }: BoxBaseProps, theme: UiTheme): BoxLa
   return { ...(cursor === undefined ? {} : { cursor }), ...(outline === undefined ? {} : ringLayout(outline, theme)) };
 }
 
+/** A px corner or a step of the scale. A {@link BoxCorner} spelling is not one: each renderer writes it (`box-corner.ts`). */
+const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | undefined =>
+  typeof radius === 'number' || radius === undefined ? radius : theme.radius[radius];
+
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
-  if (props.radius !== undefined) {
-    layout.borderRadius = typeof props.radius === 'number' ? props.radius : theme.radius[props.radius];
-  }
+  const radius = radiusPx(props.radius, theme);
+  if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, borderLayout(props, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {

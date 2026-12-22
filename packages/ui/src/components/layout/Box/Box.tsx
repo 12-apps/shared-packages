@@ -5,9 +5,10 @@ import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { parseCorner } from './box-corner';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
-import type { BoxProps } from './Box.types';
+import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { rem } from '../../../tokens/relative';
@@ -110,6 +111,18 @@ function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme)
   return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
 }
 
+/**
+ * A {@link BoxCorner} as `sx` reads it, the very value the hand-written `sx`
+ * it replaces passed: a number is a multiple of `shape.borderRadius`, a string
+ * is CSS, and `rem(N)` is design px through the type scale, as `sxRem(N)`.
+ */
+function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
+  const corner = parseCorner(radius);
+  if (corner === null) return [];
+  if (corner.unit === 'x') return [{ borderRadius: corner.value }];
+  return [{ borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) }];
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
@@ -140,7 +153,7 @@ function focusTargetAttributes(focusable: boolean | undefined): Record<string, u
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
  */
-export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
+const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
   ({ children, sx, ...props }, ref) => {
     const theme = useUiTheme();
     const muiTheme = useTheme();
@@ -149,6 +162,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     const testId = resolveTestId(layout);
     const merged: SxProps<Theme> = [
       resolved,
+      ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
@@ -168,4 +182,7 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
   },
 );
 
-Box.displayName = 'Box';
+BoxElementView.displayName = 'Box';
+
+/** Typed by {@link BoxComponent}: `component` with each element's own attributes, and `radius` corners. */
+export const Box = BoxElementView as BoxComponent;
