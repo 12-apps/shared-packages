@@ -12,7 +12,7 @@ import {
 
 import type { ScrollOrientation } from './ScrollArea.base';
 import { SCROLL_AREA } from './ScrollArea.metrics';
-import type { useScrollPosition } from './ScrollArea.hooks.native';
+import { useSidewaysKeys, type useScrollPosition } from './ScrollArea.hooks.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -99,6 +99,7 @@ function FocusRing({ testId }: { testId: string }): React.JSX.Element {
 interface SidewaysScrollerProps extends Pick<ScrollAreaViewportProps, 'position' | 'noteHeight' | 'padding' | 'testId'> {
   /** What it does like the vertical scroller around it. */
   behaviour: ScrollViewProps;
+  scrollerRef: React.Ref<ScrollView>;
   /** The area's width without its padding: the content is at least this wide. */
   inside: number;
   children: React.ReactNode;
@@ -106,11 +107,12 @@ interface SidewaysScrollerProps extends Pick<ScrollAreaViewportProps, 'position'
 
 /** The sideways scroller of a two-way area, inside the vertical one: React Native's scrolls one way only. */
 function SidewaysScroller({
-  behaviour, position, noteHeight, padding, inside, testId, children,
+  behaviour, scrollerRef, position, noteHeight, padding, inside, testId, children,
 }: SidewaysScrollerProps): React.JSX.Element {
   return (
     <ScrollView
       {...behaviour}
+      ref={scrollerRef}
       horizontal
       onScroll={position.onAxisScroll('x')}
       onContentSizeChange={(width) => {
@@ -152,6 +154,7 @@ export function ScrollAreaViewport({
   const sideways = orientation === 'horizontal';
   // Android scrolls sideways with a native view of its own; elsewhere the view is the same.
   const { focused, handlers } = useOwnFocus(Platform.OS === 'android' && sideways ? 'sideways' : 'down');
+  const { inner, regionKeys, innerFocus } = useSidewaysKeys(disabled, position.scroller);
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const { palette } = theme;
   const text = { ...muiTypeStyle(theme, 'body1'), color: empty ? palette.text.secondary : palette.text.primary };
@@ -175,6 +178,7 @@ export function ScrollAreaViewport({
     ...behaviour,
     ...regionA11y(regionLabel, loading, disabled),
     ...handlers,
+    ...regionKeys,
     onLayout: measure,
     testID: `${testId}-viewport`,
     style: regionLook(loading, disabled),
@@ -198,7 +202,7 @@ export function ScrollAreaViewport({
         contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
       >
         {both ? (
-          <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+          <SidewaysScroller behaviour={{ ...behaviour, ...innerFocus }} scrollerRef={inner} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
             {content}
           </SidewaysScroller>
         ) : content}

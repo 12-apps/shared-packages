@@ -5,11 +5,13 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollView,
+  type ScrollViewProps,
 } from 'react-native';
 
-import { SCROLL_AREA } from './ScrollArea.metrics';
+import { ARROW_KEY_STEP, SCROLL_AREA } from './ScrollArea.metrics';
 import type { ScrollAreaProps } from './ScrollArea.types.native';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
+import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 
 type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
 
@@ -109,6 +111,7 @@ export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled,
     past,
     content,
     viewport,
+    scroller,
     onScroll: (event: ScrollEvent): void => {
       follow(event);
       if (!disabled) onScroll?.(event);
@@ -126,6 +129,48 @@ export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled,
       onScroll(Object.create(event, { nativeEvent: { value: nativeEvent } }) as ScrollEvent);
     },
   };
+}
+
+/** What a `ScrollView` is in a browser, as far as the keys need it. */
+interface WebScroller {
+  scrollLeft: number;
+  focus: (options: { preventScroll: boolean }) => void;
+}
+const webScroller = (ref: React.RefObject<ScrollView | null>): WebScroller | undefined =>
+  ref.current?.getScrollableNode() as WebScroller | undefined;
+
+/** The way an unmodified arrow points, when the region itself holds the focus. */
+function sidewaysStep(event: WebKeyEvent): number {
+  if (event.target !== event.currentTarget) return 0;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return 0;
+  return { ArrowLeft: -ARROW_KEY_STEP, ArrowRight: ARROW_KEY_STEP }[event.key] ?? 0;
+}
+
+/**
+ * A two-way area is one tab stop in a browser, as on the web, though it is two
+ * scrollers. The inner one has no name and no ring, so it leaves the tab order,
+ * hands the focus of a click to the region, and moves by the region's arrows.
+ */
+export function useSidewaysKeys(disabled: boolean, region: React.RefObject<ScrollView | null>) {
+  const inner = React.useRef<ScrollView | null>(null);
+  if (Platform.OS !== 'web') return { inner, regionKeys: {}, innerFocus: {} };
+
+  const onKeyDown = (event: WebKeyEvent): void => {
+    const scroller = webScroller(inner);
+    const step = sidewaysStep(event);
+    if (disabled || !scroller || step === 0) return;
+    const before = scroller.scrollLeft;
+    scroller.scrollLeft += step;
+    // At its end the key stays the browser's, which may move a scroller around the area.
+    if (scroller.scrollLeft !== before) event.preventDefault();
+  };
+  const innerFocus: ScrollViewProps = {
+    tabIndex: -1,
+    onFocus: (event) => {
+      if (event.target === event.currentTarget) webScroller(region)?.focus({ preventScroll: true });
+    },
+  };
+  return { inner, regionKeys: webKeyDown(onKeyDown), innerFocus };
 }
 
 /** Two layout handlers on one view. */

@@ -5,6 +5,7 @@ import {
   Animated,
   Keyboard,
   Platform,
+  Pressable,
   TextInput,
   UIManager,
   View,
@@ -73,6 +74,9 @@ function scroll(node: HTMLElement, to: { top?: number; left?: number }): void {
   if (to.left !== undefined) node.scrollLeft = to.left;
   fireEvent.scroll(node);
 }
+
+/** jsdom has no layout: this is the number the area last wrote, whatever the window's size. */
+const offset = (node: HTMLElement): number => node.scrollLeft;
 
 function Area(props: Partial<ScrollAreaProps>): React.JSX.Element {
   return <ScrollArea {...({ regionLabel: LABEL, children: <View testID="lista" />, ...props } as ScrollAreaProps)} />;
@@ -319,6 +323,83 @@ describe('ScrollArea (native) direction', () => {
       expect(event.layoutMeasurement).toEqual({ width: 200, height: 100 });
     }
     expect(topButton()).not.toBeNull();
+  });
+});
+
+/** The keys a browser would act on for a two-way area, had it one scroller. */
+describe('ScrollArea (native) sideways keys', () => {
+  /** A two-way area with the content scrolled 100 sideways. */
+  const twoWay = (props: Partial<ScrollAreaProps> = {}): void => {
+    render(<Area orientation="both" {...props}><TextInput testID="campo" /><Pressable testID="botao" /></Area>);
+    scroll(sideways(), { left: 100 });
+  };
+  /** Whether the browser still does what it does with the key. */
+  const press = (node: HTMLElement, key: string, held: object = {}): boolean => fireEvent.keyDown(node, { key, ...held });
+
+  it('leaves the named region as the one tab stop', () => {
+    twoWay();
+    expect(viewport()).toHaveAttribute('tabindex', '0');
+    expect(sideways()).toHaveAttribute('tabindex', '-1');
+  });
+
+  it.each([[{}], [{ loading: true }]])('moves 40 px each way from the region, %o', (props) => {
+    twoWay(props);
+    expect(press(viewport(), 'ArrowRight')).toBe(false);
+    expect(offset(sideways())).toBe(140);
+    expect(press(viewport(), 'ArrowLeft')).toBe(false);
+    press(viewport(), 'ArrowLeft');
+    expect(offset(sideways())).toBe(60);
+  });
+
+  it.each(['ArrowDown', 'ArrowUp', 'PageDown', 'Home', ' '])('leaves %o to the browser', (key) => {
+    twoWay();
+    expect(press(viewport(), key)).toBe(true);
+    expect(offset(sideways())).toBe(100);
+  });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leaves an arrow with %s to the browser', (held) => {
+    twoWay();
+    expect(press(viewport(), 'ArrowRight', { [held]: true })).toBe(true);
+    expect(offset(sideways())).toBe(100);
+  });
+
+  it.each(['campo', 'botao'])('leaves the arrows of %s, inside, to it', (inside) => {
+    twoWay();
+    expect(press(screen.getByTestId(inside), 'ArrowRight')).toBe(true);
+    expect(offset(sideways())).toBe(100);
+  });
+
+  it('stands still when disabled', () => {
+    twoWay({ disabled: true });
+    expect(press(viewport(), 'ArrowRight')).toBe(true);
+    expect(offset(sideways())).toBe(100);
+  });
+
+  it('lets an arrow through that has nowhere to go', () => {
+    twoWay();
+    vi.spyOn(sideways(), 'scrollLeft', 'set').mockImplementation(() => undefined);
+    expect(press(viewport(), 'ArrowRight')).toBe(true);
+  });
+
+  it.each(['vertical', 'horizontal'] as const)('adds nothing to a %s area, which has one scroller', (orientation) => {
+    render(<Area orientation={orientation} />);
+    expect(press(viewport(), 'ArrowRight')).toBe(true);
+    expect(offset(viewport())).toBe(0);
+  });
+
+  it('gives the region the focus of a click on the content', async () => {
+    twoWay();
+    focus(sideways());
+    await waitFor(() => expect(viewport()).toHaveFocus());
+  });
+
+  it.each(['ios', 'android'] as const)('gives %s nothing of this', (os) => {
+    onPlatform(os, () => {
+      render(<Area orientation="both" />);
+    });
+    expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('onKeyDown');
+    expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('tabIndex');
+    expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('onFocus');
   });
 });
 
