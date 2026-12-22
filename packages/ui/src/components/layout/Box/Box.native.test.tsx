@@ -529,7 +529,7 @@ describe('Box (native), scroll', () => {
   });
 
   it('adds no p to a style padding in px, on the box or inside it', () => {
-    const style = { padding: '24px' } as const;
+    const style = { padding: '24px' } as unknown as React.ComponentProps<typeof Box>['style'];
     expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe('0px 0px 0px 0px');
     cleanup();
     expect(draw(<Box scroll p={1} style={style} dataTestId="s" />).box).toHaveStyle({ paddingTop: '24px', paddingLeft: '24px' });
