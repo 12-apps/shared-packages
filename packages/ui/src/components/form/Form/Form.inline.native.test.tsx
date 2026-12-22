@@ -23,6 +23,8 @@ const Mine = (): React.JSX.Element | null => null;
 type Row = [props: Record<string, unknown>, line: Line];
 const shares: Row[] = [[{}, 'shares']];
 const line: Row[] = [[{}, 'line'], [{ children: 'Mesa 4' }, 'line'], [{ children: <Button /> }, 'line']];
+/** `sticky` stays in the flow, unlike `absolute`: it keeps its line. */
+const inTheFlow: Row[] = [[{ position: 'sticky', top: 0 }, 'line']];
 const nothingInPlace: Row[] = [true, false].flatMap((open): Row[] => [
   [{ open, children: <Box /> }, 'shares'],
   [{ open, children: 'Mesa 4' }, 'shares'],
@@ -53,7 +55,7 @@ const WEB: Record<string, Row[]> = {
   AvatarGroup: line,
   Badge: [[{ children: <Box /> }, 'shares']],
   Banner: line,
-  Box: [...line, [{ position: 'absolute' }, 'shares'], [{ position: 'fixed' }, 'shares'], [{ component: 'span' }, 'shares'], [{ display: 'inline-flex' }, 'shares'], [{ display: 'inline-flex', flex: 1 }, 'shares'], [{ component: 'span', display: 'flex' }, 'line']],
+  Box: [...line, ...inTheFlow, [{ position: 'sticky', component: 'span' }, 'shares'], [{ position: 'absolute' }, 'shares'], [{ position: 'fixed' }, 'shares'], [{ component: 'span' }, 'shares'], [{ display: 'inline-flex' }, 'shares'], [{ display: 'inline-flex', flex: 1 }, 'shares'], [{ component: 'span', display: 'flex' }, 'line']],
   BoxButton: shares,
   BoxForm: line,
   BoxImage: shares,
@@ -116,6 +118,7 @@ const WEB: Record<string, Row[]> = {
   FormMessage: line,
   Heading: line,
   HeatMap: line,
+  HtmlFrame: [...line, [{ width: 320, height: 200 }, 'line']],
   Icon: shares,
   Image: line,
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
@@ -148,7 +151,7 @@ const WEB: Record<string, Row[]> = {
   QRCode: line,
   QrCamera: line,
   RadioGroup: line,
-  RowButton: line,
+  RowButton: [...line, [{ current: true }, 'line']],
   Screen: line,
   SearchPalette: line,
   Select: fieldLike,
@@ -164,7 +167,7 @@ const WEB: Record<string, Row[]> = {
   SonnerProvider: asItHolds,
   Spacer: line,
   SpecChart: line,
-  Stack: line,
+  Stack: [...line, ...inTheFlow],
   StackedModal: nothingInPlace,
   StackedModalActions: asItHolds,
   StackedModalContent: line,
@@ -189,6 +192,7 @@ const WEB: Record<string, Row[]> = {
     [{ children: <Box /> }, 'shares'],
     [{ as: 'strong' }, 'shares'],
     [{ noWrap: true }, 'shares'],
+    [{ preserveLines: true, children: 'Mesa 4\nMesa 5' }, 'shares'],
     [{ lines: 0 }, 'shares'],
     [{ balance: true, noWrap: true }, 'shares'],
     ...[{ as: 'p' }, { as: 'div' }, { as: 'h2' }, { as: 'li' }, { display: 'block' }, { align: 'center' }, { truncate: true }, { lines: 1 }, { lines: 2 }, { balance: true }].map(

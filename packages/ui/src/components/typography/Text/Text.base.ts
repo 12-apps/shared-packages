@@ -111,6 +111,13 @@ export interface TextBaseProps {
    */
   wrapAnywhere?: boolean;
   /**
+   * Keep the text's own line breaks and indentation, and still wrap a long
+   * line: `white-space: pre-wrap` on the web, for a payload, an address or a
+   * note as it was typed. React Native always keeps both, so there it changes
+   * nothing. `noWrap` and `truncate` (one line) win over it.
+   */
+  preserveLines?: boolean;
+  /**
    * Keep the text on one line and end it with an ellipsis where its box
    * ends: `white-space: nowrap` with `text-overflow: ellipsis` on a block of
    * its own on the web (a flex child also needs `minWidth={0}` on its box to
