@@ -20,6 +20,7 @@ import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSec
 import { TableFilterSection } from './TableFilterSection';
 import { ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
+import { UploadSection } from './UploadSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -195,6 +196,7 @@ export function Gallery(): React.JSX.Element {
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
+      <UploadSection />
       <OverlaySections />
     </Stack>
   );
