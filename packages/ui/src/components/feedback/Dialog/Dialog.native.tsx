@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
 import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from './Dialog.look.native';
@@ -13,7 +13,6 @@ import {
   dialogBodyTextStyle,
 } from './DialogParts.native';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
-import { Modal } from '../../../platform/modal.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';

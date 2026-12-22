@@ -2,7 +2,6 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { TableDensity, TableStripeColor } from './Table.types';
-import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -80,14 +79,10 @@ const stripeRowColor = (
 const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
   default: ({ theme }) => ({
       backgroundColor: theme.palette.background.paper,
-      color: theme.palette.text.primary,
-      [CARD_INK_VAR]: 'initial',
       '& .MuiTableHead-root': {
         backgroundColor: alpha(theme.palette.primary.main, 0.1) } }),
   striped: ({ theme, stripeColor }) => ({
       backgroundColor: theme.palette.background.paper,
-      color: theme.palette.text.primary,
-      [CARD_INK_VAR]: 'initial',
       '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': {
         backgroundColor: stripeRowColor(theme, stripeColor) } }),
   glass: ({ theme }) => ({

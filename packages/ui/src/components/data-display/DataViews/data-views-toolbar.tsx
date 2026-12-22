@@ -17,7 +17,6 @@ import { DataViewsExportMenu, type DataViewExport } from "./data-views-export";
 import { renderBulkActions } from "./data-views-grid-helpers";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state";
-import { offCard } from "../../../provider/card-ink";
 import { sxRem } from "../../../tokens/relative";
 import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
 
@@ -152,7 +151,7 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
 export function GridToolbar<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { testIdPrefix, selectedRows } = props;
-  const bar = (
+  return (
     <Box
       ref={props.barRef}
       {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
@@ -194,5 +193,4 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
       />
     </Box>
   );
-  return props.sticky ? offCard(bar) : bar;
 }

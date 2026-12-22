@@ -93,7 +93,8 @@ describe('Card (native)', () => {
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     const gradient = cardSurface(theme, 'gradient', false).surface;
-    expect(gradient.backgroundColor).toBe(theme.palette.primary.main);
+    // The seed as declared, while `main` moved to hold its label (FUT-8028).
+    expect(gradient.backgroundColor).toBe('#6366F1');
     expect(cardInk(theme, 'gradient')).toBe(theme.palette.primary.contrastText);
 
     const section = cardSurface(theme, 'section', false).surface;
@@ -195,7 +196,10 @@ describe('Card (native)', () => {
     expect(screen.getByText('solto')).toHaveStyle({ color: ink });
     expect(screen.getByTestId('hdr-title')).toHaveStyle({ color: ink });
     expect(screen.getByText('dentro')).toHaveStyle({ color: ink });
-    expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({ color: ink });
+    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink.
+    expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({
+      color: theme.palette.text.secondary,
+    });
   });
 
   it('leaves the slots on the body ink under a card that does not flip it', () => {

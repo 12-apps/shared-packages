@@ -16,9 +16,7 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
-import { CARD_INK_VAR } from '../../../provider/card-ink';
-import { themeContrast, themeHoverFill } from '../../../tokens/contrast';
-import { hoverUnderInk } from '../../../tokens/hover-fill';
+import { declaredPair } from '../../../tokens/hover-fill';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
@@ -143,11 +141,8 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   gradient: (theme, lifted) => ({
     surface: {
       background: cardGradient(theme, false),
-      color: theme.palette.primary.contrastText,
-      // Doubled, so a gradient card nested in another outranks the outer card's unset.
-      '&&': { [CARD_INK_VAR]: theme.palette.primary.contrastText },
-      '& :where(.MuiPaper-root)': { [CARD_INK_VAR]: 'initial' },
-      boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha)}`,
+      color: declaredPair(theme.palette.primary).contrastText,
+      boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(declaredPair(theme.palette.primary).main, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },
   }),
@@ -170,14 +165,15 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   }),
 };
 
-/** The card writes in primary's ink, so the lifted secondary stop is held under that ink, not its own. */
-const cardGradient = (theme: Theme, lifted: boolean): string => {
-  const { primary, secondary } = theme.palette;
-  const [from, to] = lifted
-    ? [themeHoverFill(theme, primary), hoverUnderInk(secondary.main, secondary.dark, primary.contrastText, themeContrast(theme).text)]
-    : [primary.main, secondary.main];
-  return `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${from}, ${to})`;
-};
+/**
+ * The gradient card paints the DECLARED seeds under the declared ink, not the held
+ * pair: what a host puts on it (a `Text`, a `Button`) does not read its fill yet.
+ * "The ink of what sits on a gradient Card" is a ticket of its own.
+ */
+const cardGradient = (theme: Theme, dark: boolean): string =>
+  dark
+    ? `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
+    : `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${declaredPair(theme.palette.primary).main}, ${declaredPair(theme.palette.secondary).main})`;
 
 // An unrecognised variant gets the shared base only — no interactive, glow or
 // pulse decoration, as before.

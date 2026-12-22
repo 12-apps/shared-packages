@@ -2,6 +2,7 @@ import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
 import { isTranslucent, roleAtRest } from './hold-contrast';
 import { hoverFill, hoverUnderInk, translucentHover } from './hover-fill';
+import { ABSOLUTE_INK } from './ink.core';
 import { contrastText } from './ink-over';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
@@ -13,9 +14,6 @@ import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
 /** MUI's `createPalette` default tonal offset, exactly. */
 const TONAL_OFFSET = 0.2;
-
-/** The ends the walk steps a fill toward. */
-const ABSOLUTES = { white: '#fff', black: '#000' };
 
 /**
  * MUI's `augmentColor` for a custom colour: derive whatever shade the seed
@@ -33,6 +31,7 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
     dark: partial.dark ?? darken(main, TONAL_OFFSET * 1.5),
     contrastText: partial.contrastText ?? contrastText(main),
     ...(partial.hover ? { hover: partial.hover } : {}),
+    ...(partial.declared ? { declared: partial.declared } : {}),
   };
 }
 
@@ -52,8 +51,10 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
 export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text, page?: string, paper?: string): UiPaletteColor {
   const role = augmentColor(seed);
   if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min);
-  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTES, min, { page, paper });
-  const held = { ...role, main: fill, contrastText: ink };
+  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTE_INK, min, { page, paper });
+  const moved = fill !== role.main || ink !== role.contrastText;
+  const declared = { main: role.main, contrastText: role.contrastText };
+  const held = { ...role, main: fill, contrastText: ink, ...(moved ? { declared } : {}) };
   if (isTranslucent(fill)) return { ...held, hover: role.hover ?? translucentHover(held, [page, paper], min) };
   // A fill that did not move keeps its `dark`; one that did may have landed on it.
   if (fill === role.main) return withHover(held, min);

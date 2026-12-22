@@ -2,7 +2,6 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { MenubarProps } from './Menubar.types';
-import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
 import { fillUnderInk, holdContrast } from '../../../tokens/hold-contrast';
@@ -42,7 +41,7 @@ const seeThroughInk = (theme: Theme, paper: number): string => {
 const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
   const surface =
     color === 'neutral'
-      ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary, [CARD_INK_VAR]: 'initial' }
+      ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary }
       : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
 
   return transparent ? { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) } : surface;

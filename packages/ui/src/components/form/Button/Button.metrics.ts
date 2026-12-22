@@ -1,4 +1,5 @@
 import { darken, lighten } from '../../../tokens/color';
+import { declaredPair } from '../../../tokens/hover-fill';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -102,7 +103,7 @@ export function buttonPalette(theme: UiTheme, color: ColorValue): UiPaletteColor
  * is not legible AS text on a tinted surface. See the web `quietInk`.
  */
 export const quietInk = (theme: UiTheme, palette: UiPaletteColor): string =>
-  theme.mode === 'dark' ? lighten(palette.main, 0.35) : darken(palette.main, 0.3);
+  theme.mode === 'dark' ? lighten(declaredPair(palette).main, 0.35) : darken(declaredPair(palette).main, 0.3);
 
 /** Gradients run between two related hues; the named colours pick a specific pair. */
 export function gradientStops(

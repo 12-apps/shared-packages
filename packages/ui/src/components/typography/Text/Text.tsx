@@ -28,7 +28,6 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { CardInkContext } from '../../../provider/card-ink';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -72,8 +71,6 @@ interface TextStyleArgs {
   customVariant?: string;
   customColor?: ColorValue;
   customInk?: TextInk;
-  /** States no colour on a gradient card: it writes what the card inherits down. */
-  onCard?: boolean;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
   customSize?: TextSize;
@@ -91,7 +88,7 @@ const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
   [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || 'none';
 
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
-  color: a.onCard ? 'inherit' : getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
+  color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
   ...(a.noWrap ? { whiteSpace: 'nowrap' } : {}),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
@@ -220,7 +217,6 @@ const StyledText = styled(Typography, {
       'customVariant',
       'customColor',
       'customInk',
-      'onCard',
       'noWrap',
       'wrapAnywhere',
       'customSize',
@@ -242,7 +238,6 @@ const StyledText = styled(Typography, {
   customVariant?: string;
   customColor?: ColorValue;
   customInk?: TextInk;
-  onCard?: boolean;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
   customSize?: TextSize;
@@ -278,7 +273,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
   (
     {
       variant = 'body',
-      color,
+      color = 'neutral',
       size = 'md',
       weight = 'normal',
       family,
@@ -304,17 +299,18 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
   ) => {
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
-    const cardInk = React.useContext(CardInkContext);
     const testId = resolveTestId(others);
     const props = withoutTestIdProps(others);
+    // Body ink nobody chose: a filled Button or Badge around it writes in its own ink instead (`ON_FILL_TEXT`).
+    const pageInk = color === 'neutral' && ink === undefined && !('className' in props) && !('sx' in props);
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
+        data-page-ink={pageInk ? '' : undefined}
         customVariant={variant}
         customColor={color}
         customInk={ink}
-        onCard={color === undefined && ink === undefined && cardInk !== null}
         noWrap={noWrap}
         wrapAnywhere={wrapAnywhere}
         customSize={size}

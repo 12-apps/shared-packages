@@ -15,7 +15,7 @@ import {
   SOCIAL_BRAND,
   TIMING_PHASES,
 } from './ink.core';
-import { neutralStep, neutralTones } from './neutral-tones';
+import { neutralStep } from './neutral-tones';
 
 /**
  * EVERY COLOUR A COMPONENT DRAWS, BY ROLE (FUT-2593, under FUT-2585).
@@ -110,13 +110,6 @@ export const absoluteInk = (theme: Theme): { black: string; white: string } => (
   black: theme.palette.common.black,
   white: theme.palette.common.white,
 });
-
-/** The ink a tooltip's bubble states for the buttons and words in it; `null` where the page's own inks read. */
-export const bubbleInk = (theme: Theme, variant?: string): string | null => {
-  if (variant === 'default' || variant === 'dark') return absoluteInk(theme).white;
-  // The `light` bubble is white in dark mode too, where every ink is chosen for a dark page.
-  return variant === 'light' && theme.palette.mode === 'dark' ? neutralTones(theme).inverseSurface : null;
-};
 
 /** The absolute that CONTRASTS with the mode's page: black in light mode, white in dark. */
 export const modeInk = (theme: Theme): string =>

@@ -1,8 +1,7 @@
 /**
  * WHAT SITS ON A BRAND FILL READS ON IT, ON THE WEB (FUT-8028).
  *
- * A `Text` that states no colour wrote the page's black on a gradient Card,
- * the palette's greys sat on Command's gradient, and a Tabs count let the
+ * The palette's greys sat on Command's gradient, and a Tabs count let the
  * selected pill's fill through under an ink chosen for the page.
  */
 import { getOverlayAlpha } from '@mui/material/styles/index.js';
@@ -12,8 +11,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { Command } from '../../components/form/Command/Command';
 import { commandInkTheme } from '../../components/form/Command/Command.styles';
-import { Box } from '../../components/layout/Box/Box';
-import { Card, CardHeader } from '../../components/layout/Card/Card';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { Text } from '../../components/typography/Text/Text';
 import { createTheme, ThemeProvider, type Theme } from '../../mui/styles';
@@ -49,37 +46,6 @@ describe.each(CASES)('$mode, declared $text, $primary', (one) => {
   const show = (node: React.ReactNode): void => {
     render(<ThemeProvider theme={theme}>{node}</ThemeProvider>);
   };
-
-  it('a Text on a gradient Card writes the ink of the fill', () => {
-    show(<Card variant="gradient"><Text dataTestId="word">Vai</Text><Box bg="hover"><Text dataTestId="washed">Vai</Text></Box></Card>);
-    for (const id of ['word', 'washed']) {
-      expect(exactSeen(inkOf(id), primary.main), id).toBeGreaterThanOrEqual(text);
-      expect(exactSeen(inkOf(id), themeHoverFill(theme, primary)), id).toBeGreaterThanOrEqual(text);
-    }
-  });
-
-  it('the subtitle of a gradient Card writes the ink of the fill, and stays muted on paper', () => {
-    show(
-      <Card variant="gradient">
-        <CardHeader title="Total" subtitle={<span data-testid="on-fill">Hoje</span>} />
-        <Card><CardHeader title="Total" subtitle={<span data-testid="on-paper">Hoje</span>} /></Card>
-      </Card>,
-    );
-    expect(exactSeen(inkOf('on-fill'), primary.main)).toBeGreaterThanOrEqual(text);
-    expect(inkOf('on-paper')).not.toBe(inkOf('on-fill'));
-  });
-
-  it('a Text on its own ground inside that Card, or with its own colour, keeps it', () => {
-    show(
-      <Card variant="gradient">
-        <Text dataTestId="stated" color="neutral">Vai</Text>
-        <Box bg="paper"><Text dataTestId="boxed">Vai</Text></Box>
-        <Card><Text dataTestId="nested">Vai</Text></Card>
-      </Card>,
-    );
-    for (const id of ['boxed', 'nested']) expect(inkOf(id), id).toBe(inkOf('stated'));
-    expect(exactSeen(inkOf('boxed'), background.paper)).toBeGreaterThanOrEqual(text);
-  });
 
   it('a count on a selected pill holds its ink on the ground it paints', () => {
     show(

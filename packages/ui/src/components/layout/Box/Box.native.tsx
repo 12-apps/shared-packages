@@ -12,7 +12,6 @@ import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';
-import { CardInkContext, useCardInkOn } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -263,16 +262,13 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
-  const cardInk = useCardInkOn(layout);
   const keptEnd = useKeptEnd(layout.scroll === 'end');
   const raised = elevationOf(layout.androidElevation);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const inner = (
     <ContainerScope name={layout.container} width={width}>
-      <CardInkContext.Provider value={cardInk}>
-        {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
-      </CardInkContext.Provider>
+      {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
 

@@ -8,7 +8,6 @@ import type { PopoverProps } from './Popover.types.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
-import { offCard } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { TopLayer } from '../../utility/TopLayer/TopLayer.native';
 
@@ -33,8 +32,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
   const { variant = 'default', maxWidth, paperStyle = {}, paperRef, nonModal = false } = props;
   const theme = useUiTheme();
   const window = useWindowDimensions();
-  // A notice is drawn inside the card it is written in; the paper is its own ground.
-  const content = offCard(renderTextChildren(props.children, { color: theme.palette.text.primary }));
+  const content = renderTextChildren(props.children, { color: theme.palette.text.primary });
   return (
     <View
       ref={paperRef}

@@ -25,7 +25,6 @@ import type {
 } from './Card.types.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { CardInkContext } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -48,9 +47,10 @@ import type { UiTheme } from '../../../tokens/theme';
  * every slot reads it — which is the difference between a legible gradient card
  * and near-black text on indigo.
  *
- * `null` is "no gradient card above me": the slot writes the body ink. The
- * context is `CardInkContext` (`provider/card-ink`).
+ * `null` is "no card above me": a slot rendered on its own falls back to the
+ * body ink, exactly as it would on the web.
  */
+export const CardInkContext = React.createContext<string | null>(null);
 
 /** The body text of a slot, in MUI's `body1`, so a bare string is not unstyled. */
 const slotTextStyle = (theme: UiTheme, ink: string | null): TextStyle => ({
@@ -70,8 +70,8 @@ export const cardTitleStyle = (
 
 /**
  * MUI's header subheader: `body1` (or `body2` beside an avatar), in the muted
- * ink. On a gradient card it takes the card's own ink instead: the page's grey
- * does not read on the brand.
+ * ink — which does NOT follow the card's own ink, because MUI's `CardHeader`
+ * pins the subheader to `textSecondary` explicitly rather than inheriting.
  */
 export const cardSubtitleStyle = (theme: UiTheme, hasAvatar: boolean): TextStyle => ({
   ...muiTypeStyle(theme, hasAvatar ? 'body2' : 'body1'),
@@ -116,7 +116,7 @@ export function CardHeader({
         {subtitle != null ? (
           <RNText
             testID={childTestId(others, 'subtitle', 'card')}
-            style={[cardSubtitleStyle(theme, hasAvatar), ink !== null && { color: ink }]}
+            style={cardSubtitleStyle(theme, hasAvatar)}
           >
             {subtitle}
           </RNText>

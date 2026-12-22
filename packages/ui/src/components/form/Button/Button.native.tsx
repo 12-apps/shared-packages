@@ -33,10 +33,9 @@ import { edgeOnSurfaces, fillUnderInk, holdContrast, solidAtRest } from './Butto
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
-import { paintOnCard, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { CardInkContext, themeOnCard } from '../../../provider/card-ink';
 import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
@@ -44,6 +43,7 @@ import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.
 import { alpha, blend } from '../../../tokens/color';
 import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
 import { solidHover } from '../../../tokens/hover-fill';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
@@ -67,31 +67,28 @@ interface Paint {
  * it paints the gradient's first stop. A host wanting the real thing adds a
  * gradient library; the parity ledger records this.
  */
-/** What a pressed fill is stepped toward when the label would lose AA: the two absolutes. */
-const ABSOLUTES = { white: '#fff', black: '#000' };
-
 /** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(palette.main, pageGrounds(theme), theme.contrast.text, ABSOLUTES);
+  holdContrast(palette.main, pageGrounds(theme), theme.contrast.text, ABSOLUTE_INK);
 
 /** `ink` over the pressed wash of `palette`, held on the page and the paper alike (the web's `washedLabel`). */
 const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, palette.main, BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTES);
+  holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, palette.main, BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
 function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
   const min = theme.contrast.text;
-  const ink = inkOver(paintedOver([from, to], pageGrounds(theme)), palette.contrastText || ABSOLUTES.white);
+  const ink = inkOver(paintedOver([from, to], pageGrounds(theme)), palette.contrastText || ABSOLUTE_INK.white);
   return {
-    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES, min) },
-    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES, min) },
+    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTE_INK, min) },
+    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTE_INK, min) },
     label: { color: ink },
   };
 }
 
 /** A solid fill: its rest pair held at AA too, not only the pressed one (FUT-4894). */
 function solidPaint(palette: UiPaletteColor, min: number): Paint {
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTES, undefined, min);
+  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTE_INK, undefined, min);
   return {
     container: { backgroundColor: fill },
     pressed: { backgroundColor: solidHover(palette, { ink, fill }, min) },
@@ -106,7 +103,7 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
     container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
     pressed: {
       backgroundColor: wash,
-      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES, theme.contrast.nonText),
+      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTE_INK, theme.contrast.nonText),
     },
     label: { color: groundInk(palette, theme) },
     pressedInk: washedInk(groundInk(palette, theme), palette, theme),
@@ -254,15 +251,14 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
-function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, cardInk: string | null): ButtonLook {
+function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity): ButtonLook {
   const { variant, color, size, icon, children, glow, pulse, active, underline, weight, minTapHeight, inline, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  const own = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
-  const paint: Paint = inactive || cardInk === null ? own : paintOnCard(own, cardInk);
+  const paint = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
@@ -327,8 +323,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
   const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';
-  const cardInk = React.useContext(CardInkContext);
-  const look = buttonLook(filled && cardInk ? themeOnCard(theme) : theme, resolved, activity, filled ? null : cardInk);
+  const look = buttonLook(theme, resolved, activity);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
@@ -363,21 +358,21 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {...pressable}
     >
       {({ pressed }) => (
-        <CardInkContext.Provider value={activity === 'held' ? null : cardInk}>
+        <>
           {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
           {progress ? (
             <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
           ) : (
             <>
               {iconPosition === 'left' ? iconNode : null}
-              <Label loading={loading} label={pressed && look.pressedInk ? { ...look.label, color: look.pressedInk } : look.label} testID={idFor('busy-label')}>
+              <Label loading={loading} onFill={filled && activity !== 'disabled'} label={pressed && look.pressedInk ? { ...look.label, color: look.pressedInk } : look.label} testID={idFor('busy-label')}>
                 {children}
               </Label>
               {iconPosition === 'right' ? iconNode : null}
               {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
             </>
           )}
-        </CardInkContext.Provider>
+        </>
       )}
     </Pressable>
   );

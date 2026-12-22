@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
 import { buttonPalette } from '../../components/form/Button/Button.metrics';
 import { paintFor } from '../../components/form/Button/Button.native';
-import { cardSurface } from '../../components/layout/Card/Card.look.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
 import { hoverFill } from '../hover-fill';
 import { hoverFill as published } from '../index.native';
@@ -27,7 +26,6 @@ const themed = (hover: string | undefined, text?: number): UiTheme => {
 const PAINTERS: Array<[string, (theme: UiTheme) => unknown]> = [
   ['a pressed solid Button', (theme) => paintFor(theme, 'solid', 'primary', buttonPalette(theme, 'primary'), false).pressed.backgroundColor],
   ['a pressed filled Chip', (theme) => chipPaint(theme, 'filled', 'primary', false).pressed?.backgroundColor],
-  ['a lifted gradient Card', (theme) => cardSurface(theme, 'gradient', true).hover.backgroundColor],
   [
     'a pressed Tabs pill',
     (theme) => {

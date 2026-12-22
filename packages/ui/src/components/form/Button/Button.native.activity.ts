@@ -47,9 +47,3 @@ export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: 
   }
   return null;
 }
-
-/** A see-through button on a gradient card writes the card's ink, and a line of it, as on the web (`inkedOnCard`). */
-export function paintOnCard(own: { container: ViewStyle; pressed: ViewStyle }, ink: string) {
-  const edge = own.container.backgroundColor === 'transparent' ? { borderColor: ink } : null;
-  return { container: { ...own.container, ...edge }, pressed: { ...own.pressed, ...edge }, label: { color: ink } };
-}

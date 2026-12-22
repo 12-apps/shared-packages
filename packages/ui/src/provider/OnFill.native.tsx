@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { Text as RNText } from 'react-native';
 
-import { CardInkContext } from './card-ink';
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
 
@@ -22,8 +21,6 @@ export function OnFill({ ink, children }: { ink: string; children: React.ReactNo
   );
   const isBare = typeof children === 'string' || typeof children === 'number';
   return (
-    <UiThemeContext.Provider value={value}>
-      <CardInkContext.Provider value={null}>{isBare ? <RNText style={{ color: ink }}>{children}</RNText> : children}</CardInkContext.Provider>
-    </UiThemeContext.Provider>
+    <UiThemeContext.Provider value={value}>{isBare ? <RNText style={{ color: ink }}>{children}</RNText> : children}</UiThemeContext.Provider>
   );
 }

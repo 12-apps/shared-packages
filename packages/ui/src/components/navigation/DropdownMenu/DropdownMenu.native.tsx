@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,7 +21,6 @@ import {
 } from './DropdownMenu.metrics';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { resolveTestId } from '../../../platform/test-id';
-import { Modal } from '../../../platform/modal.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

@@ -10,7 +10,6 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { CardInkContext, themeOnCard } from '../../../provider/card-ink';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
 import {
@@ -18,20 +17,20 @@ import {
   buttonVariantStyles,
   getColorFromTheme,
   iconAlignmentStyles,
-  inkedOnCard,
   buttonInk,
   buttonSize,
   rippleUnderLabelStyles,
   buttonUnderlineStyles,
   buttonEmphasis,
   buttonInline,
+  onFillText,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
   shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'cardInk'].indexOf(
+    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline'].indexOf(
       prop as string,
     ) === -1,
 })<{
@@ -44,10 +43,7 @@ const StyledButton = styled(MuiButton, {
   held?: boolean;
   busy?: boolean;
   underline?: boolean;
-  cardInk?: string | null;
-}>(({ theme: own, cardInk, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline }) => {
-  const filled = customVariant === 'solid' || customVariant === 'gradient';
-  const theme = filled && cardInk ? themeOnCard(own) : own;
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
@@ -61,7 +57,8 @@ const StyledButton = styled(MuiButton, {
     // A pulse button keeps MUI's ripple layer (over the label), so it keeps MUI's ripple colour too.
     ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
     ...iconAlignmentStyles(theme),
-    ...inkedOnCard(buttonVariantStyles(theme, customVariant, colorPalette, customColor), filled ? null : cardInk),
+    ...onFillText(customVariant),
+    ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
     ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
@@ -290,7 +287,6 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
     const props = keepingFocus(withoutTestIdProps(others));
     const theme = useTheme();
-    const cardInk = React.useContext(CardInkContext);
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
     const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
@@ -315,7 +311,6 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         held={press.held}
         busy={press.busy}
         underline={underline}
-        cardInk={cardInk}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.

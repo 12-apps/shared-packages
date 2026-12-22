@@ -55,6 +55,7 @@ const slot = (color: PaletteColor): UiPaletteColor => ({
   dark: color.dark,
   contrastText: color.contrastText,
   ...(color.hover ? { hover: color.hover } : {}),
+  ...(color.declared ? { declared: color.declared } : {}),
 });
 
 function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {

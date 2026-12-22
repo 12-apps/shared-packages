@@ -31,7 +31,6 @@ import { inkedIcon } from '../../../icons/inked-icon.native';
 import { showsFocusRing } from '../../../platform/focus-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { offCard } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -183,7 +182,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
       {...withoutTestIdProps(others)}
     >
       <View style={summaryContentLook(roomy, React.Children.toArray(children).length)}>
-        {offCard(renderTextChildren(children, accordionTextLook(theme)))}
+        {renderTextChildren(children, accordionTextLook(theme))}
       </View>
       {icon ? (
         <Animated.View testID="accordion-icon" style={turn}>
@@ -225,7 +224,7 @@ export const AccordionDetails = React.forwardRef<View, AccordionDetailsProps>(({
   const reveal = useReveal(expanded);
   return (
     <View ref={ref} testID={resolveTestId(others, 'accordion-details')} style={[detailsLook(theme), style]} {...withoutTestIdProps(others)}>
-      <Animated.View style={reveal}>{offCard(renderTextChildren(children, accordionTextLook(theme)))}</Animated.View>
+      <Animated.View style={reveal}>{renderTextChildren(children, accordionTextLook(theme))}</Animated.View>
     </View>
   );
 });
@@ -242,7 +241,7 @@ export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
         style={[actionsLook(theme, disableSpacing), style]}
         {...withoutTestIdProps(others)}
       >
-        {offCard(renderTextChildren(children, accordionTextLook(theme)))}
+        {renderTextChildren(children, accordionTextLook(theme))}
       </View>
     );
   },

@@ -1,7 +1,6 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
-import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import { blockToneStyles, breakHatch } from './schedule-tones';
@@ -86,9 +85,6 @@ export function frameSx(dayCount: number, hasTotal: boolean): SxProps<Theme> {
           left: 0,
           zIndex: 2,
           backgroundColor: theme.palette.background.default,
-          // Off the gradient card it may sit in: only here do the names lie on a ground of their own.
-          color: theme.palette.text.primary,
-          [CARD_INK_VAR]: 'initial',
           // Covers the gap after it too, so nothing scrolling shows between the name and the days.
           boxShadow: `${rem(theme, M.gap)} 0 0 ${theme.palette.background.default}`,
         },

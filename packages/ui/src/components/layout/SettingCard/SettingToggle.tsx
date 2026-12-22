@@ -7,7 +7,6 @@ import type { SettingToggleProps } from './SettingCard.types';
 import { useSettingGroup } from './SettingGroup.context';
 import { SettingSwitchBlock, useSettingSwitchIds } from './SettingSwitch';
 import { useRowTap } from './SettingToggle.tap';
-import { offCard } from '../../../provider/card-ink';
 
 /**
  * A setting that is one switch and nothing else. There is no edit state:
@@ -38,8 +37,6 @@ export const SettingToggle = forwardRef<HTMLElement, SettingToggleProps>(functio
   const inactive = disabled || group.inactive;
   const tap = useRowTap({ inactive, inputRef, flip: () => void state.flip(!state.shown) });
 
-  const block = <SettingSwitchBlock {...props} disabled={inactive} ids={ids} state={state} inputRef={inputRef} />;
-
   return (
     <Box
       component={card ? 'section' : 'div'}
@@ -59,7 +56,7 @@ export const SettingToggle = forwardRef<HTMLElement, SettingToggleProps>(functio
         sx,
       )}
     >
-      {card ? offCard(block) : block}
+      <SettingSwitchBlock {...props} disabled={inactive} ids={ids} state={state} inputRef={inputRef} />
     </Box>
   );
 });

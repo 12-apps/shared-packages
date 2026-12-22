@@ -15,7 +15,7 @@ import {
   neumorphicShadows,
 } from './Card.metrics';
 import { alpha } from '../../../tokens/color';
-import { hoverFill } from '../../../tokens/hover-fill';
+import { declaredPair } from '../../../tokens/hover-fill';
 import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -115,20 +115,23 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
       };
     case 'glass':
       return glassSurface(theme, lifted);
-    case 'gradient':
+    case 'gradient': {
+      // The declared pair, as the web's `cardGradient` says.
+      const seed = declaredPair(theme.palette.primary).main;
       return {
         surface: {
-          backgroundColor: theme.palette.primary.main,
+          backgroundColor: seed,
           boxShadow: drop(
             CARD_GRADIENT.shadow.offsetY,
             CARD_GRADIENT.shadow.blurRadius,
-            alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha),
+            alpha(seed, CARD_GRADIENT.shadow.alpha),
           ),
         },
         hover: {
-          backgroundColor: lifted ? hoverFill(theme.palette.primary, theme.contrast.text) : theme.palette.primary.main,
+          backgroundColor: lifted ? theme.palette.primary.dark : seed,
         },
       };
+    }
     case 'neumorphic':
       return neumorphicSurface(theme, lifted);
     case 'section':
@@ -142,7 +145,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
 
 /** The ink a card's own text inherits: `gradient` flips it, everything else is body ink. */
 export const cardInk = (theme: UiTheme, variant: CardVariant): string =>
-  variant === 'gradient' ? theme.palette.primary.contrastText : theme.palette.text.primary;
+  variant === 'gradient' ? declaredPair(theme.palette.primary).contrastText : theme.palette.text.primary;
 
 export interface CardLookArgs {
   variant: CardVariant;

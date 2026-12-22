@@ -3,7 +3,6 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
-import { CARD_INK_VAR } from '../../../provider/card-ink';
 import { themeContrast } from '../../../tokens/contrast';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
@@ -64,6 +63,7 @@ export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => 
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
     hover: palette?.hover,
+    declared: palette?.declared,
   };
 };
 
@@ -181,6 +181,15 @@ export const iconAlignmentStyles = (theme: Theme): CSSObject => ({
     marginLeft: theme.spacing(0.5),
   },
 });
+
+/**
+ * A plain `Text` in a filled button writes in the button's ink: the page's read 3.17 on a
+ * brand fill the theme had darkened (FUT-8028). A badge's bubble inside it has its own.
+ */
+export const onFillText = (variant: string | undefined): CSSObject =>
+  variant === 'solid' || variant === 'gradient'
+    ? { '&:not(.Mui-disabled) [data-page-ink]:not(.MuiBadge-badge *)': { color: 'inherit' } }
+    : {};
 
 export const buttonVariantStyles = (
   theme: Theme,
@@ -305,22 +314,3 @@ export const buttonInline = (theme: Theme): CSSObject => ({
   font: 'inherit',
   [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT) },
 });
-
-/**
- * What a SEE-THROUGH button (outline, ghost, text, glass) paints on a gradient
- * card. Its label is read on the card's fill, not on the page its own ink was
- * held for, so it writes the card's ink, with an edge of the same ink where it
- * lays no ground. On a paper written inside the card it keeps its own.
- */
-export function inkedOnCard(styles: CSSObject, ink: string | null | undefined): CSSObject {
-  if (!ink) return styles;
-  const onCard = (own: unknown): string => `var(${CARD_INK_VAR}, ${String(own)})`;
-  const bare = styles.backgroundColor === 'transparent';
-  const inked = (part: CSSObject = {}): CSSObject => ({
-    ...part,
-    ...(part.color ? { color: onCard(part.color) } : {}),
-    ...(part.border && bare ? { border: String(part.border).replace(/ solid (.+)$/, (_, own) => ` solid ${onCard(own)}`) } : {}),
-    ...(part.borderColor ? { borderColor: onCard(part.borderColor) } : {}),
-  });
-  return { ...inked(styles), '&:hover': inked(styles['&:hover'] as CSSObject), '&.active': inked(styles['&.active'] as CSSObject) };
-}

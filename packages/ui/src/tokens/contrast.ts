@@ -22,10 +22,14 @@ declare module '@mui/material/styles' {
   interface PaletteColor {
     /** The fill of a hovered solid under `contrastText`. Read it with `@12-apps/ui/tokens`' `hoverFill`. */
     hover?: string;
+    /** The pair before `contrast.text` moved it; left out where nothing moved. */
+    declared?: { main: string; contrastText: string };
   }
   interface SimplePaletteColorOptions {
     /** The fill of a hovered solid under `contrastText`; computed at `contrast.text` when left out. */
     hover?: string;
+    /** The pair before `contrast.text` moved it; left out where nothing moved. */
+    declared?: { main: string; contrastText: string };
   }
 }
 

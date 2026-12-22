@@ -4,7 +4,6 @@ import Box from '@mui/material/Box/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { offCard } from '../../../provider/card-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import { withDefaults } from '../../../utils/withDefaults';
 
@@ -203,7 +202,7 @@ export const AppHeader: React.FC<AppHeaderProps> = (props) => {
   const needsSpacer = position === 'fixed' && !disableSpacer;
   const [ref, height] = useMeasuredHeight(needsSpacer);
 
-  return offCard(
+  return (
     <>
       <Box
         ref={ref}

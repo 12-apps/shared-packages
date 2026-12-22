@@ -19,7 +19,6 @@ import {
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
 import { cardStyles } from './Card.styles';
-import { CardInkContext } from '../../../provider/card-ink';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -209,9 +208,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
           <CircularProgress />
         </Box>
       )}
-      <CardInkContext.Provider value={variant === 'gradient' && !accent ? theme.palette.primary.contrastText : null}>
-        {children}
-      </CardInkContext.Provider>
+      {children}
     </MuiCard>
   );
 };
@@ -224,7 +221,6 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
   children,
   ...others
 }) => {
-  const onFill = React.useContext(CardInkContext) !== null;
   const ownTestId = resolveTestId(others, 'card-header');
   const props = withoutTestIdProps(others);
 
@@ -248,7 +244,6 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
       } as Record<string, unknown>}
       subheaderTypographyProps={{
         'data-testid': childTestId(others, 'subtitle', 'card'),
-        ...(onFill && { color: 'inherit' }),
       } as Record<string, unknown>}
       {...props}
     />

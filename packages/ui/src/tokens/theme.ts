@@ -70,6 +70,8 @@ export interface UiPaletteColor {
    * which computes it for a role stated without one.
    */
   hover?: string;
+  /** The pair before `contrast.text` moved it; left out where nothing moved. */
+  declared?: { main: string; contrastText: string };
 }
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;

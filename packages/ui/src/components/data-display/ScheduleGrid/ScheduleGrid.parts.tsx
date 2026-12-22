@@ -35,7 +35,6 @@ import type {
   ScheduleGridRow,
 } from './ScheduleGrid.types';
 import { ScheduleNameCell } from './ScheduleNameCell';
-import { offCard } from '../../../provider/card-ink';
 import type { GridDrag, GridDragApi } from './useGridDrag';
 
 /** What the grid lets a cell do, resolved once per render. */
@@ -269,7 +268,7 @@ function keepDatesWhole(label: string): string {
 }
 
 export function GridHeader({ columns, totalLabel, corner, rowSx, testId }: HeaderProps): React.JSX.Element {
-  return offCard(
+  return (
     <Box role="row" sx={[rowSx, headerRowSx]} data-testid={`${testId}-header`}>
       {/* Above the names: a cell of the header row, with nothing to head but the host's corner words. */}
       <Box component="span" role="cell" data-sg-corner="" sx={cornerSx} data-testid={`${testId}-corner`}>

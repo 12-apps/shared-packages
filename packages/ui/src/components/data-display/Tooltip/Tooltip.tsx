@@ -1,11 +1,10 @@
 import MuiTooltip from "@mui/material/Tooltip/index.js";
 import { alpha, keyframes } from "@mui/material/styles/index.js";
-import { useTheme, type CSSObject, type Theme } from "@mui/material/styles/index.js";
+import type { CSSObject, Theme } from "@mui/material/styles/index.js";
 import React from "react";
 
 import type { TooltipProps } from "./Tooltip.types";
-import { CARD_INK_VAR, onBubble } from "../../../provider/card-ink";
-import { absoluteInk, bubbleInk, neutralTones } from "../../../tokens/ink";
+import { absoluteInk, neutralTones } from "../../../tokens/ink";
 import { rem, rems, sxRem } from "../../../tokens/relative";
 
 // Define pulse animation
@@ -50,7 +49,8 @@ const variantStyles = (theme: Theme, variant?: string): CSSObject => {
     case "light":
       return {
         backgroundColor: absoluteInk(theme).white,
-        color: bubbleInk(theme, variant) ?? theme.palette.text.primary,
+        // White in dark mode too, where the page's ink is white as well.
+        color: theme.palette.mode === "dark" ? neutralTones(theme).inverseSurface : theme.palette.text.primary,
         border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
         boxShadow: theme.shadows[4],
       };
@@ -123,7 +123,6 @@ const bubbleSx =
       position: "relative",
       maxWidth: tooltipCap(maxWidth)(theme),
       ...variantStyles(theme, variant),
-      [CARD_INK_VAR]: bubbleInk(theme, variant) ?? "initial",
       ...emphasisStyles(theme, glow, pulse),
     };
   };
@@ -149,12 +148,10 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       maxWidth,
       dataTestId,
       children,
-      title,
       ...props
     },
     ref,
   ) => {
-    const ink = bubbleInk(useTheme(), variant);
     const childWithTestId = dataTestId
       ? React.cloneElement(
           children as React.ReactElement<{ "data-testid"?: string }>,
@@ -183,7 +180,6 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
           },
         }}
         {...props}
-        title={onBubble(title, ink)}
       >
         {childWithTestId}
       </MuiTooltip>
