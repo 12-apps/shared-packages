@@ -1,6 +1,9 @@
 import * as Sentry from '@sentry/node';
 import Transport from 'winston-transport';
 
+import { holdsCredential } from './credential-fields';
+import { queryRedactorFor } from './redact-query';
+
 /**
  * Error reporting for the one environment nobody can attach a debugger to.
  *
@@ -61,16 +64,95 @@ const PII_KEYS = new Set([
  * site that has not adopted it yet.
  *
  * Redacts by KEY at any depth rather than pattern-matching values: a CPF is
- * eleven digits, and so are plenty of ids worth keeping.
+ * eleven digits, and so are plenty of ids worth keeping. A field that holds a
+ * URL or a query string is redacted inside, by PARAMETER name (`./redact-query`),
+ * and a request header that is a credential goes whole (`./credential-fields`).
  */
 export function scrub(value: unknown, depth = 0): unknown {
   if (depth > 6 || value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((item) => scrub(item, depth + 1));
   const out: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = PII_KEYS.has(key) ? '[redacted]' : scrub(item, depth + 1);
+    out[key] = scrubField(key, item, depth);
   }
   return out;
+}
+
+function scrubField(key: string, item: unknown, depth: number): unknown {
+  if (PII_KEYS.has(key) || holdsCredential(key)) return '[redacted]';
+  if (typeof item === 'string') return queryRedactorFor(key)?.(item) ?? item;
+  return scrub(item, depth + 1);
+}
+
+/**
+ * The `extra` that names the parts of an event that were left out. It carries
+ * the package's name so that it is never a host's own key.
+ */
+const LEFT_OUT = '@12-apps/observability-backend:left_out';
+
+/**
+ * The one step every event passes on its way out, an error or a transaction.
+ *
+ * `sdkProcessingMetadata` is passed through by reference: the SDK reads it
+ * after this hook and deletes it before sending. It holds live scopes and the
+ * client, so walking it costs time on each event and could run a getter that
+ * throws. `request.cookies` is dropped: it is the cookie header again, parsed,
+ * with every value in clear.
+ *
+ * A part that cannot be read is left out, so nothing throws from here. On a
+ * throw the SDK drops the event and reports the failure in one of its own,
+ * which skips this step and carries the scope's extras, tags and user in clear.
+ *
+ * The event then names those parts, or a fault in this step would strip every
+ * event and nobody would know. Only the name: the error's text may hold data.
+ */
+function scrubEvent<T extends Sentry.Event>(event: T): T {
+  const { sdkProcessingMetadata, ...sent } = event;
+  const leftOut: string[] = [];
+  const scrubbed = Object.fromEntries(
+    Object.entries(sent).flatMap(([key, part]) => scrubPart(key, part, leftOut)),
+  ) as unknown as T;
+  delete scrubbed.request?.cookies;
+  if (leftOut.length > 0) scrubbed.extra = { ...scrubbed.extra, [LEFT_OUT]: leftOut };
+  return sdkProcessingMetadata ? { ...scrubbed, sdkProcessingMetadata } : scrubbed;
+}
+
+/** The scrubbed part, or nothing and its name in `leftOut`. */
+function scrubPart(key: string, part: unknown, leftOut: string[]): [string, unknown][] {
+  try {
+    return [[key, scrubField(key, part, 0)]];
+  } catch {
+    leftOut.push(key);
+    return [];
+  }
+}
+
+/**
+ * A breadcrumb, redacted when it is recorded.
+ *
+ * When an event processor throws, the SDK reports that failure in an event of
+ * its own, which carries the breadcrumbs and never reaches `beforeSend`.
+ *
+ * Only the strings directly in `data`, where the SDK puts a call's URL and
+ * query. The rest may be a live object (a `console` breadcrumb holds what was
+ * logged): walking it inside the host's own call could run a getter that throws.
+ *
+ * The SDK calls this inside the host's `addBreadcrumb` with nothing to catch a
+ * throw, so data that cannot be read is replaced, never passed on as it came.
+ */
+function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
+  if (!breadcrumb.data) return breadcrumb;
+  return { ...breadcrumb, data: scrubBreadcrumbData(breadcrumb.data as Record<string, unknown>) };
+}
+
+function scrubBreadcrumbData(data: Record<string, unknown>): Record<string, unknown> {
+  try {
+    return Object.fromEntries(
+      Object.entries(data).map(([key, item]) => [key, typeof item === 'string' ? scrubField(key, item, 0) : item]),
+    );
+  } catch {
+    return { unreadable: true };
+  }
 }
 
 /** Whether reporting is configured for this process. */
@@ -96,9 +178,13 @@ function initSentry(): void {
     // while this exists to answer "what threw". Opt in per deployment.
     tracesSampleRate: Number(process.env['SENTRY_TRACES_SAMPLE_RATE'] ?? 0),
     // The SDK's own PII switch, held OFF regardless of DSN: it is what decides
-    // whether request bodies, cookies and IPs ride along with an event.
+    // whether a request body and the visitor's IP ride along with an event. It
+    // does NOT hold back the request's cookies and headers: `scrubEvent` does.
     sendDefaultPii: false,
-    beforeSend: (event) => scrub(event) as typeof event,
+    beforeBreadcrumb: scrubBreadcrumb,
+    beforeSend: scrubEvent,
+    // Sentry does not run `beforeSend` for a transaction.
+    beforeSendTransaction: scrubEvent,
   });
 }
 

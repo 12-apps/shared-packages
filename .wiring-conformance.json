@@ -923,6 +923,10 @@
     "kind": "exempt",
     "why": "contributes no package-owned permission ids — every gate in front of it rides the HOST's catalog, handed in as config (the entity-lifecycle position)"
   },
+  "@12-apps/media-player": {
+    "kind": "exempt",
+    "why": "a leaf presentational library: a source in, a muted looping picture and one failure signal out. It mounts nothing, owns no models, reads no env, calls no route and schedules no work (the host owns the slide timer), so there is no seam for a host to wire and a manifest here would be noise."
+  },
   "@12-apps/pdf": {
     "kind": "exempt",
     "why": "a leaf library: drawing calls in, PDF bytes out. It mounts nothing, owns no models, reads no env and schedules no work; the bundled font is read from its own files. There is no seam for a host to wire, so a manifest here would be noise."
