@@ -6,7 +6,7 @@ import React, { useEffect, useRef, type RefObject } from 'react';
 
 import { physicalScrollLeft, toRawScrollLeft, watchVisitorScroll } from './SettingsSectionChips.scroll';
 import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
-import { TOUCH_TARGET } from './SettingsLayout.styles';
+import { OPEN_WASH, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
@@ -165,7 +165,7 @@ function useCentreActiveChip(
 function chipTone(theme: Theme, active: boolean, attention: boolean): Record<string, string> {
   if (active) {
     return {
-      bgcolor: alpha(theme.palette.primary.main, 0.12),
+      bgcolor: alpha(theme.palette.primary.main, OPEN_WASH.rest),
       border: `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
     };
   }
@@ -230,7 +230,7 @@ function SectionChip({
         whiteSpace: 'nowrap',
         // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
         // on the chip's 12% wash measured 3.87:1 at 13px (FUT-6400), the same pairing the rail's active row fixed.
-        color: active ? (theme.palette.mode === 'dark' ? 'primary.light' : 'primary.dark') : 'text.secondary',
+        color: active ? openInk(theme, [OPEN_WASH.rest]) : 'text.secondary',
         ...chipTone(theme, active, item.status === 'attention'),
         // Spans the chip's width only, so neighbours never overlap: the strip
         // is a row, and the extra reach is vertical.

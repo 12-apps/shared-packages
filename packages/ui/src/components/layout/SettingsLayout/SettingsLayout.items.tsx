@@ -11,7 +11,7 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { atLeastRail, TOUCH_TARGET } from './SettingsLayout.styles';
+import { atLeastRail, OPEN_WASH, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
 import { rem, sxRem } from '../../../tokens/relative';
 import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
 import type {
@@ -92,11 +92,11 @@ function RailItemContent({
 /**
  * The row's text colour. The active row's ink is the darker step of the primary in light mode, on the card and
  * on the ruled column alike, since `primary.main` on its 12% wash measured 4.19:1 (3.85:1 on a brand's red,
- * 3.54:1 hovered) — under AA at 16px; at night the lighter step, which holds 4.5:1 on the hovered wash too
- * (FUT-6400). The rest read in the body colour on the card, as its prototype draws them.
+ * 3.54:1 hovered) — under AA at 16px; at night the lighter step (FUT-6400), and both hold the theme's ratio on
+ * the hovered wash too ({@link openInk}). The rest read in the body colour on the card, as its prototype draws them.
  */
-function railItemColor(active: boolean, card: boolean, mode: 'light' | 'dark'): string {
-  if (active) return mode === 'dark' ? 'primary.light' : 'primary.dark';
+function railItemColor(active: boolean, card: boolean, theme: Theme): string {
+  if (active) return openInk(theme, [OPEN_WASH.rest, OPEN_WASH.hover]);
   return card ? 'text.primary' : 'text.secondary';
 }
 
@@ -146,10 +146,10 @@ export function SettingsRailItem({
       gap: 1.5,
       ...touchFloor,
       ...(card ? cardRowSx(theme, breakpoint) : null),
-      color: railItemColor(active, card, theme.palette.mode),
+      color: railItemColor(active, card, theme),
       '&.Mui-selected': {
-        bgcolor: alpha(theme.palette.primary.main, 0.12),
-        '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.18) },
+        bgcolor: alpha(theme.palette.primary.main, OPEN_WASH.rest),
+        '&:hover': { bgcolor: alpha(theme.palette.primary.main, OPEN_WASH.hover) },
       },
       ...FOCUS_RING_SX,
     },

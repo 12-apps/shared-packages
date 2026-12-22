@@ -18,6 +18,7 @@ import {
   stepIsClickable,
 } from './Stepper.metrics';
 import type { Step, StepItemProps, StepperProps } from './Stepper.types';
+import { themeHoverFill } from '../../../tokens/contrast';
 import { neutralTones } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
@@ -79,11 +80,8 @@ const StepButton = styled(Button, {
     }),
     '&:hover': clickable
       ? {
-          backgroundColor: isCompleted
-            ? theme.palette.primary.dark
-            : isActive
-            ? theme.palette.primary.dark
-            : neutralTones(theme).subtle,
+          backgroundColor:
+            isCompleted || isActive ? themeHoverFill(theme, theme.palette.primary) : neutralTones(theme).subtle,
           transform: 'scale(1.05)',
         }
       : {},

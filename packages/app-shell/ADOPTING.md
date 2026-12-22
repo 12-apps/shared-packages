@@ -369,6 +369,9 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   kept. MUI's own contained Button, Fab, Chip and PaginationItem hover on it too:
   this factory adds the overrides. A theme you build with a plain `createTheme()`
   adds them itself: `components: hoverFillOverrides()`, from `@12-apps/ui/tokens`.
+  A hover you wrote yourself in `styleOverrides` for Fab, Chip or PaginationItem
+  loses to it when the role's `dark` misses the ratio, because MUI emits theme
+  `variants` after `styleOverrides`: state the role's `hover` instead.
   Paint `palette.primary.hover ?? palette.primary.dark` under `contrastText`, never
   `dark` alone.
 - **`brandRole` corrects a tenant's OVERRIDE against the page too.** A tenant's

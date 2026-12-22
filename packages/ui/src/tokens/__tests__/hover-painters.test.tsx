@@ -7,6 +7,10 @@
  * `HELD` states a `hover` no arithmetic would give, so a component that
  * computes its own fill, or paints `dark`, is caught; `PLAIN` is a bare MUI
  * theme with no `hover` at all.
+ *
+ * Each row names the RULES that paint it, by the end of their selector, and
+ * every one is read on its own: a Chip's avatar paints the same colour as its
+ * hover, so "some rule says it" stays green with the hover rule gone.
  */
 import MuiAvatar from '@mui/material/Avatar/index.js';
 import MuiButton from '@mui/material/Button/index.js';
@@ -20,6 +24,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Badge } from '../../components/data-display/Badge/Badge';
 import { Chip } from '../../components/data-display/Chip/Chip';
+import { Stepper } from '../../components/data-display/Stepper/Stepper';
 import { Button } from '../../components/form/Button/Button';
 import { commandPaperStyles } from '../../components/form/Command/Command.styles';
 import { barStyles } from '../../components/form/Menubar/Menubar.styles';
@@ -27,6 +32,7 @@ import { RadioGroup } from '../../components/form/RadioGroup/RadioGroup';
 import { Toggle } from '../../components/form/Toggle/Toggle';
 import { ToggleGroup } from '../../components/form/ToggleGroup/ToggleGroup';
 import { Card } from '../../components/layout/Card/Card';
+import { ScrollArea } from '../../components/layout/ScrollArea/ScrollArea';
 import { Pagination } from '../../components/navigation/Pagination/Pagination';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
@@ -69,44 +75,79 @@ const paintsHover = (fills: string[], hover: string): void => {
   expect(fills.filter((fill) => fill.includes('gradient') && fill.includes(ROLE.dark))).toEqual([]);
 };
 
+/** The class emotion gave the element itself: a fill painted at rest. */
+const REST = '';
+/** What the last rule ending in `state` paints; `REST` is the bare class. Each name of a selector list counts. */
+const paintedIn = (css: string, state: string): string | undefined => {
+  const ends = (name: string): boolean => (state === REST ? /^\.css-[\w-]+$/.test(name) : name.endsWith(state));
+  const own = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => (rule[1] ?? '').split(',').some((name) => ends(name.trim())));
+  return own.flatMap((rule) => fillsIn(rule[2] ?? '')).at(-1);
+};
+
+// jsdom has none, and ScrollArea observes its viewport.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+type Row = [name: string, node: () => ReactElement, states: string[]];
+
+/** Every rule the row names paints `hover`, and nothing paints `dark` after it. */
+const paintsEach = (css: string, states: string[], hover: string): void => {
+  paintsHover(fillsIn(css), hover);
+  for (const state of states) expect(paintedIn(css, state), state || 'at rest').toContain(compact(hover));
+};
+
 const noop = (): void => {};
 const OPTIONS = [
   { value: 'a', label: 'A' },
   { value: 'b', label: 'B' },
 ];
+const ONE = OPTIONS.slice(0, 1);
+const STEPS = [{ id: 'a', label: 'A' }];
 const TABS = [{ id: 'a', label: 'A', content: 'a' }];
 
+/** The package's own rule: MUI's item paints a page of no colour `transparent`, from a weaker selector. */
+const PAGE = ['.MuiPaginationItem-root.Mui-selected:hover'];
+
 /** The components of this package that wrote `dark` themselves. */
-const OWN: Array<[string, () => ReactElement]> = [
-  ['solid Button', () => <Button>ok</Button>],
-  ['Pagination, default', () => <Pagination onChange={noop} pageSizeLabel="n" count={3} page={1} />],
-  ['Pagination, rounded', () => <Pagination onChange={noop} pageSizeLabel="n" count={3} page={1} variant="rounded" />],
-  ['Pagination, dots', () => <Pagination onChange={noop} pageSizeLabel="n" count={3} page={1} variant="dots" />],
-  ['Tabs, pills', () => <Tabs onChange={noop} closeTabLabel="x" variant="pills" items={TABS} value="a" />],
-  ['ToggleGroup', () => <ToggleGroup options={OPTIONS} value="a" />],
-  ['ToggleGroup, gradient', () => <ToggleGroup gradient options={OPTIONS} value="a" />],
-  ['Toggle', () => <Toggle value="a" selected>a</Toggle>],
-  ['Toggle, gradient', () => <Toggle value="a" selected gradient>a</Toggle>],
-  ['RadioGroup, buttons', () => <RadioGroup variant="buttons" options={OPTIONS} value="a" />],
-  ['RadioGroup, buttons, gradient', () => <RadioGroup variant="buttons" gradient options={OPTIONS} value="a" />],
-  ['Badge, gradient', () => <Badge variant="gradient" badgeContent={3}>a</Badge>],
-  ['Badge, gradient, shimmer', () => <Badge variant="gradient" shimmer badgeContent={3}>a</Badge>],
-  ['Card, gradient', () => <Card variant="gradient" interactive>a</Card>],
+const OWN: Row[] = [
+  ['solid Button', () => <Button>ok</Button>, [':hover']],
+  ['Pagination, default', () => <Pagination onChange={noop} pageSizeLabel="n" count={3} page={1} />, PAGE],
+  ['Pagination, rounded', () => <Pagination onChange={noop} pageSizeLabel="n" count={3} page={1} variant="rounded" />, PAGE],
+  ['Pagination, dots', () => <Pagination onChange={noop} pageSizeLabel="n" count={3} page={1} variant="dots" />, PAGE],
+  ['Tabs, pills', () => <Tabs onChange={noop} closeTabLabel="x" variant="pills" items={TABS} value="a" />, ['.MuiTab-root.Mui-selected:hover']],
+  ['ToggleGroup', () => <ToggleGroup options={OPTIONS} value="a" />, ['.Mui-selected:hover']],
+  ['ToggleGroup, gradient', () => <ToggleGroup gradient options={OPTIONS} value="a" />, ['.Mui-selected', '.Mui-selected:hover']],
+  ['Toggle', () => <Toggle value="a" selected>a</Toggle>, ['.Mui-selected:hover']],
+  ['Toggle, gradient', () => <Toggle value="a" selected gradient>a</Toggle>, ['.Mui-selected']],
+  ['RadioGroup, buttons', () => <RadioGroup variant="buttons" options={ONE} value="a" />, [':hover']],
+  ['RadioGroup, buttons, gradient', () => <RadioGroup variant="buttons" gradient options={ONE} value="a" />, [REST, ':hover']],
+  ['Badge, gradient', () => <Badge variant="gradient" badgeContent={3}>a</Badge>, ['.MuiBadge-badge']],
+  ['Badge, gradient, shimmer', () => <Badge variant="gradient" shimmer badgeContent={3}>a</Badge>, ['.MuiBadge-badge']],
+  ['Card, gradient', () => <Card variant="gradient" interactive>a</Card>, [':hover']],
+  ['Stepper, the current step', () => <Stepper variant="non-linear" steps={STEPS} activeId="a" />, [':hover']],
+  ['Stepper, a done step', () => <Stepper variant="non-linear" steps={STEPS} activeId="b" completed={new Set(['a'])} />, [':hover']],
+  ['ScrollArea, back to top', () => <ScrollArea regionLabel="List" scrollToTopButton scrollToTopLabel="Top">a</ScrollArea>, [':hover']],
 ];
 
+const CHIP = ['.MuiChip-clickable:hover', '.MuiChip-clickable.Mui-focusVisible', '.MuiChip-deletable.Mui-focusVisible'];
+const AVATAR = ['.MuiChip-avatarColorPrimary'];
+
 /** MUI's own, and the Chip that is one: painted by the theme's overrides. */
-const MUI: Array<[string, () => ReactElement]> = [
-  ['Chip, clickable', () => <Chip label="a" color="primary" onClick={noop} />],
-  ['Chip, deletable', () => <Chip label="a" color="primary" deletable onDelete={noop} />],
-  ['raw MuiButton', () => <MuiButton variant="contained">a</MuiButton>],
-  ['raw MuiFab', () => <MuiFab color="primary">a</MuiFab>],
-  ['raw MuiChip, clickable', () => <MuiChip label="a" color="primary" onClick={noop} />],
-  ['raw MuiChip, deletable', () => <MuiChip label="a" color="primary" onDelete={noop} />],
-  ['Chip, filled, its avatar at rest', () => <Chip label="a" color="primary" avatarSrc="a.png" />],
-  ['Chip, outlined, its avatar at rest', () => <Chip label="a" color="primary" variant="outlined" avatarSrc="a.png" />],
-  ['Chip, soft, its avatar at rest', () => <Chip label="a" color="primary" variant="soft" avatarSrc="a.png" />],
-  ['raw MuiChip, its avatar at rest', () => <MuiChip label="a" color="primary" avatar={<MuiAvatar>AB</MuiAvatar>} />],
-  ['raw MuiPagination', () => <MuiPagination count={3} page={1} color="primary" />],
+const MUI: Row[] = [
+  ['Chip, clickable', () => <Chip label="a" color="primary" onClick={noop} />, CHIP],
+  ['Chip, deletable', () => <Chip label="a" color="primary" deletable onDelete={noop} />, CHIP],
+  ['raw MuiButton', () => <MuiButton variant="contained">a</MuiButton>, [':hover']],
+  ['raw MuiFab', () => <MuiFab color="primary">a</MuiFab>, [':hover']],
+  ['raw MuiChip, clickable', () => <MuiChip label="a" color="primary" onClick={noop} />, CHIP],
+  ['raw MuiChip, deletable', () => <MuiChip label="a" color="primary" onDelete={noop} />, CHIP],
+  ['Chip, filled, its avatar at rest', () => <Chip label="a" color="primary" avatarSrc="a.png" />, AVATAR],
+  ['Chip, outlined, its avatar at rest', () => <Chip label="a" color="primary" variant="outlined" avatarSrc="a.png" />, AVATAR],
+  ['Chip, soft, its avatar at rest', () => <Chip label="a" color="primary" variant="soft" avatarSrc="a.png" />, AVATAR],
+  ['raw MuiChip, its avatar at rest', () => <MuiChip label="a" color="primary" avatar={<MuiAvatar>AB</MuiAvatar>} />, AVATAR],
+  ['raw MuiPagination', () => <MuiPagination count={3} page={1} color="primary" />, ['.Mui-selected:hover', '.Mui-selected.Mui-focusVisible']],
 ];
 
 describe('the fixture', () => {
@@ -117,31 +158,26 @@ describe('the fixture', () => {
   });
 });
 
-describe.each([...OWN, ...MUI])('%s', (_name, node) => {
-  it('paints the `hover` the host states', () => paintsHover(fillsIn(cssOf(held(STATED), node())), STATED));
-  it('paints the computed one where the host states none', () => paintsHover(fillsIn(cssOf(held(), node())), COMPUTED));
+describe.each([...OWN, ...MUI])('%s', (_name, node, states) => {
+  it('paints the `hover` the host states', () => paintsEach(cssOf(held(STATED), node()), states, STATED));
+  it('paints the computed one where the host states none', () => paintsEach(cssOf(held(), node()), states, COMPUTED));
 });
 
 describe('under a bare MUI theme, whose roles have no `hover`', () => {
-  it.each(OWN)('%s paints the computed fill, never undefined', (_name, node) => {
-    const fills = fillsIn(cssOf(PLAIN, node()));
-    paintsHover(fills, COMPUTED);
-    expect(fills.join(' ')).not.toContain('undefined');
+  // No override here, so what the component paints is its own rule.
+  it.each(OWN)('%s paints the computed fill, never undefined', (_name, node, states) => {
+    const css = cssOf(PLAIN, node());
+    paintsEach(css, states, COMPUTED);
+    expect(fillsIn(css).join(' ')).not.toContain('undefined');
   });
 
-  it.each(MUI)('%s paints it once the host adds `hoverFillOverrides()`', (_name, node) => {
+  it.each(MUI)('%s paints it once the host adds `hoverFillOverrides()`', (_name, node, states) => {
     const theme = createTheme({ palette: { primary: ROLE }, components: hoverFillOverrides() });
-    paintsHover(fillsIn(cssOf(theme, node())), COMPUTED);
+    paintsEach(cssOf(theme, node()), states, COMPUTED);
   });
 });
 
 describe('the overrides', () => {
-  it.each(['.Mui-selected:hover', '.Mui-selected.Mui-focusVisible'])('end a selected page on `hover` in %s', (state) => {
-    const css = cssOf(held(STATED), <MuiPagination count={3} page={1} color="primary" />);
-    const own = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => rule[1]?.trim().endsWith(state));
-    expect(fillsIn(own.map((rule) => rule[2]).join(';')).at(-1)).toBe(STATED);
-  });
-
   it('emit nothing for a role whose `dark` holds', () => {
     const fine = { ...ROLE, main: '#1565c0', dark: '#0d47a1', contrastText: '#fff' };
     const ruled = (components: ThemeOptions['components']) =>
@@ -158,6 +194,18 @@ describe('the overrides', () => {
       // The avatar inside an outlined chip is a fill of its own: its rule is not the chip's.
     ].flatMap((node) => fillsIn(cssOf(held(STATED), node).replace(/[^{}]*avatarColor[^{}]*\{[^}]*\}/g, '')));
     expect(fills.filter((fill) => fill.includes(STATED) && !fill.startsWith('var'))).toEqual([]);
+  });
+});
+
+describe('the neutral ToggleGroup, whose role is made of greys', () => {
+  it('holds the hovered option under its ink, from the greys a host states', () => {
+    const [main, dark] = ['#3eb28b', ROLE.dark];
+    const theme = createTheme({ palette: { grey: { 700: main, 800: dark } } });
+    const contrastText = theme.palette.getContrastText(main);
+    const fill = hoverFill({ main, dark, contrastText });
+    expect(fill).not.toBe(dark);
+    const css = cssOf(theme, <ToggleGroup color="neutral" options={OPTIONS} value="a" />);
+    expect(paintedIn(css, '.Mui-selected:hover')).toBe(compact(fill));
   });
 });
 
@@ -179,5 +227,16 @@ describe('the surfaces that write a gradient', () => {
     const fills = fillsIn(cssOf(theme, <Card variant="gradient" interactive>a</Card>));
     expect(fills.some((fill) => fill.includes(compact(`${STATED}, ${stop}`)))).toBe(true);
     expect(exactSeen(INK, stop)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('a component that fills an MUI `Fab` itself', () => {
+  it('writes ScrollArea\'s arrow in the ink of the fill, not in the one MUI solved for its grey', () => {
+    // White, so it is not the ink the `Fab` has by itself.
+    const white = createTheme({ palette: { primary: { main: '#5f61e7', contrastText: '#fff' } } });
+    const css = cssOf(white, <ScrollArea regionLabel="List" scrollToTopButton scrollToTopLabel="Top">a</ScrollArea>);
+    const rest = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => /MuiFab-root$/.test(rule[1]?.trim() ?? ''));
+    const inks = rest.flatMap((rule) => [...(rule[2] ?? '').matchAll(/(?:^|;)color:([^;]*)/g)].map((ink) => ink[1]));
+    expect(inks.at(-1)).toBe('#fff');
   });
 });
