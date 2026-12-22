@@ -1,13 +1,29 @@
 /** How a scrolling box's `style` padding and its `p` props share the content container. */
-import { I18nManager, Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { I18nManager, StyleSheet, type ViewStyle } from 'react-native';
 
 import type { NativeBoxLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
 
 const isPadding = ([key]: [string, unknown]) => key.startsWith('padding');
 
-/** Whether a browser takes this string as a padding: it discards `auto` and a bare `16`. */
-const isCssLength = (value: string) => value.includes('(') || value.trim().split(/\s+/u).every((part) => /^(0|\+?(\d*\.)?\d+(%|[a-z]+))$/iu.test(part));
+/** One length, percentage or zero, or one function such as `calc()`: never two values. */
+const ONE_LENGTH = /^([+-]?(0+|0*\.0+)|\+?(\d*\.)?\d+(e[+-]?\d+)?(%|[a-z]+))$/iu;
+const ONE_FUNCTION = /^[a-z-]+\(((?!\)\s).)*\)$/iu;
+
+type Browser = { CSS?: { supports?: (property: string, value: string) => boolean } };
+
+/**
+ * Whether a browser draws this string as a padding: it discards `auto`, a bare
+ * `16` and, in react-native-web, two values. The browser is asked, by a side's
+ * own property, which takes one value; where there is none to ask (a device),
+ * the string's shape answers.
+ */
+function isCssLength(value: string): boolean {
+  const { CSS: css } = globalThis as Browser;
+  if (css?.supports) return css.supports('padding-left', value);
+  const one = value.trim();
+  return ONE_LENGTH.test(one) || ONE_FUNCTION.test(one);
+}
 
 /**
  * A scrolling box's `style`, its padding apart: padding arranges the content,
@@ -84,54 +100,6 @@ export function yieldToStylePadding<L extends NativeBoxLayout>(layout: L, paddin
     ...(paddingLeft === undefined ? {} : { paddingStart: paddingLeft }),
     ...(paddingRight === undefined ? {} : { paddingEnd: paddingRight }),
   } as unknown as L;
-}
-
-/** The names a `style`'s start and end go by, the one a device lets win first. */
-const STARTS = ['paddingInlineStart', 'paddingStart'];
-const ENDS = ['paddingInlineEnd', 'paddingEnd'];
-
-/**
- * A number the `style` gives under the first of these names, as the content
- * draws it: react-native-web lets a `padding` written after a side's key take
- * the side back, unless that key is `paddingInline`.
- */
-function drawnValue(style: Record<string, unknown>, names: string[]): number | undefined {
-  const name = names.find((key) => typeof style[key] === 'number');
-  if (name === undefined) return undefined;
-  const order = Object.keys(style);
-  const retaken = Platform.OS === 'web' && name !== 'paddingInline' && typeof style.padding === 'number' && order.indexOf('padding') > order.indexOf(name);
-  return style[retaken ? 'padding' : name] as number;
-}
-
-/** Puts the `style`'s start or end on the physical `side` it lands on. */
-function settleSide(drawn: Record<string, unknown>, style: Record<string, unknown>, padding: Record<string, unknown>, side: string, names: string[], logicalWins: boolean): void {
-  // Under a percentage the box keeps the string, and the content draws its 0.
-  const value = drawnValue(style, names) ?? drawnValue(padding, names);
-  const physical = typeof style[side] === 'number';
-  if (value === undefined && !physical) return;
-  if (value !== undefined && (!physical || logicalWins)) drawn[side] = value;
-  // The side is settled: a start or end left here would be read as the other one.
-  names.forEach((name) => delete drawn[name]);
-}
-
-/**
- * What a scrolling box's content draws across, for `contentWidth`: the yield,
- * then the `style`, whose start or end is put on the physical side it lands on,
- * where it also takes over a `pl` or `pr` the yield left.
- */
-export function drawnPadding<L extends NativeBoxLayout>(layout: L, padding: ViewStyle, around: ViewStyle): ViewStyle {
-  const style: Record<string, unknown> = { ...padding, ...around };
-  const drawn: Record<string, unknown> = { ...yieldToStylePadding(layout, padding), ...style };
-  const horizontal = drawnValue(style, ['paddingInline']);
-  if (horizontal !== undefined) drawn.paddingHorizontal = horizontal;
-  // With React Native's swap, left and right name the start and end too.
-  const mirrored = I18nManager.isRTL && !I18nManager.doLeftAndRightSwapInRTL;
-  const [start, end] = mirrored ? ['paddingRight', 'paddingLeft'] : ['paddingLeft', 'paddingRight'];
-  // Without the swap, a device draws the start or end over the physical side it shares.
-  const logicalWins = Platform.OS !== 'web' && !I18nManager.doLeftAndRightSwapInRTL;
-  settleSide(drawn, style, padding as Record<string, unknown>, start, STARTS, logicalWins);
-  settleSide(drawn, style, padding as Record<string, unknown>, end, ENDS, logicalWins);
-  return drawn as ViewStyle;
 }
 
 /**

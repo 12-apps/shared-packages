@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { I18nManager, Platform, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
@@ -144,140 +144,112 @@ describe('Box (native): grid and container', () => {
     await waitFor(() => expect(cellOf('item').style.maxWidth).toMatch(/^100\.\d+%$/u));
   });
 
-  // The style's padding wins over `p` on a scroller (FUT-8210), so its cells are sized with it too.
-  it.each(['paddingHorizontal', 'paddingInline', 'paddingInlineStart'])('sizes a scrolling grid\'s cells inside a style\'s %s, not p', async (key) => {
-    const cells = ['a', 'b'].map((id) => <Box key={id} dataTestId={id} />);
-    const asProps = key === 'paddingInlineStart' ? { pl: 3, pr: 1 } : { px: 3 };
-    render(
-      <>
-        <Box columns={2} gap={2} scroll p={1} style={{ [key]: 24 }} dataTestId="scrolling">{cells}</Box>
-        <Box columns={2} gap={2} {...asProps} dataTestId="still">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
-      </>,
-    );
-    layOut(screen.getByTestId('scrolling'), 200);
-    layOut(screen.getByTestId('still'), 200);
-    await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
-    await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
-  });
-
-  it.each([
-    ['inside p under a null style padding', { style: { paddingLeft: null as unknown as number, paddingRight: null as unknown as number }, scroll: true }, { px: 3 }],
-    ['inside a percentage padding\'s numbers, not p', { style: { paddingLeft: '10%', paddingRight: 24 }, scroll: true }, { pr: 3, pl: 0 }],
-    ['inside p when it does not scroll, whatever the style\'s padding', { style: { padding: 40 } }, { px: 3 }],
-  ] satisfies Array<[string, Partial<React.ComponentProps<typeof Box>>, Partial<React.ComponentProps<typeof Box>>]>)('sizes a grid\'s cells %s', async (_name, under, same) => {
-    render(
-      <>
-        <Box columns={2} gap={2} p={3} {...under} dataTestId="under">{['a', 'b'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
-        <Box columns={2} gap={2} {...same} dataTestId="same">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
-      </>,
-    );
-    layOut(screen.getByTestId('under'), 200);
-    layOut(screen.getByTestId('same'), 200);
-    await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
-    await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
-  });
-
-  /** The grid's cells are those of a still box whose left padding is `taken`: what the content draws across. */
-  const sizedInside = async (element: React.ReactElement, taken: number) => {
-    render(
-      <>
-        {element}
-        <Box columns={2} gap={2} style={{ paddingLeft: taken }} dataTestId="still">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
-      </>,
-    );
-    layOut(screen.getByTestId('under'), 200);
-    layOut(screen.getByTestId('still'), 200);
+  /** The View that arranges a scroller's children where the box measures it, else `null` (FUT-8210). */
+  const arrangingOf = (id: string): HTMLElement | null => {
+    const content = screen.getByTestId(`${id}-viewport`).firstElementChild as HTMLElement;
+    const parent = cellOf('a').parentElement as HTMLElement;
+    return parent === content ? null : parent;
+  };
+  const pair = <>{['a', 'b'].map((id) => <Box key={id} dataTestId={id} />)}</>;
+  /** The cells are those of a box of `width` with no padding of its own. */
+  const sizedAs = async (width: number) => {
+    render(<Box columns={2} gap={2} dataTestId="still">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>);
+    layOut(screen.getByTestId('still'), width);
     await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
     await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
   };
-  const under = (props: Partial<React.ComponentProps<typeof Box>>) => (
-    <Box columns={2} gap={2} {...props} dataTestId="under">{['a', 'b'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
-  );
 
-  // Without the right-to-left swap, the style's start and end take the side of `pl` or `pr` they land on.
+  // A scroller's width is not counted: the View that arranges the children is measured.
+  // Each width is what react-native-web draws in a 400 px box, which a count of the keys got wrong.
   it.each([
-    ['both inline keys', { paddingInlineStart: 40, paddingInlineEnd: 24 }, 64, 64],
-    ['start and end', { paddingStart: 23, paddingEnd: 41 }, 64, 64],
-    ['a start alone, beside the other p side', { paddingStart: 41 }, 57, 49],
-    ['an inline end alone', { paddingInlineEnd: 41 }, 49, 57],
-    ['a right and a start', { paddingLeft: null as unknown as number, paddingRight: 41, paddingStart: 57 }, 98, 49],
-    ['a percentage beside an inline end', { paddingTop: '10%', paddingInlineEnd: 41 }, 49, 57],
-  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style'], number, number]>)('sizes a scrolling grid\'s cells beside pl and pr as its content is padded: %s', async (_name, style, ltr, rtl) => {
-    const manager = I18nManager as { isRTL?: boolean };
-    const before = manager.isRTL;
-    try {
-      for (const [isRTL, taken] of [[false, ltr], [true, rtl]] as const) {
-        manager.isRTL = isRTL;
-        await sizedInside(under({ scroll: true, pl: 1, pr: 2, style }), taken);
-        cleanup();
-      }
-    } finally {
-      manager.isRTL = before;
-    }
+    ['a percentage start beside a padding', { paddingStart: '10%', padding: 41 }, 318],
+    ['a percentage end beside paddingHorizontal', { paddingInlineEnd: '5%', paddingHorizontal: 41 }, 319],
+    ['a start beside paddingHorizontal and a padding written last', { paddingStart: 41, paddingHorizontal: 41, padding: 0 }, 318],
+    ['paddingInline and a start before a padding', { paddingInline: 41, paddingStart: 41, padding: 0 }, 318],
+    ['an end beside pl and pr, at the width Chrome draws right to left', { paddingEnd: 23 }, 329],
+    ['a left, an inline end and a start', { paddingLeft: 41, paddingInlineEnd: 41, paddingStart: 0 }, 318],
+    ['a left and an inline end', { paddingLeft: 4, paddingInlineEnd: 30 }, 366],
+    ['a percentage padding', { padding: '10%' }, 320],
+    ['no style', undefined, 344],
+  ] as Array<[string, React.ComponentProps<typeof Box>['style'], number]>)('sizes a scrolling grid\'s cells from what its content measures: %s', async (_name, style, width) => {
+    render(<Box columns={2} gap={2} scroll pl={1} pr={6} style={style} dataTestId="under">{pair}</Box>);
+    layOut(screen.getByTestId('under'), 400);
+    // Stacked until the content is measured, as before the first measure of any grid.
+    expect(cellOf('a').style.flexBasis).toBe('');
+    layOut(arrangingOf('under') as HTMLElement, width);
+    await sizedAs(width);
+  });
+
+  it('measures the content again when it is resized', async () => {
+    render(<Box columns={2} gap={2} scroll style={{ paddingLeft: 4 }} dataTestId="under">{pair}</Box>);
+    layOut(arrangingOf('under') as HTMLElement, 300);
+    await waitFor(() => expect(cellOf('a').style.flexBasis).not.toBe(''));
+    layOut(arrangingOf('under') as HTMLElement, 123);
+    await sizedAs(123);
+  });
+
+  it('arranges the children in the measured View and pads around it', () => {
+    render(<Box columns={2} gap={2} scroll p={1} align="center" style={{ paddingLeft: 4 }} dataTestId="under">{pair}</Box>);
+    const arranging = arrangingOf('under') as HTMLElement;
+    expect(arranging).toHaveStyle({ flexGrow: '1', flexDirection: 'column', alignItems: 'center', paddingLeft: '0px' });
+    expect(arranging.parentElement).toHaveStyle({ flexGrow: '1', paddingLeft: '4px', paddingRight: '8px' });
+    expect((arranging.parentElement as HTMLElement).style.alignItems).toBe('');
+  });
+
+  it('reports the outer box to the caller\'s onLayout', async () => {
+    const onLayout = vi.fn();
+    render(<Box columns={2} gap={2} scroll style={{ paddingLeft: 4 }} onLayout={onLayout} dataTestId="under">{pair}</Box>);
+    layOut(screen.getByTestId('under'), 400);
+    await waitFor(() => expect(onLayout).toHaveBeenCalled());
+    layOut(arrangingOf('under') as HTMLElement, 366);
+    await waitFor(() => expect(cellOf('a').style.flexBasis).not.toBe(''));
+    expect(onLayout.mock.calls.map(([event]) => event.nativeEvent.layout.width)).toEqual([400]);
+  });
+
+  it('gives a scrolling container\'s entries the width its content measures', async () => {
+    render(
+      <Box scroll container="shell" style={{ paddingHorizontal: 24 }} dataTestId="under">
+        <Box below={{ container: 'shell', width: 300, hidden: true }} dataTestId="a" />
+      </Box>,
+    );
+    layOut(screen.getByTestId('under'), 320);
+    layOut(screen.getByTestId('a').parentElement as HTMLElement, 272);
+    await waitFor(() => expect(screen.getByTestId('a')).toHaveStyle({ display: 'none' }));
+  });
+
+  // RN places an absolute child against its nearest positioned View: the measured one must not be it.
+  it('leaves an absolute child of a scroller placed against the content container', () => {
+    render(<Box columns={2} scroll dataTestId="under">{pair}</Box>);
+    expect(getComputedStyle(arrangingOf('under') as HTMLElement).position).toBe('static');
   });
 
   it.each([
-    // With the swap, left and right name the start and end too, so `pl` and `pr` turn with the text.
-    ['a start alone, with the swap', true, 'ios', { paddingStart: 41 }, 57, 57],
-    ['a left and an end, with the swap', true, 'ios', { paddingLeft: 41, paddingEnd: 5 }, 46, 46],
-    // A percentage is skipped, and the content's 0 under it still takes the side from `pl` or `pr`.
-    ['a percentage start', false, 'web', { paddingStart: '10%' }, 16, 8],
-    ['a left and a start on one side, on the web', false, 'web', { paddingLeft: 40, paddingStart: 24 }, 56, 64],
-    ['a left and a start on one side, on a device without the swap', false, 'ios', { paddingLeft: 40, paddingStart: 24 }, 40, 64],
-  ] satisfies Array<[string, boolean, string, React.ComponentProps<typeof Box>['style'], number, number]>)('sizes a scrolling grid\'s cells beside pl and pr: %s', async (_name, swap, os, style, ltr, rtl) => {
-    const manager = I18nManager as { isRTL?: boolean; doLeftAndRightSwapInRTL?: boolean };
-    const platform = Platform as { OS: string };
-    const before = { isRTL: manager.isRTL, swap: manager.doLeftAndRightSwapInRTL, os: platform.OS };
-    platform.OS = os;
-    manager.doLeftAndRightSwapInRTL = swap;
-    try {
-      for (const [isRTL, taken] of [[false, ltr], [true, rtl]] as const) {
-        manager.isRTL = isRTL;
-        await sizedInside(under({ scroll: true, pl: 1, pr: 2, style }), taken);
-        cleanup();
-      }
-    } finally {
-      platform.OS = before.os;
-      manager.isRTL = before.isRTL;
-      manager.doLeftAndRightSwapInRTL = before.swap;
-    }
+    ['grid', { columns: 2 }],
+    ['container', { container: 'shell' }],
+  ] satisfies Array<[string, Partial<React.ComponentProps<typeof Box>>]>)('keeps a scrolling %s\'s child mounted when its style gains or loses a padding', (_name, props) => {
+    const onMount = vi.fn();
+    const box = (style?: React.ComponentProps<typeof Box>['style']) => (
+      <Box scroll {...props} style={style}><Counter onMount={onMount} /></Box>
+    );
+    const { rerender } = render(box());
+    fireEvent.click(screen.getByTestId('count'));
+    rerender(box({ paddingHorizontal: 24 }));
+    rerender(box());
+    expect(screen.getByTestId('count').textContent).toBe('1');
+    expect(onMount).toHaveBeenCalledTimes(1);
   });
 
-  // Placed on the right in right-to-left, the start must not be read again as the left.
-  it.each([
-    ['a start', { paddingStart: 41 }],
-  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style']]>)('counts %s once in right-to-left without the swap, with no p beside it', async (_name, style) => {
-    const manager = I18nManager as { isRTL?: boolean };
-    const before = manager.isRTL;
-    manager.isRTL = true;
-    try {
-      await sizedInside(under({ scroll: true, style }), 41);
-    } finally {
-      manager.isRTL = before;
-    }
+  it('arranges a scroller with no grid and no container on its content container', () => {
+    render(<Box scroll gap={2} style={{ paddingHorizontal: 24 }} dataTestId="under"><Box dataTestId="a" /></Box>);
+    expect(screen.getByTestId('a').parentElement).toBe(screen.getByTestId('under-viewport').firstElementChild);
   });
 
-  // The style's inline key and its padding: react-native-web draws a side key or the `padding`,
-  // whichever was written last, and `paddingInline` over it either way; a device draws the inline key.
-  it.each([
-    ['a box that does not scroll', 'web', { style: { paddingInlineStart: 0, padding: 40 } }, 80],
-    ['a scroller, on the web', 'web', { scroll: true, style: { paddingInlineStart: 0, padding: 40 } }, 80],
-    ['a scroller whose inline key is last, on the web', 'web', { scroll: true, style: { padding: 0, paddingInlineStart: 40 } }, 40],
-    ['a scroller whose padding is last, on the web', 'web', { scroll: true, style: { padding: 40, paddingInlineStart: 0 } }, 40],
-    ['a scroller with a start before the padding, on the web', 'web', { scroll: true, style: { paddingStart: 0, padding: 40 } }, 80],
-    ['a scroller with paddingInline before the padding, on the web', 'web', { scroll: true, style: { paddingInline: 8, padding: 40 } }, 16],
-    ['a scroller with an inline end beside paddingHorizontal, on the web', 'web', { scroll: true, style: { paddingInlineEnd: 0, paddingHorizontal: 40 } }, 40],
-    ['a scroller, on a device', 'ios', { scroll: true, style: { paddingInlineStart: 0, padding: 40 } }, 40],
-    ['a scroller with paddingInline, on a device', 'ios', { scroll: true, style: { paddingInline: 8, padding: 40 } }, 16],
-  ] satisfies Array<[string, string, Partial<React.ComponentProps<typeof Box>>, number]>)('sizes the cells of an inline key beside padding in %s', async (_name, os, props, taken) => {
-    const platform = Platform as { OS: string };
-    const before = platform.OS;
-    platform.OS = os;
-    try {
-      await sizedInside(under(props), taken);
-    } finally {
-      platform.OS = before;
-    }
+  it('counts the padding of a grid box that does not scroll', async () => {
+    render(<Box columns={2} gap={2} style={{ padding: 40 }} dataTestId="under">{pair}</Box>);
+    const under = screen.getByTestId('under');
+    expect(cellOf('a').parentElement).toBe(under);
+    layOut(under, 200);
+    await sizedAs(120);
   });
 
   it.each(['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd'])('takes %s off the content width', (key) => {

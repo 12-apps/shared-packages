@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nManager, Platform, Text, View } from 'react-native';
 
 import { Box } from './Box.native';
@@ -11,6 +11,8 @@ import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const theme = createUiTheme();
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Box (native)', () => {
   it('turns spacing units into px on the theme scale', () => {
@@ -558,11 +560,37 @@ describe('Box (native), scroll', () => {
     ['0', '0px 0px 0px 0px'],
     ['10%', '0px 0px 0px 0px'],
     ['2em', '0px 0px 0px 0px'],
-    ['4px 8px', '0px 0px 0px 0px'],
+    ['4px 8px', '8px 8px 8px 8px'],
     ['calc(4px + 1%)', '0px 0px 0px 0px'],
   ])('takes p away under a padding of \'%s\' only where a browser draws it', (value, sides) => {
     const style = { padding: value as `${number}%` };
     expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides);
+  });
+
+  // Without a browser to ask (a device, this runner) the string's shape answers; with one, `CSS.supports` does.
+  it.each([
+    ['4px 8px', false, false],
+    ['10px 20px', false, false],
+    ['calc(4px) calc(8px)', false, false],
+    ['1e1%', true, true],
+    ['0.0', true, true],
+    ['inherit', false, true],
+    ['10foo', true, false],
+    [' 10px ', true, true],
+    ['+10px', true, true],
+    ['.5em', true, true],
+    ['10PX', true, true],
+  ])('reads the padding \'%s\' as drawn: %s by its shape, %s by the browser\'s answer', (value, byShape, byBrowser) => {
+    const style = { padding: value as `${number}%` };
+    const sides = (drawn: boolean) => (drawn ? '0px 0px 0px 0px' : '8px 8px 8px 8px');
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides(byShape));
+    cleanup();
+    vi.stubGlobal('CSS', { supports: (property: string) => property === 'padding-left' && byBrowser });
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides(byBrowser));
+  });
+
+  it('keeps a string no browser draws on the box, with the rest of the style', () => {
+    expect(splitStylePadding({ marginTop: 2, padding: '16' as `${number}%` }).around).toEqual({ marginTop: 2, padding: '16' });
   });
 
   it('keeps p under a padding of \'auto\' beside pl and pr, and under \'auto\' on one side of numbers', () => {
@@ -596,7 +624,8 @@ describe('Box (native), scroll', () => {
   ])('lets %s win over gap on a scroller', (_name, gap, longhand, grid, all, one) => {
     render(<Box scroll {...longhand} {...grid} dataTestId="first" />);
     const { scroller } = draw(<Box scroll gap={gap} {...longhand} {...grid} dataTestId="s" />);
-    const inline = (scroller.firstElementChild as HTMLElement).style.cssText;
+    // The content container, or for a grid the measured View inside it.
+    const inline = (scroller.querySelector('[style*="gap"]') as HTMLElement).style.cssText;
     const written = [...inline.matchAll(/(?<![a-z])(gap|row-gap|column-gap): ([^;]+)/gu)].map(([, name, value]) => `${name} ${value}`);
     expect([written[0], written.filter((entry) => entry === one)]).toEqual([`gap ${all}`, [one]]);
   });
