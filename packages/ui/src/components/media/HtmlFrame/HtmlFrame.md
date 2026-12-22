@@ -32,7 +32,10 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
   white paper. Want an edge? Put it in a `Box bordered`. The exception is a
   document that goes dark itself: one with its own dark colours, or, on the
   web, one that declares `color-scheme: dark`, or `light dark` on a system set
-  to dark. The browser then draws it with a dark ground and light text.
+  to dark. The browser then draws its own dark ground, but a text colour the
+  document sets itself stays: dark text on that ground cannot be read. A
+  document that sets its text colour sets its ground too, or declares
+  `color-scheme: light`.
 
 ## What to know
 

@@ -938,7 +938,7 @@ Device capabilities a screen draws, with one implementation per platform.
 ### HtmlFrame
 **Purpose**: One whole HTML document, shown and nothing more (web AND React Native)
 **Use Cases**: Previewing the e-mail a template will send or a page about to be printed, instead of an `<iframe srcDoc>` in the screen. Not for a page at an address, nor a video (`VideoEmbed`)
-**Features**: `html`, `title` (the accessible name), `width` (default `100%`) and `height` in px or a percentage; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground and no border in both themes. Native: `react-native-webview` (optional peer)
+**Features**: `html`, `title` (the accessible name), `width` (default `100%`) and `height` in px or a percentage; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
 **Native**: yes
 **Location**: `src/components/media/HtmlFrame`
 **Docs**: `src/components/media/HtmlFrame/HtmlFrame.md`
