@@ -213,6 +213,7 @@ describe('Toggle (native): frame', () => {
     expect(styleOf('t').minHeight).toBe('40px');
     expect(styleOf('t').alignSelf).toBe('flex-start');
     expect(styleOf('t').maxWidth).toBe('100%');
+    expect(styleOf('t').flexShrink).toBe('1');
   });
 
   it('spans the row when fullWidth', () => {

@@ -126,6 +126,8 @@ export function toggleFrame(theme: UiTheme, size: SizeValue, fullWidth: boolean)
     justifyContent: 'center',
     alignSelf: fullWidth ? 'stretch' : 'flex-start',
     ...(fullWidth ? { width: '100%' } : {}),
+    // A React Native row does not shrink its children: without this a long label pushes past the screen.
+    flexShrink: 1,
     maxWidth: '100%',
     minHeight: fieldHeightPx(theme.fieldHeight, size),
     paddingHorizontal: TOGGLE_SIZES[size].paddingPx[1],
