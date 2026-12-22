@@ -22,6 +22,7 @@ import {
   rippleUnderLabelStyles,
   buttonUnderlineStyles,
   buttonEmphasis,
+  buttonInline,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
@@ -270,7 +271,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ripple,
       active,
       underline,
-      weight, minTapHeight,
+      weight, minTapHeight, inline,
       children,
       disabled,
       progress,
@@ -321,7 +322,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={press.onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        sx={[buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
+        sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}

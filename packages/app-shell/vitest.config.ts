@@ -25,6 +25,9 @@ export default defineConfig({
     // twice in a row (FUT-5315, discounts then ui) while every sibling passed. Same
     // bound as @12-apps/auth, notifications and report-builder; a hang still fails.
     testTimeout: 20_000,
+    // A suite's beforeAll warms its heavy lazy surface (terms-consent), so the slow transform runs under
+    // the hook limit, vitest's 10s default, which CI exceeded; same bound as @12-apps/shift and integration-log.
+    hookTimeout: 60_000,
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',

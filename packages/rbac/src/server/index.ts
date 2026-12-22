@@ -49,6 +49,7 @@ export {
   type RbacDb,
   type RbacDbClient,
   type RbacDbProvider,
+  type RbacTransactionOptions,
   type ResourceAssignmentDelegate,
   type ResourceAssignmentWhere,
   type RoleAssignmentDelegate,
@@ -94,6 +95,14 @@ export {
   type RoleWriteInput,
 } from './roles-store';
 export { tenantRoleSeedRows } from './template-store';
+
+// A host's own condition on a role grant, decided inside the grant's
+// transaction (FUT-2434).
+export type {
+  RbacRoleGrant,
+  RbacRoleGrantCheck,
+  RbacRoleGrantCheckOption,
+} from './role-grant-check';
 
 export {
   createTeamStore,
