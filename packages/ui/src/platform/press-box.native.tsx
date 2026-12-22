@@ -15,7 +15,8 @@ const WEB_BOX = { cursor: 'pointer', touchAction: 'manipulation' } as ViewStyle;
  */
 export const PressBox = React.forwardRef<View, PressableProps>((props, ref) => {
   const { style, disabled, children, ...rest } = props;
-  if (disabled || TOUCHES.some((name) => rest[name] !== undefined && rest[name] !== null)) {
+  const given = props as Record<string, unknown>;
+  if (disabled || TOUCHES.some((name) => Boolean(given[name]))) {
     return (
       <Pressable ref={ref} {...props}>
         {children}
