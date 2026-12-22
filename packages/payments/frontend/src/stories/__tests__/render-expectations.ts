@@ -650,6 +650,23 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     testIds: ["tender-split-option-CASH", "tender-split-confirm"],
     text: ["Left $82.00", "Pick a method"],
   },
+  // `pinActions` on and off, narrow and wide: the same controls in all four.
+  "TenderSplit/PinnedNarrow": {
+    testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
+  "TenderSplit/PinnedWide": {
+    testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
+  "TenderSplit/UnpinnedNarrow": {
+    testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
+  "TenderSplit/UnpinnedWide": {
+    testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
   // ------------------------------------------------- PaymentList (FUT-3591)
   // The one list at rest: the saved card comes chosen and Pagar is live; a new
   // buyer has nothing chosen; a hand-off store offers its one row; no door

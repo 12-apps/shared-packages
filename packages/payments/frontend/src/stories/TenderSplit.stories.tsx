@@ -51,17 +51,24 @@ function Host({
   currency,
   totalCents,
   tenders = TENDERS,
+  width = 360,
+  scrollerHeight,
+  pinActions,
 }: {
   copy: TenderSplitCopy;
   locale: string;
   currency: string;
   totalCents: number;
   tenders?: TenderOption<Tender>[];
+  width?: number;
+  /** Caps the panel's height, so it scrolls the way a short dialog does. */
+  scrollerHeight?: number;
+  pinActions?: boolean;
 }): JSX.Element {
   const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
   return (
-    <Box sx={{ width: 360, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
-      <Paper sx={{ p: 2.5 }}>
+    <Box sx={{ width, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Paper sx={{ p: 2.5, ...(scrollerHeight === undefined ? {} : { maxHeight: scrollerHeight, overflowY: "auto" }) }} data-testid="story-panel">
         <TenderSplit
           tenders={tenders}
           totalCents={totalCents}
@@ -70,6 +77,7 @@ function Host({
           currency={currency}
           onConfirm={setAnswer}
           onCancel={() => setAnswer(null)}
+          pinActions={pinActions}
         />
       </Paper>
       <Typography component="pre" variant="caption" data-testid="story-answer">
@@ -100,4 +108,44 @@ export const PricedPtBr: StoryObj = {
 export const EnUs: StoryObj = {
   name: "en-US, $82.00",
   render: () => <Host copy={EN_US_TENDER_SPLIT_COPY} locale="en-US" currency="USD" totalCents={8200} />,
+};
+
+/**
+ * `pinActions` in a padded panel too short for its cards. Pinned, cancel and
+ * confirm stay at the foot while the cards scroll behind them: side by side
+ * from 400px of split, one per row with the confirm on top below that. Not
+ * pinned, they come after the cards and the panel scrolls to reach them.
+ */
+function shortPanel(width: number, pinActions: boolean): JSX.Element {
+  return (
+    <Host
+      copy={PT_BR_TENDER_SPLIT_COPY}
+      locale="pt-BR"
+      currency="BRL"
+      totalCents={44440}
+      width={width}
+      scrollerHeight={260}
+      pinActions={pinActions}
+    />
+  );
+}
+
+export const PinnedNarrow: StoryObj = {
+  name: "Actions pinned, 360px",
+  render: () => shortPanel(360, true),
+};
+
+export const PinnedWide: StoryObj = {
+  name: "Actions pinned, 560px",
+  render: () => shortPanel(560, true),
+};
+
+export const UnpinnedNarrow: StoryObj = {
+  name: "Actions not pinned, 360px",
+  render: () => shortPanel(360, false),
+};
+
+export const UnpinnedWide: StoryObj = {
+  name: "Actions not pinned, 560px",
+  render: () => shortPanel(560, false),
 };

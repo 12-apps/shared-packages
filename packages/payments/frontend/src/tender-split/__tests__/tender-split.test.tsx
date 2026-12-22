@@ -18,7 +18,7 @@ const TENDERS: TenderOption<Tender>[] = [
   { id: 'DEBIT', label: 'Cartão de débito', icon: null, givesChange: false },
 ];
 
-function renderSplit(onCancel?: () => void) {
+function renderSplit(onCancel?: () => void, pinActions?: boolean) {
   const onConfirm = vi.fn();
   render(
     <TenderSplit
@@ -29,6 +29,7 @@ function renderSplit(onCancel?: () => void) {
       currency="BRL"
       onConfirm={onConfirm}
       onCancel={onCancel}
+      pinActions={pinActions}
     />,
   );
   return onConfirm;
@@ -152,5 +153,70 @@ describe('TenderSplit', () => {
     renderSplit(onCancel);
     fireEvent.click(screen.getByTestId('tender-split-cancel'));
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+});
+
+/** The rules emotion wrote for an element's own classes, container queries included. */
+function declaredFor(element: Element): string {
+  const own = [...element.classList].map((name) => `.${name}`);
+  return [...document.styleSheets]
+    .flatMap((sheet) => [...sheet.cssRules])
+    .map((rule) => rule.cssText)
+    .filter((css) => own.some((name) => css.includes(name)))
+    .join('\n')
+    .replace(/\s+/gu, ' ');
+}
+const root = (): HTMLElement => screen.getByTestId('tender-split');
+const cancel = (): HTMLElement => screen.getByTestId('tender-split-cancel');
+
+describe('TenderSplit pinActions', () => {
+  it('leaves the actions in the flow by default, the row itself the last child', () => {
+    renderSplit(vi.fn());
+    const row = confirm().parentElement!;
+    expect(root().lastElementChild).toBe(row);
+    expect([...row.children]).toEqual([cancel(), confirm()]);
+    const css = declaredFor(row);
+    expect(css).toContain('display: flex');
+    expect(css).toContain('justify-content: space-between');
+    expect(css).not.toMatch(/sticky|container|column-reverse|background/u);
+  });
+
+  it('draws the same markup for false as for a host that does not pass it', () => {
+    renderSplit(vi.fn());
+    const absent = root().outerHTML;
+    cleanup();
+    renderSplit(vi.fn(), false);
+    expect(root().outerHTML).toBe(absent);
+  });
+
+  it('sticks the last child to the foot of the scroller, on the paper colour', () => {
+    renderSplit(vi.fn(), true);
+    const foot = root().lastElementChild!;
+    expect(foot).toBe(confirm().parentElement!.parentElement);
+    const css = declaredFor(foot);
+    expect(css).toContain('position: sticky');
+    expect(css).toContain('bottom: 0');
+    expect(css).toContain('z-index: 1');
+    expect(css).toContain('background-color: #fff');
+    expect(css).toMatch(/container: tender-actions ?\/ ?inline-size/u);
+  });
+
+  it('stacks the confirm on top under 400px of foot and keeps the DOM order', () => {
+    renderSplit(vi.fn(), true);
+    const row = confirm().parentElement!;
+    expect([...row.children]).toEqual([cancel(), confirm()]);
+    const css = declaredFor(row);
+    expect(css).toMatch(/@container tender-actions \(max-width: 399\.98px\)/u);
+    expect(css).toContain('flex-direction: column-reverse');
+    expect(css).toContain('align-items: stretch');
+  });
+
+  it('pins the confirm alone when the host handles no cancel, and still answers', () => {
+    const onConfirm = renderSplit(undefined, true);
+    expect(screen.queryByTestId('tender-split-cancel')).toBeNull();
+    expect(declaredFor(confirm().parentElement!)).toContain('justify-content: flex-end');
+    fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
+    fireEvent.click(confirm());
+    expect(onConfirm).toHaveBeenCalledWith({ legs: [{ tender: 'CASH' }], changeCents: 0 });
   });
 });
