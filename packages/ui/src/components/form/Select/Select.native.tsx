@@ -156,8 +156,9 @@ function useOpenList({ disabled, inputRef, onOpen, onClose }: OpenListProps): {
   open: boolean;
   openList: () => void;
   triggerRef: React.RefObject<View | null>;
+  closeList: () => void;
   /** Closes the list; `then` runs after `onClose`. */
-  closeList: (then?: () => void) => void;
+  closeListThen: (then: () => void) => void;
 } {
   const [open, setOpen] = React.useState(false);
   const triggerRef = useTriggerFocus(inputRef, disabled);
@@ -169,14 +170,16 @@ function useOpenList({ disabled, inputRef, onOpen, onClose }: OpenListProps): {
     onOpen?.();
   };
 
-  const closeList = (then?: () => void): void => {
+  const closeListThen = (then: () => void): void => {
     if (!open) return;
     closing.current = () => {
       onClose?.();
-      then?.();
+      then();
     };
     setOpen(false);
   };
+  // Takes nothing: a device's `Modal` hands its event to whatever closes it.
+  const closeList = (): void => closeListThen(() => undefined);
 
   // Only once the list is gone: while it is mounted, react-native-web's focus trap takes
   // back any focus that leaves it. The option that held the focus went with the list, so
@@ -189,7 +192,7 @@ function useOpenList({ disabled, inputRef, onOpen, onClose }: OpenListProps): {
     callbacks();
   }, [open, triggerRef]);
 
-  return { open, openList, triggerRef, closeList };
+  return { open, openList, triggerRef, closeList, closeListThen };
 }
 
 /** The pulse bar, at the field's own height and corner. */
@@ -227,7 +230,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   } = resolveSelectProps(rawProps);
 
   const theme = useUiTheme();
-  const { open, openList, triggerRef, closeList } = useOpenList({ disabled, inputRef, onOpen, onClose });
+  const { open, openList, triggerRef, closeList, closeListThen } = useOpenList({ disabled, inputRef, onOpen, onClose });
   const [current, setCurrent] = useSelectValue(value, defaultValue);
   const labelId = React.useId();
   const helperId = React.useId();
@@ -243,7 +246,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
     const { option } = item;
     if (option === undefined) return;
     setCurrent(item.value);
-    closeList(() => onChange?.({ target: { value: item.value } }, option));
+    closeListThen(() => onChange?.({ target: { value: item.value } }, option));
   };
 
   return (
@@ -284,8 +287,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
             testID={`${ids.trigger}-list`}
             testIdFor={ids.option}
             onPick={pick}
-            // A device's `Modal` hands its event to this, which is no callback to run.
-            onClose={() => closeList()}
+            onClose={closeList}
           />
         ) : null}
       </View>
