@@ -1,0 +1,3 @@
+- XML entities in text are not decoded (`react-native-svg`): `&amp;` is drawn as written. Write the character itself.
+- A `<style>` block and `class` selectors are not applied; use presentation attributes. A tag `react-native-svg` does not know draws nothing.
+- The parser is lenient: XML broken inside the root (a mismatched tag) may draw in part, where the web leaves the box empty.

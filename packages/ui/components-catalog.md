@@ -129,6 +129,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/EmptyState`
 **Docs**: `src/components/data-display/EmptyState/EmptyState.md`
 
+### Drawing
+**Purpose**: An SVG document drawn from its text, the same on the web and on a device
+**Use Cases**: Floor plans, label layouts, diagrams or signatures a host holds as an SVG string
+**Features**: `svg` text, `width`/`height` box (the `viewBox` scales), decorative by default, `label` names it; web `<img>` data URI (no script, no injected DOM); broken text leaves the box empty
+**Native**: yes
+**Location**: `src/components/data-display/Drawing`
+**Docs**: `src/components/data-display/Drawing/Drawing.md`
+
 ### QRCode
 **Purpose**: A QR code a phone scans, drawn the same on the web and on a device
 **Use Cases**: Pay links, PIX, pairing a device, a station's ticket; any screen that shows a code instead of importing a QR library
