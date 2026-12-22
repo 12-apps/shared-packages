@@ -60,6 +60,16 @@ describe('Button inline (web)', () => {
     expect(screen.getByTestId('fix')).toHaveStyle(OWN_LINE);
   });
 
+  it('stays as wide as its label in the sentence, fullWidth or not', () => {
+    mockDevice({ width: 1280, coarse: false });
+    render(
+      <Button variant="text" inline fullWidth dataTestId="fix">
+        Reconnect it
+      </Button>,
+    );
+    expect(screen.getByTestId('fix')).toHaveStyle({ width: 'auto' });
+  });
+
   it('moves with the window and the pointer, keeping the same element', () => {
     const { change } = mockDevice({ width: 1280, coarse: false });
     render(inlineButton);
