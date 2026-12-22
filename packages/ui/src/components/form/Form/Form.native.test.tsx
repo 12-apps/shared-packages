@@ -16,6 +16,7 @@ import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
 import { RowButton } from '../../layout/RowButton/RowButton.native';
 import { Stack } from '../../layout/Stack/Stack.native';
+import { Text } from '../../typography/Text/index.native';
 import { Button } from '../Button/Button.native';
 import { Checkbox } from '../Checkbox/Checkbox.native';
 import { Input } from '../Input/Input.native';
@@ -284,6 +285,7 @@ describe('what a child of an inline form keeps while the line it is given change
   );
   const inline = (child: React.ReactNode): React.JSX.Element => <Form dataTestId="form" variant="inline">{child}</Form>;
   const input = (): HTMLInputElement => screen.getByRole('textbox');
+  const Theme = React.createContext('');
 
   it.each([
     ["a caller's field given words, then none", <Noted key="c">{null}</Noted>, <Noted key="c">Obrigatório</Noted>],
@@ -302,6 +304,27 @@ describe('what a child of an inline form keeps while the line it is given change
       expect(input()).toBe(typed);
       expect(typed).toHaveValue('Ana');
       await waitFor(() => expect(typed).toHaveFocus());
+    }
+  });
+
+  it.each([
+    ['a field, then a fragment of it', <Input key="a" />, <><Input key="a" /></>],
+    ['a field, then a fragment of it and another child', <Input key="a" />, <><Input key="a" /><Text key="b">x</Text></>],
+    ['a list, then a fragment of the same', [<Text key="a">x</Text>, <Input key="b" />], <><Text key="a">x</Text><Input key="b" /></>],
+    ['a list in a slot, then a fragment there', <><Text>t</Text>{[<Input key="b" />]}</>, <><Text>t</Text><><Input key="b" /></></>],
+    [
+      'the children of a provider, then a fragment of them',
+      <Theme.Provider key="p" value="x"><Text>x</Text><Input /></Theme.Provider>,
+      <Theme.Provider key="p" value="x"><><Text>x</Text><Input /></></Theme.Provider>,
+    ],
+  ] as [string, React.ReactNode, React.ReactNode][])('keeps a field where React does when its children are given another way: %s', (_name, before, after) => {
+    const { rerender } = render(inline(before));
+    const typed = input();
+    fireEvent.change(typed, { target: { value: 'Ana' } });
+    for (const children of [after, before]) {
+      rerender(inline(children));
+      expect(input()).toBe(typed);
+      expect(typed).toHaveValue('Ana');
     }
   });
 

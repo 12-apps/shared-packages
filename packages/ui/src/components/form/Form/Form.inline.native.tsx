@@ -123,7 +123,7 @@ function inlineItem(child: React.ReactNode, key: string): React.ReactNode {
     return React.cloneElement(child, { key, ...(fallback ? { fallback: inlineItems(fallback) } : {}) }, inlineItems(children));
   }
   const own = styleWithoutShare(child.props);
-  const item = React.cloneElement(child, { ...NO_SHARE, ...(own ? { style: own } : {}) });
+  const item = React.cloneElement(child, { key, ...NO_SHARE, ...(own ? { style: own } : {}) });
   return (
     <InlineLine key={key} line={lineOf(child)}>
       {item}
@@ -131,9 +131,19 @@ function inlineItem(child: React.ReactNode, key: string): React.ReactNode {
   );
 }
 
-/** The children of an inline form, each given the line the web gives it. */
+/** The children a Fragment with no key holds, where it is all there is: React reads it as if it were not there. */
+const unwrapped = (children: React.ReactNode): React.ReactNode =>
+  React.isValidElement<InlineChild>(children) && children.type === React.Fragment && children.key === null
+    ? children.props.children
+    : children;
+
+/**
+ * The children of an inline form, each given the line the web gives it. The
+ * key a Fragment's child gets is the one it has in a list in the same place
+ * (`.1:0`, for `.1/.0`): React keeps a child when one is swapped for the other.
+ */
 export function inlineItems(children: React.ReactNode): React.ReactNode[] {
-  return flatChildren(children).map(({ key, child }) => inlineItem(child, key));
+  return flatChildren(unwrapped(children)).map(({ key, child }) => inlineItem(child, key.replaceAll('/.', ':')));
 }
 
 const WHOLE_LINE = { width: '100%', position: 'static' } as const;
