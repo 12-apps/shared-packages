@@ -1,13 +1,13 @@
 import type { Theme } from '@mui/material/styles/index.js';
 import type { CSSProperties } from 'react';
 
+import { chartAnimationMs, chartMargin, resolveSeries } from './Chart.metrics';
 import type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.types';
 import { resolveAxisConfig, resolveBarGeometry, type BarGeometry, type CartesianAxisConfig } from './chart-axis';
 import {
   getAxisStyles,
   getDefaultColors,
   getSizeStyles,
-  resolveSeries,
   type SizeStyles,
 } from './chart-internals';
 import { remPx } from '../../../tokens/relative';
@@ -40,26 +40,6 @@ export interface ChartRenderContext {
   };
 }
 
-/**
- * The chart types whose value axis sizes itself to its widest tick
- * (`width="auto"`, `cartesianAxes`). Their left margin is only room for a
- * rotated axis TITLE; without one it was 20px of nothing beside the ticks,
- * taken out of the plot on a phone. Pie, radar and scatter keep it: a pie is
- * centred between both margins, and scatter's axis is still fixed-width.
- */
-const AUTO_WIDTH_VALUE_AXIS: ReadonlySet<NonNullable<ChartProps['type']>> = new Set([
-  'line',
-  'bar',
-  'area',
-  'composed',
-]);
-
-/** The default left margin in design px — see {@link AUTO_WIDTH_VALUE_AXIS}. */
-function leftMarginDesignPx(props: ChartProps): number {
-  const autoWidthAxis = AUTO_WIDTH_VALUE_AXIS.has(props.type ?? 'line');
-  return autoWidthAxis && !props.yAxisLabel ? 0 : 20;
-}
-
 export function buildChartContext(props: ChartProps, theme: Theme): ChartRenderContext {
   const sizeStyles = getSizeStyles(theme, props.size, props.height);
   const chartColors = getDefaultColors(theme, props.variant ?? 'default', props.colors);
@@ -86,25 +66,21 @@ export function buildChartContext(props: ChartProps, theme: Theme): ChartRenderC
     gridOpacity,
     axisConfig: resolveAxisConfig(props, sizeStyles.tickMargin),
     barGeometry: resolveBarGeometry(props, theme),
-    animationDuration: (props.animate ?? true) ? (props.animationDuration ?? 1500) : 0,
+    animationDuration: chartAnimationMs(props),
     commonProps: {
       data: props.data,
-      margin: {
-        top: remPx(theme, 20),
-        right: remPx(theme, 30),
-        left: remPx(theme, leftMarginDesignPx(props)),
-        bottom: remPx(theme, 20),
-        ...marginPx(theme, props.margin),
-      },
+      margin: marginPx(theme, chartMargin(props)),
       onClick: handleChartClick,
     },
   };
 }
 
-/** A caller's margin is in design px (the prop's contract); Recharts takes px numbers. */
-function marginPx(theme: Theme, margin: ChartProps['margin']): ChartProps['margin'] {
-  if (!margin) return undefined;
-  return Object.fromEntries(
-    Object.entries(margin).map(([side, px]) => [side, typeof px === 'number' ? remPx(theme, px) : px]),
-  );
+/** The margin is in design px (the prop's contract); Recharts takes px numbers. */
+function marginPx(theme: Theme, margin: ReturnType<typeof chartMargin>): ReturnType<typeof chartMargin> {
+  return {
+    top: remPx(theme, margin.top),
+    right: remPx(theme, margin.right),
+    bottom: remPx(theme, margin.bottom),
+    left: remPx(theme, margin.left),
+  };
 }
