@@ -230,6 +230,16 @@ describe('guardYouTube', () => {
     expect(onPlaying).not.toHaveBeenCalled();
   });
 
+  it('leaves no timer behind once released, after a start was shown', async () => {
+    const { guard, player } = await start();
+    player?.ready();
+    player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    guard.release();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('creates no player when released while the API is still loading', async () => {
     removeFakeYouTube();
     const onFail = vi.fn();

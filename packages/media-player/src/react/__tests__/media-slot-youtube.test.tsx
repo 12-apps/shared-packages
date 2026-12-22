@@ -146,6 +146,18 @@ describe('MediaSlot youtube', () => {
     expect(view.poster?.style.visibility).toBe('visible');
   });
 
+  it('falls back to the poster when the player fails after it was shown', async () => {
+    const view = mount(youtube());
+    await settle();
+    act(() => { player().ready(); player().emitState(1); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4600); });
+    expect(view.poster?.style.visibility).toBe('hidden');
+    act(() => { player().emitError(100); });
+    expect(view.onFail).toHaveBeenCalledExactlyOnceWith('unavailable');
+    expect(view.frameHost.style.visibility).toBe('hidden');
+    expect(view.poster?.style.visibility).toBe('visible');
+  });
+
   it('fires onFail("invalid") at once for an id that is not one, without a player', async () => {
     const view = mount(youtube({ videoId: 'nope' }));
     await settle();
