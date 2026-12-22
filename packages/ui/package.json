@@ -594,6 +594,10 @@
       "default": "./dist/form/PhoneInput.js"
     },
     "./form/PickerSheet": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/PickerSheet/index.native.d.ts",
+        "default": "./dist/native/form/PickerSheet.js"
+      },
       "types": "./dist/types/components/form/PickerSheet/index.d.ts",
       "default": "./dist/form/PickerSheet.js"
     },

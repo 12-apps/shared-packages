@@ -642,7 +642,7 @@ Components for user input and form interactions.
 ### ToggleGroup
 **Purpose**: Group of toggle buttons
 **Use Cases**: View switchers, format options, filters
-**Features**: Single/multiple selection, orientation; on the grouped look a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
+**Features**: Single/multiple selection, orientation; `look="framed"` (the parts in one hairline frame, equal, one line each); on the grouped and framed looks a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 

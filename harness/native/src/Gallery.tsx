@@ -11,6 +11,7 @@ import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
+import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
@@ -195,6 +196,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <InputSection />
       <SelectSection />
+      <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />
     </Stack>
