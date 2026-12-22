@@ -31,8 +31,11 @@ async function layOut(element: Element, width: number, height: number): Promise<
   const readWidth = vi.fn(() => width);
   Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
-  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
-  await waitFor(() => expect(readWidth).toHaveBeenCalled());
+  // Inside one `act`, so what the size draws has its listeners before the test goes on.
+  await act(async () => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    await vi.waitFor(() => expect(readWidth).toHaveBeenCalled());
+  });
 }
 
 const rows = (): ChartProps['data'] => [

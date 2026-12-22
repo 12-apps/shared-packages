@@ -37,8 +37,6 @@ export const SpecRendersFromSpec: Story = {
 };
 
 export const SpecDonutCenterLabel: Story = {
-  // The native chart draws no pie or donut yet (FUT-7890).
-  tags: ['native-skip'],
   args: {
     spec: {
       type: 'donut',

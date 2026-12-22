@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Chart } from './Chart.native';
 import type { ChartProps } from './Chart.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
 
 const layout: { notify?: ResizeObserverCallback } = {};
 
@@ -23,8 +24,11 @@ async function layOut(element: Element, width: number, height: number): Promise<
   const readWidth = vi.fn(() => width);
   Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
-  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
-  await waitFor(() => expect(readWidth).toHaveBeenCalled());
+  // Inside one `act`, so what the size draws has its listeners before the test goes on.
+  await act(async () => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    await vi.waitFor(() => expect(readWidth).toHaveBeenCalled());
+  });
 }
 
 /** A quarter, a half and a quarter: their middles are at 45°, 180° and 315°. */
@@ -66,6 +70,13 @@ const label = (text: string): HTMLElement => {
   return node;
 };
 const px = (value: string): number => Number.parseFloat(value);
+/** Colours as the page writes them. */
+function asDrawn(style: ReactNative.ViewStyle): CSSStyleDeclaration {
+  const { container } = render(<ReactNative.View style={style} />);
+  return getComputedStyle(container.firstElementChild as Element);
+}
+/** The reader's own text size, as the system reports it. */
+const readAt = (fontScale: number) => vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 390, height: 800, scale: 1, fontScale });
 
 /** Presses a point of the chart's box. */
 function press(x: number, y: number): void {
@@ -90,6 +101,12 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it.each([['pie'], ['radar'], ['scatter']] as const)('a %s has no legend with showLegend={false}', async (type) => {
+    await draw({ type, showLegend: false });
+    expect(screen.queryAllByTestId('c-legend')).toHaveLength(0);
+    expect(screen.getAllByTestId('c-plot')).toHaveLength(1);
   });
 
   describe('a pie', () => {
@@ -167,6 +184,27 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(screen.getByRole('img').getAttribute('aria-label')).toBe('a 0; b -2; d 5');
     });
 
+    it('grows its circle and its hole with the reader’s text', async () => {
+      readAt(2);
+      await draw({ type: 'pie', innerRadius: 60 }, [900, 800]);
+      const radii = [...(attributes('', 'd')[0] ?? '').matchAll(/A([\d.]+)/g)].map(([, radius]) => Math.round(Number(radius)));
+      expect(new Set(radii)).toEqual(new Set([267, 120]));
+    });
+
+    it('leaves a ring’s hole open when one row is all of it', async () => {
+      await draw({ type: 'pie', innerRadius: 60, data: shares().slice(0, 1) });
+      expect(attributes('', 'fill-rule')).toEqual(['evenodd']);
+    });
+
+    it('writes its centre in the middle of its lines, in the title’s own ink', async () => {
+      const ink = (): string => screen.getByText('Hoje').style.color;
+      const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: 'Hoje' });
+      const plain = ink();
+      expect(getComputedStyle(screen.getByText('Hoje')).textAlign).toBe('center');
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: 'Hoje', variant: 'neon' }));
+      expect(ink()).not.toBe(plain);
+    });
+
     it('leaves the drawing out, and keeps its legend, in a box with no height for it', async () => {
       await draw({ type: 'pie', height: 36 }, [326, 36]);
       expect(attributes('', 'd')).toHaveLength(0);
@@ -206,6 +244,22 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(plot().textContent).toContain('1.5');
     });
 
+    it('draws the axis of its values over the grid, and writes every text in the chart’s own type', async () => {
+      await draw({ type: 'radar', series: series(), size: 'lg' });
+      expect(attributes('[fill="none"]', 'stroke')).toContain('#ccc');
+      const [name, value] = [label('Jan').style, label('5000').style];
+      expect(px(name.fontSize)).toBeGreaterThan(0);
+      expect([value.fontSize, value.color, value.fontFamily]).toEqual([name.fontSize, name.color, name.fontFamily]);
+    });
+
+    it('makes its circle smaller for a long name', async () => {
+      const spoke = (): number => Number(/h([\d.]+)/.exec(attributes('[stroke="#ccc"]', 'd')[0] ?? '')?.[1]);
+      const { rerender } = await draw({ type: 'radar' });
+      const full = spoke();
+      rerender(chartOf({ type: 'radar', data: months().map((row) => ({ ...row, name: `${row.name}: atendimento` })) }));
+      expect(spoke()).toBeLessThan(full);
+    });
+
     it('has a neon grid on a neon card', async () => {
       await draw({ type: 'radar', series: series(), variant: 'neon' });
       expect(attributes('[stroke-opacity]', 'stroke')).toEqual(['rgba(0, 255, 255, 0.1)']);
@@ -227,6 +281,26 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(attributes('[stroke-opacity]', 'd')[0]).toMatch(/^M80,/);
       rerender(chartOf({ type: 'scatter', showCartesianGrid: false }));
       expect(attributes('[stroke-opacity]', 'd')).toHaveLength(0);
+    });
+
+    it('widens that axis with the reader’s text', async () => {
+      readAt(2);
+      await draw({ type: 'scatter' }, [700, 800]);
+      expect(attributes('[stroke-opacity]', 'd')[0]).toMatch(/^M160,/);
+    });
+
+    it('stands its first dot in the middle of its category, not on the axis', async () => {
+      await draw({ type: 'scatter' });
+      const jan = px(label('Jan').style.left) + px(label('Jan').style.width) / 2;
+      expect(jan).toBeGreaterThan(100);
+      // A dot's path starts at its left end, 4 px or so off its middle.
+      expect(Math.abs(Number(/M([\d.]+)/.exec(attributes('[fill="#111111"]', 'd')[0] ?? '')?.[1]) - jan)).toBeLessThan(8);
+    });
+
+    it('has a neon grid on a neon card, and reads its values in the caller’s format', async () => {
+      await draw({ type: 'scatter', variant: 'neon', valueFormatter: (value) => `R$ ${value}` });
+      expect(attributes('[stroke-opacity]', 'stroke')).toEqual(['rgba(0, 255, 255, 0.1)']);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^Jan: sales R\$ 4000;/);
     });
   });
 
@@ -318,6 +392,34 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(tooltip()).toBeNull();
     });
 
+    it('does not open by itself when a row pressed with no value gets one', async () => {
+      const { rerender } = await draw({ type: 'line', series: named });
+      press(px(label('Fev').style.left) + px(label('Fev').style.width) / 2, 100);
+      rerender(chartOf({ type: 'line', series: named, data: months().map((row) => ({ ...row, sales: 1, cost: 1 })) }));
+      expect(tooltip()).toBeNull();
+    });
+
+    it('is unseen again on another row, whose words have another size', async () => {
+      await draw({ type: 'pie' });
+      press(MIDDLE - 50, PIE_Y);
+      const first = tooltip() as HTMLElement;
+      await layOut(first, 120, 40);
+      await waitFor(() => expect(getComputedStyle(first).opacity).not.toBe('0'));
+      press(MIDDLE + 40, PIE_Y - 40);
+      expect(getComputedStyle(tooltip() as Element).opacity).toBe('0');
+    });
+
+    it('gives a value up to half of the chart, at the end of its line, and wraps the name instead', async () => {
+      await draw({ type: 'pie' });
+      press(MIDDLE - 50, PIE_Y);
+      const value = screen.getByText('2');
+      expect(value.style.maxWidth).toBe('163px');
+      expect(getComputedStyle(value).marginLeft).toBe('auto');
+      expect(getComputedStyle(value).flexShrink).toBe('0');
+      const name = [...(tooltip()?.querySelectorAll('div') ?? [])].find((node) => node.textContent === 'Cartão');
+      expect(getComputedStyle(name as Element).flexShrink).toBe('1');
+    });
+
     it('goes with its row when the data no longer has it', async () => {
       const { rerender } = await draw({ type: 'line', series: named });
       press(300, 100);
@@ -358,7 +460,13 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       cleanup();
       await draw({ type: 'pie' }, [326, 400], 'dark');
       press(MIDDLE - 50, PIE_Y);
-      expect(getComputedStyle(tooltip() as Element).backgroundColor).not.toBe(light);
+      const { backgroundColor, boxShadow, borderTopColor } = getComputedStyle(tooltip() as Element);
+      expect(backgroundColor).not.toBe(light);
+      const { palette } = createUiTheme({ mode: 'dark' });
+      // Raised over the card, so a little lighter than the page's own paper.
+      expect(backgroundColor).not.toBe(asDrawn({ backgroundColor: palette.background.paper }).backgroundColor);
+      expect(borderTopColor).toBe(asDrawn({ borderTopColor: palette.divider }).borderTopColor);
+      expect(boxShadow).toContain('rgba(0,0,0');
       expect(getComputedStyle(screen.getByText('2')).color).not.toBe(ink);
     });
   });
@@ -372,6 +480,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       press(70, 100);
       expect(marks('c-cursor', 'stroke')).toEqual(['#ccc', '#fff', '#fff']);
       expect(marks('c-cursor', 'fill')).toEqual(['none', '#111111', '#222222']);
+      expect(marks('c-cursor', 'stroke-width')).toEqual([null, '2', '2']);
       expect(marks('c-cursor', 'd')[1]).toContain('a8,8');
       expect(plot().compareDocumentPosition(screen.getByTestId('c-cursor'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
