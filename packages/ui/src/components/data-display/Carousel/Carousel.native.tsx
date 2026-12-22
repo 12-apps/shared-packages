@@ -8,7 +8,7 @@ import { CarouselArrows, CarouselCounter, CarouselIndicators, CarouselThumbnails
 import { CarouselTrack } from './Carousel.slide.native';
 import type { CarouselProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
-import { useReducedMotion } from '../../../platform/use-reduced-motion.native';
+import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
