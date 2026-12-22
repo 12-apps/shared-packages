@@ -199,21 +199,24 @@ describe('waterfall (native)', () => {
   });
 
   it.each([
-    { response: 1000, total: 8999, size: 12, why: 'at its own size where it fits' },
-    { response: 12_345, total: 111_105, size: 9.5, why: 'smaller where it does not' },
-  ])('writes the time in a narrow bar $why', ({ response, total, size }) => {
+    { response: 1000, total: 8999, plot: 238, size: 12, why: 'at its own size where it fits' },
+    { response: 12_345, total: 111_105, plot: 251, size: 10, why: 'smaller where it does not, down to 10 px' },
+  ])('writes the time in a narrow bar $why', ({ response, total, plot, size }) => {
     draw({ data: { response, total } });
     expect(screen.getByTestId('timing-label')).toHaveStyle({ opacity: '0' });
-    layOut(segment('response').parentElement, 238);
+    layOut(segment('response').parentElement, plot);
     const label = screen.getByTestId('timing-label');
     expect(label).toHaveStyle({ opacity: '1' });
     expect(parseFloat((label.firstElementChild as HTMLElement).style.fontSize)).toBeCloseTo(size, 1);
   });
 
-  it('leaves off a time no readable type fits, and still gives it on a press', () => {
-    reader.fontScale = 1.5;
+  it.each([
+    { fontScale: 1, plot: 249, why: 'just under 10 px' },
+    { fontScale: 1.5, plot: 251, why: 'for a reader of larger text' },
+  ])('leaves off a time that needs type too small to read, $why, and still gives it on a press', ({ fontScale, plot }) => {
+    reader.fontScale = fontScale;
     draw({ data: { response: 12_345, total: 111_105 } });
-    layOut(segment('response').parentElement, 238);
+    layOut(segment('response').parentElement, plot);
     expect(screen.queryByTestId('timing-label')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `${copy.response}: 12.35s` }));
     expect(screen.getByTestId('timing-tooltip')).toHaveTextContent('12.35s');

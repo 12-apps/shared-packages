@@ -3,7 +3,7 @@
 - A phase of 0 has no bar and no legend entry, as on the web. A phase too short to see is painted 4 px wide, inside the plot: in `waterfall` over its own exact place, in `stacked` out of the wider bars' length. The times shown and the other bars' order do not change.
 - Phases that add up to more than `total` (or a `total` of 0) are drawn to one smaller scale, so they stay inside the plot; the axis still shows the `total` it was given. On the web the bars leave the plot.
 - There is no pointer to hover: a press on a bar shows its explanation for 1.5 s, the time MUI keeps a touched tooltip, and the bar is a button named by the same words. Side by side, very thin bars share the 44 px a finger needs, so a press can reach the neighbour; a screen reader reaches each one.
-- In a bar too narrow for its time, the unit goes under the number, and a number still too long is written smaller. One that would need type under 8 px is left off: the press and the bar's name still give it. On the web it spills over the next bar.
+- In a bar too narrow for its time, the unit goes under the number, and a number still too long is written smaller. One that would need type under 10 px is left off: the press and the bar's name still give it. On the web it spills over the next bar.
 - A time under a second is shown with four significant figures, so a clock's fraction does not fill the bar; the web prints every decimal it is given.
 - The gradients are painted flat at their first colour, there is no `backdropFilter`, and the travelling sheen of `horizontal` is a wash that comes and goes.
 - The entrance and the sheen do not run for a person who asked for less motion.

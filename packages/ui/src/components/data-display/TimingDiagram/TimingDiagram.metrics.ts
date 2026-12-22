@@ -31,7 +31,7 @@ export const TIMING_DIAGRAM_METRICS = {
   leastBarWidth: 4,
   touchTarget: 44,
   /** Native alone: the smallest a bar's own time is written before it is left to the press. */
-  leastTimeSize: 8,
+  leastTimeSize: 10,
   /** Native alone: MUI's tooltip as a finger gets it, and how long it stays after the press. */
   tip: {
     inkAlpha: 0.92,
