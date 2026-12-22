@@ -8,3 +8,4 @@
 - A root `<svg>`, a nested one and a `feOffset` are handed only the attributes listed in `Drawing.device.ts`, and no element is handed `on…`, `testID`, `accessible` or `accessibilityLabel`.
 - A device ignores a nested `<svg>`'s `x` and `y`, so its content sits at the top left, though the native preview in a browser places it: move it with a `<g transform>` instead.
 - An attribute that takes a DOCTYPE entity and then holds both kinds of quote keeps `&quot;` or `&apos;`, which a device does not decode; in a `style` that leaves the drawing empty on a device.
+- A device does not draw a clip, a mask, a filter or a marker written as an attribute on an `<svg>`; written in its `style` it is drawn.
