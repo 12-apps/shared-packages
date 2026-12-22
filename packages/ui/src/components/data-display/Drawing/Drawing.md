@@ -31,8 +31,9 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
 
 - **Give the root a `viewBox`.** It is what scales. A root with no `viewBox` and
   an absolute `width` and `height` (a number, or `px`, `pt`, `pc`, `in`, `cm`,
-  `mm`, `q`) gets the one those imply. With neither, the shapes keep their own
-  coordinates whatever the box.
+  `mm`, `q`) gets the one those imply. Without either, the two renderers can
+  differ: the browser may stretch a root sized in other units, or on one side
+  only, to the box, and a device does not scale it.
 - **Colours belong to the document.** It does not follow the theme. `currentColor`
   is black unless the root sets `color`, so give a drawing for a dark surface its
   own colours or its own background.
