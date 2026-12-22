@@ -7,6 +7,7 @@ import { Form, FormControl, FormField, FormLabel, FormMessage } from './index.na
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Input } from '../Input/Input.native';
+import { NumberField } from '../NumberField/NumberField.native';
 
 /** The props the native field hands `TextInput`: react-native-web drops `accessibilityHint` before the DOM. */
 const fieldProps = vi.hoisted(() => ({ last: {} as Record<string, unknown> }));
@@ -105,6 +106,12 @@ describe('FormField (native)', () => {
     expect(screen.getByRole('textbox', { name: 'Nome' })).toBe(screen.getByTestId('input'));
     fireEvent.click(screen.getByTestId('f-label'));
     expect(screen.getByTestId('input')).toHaveFocus();
+  });
+
+  it('reaches a NumberField too, which draws an Input', () => {
+    render(<FormField name="n" label="Quantidade" dataTestId="f"><NumberField id="n" value={2} onChange={vi.fn()} /></FormField>);
+    fireEvent.click(screen.getByTestId('f-label'));
+    expect(screen.getByRole('spinbutton', { name: 'Quantidade' })).toHaveFocus();
   });
 
   it('leaves a field with another id, a disabled one and a loading one alone', () => {
