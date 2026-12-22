@@ -741,6 +741,10 @@
       "default": "./dist/layout/TargetCard.js"
     },
     "./layout/SettingsLayout": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/SettingsLayout/index.native.d.ts",
+        "default": "./dist/native/layout/SettingsLayout.js"
+      },
       "types": "./dist/types/components/layout/SettingsLayout/index.d.ts",
       "default": "./dist/layout/SettingsLayout.js"
     },
