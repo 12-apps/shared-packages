@@ -203,6 +203,9 @@ const MARKED: SettingsNavGroup[] = [
 
 export const SituationMarkers: Story = {
   name: '🟢 Situation Marker Test',
+  // Finds the mark by `data-status-mark`, an attribute only the web writes. The native ring, dot,
+  // word and row name are in SettingsStatusMarker.native.test.tsx and SettingsLayout.native.test.tsx.
+  tags: ['native-skip'],
   render: () => (
     <SettingsLayout title="Configuração" groups={MARKED} activeItemId="profile">
       {panel}
@@ -362,6 +365,9 @@ const CHIPS = [
 
 export const DrilldownBothNavigations: Story = {
   name: '🧭 Both Navigations Mounted Test',
+  // Both navigations in one tree is the web's: native draws the one its width calls for,
+  // and each is played alone in SettingsLayout.shapes.native.stories.tsx.
+  tags: ['native-skip'],
   render: () => (
     <SettingsLayout
       title="Configuração"
@@ -714,6 +720,9 @@ const HOST_GUTTER = 24;
 
 export const ChipStripCentresMiddleChipInOffsetHost: Story = {
   name: '📐 Chip Strip Centres A Middle Chip In An Offset Host Test',
+  // Its precondition is the DOM's `offsetLeft`; native adds up measured widths and has no such
+  // offset. The centring is in SettingsSectionChips.scroll.native.test.tsx.
+  tags: ['native-skip'],
   render: () => (
     // The 320px wrapper and numeric breakpoint of `ChipStripCentresActive`, with
     // the strip inside a POSITIONED ancestor that offsets it. `offsetLeft` is
@@ -963,6 +972,9 @@ export const ChipStripKeepsVisitorWheelScroll: Story = {
 
 export const ChipStripKeepsVisitorDragScroll: Story = {
   name: '✋ Chip Strip Keeps A Drag Scroll Test',
+  // A bare `touchstart` Event has no `touches`, and react-native-web's responder reads them on every
+  // touch. The native gestures are played in SettingsSectionChips.scroll.native.test.tsx.
+  tags: ['native-skip'],
   render: () => <VisitorScrolledStrip opensOn="hours" />,
   play: keepsVisitorScrollPlay('drag'),
 };
@@ -1069,6 +1081,9 @@ export const ChipStripRecentresAfterAKeyMidScroll: Story = {
 
 export const ChipStripRecentresAfterAPageTouchMidScroll: Story = {
   name: '👆 Chip Strip Re-centres After A Page-Scroll Touch Mid-Scroll Test',
+  // A bare `touchstart` Event has no `touches`, and react-native-web's responder reads them on every
+  // touch. The native gestures are played in SettingsSectionChips.scroll.native.test.tsx.
+  tags: ['native-skip'],
   render: () => <VisitorScrolledStrip opensOn={LAST_LOJA_CHIP} startsWide />,
   play: recentresAfterInputMidScrollPlay('page-touch'),
 };
@@ -1112,6 +1127,9 @@ export const ChipStripKeepsWheelMidScroll: Story = {
 
 export const ChipStripKeepsDragMidScroll: Story = {
   name: '✋ Chip Strip Keeps A Drag Made Mid-Scroll Test',
+  // A bare `touchstart` Event has no `touches`, and react-native-web's responder reads them on every
+  // touch. The native gestures are played in SettingsSectionChips.scroll.native.test.tsx.
+  tags: ['native-skip'],
   render: () => <VisitorScrolledStrip opensOn={LAST_LOJA_CHIP} startsWide />,
   play: keepsScrollMidAnimationPlay('drag'),
 };
@@ -1208,6 +1226,9 @@ export const ChipStripTrustedNonScrollingKeysNeverMoveIt: Story = {
 
 export const ChipStripCentresActiveUnderRtl: Story = {
   name: '↔️ Chip Strip Centres Under RTL Test',
+  // Reads the browser's negative right-to-left `scrollLeft`. The native strip centres left to
+  // right only: a known gap, in NATIVE-NOTES.md.
+  tags: ['native-skip'],
   render: () => (
     // `dir="rtl"` on purpose: the strip inherits `direction: rtl` from it —
     // natively, per the HTML spec, with no CSS rule of this story's own — and
@@ -1273,6 +1294,9 @@ const MIN_END_CLEARANCE = 6;
 
 export const ChipStripEndPaddingClearsClipEdge: Story = {
   name: '📏 Chip Strip End Padding Clears The Clip Edge Test',
+  // Holds the end to half a pixel, and react-native-web reports layouts in whole ones. The native
+  // end is in SettingsSectionChips.scroll.native.test.tsx.
+  tags: ['native-skip'],
   render: () => (
     // Same 320px wrapper, numeric breakpoint and last-chip-open shape as
     // `ChipStripCentresActive` — this story reads the clearance that one
