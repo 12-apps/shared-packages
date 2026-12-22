@@ -70,6 +70,18 @@ describe('Equipe da rede screen: the list', () => {
     expect(screen.queryByTestId('network-team-invite')).toBeNull();
   });
 
+  it('puts the title and its button above the list, and marks the view picked (T-Q1, C-Q3)', async () => {
+    mount();
+    const row = await screen.findByTestId('network-team-person-u-ana');
+    const title = screen.getByText(copy.title);
+    expect(title.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const byPlace = screen.getByTestId('network-team-view-item-place');
+    fireEvent.click(byPlace);
+    await screen.findByTestId('network-team-by-place');
+    expect(byPlace.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('network-team-view-item-person').getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('has no tab row with one tab', async () => {
     mount();
     await screen.findByTestId('network-team-person-u-ana');

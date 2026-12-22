@@ -96,7 +96,12 @@ function useScreenState() {
 }
 
 /** The title and the button that follows the tab (T-Q1). */
-function ScreenHeader(props: {
+/**
+ * The header, called as a function rather than mounted as a component: the
+ * Dashboard places its children by their own type, so a wrapper component
+ * around `Dashboard.Header` would land under the body instead of on top.
+ */
+function screenHeader(props: {
   copy: NetworkTeamCopy;
   onInvite: (() => void) | null;
   roleAction: NetworkTeamRolesTab['action'];
@@ -182,11 +187,11 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
 
   return (
     <Dashboard testIdPrefix="network-team">
-      <ScreenHeader
-        copy={copy}
-        onInvite={inviting ? () => state.open({ kind: 'new' }) : null}
-        roleAction={tab === 'roles' ? rolesTab?.action : undefined}
-      />
+      {screenHeader({
+        copy,
+        onInvite: inviting ? () => state.open({ kind: 'new' }) : null,
+        roleAction: tab === 'roles' ? rolesTab?.action : undefined,
+      })}
       <Dashboard.Body>
         {items.length > 1 ? (
           <Tabs
