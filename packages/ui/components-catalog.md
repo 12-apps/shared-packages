@@ -66,6 +66,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display multiple items in a slideshow format
 **Use Cases**: Image galleries, featured content, product showcases
 **Features**: Auto-play, navigation controls, indicators, responsive, touch swipe, Left/Right keys, "n of m" counter, start index, tap reports the item
+**Native**: yes
 **Location**: `src/components/data-display/Carousel`
 **Docs**: `src/components/data-display/Carousel/Carousel.md`
 
@@ -206,6 +207,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: High-performance image loading with lazy loading and progressive enhancement
 **Use Cases**: Image galleries, content images, product photos, user avatars, hero images
 **Features**: Lazy loading with Intersection Observer, multiple loading states (skeleton/spinner/placeholder), error fallback with retry, placeholder images, fade-in animations, object-fit control, performance optimizations
+**Native**: yes
 **Location**: `src/components/data-display/LazyImage`
 **Docs**: `src/components/data-display/LazyImage/LazyImage.md`
 
@@ -213,6 +215,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display images in full-screen overlay
 **Use Cases**: Image galleries, photo viewers, media previews
 **Features**: Zoom, navigation, thumbnails, keyboard shortcuts
+**Native**: yes. No pinch zoom, and a video is named but not played; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/data-display/Lightbox`
 **Docs**: `src/components/data-display/Lightbox/Lightbox.md`
 
@@ -644,6 +647,7 @@ Components for user input and form interactions.
 **Purpose**: Toggle button
 **Use Cases**: View switching, option toggling
 **Features**: Icon support, variants, states
+**Native**: yes
 **Location**: `src/components/form/Toggle`
 **Docs**: `src/components/form/Toggle/Toggle.md`
 
@@ -1032,6 +1036,7 @@ Components for site and app navigation.
 **Purpose**: Tab navigation for content sections
 **Use Cases**: Content organization, settings panels, multi-view interfaces
 **Features**: Horizontal/vertical, icons, badges, lazy loading
+**Native**: yes
 **Location**: `src/components/navigation/Tabs`
 **Docs**: `src/components/navigation/Tabs/Tabs.md`
 
@@ -1087,7 +1092,7 @@ General-purpose utility components.
 ### Icon
 **Purpose**: One glyph on both renderers (web AND React Native)
 **Use Cases**: Any glyph a ported component or a cross-platform screen draws
-**Features**: `name` from `src/icons/glyphs.json` (83 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name (319 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
+**Features**: `name` from `src/icons/glyphs.json` (84 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name (323 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
 **Location**: `src/icons` (import path `@12-apps/ui/icons`; one glyph: `@12-apps/ui/icons/glyphs/<Name>`)
 **Docs**: `src/icons/Icon.md`
 **Glyphs for devices**: `TvOutlined`, `ScaleOutlined`, `PrintOutlined`, `CreditScoreOutlined`, `LocalAtmOutlined`, `DeliveryDiningOutlined`, `LocalDiningOutlined`, `LockOutlined`

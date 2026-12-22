@@ -17,11 +17,12 @@ import {
   stepAriaLabel,
   stepIsClickable,
 } from './Stepper.metrics';
+import { circlePaint } from './Stepper.paint';
 import type { Step, StepItemProps, StepperProps } from './Stepper.types';
 import { inkPair } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
-import { stepFills, stepInkOver } from '../../../tokens/step-tones';
+import { stepDisabledInk, stepFills } from '../../../tokens/step-tones';
 import { focusRingStyles, focusRippleFor } from '../../form/Button/Button.focus';
 import { pressRippleStyles } from '../../form/Button/Button.ripple';
 import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
@@ -59,18 +60,6 @@ const StepItem = styled(Box, {
 }));
 
 
-/** The circle's fill and digit ink, at rest and under the pointer. */
-function circlePaint(theme: Theme, lit: boolean) {
-  const { primary, text } = theme.palette;
-  const fills = lit ? { idle: primary.main, hover: primary.dark } : stepFills(theme);
-  const ink = lit ? primary.contrastText : text.primary;
-  const inkOn = (fill: string) => stepInkOver(theme, fill, ink, inkPair(theme));
-  return {
-    rest: { backgroundColor: fills.idle, color: lit ? ink : inkOn(fills.idle) },
-    hover: { backgroundColor: fills.hover, color: inkOn(fills.hover) },
-  };
-}
-
 const StepButton = styled(Button, {
   shouldForwardProp: (prop) =>
     !['isActive', 'isCompleted', 'clickable', 'stepSize', 'orientation'].includes(prop as string),
@@ -94,6 +83,8 @@ const StepButton = styled(Button, {
       borderRadius: '50%',
       padding: 0,
       ...paint.rest,
+      // `&&&`: a host theme may write the text Button's ink at `&&`, hover included (FUT-8133).
+      '&&&': { color: paint.rest.color },
       ...rippleUnderLabelStyles(),
       ...press(paint.rest),
       ...focusRingStyles(theme, 'solid'),
@@ -105,10 +96,9 @@ const StepButton = styled(Button, {
         duration: theme.transitions.duration.short,
       }),
       '&:hover': clickable ? { ...paint.hover, ...press(paint.hover), transform: 'scale(1.05)' } : {},
-      '&:disabled': {
-        backgroundColor: stepFills(theme).disabled,
-        color: theme.palette.text.disabled,
-      },
+      '&&&:hover': clickable ? { color: paint.hover.color } : {},
+      '&:disabled': { backgroundColor: stepFills(theme).disabled },
+      '&&&:disabled': { color: stepDisabledInk(theme, inkPair(theme)) },
     };
   },
 );
