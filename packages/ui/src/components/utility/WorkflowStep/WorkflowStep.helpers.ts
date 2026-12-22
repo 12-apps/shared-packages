@@ -4,8 +4,9 @@ import type { WorkflowStepItem, WorkflowStepProps } from './WorkflowStep.types';
 import type { WorkflowStepLabels } from '../../../copy/labels';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveLabels } from '../../../utils/resolve-labels';
-import { neutralTones } from '../../../tokens/ink';
+import { inkPair, neutralTones } from '../../../tokens/ink';
 import { paletteKey } from '../../../tokens/scales';
+import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 
 type StepColor = NonNullable<WorkflowStepProps['color']>;
 type StepSize = NonNullable<WorkflowStepProps['size']>;
@@ -58,6 +59,28 @@ interface StepState {
   variant?: WorkflowStepProps['variant'];
 }
 
+/** What a step still ahead is filled with, its connector too: the track by day, the idle step's at night. */
+export function pendingFill(theme: Theme): string {
+  return theme.palette.mode === 'dark' ? stepFills(theme).idle : neutralTones(theme).track;
+}
+
+/**
+ * A pending step: the quiet track by day. At night that light grey sat under
+ * light text (1.22:1), so the fill is the idle step's (FUT-8133). `outlined`
+ * paints no fill, and keeps its border.
+ */
+function pendingColors(theme: Theme, variant: WorkflowStepProps['variant']) {
+  const { track } = neutralTones(theme);
+  const ink = theme.palette.text.secondary;
+  const fill = pendingFill(theme);
+  if (theme.palette.mode !== 'dark') return { backgroundColor: fill, borderColor: fill, textColor: ink };
+  return {
+    backgroundColor: fill,
+    borderColor: variant === 'outlined' ? track : fill,
+    textColor: stepInkOver(theme, fill, ink, inkPair(theme)),
+  };
+}
+
 /**
  * An indicator is one of four things, in priority order: failed, done, the step
  * you are on, or still ahead. Only the active one respects `variant` — an active
@@ -93,11 +116,7 @@ export const stepColors = (
     };
   }
 
-  return {
-    backgroundColor: neutralTones(theme).track,
-    borderColor: neutralTones(theme).track,
-    textColor: theme.palette.text.secondary,
-  };
+  return pendingColors(theme, variant);
 };
 
 /**

@@ -737,8 +737,9 @@ jobs:
   # alone, and the Storybook job builds the MUI Storybook. This lane runs the
   # native vitest config (`test:native`, owned here so it runs once), builds the
   # native Storybook (react-native-web) and drives the SHARED stories through
-  # it with the test-runner, then checks the parity ledger and the generated
-  # icon paths have not drifted from their sources.
+  # it with the test-runner, then checks the native parity rules (printing the
+  # ledger into the job summary) and that the generated icon paths have not
+  # drifted from their source.
   #
   # Gated on `publishable`, like the Storybook job: a root quality script cannot
   # reach it, a change under packages/ can.
@@ -777,7 +778,7 @@ jobs:
         run: |
           set -o pipefail
           pnpm test:native 2>&1 | tee native-unit.log
-      - name: Parity ledger and generated icon paths
+      - name: Parity rules and ledger, and generated icon paths
         working-directory: packages/ui
         run: pnpm native:check
       # The test-runner drives Chromium through jest-playwright. Same caching

@@ -19,8 +19,9 @@
  *   sweeps and the outbound call).
  * - `web` — `surface` (`./manifest/web`: `createWebMarketplace`), the
  *   connections card a host renders inside its own marketplaces settings
- *   page. It routes nothing, so it suggests no `areas`; the acceptance queue
- *   and the refusal dialog stay the host's.
+ *   page, and the marketplace facts of its order screen. It routes nothing,
+ *   so it suggests no `areas`; the acceptance queue and the refusal dialog
+ *   stay the host's.
  *
  * No `notifications`: an arriving order is the host's news to tell.
  *

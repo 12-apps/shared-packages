@@ -196,6 +196,8 @@ export interface NormalizedMarketplaceOrder {
    * line sum does not, and the number that must match the receipt is this one.
    */
   totalCents: number;
+  /** OPTIONAL (FUT-7710). What the marketplace gave back to the buyer since, beside the total and not taken off it. */
+  refundedCents?: number | null;
   /** The marketplace's cut, when it states one. NULL is "did not say", not 0. */
   commissionCents: number | null;
   /** The marketplace's own promise to the buyer. */
@@ -355,6 +357,8 @@ export interface NormalizedEvent {
    * the event. Ignored when `order` is present.
    */
   orderToFetch?: boolean;
+  /** OPTIONAL (FUT-7710). An order given before is no longer the same: read again for a host that binds `onOrderChanged`. */
+  orderChanged?: boolean;
   /**
    * OPTIONAL. The lifecycle step this event announces about an order the
    * engine already has. Absent or null: the event names none. An event that

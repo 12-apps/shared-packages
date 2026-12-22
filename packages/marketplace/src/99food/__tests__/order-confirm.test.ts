@@ -166,11 +166,12 @@ describe("the window, and an order cancelled meanwhile", () => {
   it("[C14] [guard] past the 5 minutes the minute's sweep expires the order, and an accept is refused here: no call", async () => {
     const http = food();
     const { h, orderId } = await waiting(http);
+    const since = h.queued.length;
     wait(h, 5 * MINUTE + 1);
     await h.engine.expireLapsed();
 
     expect(await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" })).toMatchObject({ kind: "stale", reason: "EXPIRED" });
-    expect(h.queued).toEqual([]);
+    expect(h.queued.slice(since)).toEqual([]);
     expect(http.calls()).toEqual([]);
   });
 

@@ -3,7 +3,7 @@ import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep
 import type { CatalogueImage, CatalogueItem, CatalogueItemsOptions } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
-import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
+import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts, OrderChangedPort } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
 import type { MarketplaceOpeningHoursDelegate, MarketplaceOpeningHoursPorts } from "./opening-hours-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
@@ -146,7 +146,7 @@ export interface MarketplaceAdmissionRequest {
  * transition has already been claimed and committed when they are called, and
  * a host that fails its half must not un-decide the acceptance.
  */
-export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort {
+export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort, OrderChangedPort {
   /**
    * Judge a decision BEFORE its claim commits, inside the claim's
    * transaction: the stock check (and the draw) of an accept, anything the
