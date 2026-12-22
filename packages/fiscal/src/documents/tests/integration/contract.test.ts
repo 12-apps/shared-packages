@@ -667,8 +667,10 @@ describe.each(STORES)("the numbering contract (%s store)", (_name, makeStore) =>
       expect((await docs()).find((d) => d.id === read.id)).toMatchObject({ status: "REPLACED", replacedById: offline.id });
     });
 
-    it("T18 a contingency series with no number left is not a lost race either: SERIES_EXHAUSTED is thrown, and the note is left waiting", async () => {
-      const { service, calls, docs } = await setup(unansweredOnce(), undefined, TOLERANCE_MS);
+    it("T18 a contingency series with no number left is not a lost race either: SERIES_EXHAUSTED is thrown at the first try, and the note is left waiting", async () => {
+      let tries = 0;
+      const counted = atTheReplace(async () => void (tries += 1), Infinity);
+      const { service, calls, docs } = await setup(unansweredOnce(), counted, TOLERANCE_MS);
       const last = 999_999_999;
       await service.createIssuingPoint("o", { id: "reg-2", model: "NFCE", onlineSeries: 3, contingencySeries: 4, firstOnlineNumber: 1, firstContingencyNumber: last });
       expect(await service.issueOffline({ ownerId: "o", subjectId: "sale-2", issuingPointId: "reg-2" })).toMatchObject({ number: last });
@@ -678,6 +680,7 @@ describe.each(STORES)("the numbering contract (%s store)", (_name, makeStore) =>
       const made = calls.length;
 
       await expect(service.takeOffline({ ownerId: "o", documentId: read.id })).rejects.toMatchObject({ code: "SERIES_EXHAUSTED" });
+      expect(tries).toBe(1);
       expect(await docs()).toEqual(before);
       expect(calls).toHaveLength(made);
     });
