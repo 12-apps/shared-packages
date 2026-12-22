@@ -11,6 +11,7 @@ import CloudUploadOutlined from '../../../icons/glyphs/CloudUploadOutlined';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -73,6 +74,7 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
 });
 
 UploadButton.displayName = 'UploadButton';
+(UploadButton as InlineLevel).inlineLevel = false;
 
 /**
  * On a device an upload makes the control unavailable, as `disabled`: React

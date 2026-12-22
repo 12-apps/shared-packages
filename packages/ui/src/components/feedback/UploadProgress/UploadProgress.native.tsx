@@ -7,6 +7,7 @@ import { useUploadTimeLeft } from './UploadProgress.hooks';
 import type { UploadProgressValue } from './UploadProgress.base';
 import type { UploadProgressProps } from './UploadProgress.types.native';
 import { useAnnouncement } from '../../../platform/announce.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
@@ -49,6 +50,7 @@ export function UploadProgress({
 }
 
 UploadProgress.displayName = 'UploadProgress';
+(UploadProgress as InlineLevel).inlineLevel = false;
 
 function Bar({
   progress,
