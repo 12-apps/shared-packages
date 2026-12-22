@@ -42,14 +42,22 @@ const amount: Readable = (value) => AMOUNT.test(value);
 
 /** One function of an SVG `transform`, and how many numbers it takes. */
 const CALL = /\s*(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^()]*)\)[\s,]*/y;
-const TAKES: Record<string, number[]> = {
-  matrix: [6],
-  translate: [1, 2],
-  scale: [1, 2],
-  rotate: [1, 3],
-  skewX: [1],
-  skewY: [1],
-};
+const TAKES = new Map([
+  ['matrix', [6]],
+  ['translate', [1, 2]],
+  ['scale', [1, 2]],
+  ['rotate', [1, 3]],
+  ['skewX', [1]],
+  ['skewY', [1]],
+]);
+
+/** One function with as many numbers as it takes, one comma at most between two. */
+function readsCall(name: string, inside: string): boolean {
+  const written = inside.trim();
+  if (/^,|,$|,\s*,/.test(written)) return false;
+  const numbers = written.split(/[\s,]+/);
+  return TAKES.get(name)?.includes(numbers.length) === true && numbers.every(number);
+}
 
 /** `transform` as SVG writes it. CSS's units (`10px`, `45deg`) are not read on a device. */
 const transform: Readable = (value) => {
@@ -57,10 +65,7 @@ const transform: Readable = (value) => {
   CALL.lastIndex = 0;
   while (CALL.lastIndex < value.length) {
     const [, name = '', inside = ''] = CALL.exec(value) ?? [];
-    const written = inside.trim();
-    if (name === '' || written.startsWith(',') || written.endsWith(',') || /,\s*,/.test(written)) return false;
-    const numbers = written.split(/[\s,]+/);
-    if (!TAKES[name]?.includes(numbers.length) || !numbers.every(number)) return false;
+    if (!readsCall(name, inside)) return false;
   }
   return true;
 };
@@ -175,18 +180,22 @@ function declared(styles: string): Map<string, string[]> {
   return all;
 }
 
+/** The last value the device can read: an earlier one stands when a later cannot be, as in CSS. */
+function lastRead(values: string[], readable: Readable, read: (value: string) => unknown): unknown {
+  for (let at = values.length - 1; at >= 0; at -= 1) {
+    const value = values[at] ? read(values[at] as string) : undefined;
+    if (value !== undefined && readable(String(value))) return value;
+  }
+  return undefined;
+}
+
 export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled): void {
   const style = props.style as Record<string, unknown> | undefined;
   if (style === undefined || styles === undefined) return;
   const attributes = props as Record<string, unknown>;
   for (const [name, values] of declared(styles)) {
     const readable = readerOf(tag, name);
-    let winner: unknown;
-    // The last value the device can read: an earlier one stands when a later cannot be, as in CSS.
-    for (let at = values.length - 1; readable && winner === undefined && at >= 0; at -= 1) {
-      const value = values[at] === '' ? undefined : ruled(name, values[at] ?? '', tag);
-      if (value !== undefined && readable(String(value))) winner = value;
-    }
+    const winner = readable && lastRead(values, readable, (value) => ruled(name, value, tag));
     if (winner !== undefined) {
       style[name] = winner;
       delete attributes[name];

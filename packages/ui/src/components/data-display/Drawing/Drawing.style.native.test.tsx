@@ -4,7 +4,7 @@ import type { XmlAST } from 'react-native-svg';
 import type * as Gradient from 'react-native-svg/lib/typescript/lib/extract/extractGradient';
 import type * as Props from 'react-native-svg/lib/typescript/lib/extract/extractProps';
 import type * as Text from 'react-native-svg/lib/typescript/lib/extract/extractText';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { deviceSafe } from './Drawing.device';
 
@@ -24,18 +24,21 @@ beforeAll(async () => {
   gradient = await vi.importActual(`${module}/extractGradient`);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
+afterAll(() => {
+  vi.restoreAllMocks();
+});
 
 type Given = Record<string, unknown>;
 
 /** What `react-native-svg` is handed for an element. */
 function handed(tag: string, attributes: string): Given {
-  let seen: Given = {};
+  const seen: Given[] = [];
   parse(`<svg><${tag} ${attributes}/></svg>`, (root: XmlAST) => {
     const child = deviceSafe(root).children[0];
-    if (typeof child === 'object') seen = { ...child.props };
+    if (typeof child === 'object') seen.push({ ...child.props });
     return root;
   });
-  return seen;
+  return seen[0] ?? {};
 }
 
 /** What the library makes of those props, as each element asks it to. */
