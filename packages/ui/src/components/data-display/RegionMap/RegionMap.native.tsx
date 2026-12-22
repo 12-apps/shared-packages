@@ -7,6 +7,7 @@ import type { RegionMapProps } from './RegionMap.types.native';
 import { RegionMapDrawing } from './RegionMapDrawing.native';
 import { RegionMapLegend } from './RegionMapLegend.native';
 import { RegionMapList } from './RegionMapList.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 
 /** One empty list, so the default does not change identity per render. */
@@ -90,3 +91,5 @@ export function RegionMap({
     </View>
   );
 }
+
+(RegionMap as InlineLevel).inlineLevel = false;

@@ -148,6 +148,7 @@ const WEB: Record<string, Row[]> = {
   QRCode: line,
   QrCamera: line,
   RadioGroup: line,
+  RegionMap: line,
   RowButton: line,
   Screen: line,
   SearchPalette: line,
