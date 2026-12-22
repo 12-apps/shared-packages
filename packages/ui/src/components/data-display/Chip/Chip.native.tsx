@@ -26,9 +26,9 @@ import {
 } from './Chip.look.native';
 import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
-import { PressBox } from '../../../platform/press-box.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import type { TakesTooltipPress } from '../../../platform/tooltip-press';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -227,7 +227,7 @@ function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
 }
 
 /**
- * The native `Chip`: MUI's pill, a `Pressable` when it has a press, reachable by keyboard only
+ * The native `Chip`: MUI's pill on a `Pressable`, reachable by keyboard only
  * when it acts — which is the same rule MUI applies through `clickable`.
  */
 export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
@@ -255,8 +255,9 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     dataTestId,
     testID,
     style,
+    tooltipPress,
     ...rest
-  } = props;
+  } = props as ChipProps & TakesTooltipPress;
   const theme = useUiTheme();
   const chipId = testID ?? dataTestId;
   const { metrics, paint, base, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
@@ -268,10 +269,11 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   const press = (event: GestureResponderEvent): void => {
     onClick?.();
     onPress?.(event);
+    tooltipPress?.onPress();
   };
 
   return (
-    <PressBox
+    <Pressable
       ref={ref}
       testID={chipId || 'chip'}
       role={role}
@@ -280,7 +282,8 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
       // MUI makes only a clickable chip keyboard-reachable; react-native-web
       // would otherwise give every Pressable a tab stop.
       tabIndex={clickable ? 0 : -1}
-      onPress={clickable ? press : undefined}
+      onPress={clickable ? press : tooltipPress?.onPress}
+      onLongPress={tooltipPress?.onLongPress}
       hitSlop={chipTapSlop(metrics, tapFloor, clickable)}
       {...webKeyDown(
         makeChipKeyDown({ role, disabled, deletable, selectable, acts, onClick, onDelete }),
@@ -305,7 +308,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
         inlineLabel={inlineLabel}
         idFor={makeTestId(chipId)}
       />
-    </PressBox>
+    </Pressable>
   );
 });
 

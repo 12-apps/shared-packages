@@ -1,6 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Pressable } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { chipPaint } from './Chip.look.native';
@@ -270,23 +269,5 @@ describe('Chip (native)', () => {
     expect(chipPaint(theme, 'soft', 'success', false).label.color).toBe(theme.palette.success.dark);
     const dark = createUiTheme({ mode: 'dark' });
     expect(chipPaint(dark, 'soft', 'warning', false).label.color).toBe(dark.palette.warning.light);
-  });
-
-  it('takes no press with no handler, so a press on it reaches what is around it', () => {
-    const around = vi.fn();
-    render(
-      <Pressable onPress={around}>
-        <Chip label="Salão" onDelete={() => {}} />
-      </Pressable>,
-    );
-    const label = screen.getByTestId('chip-label');
-    act(() => {
-      fireEvent.mouseDown(label, { button: 0 });
-    });
-    act(() => {
-      fireEvent.mouseUp(label, { button: 0 });
-      fireEvent.click(label);
-    });
-    expect(around).toHaveBeenCalledTimes(1);
   });
 });

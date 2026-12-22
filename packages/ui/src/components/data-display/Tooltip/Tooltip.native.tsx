@@ -14,6 +14,7 @@ import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
+import type { TakesTooltipPress } from '../../../platform/tooltip-press';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -24,7 +25,7 @@ import { Popover } from '../Popover/Popover.native';
 type Press = (event: GestureResponderEvent) => void;
 
 /** What the tooltip reads from its child and adds to it. */
-interface ChildProps {
+interface ChildProps extends TakesTooltipPress {
   disabled?: boolean;
   loading?: boolean;
   onClick?: unknown;
@@ -190,8 +191,16 @@ function asOffControl(child: React.ReactElement<ChildProps>): PressableProps {
 }
 
 /**
+ * A child with no press of its own, handed the one that opens the bubble: a
+ * `Chip` or an `Avatar` takes the touch even so, and the wrapper never hears it.
+ */
+function withBubblePress(child: React.ReactElement<ChildProps>, { toggle, show }: ReturnType<typeof useBubble>): React.ReactElement<ChildProps> {
+  return takesNoPress(child) ? child : React.cloneElement(child, { tooltipPress: { onPress: toggle, onLongPress: show } });
+}
+
+/**
  * The child as the wrapper draws it: told the hint when the wrapper is no stop,
- * given the long press when it takes its own, else as it came.
+ * given the long press when it takes its own, else the press it may need.
  */
 function shownChild(
   child: React.ReactElement<ChildProps>,
@@ -201,7 +210,8 @@ function shownChild(
   testID: string | undefined,
 ): React.ReactElement<ChildProps> {
   if (noStop) return withHint(child, hint);
-  return active && !takesPress ? withLongPress(child, bubble, hint, testID) : child;
+  if (takesPress) return withBubblePress(child, bubble);
+  return active ? withLongPress(child, bubble, hint, testID) : child;
 }
 
 /**

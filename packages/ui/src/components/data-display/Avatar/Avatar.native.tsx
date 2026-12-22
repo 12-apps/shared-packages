@@ -20,6 +20,7 @@ import {
 } from './Avatar.parts.native';
 import type { AvatarGroupProps, AvatarProps } from './Avatar.types.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { TakesTooltipPress, TooltipPress } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -60,8 +61,9 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
     dataTestId,
     testID,
     style,
+    tooltipPress,
     ...rest
-  } = { ...AVATAR_DEFAULTS, ...raw };
+  } = { ...AVATAR_DEFAULTS, ...(raw as AvatarProps & TakesTooltipPress) };
   const theme = useUiTheme();
   const opacity = useFadeIn(animationDelay);
   const { imageError, imageLoading, handleError, handleLoad } = useImageState(src, onError);
@@ -73,6 +75,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
     showFallbackOnError,
   });
   const avatarId = testID ?? dataTestId;
+  const clickable = interactive || Boolean(onClick ?? onPress);
   const idFor = avatarTestId(avatarId);
 
   return {
@@ -89,7 +92,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       color,
       glow,
       bordered,
-      clickable: interactive || Boolean(onClick ?? onPress),
+      clickable,
       imageError,
       showSpinner: loading || imageLoading,
       imgSrc: imageError ? undefined : src,
@@ -109,16 +112,24 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       onPress: (event) => {
         onClick?.();
         onPress?.(event);
+        tooltipPress?.onPress();
       },
       onImageError: handleError,
       onImageLoad: handleLoad,
-      rest,
+      rest: withTooltipPress(rest, tooltipPress, clickable),
     },
   };
 }
 
+/** What the box is given past its own props: a `Tooltip`'s press, when one hands it over. */
+function withTooltipPress(rest: object, handed: TooltipPress | undefined, clickable: boolean): object {
+  if (!handed) return rest;
+  // A box that acts has its `onPress` already, which calls the handed one.
+  return { ...rest, onLongPress: handed.onLongPress, ...(!clickable && { onPress: handed.onPress }) };
+}
+
 /**
- * The native `Avatar`: MUI's box (a `Pressable` when it acts), the portrait as an `Image`,
+ * The native `Avatar`: MUI's box on a `Pressable`, the portrait as an `Image`,
  * and the status dot as a bordered circle in the corner.
  */
 export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {

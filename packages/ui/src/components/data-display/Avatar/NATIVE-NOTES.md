@@ -9,4 +9,3 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The status dot is a bordered circle placed at MUI's `overlap="circular"` inset; MUI's `Badge` additionally draws a `::after` ripple layer over it.
 - `AvatarGroup` overlaps and counts exactly as the web does, but the web ALSO gives every child a paper ring through a `& > *` descendant rule. A native renderer cannot restyle children, so an avatar in a group takes `bordered` from its own prop.
 - The default and broken-image glyphs are the house `Icon` at 24px, which is what MUI's `SvgIcon` draws them at here; the initials are set in the theme's own font rather than MUI's `Avatar` typography.
-- An avatar with no `onClick`, `onPress`, `interactive` or touch handler is drawn as a `View`, not a `Pressable`, so a press on it reaches what is around it (a `Tooltip`'s hint). Turning `onClick` or `interactive` on or off changes the element, so what is inside is mounted again.
