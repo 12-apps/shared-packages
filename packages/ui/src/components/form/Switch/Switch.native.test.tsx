@@ -214,10 +214,10 @@ describe('Switch (native)', () => {
 
   it('reads the provider theme for the hue it fills with', () => {
     render(
-      <UiProvider theme={{ palette: { primary: '#00897b' } }}>
+      <UiProvider theme={{ palette: { primary: '#00695c' } }}>
         <Switch dataTestId="t" checked />
       </UiProvider>,
     );
-    expect(trackOf('t')).toHaveStyle({ backgroundColor: 'rgb(0, 137, 123)' });
+    expect(trackOf('t')).toHaveStyle({ backgroundColor: 'rgb(0, 105, 92)' });
   });
 });

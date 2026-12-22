@@ -8,10 +8,10 @@ import {
   gradientHoverBrightness,
   holdContrast,
   inkOverWash,
-  LABEL_MIN_CONTRAST,
   solidAtRest,
   stopsUnderInk,
 } from './Button.hover';
+import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -63,7 +63,7 @@ const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string
  * the default primary-to-secondary pair read 4.47 and 4.23:1).
  */
 const heldStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
-  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme));
+  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme), themeContrast(theme).text);
 
 const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
   const [from, to] = heldStops(theme, color, palette);
@@ -120,23 +120,25 @@ const outlineGrounds = (theme: Theme): string[] => {
  * a label's 4.5.
  */
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
-  holdContrast(palette.main, outlineGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
+  holdContrast(palette.main, outlineGrounds(theme), themeContrast(theme).text, absoluteInk(theme));
 
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
-  inkOverWash(quietInk(theme, palette), palette.main, paper(theme), WASH, absoluteInk(theme));
+  inkOverWash(quietInk(theme, palette), palette.main, paper(theme), WASH, absoluteInk(theme), themeContrast(theme).text);
 
 const VARIANT_STYLES: Record<
   string,
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
   solid: (theme, palette) => {
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absoluteInk(theme).white, absoluteInk(theme), inkPair(theme));
+    const absolutes = absoluteInk(theme);
+    const min = themeContrast(theme).text;
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absolutes.white, absolutes, inkPair(theme), min);
     return {
       backgroundColor: fill,
       color: ink,
       '&:hover': {
-        backgroundColor: fillUnderInk(palette.dark, ink, absoluteInk(theme)),
+        backgroundColor: fillUnderInk(palette.dark, ink, absolutes, min),
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },
@@ -158,11 +160,12 @@ const VARIANT_STYLES: Record<
       '&:hover': {
         backgroundColor: alpha(ink, WASH),
         // Label and border are held at AA / 3:1 over the wash (FUT-6356).
-        color: inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme)),
+        color: inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme), themeContrast(theme).text),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? theme.palette.text.secondary : palette.dark,
           [paper(theme), blend(paper(theme), ink, WASH)],
           absoluteInk(theme),
+          themeContrast(theme).nonText,
         ),
       },
     };
@@ -197,7 +200,7 @@ const VARIANT_STYLES: Record<
     color: outlineInk(theme, palette),
     '&:hover': {
       backgroundColor: alpha(theme.palette.background.paper, 0.2),
-      color: inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme)),
+      color: inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme), themeContrast(theme).text),
       transform: `translateY(${rem(theme, -2)})`,
     },
   }),
@@ -205,7 +208,7 @@ const VARIANT_STYLES: Record<
     background: gradientFor(theme, color, palette),
     color: gradientInk(theme, color, palette),
     '&:hover': {
-      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette))})`,
+      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette), themeContrast(theme).text)})`,
       transform: `translateY(${rem(theme, -2)})`,
       boxShadow: theme.shadows[12],
     },

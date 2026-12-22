@@ -205,11 +205,11 @@ describe('Dialog (native)', () => {
   it('paints glass, glow and the scrim with the web palette arithmetic', () => {
     const glass = look({ variant: 'glass' }).paper;
     expect(glass.backgroundColor).toBe('rgba(255, 255, 255, 0.1)');
-    expect(glass.borderColor).toBe('rgba(99, 102, 241, 0.2)');
+    expect(glass.borderColor).toBe('rgba(95, 97, 231, 0.2)');
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     expect(shadows(look({ glow: true }).paper)).toEqual([
-      { offsetX: 0, offsetY: 0, blurRadius: 40, spreadDistance: 0, color: 'rgba(99, 102, 241, 0.3)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 40, spreadDistance: 0, color: 'rgba(95, 97, 231, 0.3)' },
     ]);
     // A glass paper declares its own shadow after the decorations, as the `sx` does.
     expect(shadows(look({ glow: true, variant: 'glass' }).paper)[0]).toMatchObject({ blurRadius: 32 });

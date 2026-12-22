@@ -177,7 +177,7 @@ describe('Box (native)', () => {
       </Box>,
     );
     const card = screen.getByTestId('card');
-    expect(card).toHaveStyle({ paddingTop: '8px', backgroundColor: 'rgb(99, 102, 241)', width: '50%' });
+    expect(card).toHaveStyle({ paddingTop: '8px', backgroundColor: 'rgb(95, 97, 231)', width: '50%' });
     expect(screen.getByTestId('inner')).toBeInTheDocument();
   });
 

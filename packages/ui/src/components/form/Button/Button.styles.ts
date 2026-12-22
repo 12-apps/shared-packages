@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { themeContrast } from '../../../tokens/contrast';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
@@ -202,7 +203,7 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
   const grounds = [theme.palette.background.default, theme.palette.background.paper];
-  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds);
+  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, themeContrast(theme).text);
 };
 
 // Glow effect - applied with !important to override variant shadows. Its

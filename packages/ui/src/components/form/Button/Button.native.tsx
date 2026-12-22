@@ -33,7 +33,7 @@ import {
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
+import { edgeOnSurfaces, fillUnderInk, holdContrast, solidAtRest } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -67,24 +67,24 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 
 /** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
+  holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], theme.contrast.text, ABSOLUTES);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
-function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
+function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor, min: number): Paint {
   const ink = inkOver([from, to], palette.contrastText || ABSOLUTES.white);
   return {
-    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES) },
-    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES) },
+    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTES, min) },
+    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTES, min) },
     label: { color: ink },
   };
 }
 
 /** A solid fill: its rest pair held at AA too, not only the pressed one (FUT-4894). */
-function solidPaint(palette: UiPaletteColor): Paint {
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTES);
+function solidPaint(palette: UiPaletteColor, min: number): Paint {
+  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTES, undefined, min);
   return {
     container: { backgroundColor: fill },
-    pressed: { backgroundColor: fillUnderInk(palette.dark, ink, ABSOLUTES) },
+    pressed: { backgroundColor: fillUnderInk(palette.dark, ink, ABSOLUTES, min) },
     label: { color: ink },
   };
 }
@@ -96,7 +96,7 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
     container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
     pressed: {
       backgroundColor: wash,
-      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES),
+      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES, theme.contrast.nonText),
     },
     label: { color: groundInk(palette, theme) },
   };
@@ -155,9 +155,9 @@ export function paintFor(
         label: { color: groundInk(palette, theme) },
       };
     case 'gradient':
-      return gradientPaint(gradientStops(theme, color, palette), palette);
+      return gradientPaint(gradientStops(theme, color, palette), palette, theme.contrast.text);
     default:
-      return solidPaint(palette);
+      return solidPaint(palette, theme.contrast.text);
   }
 }
 

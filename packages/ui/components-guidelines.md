@@ -207,6 +207,39 @@ createTheme(base, {
   like) are not migrated yet; that is a follow-up under FUT-2585, one component
   family per PR. New code reads `softSignal`.
 
+#### The theme's `contrast` (FUT-8028)
+
+Contrast is a parameter of the theme, like a colour. A host declares it once
+and every brand fill and every ink on one is COMPUTED from it:
+
+```ts
+createUiTheme({ contrast: { text: 7 }, palette: { primary: '#6366F1' } });
+createAppTheme('light', { contrast: { text: 7 } }); // @12-apps/app-shell/react
+createTheme({ contrast: { text: 7 } }); // MUI's own: the Button reads it, the palette stays MUI's
+```
+
+| key | default | what reads it |
+|---|---|---|
+| `text` | `4.5` (WCAG 1.4.3 AA) | a role's `contrastText` on its `main`, and the Button's label |
+| `large` | `3` | large text and icons in your own components; none in this package reads it yet |
+| `nonText` | `3` (WCAG 1.4.11) | the Button's boundary against its ground |
+
+- **What is computed.** `primary`, `secondary` and any semantic role a host
+  states. A pair that passes is returned byte for byte. One that fails takes the
+  other ink when that one is clearly better, else its `main` moves in lightness
+  until the ink reaches the ratio. The default light primary `#6366F1` is painted
+  `rgb(95, 97, 231)` under white (4.47:1 before). The default light secondary
+  `#8B5CF6` keeps its fill and takes the dark ink (white was 4.23:1).
+- **What is kept.** A role stated with its own `contrastText`
+  (`primary: { main, contrastText }`) is painted as typed, and so are the
+  package's stock semantic colours.
+- **`contrast: { text: 3 }`** gives the colours as typed, with MUI's ink. A value
+  that is not a number from 1 to 21 falls back to the default of its key.
+- **In a component**, read `theme.contrast` (`useUiTheme()`) or
+  `themeContrast(theme)` (web, `@12-apps/ui/tokens`), never a literal `4.5`. To
+  hold a colour of your own, use `holdContrast` or `solidAtRest` from the same
+  entry and pass the theme's value.
+
 #### The `density` theme knob (FUT-2764/2765)
 
 Because every size above is already RELATIVE to the theme, a single theme-level

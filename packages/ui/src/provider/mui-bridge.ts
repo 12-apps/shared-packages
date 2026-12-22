@@ -1,5 +1,6 @@
 import type { PaletteColor, Theme, ThemeOptions } from '@mui/material/styles/index.js';
 
+import { themeContrast } from '../tokens/contrast';
 import { cssLengthToPx, cssTrackingToEm, pxToCssRem } from '../tokens/css-units';
 import {
   checkboxRadioDensityOverrides,
@@ -148,6 +149,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     // A bare MUI theme (never built through `createUiTheme`/`muiThemeOptionsFrom`)
     // carries no `theme.density` — read back as `'normal'`, factor `1`.
     density: theme.density ?? resolveDensityFactor(),
+    contrast: themeContrast(theme),
     typography: {
       fontFamily: theme.typography.fontFamily ?? WEB_FONT_FAMILY,
       monospaceFontFamily: WEB_MONOSPACE_FONT_FAMILY,
@@ -205,6 +207,7 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
     ),
     spacing: ui.spacingUnit,
     density: ui.density,
+    contrast: { ...ui.contrast },
     typography: {
       fontFamily: ui.typography.fontFamily ?? WEB_FONT_FAMILY,
       // MUI multiplies every `pxToRem` size by `fontSize / 14` — the lever a

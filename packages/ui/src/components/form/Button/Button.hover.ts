@@ -1,137 +1,25 @@
-import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from '../../../tokens/color';
-import { inkOver } from '../../../tokens/ink-over';
-import type { InkChoices } from '../../../tokens/ink-over';
+import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
+import { rgbaValues } from '../../../tokens/hold-contrast';
 
-/** WCAG 2.1 AA for normal-size text: what a label needs from the fill under it. */
-export const LABEL_MIN_CONTRAST = 4.5;
-/** WCAG 2.1 1.4.11: what the boundary of a control needs from what it sits on. */
-export const BOUNDARY_MIN_CONTRAST = 3;
-const STEP = 0.04;
-/** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
-const MAX_STEPS = 25;
+// The walk moved to `tokens/` (FUT-8028); this path keeps every name it had.
+export {
+  edgeOnSurfaces,
+  fillUnderInk,
+  holdContrast,
+  inkOn,
+  inkOverWash,
+  solidAtRest,
+  stopsUnderInk,
+} from '../../../tokens/hold-contrast';
+export type { Absolutes } from '../../../tokens/hold-contrast';
+
+/** The default of the theme's `contrast.text`; a component with a theme reads the theme. */
+export const LABEL_MIN_CONTRAST = DEFAULT_CONTRAST.text;
+/** The default of the theme's `contrast.nonText`. */
+export const BOUNDARY_MIN_CONTRAST = DEFAULT_CONTRAST.nonText;
 
 /** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds. */
 const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6];
-
-export interface Absolutes {
-  white: string;
-  black: string;
-}
-
-/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted, its alpha kept. */
-const rgbaValues = (color: string): number[] => {
-  const own = decomposeColor(color);
-  if (!own.type.startsWith('hsl')) return own.values;
-  return [...decomposeColor(hslToRgb(color)).values.slice(0, 3), ...own.values.slice(3)];
-};
-
-/**
- * `ink` as the eye sees it over `surface`. `getContrastRatio` reads only the rgb
- * of a colour, so a translucent ink (`rgba(0,0,0,.87)`) was measured as opaque
- * black. An opaque or unreadable colour is returned as it is.
- */
-export const inkOn = (ink: string, surface: string): string => {
-  try {
-    const values = rgbaValues(ink);
-    const alpha = values[3] ?? 1;
-    if (alpha >= 1) return ink;
-    return blend(surface, recomposeColor({ type: 'rgb', values: values.slice(0, 3) }), alpha);
-  } catch {
-    return ink;
-  }
-};
-
-/** WCAG ratio of two colours, a translucent one composited over the other (the ink sits on the fill). */
-const seenRatio = (a: string, b: string): number => getContrastRatio(inkOn(a, b), inkOn(b, a));
-
-/** The lowest ratio `color` makes with any of `against`; an unparseable colour (`var(--x)`) counts as passing. */
-const worstRatio = (color: string, against: readonly string[], min: number): number => {
-  try {
-    return Math.min(...against.map((other) => seenRatio(color, other)));
-  } catch {
-    return min;
-  }
-};
-
-/**
- * THE HOVER OF A BUTTON KEEPS ITS PAIRS AT AA (FUT-6356).
- *
- * A hover state paints a colour that was chosen for another job: `palette.dark`
- * is a border and a gradient end, and a tinted wash moves the surface toward
- * the label. In a dark theme the label is dark and `dark` is the DARKER step,
- * so a label at 6.97:1 at rest fell to 3.83:1 hovered (every InlineConfirm
- * verb in night mode).
- *
- * `holdContrast` returns `color` when it already makes `min` with every colour
- * in `against`. Otherwise it steps `color` toward the absolute (white or black)
- * that separates it better from `against`, 4% at a time, and takes the FIRST
- * step that passes, so the visible shift is kept for as long as AA allows. The
- * loop is capped at {@link MAX_STEPS}. When no step passes (a mid-grey
- * `against`, where neither absolute clears `min`) it returns the step with the
- * best ratio it saw rather than throwing inside a style function or returning
- * the failing start.
- */
-export function holdContrast(
-  color: string,
-  against: readonly string[],
-  min: number,
-  { white, black }: Absolutes,
-): string {
-  if (worstRatio(color, against, min) >= min) return color;
-  const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
-  let best = color;
-  let bestRatio = worstRatio(color, against, min);
-  for (let step = 1; step <= MAX_STEPS; step += 1) {
-    const candidate = towardsLight ? lighten(color, step * STEP) : darken(color, step * STEP);
-    const ratio = worstRatio(candidate, against, min);
-    if (ratio >= min) return candidate;
-    if (ratio > bestRatio) {
-      best = candidate;
-      bestRatio = ratio;
-    }
-  }
-  return best;
-}
-
-/** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
-export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): string =>
-  holdContrast(fill, [ink], LABEL_MIN_CONTRAST, absolutes);
-
-/**
- * A SOLID BUTTON'S LABEL MAKES AA AT REST, NOT ONLY HOVERED (FUT-4894).
- *
- * The rest state painted the palette's `contrastText` on its `main` as given,
- * and MUI's rule behind `contrastText` takes white wherever white clears 3:1,
- * so the default seeds read 3.11-4.47:1 in light (warning, info, primary,
- * secondary) and white on the dark danger seed 3.68:1; a host's contained
- * "Confirmar" read 4.49:1 (FUT-6837). A pair that already makes 4.5:1 is
- * returned untouched, so a palette that passed moves nothing. Otherwise the
- * ink is chosen by contrast ({@link inkOver}: the other ink only for a material
- * gain) and the fill is stepped under it until the pair holds, keeping the hue.
- * `inks` defaults to MUI's pair, as `inkOver`'s does; the web passes its theme's.
- */
-export function solidAtRest(
-  fill: string,
-  incumbent: string,
-  absolutes: Absolutes,
-  inks?: InkChoices,
-): { ink: string; fill: string } {
-  if (worstRatio(incumbent, [fill], LABEL_MIN_CONTRAST) >= LABEL_MIN_CONTRAST) return { ink: incumbent, fill };
-  const ink = inkOver([fill], incumbent, inks);
-  return { ink, fill: fillUnderInk(fill, ink, absolutes) };
-}
-
-/** Each gradient stop stepped until `ink` reads on it at AA; a stop that already holds is kept (FUT-4894). */
-export const stopsUnderInk = (stops: readonly string[], ink: string, absolutes: Absolutes): string[] =>
-  stops.map((stop) => fillUnderInk(stop, ink, absolutes));
-
-/** The label ink over a translucent wash: the wash is composited on `surface` first, as the eye sees it. */
-export const inkOverWash = (ink: string, wash: string, surface: string, washAlpha: number, absolutes: Absolutes): string =>
-  holdContrast(ink, [blend(surface, wash, washAlpha)], LABEL_MIN_CONTRAST, absolutes);
-
-/** The border of a control, held at 3:1 from the surface and from the fill it encloses. */
-export const edgeOnSurfaces = (edge: string, surfaces: readonly string[], absolutes: Absolutes): string =>
-  holdContrast(edge, surfaces, BOUNDARY_MIN_CONTRAST, absolutes);
 
 type Rgb = readonly number[];
 
@@ -186,13 +74,17 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
  * contrast, so when no rung holds the filter is 1: the held stops hold there
  * by construction. Only a pair that fails even at 1 gets the best rung seen.
  */
-export function gradientHoverBrightness(ink: string, stops: readonly string[]): number {
+export function gradientHoverBrightness(
+  ink: string,
+  stops: readonly string[],
+  min: number = LABEL_MIN_CONTRAST,
+): number {
   let best = 1;
   let bestRatio = -1;
   try {
     for (const factor of [...BRIGHTNESS_LADDER, 1]) {
       const ratio = worstUnderFilter(ink, stops, stops, factor);
-      if (ratio >= LABEL_MIN_CONTRAST) return factor;
+      if (ratio >= min) return factor;
       if (ratio > bestRatio) {
         best = factor;
         bestRatio = ratio;
@@ -220,7 +112,7 @@ const GLOW_STEP = 0.01;
  * the browser rounds them and the ratio is unrounded, so the factor holds on
  * screen, not only in MUI's rounded arithmetic.
  *
- * The look is kept wherever it still holds 4.5:1. Otherwise the factor steps
+ * The look is kept wherever it still holds `min` (the theme's `contrast.text`). Otherwise the factor steps
  * DOWN toward 1 ({@link GLOW_STEP} at a time) and the first that holds is
  * kept, so the glow brightens as much as the pair allows; 1 is the pair as
  * painted, so a held pair always finds one. A glow never darkens, which is why
@@ -233,6 +125,7 @@ export function glowBrightness(
   ink: string,
   fills: readonly string[],
   grounds: readonly string[],
+  min: number = LABEL_MIN_CONTRAST,
 ): number {
   let best = look;
   let bestRatio = -1;
@@ -240,7 +133,7 @@ export function glowBrightness(
     for (let step = 0; look - step * GLOW_STEP >= 1 - 1e-9; step += 1) {
       const factor = Math.round((look - step * GLOW_STEP) * 100) / 100;
       const ratio = worstUnderFilter(ink, fills, grounds, factor);
-      if (ratio >= LABEL_MIN_CONTRAST) return factor;
+      if (ratio >= min) return factor;
       if (ratio > bestRatio) {
         best = factor;
         bestRatio = ratio;

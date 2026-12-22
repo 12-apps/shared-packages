@@ -185,10 +185,10 @@ describe('Checkbox (native)', () => {
 
   it('reads the provider theme for the ink it checks with', () => {
     render(
-      <UiProvider theme={{ palette: { primary: '#00897b' } }}>
+      <UiProvider theme={{ palette: { primary: '#00695c' } }}>
         <Checkbox dataTestId="t" checked />
       </UiProvider>,
     );
-    expect(glyphOf(CHECKBOX_GLYPH.checked)).toHaveAttribute('fill', '#00897b');
+    expect(glyphOf(CHECKBOX_GLYPH.checked)).toHaveAttribute('fill', '#00695c');
   });
 });

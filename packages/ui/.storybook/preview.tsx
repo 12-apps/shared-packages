@@ -14,6 +14,8 @@ import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import React from 'react';
 
 import { configureCodeEditor } from '../src/components/form/CodeEditor/CodeEditor.monaco';
+import { muiThemeOptionsFrom } from '../src/provider/mui-bridge';
+import { createUiTheme } from '../src/tokens/theme';
 
 // The Monaco that runs here is the `monaco-editor` this package depends on
 // (resolved from node_modules by Vite, this Storybook's builder), not the
@@ -43,29 +45,9 @@ configureCodeEditor({
   },
 });
 
-const lightTheme = createTheme({
-  palette: {
-    mode: 'light',
-    primary: {
-      main: '#6366F1',
-    },
-    secondary: {
-      main: '#8B5CF6',
-    },
-  },
-});
-
-const darkTheme = createTheme({
-  palette: {
-    mode: 'dark',
-    primary: {
-      main: '#818CF8',
-    },
-    secondary: {
-      main: '#A78BFA',
-    },
-  },
-});
+// The computed theme a host gets, contrast held (FUT-8028), as the native preview mounts.
+const lightTheme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light' })));
+const darkTheme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'dark' })));
 
 const preview: Preview = {
   parameters: {

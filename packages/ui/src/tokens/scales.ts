@@ -52,6 +52,10 @@ export {
   resolveDensityFactor,
   useDensity,
 } from './density';
+// The contrast a theme declares and the one walk that holds a pair at it
+// (FUT-8028); `UiContrast` is already exported above, through `./theme`.
+export { DEFAULT_CONTRAST, resolveContrast, themeContrast } from './contrast';
+export { holdContrast, solidAtRest, type Absolutes } from './hold-contrast';
 // The IconButton/Chip geometry overrides density threads through both
 // consumption paths (FUT-2766), and Checkbox/Radio/Switch's (FUT-2767) and
 // ToggleButton/Tab/TableCell/PaginationItem/Slider's (FUT-2768) — exported

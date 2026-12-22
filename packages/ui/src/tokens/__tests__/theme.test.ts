@@ -23,7 +23,9 @@ const MODES: UiThemeMode[] = ['light', 'dark'];
 
 describe('createUiTheme derives the palette MUI derives', () => {
   describe.each(MODES)('%s mode', (mode) => {
-    const ui = createUiTheme({ mode });
+    // MUI's `contrastThreshold` is 3: at that floor the two palettes are one. The
+    // default, 4.5, moves the light brand pair (FUT-8028, `contrast.test.ts`).
+    const ui = createUiTheme({ mode, contrast: { text: 3 } });
     const mui = createTheme({
       palette: {
         mode,
@@ -159,9 +161,9 @@ describe('createUiTheme derives the palette MUI derives', () => {
   it('honours a host seed and an overridden surface', () => {
     const ui = createUiTheme({
       mode: 'dark',
-      palette: { primary: '#00897b', background: { default: '#0b0b0b' } },
+      palette: { primary: '#00695c', background: { default: '#0b0b0b' } },
     });
-    expect(ui.palette.primary.main).toBe('#00897b');
+    expect(ui.palette.primary.main).toBe('#00695c');
     expect(ui.palette.background.default).toBe('#0b0b0b');
     expect(ui.palette.background.paper).toBe('#121212');
   });

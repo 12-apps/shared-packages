@@ -1,13 +1,14 @@
-import { darken, lighten } from './color';
 import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
+import { augmentColor, paletteRole } from './palette-role';
 
 /*
-  RE-EXPORTED rather than moved out of the public surface. Both were published
-  from here, and `ink-over.ts` exists because this file reached the 400-line cap
-  — a caller should not have to learn that.
+  RE-EXPORTED rather than moved out of the public surface. These were published
+  from here, and `ink-over.ts` and `palette-role.ts` exist because this file
+  reached the 400-line cap — a caller should not have to learn that.
 */
-export { contrastText, inkOver };
+export { augmentColor, contrastText, inkOver, paletteRole };
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
+import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { cssLengthToPx, cssTrackingToEm } from './css-units';
 import {
   densityFieldHeight,
@@ -23,8 +24,8 @@ import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets
-// the density types alongside `UiThemeOptions.density` without a second import.
-export type { DensityLevel, ResolvedDensity };
+// the option types of `UiThemeOptions` without a second import.
+export type { DensityLevel, ResolvedDensity, UiContrast, UiContrastOptions };
 
 /**
  * THE THEME BOTH RENDERERS READ.
@@ -39,7 +40,8 @@ export type { DensityLevel, ResolvedDensity };
  * This is that somewhere. `UiTheme` is a plain object of numbers and colour
  * strings. `createUiTheme` derives it the way MUI's `createPalette` derives its
  * own: a `light` shade is `lighten(main, 0.2)`, a `dark` shade `darken(main,
- * 0.3)`, `contrastText` flips at a 3:1 ratio against `rgba(0, 0, 0, 0.87)`.
+ * 0.3)`, `contrastText` flips at a 3:1 ratio against `rgba(0, 0, 0, 0.87)`;
+ * then each seeded pair is held at the theme's `contrast.text` (`paletteRole`).
  * Same seeds in, same shades out, on both sides — that is the whole basis for
  * a native button being the web button's colour and not a near miss.
  *
@@ -140,6 +142,8 @@ export interface UiTheme {
    * to `{ level: 'normal', factor: 1 }`, today's numbers exactly.
    */
   density: ResolvedDensity;
+  /** The contrast the theme declares, every key resolved (see `./contrast.core`). */
+  contrast: UiContrast;
   typography: UiTypography;
   zIndex: { appBar: number; drawer: number; modal: number; snackbar: number; tooltip: number };
   /** MUI's `breakpoints.values`, in px (see `./breakpoints`). */
@@ -181,6 +185,8 @@ export interface UiThemeOptions {
   density?: DensityLevel | number;
   /** A repository's own factor for a named level, overriding the built-in table above. */
   densityFactors?: Partial<Record<DensityLevel, number>>;
+  /** The ratios the seeded roles and the components' inks are held at. Defaults to WCAG AA. */
+  contrast?: UiContrastOptions;
   spacingUnit?: number;
   /** The radius every field is drawn with, in dp. Defaults to {@link DEFAULT_FIELD_RADIUS}. */
   fieldRadius?: number;
@@ -194,9 +200,6 @@ const ROOT_FONT_PX = 16;
 
 /** The px value as the rem string the web components write. */
 export const px = (value: number): string => `${value / ROOT_FONT_PX}rem`;
-
-/** MUI's `createPalette` default tonal offset, exactly. */
-const TONAL_OFFSET = 0.2;
 
 export const GREY: Record<UiGreyStep, string> = {
   50: '#fafafa',
@@ -272,30 +275,12 @@ const MODE_DEFAULTS: Record<
   },
 };
 
-
-/**
- * MUI's `augmentColor` for a custom colour: derive whatever shade the seed
- * left out. `light` is one tonal offset up, `dark` one and a half down.
- */
-export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
-  const partial = typeof seed === 'string' ? { main: seed } : seed;
-  const main = partial.main ?? partial.light ?? partial.dark;
-  if (!main) {
-    throw new Error('@12-apps/ui: a palette seed needs at least a `main` colour.');
-  }
-  return {
-    main,
-    light: partial.light ?? lighten(main, TONAL_OFFSET),
-    dark: partial.dark ?? darken(main, TONAL_OFFSET * 1.5),
-    contrastText: partial.contrastText ?? contrastText(main),
-  };
-}
-
 const semantic = (
   mode: UiThemeMode,
   key: 'success' | 'warning' | 'info' | 'danger',
   seed: UiPaletteSeed | undefined,
-): UiPaletteColor => (seed === undefined ? SEMANTIC_DEFAULTS[mode][key] : augmentColor(seed));
+  min: number,
+): UiPaletteColor => (seed === undefined ? SEMANTIC_DEFAULTS[mode][key] : paletteRole(seed, min));
 
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
@@ -348,17 +333,18 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const seeds = options.palette ?? {};
   const brand = DEFAULT_BRAND[mode];
   const defaults = MODE_DEFAULTS[mode];
+  const contrast = resolveContrast(options.contrast);
   const density = resolveDensityFactor(options.density, options.densityFactors);
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
   const palette: UiPalette = {
     mode,
-    primary: augmentColor(seeds.primary ?? brand.primary),
-    secondary: augmentColor(seeds.secondary ?? brand.secondary),
-    success: semantic(mode, 'success', seeds.success),
-    warning: semantic(mode, 'warning', seeds.warning),
-    info: semantic(mode, 'info', seeds.info),
-    danger: semantic(mode, 'danger', seeds.danger),
+    primary: paletteRole(seeds.primary ?? brand.primary, contrast.text),
+    secondary: paletteRole(seeds.secondary ?? brand.secondary, contrast.text),
+    success: semantic(mode, 'success', seeds.success, contrast.text),
+    warning: semantic(mode, 'warning', seeds.warning, contrast.text),
+    info: semantic(mode, 'info', seeds.info, contrast.text),
+    danger: semantic(mode, 'danger', seeds.danger, contrast.text),
     neutral: NEUTRAL,
     text: defaults.text,
     background: { ...defaults.background, ...seeds.background },
@@ -375,6 +361,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },
     fieldHeight: resolveFieldHeight(options.fieldHeight, densityFieldHeight(density.factor)),
     density,
+    contrast,
     typography: {
       fontFamily: options.typography?.fontFamily,
       monospaceFontFamily: options.typography?.monospaceFontFamily,

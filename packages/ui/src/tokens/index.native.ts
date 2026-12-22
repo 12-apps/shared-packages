@@ -27,5 +27,9 @@ export {
   densitySpacingUnit,
   resolveDensityFactor,
 } from './density.core';
+// The contrast a theme declares and the one walk that holds a pair at it
+// (FUT-8028); `UiContrast` is already exported above, through `./theme`.
+export { DEFAULT_CONTRAST, resolveContrast } from './contrast.core';
+export { holdContrast, solidAtRest, type Absolutes } from './hold-contrast';
 // The named colour sets a *.metrics.ts table reads (FUT-2593); no MUI behind them.
 export * from './ink.core';

@@ -105,7 +105,7 @@ describe('EmptyState (native)', () => {
     const outlined = screen.getByTestId('empty-state-secondary-action');
     expect(outlined.style.paddingTop).toBe('5px');
     expect(outlined.style.paddingLeft).toBe('15px');
-    expect(outlined.style.borderTopColor).toBe('rgba(99, 102, 241, 0.5)');
+    expect(outlined.style.borderTopColor).toBe('rgba(95, 97, 231, 0.5)');
   });
 
   it('keeps the action row for the action variant even with nothing in it', () => {
@@ -134,7 +134,7 @@ describe('EmptyState (native)', () => {
     expect(link).toBe(screen.getByTestId('empty-state-help-link'));
     expect(link).toHaveAttribute('href', '/ajuda');
     expect(link).not.toHaveAttribute('target');
-    expect(link.style.color).toBe('rgb(99, 102, 241)');
+    expect(link.style.color).toBe('rgb(95, 97, 231)');
     expect(link.style.marginTop).toBe('8px');
     expect(link.style.fontSize).toBe('16px');
     expect(link.style.textDecoration).toBe('none');
@@ -190,8 +190,8 @@ describe('EmptyState (native)', () => {
         <EmptyState title="T" helpLink={{ label: 'h', href: '#' }} primaryAction={action('p')} />
       </UiProvider>,
     );
-    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(0, 137, 123)');
-    // FUT-4894: the solid action's rest pair is held at AA (dark ink, the fill one 4% step lighter).
+    // The theme holds the seed's pair at AA (dark ink, the fill one 4% step lighter): FUT-4894, FUT-8028.
+    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(10, 141, 128)');
     expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(10, 141, 128)' });
   });
 

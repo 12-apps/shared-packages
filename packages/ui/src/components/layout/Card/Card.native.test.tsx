@@ -89,7 +89,7 @@ describe('Card (native)', () => {
 
     const glass = cardSurface(theme, 'glass', false).surface;
     expect(glass.backgroundColor).toBe('rgba(255, 255, 255, 0.1)');
-    expect(glass.borderColor).toBe('rgba(99, 102, 241, 0.2)');
+    expect(glass.borderColor).toBe('rgba(95, 97, 231, 0.2)');
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     const gradient = cardSurface(theme, 'gradient', false).surface;
@@ -115,10 +115,10 @@ describe('Card (native)', () => {
   it('haloes a glowing card at 20px and widens it to 30 under a press', () => {
     const glowing = look({ glow: true });
     expect(shadows(glowing.container)).toEqual([
-      { offsetX: 0, offsetY: 0, blurRadius: 20, spreadDistance: 0, color: 'rgba(99, 102, 241, 0.3)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 20, spreadDistance: 0, color: 'rgba(95, 97, 231, 0.3)' },
     ]);
     expect(shadows(glowing.pressed)).toEqual([
-      { offsetX: 0, offsetY: 0, blurRadius: 30, spreadDistance: 0, color: 'rgba(99, 102, 241, 0.4)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 30, spreadDistance: 0, color: 'rgba(95, 97, 231, 0.4)' },
     ]);
     // A variant that declares its own shadow buries the glow, exactly as the
     // `sx` spread order does on the web.

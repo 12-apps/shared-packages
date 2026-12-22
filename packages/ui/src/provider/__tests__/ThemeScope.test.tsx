@@ -126,7 +126,7 @@ describe('ThemeScope (web)', () => {
   });
 
   it('takes a UiTheme, or its options, as UiProvider does', () => {
-    const teal = createUiTheme({ mode: 'dark', palette: { primary: '#00897b' } });
+    const teal = createUiTheme({ mode: 'dark', palette: { primary: '#00695c' } });
     render(
       <UiProvider>
         <ThemeScope theme={teal}>
@@ -138,7 +138,7 @@ describe('ThemeScope (web)', () => {
         <Probe id="outside" />
       </UiProvider>,
     );
-    expect(screen.getByTestId('built')).toHaveTextContent(/^dark:#00897b:/);
+    expect(screen.getByTestId('built')).toHaveTextContent(/^dark:#00695c:/);
     expect(screen.getByTestId('options')).toHaveTextContent(`dark:${createUiTheme({ mode: 'dark' }).palette.primary.main}:`);
     expect(screen.getByTestId('outside')).toHaveTextContent(/^light:/);
   });

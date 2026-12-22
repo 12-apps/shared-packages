@@ -8,9 +8,8 @@ import { createUiTheme } from '../src/tokens/theme';
 
 /**
  * The native preview mounts the native `UiProvider` — no MUI theme, no
- * CssBaseline, no emotion — with the same brand seeds the web preview passes
- * to `createTheme`. The web preview's `#6366F1`/`#8B5CF6` pair IS
- * `DEFAULT_BRAND.light`, so a story renders the same colours on both sides.
+ * CssBaseline, no emotion — with the `createUiTheme` the web preview feeds
+ * `createTheme`, so a story renders the same computed colours on both sides.
  */
 const light = createUiTheme({ mode: 'light' });
 const dark = createUiTheme({ mode: 'dark' });
