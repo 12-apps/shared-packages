@@ -1,0 +1,17 @@
+# Calendar on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- `className` and `dayClassName` are not in the native types: React Native has no CSS classes. A `style` prop takes the container's place for a host that already has a surface; a single day's look goes through `renderDay`.
+- A half-picked range shows no hover preview: touch has no pointer over a day. The band is drawn once the end is picked.
+- `renderFooter` always sits below the months. The web puts it beside them when two or more months are shown.
+- Month, weekday and day names come from `Intl`, with the options other ported components already use. The web lanes run them on a browser's `Intl`; Hermes' own output has not been read on a device.
+- The tab stop, the arrow keys and the roles `grid`, `gridcell` and `columnheader` reach the web build of this file (React Native Web) and a hardware keyboard there. React Native core sends no key events to a view and has no `gridcell`: on a phone each day is announced by its full date, with its selected and disabled states.
+- A month or year that cannot be picked is skipped by the arrow keys of the pick grids: React Native Web makes it a disabled button, which cannot take focus. The web's stop on it.
+- A day is 44 tall, never under it, but seven columns do not reach 44 across below a 308 wide month: about 39 on a 320 screen. The web's day is 40 at most.
+- The dark paper is the theme's flat paper: MUI lightens an elevated dark surface with an overlay, which no ported surface draws.
+- The month titles and names follow MUI's default type sizes. A theme that changes MUI's `h6` or `body1` changes the web only.
+- iOS reads no label on a container that is not itself an accessible element: `ariaLabel` and the month's name on its grid reach Android and the web.
+- Inside a React Native `Modal`, Android's Back goes to the modal. On a screen, Back closes an open month or year grid first.
+- The days follow the platform's own right-to-left setting. There is no `dir` to read.
+- `showWeekNumbers`, `closeOnSelect` and `fixedRange` are accepted and read by neither renderer.

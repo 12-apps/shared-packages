@@ -5,6 +5,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { CalendarSection } from './CalendarSections';
 import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
@@ -180,6 +181,7 @@ export function Gallery(): React.JSX.Element {
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
+      <CalendarSection />
       <OverlaySections />
     </Stack>
   );

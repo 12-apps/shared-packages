@@ -124,6 +124,8 @@ const RangeSelectionComponent = () => {
 };
 
 export const RangeSelection: Story = {
+  // Asserts the `range-start`, `in-range` and `range-end` class names, which only the web build emits.
+  tags: ['native-skip'],
   render: () => <RangeSelectionComponent />,
   play: async ({ canvasElement }) => {
     // The range calendar shows two months, so the days are found inside the

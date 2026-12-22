@@ -445,6 +445,10 @@
       "default": "./dist/form/Button.js"
     },
     "./form/Calendar": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Calendar/index.native.d.ts",
+        "default": "./dist/native/form/Calendar.js"
+      },
       "types": "./dist/types/components/form/Calendar/index.d.ts",
       "default": "./dist/form/Calendar.js"
     },

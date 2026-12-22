@@ -1,0 +1,166 @@
+import * as React from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { resolveCalendarProps } from './Calendar.helpers';
+import { dayContextOf, useCalendar, useFollowDayFocus, useForwardedRoot } from './Calendar.hooks';
+import type { PickerFocusTarget } from './Calendar.picker';
+import { useCalendarPicker } from './Calendar.picker';
+import type { CalendarProps, DayCellContext, DayStops } from './Calendar.types.native';
+import { CalendarMonth } from './CalendarMonth.native';
+import type { ToggleRefs } from './CalendarSelectorsCaption.native';
+import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
+import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { focusOn } from '../../../platform/focus.native';
+import { resolveTestId } from '../../../platform/test-id';
+import type { WebKeyEvent } from '../../../platform/web-keys';
+import { webKeyDown } from '../../../platform/web-keys';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { resolveLabels } from '../../../utils/resolve-labels';
+import { inText } from '../../typography/Text/in-text.native';
+import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
+
+/** Where the calendar moves focus: the grid's one tab stop, a caption button, or the container. */
+const useFocusPlaces = (rootRef: { current: View | null }) => {
+  const stops = React.useRef<DayStops>({ own: null, outside: null });
+  const toggles: ToggleRefs = React.useRef({ months: null, years: null });
+  const onDay = React.useRef(false);
+
+  const focusStop = React.useCallback(() => focusOn(stops.current.own ?? stops.current.outside), []);
+  const moveFocus = React.useCallback(
+    (target: PickerFocusTarget) => {
+      const stop = stops.current.own ?? stops.current.outside;
+      // A custom `renderDay` has no day to land on: the container takes focus.
+      focusOn((target === 'day' ? stop : toggles.current[target]) ?? rootRef.current);
+    },
+    [rootRef],
+  );
+  const onDayFocus = React.useCallback((focused: boolean) => {
+    onDay.current = focused;
+  }, []);
+
+  return { stops, toggles, onDay, focusStop, moveFocus, onDayFocus };
+};
+
+/**
+ * The native `Calendar`: the web's month grids, on React Native primitives. The
+ * same dates, selection and pick grids, from the same modules. There is no
+ * pointer to preview a range with, and Android's Back closes an open month or
+ * year grid. See `NATIVE-NOTES.md`.
+ */
+export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...componentProps }, ref) => {
+  const theme = useUiTheme();
+  const props = resolveCalendarProps(componentProps);
+  const { monthsToShow, renderFooter } = props;
+
+  const calendar = useCalendar<View>(props);
+  const { gridRef } = calendar;
+  const { rootRef, setRoot } = useForwardedRoot(ref);
+  const places = useFocusPlaces(rootRef);
+  const bounds = { minDate: props.minDate, maxDate: props.maxDate };
+  const picker = useCalendarPicker({ moveFocus: places.moveFocus, bounds, ...calendar });
+  const picking = picker.view !== 'days';
+  useEscapeKey(picker.dismiss, { active: picking });
+
+  const noteKeyTarget = useFollowDayFocus({
+    focusedDate: calendar.focusedDate,
+    firstDayOfWeek: props.firstDayOfWeek,
+    focusStop: places.focusStop,
+  });
+  // The day keys belong to the days: with a grid open there is no day on screen to move.
+  const handleKeyDown = (event: WebKeyEvent) => {
+    noteKeyTarget(event, places.onDay.current);
+    calendar.handleKeyDown(event);
+  };
+
+  const dayContext: DayCellContext = {
+    ...dayContextOf(props, calendar),
+    stops: places.stops,
+    reachable: !picking,
+    onDayFocus: places.onDayFocus,
+  };
+  const labels = resolveLabels(EN_US_UI_LABELS.calendar, props.labels);
+  const shared = { weekdayNames: calendar.weekdayNames, dayContext };
+  const [firstMonth] = calendar.monthMatrices;
+
+  return (
+    <View
+      ref={(node) => {
+        setRoot(node);
+        gridRef.current = node;
+      }}
+      role="application"
+      aria-label={props.ariaLabel}
+      tabIndex={0}
+      testID={resolveTestId(componentProps, 'calendar-container')}
+      style={[
+        {
+          padding: theme.spacing(3),
+          gap: theme.spacing(3),
+          borderRadius: theme.radius.md,
+          backgroundColor: theme.palette.background.paper,
+          boxShadow: ELEVATION_SHADOWS[1],
+        },
+        style,
+      ]}
+      {...webKeyDown(picking ? undefined : handleKeyDown)}
+    >
+      <View style={[styles.months, { gap: theme.spacing(3) }]}>
+        {props.captionLayout === 'selectors' && firstMonth ? (
+          <CalendarSelectorsMonth
+            {...shared}
+            matrix={firstMonth}
+            bounds={bounds}
+            labels={labels}
+            picker={picker}
+            toggles={places.toggles}
+            onPreviousMonth={() => {
+              picker.showDays();
+              calendar.goToPreviousMonth();
+            }}
+            onNextMonth={() => {
+              picker.showDays();
+              calendar.goToNextMonth();
+            }}
+          />
+        ) : (
+          calendar.monthMatrices.map((matrix, index) => (
+            <CalendarMonth
+              {...shared}
+              key={`month-${matrix.year}-${matrix.month}`}
+              matrix={matrix}
+              monthIndex={index}
+              monthsToShow={monthsToShow}
+              renderHeader={props.renderHeader}
+              // Only a host that passed `labels` gets named arrows, as on the web.
+              labels={props.labels ? labels : undefined}
+              navigationDisabled={props.navigationDisabled === true}
+              onPreviousMonth={calendar.goToPreviousMonth}
+              onNextMonth={calendar.goToNextMonth}
+            />
+          ))
+        )}
+      </View>
+
+      {renderFooter ? (
+        <View
+          style={[
+            styles.footer,
+            { marginTop: theme.spacing(2), paddingTop: theme.spacing(2), borderColor: theme.palette.divider },
+          ]}
+        >
+          {inText(renderFooter)}
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+Calendar.displayName = 'Calendar';
+
+export default Calendar;
+
+const styles = StyleSheet.create({
+  months: { flexDirection: 'row', flexWrap: 'wrap' },
+  footer: { borderTopWidth: 1 },
+});
