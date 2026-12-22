@@ -42,6 +42,7 @@ const WORDS: PlanBillingWords = {
   changeRowTitle: 'Pay by the year',
   changeRowDetail: 'One charge a year',
   change: 'Change',
+  changeFailed: 'The change was not marked. Try again.',
   pendingTitle: (target, date) => `Moves to ${named(target)} on ${date}`,
   pendingDetail: 'Nothing changes until then.',
   undo: 'Undo',

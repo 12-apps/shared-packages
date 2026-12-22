@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PlanBillingSlots } from "../types";
+import { words } from "./fixtures";
 import { deferred, ready, renderScreen, slots } from "./render";
 
 afterEach(cleanup);
@@ -50,6 +51,17 @@ describe("the change dialog", () => {
     expect(screen.getByText("That is already the plan.")).toBeDefined();
     expect(screen.queryAllByTestId("billing-confirm-change")).toHaveLength(0);
     expect(screen.getByTestId("billing-back")).toBeDefined();
+  });
+
+  it("draws no terms and no Confirm until an option is chosen, when the plan is not offered", () => {
+    renderScreen({ view: ready({ plan: { id: "legacy", name: "Legacy", interval: "MONTH" } }) });
+    open();
+    expect(checked()).toEqual(["false", "false"]);
+    expect(screen.queryByText(words.dialog.alreadyCurrent)).toBeNull();
+    expect(screen.queryAllByTestId("billing-confirm-change")).toHaveLength(0);
+    choose(0);
+    expect(screen.getByText("Move to max YEAR?")).toBeDefined();
+    expect(screen.getByTestId("billing-confirm-change")).toBeDefined();
   });
 
   it("starts over on each opening", async () => {
@@ -125,6 +137,35 @@ describe("to the month from a year paid by Pix", () => {
     expect(props.onScheduleChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("save card"));
     expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" });
+  });
+
+  const saveCard = async (): Promise<void> => {
+    open();
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    fireEvent.click(screen.getByText("save card"));
+    await gone("billing-change-dialog");
+    await gone("billing-card-panel");
+  };
+
+  it("keeps the change button busy while the host marks the change after the card", async () => {
+    const attempt = deferred();
+    renderScreen({ view: yearByPix, onScheduleChange: () => attempt.promise });
+    await saveCard();
+    expect(disabled("billing-change-plan")).toBe(true);
+    attempt.resolve();
+    await waitFor(() => expect(disabled("billing-change-plan")).toBe(false));
+    expect(screen.queryByText(words.changeFailed)).toBeNull();
+  });
+
+  it("says the change was not marked when the host rejects after the card", async () => {
+    const attempt = deferred();
+    renderScreen({ view: yearByPix, onScheduleChange: () => attempt.promise });
+    await saveCard();
+    attempt.reject(new Error("refused"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(words.changeFailed));
+    expect(disabled("billing-change-plan")).toBe(false);
+    open();
+    expect(screen.queryByText(words.changeFailed)).toBeNull();
   });
 
   it("marks nothing when the card form is closed", async () => {

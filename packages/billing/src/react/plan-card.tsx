@@ -15,6 +15,9 @@ interface PlanCardProps {
   formatDate(date: Date): string;
   identityRow: ReactNode;
   undoPending: boolean;
+  /** A change is being marked: the dialog that asked for it may already be gone. */
+  changePending: boolean;
+  changeFailed: boolean;
   onUndo(): void;
   onChangeCard(): void;
   onChangePlan(): void;
@@ -97,7 +100,7 @@ function NextChargeRow({
 
 /** The plan and its total, then the next charge, the card and the change of plan as rows. */
 export function PlanCard(props: PlanCardProps) {
-  const { account, words, identityRow, onChangeCard, onChangePlan } = props;
+  const { account, words, identityRow, changePending, changeFailed, onChangeCard, onChangePlan } = props;
   return (
     <Card variant="outlined" dataTestId="billing-plan-card">
       <CardContent>
@@ -122,11 +125,22 @@ export function PlanCard(props: PlanCardProps) {
             title={words.changeRowTitle}
             detail={words.changeRowDetail}
             end={
-              <Button variant="text" onClick={onChangePlan} dataTestId="billing-change-plan">
+              <Button
+                variant="text"
+                loading={changePending}
+                disabled={changePending}
+                onClick={onChangePlan}
+                dataTestId="billing-change-plan"
+              >
                 {words.change}
               </Button>
             }
           />
+          {changeFailed ? (
+            <Text size="sm" color="danger" role="alert">
+              {words.changeFailed}
+            </Text>
+          ) : null}
           {identityRow}
         </Stack>
       </CardContent>

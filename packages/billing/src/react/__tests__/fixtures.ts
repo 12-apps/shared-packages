@@ -18,6 +18,7 @@ export const words: PlanBillingWords = {
   changeRowTitle: "Change plan",
   changeRowDetail: "Period or free",
   change: "Change",
+  changeFailed: "The change was not marked. Try again.",
   pendingTitle: (target, date) =>
     target.kind === "FREE" ? `Moves to free on ${date}` : `Moves to ${target.plan} ${target.interval} on ${date}`,
   pendingDetail: "Nothing changes until then.",

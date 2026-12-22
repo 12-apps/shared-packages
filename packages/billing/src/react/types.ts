@@ -39,7 +39,10 @@ export interface BillingAccount {
   history: readonly HistoryRow[];
 }
 
-/** One choice of the change dialog, shown in the order given. */
+/**
+ * One choice of the change dialog, shown in the order given. The plan the account
+ * is on is preselected and marked only when its `id` is among them.
+ */
 export type PlanOption =
   | { kind: "PLAN"; id: string; name: string; priceLine: Record<BillingInterval, string> }
   | { kind: "FREE"; name: string; priceLine: string };
@@ -66,6 +69,8 @@ export interface PlanBillingWords {
   changeRowTitle: string;
   changeRowDetail: string;
   change: string;
+  /** Under the change row, when a change marked after saving a card was rejected. */
+  changeFailed: string;
   pendingTitle(target: PlanTarget, date: string): string;
   pendingDetail: string;
   undo: string;

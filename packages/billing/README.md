@@ -268,12 +268,16 @@ be charged), `payment` (`{ method: "card", lastDigits }` or
 plan with one price line per interval, or free with one price line. The dialog
 opens on the interval NOT paid today with the current plan chosen, marks the
 current plan with `words.dialog.currentMark` on the interval it pays, and there
-offers only the way back. `words.dialog.terms(target)` words the terms and the
+offers only the way back. Include the account's plan in `options` for that: when
+its `id` is not among them, nothing is preselected and no terms or confirm button
+show until the person picks one. `words.dialog.terms(target)` words the terms and the
 button of each change.
 
 **Callbacks** return a promise. While it is pending its button is busy and
 ignores a second press. A rejection leaves the screen as it was and enables the
-button again; telling the person is the host's (a toast). The screen holds no
+button again; telling the person is the host's (a toast). A change marked after
+saving a card has no dialog left, so there the change button stays busy while the
+callback is pending, and a rejection shows `words.changeFailed` under it. The screen holds no
 copy of the account, so after a resolution the host passes the new `account`.
 
 **Slots** are what the host renders inside the screen:

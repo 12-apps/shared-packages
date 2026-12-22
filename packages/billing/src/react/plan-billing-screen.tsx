@@ -78,9 +78,12 @@ function ReadyView({
   const [cardStep, setCardStep] = useState<CardStep | null>(null);
   const schedule = usePending(onScheduleChange);
   const undo = usePending(onUndoChange);
+  const [cardChangeFailed, setCardChangeFailed] = useState(false);
 
   const commit = async (target: PlanTarget) => {
-    if (await schedule.run(target)) setChanging(false);
+    const marked = await schedule.run(target);
+    if (marked) setChanging(false);
+    return marked;
   };
 
   return (
@@ -95,7 +98,12 @@ function ReadyView({
         undoPending={undo.pending}
         onUndo={() => void undo.run()}
         onChangeCard={() => setCardStep({ kind: "replace" })}
-        onChangePlan={() => setChanging(true)}
+        changePending={schedule.pending}
+        changeFailed={cardChangeFailed}
+        onChangePlan={() => {
+          setCardChangeFailed(false);
+          setChanging(true);
+        }}
       />
       <HistoryCard history={account.history} words={words} formatMoney={formatMoney} formatDate={formatDate} />
       <Text size="sm" color="secondary">
@@ -123,7 +131,10 @@ function ReadyView({
           onCancel={() => setCardStep(null)}
           onSaved={() => {
             setCardStep(null);
-            if (cardStep.kind === "before-change") void commit(cardStep.target);
+            // No dialog is left to show a rejection, so the card under the change row does.
+            if (cardStep.kind === "before-change") {
+              void commit(cardStep.target).then((marked) => setCardChangeFailed(!marked));
+            }
           }}
         />
       ) : null}

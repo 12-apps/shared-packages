@@ -59,7 +59,8 @@ function Terms({ target, words }: { target: PlanTarget | null; words: PlanBillin
 
 /**
  * The change of plan or period. Mounted on each opening, so it always starts on
- * the period NOT paid today with the plan the account is on chosen.
+ * the period NOT paid today with the plan the account is on chosen. When that
+ * plan is not among the options, nothing is chosen and no terms are drawn.
  */
 export function ChangeDialog(props: ChangeDialogProps) {
   const { plan, options, words, pending, onConfirm, onClose } = props;
@@ -107,9 +108,11 @@ export function ChangeDialog(props: ChangeDialogProps) {
             options={radioOptions(props, interval)}
             onChange={(_event, value) => setChosen(value)}
           />
-          <Box bordered="top" borderColor="divider" pt={2}>
-            <Terms target={target} words={words} />
-          </Box>
+          {option ? (
+            <Box bordered="top" borderColor="divider" pt={2}>
+              <Terms target={target} words={words} />
+            </Box>
+          ) : null}
         </Stack>
       </DialogContent>
       <DialogActions alignment="left">
