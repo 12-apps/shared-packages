@@ -82,7 +82,7 @@ async function stampAnswered(
     await closeDispute(ctx, table, row, failure === null ? outcomeOfAnswer(row) : "OTHER");
     return { kind: "answered" };
   }
-  await table.updateMany({ where: { id: row.id, status: "SENDING" }, data: { status: "ANSWERED", answerFailure: failure } });
+  await table.updateMany({ where: { id: row.id, status: "SENDING", answeredAt: row.answeredAt }, data: { status: "ANSWERED", answerFailure: failure } });
   ctx.ports.publishChanged(row.clientId);
   return { kind: "answered" };
 }

@@ -19,11 +19,11 @@ const PAYLOAD = { clientId: TENANT, disputeId: DISPUTE_ID };
 const FIRST = { attempt: 1, maxAttempts: 3 };
 const SECOND = 1_000;
 
-function silent(answer: MarketplaceDisputeApi["answer"]): MarketplaceAdapter {
-  return { ...createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), disputes: { announcesSettlement: false, answer } };
+function silent(answer: MarketplaceDisputeApi["answer"], announcesSettlement = false): MarketplaceAdapter {
+  return { ...createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }), disputes: { announcesSettlement, answer } };
 }
 
-async function disputed(answer: MarketplaceDisputeApi["answer"]): Promise<{ h: Harness; deadline: number; calls: { count: number } }> {
+async function disputed(answer: MarketplaceDisputeApi["answer"], announcesSettlement = false): Promise<{ h: Harness; deadline: number; calls: { count: number } }> {
   const calls = { count: 0 };
   const h = createHarness({
     disputeHook: true,
@@ -32,7 +32,7 @@ async function disputed(answer: MarketplaceDisputeApi["answer"]): Promise<{ h: H
       silent(async (...args) => {
         calls.count += 1;
         return answer(...args);
-      }),
+      }, announcesSettlement),
     ],
   });
   await h.connect();
@@ -42,11 +42,45 @@ async function disputed(answer: MarketplaceDisputeApi["answer"]): Promise<{ h: H
   return { h, calls, deadline: view!.expiresAt!.getTime() };
 }
 
+/** The same, where each call waits for the case to give its reply. */
+async function unreplied(announcesSettlement: boolean) {
+  const reply: ((result: DisputeAnswerResult) => void)[] = [];
+  const seat = await disputed(() => new Promise<DisputeAnswerResult>((resolve) => void reply.push(resolve)), announcesSettlement);
+  return { ...seat, reply };
+}
+
 const accepted = async (): Promise<DisputeAnswerResult> => ({ kind: "accepted" });
 const at = (h: Harness, ms: number) => h.setNow(new Date(ms));
 const agree = (h: Harness) => h.engine.answerDispute({ ...PAYLOAD, answer: { kind: "ACCEPT" } });
 const state = async (h: Harness) => (await h.engine.disputes({ clientId: TENANT, orderIds: [h.disputeCalls[0]!.orderId] }))[0];
 const heard = (h: Harness) => h.disputeCalls.map((call) => call.change.kind);
+
+describe("a late reply to an answer already given back", () => {
+  it.each<[string, boolean, DisputeAnswerResult]>([
+    ["taken", false, { kind: "accepted" }],
+    ["refused", false, { kind: "refused", status: 400, message: "no", code: "REFUSED" }],
+    ["taken, where the marketplace announces the end", true, { kind: "accepted" }],
+    ["answered by somebody else, where the marketplace announces the end", true, { kind: "refused", status: 409, message: "answered", code: "ALREADY_ANSWERED" }],
+  ])("%s, leaves the newer answer waiting", async (_reply, announces, late) => {
+    const { h, deadline, calls, reply } = await unreplied(announces);
+    at(h, deadline - 60 * SECOND);
+    await agree(h);
+    const slow = h.engine.runDisputeAnswer(PAYLOAD, FIRST);
+    await vi.waitFor(() => expect(calls.count).toBe(1));
+    const last = h.engine.runDisputeAnswer(PAYLOAD, { attempt: 3, maxAttempts: 3 });
+    await vi.waitFor(() => expect(calls.count).toBe(2));
+    reply[1]!({ kind: "retry", reason: "no answer" });
+    expect(await last).toEqual({ kind: "failed", code: "UNREACHABLE" });
+
+    at(h, deadline - 30 * SECOND);
+    await agree(h);
+    reply[0]!(late);
+    await slow;
+
+    expect(await state(h)).toMatchObject({ status: "SENDING", answer: { kind: "ACCEPT" } });
+    expect(heard(h)).toEqual(["opened"]);
+  });
+});
 
 describe("a marketplace that never says how a dispute ended", () => {
   it("closes on the accepted answer, and two workers closing it tell the host once", async () => {
@@ -104,30 +138,6 @@ describe("a marketplace that never says how a dispute ended", () => {
 
     expect(h.http.requests.map((request) => request.url).filter((url) => url.startsWith("https://m.test"))).toEqual(["https://m.test/token"]);
     expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "EXPIRED" } });
-  });
-
-  it.each<[string, DisputeAnswerResult]>([
-    ["taken", { kind: "accepted" }],
-    ["refused", { kind: "refused", status: 400, message: "no", code: "REFUSED" }],
-  ])("a late reply to an answer already given back, %s, leaves the newer answer waiting", async (_reply, late) => {
-    const replies: ((result: DisputeAnswerResult) => void)[] = [];
-    const { h, deadline, calls } = await disputed(() => new Promise<DisputeAnswerResult>((resolve) => void replies.push(resolve)));
-    at(h, deadline - 60 * SECOND);
-    await agree(h);
-    const slow = h.engine.runDisputeAnswer(PAYLOAD, FIRST);
-    await vi.waitFor(() => expect(calls.count).toBe(1));
-    const last = h.engine.runDisputeAnswer(PAYLOAD, { attempt: 3, maxAttempts: 3 });
-    await vi.waitFor(() => expect(calls.count).toBe(2));
-    replies[1]!({ kind: "retry", reason: "no answer" });
-    expect(await last).toEqual({ kind: "failed", code: "UNREACHABLE" });
-
-    at(h, deadline - 30 * SECOND);
-    await agree(h);
-    replies[0]!(late);
-    await slow;
-
-    expect(await state(h)).toMatchObject({ status: "SENDING", answer: { kind: "ACCEPT" } });
-    expect(heard(h)).toEqual(["opened"]);
   });
 
   it("closes at the sweep an answer whose job died, a minute past the deadline and not before", async () => {
