@@ -529,6 +529,7 @@ Components for user input and form interactions.
 **Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), icons, prefix/suffix, disabled/readonly states
 **Location**: `src/components/form/Input`
 **Docs**: `src/components/form/Input/Input.md`
+**Native**: yes, both `@12-apps/ui/form/Input` and `@12-apps/ui/form/Input/outlined`: `onChange` answers `event.target.value` as on the web; gaps in `NATIVE-NOTES.md`.
 
 ### InputOTP
 **Purpose**: One-time password input (web AND React Native)
