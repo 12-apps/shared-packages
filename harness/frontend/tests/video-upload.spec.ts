@@ -112,7 +112,7 @@ const checkInk = async (page: Page, testId: string, state: string, mode: Mode) =
   expect(words.length).toBeGreaterThan(0);
   for (const word of words) {
     appendFileSync(`${SHOTS}/video-upload/contrast.txt`, `${mode} ${state} "${word.text}" ${word.ratio}${word.overPoster ? ' OVER THE POSTER' : ''}\n`);
-    expect(word.overPoster, `${mode} ${state} "${word.text}" has no ground of its own: the poster shows through it`).toBe(false);
+    expect(word.overPoster, `${mode} ${state} "${word.text}" shows the poster through`).toBe(false);
     expect(word.ratio, `${mode} ${state} "${word.text}"`).toBeGreaterThanOrEqual(CONTRAST_MIN);
   }
 };
