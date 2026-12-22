@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, type RenderResult } from '@testing-library/react';
 import * as React from 'react';
 import {
   AccessibilityInfo,
@@ -334,9 +334,10 @@ describe('ScrollArea (native) direction', () => {
 /** The keys a browser would act on for a two-way area, had it one scroller. */
 describe('ScrollArea (native) sideways keys', () => {
   /** A two-way area with the content scrolled 100 sideways. */
-  const twoWay = (props: Partial<ScrollAreaProps> = {}): void => {
-    render(<Area orientation="both" {...props}><TextInput testID="campo" /><Pressable testID="botao" /></Area>);
+  const twoWay = (props: Partial<ScrollAreaProps> = {}): RenderResult => {
+    const view = render(<Area orientation="both" {...props}><TextInput testID="campo" /><Pressable testID="botao" /></Area>);
     scroll(sideways(), { left: 100 });
+    return view;
   };
   /** Whether the browser still does what it does with the key. */
   const press = (node: HTMLElement, key: string, held: object = {}): boolean => fireEvent.keyDown(node, { key, ...held });
@@ -392,12 +393,32 @@ describe('ScrollArea (native) sideways keys', () => {
     expect(offset(viewport())).toBe(0);
   });
 
-  it('gives the region the focus of a click on the content', async () => {
+  it('leaves the focus of a mouse press to the browser, which gives it to the region', async () => {
+    twoWay();
+    // The browser focuses the nearest element with a `tabindex` once the event is over.
+    const nearest = vi.fn();
+    const seen = (event: Event): void => nearest((event.target as HTMLElement).closest('[tabindex]'));
+    document.addEventListener('mousedown', seen, { once: true });
+    fireEvent.mouseDown(contentOf(sideways()));
+    expect(nearest.mock.calls).toEqual([[viewport()]]);
+    // Out of the tab order again, with the button still down.
+    await waitFor(() => expect(sideways()).toHaveAttribute('tabindex', '-1'));
+  });
+
+  it('survives an unmount in the middle of a press', async () => {
+    const { unmount } = twoWay();
+    const scroller = sideways();
+    fireEvent.mouseDown(contentOf(scroller));
+    unmount();
+    await waitFor(() => expect(scroller).toHaveAttribute('tabindex', '-1'));
+  });
+
+  it('hands the region a focus the inner scroller gets without a press', async () => {
     twoWay();
     const handOver = vi.spyOn(viewport(), 'focus');
     focus(sideways());
     await waitFor(() => expect(viewport()).toHaveFocus());
-    // The area may be partly out of view: a click must not move the page.
+    // The area may be partly out of view: this must not move the page.
     expect(handOver.mock.calls).toEqual([[{ preventScroll: true }]]);
   });
 
@@ -416,6 +437,7 @@ describe('ScrollArea (native) sideways keys', () => {
     expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('onKeyDown');
     expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('tabIndex');
     expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('onFocus');
+    expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('onMouseDown');
   });
 });
 

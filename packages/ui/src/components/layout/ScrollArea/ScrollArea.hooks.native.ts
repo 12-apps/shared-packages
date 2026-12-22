@@ -134,6 +134,8 @@ export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled,
 /** What a `ScrollView` is in a browser, as far as the keys need it. */
 interface WebScroller {
   scrollLeft: number;
+  tabIndex: number;
+  removeAttribute: (name: 'tabindex') => void;
   focus: (options: { preventScroll: boolean }) => void;
 }
 const webScroller = (ref: React.RefObject<ScrollView | null>): WebScroller | undefined =>
@@ -148,8 +150,11 @@ function sidewaysStep(event: WebKeyEvent): number {
 
 /**
  * A two-way area is one tab stop in a browser, as on the web, though it is two
- * scrollers. The inner one has no name and no ring, so it leaves the tab order,
- * hands the focus of a click to the region, and moves by the region's arrows.
+ * scrollers. The inner one has no name and no ring, so it leaves the tab order
+ * and moves by the region's arrows. It gives up its `tabindex` while the browser
+ * acts on a mouse press, so the press focuses the region itself: moving the
+ * focus by hand there drops the text selection and the region's ring. Any other
+ * focus it gets, it hands to the region.
  */
 export function useSidewaysKeys(disabled: boolean, region: React.RefObject<ScrollView | null>) {
   const inner = React.useRef<ScrollView | null>(null);
@@ -164,12 +169,18 @@ export function useSidewaysKeys(disabled: boolean, region: React.RefObject<Scrol
     // At its end the key stays the browser's, which may move a scroller around the area.
     if (scroller.scrollLeft !== before) event.preventDefault();
   };
-  const innerFocus: ScrollViewProps = {
-    tabIndex: -1,
-    onFocus: (event) => {
-      if (event.target === event.currentTarget) webScroller(region)?.focus({ preventScroll: true });
-    },
+  const onMouseDown = (): void => {
+    const scroller = webScroller(inner);
+    if (!scroller) return;
+    scroller.removeAttribute('tabindex');
+    setTimeout(() => {
+      scroller.tabIndex = -1;
+    });
   };
+  const onFocus: ScrollViewProps['onFocus'] = (event) => {
+    if (event.target === event.currentTarget) webScroller(region)?.focus({ preventScroll: true });
+  };
+  const innerFocus = { tabIndex: -1 as const, onFocus, onMouseDown };
   return { inner, regionKeys: webKeyDown(onKeyDown), innerFocus };
 }
 
