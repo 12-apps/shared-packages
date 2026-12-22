@@ -5,6 +5,7 @@ import { providerName } from './connection-state';
 import { ProviderMark } from './provider-mark';
 import { useBoundDisconnect } from './use-disconnect';
 import type { MarketplaceWebConfig } from './web-config';
+import { createWebOrder, type WebMarketplaceOrder } from './web-order';
 
 export interface WebMarketplace {
   /** "Conexões": one row per marketplace, with Conectar or its ⋮ (Editar conexão or Reconectar, Desconectar). */
@@ -18,6 +19,8 @@ export interface WebMarketplace {
   ProviderMark: (props: { provider: string }) => JSX.Element;
   /** The name a person reads for a provider id. */
   providerName: (provider: string) => string;
+  /** What the order screen shows of a marketplace order: its notice, fact rows, cancel states and payment line. */
+  order: WebMarketplaceOrder;
 }
 
 /**
@@ -32,5 +35,6 @@ export function createWebMarketplace(config: MarketplaceWebConfig): WebMarketpla
     useDisconnect: (tenantSlug, refresh) => useBoundDisconnect(config, tenantSlug, refresh),
     ProviderMark: ({ provider }) => <ProviderMark name={nameOf(provider)} />,
     providerName: nameOf,
+    order: createWebOrder(config),
   };
 }
