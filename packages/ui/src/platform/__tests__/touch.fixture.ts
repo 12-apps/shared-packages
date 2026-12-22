@@ -2,6 +2,24 @@ import { fireEvent } from '@testing-library/react';
 
 type Point = readonly [x: number, y: number];
 
+interface TouchLists {
+  touches: readonly object[];
+  changedTouches: readonly object[];
+}
+
+/** jsdom has no way to build a `TouchEvent` with fingers. Like a browser's, this one can be built again from itself. */
+class FingerEvent extends Event implements TouchLists {
+  readonly touches: readonly object[];
+  readonly changedTouches: readonly object[];
+
+  constructor(type: string, init: EventInit & TouchLists & { timeStamp: number }) {
+    super(type, init);
+    this.touches = init.touches;
+    this.changedTouches = init.changedTouches;
+    Object.defineProperty(this, 'timeStamp', { value: init.timeStamp });
+  }
+}
+
 /** One DOM touch event, as react-native-web's responder system reads it: `down` is every finger still on the glass. */
 export function touch(
   target: Element,
@@ -12,11 +30,12 @@ export function touch(
 ): void {
   const list = (points: readonly Point[]) =>
     points.map(([pageX, pageY], identifier) => ({ identifier, pageX, pageY, clientX: pageX, clientY: pageY, target, force: 1 }));
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperties(event, {
-    touches: { value: list(down) },
-    changedTouches: { value: list([changed]) },
-    timeStamp: { value: at },
+  const event = new FingerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    touches: list(down),
+    changedTouches: list([changed]),
+    timeStamp: at,
   });
   fireEvent(target, event);
 }

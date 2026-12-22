@@ -73,6 +73,26 @@ describe('Carousel on React Native', () => {
     expect(shown()).toBe(0);
   });
 
+  it.each<[string, string, Partial<CarouselProps>]>([
+    ['an arrow, gone once it is disabled', 'carousel-next-button', { disabled: true }],
+    ['a slide, gone once one is left', 'carousel-slide-1', { items: photos(1) }],
+  ])('reads the next swipe after one that began on %s', async (_name, id, without) => {
+    const onChange = vi.fn();
+    const { update } = await mount({ onChange, startIndex: 1 });
+    const gone = screen.getByTestId(id);
+    touch(gone, 'touchstart', [300, 100], 1000);
+    touch(gone, 'touchmove', [200, 100], 1100);
+    update({ onChange, ...without });
+    expect(gone.isConnected).toBe(false);
+    // A browser still sends the lift to the element that left.
+    touch(gone, 'touchend', [100, 100], 1200);
+    update({ onChange });
+    onChange.mockClear();
+    const before = shown();
+    swipe(300, 100);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(before + 1);
+  });
+
   it('pages from the arrows, the indicators and the thumbnails', async () => {
     await mount({ showThumbnails: true });
     fireEvent.click(screen.getByTestId('carousel-next-button'));
