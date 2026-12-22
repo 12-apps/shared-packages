@@ -20,8 +20,8 @@ const END = String.raw`(?:km ?)?\d+(?:[.,]\d+)?(?:/\d+(?:[.,]\d+)?)?`;
  */
 const NUMBERS = new RegExp(String.raw`^(?:d[eo] ${END} (?:ao? ${END}|ao fim)|ate (?:o )?${END})(?: \(.*\))?$`);
 
-/** A word of a plain name: letters, with dots, apostrophes and inner hyphens ("Av.", "d'Água", "Mogi-Mirim"). */
-const WORD = /^\p{L}[\p{L}\p{M}.'\u2019]*(?:-\p{L}[\p{L}\p{M}.'\u2019]*)*$/u;
+/** A name with nothing a stretch could hide behind: letters and single spaces, no other sign. */
+const PLAIN_NAME = /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u;
 
 /** Lower case, no accents, single spaces. */
 function plain(text: string): string {
@@ -42,11 +42,6 @@ function parted(street: string): { name: string; last: string } | null {
   return name === '' ? null : { name, last: plain(street.slice(at + SEPARATOR.length)) };
 }
 
-/** Whether `text` is words alone: no number, and no sign that may set a stretch off. */
-function isPlainName(text: string): boolean {
-  return text.split(/\s/).every((word) => word === '' || WORD.test(word));
-}
-
 /** `street` without the numbers it ends in, or `null` when it does not end in any. */
 function beforeNumbers(street: string): string | null {
   const parts = parted(street);
@@ -59,14 +54,17 @@ function beforeNumbers(street: string): string | null {
  * its own ("Rua 5 - Setor Sul") stays as it is. Never empty for a street that
  * was not.
  *
- * A stretch that was not read would name both sides without its own. So a
- * side with no range before it is cut only from a plain name, words alone;
- * otherwise the street stays as it came. The price is that "Rua 25 de Janeiro
- * - lado par" and "Rua Um - Setor Sul - lado par" keep their side: such a name
- * and a stretch look alike.
- *
- * The limit: a stretch in words with nothing to set it off ("Avenida Um de
- * quinhentos a seiscentos - lado par") reads as a name, and loses its side.
+ * A side comes alone too: ApiCEP answers "Praça da Sé - lado ímpar" for
+ * 01001-000 and "Praça da Sé - lado par" for 01001-001. But a stretch that was
+ * not read would name both sides without its own, so a side with no range
+ * before it is cut only from a {@link PLAIN_NAME}; otherwise the street comes
+ * back as it came. What that leaves:
+ * - A name with any sign or digit keeps a side alone ("Rua 25 de Janeiro -
+ *   lado par", "Av. Dr. Arnaldo - lado par").
+ * - A stretch in words with nothing to set it off ("Avenida Um de quinhentos
+ *   a seiscentos - lado par") reads as a name, and loses its side.
+ * - A stretch that was not read stays when a range after it is cut: "Avenida
+ *   Um (5 a 9) - de 20 a 30" reads as a numbered name.
  */
 export function withoutRange(street: string | null): string | null {
   if (street === null) return null;
@@ -76,7 +74,7 @@ export function withoutRange(street: string | null): string | null {
       name = parts.name;
     } else if (SIDE.test(parts.last)) {
       const before = beforeNumbers(parts.name);
-      if (before === null) return isPlainName(parts.name) ? parts.name : street;
+      if (before === null) return PLAIN_NAME.test(parts.name) ? parts.name : street;
       name = before;
     } else {
       return name;

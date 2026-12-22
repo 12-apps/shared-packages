@@ -64,6 +64,8 @@ const LIVE_STREETS: [street: string, name: string][] = [
   ['Rodovia Anhangüera - do km 97,802 ao km 102,248 - lado par', 'Rodovia Anhangüera'],
   ['Rodovia Raposo Tavares - até km 13,998 - lado par', 'Rodovia Raposo Tavares'],
   ['Rodovia BR-101 - do km 47,001 ao fim - lado ímpar', 'Rodovia BR-101'],
+  ['Praça da Sé - lado ímpar', 'Praça da Sé'],
+  ['Praça da Sé - lado par', 'Praça da Sé'],
   ['Rodovia Lix da Cunha - do km 8,000 ao km 9,999', 'Rodovia Lix da Cunha'],
   [
     'Rodovia BR-277 Curitiba-Ponta Grossa - de 4097/4098 a 7931/7932 (trechos posteriores pertencem a(o) Campo Largo)',
@@ -108,6 +110,17 @@ const UNKNOWN_STRETCHES = [
   'Avenida Um: do início ao fim - lado par',
   'Avenida Um \u2013 do início ao fim - lado par',
   'Avenida Um- do início ao fim - lado par',
+  "Avenida Um' do início ao fim - lado par",
+  'Avenida Um\u2019 do início ao fim - lado par',
+  "Avenida Um'do início ao fim - lado par",
+  'Avenida Um\ndo início ao fim - lado par',
+  'Avenida Um\tdo início ao fim - lado par',
+  'Avenida Um\u00A0do início ao fim - lado par',
+  'Avenida Um  do início ao fim - lado par',
+  'Avenida Um. Do início ao fim - lado par',
+  'Avenida Um.do início ao fim - lado par',
+  'Avenida Um-do início ao fim - lado par',
+  'Avenida Um-de quinhentos a seiscentos - lado par',
   // Numbers that are not ASCII digits.
   'Avenida Um - de \uFF15 a \uFF19 - lado par',
   'Avenida Um \uFF15 a \uFF19 - lado par',
@@ -118,6 +131,12 @@ const UNKNOWN_STRETCHES = [
   'Avenida Um, 500 a 600 - lado par - de 700 a 800 - lado ímpar',
   // A part of the name's own reads the same as a stretch in words.
   'Rua Um - Setor Sul - lado ímpar',
+  // A sign of the name's own reads the same as one that sets a stretch off.
+  "Rua dos Reis' - lado par",
+  'Av. Dr. Arnaldo - lado par',
+  "Rua Olho d'Água - lado par",
+  'Rua Olho d\u2019Água - lado par',
+  'Rua Mogi-Mirim - lado ímpar',
   // A number that is the name's own reads the same as one of a stretch.
   'Rua 25 de Janeiro - lado par',
   'Rodovia BR-101 - lado par',
@@ -192,11 +211,9 @@ describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) 
     expect(await streetOf(street)).toBe(name);
   });
 
-  it('cuts a side alone after a plain name', async () => {
+  it('cuts a side alone after a name of letters and single spaces', async () => {
     expect(await streetOf('Avenida Um - lado par')).toBe('Avenida Um');
-    expect(await streetOf("Av. Dr. Olho d'Água de Mogi-Mirim - lado ímpar")).toBe("Av. Dr. Olho d'Água de Mogi-Mirim");
-    expect(await streetOf('Rua Olho d\u2019Água - lado par')).toBe('Rua Olho d\u2019Água');
-    expect(await streetOf('Praça São João - lado par'.normalize('NFD'))).toBe('Praça São João'.normalize('NFD'));
+    expect(await streetOf('Praça da Sé - lado ímpar'.normalize('NFD'))).toBe('Praça da Sé'.normalize('NFD'));
   });
 
   it.each(NUMBERED_PREFIXES)('answers "%s" bare after a range it reads, and as it came after a side alone', async (prefix) => {
