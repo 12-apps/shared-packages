@@ -8,7 +8,7 @@ import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
-import { splitStylePadding, yieldToStylePadding } from './box-padding.native';
+import { splitStylePadding, yieldingContent, yieldToStylePadding } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
@@ -323,7 +323,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { around, padding, atBorder } = splitStylePadding(style);
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, yieldToStylePadding(content, padding), padding]}
+      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, yieldingContent(content, padding), padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>

@@ -423,7 +423,7 @@ describe('Box (native), scroll', () => {
   });
 
   const contentSides = (element: React.ReactElement): string => {
-    const { style } = draw(element).scroller.firstElementChild as HTMLElement;
+    const style = getComputedStyle(draw(element).scroller.firstElementChild as HTMLElement);
     return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].join(' ');
   };
 
@@ -444,9 +444,9 @@ describe('Box (native), scroll', () => {
   });
 
   it.each([
-    ['px', <Box key="x" scroll px={1} style={{ paddingHorizontal: 24 }} dataTestId="s" />, ' 24px  24px'],
+    ['px', <Box key="x" scroll px={1} style={{ paddingHorizontal: 24 }} dataTestId="s" />, '0px 24px 0px 24px'],
     ['py', <Box key="y" scroll py={1} style={{ padding: 24 }} dataTestId="s" />, '24px 24px 24px 24px'],
-    ['pl and pr', <Box key="lr" scroll pl={1} pr={2} style={{ paddingInline: 24 }} dataTestId="s" />, ' 24px  24px'],
+    ['pl and pr', <Box key="lr" scroll pl={1} pr={2} style={{ paddingInline: 24 }} dataTestId="s" />, '0px 24px 0px 24px'],
   ])('lets a style\'s shorthand win over %s', (_name, element, sides) => {
     expect(contentSides(element)).toBe(sides);
   });
@@ -470,7 +470,31 @@ describe('Box (native), scroll', () => {
   });
 
   it('keeps unequal left and right props apart beside a logical key, where React Native swaps them', () => {
-    swapping(true, () => expect(contentSides(<Box scroll pl={1} pr={2} style={{ paddingStart: 4 }} dataTestId="s" />)).toBe(' 16px  4px'));
+    swapping(true, () => expect(contentSides(<Box scroll pl={1} pr={2} style={{ paddingStart: 4 }} dataTestId="s" />)).toBe('0px 16px 0px 4px'));
+  });
+
+  // Unequal p sides, or a physical side beside a logical one, show a lost or misplaced side. Sides: top right bottom left.
+  const INSIDE = [
+    ['a logical start beside pl and pr', { pl: 1, pr: 2 }, { paddingInlineStart: 24 }],
+    ['a logical end beside pl and pr', { pl: 1, pr: 2 }, { paddingInlineEnd: 24 }],
+    ['a physical left beside a logical end', { p: 1 }, { paddingLeft: 4, paddingInlineEnd: 12 }],
+  ] as const;
+  const bothWays = (props: (typeof INSIDE)[number][1], style: (typeof INSIDE)[number][2]) => {
+    const box = <Box scroll {...props} style={style} dataTestId="s" />;
+    const ltr = contentSides(box);
+    cleanup();
+    return [ltr, contentSides(<View {...{ dir: 'rtl' }}>{box}</View>)];
+  };
+
+  it.each([
+    [false, ...INSIDE[0], ['0px 16px 0px 24px', '0px 24px 0px 8px']],
+    [false, ...INSIDE[1], ['0px 24px 0px 8px', '0px 16px 0px 24px']],
+    [false, ...INSIDE[2], ['8px 12px 8px 4px', '8px 8px 8px 4px']],
+    [true, ...INSIDE[0], ['0px 16px 0px 24px', '0px 24px 0px 16px']],
+    [true, ...INSIDE[1], ['0px 24px 0px 8px', '0px 8px 0px 24px']],
+    [true, ...INSIDE[2], ['8px 12px 8px 4px', '8px 0px 8px 4px']],
+  ] as const)('with the swap %s, keeps %s on its sides both ways', (swap, _name, props, style, sides) => {
+    swapping(swap, () => expect(bothWays(props, style)).toEqual(sides));
   });
 
   it.each([
@@ -502,6 +526,13 @@ describe('Box (native), scroll', () => {
     const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
     expect(sides(box)).toEqual(sides(screen.getByTestId('still')));
     expect(sides(scroller.firstElementChild as HTMLElement).join('')).toMatch(/^(0px)*$/u);
+  });
+
+  it('adds no p to a style padding in px, on the box or inside it', () => {
+    const style = { padding: '24px' } as const;
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe('0px 0px 0px 0px');
+    cleanup();
+    expect(draw(<Box scroll p={1} style={style} dataTestId="s" />).box).toHaveStyle({ paddingTop: '24px', paddingLeft: '24px' });
   });
 
   it('still moves a number padding in when another style value is a string', () => {

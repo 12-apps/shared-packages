@@ -582,7 +582,7 @@ export const StylePaddingOverProps: Story = {
   render: () => (
     <Box direction="row" wrap gap={1} p={1} bg="default">
       {[{ paddingHorizontal: 24 }, { paddingBlock: 24 }, { padding: 24, paddingLeft: 4 }, { paddingInlineStart: 32 }].map((style, index) => (
-        <Box key={index} scroll direction="column" p={1} height={96} width={160} radius={24} bordered bg="paper" style={style} dataTestId={`over-${index}`}>
+        <Box key={index} scroll direction="column" p={1} height={96} width={240} radius={24} bordered bg="paper" style={style} dataTestId={`over-${index}`}>
           <Text>Hello</Text>
           <Text>{Object.keys(style).join(' + ')}</Text>
         </Box>

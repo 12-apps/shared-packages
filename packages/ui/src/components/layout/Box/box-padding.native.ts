@@ -75,3 +75,14 @@ export function yieldToStylePadding<L extends NativeBoxLayout>(layout: L, paddin
     ...(paddingRight === undefined ? {} : { paddingEnd: paddingRight }),
   } as unknown as L;
 }
+
+/**
+ * The content container's `p` side of that yield, as a registered style. In
+ * react-native-web a physical side beats a logical one within one inline style,
+ * whatever the order, so a `style`'s start or end would lose to `pl` or `pr`.
+ * A registered style is a class there, which the `style`'s inline padding beats;
+ * in React Native `StyleSheet.create` gives the object back.
+ */
+export function yieldingContent<L extends NativeBoxLayout>(layout: L, padding: ViewStyle) {
+  return StyleSheet.create({ content: yieldToStylePadding(layout, padding) as ViewStyle }).content;
+}
