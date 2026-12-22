@@ -478,10 +478,10 @@ what a tab derives:
 - **`transport.socketUrl`** (and `transport.fetchTicket`, with the app's own
   credentials). Without a socket URL the channel opens no socket and reports
   `unavailable`; it never guesses an origin and never throws.
-- **One wire.** React Native has no `EventSource`, so a socket that fails before
-  it ever opened demotes to nothing and the channel is `unavailable` at once,
-  which is terminal: build a new one (on a timer, or when `AppState` turns
-  `active`). A socket that HAS opened reconnects for ever.
+- **One wire.** React Native has no `EventSource`, so there is nothing to demote
+  to. A socket that has never opened gets four attempts with backoff, then the
+  channel is `unavailable`, which is terminal: build a new one (when `AppState`
+  turns `active`, say). A socket that HAS opened reconnects for ever.
 - **In the page.** There is no `SharedWorker`; leave `connectWorker` unset.
 - **After the background** the close event, or 75 s of silence, replaces the
   socket, and each reopen announces the served topics again (`TOPIC_JOINED`) so

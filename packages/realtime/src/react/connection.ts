@@ -280,6 +280,11 @@ export class RealtimeChannel {
       this.setStatus("unavailable");
       return;
     }
+    this.attach(source);
+  }
+
+  /** Make `source` the live wire. */
+  private attach(source: WireSource): void {
     this.source = source;
     source.onopen = () => {
       this.retryMs = INITIAL_RETRY_MS;
@@ -289,6 +294,27 @@ export class RealtimeChannel {
       this.setStatus("connected");
     };
     this.listen(source);
+  }
+
+  /**
+   * Move a socket that never opened over to SSE. `false` where there is no second
+   * wire (React Native has no `EventSource`): the socket then keeps its own attempts,
+   * instead of one failed connect ending realtime for good.
+   */
+  private demote(): boolean {
+    const source = this.createSource(this.options.url, "sse");
+    if (!source) return false;
+    this.transport = "sse";
+    this.retryMs = INITIAL_RETRY_MS;
+    // SSE gets the full initial-attempt budget: the ws failures said nothing about
+    // whether the SSE endpoint serves here, and spending part of its budget on
+    // another wire's verdict is how a working stream gets skipped.
+    this.failedAttempts = 0;
+    this.setStatus("connecting");
+    // The status callback may have closed the channel.
+    if (this.closed) source.close();
+    else this.attach(source);
+    return true;
   }
 
   /**
@@ -323,42 +349,16 @@ export class RealtimeChannel {
     this.source = null;
     this.setStatus("disconnected");
 
-    // The WebSocket never opened, so demote to SSE and start over there.
+    // A WebSocket that never opened demotes to SSE. This is what makes shipping the
+    // socket ON safe: a missing gateway, or a proxy that will not pass an upgrade, is
+    // a `close` with no status code, so "the socket did not open" is the only signal.
     //
-    // This is what makes shipping the socket ON safe, and it replaces the build flag
-    // that used to guard it. A gateway that is missing, unreachable, or fronted by a
-    // proxy that will not pass an upgrade is invisible from here: the browser reports
-    // a `close` with no status code either way. So the only sound signal is "the
-    // socket did not open", and the only sound response is to try the wire that has
-    // no such dependency rather than to keep retrying this one.
-    //
-    // Gated on `everConnected` so it is strictly a never-worked path: a socket that
-    // HAS opened stays on `ws` and reconnects there forever, because that is the
-    // deploy-restart case, where the gateway is coming back.
-    //
-    // One-way and once: SSE is fully functional, so a demoted channel is degraded in
-    // no way a consumer can observe.
-    //
-    // The escape hatch is "a NEW `SharedRealtimeChannel` tries `ws` again" (a reopen
-    // inherits `sse` through `wire`), and that is not the same as "a fresh page load"
-    // on the arrangement this package now prefers. In the in-page
-    // host the two coincide. Under the SharedWorker the channel lives in the WORKER,
-    // which survives as long as any port is attached — so one tab parked open keeps a
-    // demoted channel across reloads of every other tab, and only closing the last tab
-    // on that endpoint retries the socket. Bounded (SSE is fully functional, and the
-    // union is then maintained by reopening rather than by `subscribe` frames), but it
-    // is a real difference and it belongs stated rather than implied.
-    if (this.transport === "ws" && !this.everConnected) {
-      this.transport = "sse";
-      this.retryMs = INITIAL_RETRY_MS;
-      // SSE gets the full initial-attempt budget: the ws failures said nothing about
-      // whether the SSE endpoint serves here, and spending part of its budget on
-      // another wire's verdict is how a working stream gets skipped.
-      this.failedAttempts = 0;
-      this.setStatus("connecting");
-      this.connect();
-      return;
-    }
+    // Strictly a never-worked path (`everConnected`): a socket that HAS opened stays
+    // on `ws` for ever, the deploy-restart case. One-way and once per CHANNEL: a new
+    // `SharedRealtimeChannel` tries `ws` again (a reopen inherits `sse` through
+    // `wire`), which is not the same as a page load under the SharedWorker: there one
+    // parked tab keeps a demoted channel alive across every other tab's reloads.
+    if (this.transport === "ws" && !this.everConnected && this.demote()) return;
 
     // Never connected, and out of patience: this endpoint is not serving here. Staying
     // degraded is the documented mode — every consumer keeps its polling fallback —

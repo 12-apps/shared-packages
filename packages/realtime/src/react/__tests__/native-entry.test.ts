@@ -103,6 +103,32 @@ describe("@12-apps/realtime/react under react-native", () => {
     run.channel.close();
   });
 
+  it("keeps trying a socket that never opened, with no SSE to demote to", async () => {
+    const sockets = fakeSockets();
+    const run = watched(sockets.transport);
+    await settle();
+
+    sockets.latest().onclose?.({});
+    await vi.advanceTimersByTimeAsync(1_000);
+    sockets.latest().onopen?.({});
+
+    expect([sockets.opened.length, run.channel.wire, run.channel.status]).toEqual([2, "ws", "connected"]);
+    run.channel.close();
+  });
+
+  it("gives up on a socket that never opens after the same attempts the web stream gets", async () => {
+    const sockets = fakeSockets();
+    const run = watched(sockets.transport);
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      sockets.latest().onclose?.({});
+    }
+
+    expect([sockets.opened.length, run.channel.status]).toEqual([4, "unavailable"]);
+    run.channel.close();
+  });
+
   it("replaces a socket that went silent, as one suspended in the background does", async () => {
     const sockets = fakeSockets();
     const run = watched(sockets.transport);
