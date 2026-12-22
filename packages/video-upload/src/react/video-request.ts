@@ -18,13 +18,13 @@ export interface VideoSend {
   abort: () => void;
 }
 
-export interface VideoSendHooks {
+interface VideoSendHooks {
   /** Bytes of the body sent so far, out of `total` (`0` when the browser cannot tell). */
   onProgress: (loaded: number, total: number) => void;
 }
 
 /** `apiBase` + a path, with no doubled slash. */
-export function endpoint(apiBase: string, path: string): string {
+function endpoint(apiBase: string, path: string): string {
   return `${apiBase.replace(/\/$/, '')}${path}`;
 }
 
@@ -39,7 +39,7 @@ export function statusUrl(apiBase: string, videoKey: string): string {
 }
 
 /** The body of an answer, as JSON, or `null` when it is not (an HTML error page, an empty body). */
-export function parseBody(text: string): unknown {
+function parseBody(text: string): unknown {
   try {
     return text ? (JSON.parse(text) as unknown) : null;
   } catch {

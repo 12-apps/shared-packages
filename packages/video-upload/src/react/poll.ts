@@ -2,8 +2,8 @@
  * When the status is asked again. The conversion takes seconds to a minute or two, so the
  * first questions are quick and the later ones spread out: 1 s, 1.5 s, 2.3 s … up to 10 s.
  */
-export const POLL_FIRST_MS = 1000;
-export const POLL_FACTOR = 1.5;
+const POLL_FIRST_MS = 1000;
+const POLL_FACTOR = 1.5;
 export const POLL_MAX_MS = 10_000;
 
 /** After this long with no answer that settles it, polling stops and the person is told. */
