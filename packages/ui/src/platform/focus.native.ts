@@ -1,6 +1,6 @@
 import { AccessibilityInfo } from 'react-native';
 
-/** What can be given the focus: a `View` or `Text` ref's element. */
+/** A mounted host view (a `View`, a `Pressable`, or a component whose ref is one). */
 export type FocusTarget = Parameters<typeof AccessibilityInfo.sendAccessibilityEvent>[0];
 
 /** A target that can also take the keyboard's focus (react-native-web, a hardware keyboard). */

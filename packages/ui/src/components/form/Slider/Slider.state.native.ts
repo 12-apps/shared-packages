@@ -13,7 +13,7 @@ import {
   type SliderRules,
 } from './Slider.values';
 import { useDragResponder, type DragOffset } from '../../../platform/drag-responder.native';
-import { focusOn } from '../../../platform/focus-on.native';
+import { focusOn } from '../../../platform/focus.native';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /** The rail's drawn length; `onLayout` fills it in. */

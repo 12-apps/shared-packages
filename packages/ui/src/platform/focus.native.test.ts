@@ -1,7 +1,7 @@
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { focusOn, type FocusTarget } from './focus-on.native';
+import { focusOn, type FocusTarget } from './focus.native';
 
 // react-native-web has none, so a device's is put there and taken away again.
 const setSend = (send?: () => void): void => {

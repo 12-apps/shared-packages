@@ -9,7 +9,7 @@ import type { AccessibilityActionEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Slider } from './Slider.native';
-import { focusOn, type FocusTarget } from '../../../platform/focus-on.native';
+import { focusOn, type FocusTarget } from '../../../platform/focus.native';
 
 const views: Array<Record<string, unknown>> = [];
 
