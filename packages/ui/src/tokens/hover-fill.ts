@@ -1,7 +1,7 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
 import { linearRgb } from './exact-luminance';
-import { fillUnderInk, holdsAt, isTranslucent, paintedOver, rgbaValues, solidAtRest, worstRatio } from './hold-contrast';
+import { fillUnderInk, holdsAt, isTranslucent, rgbaValues, solidAtRest } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { DARK_TEXT_PRIMARY } from './ink-over';
 
@@ -90,21 +90,6 @@ interface Pair {
 
 /** The pair a role was declared with, before its contrast was held; the role itself where nothing moved. */
 export const declaredPair = (role: Pair & { declared?: Pair }): Pair => role.declared ?? role;
-
-/**
- * The hover of a translucent role: its `dark`, or its `light` where the ink
- * would read lower on `dark` than at rest, both as painted over `grounds`, even
- * where `dark` still holds `min` there: on a gradient Card it no longer did (3.53).
- */
-export function translucentHover(
-  { main, light, dark, contrastText }: HoverRole & { light: string },
-  grounds: readonly (string | undefined)[],
-  min: number,
-): string {
-  const under = grounds.filter((ground) => ground !== undefined);
-  const reads = (fill: string): number => worstRatio(contrastText, paintedOver([fill], under), min);
-  return reads(dark) >= reads(main) ? dark : light;
-}
 
 /**
  * The hover of a solid that resolved its own rest pair ({@link solidAtRest}):

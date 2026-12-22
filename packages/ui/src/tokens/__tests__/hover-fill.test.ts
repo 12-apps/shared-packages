@@ -72,21 +72,34 @@ describe.each(MODES)('the default %s theme', (mode) => {
   });
 });
 
-describe('a translucent seed', () => {
-  describe.each(MODES)('%s', (mode) => {
-    it.each(['rgba(99,102,241,0.5)', 'rgba(99, 102, 241, 0.6)', '#6366F180'])('%s stays as typed, at rest and hovered', (seed) => {
-      for (const text of RATIOS) {
-        const { primary } = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } }).palette;
-        const { contrastText: _ink, ...raw } = augmentColor(seed);
-        expect(primary).toMatchObject(raw);
-        expect([raw.dark, raw.light]).toContain(primary.hover);
-        // No lower hovered than at rest, as each is painted: a ground that is not the page has no other margin.
-        const { background } = createUiTheme({ mode }).palette;
-        const reads = (fill: string) => Math.min(...paintedOver([fill], [background.default, background.paper]).map((ground) => exactSeen(primary.contrastText, ground)));
-        expect(reads(primary.hover!)).toBeGreaterThanOrEqual(reads(primary.main) - 0.05);
-        expect(exactSeen('#000', primary.main.replace('0.5)', '1)'))).toBeGreaterThan(1.5);
+/** A see-through fill reads lower on a ground the theme does not know: 8.09 on main, 5.00 on a card of the brand. */
+describe('a see-through seed is painted opaque', () => {
+  const SEE_THROUGH = ['rgba(21, 101, 192, 0.6)', 'rgba(99, 102, 241, 0.5)', '#6366F180', 'rgba(200, 60, 60, 0.8)', 'hsla(158, 84%, 34%, 0.6)'];
+  const cases = MODES.flatMap((mode) => RATIOS.flatMap((text) => SEE_THROUGH.map((seed) => ({ mode, text, seed }))));
+
+  it.each(cases)('$mode, $seed at $text: holds at rest and hovered on whatever is behind it', ({ mode, text, seed }) => {
+    const { primary, background } = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } }).palette;
+    for (const behind of [background.default, background.paper, '#fff', '#000', '#8B5CF6']) {
+      for (const fill of paintedOver([primary.main, primary.hover!], [behind])) {
+        expect(exactSeen(primary.contrastText, fill)).toBeGreaterThanOrEqual(text);
       }
-    });
+    }
+    expect(primary.hover).not.toBe(primary.main);
+  });
+
+  it('is the colour it shows on the paper, every shade, and remembers what was typed', () => {
+    const seed = 'rgba(21, 101, 192, 0.6)';
+    const { primary, background } = createUiTheme({ palette: { primary: seed } }).palette;
+    const { main, light, dark } = augmentColor(seed);
+    expect([primary.main, primary.light, primary.dark]).toEqual(paintedOver([main, light, dark], [background.paper]));
+    expect(primary.declared).toEqual({ main: seed, contrastText: '#fff' });
+  });
+
+  it('stays as typed where its ink reads over white and over black, or where the ink is stated', () => {
+    const dense = 'rgba(10, 20, 60, 0.97)';
+    expect(paletteRole(dense, 7, '#FAFAFA', '#fff')).toMatchObject({ main: dense, contrastText: '#fff' });
+    const stated = { main: 'rgba(21, 101, 192, 0.6)', contrastText: '#fff' };
+    expect(paletteRole(stated, 7, '#FAFAFA', '#fff')).toMatchObject(stated);
   });
 });
 
@@ -94,15 +107,6 @@ it('a translucent seed under a declared 7 takes full black where the softer ink 
   const role = (text: number) => createUiTheme({ contrast: { text }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } }).palette.primary.contrastText;
   expect(role(7)).toBe('#000');
   expect(role(4.5)).toBe('rgba(0, 0, 0, 0.87)');
-});
-
-it('a translucent seed hovers lighter under a dark ink, so it still reads on a card filled with the brand', () => {
-  const { palette } = createUiTheme({ palette: { primary: 'rgba(21, 101, 192, 0.6)' } });
-  const { hover, light, contrastText } = palette.primary;
-  expect(hover).toBe(light);
-  const [card] = paintedOver(['rgba(21, 101, 192, 0.6)'], [palette.background.paper]);
-  const [fill] = paintedOver([hover!], [card!]);
-  expect(exactSeen(contrastText, fill!)).toBeGreaterThanOrEqual(4.5);
 });
 
 describe('a role with no `hover`', () => {

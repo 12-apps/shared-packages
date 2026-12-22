@@ -244,11 +244,12 @@ createTheme({ contrast: { text: 7 } }); // MUI's own: the Button reads it, the p
 - **What is kept.** A role stated with its own `contrastText`
   (`primary: { main, contrastText }`) is painted as typed, and so are the
   package's stock semantic colours.
-- **A translucent fill may miss the declared ratio.** A seed with an alpha
-  (`rgba(21, 101, 192, 0.6)`) is painted as typed, so nothing moves to reach the
-  ratio: the theme only chooses the better ink, measured with the fill laid over
-  `background.default` and `background.paper`. Declare an opaque seed where the
-  ratio must hold.
+- **A see-through seed is painted opaque.** What shows through a fill changes how
+  its ink reads, and the theme knows only its page and paper. So a seed with an
+  alpha (`rgba(21, 101, 192, 0.6)`) becomes the colour it shows on
+  `background.paper` (`main`, `light`, `dark` and `hover`), and the ratio holds
+  on any ground. It stays as typed only where its ink reads over white and over
+  black alike, or where you state its `contrastText`: the ratio is then yours.
 - **Ink belongs to its own fill.** `contrastText` is for that role's `main` and
   `hover`. On any other ground (glass, a tint, a wash, the page), take the ink
   from the ground as it is painted, held with `holdContrast`. Natively, wrap

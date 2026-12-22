@@ -1,8 +1,8 @@
 /**
  * A TRANSLUCENT SEED IS READ AS IT IS PAINTED (FUT-8028).
  *
- * The fill stays as typed, so its ink is measured over the page and the paper.
- * `MAIN` is what this seed's label read before the theme computed its roles,
+ * The theme paints it opaque, as it shows on the paper, so the label reads the
+ * same on the page and on a card filled with the brand. `MAIN` is what this seed's label read before the theme computed its roles,
  * when the button walked the fill itself: no state may read lower.
  */
 import { describe, expect, it } from 'vitest';
@@ -19,16 +19,26 @@ const SEED = 'rgba(21, 101, 192, 0.6)';
 const MAIN = { rest: 4.59, hover: 4.51 };
 
 describe.each(['light', 'dark'] as const)('a Button on a translucent primary, %s', (mode) => {
-  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, palette: { primary: SEED } })));
+  const themeAt = (text: number) => createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: { primary: SEED } })));
+  const theme = themeAt(4.5);
   const rule = (variant: string): Rule => buttonVariantStyles(theme, variant, getColorFromTheme(theme, 'primary'), 'primary') as Rule;
   const lowest = (ink: unknown, fills: string[]): number =>
     Math.min(...paintedOver(fills, pageGrounds(theme)).map((ground) => exactSeen(String(ink), ground)));
 
-  it('solid: the fill is the seed, and the label reads no lower than it did', () => {
+  it('solid: the label reads no lower than it did', () => {
     const { color, backgroundColor, '&:hover': hover } = rule('solid');
-    expect(backgroundColor).toBe(SEED);
     expect(lowest(color, [String(backgroundColor)])).toBeGreaterThanOrEqual(MAIN.rest);
     expect(lowest(color, [String((hover as Rule).backgroundColor)])).toBeGreaterThanOrEqual(MAIN.hover);
+  });
+
+  it.each(['solid', 'gradient'])('%s: a declared 7 holds on a gradient Card, at rest and hovered', (variant) => {
+    const strict = themeAt(7);
+    const { color, backgroundColor, background, '&:hover': hover } = buttonVariantStyles(strict, variant, getColorFromTheme(strict, 'primary'), 'primary') as Rule;
+    const { declared } = strict.palette.primary as unknown as { declared: { main: string } };
+    const card = paintedOver([declared.main, strict.palette.secondary.main], [strict.palette.background.paper]);
+    const painted = [backgroundColor ?? background, (hover as Rule).backgroundColor].join(' ').match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
+    expect(painted).toHaveLength(2);
+    for (const fill of paintedOver(painted, card)) expect(exactSeen(String(color), fill)).toBeGreaterThanOrEqual(7);
   });
 
   it('gradient: the label holds 4.5 at both stops', () => {

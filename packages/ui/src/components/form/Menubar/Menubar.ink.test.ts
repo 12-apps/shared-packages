@@ -49,8 +49,8 @@ describe.each(['light', 'dark'] as const)('the ink of a see-through bar, %s', (m
     const stops = String(bar.background).match(/#[0-9a-f]{6}|rgba?\([^)]*\)/gi) ?? [];
     expect(stops).toHaveLength(2);
     const { default: page, paper } = theme.palette.background;
-    for (const stop of stops) for (const under of [page, paper]) {
-      expect(exactSeen(String(bar.color), onGround(stop, under))).toBeGreaterThanOrEqual(stop.startsWith('rgba') ? 4.5 : text);
+    for (const stop of stops) for (const under of [page, paper, '#8B5CF6', '#000']) {
+      expect(exactSeen(String(bar.color), onGround(stop, under))).toBeGreaterThanOrEqual(text);
     }
   });
 

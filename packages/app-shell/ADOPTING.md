@@ -379,11 +379,11 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   and background; `palette.primary.light` keeps their exact hex for decoration.
   Your own tokens are not corrected for the page: it only decides whether their
   fill or their ink moves when the pair misses `contrast.text`.
-- **A translucent fill may miss the declared ratio.** A seed with an alpha
-  (`rgba(21, 101, 192, 0.6)`) is painted exactly as typed. Its ink is the one that
-  reads better on that fill laid over your page and your paper, and its `hover` is
-  chosen the same way, but no ink can promise `contrast.text` on every ground that
-  can show through. State an opaque colour where the ratio must hold.
+- **A see-through seed is painted opaque.** A seed with an alpha
+  (`rgba(21, 101, 192, 0.6)`) becomes the colour it shows on your paper (your page
+  where you state no paper), so `contrast.text` holds whatever is behind it. It
+  stays as typed only where its ink reads over white and over black alike, or
+  where you state its `contrastText`.
 - **A `gradient` Card does not follow the theme's contrast yet.** It paints your
   colours as declared, and what you put on it does not know its fill: check the
   words and Buttons you lay there yourself.

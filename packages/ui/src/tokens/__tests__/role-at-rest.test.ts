@@ -38,7 +38,7 @@ describe('the order: today\'s ink on a moved fill, then the other ink, then the 
   });
 });
 
-describe('a translucent fill stays as typed, and its ink is chosen on what is painted', () => {
+describe('the ink of a translucent fill is chosen on what is painted', () => {
   const fill = 'rgba(21, 101, 192, 0.6)';
 
   it.each([

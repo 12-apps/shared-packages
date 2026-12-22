@@ -41,13 +41,13 @@ describe.each(MODES)('the web and the native theme, %s', (mode) => {
     }
   });
 
-  it('agree on a translucent seed, whose ink is chosen over the page and the paper the host states', () => {
+  it('agree on a translucent seed, painted opaque as it shows on the paper the host states', () => {
     const seed = 'rgba(21, 101, 192, 0.6)';
     const ground = mode === 'light' ? { default: '#FAFAFA', paper: '#121212' } : { default: '#121212', paper: '#FAFAFA' };
     const web = createAppTheme(mode, { background: { [mode]: ground }, tokens: { [mode]: { primary: seed, secondary: seed } } }).palette;
     const native = createUiTheme({ mode, palette: { primary: seed, background: ground } }).palette;
     expect(pair(web.primary)).toEqual(pair(native.primary));
-    expect(web.primary.main).toBe(seed);
+    expect(web.primary.main).toMatch(/^rgb\(/);
   });
 
   it('at contrast.text 3 is the palette MUI derives from the tokens', () => {
