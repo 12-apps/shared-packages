@@ -3,137 +3,170 @@
  * framework-neutral route descriptors the host mounts through the wiring's
  * `http` capability.
  *
- * SKELETON. Two stub routes, each behind the host's feature flag and its
- * permission, so the capabilities are open and the later slices fill them:
+ * With `places` (the host's places port), `transaction` and `access`:
  *
- * - `GET /network/tree` answers an empty tree;
- * - `POST /network/places/bulk` is the places' one write (ADR 0248: one
- *   all-or-nothing call, rows with an `id` patch, rows without create,
- *   `validateOnly` plans), and answers with no result yet: nothing is written.
+ * - `GET /network/tree` (read): every place the caller may read, shallowest
+ *   first, capped at `treeLimit` (`truncated` past it);
+ * - `POST /network/places/bulk` (manage): the places' one write (ADR 0248),
+ *   at most 100 rows, all or nothing in one transaction, `validateOnly` plans;
+ * - `DELETE /network/places/:id` (manage): delete a group, `?confirm=true`
+ *   when it holds other groups;
+ * - `GET /network/address?parentId&address[&exceptId]` (manage): whether an
+ *   address is free there, before the create is sent.
  *
- * What is the host's: whether the network is on for this caller (`isEnabled`,
- * the closed flag: off answers 404, as if the route did not exist), whether the
- * caller holds a permission (`can`, mapped to the host's own roles) and the
+ * The permission is checked AT A PLACE (ADR 0117): the host answers where
+ * the caller holds each permission (`access`), a grant covers its place and
+ * everything below it, and each route checks the place it acts at. Holding
+ * the route's permission nowhere is a 403 before any read.
+ *
+ * Without `places` the routes are the 1.11 stubs (an empty tree, a bulk that
+ * writes nothing), checked by `access` or the deprecated `can`.
+ *
+ * What is the host's: the flag (`isEnabled`, off answers 404, as if the route
+ * did not exist), the caller's grants, the store, the transaction and the
  * logger a failure is filed under. The package imports no RBAC, flag or plan
- * package: all three reach it through this config.
+ * package: all of them reach it through this config.
  */
 import type { WireRequest, WireResponse, WireRoute } from '@12-apps/wiring';
 
-import { TenantConfigError } from '../validate';
+import type { TenantNetworkAccess } from './access';
+import { TENANT_NETWORK_MANAGE, TENANT_NETWORK_READ, type TenantNetworkPermission } from './permissions';
+import { createTenantPlaces } from './places';
+import { bulkBodyOf, bulkEnvelopeOf, runBulk, type TenantNetworkBulkResult } from './server-bulk';
 import {
-  TENANT_NETWORK_MANAGE,
-  TENANT_NETWORK_READ,
-  type TenantNetworkPermission,
-} from './permissions';
-
-/** Where a failure is filed: the host's logger, scoped to the package's namespace. */
-export interface TenantNetworkLogger {
-  error(message: string, ...meta: unknown[]): void;
-}
-
-export interface TenantNetworkServerConfig<TActor = unknown> {
-  /** The closed feature flag, evaluated by the host per caller. `false` hides every route (404). */
-  isEnabled(actor: TActor): boolean | Promise<boolean>;
-  /** Whether the caller holds the permission: the host maps the ids to its roles. */
-  can(actor: TActor, permission: TenantNetworkPermission): boolean | Promise<boolean>;
-  logger: TenantNetworkLogger;
-}
+  TENANT_NETWORK_TREE_LIMIT,
+  assertNetworkConfig,
+  checkOf,
+  type TenantNetworkServerConfig,
+} from './server-config';
+import { bulkRefusalResponse } from './server-errors';
+import { checkAddress, deletePlace, type PlaceRouteContext } from './server-places';
+import { readTree, type TenantNetworkTree } from './server-tree';
 
 export interface TenantNetworkApi<TActor = unknown> {
   routes: WireRoute<TActor>[];
 }
 
-/** The stub tree: no place yet. */
-export interface TenantNetworkTree {
-  places: never[];
-}
-
-/** The answer to the places' bulk write: what was planned (or done), per row. */
-export interface TenantNetworkBulkResult {
-  validateOnly: boolean;
-  results: never[];
-}
-
 const NOT_FOUND: WireResponse = { status: 404, body: { error: 'not-found' } };
 const FORBIDDEN: WireResponse = { status: 403, body: { error: 'forbidden' } };
 const INTERNAL: WireResponse = { status: 500, body: { error: 'internal' } };
+const NO_ACCESS: TenantNetworkAccess = { at: () => new Set() };
 
-/** `key` is the full config key named in the error (`network.logger.error`), as ADOPTING.md lists it. */
-function requireFunction(bag: object, member: string, key: string): void {
-  if (typeof (bag as Record<string, unknown>)[member] !== 'function') {
-    throw new TenantConfigError(key, 'must be a function');
-  }
-}
+type Handler<TActor> = (
+  request: WireRequest<TActor>,
+  access: TenantNetworkAccess,
+) => Promise<WireResponse> | WireResponse;
 
-function assertNetworkConfig<TActor>(config: TenantNetworkServerConfig<TActor>): void {
-  if (config === null || typeof config !== 'object') {
-    throw new TenantConfigError('network', 'is required');
-  }
-  requireFunction(config, 'isEnabled', 'network.isEnabled');
-  requireFunction(config, 'can', 'network.can');
-  if (config.logger === null || typeof config.logger !== 'object') {
-    throw new TenantConfigError('network.logger', 'is required');
-  }
-  requireFunction(config.logger, 'error', 'network.logger.error');
-}
+type Route<TActor> = [method: WireRoute<TActor>['method'], path: string, TenantNetworkPermission, Handler<TActor>];
 
-type Handler<TActor> = (request: WireRequest<TActor>) => Promise<WireResponse> | WireResponse;
-
-/** Flag, then permission, then the handler; a throw anywhere is a logged 500. */
-function guarded<TActor>(
-  config: TenantNetworkServerConfig<TActor>,
-  name: string,
-  permission: TenantNetworkPermission,
-  handler: Handler<TActor>,
-): (request: WireRequest<TActor>) => Promise<WireResponse> {
-  return async (request) => {
-    try {
-      if (!(await config.isEnabled(request.actor))) return NOT_FOUND;
-      if (!(await config.can(request.actor, permission))) return FORBIDDEN;
-      return await handler(request);
-    } catch (error) {
-      config.logger.error(`tenant: ${name} failed`, error);
-      return INTERNAL;
-    }
+/** Flag, then the caller's access (read once), then the route's permission somewhere, then the handler; a throw is a logged 500. */
+function guarded<TActor, Tx>(
+  config: TenantNetworkServerConfig<TActor, Tx>,
+  [method, path, permission, handler]: Route<TActor>,
+): WireRoute<TActor> {
+  const check = checkOf(config);
+  const name = `${method} ${path}`;
+  return {
+    method,
+    path,
+    permission,
+    handle: async (request) => {
+      try {
+        if (!(await config.isEnabled(request.actor))) return NOT_FOUND;
+        const access = await check(request.actor);
+        if ('legacy' in access) {
+          return (await access.legacy(permission)) ? await handler(request, NO_ACCESS) : FORBIDDEN;
+        }
+        if (access.at(permission).size === 0) return FORBIDDEN;
+        return await handler(request, access);
+      } catch (error) {
+        config.logger.error(`tenant: ${name} failed`, error);
+        return INTERNAL;
+      }
+    },
   };
 }
 
-type BulkBody = { rows: unknown[]; validateOnly: boolean };
-
-/** The body, or the field that refuses it. */
-function bulkBodyOf(body: unknown): BulkBody | { problem: 'rows' | 'validateOnly' } {
-  if (body === null || typeof body !== 'object') return { problem: 'rows' };
-  const { rows, validateOnly } = body as { rows?: unknown; validateOnly?: unknown };
-  if (!Array.isArray(rows)) return { problem: 'rows' };
-  if (validateOnly !== undefined && typeof validateOnly !== 'boolean') return { problem: 'validateOnly' };
-  return { rows, validateOnly: validateOnly === true };
+function invalidBody(problems: unknown[]): WireResponse {
+  return { status: 422, body: { error: 'invalid-body', problems } };
 }
 
-export function createApiTenantNetwork<TActor = unknown>(
-  config: TenantNetworkServerConfig<TActor>,
+/** The 1.11 routes, kept for a host with no places port yet: nothing is read or written. */
+function stubRoutes<TActor>(): Route<TActor>[] {
+  const tree: TenantNetworkTree = { places: [], truncated: false };
+  return [
+    ['GET', '/network/tree', TENANT_NETWORK_READ, () => ({ status: 200, body: { data: tree } })],
+    [
+      'POST',
+      '/network/places/bulk',
+      TENANT_NETWORK_MANAGE,
+      (request) => {
+        const parsed = bulkEnvelopeOf(request.body);
+        if ('problems' in parsed) return invalidBody(parsed.problems);
+        const data: TenantNetworkBulkResult = {
+          validateOnly: parsed.validateOnly,
+          results: [],
+        };
+        return { status: 200, body: { data } };
+      },
+    ],
+  ];
+}
+
+function placeRoutes<TActor, Tx>(ctx: PlaceRouteContext<Tx>, treeLimit: number): Route<TActor>[] {
+  return [
+    [
+      'GET',
+      '/network/tree',
+      TENANT_NETWORK_READ,
+      async (_request, access) => ({
+        status: 200,
+        body: { data: await readTree(ctx.places, access, treeLimit) },
+      }),
+    ],
+    [
+      'POST',
+      '/network/places/bulk',
+      TENANT_NETWORK_MANAGE,
+      async (request, access) => {
+        const parsed = bulkBodyOf(request.body);
+        if ('problems' in parsed) return invalidBody(parsed.problems);
+        const outcome = await runBulk(ctx.places, ctx.transaction, access, parsed);
+        if (outcome.problems.length > 0) return bulkRefusalResponse(outcome.problems);
+        const data: TenantNetworkBulkResult = {
+          validateOnly: parsed.validateOnly,
+          results: outcome.results,
+        };
+        return { status: 200, body: { data } };
+      },
+    ],
+    ['DELETE', '/network/places/:id', TENANT_NETWORK_MANAGE, (request, access) => deletePlace(ctx, access, request)],
+    ['GET', '/network/address', TENANT_NETWORK_MANAGE, (request, access) => checkAddress(ctx, access, request)],
+  ];
+}
+
+export function createApiTenantNetwork<TActor = unknown, Tx = unknown>(
+  config: TenantNetworkServerConfig<TActor, Tx>,
 ): TenantNetworkApi<TActor> {
   assertNetworkConfig(config);
-  const tree: WireRoute<TActor> = {
-    method: 'GET',
-    path: '/network/tree',
-    permission: TENANT_NETWORK_READ,
-    handle: guarded(config, 'GET /network/tree', TENANT_NETWORK_READ, () => {
-      const data: TenantNetworkTree = { places: [] };
-      return { status: 200, body: { data } };
-    }),
-  };
-  const bulk: WireRoute<TActor> = {
-    method: 'POST',
-    path: '/network/places/bulk',
-    permission: TENANT_NETWORK_MANAGE,
-    handle: guarded(config, 'POST /network/places/bulk', TENANT_NETWORK_MANAGE, (request) => {
-      const parsed = bulkBodyOf(request.body);
-      if ('problem' in parsed) {
-        return { status: 422, body: { error: 'invalid-body', problems: [{ path: parsed.problem }] } };
-      }
-      const data: TenantNetworkBulkResult = { validateOnly: parsed.validateOnly, results: [] };
-      return { status: 200, body: { data } };
-    }),
-  };
-  return { routes: [tree, bulk] };
+  const { places: port, transaction } = config;
+  /** The host's own method, called on the config so a `this` inside it holds. */
+  const host = config as Required<Pick<TenantNetworkServerConfig<TActor, Tx>, 'transaction'>>;
+  const routes =
+    port === undefined || transaction === undefined
+      ? stubRoutes<TActor>()
+      : placeRoutes<TActor, Tx>(
+          {
+            port,
+            places: createTenantPlaces(port, config.hooks === undefined ? {} : { hooks: config.hooks }),
+            transaction: (work) => host.transaction(work),
+          },
+          config.treeLimit ?? TENANT_NETWORK_TREE_LIMIT,
+        );
+  return { routes: routes.map((route) => guarded(config, route)) };
 }
+
+export type { TenantNetworkBulkResult, TenantNetworkBulkRowResult } from './server-bulk';
+export type { TenantNetworkLogger, TenantNetworkServerConfig } from './server-config';
+export type { TenantNetworkProblem, TenantNetworkProblemCode } from './server-errors';
+export type { TenantNetworkTree, TenantNetworkTreePlace } from './server-tree';
