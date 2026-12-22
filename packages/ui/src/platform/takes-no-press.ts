@@ -12,13 +12,24 @@
  * and the name is the same in every build the wrapper and control load from.
  */
 import type * as React from 'react';
+import type { PressableProps } from 'react-native';
 
 /** A control's own answer to "do these props turn you off?". */
 export interface NoPressRuled<P> {
   takesNoPressWith?: (props: P) => boolean;
+  /**
+   * The role and state the control is read with, for a wrapper that is read in
+   * its place while it is off. Only a control that is more than a button has one.
+   */
+  readsWhenOffAs?: (props: P) => Pick<PressableProps, 'role' | 'aria-checked'>;
 }
 
 export function takesNoPress(element: React.ReactElement<{ disabled?: boolean }>): boolean {
   const { takesNoPressWith } = element.type as unknown as NoPressRuled<object>;
   return element.props.disabled === true || takesNoPressWith?.(element.props) === true;
+}
+
+export function readsWhenOffAs(element: React.ReactElement): Pick<PressableProps, 'role' | 'aria-checked'> | undefined {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.readsWhenOffAs?.(element.props as object);
 }

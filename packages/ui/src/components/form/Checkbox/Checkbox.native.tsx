@@ -233,6 +233,10 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 });
 
 (Checkbox as NoPressRuled<CheckboxProps>).takesNoPressWith = checkboxTakesNoPress;
+(Checkbox as NoPressRuled<CheckboxProps>).readsWhenOffAs = ({ indeterminate, checked, defaultChecked }) => ({
+  role: 'checkbox',
+  'aria-checked': indeterminate ? 'mixed' : (checked ?? Boolean(defaultChecked)),
+});
 Checkbox.displayName = 'Checkbox';
 
 const styles = StyleSheet.create({

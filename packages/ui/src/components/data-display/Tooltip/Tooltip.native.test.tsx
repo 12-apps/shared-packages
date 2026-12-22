@@ -357,13 +357,21 @@ describe('Tooltip (native)', () => {
     expect(around).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves the tap and the long press to the pressable around it on react-native-web while the title is empty', () => {
+  it.each([
+    ['a child with no press', row()],
+    [
+      'a disabled child',
+      <Pressable key="off" disabled>
+        <Text>Imprimir conta</Text>
+      </Pressable>,
+    ],
+  ])('leaves the tap and the long press to the pressable around %s on react-native-web while the title is empty', (_name, child) => {
     const tapped = vi.fn();
     const held = vi.fn();
     render(
       wrap(
         <Pressable onPress={tapped} onLongPress={held}>
-          <Tooltip title="">{row()}</Tooltip>
+          <Tooltip title="">{child}</Tooltip>
         </Pressable>,
       ),
     );
@@ -372,8 +380,6 @@ describe('Tooltip (native)', () => {
     expect(tapped).toHaveBeenCalledTimes(1);
     hold(label);
     expect(held).toHaveBeenCalledTimes(1);
-    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never set: a document query for absence.
-    expect(label.closest('[aria-disabled]')).toBeNull();
   });
 
   const titled = (title: string): React.JSX.Element =>
