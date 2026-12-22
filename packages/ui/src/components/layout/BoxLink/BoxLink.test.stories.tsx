@@ -14,7 +14,7 @@ const meta: Meta<typeof BoxLink> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
 /** Tab reaches it, Enter follows it, and its content or its label names it. */
 export const KeyboardAndName: Story = {
