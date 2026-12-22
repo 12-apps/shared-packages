@@ -4,9 +4,12 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import Box from '@mui/material/Box/index.js';
 import React from 'react';
 
+import { SECTION_HEADER } from './SettingsLayout.metrics';
 import { displayAcrossRail, TOUCH_TARGET } from './SettingsLayout.styles';
 import type { SettingsLayoutProps, SettingsRailBreakpoint } from './SettingsLayout.types';
 import { rem, sxRem } from '../../../tokens/relative';
+
+const { title: TITLE, description: DESCRIPTION } = SECTION_HEADER;
 
 /** One line that must not wrap, whatever the section is called. */
 const CLIP = {
@@ -33,7 +36,7 @@ function HeaderText({
     <Box sx={{ minWidth: 0 }}>
       <Box
         component="h2"
-        sx={{ m: 0, font: 'inherit', fontSize: sxRem(16), fontWeight: 600, lineHeight: 1.3, ...CLIP }}
+        sx={{ m: 0, font: 'inherit', fontSize: sxRem(TITLE.fontSize), fontWeight: TITLE.weight, lineHeight: TITLE.lineHeight, ...CLIP }}
       >
         {title}
       </Box>
@@ -43,9 +46,9 @@ function HeaderText({
           sx={{
             m: 0,
             font: 'inherit',
-            fontSize: sxRem(13),
+            fontSize: sxRem(DESCRIPTION.fontSize),
             color: 'text.secondary',
-            lineHeight: 1.35,
+            lineHeight: DESCRIPTION.lineHeight,
             ...CLIP,
           }}
         >
@@ -105,7 +108,7 @@ export function SettingsSectionHeader({
       sx={(theme) => ({
         ...displayAcrossRail(theme, breakpoint, 'flex', 'none'),
         alignItems: 'center',
-        gap: 1.5,
+        gap: SECTION_HEADER.gap,
         minWidth: 0,
         // ITS OWN SURFACE, not the panel's.
         //
@@ -118,11 +121,11 @@ export function SettingsSectionHeader({
         // it tracks the host's theme (and its dark mode) instead of being a
         // light-mode constant that goes wrong the moment the palette does.
         bgcolor: 'background.paper',
-        px: 1.5,
-        pt: 1.5,
-        pb: 1.5,
-        mb: 1,
-        borderRadius: 1,
+        px: SECTION_HEADER.padding,
+        pt: SECTION_HEADER.padding,
+        pb: SECTION_HEADER.padding,
+        mb: SECTION_HEADER.marginBottom,
+        borderRadius: SECTION_HEADER.radius,
         // A rule under the header, because what follows it is the sibling strip
         // — a row of other sections. Without a line the section's own name and
         // the chip naming a DIFFERENT section sit in one undifferentiated
@@ -146,7 +149,7 @@ export function SettingsSectionHeader({
           height: rem(theme, TOUCH_TARGET),
           border: 1,
           borderColor: 'divider',
-          borderRadius: 2,
+          borderRadius: SECTION_HEADER.backRadius,
           color: 'text.primary',
           textDecoration: 'none',
           '&:hover': { backgroundColor: theme.palette.action.hover },
