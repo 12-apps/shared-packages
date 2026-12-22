@@ -1,0 +1,36 @@
+import { Box } from '@12-apps/ui/layout/Box';
+import { Separator } from '@12-apps/ui/layout/Separator';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
+import * as React from 'react';
+
+import { Section } from './Section';
+
+/**
+ * FUT-7236..7238's small pieces through the PUBLISHED native build.
+ * `small-pieces.spec.ts` measures them at 320 and 390, light and dark.
+ */
+export function SeparatorSection(): React.JSX.Element {
+  return (
+    <Section title="Separator" testID="section-separator">
+      <Separator data-testid="sep-solid" />
+      <Separator variant="dashed" data-testid="sep-dashed" />
+      <Separator variant="dotted" color="primary.main" data-testid="sep-dotted" />
+      <Separator size="xs" margin={12} data-testid="sep-hairline" />
+      <Separator length="50%" data-testid="sep-half" />
+      <Separator data-testid="sep-labelled">Sua conta</Separator>
+      <Stack direction="row" align="center" testID="sep-row">
+        <Text>Antes</Text>
+        <Separator orientation="vertical" length="40px" data-testid="sep-vertical" />
+        <Text>Depois</Text>
+      </Stack>
+      <Box direction="row" align="center" height={120} testID="sep-tall-row">
+        <Text>Antes</Text>
+        <Separator orientation="vertical" data-testid="sep-vertical-labelled">
+          ou
+        </Separator>
+        <Text>Depois</Text>
+      </Box>
+    </Section>
+  );
+}

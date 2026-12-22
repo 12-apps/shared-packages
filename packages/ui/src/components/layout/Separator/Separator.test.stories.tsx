@@ -24,6 +24,8 @@ type Story = StoryObj<typeof meta>;
 
 export const BasicInteraction: Story = {
   name: '🧪 Basic Interaction Test',
+  // native-skip: asserts the web element's computed flex alignment.
+  tags: ['native-skip'],
   args: {
     variant: 'solid',
     orientation: 'horizontal',
@@ -57,6 +59,8 @@ export const BasicInteraction: Story = {
 
 export const ThemeVariations: Story = {
   name: '🎨 Theme Variations Test',
+  // native-skip: asserts CSS border styles; native dashes are SVG and `gradient` is web-only.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
@@ -103,6 +107,8 @@ export const ThemeVariations: Story = {
 
 export const ResponsiveDesign: Story = {
   name: '📏 Responsive Design Test',
+  // native-skip: asserts CSS border widths.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
@@ -143,6 +149,8 @@ export const ResponsiveDesign: Story = {
 
 export const Integration: Story = {
   name: '🔄 Integration Test',
+  // native-skip: asserts CSS border widths.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
@@ -180,6 +188,8 @@ export const Integration: Story = {
 
 export const ScreenReader: Story = {
   name: '📝 Screen Reader Test',
+  // native-skip: asserts the web label's computed style and parent.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
@@ -228,6 +238,8 @@ export const ScreenReader: Story = {
 
 export const KeyboardNavigation: Story = {
   name: '⚙️ Keyboard Navigation Test',
+  // native-skip: asserts `className` and CSS border values.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
@@ -349,6 +361,8 @@ export const FocusManagement: Story = {
 
 export const EdgeCases: Story = {
   name: '🔧 Edge Cases Test',
+  // native-skip: asserts CSS border widths.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
@@ -428,6 +442,8 @@ export const EdgeCases: Story = {
 
 export const VisualStates: Story = {
   name: '👁️ Visual States Test',
+  // native-skip: asserts CSS borders and the web-only `gradient`.
+  tags: ['native-skip'],
   parameters: {
     backgrounds: {
       default: 'light',
@@ -545,6 +561,8 @@ const RELATIVE_ROWS: ReadonlyArray<{ id: string; length: string | number }> = [
 
 export const VerticalLabelledRules: Story = {
   name: '📐 Vertical Labelled Rules Test',
+  // native-skip: picks the rules out by the web's DOM shape; harness/native measures them.
+  tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 

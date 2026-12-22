@@ -152,6 +152,7 @@ const WEB: Record<string, Row[]> = {
   Screen: line,
   SearchPalette: line,
   Select: fieldLike,
+  Separator: line,
   SettingsLayout: line,
   SettingsSectionChips: line,
   SettingsStatusMarker: ['ok', 'off', 'new', 'attention', 'locked'].map((status): Row => [{ status }, 'shares']),

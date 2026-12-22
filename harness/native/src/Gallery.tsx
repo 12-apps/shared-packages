@@ -17,6 +17,7 @@ import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
+import { SeparatorSection } from './SmallPieceSections';
 import {
   DashboardSection,
   DrawerSection,
@@ -178,6 +179,7 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <SeparatorSection />
       <ElementBoxesSection />
       <PortableEntriesSection />
       <TableFilterSection />

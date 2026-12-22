@@ -1,0 +1,8 @@
+# Separator on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- `variant="gradient"` and `className` are the web's: React Native core paints no gradient and has no classes.
+- Dashed and dotted rules are an SVG stroke (`react-native-svg`, which this component needs), not a border: dash and gap are three thicknesses, dot and gap one, so they are not the browser's exact pattern.
+- A `margin` or `length` string is read as px, rem, em or a percentage; `calc()` and viewport units fall back to the size's margin and the full run.
+- A device screen reader has no separator role: it passes over the line and reads a label as text. `role` and `aria-orientation` reach the DOM under react-native-web.
