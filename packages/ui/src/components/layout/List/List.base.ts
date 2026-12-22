@@ -1,18 +1,6 @@
 import type * as React from 'react';
 
 /**
- * A PLAIN LIST, ON BOTH RENDERERS.
- *
- * Rows stacked in a column with a gap, and nothing drawn around them: no
- * bullets (unless `bullets` asks for them), no indent, no margin. The web
- * draws the semantic `<ul>` and `<li>`; native draws a `View` with
- * `role="list"` and one with `role="listitem"` per item. A row that is itself a card is a `<Card as="li">` straight inside the
- * list, with no `List.Item` around it.
- *
- * This file imports no MUI and no react-native: it is in both declaration
- * outputs.
- */
-/**
  * One column: a number is a share of the width the other columns leave, as in
  * `Columns`; `'auto'` is as wide as the widest cell any row has in it.
  */
@@ -32,6 +20,18 @@ export interface ListColumns {
   stackGap?: number;
 }
 
+/**
+ * A PLAIN LIST, ON BOTH RENDERERS.
+ *
+ * Rows stacked in a column with a gap, and nothing drawn around them: no
+ * bullets (unless `bullets` asks for them), no indent, no margin. The web
+ * draws the semantic `<ul>` and `<li>`; native draws a `View` with
+ * `role="list"` and one with `role="listitem"` per item. A row that is itself a card is a `<Card as="li">` straight inside the
+ * list, with no `List.Item` around it.
+ *
+ * This file imports no MUI and no react-native: it is in both declaration
+ * outputs.
+ */
 export interface ListBaseProps {
   children?: React.ReactNode;
   /** Between rows, in spacing units (`1.5` is 12px). Default 0. */
