@@ -318,9 +318,45 @@ describe('MenuSelect (native): keys in a browser', () => {
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
   });
 
-  it('does not open on Space while disabled', () => {
+  it.each([' ', 'ArrowDown', 'ArrowUp'])('leaves "%s" to the page while disabled', (key) => {
     render(<MenuSelect options={OPTIONS} disabled />);
-    fireEvent.keyDown(trigger(), { key: ' ' });
+    expect(fireEvent.keyDown(trigger(), { key })).toBe(true);
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+  });
+});
+
+/** A host that disables its fields while it saves may do it with a list open. */
+describe('MenuSelect (native): disabled while its list is open', () => {
+  const openThenDisable = (): ReturnType<typeof vi.fn> => {
+    const onClose = vi.fn();
+    const { rerender } = render(<MenuSelect options={OPTIONS} onClose={onClose} />);
+    fireEvent.click(trigger());
+    rerender(<MenuSelect options={OPTIONS} onClose={onClose} disabled />);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    return onClose;
+  };
+
+  it('still closes on Escape from the trigger, once', () => {
+    const onClose = openThenDisable();
+    fireEvent.keyDown(trigger(), { key: 'Escape' });
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('still closes on Escape from an option, once', async () => {
+    const onClose = openThenDisable();
+    fireEvent.keyDown(await focusedOption(), { key: 'Escape' });
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("still closes on Android's Back, once", () => {
+    const back = android();
+    const onClose = openThenDisable();
+    act(() => void back.press());
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(back.listening()).toBe(0);
   });
 });

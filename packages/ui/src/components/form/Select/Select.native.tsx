@@ -139,7 +139,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
         'aria-invalid': error,
       })}
       {...props.naming}
-      {...webKeyDown(disabled ? undefined : props.onKey)}
+      {...webKeyDown(props.onKey)}
     >
       <RNText style={look.display} numberOfLines={1}>
         {display}
@@ -205,7 +205,7 @@ function openByKey(event: WebKeyEvent, open: () => void): void {
   open();
 }
 
-/** Escape, on the trigger and in the list. */
+/** Escape, on the trigger and in the list; a control disabled with its list open still closes. */
 function closeByKey(event: WebKeyEvent, close: () => void): void {
   if (event.key === 'Escape') close();
 }
@@ -331,7 +331,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
           onToggle={() => setOpenState(!open)}
           onKey={(event) => {
             closeByKey(event, closeToTrigger);
-            openByKey(event, () => setOpenState(true));
+            if (!disabled) openByKey(event, () => setOpenState(true));
           }}
         />
         {open ? (
