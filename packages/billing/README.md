@@ -9,11 +9,13 @@ Every number, table and sentence with a commercial opinion in it is **required
 config**. The package owns the mechanism and none of the policy — see
 [What stays host-owned](#what-stays-host-owned).
 
-## Two entries, because bundles are physics
+## Entries, because bundles are physics
 
 | entry | contains | dependencies |
 |---|---|---|
 | `@12-apps/billing` | periods, the lifecycle vocabulary and its ageing, the entitlement seam, usage pricing and its breakdown check | **none** |
+| `@12-apps/billing/react` | the plan-and-billing screen ([The plan screen](#the-plan-screen)) | `react`, `@12-apps/ui` (optional peers) |
+| `@12-apps/billing/manifest/web` | the same screen as a wiring surface | `react`, `@12-apps/ui` (optional peers) |
 | `@12-apps/billing/server` | the retry policy, the cycle collection binding, one-off purchases, the subscription refund, the card vault, the HTTP surface | `@12-apps/payments-backend` (peer) |
 
 A browser that needs to say "this account is past due" imports the root entry
@@ -233,6 +235,76 @@ only when `isRoot` answers exactly `true`, and reject with
 `BillingNotRootError` (carrying `tenantId` and `act`) otherwise. A check that
 throws surfaces unchanged. Whether a unit may join during a trial is the
 host's call, made before it asks for a proration.
+
+## The plan screen
+
+`@12-apps/billing/react` draws one column of two cards: the plan and its total
+(with the next charge, the payment method and the change of plan as rows), then
+the history of charges. It is built from `@12-apps/ui` alone, on `react`; both
+are optional peers, so a server host installs neither.
+
+The screen **computes nothing and words nothing**. Figures arrive in
+`account`, in cents; words arrive in `words`; `formatMoney` and `formatDate`
+are the host's. Every prop is required.
+
+| prop | what it is |
+|---|---|
+| `view` | `{ status: "loading" }`, `{ status: "error" }` or `{ status: "ready", account, options }` |
+| `words` | `PlanBillingWords`: every label and sentence; functions receive figures already formatted |
+| `formatMoney(cents)`, `formatDate(date)` | the host's formatters |
+| `slots` | `cardForm`, `chargeStatus`, `identityRow` (below) |
+| `onScheduleChange(target)` | mark a change for the next charge; `target` is a `PlanTarget` |
+| `onUndoChange()` | drop the waiting change |
+| `onRetry()` | read the account again after an error |
+
+`account` holds `plan` (`id`, `name`, `interval`), `units`, `unitPriceCents`,
+`totalCents`, `nextCharge` (`{ date, amountCents }`, or `null` when nothing will
+be charged), `payment` (`{ method: "card", lastDigits }` or
+`{ method: "pix" }`), `scheduled` (the `ScheduledChange` of the root entry, or
+`null`) and `history` (rows newest first: the screen keeps the order given; each
+`units` is what THAT charge covered).
+
+`options` are the choices of the change dialog, shown in the order given: a paid
+plan with one price line per interval, or free with one price line. The dialog
+opens on the interval NOT paid today with the current plan chosen, marks the
+current plan with `words.dialog.currentMark` on the interval it pays, and there
+offers only the way back. `words.dialog.terms(target)` words the terms and the
+button of each change.
+
+**Callbacks** return a promise. While it is pending its button is busy and
+ignores a second press. A rejection leaves the screen as it was and enables the
+button again; telling the person is the host's (a toast). The screen holds no
+copy of the account, so after a resolution the host passes the new `account`.
+
+**Slots** are what the host renders inside the screen:
+
+- `cardForm({ onSaved, onCancel })` — shown in a side panel, a bottom sheet on a
+  narrow window. It opens from the card row, and before a change to monthly on
+  an account paying the year by Pix (a month takes only a card); the change is
+  marked only after `onSaved`.
+- `chargeStatus` — the block for a refused, past-due or waiting charge, above
+  the cards. `null` when there is none.
+- `identityRow` — a row of the host's in the first card. `null` when there is none.
+
+```tsx
+import { PlanBillingScreen } from "@12-apps/billing/react";
+
+<PlanBillingScreen
+  view={{ status: "ready", account, options }}
+  words={words}
+  formatMoney={formatMoney}
+  formatDate={formatDate}
+  slots={{ cardForm: (controls) => <CardForm {...controls} />, chargeStatus: null, identityRow: null }}
+  onScheduleChange={(target) => api.scheduleChange(target)}
+  onUndoChange={() => api.undoChange()}
+  onRetry={() => account.refetch()}
+/>;
+```
+
+A host that binds its words and formatters once uses the wiring surface:
+`billingWebManifest.surface.create({ words, formatMoney, formatDate })` answers
+`{ PlanScreen }`, which takes the other props. The package declares no route and
+no permission: where the screen lives and who opens it are the host's.
 
 ## The server half
 

@@ -37,7 +37,7 @@ describe("the change dialog", () => {
       "billing-option-free",
     ]);
     expect(checked()).toEqual(["true", "false"]);
-    expect(screen.queryByText("$96 a year")).not.toBeNull();
+    expect(screen.getByText("$96 a year")).toBeDefined();
     expect(screen.getByText("Move to max YEAR?")).toBeDefined();
   });
 
@@ -47,7 +47,7 @@ describe("the change dialog", () => {
     fireEvent.click(period("Monthly"));
     expect(screen.getByText("$10 a month · current plan")).toBeDefined();
     expect(screen.getByText("That is already the plan.")).toBeDefined();
-    expect(screen.queryByTestId("billing-confirm-change")).toBeNull();
+    expect(screen.queryAllByTestId("billing-confirm-change")).toHaveLength(0);
     expect(screen.getByTestId("billing-back")).toBeDefined();
   });
 
@@ -90,7 +90,7 @@ describe("the change dialog", () => {
     attempt.reject(new Error("refused"));
     await waitFor(() => expect(disabled("billing-confirm-change")).toBe(false));
     expect(screen.getByTestId("billing-change-dialog")).toBeDefined();
-    expect(screen.queryByTestId("billing-pending")).toBeNull();
+    expect(screen.queryAllByTestId("billing-pending")).toHaveLength(0);
   });
 });
 
@@ -107,7 +107,7 @@ describe("a change waiting", () => {
     expect(onUndoChange).toHaveBeenCalledTimes(1);
     // The host re-reads and hands the account back with nothing waiting.
     screenOf.update({ view: ready() });
-    expect(screen.queryByTestId("billing-pending")).toBeNull();
+    expect(screen.queryAllByTestId("billing-pending")).toHaveLength(0);
   });
 });
 
@@ -140,7 +140,7 @@ describe("to the month from a year paid by Pix", () => {
     open();
     choose(1);
     fireEvent.click(screen.getByTestId("billing-confirm-change"));
-    expect(screen.queryByTestId("billing-card-panel")).toBeNull();
+    expect(screen.queryAllByTestId("billing-card-panel")).toHaveLength(0);
     expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "FREE" });
   });
 });

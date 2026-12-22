@@ -43,11 +43,9 @@ export function renderScreen(props: Partial<PlanBillingScreenProps> = {}) {
 
 /** A promise the test settles itself, to hold a callback pending. */
 export function deferred() {
-  let resolve: () => void = () => undefined;
-  let reject: (reason: Error) => void = () => undefined;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
+  const settle = { resolve: (): void => undefined, reject: (_reason: Error): void => undefined };
+  const promise = new Promise<void>((resolve, reject) => {
+    Object.assign(settle, { resolve, reject });
   });
-  return { promise, resolve, reject };
+  return Object.assign(settle, { promise });
 }

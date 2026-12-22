@@ -42,7 +42,7 @@ describe("the ready screen", () => {
   it("offers no card replacement to an account paid by Pix", () => {
     renderScreen({ view: ready({ payment: { method: "pix" } }) });
     expect(text("billing-payment")).toContain("Paid by Pix");
-    expect(screen.queryByTestId("billing-change-card")).toBeNull();
+    expect(screen.queryAllByTestId("billing-change-card")).toHaveLength(0);
   });
 
   it("renders what the host puts in the charge-status and identity slots", () => {
@@ -75,7 +75,7 @@ describe("loading and a failed read", () => {
   it("shows the skeleton of the two cards and names itself", () => {
     renderScreen({ view: { status: "loading" } });
     expect(screen.getByRole("status").getAttribute("aria-label")).toBe("Loading the plan");
-    expect(screen.queryByTestId("billing-plan-card")).toBeNull();
+    expect(screen.queryAllByTestId("billing-plan-card")).toHaveLength(0);
   });
 
   it("offers retry, disabled while pending and enabled again after a rejection", async () => {
