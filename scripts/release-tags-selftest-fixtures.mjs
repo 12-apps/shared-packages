@@ -100,3 +100,14 @@ export const DELIBERATE_MINOR = [
   "[semantic-release] › ℹ  Found git tag ui-v1.4.0 associated with version 1.4.0 on branch main",
   "[semantic-release] › ℹ  The next release version is 1.5.0",
 ].join("\n");
+
+/**
+ * The success that is a skip: main moved while the CD run was releasing. Runs
+ * 51031223416, 51032915374 and 49459229323 printed this line for every package,
+ * exited 0 and ended green with `0 published`. semantic-release returns before
+ * the commit analysis, so neither NOTHING's closing line nor a version follows.
+ */
+export const BRANCH_MOVED = [
+  "[semantic-release] › ℹ  Found git tag ui-v1.4.0 associated with version 1.4.0 on branch main",
+  "[semantic-release] › ℹ  The local branch main is behind the remote one, therefore a new version won't be published.",
+].join("\n");
