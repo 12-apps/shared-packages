@@ -6,7 +6,12 @@ import type {
 
 import type { VideoState } from '../lifecycle';
 import type { VideoLimits } from '../limits';
-import type { VideoFailureReason, VideoUploadMessageContext, VideoUploadMessages } from '../problems';
+import type {
+  VideoFailureCause,
+  VideoFailureReason,
+  VideoUploadMessageContext,
+  VideoUploadMessages,
+} from '../problems';
 
 /**
  * Everything the server half asks of its host. Every field of
@@ -42,6 +47,9 @@ export type VideoSettlement = Exclude<VideoState, { status: 'processing' }>;
  *     (`UPDATE … WHERE video_key = $1 AND status = 'processing'`), and answers
  *     whether it did. A job delivered twice, or one overtaken by the sweep,
  *     then settles its video once;
+ *   - a `failed` state may carry a `cause` (why a `conversion_failed` failed). Store it
+ *     beside `reason` to give the person the exact sentence. A host that does not
+ *     store it loses only that: the failure and its generic sentence stay;
  *   - {@link retire} is one statement too, and unconditional: it is what stops a
  *     running job from settling a video that is being deleted.
  */
@@ -108,6 +116,8 @@ export type TranscodeResult =
   | {
       ok: false;
       reason: Extract<VideoFailureReason, 'too_long' | 'conversion_failed'>;
+      /** Why a `conversion_failed` one failed, when the converter said so in words it recognises. */
+      cause?: VideoFailureCause;
       /** For the host's log (an encoder's stderr), never shown to a person. */
       detail?: string;
     };
