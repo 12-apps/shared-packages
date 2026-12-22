@@ -14,6 +14,9 @@ import {
   CODE_FONT_SIZE,
   CODE_PADDING,
   CODE_RADIUS_FACTOR,
+  FIGURE_DEFAULT_WEIGHT,
+  FIGURE_FONT_SIZE,
+  FIGURE_LINE_HEIGHT,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   OVERLINE_DEFAULT_WEIGHT,
@@ -105,15 +108,17 @@ const sizeOverride = (
 ): string | undefined =>
   (customSize ?? 'md') === 'md' ? rem(theme, atDefault) : fontSizeFor(theme, customSize);
 
-const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSSObject => {
-  const weight = a.customWeight ?? 'normal';
+/** A variant's own weight, until the caller asks for another. */
+const weightOver = (weight: string | undefined, atDefault: number): number | undefined =>
+  (weight ?? 'normal') === 'normal' ? atDefault : WEIGHT_MAP[weight ?? 'normal'];
 
+const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSSObject => {
   switch (a.customVariant) {
     case 'heading':
       return {
         ...base,
         fontFamily: theme.typography.h4.fontFamily,
-        fontWeight: weight === 'normal' ? HEADING_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        fontWeight: weightOver(a.customWeight, HEADING_DEFAULT_WEIGHT),
         letterSpacing: `${HEADING_LETTER_SPACING_EM}em`,
       };
     case 'caption':
@@ -127,9 +132,17 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
       return {
         ...base,
         fontSize: sizeOverride(theme, a.customSize, OVERLINE_FONT_SIZE),
-        fontWeight: weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        fontWeight: weightOver(a.customWeight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: `${OVERLINE_LETTER_SPACING_EM}em`,
+      };
+    case 'figure':
+      return {
+        ...base,
+        fontFamily: theme.typography.body1.fontFamily,
+        fontSize: sizeOverride(theme, a.customSize, FIGURE_FONT_SIZE),
+        lineHeight: a.customLineHeight ?? FIGURE_LINE_HEIGHT,
+        fontWeight: weightOver(a.customWeight, FIGURE_DEFAULT_WEIGHT),
       };
     case 'code':
       return {
