@@ -100,5 +100,7 @@ describe('SettingsStatusWord (native)', () => {
     expect(pair).toHaveAttribute('aria-hidden', 'true');
     expect(pair).toHaveStyle({ gap: '4px' });
     expect(screen.getByTestId('w')).toHaveTextContent(/^Pendente$/);
+    // One line in the strip, whose chips have one height.
+    expect(getComputedStyle(screen.getByTestId('w')).whiteSpace).toBe('nowrap');
   });
 });

@@ -1,31 +1,15 @@
-import type { ReactNode } from 'react';
+import type {
+  SonnerBaseProps,
+  SonnerContextBase,
+  SonnerRaised,
+  SonnerType,
+  SonnerVariant,
+} from './Sonner.base';
 
-export type SonnerVariant = 'default' | 'glass' | 'minimal';
-export type SonnerType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
+export type { SonnerType, SonnerVariant };
 
-export interface SonnerProps {
-  /** The dismiss button's accessible name — it carries a glyph only. REQUIRED. */
-  dismissLabel: string;
+export interface SonnerProps extends SonnerBaseProps {
   id?: string;
-  title?: ReactNode;
-  description?: ReactNode;
-  type?: SonnerType;
-  variant?: SonnerVariant;
-  duration?: number;
-  persistent?: boolean;
-  closable?: boolean;
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-  cancel?: {
-    label: string;
-    onClick: () => void;
-  };
-  icon?: ReactNode;
-  important?: boolean;
-  onClose?: (id: string) => void;
-  onDismiss?: (id: string) => void;
 }
 
 export interface SonnerToasterProps {
@@ -48,27 +32,9 @@ export interface SonnerToasterProps {
   dir?: 'rtl' | 'ltr' | 'auto';
 }
 
-export interface SonnerContextType {
-  toast: (message: ReactNode, options?: Partial<SonnerProps>) => string;
-  success: (message: ReactNode, options?: Partial<SonnerProps>) => string;
-  error: (message: ReactNode, options?: Partial<SonnerProps>) => string;
-  warning: (message: ReactNode, options?: Partial<SonnerProps>) => string;
-  info: (message: ReactNode, options?: Partial<SonnerProps>) => string;
-  loading: (message: ReactNode, options?: Partial<SonnerProps>) => string;
-  dismiss: (id?: string) => void;
-  promise: <T>(
-    promise: Promise<T>,
-    options: {
-      loading: ReactNode;
-      success: ReactNode | ((data: T) => ReactNode);
-      error: ReactNode | ((error: Error) => ReactNode);
-    },
-  ) => Promise<T>;
-}
+export type SonnerContextType = SonnerContextBase<Partial<SonnerProps>>;
 
 // Shared with SonnerToast.tsx, which renders one of these.
-export interface SonnerItem extends SonnerProps {
-  id: string;
-  createdAt: number;
+export interface SonnerItem extends Omit<SonnerProps, keyof SonnerRaised>, SonnerRaised {
   visible: boolean;
 }
