@@ -16,6 +16,8 @@ const COPY: TimingDiagramProps['copy'] = {
 };
 /** `connect` takes no time, so no layout draws it. */
 const REQUEST: TimingDiagramProps['data'] = { dns: 45, connect: 0, ssl: 75, request: 0.4, response: 380, total: 500.4 };
+/** What a screen has before its first request answers. */
+const NOTHING_YET: TimingDiagramProps['data'] = { total: 0 };
 const LAYOUTS = ['waterfall', 'stacked', 'horizontal'] as const;
 
 export function TimingDiagramSection(): React.JSX.Element {
@@ -24,6 +26,7 @@ export function TimingDiagramSection(): React.JSX.Element {
       {LAYOUTS.map((variant) => (
         <TimingDiagram key={variant} copy={COPY} data={REQUEST} variant={variant} testID={`timing-${variant}`} />
       ))}
+      <TimingDiagram copy={COPY} data={NOTHING_YET} variant="stacked" testID="timing-stacked-empty" />
     </Section>
   );
 }

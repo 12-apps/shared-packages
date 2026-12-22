@@ -139,6 +139,7 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
   const height = scale(M.stacked.barHeight);
   // Room for the press area, taken back by the margin: the bar is lower than a finger.
   const room = Math.max(0, (M.touchTarget - height) / 2);
+  const boxHeight = height + 2 * room;
   const { md: radius } = theme.radius;
   return (
     <View {...webData({ variant: 'stacked' })}>
@@ -146,7 +147,8 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
         {...measureProps}
         {...webData({ animated: String(animated) })}
         testID="timing-stack"
-        style={{ flexDirection: 'row', paddingVertical: room, marginVertical: -room }}
+        // Its own height: with no phase there is no segment to hold the axis off the bar.
+        style={{ flexDirection: 'row', height: boxHeight, paddingVertical: room, marginVertical: -room }}
       >
         <View
           style={{ position: 'absolute', top: room, left: 0, right: 0, height, borderRadius: radius, boxShadow: ELEVATION_SHADOWS[2] }}
@@ -160,7 +162,7 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
             plotWidth={width}
             top={room}
             barHeight={height}
-            boxHeight={height + 2 * room}
+            boxHeight={boxHeight}
             showLabels={showLabels}
             textStyle={barTextStyle(theme, M.stacked.fontSize, '600', WHITE)}
             onExplain={showTooltips ? show : undefined}

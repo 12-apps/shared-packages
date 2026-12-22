@@ -252,6 +252,20 @@ describe('stacked (native)', () => {
     expect([corner('dns', 'Right'), corner('ssl', 'Left'), corner('ssl', 'Right'), corner('response', 'Left')]).toEqual([0, 0, 0, 0]);
   });
 
+  it.each([
+    { fontScale: 1, held: '44px', bar: '40px' },
+    { fontScale: 1.5, held: '60px', bar: '60px' },
+  ])('holds the bar its height with no phase to fill it, at a text size of $fontScale, so its axis stays under it', ({ fontScale, held, bar }) => {
+    readAt(fontScale);
+    [{ total: 0 }, { total: 500 }, { dns: 0, connect: 0, ssl: 0, request: 0, response: 0, total: 0 }, data].forEach((times) => {
+      draw({ variant: 'stacked', data: times });
+      const stack = screen.getByTestId('timing-stack');
+      expect(stack).toHaveStyle({ height: held });
+      expect(stack.firstElementChild).toHaveStyle({ position: 'absolute', height: bar });
+      cleanup();
+    });
+  });
+
   it('gives the least width up from the wider bars, never past the end', () => {
     draw({ variant: 'stacked' });
     expect(segment('dns')).toHaveStyle({ flexShrink: '1' });

@@ -62,4 +62,17 @@ test.describe('TimingDiagram (native build)', () => {
     await expect(region.getByTestId('timing-tooltip')).toHaveText('Requisição: 0.4ms');
     await region.screenshot({ path: 'test-results/timing-stacked.png' });
   });
+
+  test('stacked with no phase keeps its axis under the empty bar', async ({ page }) => {
+    await page.goto('/');
+    const region = page.getByTestId('timing-stacked-empty');
+    await region.scrollIntoViewIfNeeded();
+    const bar = await boxOf(region.getByTestId('timing-stack').locator('> *').first());
+    expect(bar.height).toBe(40);
+    for (const words of ['0ms', 'Total: 0ms']) {
+      const mark = await boxOf(region.getByText(words, { exact: true }));
+      expect(mark.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    }
+    await region.screenshot({ path: 'test-results/timing-stacked-empty.png' });
+  });
 });
