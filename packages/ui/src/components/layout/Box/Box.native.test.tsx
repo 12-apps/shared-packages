@@ -373,6 +373,33 @@ describe('Box (native), scroll', () => {
     expect(scroller.firstElementChild).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
   });
 
+  // Inside the box, a percentage would be a share of the box instead of its parent.
+  it.each([
+    ['padding 10%', { padding: '10%' }, { paddingTop: '10%', paddingLeft: '10%' }],
+    ['paddingHorizontal 5%', { paddingHorizontal: '5%' }, { paddingLeft: '5%', paddingRight: '5%' }],
+  ] as const)('leaves a style\'s %s on the box, where main has it', (_name, style, padded) => {
+    const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(box).toHaveStyle(padded);
+    expect((scroller.firstElementChild as HTMLElement).style.paddingLeft).toBe('');
+  });
+
+  it.each([
+    ['a percentage with a number side', { padding: '10%', paddingLeft: 16 }],
+    ['a number with a percentage side', { padding: 16, paddingLeft: '10%' }],
+  ] as const)('pads %s as a box without scroll does', (_name, style) => {
+    const sides = (element: HTMLElement) => [element.style.paddingTop, element.style.paddingRight, element.style.paddingBottom, element.style.paddingLeft];
+    render(<Box style={style} dataTestId="still" />);
+    const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(sides(box)).toEqual(sides(screen.getByTestId('still')));
+    expect(sides(scroller.firstElementChild as HTMLElement)).toEqual(['', '', '', '']);
+  });
+
+  it('leaves the scroller square when the padding stays on the box, away from its border', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ padding: '10%' }} dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
+    expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
   it('keeps the heading role of its component on the box', () => {
     const { box } = draw(<Box component="h2" scroll dataTestId="s" />);
     expect(box).toHaveAttribute('role', 'heading');

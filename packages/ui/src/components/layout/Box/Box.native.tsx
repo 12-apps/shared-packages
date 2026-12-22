@@ -243,14 +243,19 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
  * A scrolling box's `style`, its padding apart: padding arranges the content,
  * as the `p` props do, so the scroller fills the box and clips at its border,
  * as the web's `overflow: auto` does, and never cuts the padded content.
+ *
+ * A percentage is a share of the parent's width, which inside the box would be
+ * the box's own. So when one side is a string, all the padding stays on the box
+ * and the scroller, no longer at the border, is not `atBorder`.
  */
-function splitStylePadding(style: BoxProps['style']): { around: ViewStyle; padding: ViewStyle } {
-  const around: Record<string, unknown> = {};
-  const padding: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries({ ...StyleSheet.flatten(style) })) {
-    (key.startsWith('padding') ? padding : around)[key] = value;
-  }
-  return { around, padding };
+function splitStylePadding(style: BoxProps['style']): { around: ViewStyle; padding: ViewStyle; atBorder: boolean } {
+  const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
+  const isPadding = ([key]: [string, unknown]) => key.startsWith('padding');
+  const entries = Object.entries(flat);
+  const padding = entries.filter(isPadding);
+  if (padding.some(([, value]) => typeof value === 'string')) return { around: flat, padding: {}, atBorder: false };
+  const around = entries.filter((entry) => !isPadding(entry));
+  return { around: Object.fromEntries(around), padding: Object.fromEntries(padding), atBorder: true };
 }
 
 /**
@@ -326,10 +331,10 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   }
 
   const { box, content } = splitScrollLayout(resolved);
-  const { around, padding } = splitStylePadding(style);
+  const { around, padding, atBorder } = splitStylePadding(style);
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={[styles.fill, scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content, padding]}
+      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>
