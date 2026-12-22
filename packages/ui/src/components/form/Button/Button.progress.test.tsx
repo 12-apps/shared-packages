@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
 
@@ -45,6 +46,17 @@ describe('Button with progress', () => {
       </Button>,
     );
     expect(screen.getByRole('button')).toBeEnabled();
+  });
+
+  it('paints the track, not the gradient its label cannot read on (FUT-8028)', () => {
+    render(
+      <Button dataTestId="b" variant="gradient" progress={progress}>
+        Publish
+      </Button>,
+    );
+    const button = screen.getByTestId('b');
+    expect(getComputedStyle(button).backgroundImage).toBe('none');
+    expect(emittedCss(button)).toMatch(/:hover[^{]*\{[^}]*background-image:\s*none/);
   });
 
   it('draws a spinner and no fill when the fraction is unknown', () => {
