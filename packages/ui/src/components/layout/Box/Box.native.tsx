@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
@@ -9,6 +9,7 @@ import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import type { BoxComponent, BoxProps } from './Box.types.native';
+import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -201,6 +202,25 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
 }
 
 /**
+ * `androidElevation`, on Android only and only when the caller sets it: a
+ * `zIndex` box that names none gets no new shadow and no new order.
+ */
+const elevationOf = (elevation: number | undefined): ViewStyle | null =>
+  elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
+
+/**
+ * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
+ * layout and content-size change, and taps that reach a control while the
+ * keyboard is open.
+ */
+function useKeptEnd(keep: boolean) {
+  const scroller = React.useRef<ScrollView>(null);
+  if (!keep) return null;
+  const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
+  return { ref: scroller, onLayout: toEnd, onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
+}
+
+/**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
@@ -242,15 +262,19 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
+  const keptEnd = useKeptEnd(layout.scroll === 'end');
+  const raised = elevationOf(layout.androidElevation);
+  // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
+  const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const inner = (
     <ContainerScope name={layout.container} width={width}>
-      {grid === null ? children : gridChildren(children, grid, cells, inside, layout.align)}
+      {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
 
   if (!layout.scroll) {
     return (
-      <View ref={ref} style={[resolved, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+      <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
         {inner}
       </View>
     );
@@ -258,9 +282,9 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+    <View ref={ref} style={[box, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
-        testID={testID ? `${testID}-viewport` : undefined}>
+        testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>
     </View>
@@ -268,5 +292,6 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 });
 
 BoxElementView.displayName = 'Box';
+(BoxElementView as RowReadable).rowReadable = true;
 
 export const Box = BoxElementView as BoxComponent;

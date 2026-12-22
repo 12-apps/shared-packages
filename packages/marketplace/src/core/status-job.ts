@@ -3,6 +3,7 @@ import { readOutboundConnection, type OutboundConnection } from "./integration";
 import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow } from "./status-store";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 import type { MarketplaceDeliveredBy } from "./types";
 
 // The Logistics job (FUT-6166) is dispatched beside this one by the outbound job.
@@ -59,7 +60,7 @@ type StatusJobOutcome =
 interface StatusJobDeps {
   attempt: { attempt: number; maxAttempts: number };
   ref: OutboundOrderRef;
-  retryError: (message: string) => Error;
+  retryError: (message: string, retryAfterMs?: number) => Error;
 }
 
 function deliveredByOf(row: StatusJobRow): MarketplaceDeliveredBy | null {
@@ -132,11 +133,12 @@ function callAdapter(
   });
 }
 
-/** Stamp the answer; a retry throws until the last attempt. */
+/** Stamp the answer; a retry throws until the last attempt. `claimedAt` is the claim's date, as the sweep reads it. */
 async function settle(
   ctx: EngineContext,
   db: MarketplaceDb,
   where: { orderId: string; step: StatusStep; claimKey: string },
+  claimedAt: Date,
   result: OutboundResult | { kind: "unsupported" },
   deps: StatusJobDeps,
 ): Promise<StatusJobOutcome> {
@@ -152,7 +154,8 @@ async function settle(
         ? result.reason
         : "the adapter answered unsupported after the claim";
   if (result.kind === "retry" && deps.attempt.attempt < deps.attempt.maxAttempts) {
-    throw deps.retryError(`status ${where.step} for order ${where.orderId}: ${reason}`);
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.outbound, askedAt: claimedAt }, deps.attempt);
+    throw deps.retryError(`status ${where.step} for order ${where.orderId}: ${reason}`, wait);
   }
   await settleStatusRow(table, where, "FAILED");
   ctx.ports.logger.error(`${MARKETPLACE_OUTBOUND_JOB}: status ${where.step} for order ${where.orderId} failed: ${reason}`);
@@ -166,15 +169,16 @@ function ownsClaim(found: StatusRow, key: string): boolean {
 
 /**
  * Rules 4 and 5: why the step is not ours to send (a row stands, or the
- * marketplace concluded, or the claim was lost), or null once the row is ours.
+ * marketplace concluded, or the claim was lost), or the claim's date once the row is ours.
  */
 async function claim(
+  ctx: EngineContext,
   table: NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>,
   payload: OutboundJobPayload,
   row: StatusJobRow,
   step: StatusStep,
   key: string,
-): Promise<string | null> {
+): Promise<string | Date> {
   const rows = await readStatusRows(table, row.orderId, [step, "CONCLUDED"]);
   if (rows.some((found) => found.step === "CONCLUDED" && found.source === "MARKETPLACE")) {
     return "the marketplace concluded this order";
@@ -182,7 +186,7 @@ async function claim(
   const own = rows.find((found) => found.step === step);
   // A SENDING row under THIS job's key is its own retry (or the sweep's re-claim of it): it
   // calls again. Under any other key another move's job holds it, and sends nothing.
-  if (own) return ownsClaim(own, key) ? null : `${step} is already ${own.state}${own.state === "SENDING" ? ", held by another run" : ""}`;
+  if (own) return ownsClaim(own, key) ? own.updatedAt : `${step} is already ${own.state}${own.state === "SENDING" ? ", held by another run" : ""}`;
   const claimed = await insertStatusRow(table, {
     clientId: payload.clientId,
     orderId: row.orderId,
@@ -192,7 +196,7 @@ async function claim(
     state: "SENDING",
     claimKey: key,
   });
-  return claimed ? null : `another run holds the claim on ${step}`;
+  return claimed ? ctx.ports.clock.now() : `another run holds the claim on ${step}`;
 }
 
 /** Run one status job. `row` is the acceptance the outbound job already read. */
@@ -220,12 +224,12 @@ export async function runStatus(
     return skipped(connection);
   }
   const key = payload.claimKey ?? "";
-  const unclaimed = await claim(table, payload, row, step, key);
-  if (unclaimed) return skipped(unclaimed);
-  const before = await sendPrerequisite(ctx, { table, payload, row, step, key, connection, adapter }, deps);
+  const claimed = await claim(ctx, table, payload, row, step, key);
+  if (typeof claimed === "string") return skipped(claimed);
+  const before = await sendPrerequisite(ctx, { table, payload, row, step, key, claimedAt: claimed, connection, adapter }, deps);
   if (before) return before;
   const result = await callAdapter(ctx, connection, adapter, row, step, deps.ref);
-  return settle(ctx, db, { orderId: row.orderId, step, claimKey: key }, result, deps);
+  return settle(ctx, db, { orderId: row.orderId, step, claimKey: key }, claimed, result, deps);
 }
 
 /** What rule 6 needs: the claimed step's run, and the connection it calls with. */
@@ -235,6 +239,8 @@ interface PrerequisiteRun {
   row: StatusJobRow;
   step: StatusStep;
   key: string;
+  /** The claim's date. The prerequisite's own row is never older, so this one is what the sweep reaches first. */
+  claimedAt: Date;
   connection: OutboundConnection;
   adapter: MarketplaceAdapter;
 }
@@ -279,7 +285,7 @@ async function sendPrerequisite(ctx: EngineContext, run: PrerequisiteRun, deps: 
     if (!claimed) return sendPrerequisite(ctx, run, deps);
   }
   const result = await callAdapter(ctx, run.connection, run.adapter, run.row, first, deps.ref);
-  const outcome = await settle(ctx, await ctx.ports.db(), { orderId: run.row.orderId, step: first, claimKey: key }, result, deps);
+  const outcome = await settle(ctx, await ctx.ports.db(), { orderId: run.row.orderId, step: first, claimKey: key }, run.claimedAt, result, deps);
   return outcome.kind === "skipped" ? outcome : null;
 }
 

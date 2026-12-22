@@ -302,6 +302,10 @@
       "default": "./dist/data-display/Image.js"
     },
     "./data-display/LazyImage": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/LazyImage/index.native.d.ts",
+        "default": "./dist/native/data-display/LazyImage.js"
+      },
       "types": "./dist/types/components/data-display/LazyImage/index.d.ts",
       "default": "./dist/data-display/LazyImage.js"
     },
@@ -426,6 +430,10 @@
       "default": "./dist/feedback/StackedModal.js"
     },
     "./feedback/Toast": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Toast/index.native.d.ts",
+        "default": "./dist/native/feedback/Toast.js"
+      },
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
     },
