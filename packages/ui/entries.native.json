@@ -65,6 +65,7 @@
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
+  "media/VideoEmbed": "src/components/media/VideoEmbed/index.native.ts",
   "layout/Accordion": "src/components/layout/Accordion/index.native.ts",
   "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
   "data-display/HeatMap": "src/components/data-display/HeatMap/index.native.ts",
