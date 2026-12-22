@@ -103,6 +103,15 @@ test.describe('the form components of the native build', () => {
     await expect(page.getByTestId('select-disabled-select')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  test('MenuSelect is the same menu from its own entry, named by its aria-label', async ({ page }) => {
+    await openGallery(page);
+    const trigger = page.getByRole('combobox', { name: 'Estado da entrega' });
+    await trigger.click();
+    await page.getByTestId('menu-select-uf-option-rj').click();
+    await expect(trigger).toContainText('Rio de Janeiro');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('Switch draws each size’s track and toggles through onChange(event, checked)', async ({ page }) => {
     await openGallery(page);
     // The pressable IS the track: its box is the geometry table's width and height.

@@ -30,6 +30,33 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId('pieces-coarse')).toHaveText('coarse pointer: no');
       await expect(page.getByTestId('pieces-balanced')).toHaveCSS('text-wrap', 'balance');
 
+      // The inline action: in the sentence's line with a mouse from `md`, on its own 40px line below it.
+      const sentence = await rect(page, 'pieces-sentence');
+      const action = await rect(page, 'pieces-inline');
+      await expect(page.getByTestId('pieces-inline')).toHaveCSS('padding', '0px');
+      if (width >= 900) {
+        expect(action.left).toBeGreaterThanOrEqual(sentence.right);
+        expect(action.top).toBeLessThan(sentence.bottom);
+      } else {
+        expect(action.top).toBeGreaterThanOrEqual(sentence.bottom - 1);
+        expect(action.height).toBeCloseTo(40, 0);
+      }
+      await expect(page.getByTestId('pieces-bullets')).toHaveCSS('list-style-type', 'disc');
+      expect(sentence.left - (await rect(page, 'pieces-bullets')).left).toBeCloseTo(20, 0);
+
+      // A figure: 28px, bold, on a 1.1 line.
+      const figure = page.getByTestId('pieces-figure');
+      await expect(figure).toHaveCSS('font-size', '28px');
+      await expect(figure).toHaveCSS('font-weight', '700');
+      expect(await figure.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))).toBeCloseTo(30.8, 1);
+
+      // A text link asked for 40px: its box is that tall, its row no taller than the plain link's line.
+      const tall = await rect(page, 'pieces-link-tall');
+      const plain = await rect(page, 'pieces-link');
+      expect(tall.height).toBeGreaterThanOrEqual(40);
+      expect((tall.top + tall.bottom) / 2).toBeCloseTo((plain.top + plain.bottom) / 2, 0);
+      expect((await rect(page, 'pieces-links')).height).toBeCloseTo(plain.height, 0);
+
       // Columns: stacked on the phone, side by side 3:2 once its own box is 760 wide.
       const columns = await rect(page, 'pieces-columns');
       if (columns.width >= 760) {
@@ -103,8 +130,8 @@ for (const mode of ['light', 'dark'] as const) {
       const lines = await code.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
       expect(lines).toBe(1);
 
-      // Every device glyph drew a path.
-      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined']) {
+      // Every device glyph drew a path, and so did the one imported from `icons/glyphs/`.
+      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined', 'LockOpenOutlined']) {
         expect(await page.getByTestId(`pieces-glyph-${name}`).locator('path').count()).toBeGreaterThan(0);
       }
 

@@ -1,0 +1,4 @@
+- The icon keeps its own colour. The web tile's secondary ink reaches an icon through CSS inheritance, which React Native has not: pass the icon with `color="neutral"` or the colour wanted.
+- A device never focuses the group itself, only the texts inside it, so while loading the label carries the busy state too.
+- The label, value, delta and hint are set in MUI's default `caption`, `h6` and `body2` numbers; a host that re-themes MUI's typography variants moves the web only.
+- `className` is not in the native props.

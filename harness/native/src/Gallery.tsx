@@ -12,6 +12,7 @@ import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { DashboardSection, DrawerSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
+import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
@@ -177,6 +178,8 @@ export function Gallery(): React.JSX.Element {
       <BadgeSection onCount={onCount} />
       <ProgressSection />
       <SkeletonSection />
+      <HeatMapSection />
+      <StatCardSection />
       <InputSection />
       <SelectSection />
       <ToggleSection onCount={onCount} />
