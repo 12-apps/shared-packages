@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
@@ -16,6 +16,7 @@ import {
   DIALOG_PULSE,
   DIALOG_SIDE_PANEL_FROM_PX,
 } from './Dialog.metrics';
+import { DialogScroller } from './Dialog.scroller.native';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -60,7 +61,7 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, hasTitle: boolean): R
   // way to reach the rest. `DialogContent` already gets this treatment; raw
   // children were the one path that did not.
   return (
-    <ScrollView
+    <DialogScroller
       style={styles.rawBody}
       contentContainerStyle={{
         paddingHorizontal: theme.spacing(DIALOG_BODY_PADDING_UNITS.horizontal),
@@ -69,7 +70,7 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, hasTitle: boolean): R
       }}
     >
       {renderTextChildren(children, dialogBodyTextStyle(theme))}
-    </ScrollView>
+    </DialogScroller>
   );
 }
 

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  ScrollView,
   StyleSheet,
   Text as RNText,
   View,
@@ -15,6 +14,7 @@ import {
   DIALOG_TITLE,
   DIALOG_TITLED_BODY_PADDING_TOP_UNITS,
 } from './Dialog.metrics';
+import { DialogScroller } from './Dialog.scroller.native';
 import type {
   DialogActionsAlignment,
   DialogActionsProps,
@@ -151,7 +151,7 @@ export function DialogContent({
     : padding;
 
   return (
-    <ScrollView
+    <DialogScroller
       testID={slotTestId(others, 'content', 'dialog')}
       style={[
         styles.content,
@@ -169,7 +169,7 @@ export function DialogContent({
       {...viewProps}
     >
       {renderTextChildren(children, dialogBodyTextStyle(theme))}
-    </ScrollView>
+    </DialogScroller>
   );
 }
 
