@@ -562,6 +562,10 @@
       "default": "./dist/form/HeaderActions.js"
     },
     "./form/HeaderButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/HeaderButton/index.native.d.ts",
+        "default": "./dist/native/form/HeaderButton.js"
+      },
       "types": "./dist/types/components/form/HeaderButton/index.d.ts",
       "default": "./dist/form/HeaderButton.js"
     },

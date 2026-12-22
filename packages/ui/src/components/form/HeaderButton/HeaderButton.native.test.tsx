@@ -1,0 +1,111 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactNative from 'react-native';
+import { Text } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { HeaderButton } from './HeaderButton.native';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+
+const theme = createUiTheme();
+const icon = <Text testID="glyph">g</Text>;
+
+const atWidth = (width: number): void => {
+  vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
+};
+
+const button = (): HTMLElement => screen.getByRole('button', { name: 'Voltar' });
+const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
+/** A theme colour as jsdom reports it on an element. */
+const painted = (colour: string): string => {
+  const probe = document.createElement('i');
+  probe.style.color = colour;
+  return window.getComputedStyle(probe).color;
+};
+
+describe('HeaderButton (native)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([320, 390, theme.breakpoints.md - 1])('draws the icon alone at %i and keeps its name', (width) => {
+    atWidth(width);
+    render(<HeaderButton text="Voltar" icon={icon} />);
+
+    expect(screen.getByTestId('glyph')).toBeInTheDocument();
+    expect(screen.queryByText('Voltar')).toBeNull();
+    expect(button()).toBeInTheDocument();
+  });
+
+  it('draws the label from the md breakpoint up', () => {
+    atWidth(theme.breakpoints.md);
+    render(<HeaderButton text="Voltar" icon={icon} />);
+
+    expect(screen.getByText('Voltar')).toBeInTheDocument();
+    expect(button()).toBeInTheDocument();
+  });
+
+  it('keeps a touch target of at least 40', () => {
+    atWidth(320);
+    render(<HeaderButton text="Voltar" icon={icon} />);
+
+    expect(Number.parseFloat(styleOf(button()).minWidth)).toBeGreaterThanOrEqual(40);
+    expect(Number.parseFloat(styleOf(button()).minHeight)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('presses, carries its test id, and is held when disabled', () => {
+    atWidth(320);
+    const onClick = vi.fn();
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} onClick={onClick} dataTestId="back" />);
+    fireEvent.click(screen.getByTestId('back'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    rerender(<HeaderButton text="Voltar" icon={icon} onClick={onClick} dataTestId="back" disabled />);
+    fireEvent.click(screen.getByTestId('back'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('back')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('paints contained primary by default and maps error onto danger', () => {
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
+    const primary = styleOf(button()).backgroundColor;
+    expect(primary).not.toBe('rgba(0, 0, 0, 0)');
+
+    rerender(<HeaderButton text="Voltar" icon={icon} color="error" />);
+    expect(styleOf(button()).backgroundColor).not.toBe(primary);
+  });
+
+  it('draws outlined with a border and text without one', () => {
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} variant="outlined" />);
+    expect(Number.parseFloat(styleOf(button()).borderTopWidth)).toBeGreaterThan(0);
+
+    rerender(<HeaderButton text="Voltar" icon={icon} variant="text" />);
+    expect(Number.parseFloat(styleOf(button()).borderTopWidth) || 0).toBe(0);
+  });
+
+  it.each(['light', 'dark'] as const)('writes an inherited label in the page ink (%s)', (mode) => {
+    atWidth(1200);
+    render(
+      <UiProvider theme={{ mode }}>
+        <HeaderButton text="Voltar" icon={icon} variant="text" color="inherit" />
+      </UiProvider>,
+    );
+
+    expect(styleOf(screen.getByText('Voltar')).color).toBe(painted(createUiTheme({ mode }).palette.text.primary));
+  });
+
+  it('greys an inherited label when disabled', () => {
+    atWidth(1200);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} variant="text" color="inherit" />);
+    const ink = styleOf(screen.getByText('Voltar')).color;
+
+    rerender(<HeaderButton text="Voltar" icon={icon} variant="text" color="inherit" disabled />);
+    expect(styleOf(screen.getByText('Voltar')).color).not.toBe(ink);
+  });
+
+  it('shares its line', () => {
+    expect((HeaderButton as InlineLevel).inlineLevel).toBe(true);
+  });
+});

@@ -1,4 +1,5 @@
 import { Button } from '@12-apps/ui/form/Button';
+import { HeaderButton } from '@12-apps/ui/form/HeaderButton';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Collapsible, CollapsibleContent } from '@12-apps/ui/layout/Collapsible';
 import { Separator } from '@12-apps/ui/layout/Separator';
@@ -53,6 +54,28 @@ export function CollapsibleSection(): React.JSX.Element {
         </CollapsibleContent>
       </Collapsible>
       <Text testID="col-after">Depois do painel</Text>
+    </Section>
+  );
+}
+
+/** A glyph in the button's own ink: React Native's buttons do not colour an icon. */
+const Glyph = <Text>←</Text>;
+
+export function HeaderButtonSection(): React.JSX.Element {
+  const [count, setCount] = React.useState(0);
+  return (
+    <Section title="HeaderButton" testID="section-header-button">
+      <HeaderButton
+        text="Voltar"
+        icon={Glyph}
+        variant="text"
+        color="inherit"
+        onClick={() => setCount((n) => n + 1)}
+        dataTestId="hb-back"
+      />
+      <Text testID="hb-count">{`Voltou ${count}`}</Text>
+      <HeaderButton text="Voltar para o mapa de mesas do salão principal" icon={Glyph} variant="outlined" dataTestId="hb-long" />
+      <HeaderButton text="Imprimir" icon={Glyph} variant="text" color="inherit" disabled dataTestId="hb-disabled" />
     </Section>
   );
 }

@@ -116,6 +116,7 @@ const WEB: Record<string, Row[]> = {
   FormField: line,
   FormLabel: line,
   FormMessage: line,
+  HeaderButton: shares,
   Heading: line,
   HeatMap: line,
   Icon: shares,

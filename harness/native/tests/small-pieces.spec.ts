@@ -86,3 +86,33 @@ for (const mode of ['light', 'dark'] as const) {
     });
   }
 }
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const width of [320, 390] as const) {
+    test(`header button at ${width}, ${mode}`, async ({ page }) => {
+      await open(page, width, mode);
+      const section = page.getByTestId('section-header-button');
+      await section.scrollIntoViewIfNeeded();
+
+      // The icon alone, named by its text, at least 40 by 40.
+      for (const id of ['hb-back', 'hb-long', 'hb-disabled']) {
+        const box = await rect(page, id);
+        expect(box.width).toBeGreaterThanOrEqual(40);
+        expect(box.height).toBeGreaterThanOrEqual(40);
+        expect(box.width).toBeLessThan(80);
+      }
+      await expect(section.getByRole('button', { name: 'Voltar', exact: true })).toBeVisible();
+      await expect(section.getByText('Voltar', { exact: true })).toHaveCount(0);
+      await expect(page.getByTestId('hb-disabled')).toHaveAttribute('aria-disabled', 'true');
+
+      await page.getByTestId('hb-back').click();
+      await expect(page.getByTestId('hb-count')).toHaveText('Voltou 1');
+      await section.screenshot({ path: `${SHOTS}/header-button-${mode}-${width}.png` });
+
+      // From the md breakpoint up, the label shows beside the icon.
+      await page.setViewportSize({ width: 1000, height: 900 });
+      await expect(page.getByTestId('hb-back')).toContainText('Voltar');
+      await section.screenshot({ path: `${SHOTS}/header-button-${mode}-wide-from-${width}.png` });
+    });
+  }
+}
