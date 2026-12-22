@@ -119,8 +119,8 @@ required config; pt-BR and en-US packs ship beside each. The 99Food adapter
 needs nothing else: its API host and its portal are built in. Bind its optional
 `logger` (`{ warn }`) to hear of a payment channel it does not know, whose order
 reads as not paid unless 99Food delivers it (FUT-7707). A host that registered the adapter only when their
-URLs were set must keep another gate: 99Food's order calls do not work yet
-(README, "99Food"). A 99Food
+URLs were set must keep another gate: 99Food's order calls are proven only
+by its homologation (README, "99Food"; what a host changes: section 22). A 99Food
 connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
 and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
 adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
@@ -635,11 +635,11 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | D3 | DISPATCHED while READY is SENDING under another run | `dispatch` sent | retried (the dispatch waits); nothing sent | same |
 | D4 | DISPATCHED with READY SENT (or FAILED) | `dispatch` | `dispatch`, unchanged | same |
 | D5 | a fleet bag's DISPATCHED | skipped | skipped, unchanged | same |
-| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood only) | sent | retried, no row, no call (FUT-5673 item 1) | same |
+| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood, and 99Food since FUT-7708) | sent | retried, no row, no call (FUT-5673 item 1) | same |
 | S2 | the confirm failed (`confirm_failed_at`) | sent | skipped ("the marketplace never took the store's confirm"), no row | same |
 | S3 | still owed on the last attempt | sent | skipped, never sent before the confirm | same |
 | S4 | the confirm taken | sent | sent, unchanged | same |
-| S5 | 99Food, Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged: FUT-5673 is iFood's | `__tests__/status-adapters.test.ts` |
+| S5 | Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged | none |
 | T1 | the store's iFood token 30 s from its `expiresIn` | renewed (60 s margin) | used: "Renove tokens … apenas quando expirados, não antecipadamente" (Order `homologation`) | `ifood/__tests__/token.test.ts` |
 | T2 | the token expired | renewed | renewed, unchanged | same |
 | T3 | a 401 on an order call | token forgotten, the attempt answers `retry` (the queue retries 30 s later) | token forgotten, a new one bought and the call made again, once, inside the same call ("Prepare seu aplicativo para solicitar um novo token quando receber status 401", Authentication `intro`) | same |
@@ -1330,3 +1330,22 @@ at the prices last sent and then the PATCHes.
 - **The adapter.** `CatalogueItemOut` carries `sentItem`, `sentPriceCents` and
   `live` (all optional). A published result with no `image` and no `warning`
   touched no photo, and the stored warning stays.
+
+## 22. 99Food's order calls (FUT-7708)
+
+The adapter now confirms, cancels and informs through 99Food's own calls (README,
+"The order calls"). No migration and no new port. What a host sees change:
+
+| what | before | now | what the host does |
+|---|---|---|---|
+| 99Food's reason codes | Open Delivery's eleven (`UNAVAILABLE_ITEM`, …) | 99Food's twelve, `"1010"` to `"1080"`; the item one is `"1010"` | drop any code written by hand; read `engine.reasons(provider)` and `suggestReason`. A copy pack of your own needs the twelve labels |
+| `orderStates(…).cancellationReasons` of a 99Food order | always null | the reasons valid for that order: 1060, 1071 and 1072 only when the store delivers | show this list and fall back to `reasons(provider)` only on null, as step 5 of 12.4 asks |
+| a refusal with a reason the order does not take | accepted | `INVALID_REASON`, with the codes that are valid | nothing new: the same problem as before |
+| `asyncCancellationOutcome` | true | false: the job's answer confirms or fails the cancel | nothing; `onCancellationConfirmed` and `onCancellationFailed` are called as ever, earlier |
+| `confirmTakesPreparationTime` | true | false | do not ask the preparation time for 99Food |
+| `statusSteps` | READY, DISPATCHED, HANDED_OVER | READY, HANDED_OVER | keep calling `informStatus` for each step: the one 99Food does not take is skipped |
+| `statusAfterConfirm` | absent | true: a step waits for the confirm | nothing |
+
+A cancel still owed with an old code when the bump lands fails UNREACHABLE: the
+code is no longer 99Food's. The adapters gained one optional function, `reasonApplies(code,
+deliveredBy)`; an adapter of your own without it behaves as before.

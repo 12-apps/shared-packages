@@ -7,13 +7,15 @@ import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR } from "../pt-BR";
 import { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "../webhook";
-import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent } from "./fixtures";
+import { SPEC_MERCHANT_ID, foodEvent } from "./fixtures";
+import { APP_ID, APP_SECRET, SHOP, answer, tokenAnswer } from "./open-platform";
+import { ORDER_ID } from "./order-bodies";
 
 /**
- * The 99Food adapter. Its order calls are Open Delivery v1.7.1's; its webhook
- * and its order are the Open Platform's, contracted in `./webhook.test.ts`,
- * `./normalize.test.ts` and `./fetch-order.test.ts`. The engine-level journey (webhook → fetch
- * → aceite → confirm → cancel) is `./engine.test.ts`.
+ * The 99Food adapter called by hand. Its webhook, its order and its order calls
+ * are contracted in `./webhook.test.ts`, `./normalize.test.ts`,
+ * `./fetch-order.test.ts` and `./order-*.test.ts`. The engine-level journey
+ * (webhook → fetch → aceite → confirm → cancel) is `./engine.test.ts`.
  */
 
 const adapter = () =>
@@ -56,53 +58,52 @@ describe("verifyNinetyNineFoodSignature (didi-header-sign: hex MD5 of the body f
   });
 });
 
-/** A context answering each request through `answer`, recording them. */
-function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse) {
+/** A context whose store token is on file at 99Food and whose order calls answer `said`, recording every request. */
+function context(said: MarketplaceHttpResponse) {
   const recorded: MarketplaceHttpRequest[] = [];
   const ctx: AdapterCallContext = {
     http: async (request) => {
       recorded.push(request);
-      return answer(request);
+      return request.url.endsWith("/authtoken/get") ? tokenAnswer("tok", Date.parse("2030-01-01T00:00:00.000Z")) : said;
     },
-    credentials: { clientId: "app-id", clientSecret: "app-secret", webhookSecret: null },
+    credentials: { clientId: APP_ID, clientSecret: APP_SECRET, webhookSecret: null },
     environment: "SANDBOX",
     tokens: new Map(),
     now: new Date("2026-11-13T12:00:00.000Z"),
+    merchantId: SHOP,
   };
   return { ctx, requests: recorded };
 }
 
-/** The sandbox URL of the spec order's resource. */
-const orderUrl = (action: string): string => `${API_BASE}/v1/orders/${SPEC_ORDER_ID}/${action}`;
-const TOKEN = { status: 200, body: JSON.stringify({ access_token: "tok", token_type: "bearer", expires_in: 3600 }) };
-const ref = { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345", hostOrderCode: "order-1", placedAt: new Date("2026-11-13T11:00:00.000Z") };
+const BASE = "https://openapi.99food.com";
+const orderUrl = (call: string): string => `${BASE}/v1/order/order/${call}`;
+const ref = { externalOrderId: ORDER_ID, externalDisplayId: "12345", hostOrderCode: "order-1", placedAt: new Date("2026-11-13T11:00:00.000Z") };
 
 describe("the 99Food adapter", () => {
   it("offers no catalogue: 99Food never reads a menu we serve", () => {
     expect(adapter().catalogue).toBeUndefined();
   });
 
-  it("[P1] states its capabilities and serves Open Delivery's eleven merchant reasons, offline", () => {
+  it("[P1] states its capabilities and serves 99Food's twelve merchant reasons, offline", () => {
     const subject = adapter();
     expect(subject.provider).toBe("NINETY_NINE_FOOD");
     expect(subject.capabilities).toEqual({
       apiConfirm: true,
       apiCancel: true,
       cancelAfterAccept: true,
-      asyncCancellationOutcome: true,
+      asyncCancellationOutcome: false,
       perOrderAppLink: false,
-      confirmTakesPreparationTime: true,
+      confirmTakesPreparationTime: false,
       cancellationAnswerWindowMs: 300_000,
-      statusSteps: ["READY", "DISPATCHED", "HANDED_OVER"],
+      statusSteps: ["READY", "HANDED_OVER"],
+      statusAfterConfirm: true,
       webhookAnswerStatus: 200,
       webhookAnswerBody: { errno: 0, errmsg: "ok" },
       marketplaceConfirms: true,
     });
-    expect(subject.cancellationReasons()).toHaveLength(11);
-    expect(subject.cancellationReasons().filter((reason) => reason.itemUnavailable).map((r) => r.code)).toEqual([
-      "UNAVAILABLE_ITEM",
-    ]);
-    expect(subject.appLink({ externalOrderId: SPEC_ORDER_ID, externalDisplayId: null })).toBe("https://merchant.99app.com/pt-BR/manager");
+    expect(subject.cancellationReasons()).toHaveLength(12);
+    expect(subject.cancellationReasons().filter((reason) => reason.itemUnavailable).map((r) => r.code)).toEqual(["1010"]);
+    expect(subject.appLink({ externalOrderId: ORDER_ID, externalDisplayId: null })).toBe("https://merchant.99app.com/pt-BR/manager");
   });
 
   it("labels every reason in both packs", () => {
@@ -112,40 +113,32 @@ describe("the 99Food adapter", () => {
     }
   });
 
-  it("[B3] refuses EVERY confirm 422, whatever its problem says: a lost-answer duplicate is a harmless alarm", async () => {
-    const titles = [
-      "Order already cancelled",
-      "Pedido não pode ser confirmado",
-      "Pedido não confirmado: cancelado pelo cliente",
-      "Order cannot be confirmed: it was cancelled",
+  it("[B3] refuses EVERY confirm 99Food says the order's status forbids, whatever its words: a lost-answer duplicate is a harmless alarm", async () => {
+    const said = [
+      "Order status does not allow this operation.",
       "Order already confirmed",
       "Pedido já foi confirmado",
+      "Pedido não confirmado: cancelado pelo cliente",
+      "",
     ];
-    const bodies = ["{}", "not json", ...titles.map((title) => JSON.stringify({ title, status: 422 }))];
-    for (const body of bodies) {
-      const { ctx } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 422, body }));
-      expect(await adapter().confirm(ctx, ref, { preparationMinutes: null })).toMatchObject({ kind: "refused", status: 422 });
+    for (const errmsg of said) {
+      const { ctx } = context(answer(12010, errmsg));
+      expect(await adapter().confirm(ctx, ref, { preparationMinutes: null })).toMatchObject({ kind: "refused", status: 200 });
     }
   });
 
-  it("confirms with the spec's OrderConfirmed body, the preparation time only when stated", async () => {
-    const { ctx, requests } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 202, body: "" }));
-    expect(await adapter().confirm(ctx, ref, { preparationMinutes: 25 })).toEqual({ kind: "accepted" });
-    expect(requests[1]?.url).toBe(orderUrl("confirm"));
-    expect(JSON.parse(requests[1]?.body ?? "{}")).toEqual({
-      orderExternalCode: "order-1",
-      createdAt: "2026-11-13T12:00:00.000Z",
-      preparationTime: 25,
-    });
-
-    const unstated = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 202, body: "" }));
-    expect(await adapter().confirm(unstated.ctx, ref, { preparationMinutes: null })).toEqual({ kind: "accepted" });
-    expect(JSON.parse(unstated.requests[1]?.body ?? "{}")).not.toHaveProperty("preparationTime");
+  it("confirms with the order's id and the store's token, and never a preparation time", async () => {
+    for (const preparationMinutes of [25, null]) {
+      const { ctx, requests } = context(answer(0, "ok", "true"));
+      expect(await adapter().confirm(ctx, ref, { preparationMinutes })).toEqual({ kind: "accepted" });
+      expect(requests[1]).toMatchObject({ method: "POST", url: orderUrl("confirm") });
+      expect(requests[1]?.body).toBe(`{"order_id":${ORDER_ID},"auth_token":"tok"}`);
+    }
   });
 
-  it("requests a cancellation with the spec's RequestCancelled body {reason, code, mode}", async () => {
-    const { ctx, requests } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 202, body: "" }));
-    const [reason] = adapter().cancellationReasons().filter((r) => r.code === "UNAVAILABLE_ITEM");
+  it("cancels with 99Food's {reason_id, reason}: the reason's words when the store wrote none", async () => {
+    const { ctx, requests } = context(answer(0, "ok", "true"));
+    const [reason] = adapter().cancellationReasons().filter((r) => r.itemUnavailable);
     const result = await adapter().requestCancellation(ctx, ref, {
       reason: reason!,
       text: "",
@@ -154,34 +147,31 @@ describe("the 99Food adapter", () => {
     });
 
     expect(result).toEqual({ kind: "accepted" });
-    expect(requests[1]?.url).toBe(orderUrl("requestCancellation"));
-    expect(JSON.parse(requests[1]?.body ?? "{}")).toEqual({
-      reason: "Item unavailable",
-      code: "UNAVAILABLE_ITEM",
-      mode: "MANUAL",
-    });
+    expect(requests[1]?.url).toBe(orderUrl("cancel"));
+    expect(requests[1]?.body).toContain(`"order_id":${ORDER_ID}`);
+    const body = JSON.parse(requests[1]?.body ?? "{}") as Record<string, unknown>;
+    expect(body).toMatchObject({ reason_id: 1010, reason: reason!.label });
+    expect(Object.keys(body).sort()).toEqual(["auth_token", "order_id", "reason", "reason_id"]);
   });
 
-  it("reads a 422 CancellationError: already CANCELLED is done, CANCELLATION_REQUEST_DENIED is refused", async () => {
+  it("reads the cancel's own answer: `data: true` is done, `data: false` and a 12010 are refused", async () => {
     const [reason] = adapter().cancellationReasons();
     const input = { reason: reason!, text: "closing early", mode: "AUTO" as const, offendingSkus: [] };
-    for (const [status, kind] of [
-      ["CANCELLED", "accepted"],
-      ["CANCELLATION_REQUEST_DENIED", "refused"],
+    for (const [said, kind] of [
+      [answer(0, "ok", "true"), "accepted"],
+      [answer(0, "ok", "false"), "refused"],
+      [answer(12010, "Order status does not allow this operation."), "refused"],
     ] as const) {
-      const { ctx, requests } = context((request) =>
-        request.url.endsWith("/oauth/token")
-          ? TOKEN
-          : { status: 422, body: JSON.stringify({ title: "x", status: 422, cancellationStatus: status }) },
-      );
+      const { ctx, requests } = context(said);
       expect((await adapter().requestCancellation(ctx, ref, input)).kind).toBe(kind);
-      expect(JSON.parse(requests[1]?.body ?? "{}")).toMatchObject({ reason: "closing early", mode: "AUTO" });
+      expect(JSON.parse(requests[1]?.body ?? "{}")).toMatchObject({ reason: "closing early" });
     }
   });
 
   it("uses the one base for a production connection too: the credentials say which app it is", async () => {
-    const { ctx, requests } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 202, body: "" }));
+    const { ctx, requests } = context(answer(0, "ok", "true"));
     await adapter().confirm({ ...ctx, environment: "PRODUCTION" }, ref, { preparationMinutes: null });
-    expect(requests.every((request) => request.url.startsWith(`${API_BASE}/`))).toBe(true);
+    expect(requests).toHaveLength(2);
+    expect(requests.every((request) => request.url.startsWith(`${BASE}/`))).toBe(true);
   });
 });
