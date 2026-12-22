@@ -45,10 +45,10 @@ const open = async (page: Page, query = '') => {
   await expect(page.getByTestId('video-upload-page')).toBeVisible();
 };
 
-const shoot = async (page: Page, name: string) => {
+const shoot = async (page: Page, name: string, mode: 'light' | 'dark' = 'light') => {
   for (const screen of SCREENS) {
     await page.setViewportSize({ width: screen.width, height: screen.height });
-    await page.screenshot({ path: `${SHOTS}/video-upload/${name}-${screen.name}.png` });
+    await page.screenshot({ path: `${SHOTS}/video-upload/${mode}-${name}-${screen.width}x${screen.height}.png` });
   }
 };
 
@@ -212,4 +212,13 @@ test('a 401 during the upload says the session ended', async ({ page }) => {
   await open(page);
   await page.locator('input[type="file"]').setInputFiles({ name: 'cardapio.mp4', mimeType: 'video/mp4', buffer: mp4(4096) });
   await expect(page.getByTestId('video-upload-failure-message')).toContainText(/sess/i);
+});
+
+test('the night palette draws the four states a reopened screen can be on', async ({ page }) => {
+  await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'processing' }));
+  for (const state of ['empty', 'converting', 'ready', 'failed']) {
+    await open(page, `mode=dark&state=${state}`);
+    await expect(page.getByTestId('vu-phase')).toHaveText(`phase: ${state}`);
+    await shoot(page, state, 'dark');
+  }
 });

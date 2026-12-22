@@ -3,7 +3,9 @@ import { createWebVideoUpload } from '@12-apps/video-upload/react';
 import type { VideoAsset } from '@12-apps/video-upload/react';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useState, type JSX } from 'react';
+import CssBaseline from '@12-apps/ui/mui/CssBaseline';
+import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
+import { useMemo, useState, type JSX } from 'react';
 
 /**
  * `@12-apps/video-upload/react` through the PUBLISHED build: the tile a store owner
@@ -16,7 +18,8 @@ import { useState, type JSX } from 'react';
  * `#/video-upload?state=...` opens a state without a request:
  * - `empty` (default),
  * - `converting`, `ready`, `failed`: the asset a host saved, so the screen reopens on it,
- * - `reason=<failure reason>` and `cause=<cause>` for `failed`.
+ * - `reason=<failure reason>` and `cause=<cause>` for `failed`,
+ * - `mode=dark` for the night palette, as a host's own theme switch would.
  * The sending, offline and refused states come from a pick, which the spec drives
  * against stubbed routes.
  */
@@ -58,6 +61,22 @@ function initialAsset(params: URLSearchParams): VideoAsset | null {
 
 export function VideoUploadPage(): JSX.Element {
   const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const dark = params.get('mode') === 'dark';
+  const theme = useMemo(
+    () => (dark ? createTheme({ palette: { mode: 'dark', primary: { main: '#818CF8' }, secondary: { main: '#A78BFA' } } }) : null),
+    [dark],
+  );
+  return theme ? (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <VideoUploadScreen params={params} />
+    </ThemeProvider>
+  ) : (
+    <VideoUploadScreen params={params} />
+  );
+}
+
+function VideoUploadScreen({ params }: { params: URLSearchParams }): JSX.Element {
   const [saved, setSaved] = useState<VideoAsset | null>(() => initialAsset(params));
   const upload = useVideoUpload({ asset: saved, onChange: setSaved });
   return (
