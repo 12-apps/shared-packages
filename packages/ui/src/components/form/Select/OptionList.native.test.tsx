@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, UIManager } from 'react-native';
+import { Keyboard, Text, UIManager } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Select } from './Select.native';
 import type { SelectProps } from './Select.types.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
+import { Popover } from '../../data-display/Popover/Popover.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 
 /** WHERE THE NATIVE `Select`'S OPEN LIST IS, AND WHO HOLDS THE FOCUS: a `Modal` over the page, beside the field. */
@@ -108,6 +109,37 @@ describe('the open list (native): its place', () => {
     expect(drawnAt(paper()).top).toBe(340);
     unmount();
     expect(remove).toHaveBeenCalled();
+  });
+});
+
+/** Whether the browser's window is kept from scrolling. */
+const pageHeld = (): boolean =>
+  [document.documentElement, document.body].some(({ style }) => style.overflowY === 'hidden');
+
+describe('the open list (native): the page under it, in a browser', () => {
+  it.each([
+    ['a pick', () => fireEvent.click(screen.getByTestId('s-option-b'))],
+    ['Escape', () => fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' })],
+    ['the field gone', (unmount: () => void) => unmount()],
+  ])('stands still while the list is open, and not after %s', async (_way, close) => {
+    const { unmount } = await open();
+    expect(pageHeld()).toBe(true);
+    close(unmount);
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    expect(pageHeld()).toBe(false);
+  });
+
+  it('is left alone by a closed field and by another popover', () => {
+    render(
+      <>
+        <Select dataTestId="s" options={OPTIONS} />
+        <Popover open anchorEl={null} onClose={vi.fn()} aria-label="Ajuda">
+          <Text>Ajuda</Text>
+        </Popover>
+      </>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Ajuda' })).toBeTruthy();
+    expect(pageHeld()).toBe(false);
   });
 });
 

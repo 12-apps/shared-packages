@@ -7,6 +7,7 @@ import { SELECT_MENU } from './Select.metrics';
 import type { SelectValue } from './Select.types.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { webRole } from '../../../platform/aria';
+import { usePageLock } from '../../../platform/page-lock.native';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Popover } from '../../data-display/Popover/Popover.native';
@@ -53,8 +54,9 @@ function useNoKeyboard(): void {
 
 /**
  * The open list: MUI's `Menu`, over the page. The native `Popover` draws it in a
- * `Modal` and places it, so nothing on the page can cover or clip it. Mount it
- * to open and unmount it to close: the `Modal` and its focus trap go at once.
+ * `Modal` and places it, so nothing on the page can cover or clip it. In a browser
+ * the page stands still under it, as under MUI's. Mount it to open and unmount it
+ * to close: the `Modal`, its focus trap and the page's lock go at once.
  */
 export function OptionList(props: OptionListProps): React.JSX.Element {
   const { items, value, triggerRef, testIdFor, onPick } = props;
@@ -64,6 +66,7 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
   const [first] = React.useState(() => firstFocus(items, value));
   const firstRef = React.useRef<View>(null);
   useNoKeyboard();
+  usePageLock();
   const room = window.width - 2 * POPOVER_EDGE_GAP;
   const width = field === null ? undefined : Math.min(field.width, room);
   const textStyle = optionTextStyle(theme);
