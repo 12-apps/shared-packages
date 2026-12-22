@@ -22,6 +22,7 @@ import { SidebarSection } from './SidebarSection';
 import {
   DashboardSection,
   DrawerSection,
+  ModalSection,
   MultiSelectSection,
   PopoverSection,
   StackedModalSection,
@@ -231,6 +232,7 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      <ModalSection />
       {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
       <PopoverSection />
       <OverlayFocusSection />
