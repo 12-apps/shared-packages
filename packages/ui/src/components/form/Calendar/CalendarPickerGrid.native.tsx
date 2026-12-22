@@ -5,7 +5,7 @@ import { TOUCH_TARGET } from './Calendar.metrics';
 import type { PickerOption } from './Calendar.views';
 import { moveInGrid } from './Calendar.views';
 import { webAria } from '../../../platform/aria';
-import { focusOn, type FocusTarget } from '../../../platform/focus-on.native';
+import { focusOn, type FocusTarget } from '../../../platform/focus.native';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

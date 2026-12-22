@@ -191,8 +191,10 @@ export function membershipRoleDelegate(sql: SqlRunner): MembershipRoleDelegate {
         member_role: string;
         role_id: string;
         role_name: string;
+        role_kind: string;
       }>(
-        `SELECT m.user_id, m.client_id, m.role AS member_role, r.id AS role_id, r.name AS role_name
+        `SELECT m.user_id, m.client_id, m.role AS member_role, r.id AS role_id, r.name AS role_name,
+                r.kind AS role_kind
          FROM membership_roles mr
          JOIN memberships m ON m.id = mr.membership_id
          JOIN roles r ON r.id = mr.role_id
@@ -201,7 +203,7 @@ export function membershipRoleDelegate(sql: SqlRunner): MembershipRoleDelegate {
       );
       return rows.map((row) => ({
         membership: { userId: row.user_id, clientId: row.client_id, role: row.member_role },
-        role: { id: row.role_id, name: row.role_name },
+        role: { id: row.role_id, name: row.role_name, kind: row.role_kind },
       }));
     },
     async createMany({ data, skipDuplicates }) {

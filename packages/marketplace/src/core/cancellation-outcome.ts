@@ -107,11 +107,15 @@ export function cancellationWindowMs(ctx: EngineContext, adapter: MarketplaceAda
   return ctx.ports.cancellationWindowMs ?? adapter.capabilities.cancellationAnswerWindowMs ?? null;
 }
 
+/** The answer window that bounds this host's requests, or null when none does. */
+export function answerWindowMs(ctx: EngineContext, adapter: MarketplaceAdapter): number | null {
+  // A 1.0.0 host (no `onCancellationConfirmed`) has no window: it retries, as before.
+  return requestsFirst(ctx) ? cancellationWindowMs(ctx, adapter) : null;
+}
+
 /** Whether a request is older than its marketplace's answer window, so it must not be sent any more. */
 export function pastAnswerWindow(ctx: EngineContext, adapter: MarketplaceAdapter, requestedAt: Date | null): boolean {
-  // A 1.0.0 host (no `onCancellationConfirmed`) has no window: it retries, as before.
-  if (!requestsFirst(ctx)) return false;
-  const window = cancellationWindowMs(ctx, adapter);
+  const window = answerWindowMs(ctx, adapter);
   if (window === null || requestedAt === null) return false;
   return ctx.ports.clock.now().getTime() - requestedAt.getTime() > window;
 }

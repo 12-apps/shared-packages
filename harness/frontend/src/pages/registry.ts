@@ -6,6 +6,8 @@ import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
 import { McpAiConnectPage } from './mcp-ai-connect';
+import { MediaPlayerPage } from './media-player';
+import { VideoUploadPage } from './video-upload';
 import { AUTH_PAGES, AUTH_SETTINGS_PAGE } from './auth-pages';
 import { EmailPreviewsPage } from './email-previews';
 import { EntitlementsPlanPage } from './entitlements-plan';
@@ -13,7 +15,7 @@ import { FeatureFlagsPage } from './feature-flags';
 import { ImpersonationPage } from './impersonation';
 import { IntegrationDiagnosticsPage } from './integration-diagnostics';
 import { LifecycleAdminPage } from './lifecycle-admin';
-import { MarketplaceConnectionsPage } from './marketplace-connections';
+import { MARKETPLACE_PAGES } from './marketplace-pages';
 import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
 import { OnboardingGuidedPage } from './onboarding-guided';
@@ -170,6 +172,24 @@ export const PAGES: readonly HarnessPage[] = [
   },
   // @12-apps/ui's QR camera (FUT-6993), from the web build; the native harness
   // renders the same component from the native build, over expo-camera.
+  // @12-apps/media-player: a looping muted video over a blurred poster, with
+  // failure signals, in a slot the host sizes. A leaf library: no server surface.
+  {
+    slug: 'media-player',
+    title: 'Media player',
+    pkg: '@12-apps/media-player',
+    group: 'storefront',
+    Component: MediaPlayerPage,
+  },
+  // @12-apps/video-upload/react: the tile that sends a video and follows its
+  // conversion, and the piece that says why one was refused.
+  {
+    slug: 'video-upload',
+    title: 'Video upload',
+    pkg: '@12-apps/video-upload',
+    group: 'storefront',
+    Component: VideoUploadPage,
+  },
   {
     slug: 'ui-qr-camera',
     title: 'QR camera',
@@ -365,13 +385,5 @@ export const PAGES: readonly HarnessPage[] = [
     group: 'backoffice',
     Component: IntegrationDiagnosticsPage,
   },
-  // @12-apps/marketplace's web half: the store's marketplace connections card.
-  // Backoffice: a store's staff connect and disconnect marketplaces there.
-  {
-    slug: 'marketplace-connections',
-    title: 'Marketplace connections',
-    pkg: '@12-apps/marketplace',
-    group: 'backoffice',
-    Component: MarketplaceConnectionsPage,
-  },
+  ...MARKETPLACE_PAGES,
 ];

@@ -12,7 +12,7 @@ import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { focusOn } from '../../../platform/focus-on.native';
+import { focusOn } from '../../../platform/focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDown } from '../../../platform/web-keys';

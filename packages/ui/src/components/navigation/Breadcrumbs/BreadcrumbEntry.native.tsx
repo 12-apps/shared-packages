@@ -4,7 +4,6 @@ import {
   Pressable,
   Text,
   View,
-  type FocusEvent,
   type GestureResponderEvent,
   type Insets,
   type ViewStyle,
@@ -26,27 +25,11 @@ import type { BreadcrumbCopy } from '../../../copy';
 import { iconSize } from '../../../icons/Icon.types';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { DropdownMenu } from '../DropdownMenu/DropdownMenu.native';
 
 type TestId = (suffix: string, own?: string) => string;
-
-/** A mouse press focuses a link in a browser too, and draws no ring there. */
-function showsFocusRing(event: FocusEvent): boolean {
-  const node = event.target as unknown as { matches?: (selector: string) => boolean };
-  return typeof node.matches === 'function' ? node.matches(':focus-visible') : true;
-}
-
-function useFocusRing() {
-  const [focused, setFocused] = React.useState(false);
-  return {
-    focused,
-    handlers: {
-      onFocus: (event: FocusEvent) => setFocused(showsFocusRing(event)),
-      onBlur: () => setFocused(false),
-    },
-  };
-}
 
 function CrumbIcon({ item, home, look, active }: { item: BreadcrumbItem; home: boolean; look: CrumbLook; active: boolean }) {
   if (item.icon) return <View aria-hidden>{renderTextChildren(item.icon, crumbTextStyle(look, active))}</View>;

@@ -103,6 +103,34 @@ test.describe('the form components of the native build', () => {
     await expect(page.getByTestId('select-disabled-select')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  test('MenuSelect is the same menu from its own entry, named by its aria-label', async ({ page }) => {
+    await openGallery(page);
+    const trigger = page.getByRole('combobox', { name: 'Estado da entrega' });
+    await trigger.click();
+    await page.getByTestId('menu-select-uf-option-rj').click();
+    await expect(trigger).toContainText('Rio de Janeiro');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('PickerSheet rises from the bottom, finds with no accent, and reports the pick', async ({ page }) => {
+    await openGallery(page);
+    await page.getByTestId('picker-sheet-open').click();
+    const sheet = page.getByRole('dialog', { name: 'Categoria' });
+    await expect(sheet).toBeVisible();
+    // 420px is under the 480px breakpoint: the full width, on the window's lower edge.
+    await expect
+      .poll(async () => {
+        const box = await page.getByTestId('picker-sheet').boundingBox();
+        return box && { x: box.x, width: box.width, bottom: Math.round(box.y + box.height) };
+      })
+      .toEqual({ x: 0, width: 420, bottom: 900 });
+    await page.getByRole('combobox', { name: 'Buscar categoria' }).fill('acai');
+    await expect(sheet.getByRole('option')).toHaveCount(1);
+    await page.getByTestId('picker-sheet-item-acai').click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByTestId('picker-sheet-value')).toHaveText('Escolhida: acai');
+  });
+
   test('Switch draws each size’s track and toggles through onChange(event, checked)', async ({ page }) => {
     await openGallery(page);
     // The pressable IS the track: its box is the geometry table's width and height.

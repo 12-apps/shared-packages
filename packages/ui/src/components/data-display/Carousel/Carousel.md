@@ -213,6 +213,15 @@ import { Carousel } from '@/components/data-display/Carousel';
 - **Type**: `FocusEventHandler<HTMLDivElement>`
 - **Description**: Blur event handler
 
+## React Native
+
+`@12-apps/ui/data-display/Carousel` resolves to a native build under the
+`react-native` condition: the same props, slides and test ids, plus `style`. A
+swipe is read when the finger lifts and then turns the page; the slides do not
+follow it, and a vertical drag stays the page's. For a proportion instead of a
+height, pass `style={{ height: 'auto', aspectRatio: 4 / 3 }}`. What it draws
+differently is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
 ## Examples
 
 ### Basic Carousel

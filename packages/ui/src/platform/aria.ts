@@ -42,7 +42,12 @@ export interface WebAria {
   'aria-activedescendant'?: string;
   /** The one item of a set that is the present one: today's day, the shown month. */
   'aria-current'?: 'date' | 'true';
-  /** The id of the element a control opens. */
+  /**
+   * What a `combobox` offers while its reader types: `list` for one that opens
+   * a list of matches. React Native has no word for it.
+   */
+  'aria-autocomplete'?: 'none' | 'inline' | 'list' | 'both';
+  /** The id of what a control opens or a `combobox` drives, which a browser needs beside `aria-expanded`. */
   'aria-controls'?: string;
 }
 
@@ -100,6 +105,19 @@ export function webClick<E>(handler: ((event: E) => void) | undefined): object {
  */
 export function webRole(role: string): object {
   return { role };
+}
+
+/**
+ * A press that leaves the focus where it is, for a row pressed while its reader
+ * types in the field above it.
+ *
+ * A browser moves the focus on `mousedown`, before the press is a press, and
+ * react-native-web hands that event through. A device moves no focus on a
+ * press; what keeps its keyboard up is the scroll view's
+ * `keyboardShouldPersistTaps`.
+ */
+export function webKeepsFocus(): object {
+  return { onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() };
 }
 
 /** The half of a DOM keyboard event a component needs, without the DOM lib. */

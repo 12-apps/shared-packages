@@ -196,6 +196,8 @@ export interface NormalizedMarketplaceOrder {
    * line sum does not, and the number that must match the receipt is this one.
    */
   totalCents: number;
+  /** OPTIONAL (FUT-7710). What the marketplace gave back to the buyer since, beside the total and not taken off it. */
+  refundedCents?: number | null;
   /** The marketplace's cut, when it states one. NULL is "did not say", not 0. */
   commissionCents: number | null;
   /** The marketplace's own promise to the buyer. */
@@ -235,6 +237,21 @@ export interface NormalizedMarketplaceOrder {
    * the bag itself).
    */
   pickupCode?: string | null;
+  /** OPTIONAL (FUT-7728). Whether the buyer asked for cutlery. Null or absent is "did not say", never a no. */
+  needCutlery?: boolean | null;
+  /** OPTIONAL (FUT-7728). The buyer's note on the whole order, for the kitchen; a line's own is `lines[].note`. Null or absent: none. */
+  note?: string | null;
+  /**
+   * OPTIONAL (FUT-7728). This delivery's code on the marketplace's hand-over
+   * page, typed by the store's own courier. Null or absent: none, show nothing.
+   */
+  locator?: string | null;
+  /**
+   * OPTIONAL (FUT-7728). The code the marketplace's own courier collects the
+   * order by, where the store is not asked to check it (that one is
+   * `pickupCode`). `display: false`: no screen, receipt or log shows it.
+   */
+  handoverCode?: { code: string; display: boolean } | null;
   /**
    * OPTIONAL (FUT-5803). How the buyer pays: each method, what is prepaid and
    * what is still to collect, and the change a cash buyer asks for. Absent:
@@ -340,6 +357,8 @@ export interface NormalizedEvent {
    * the event. Ignored when `order` is present.
    */
   orderToFetch?: boolean;
+  /** OPTIONAL (FUT-7710). An order given before is no longer the same: read again for a host that binds `onOrderChanged`. */
+  orderChanged?: boolean;
   /**
    * OPTIONAL. The lifecycle step this event announces about an order the
    * engine already has. Absent or null: the event names none. An event that

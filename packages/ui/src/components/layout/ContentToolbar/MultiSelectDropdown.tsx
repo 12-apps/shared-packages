@@ -17,7 +17,9 @@ import type {
   MultiSelectExtraOption,
   MultiSelectOption,
 } from './ContentToolbar.types';
-import { buildTriggerLabel, InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers';
+import { buildTriggerLabel, filterOptions, isClearDisabled } from './MultiSelectDropdown.base';
+import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
+import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
@@ -35,9 +37,9 @@ function CheckboxRow({
   onToggle: (next: boolean) => void;
 }): React.JSX.Element {
   return (
-    <MenuItem onClick={() => onToggle(!checked)} sx={{ gap: 1 }}>
+    <MenuItem onClick={() => onToggle(!checked)} sx={{ gap: 1, whiteSpace: 'normal' }}>
       <Checkbox checked={checked} size="small" disableRipple sx={{ p: 0, pointerEvents: 'none' }} tabIndex={-1} />
-      <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+      <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflowWrap: 'anywhere' }}>
         {label}
         {count != null && (
           <Box component="span" sx={{ color: 'text.secondary' }}>
@@ -85,9 +87,8 @@ export function MultiSelectDropdown<TValue extends string = string>({
   };
   const triggerLabel = buildTriggerLabel(selected, options, allLabel);
   // Auto-enable search for long lists (e.g. many categories) unless overridden.
-  const showSearch = searchable ?? options.length > 8;
-  const anyExtraChecked = extraOptions?.some((option) => option.checked) ?? false;
-  const clearDisabled = selected.size === 0 && !anyExtraChecked;
+  const showSearch = searchable ?? options.length > MULTI_SELECT.autoSearchAbove;
+  const clearDisabled = isClearDisabled(selected, extraOptions);
 
   const openMenu = (event: React.MouseEvent<HTMLElement>): void => {
     setAnchorEl(event.currentTarget);
@@ -164,7 +165,7 @@ function MenuSearchField({
         InputProps={{
           startAdornment: (
             <InputAdornment position="start">
-              <SearchIcon sx={{ fontSize: sxRem(16) }} />
+              <SearchIcon sx={{ fontSize: sxRem(MULTI_SELECT.search.icon) }} />
             </InputAdornment>
           ),
         }}
@@ -229,11 +230,7 @@ function MultiSelectMenu<TValue extends string>({
   matchAnchorWidth,
   testId,
 }: MultiSelectMenuProps<TValue>): React.JSX.Element {
-  const trimmed = query.trim().toLowerCase();
-  const visibleOptions = useMemo(
-    () => (trimmed ? options.filter((option) => option.label.toLowerCase().includes(trimmed)) : options),
-    [options, trimmed],
-  );
+  const visibleOptions = useMemo(() => filterOptions(options, query), [options, query]);
   const { anchorWidth, align } = resolveMenuPlacement(matchAnchorWidth, anchorEl);
   return (
     <Menu
@@ -249,7 +246,7 @@ function MultiSelectMenu<TValue extends string>({
       slotProps={{
         // Cap the height so a long list (e.g. many categories) scrolls instead
         // of running off-screen; the sticky search box stays pinned on top.
-        paper: { sx: { minWidth: anchorWidth ?? sxRem(180), width: anchorWidth, maxHeight: sxRem(360) } },
+        paper: { sx: { minWidth: anchorWidth ?? sxRem(MULTI_SELECT.menuMinWidth), width: anchorWidth, maxHeight: sxRem(MULTI_SELECT.menuMaxHeight) } },
         list: { sx: { pt: showSearch ? 0 : undefined, pb: 0 } },
       }}
     >
@@ -257,7 +254,7 @@ function MultiSelectMenu<TValue extends string>({
         <MenuSearchField query={query} onQueryChange={onQueryChange} placeholder={searchPlaceholder} testId={testId} />
       )}
       {visibleOptions.length === 0 && showSearch ? (
-        <MenuItem disabled data-testid={testId ? `${testId}-no-results` : undefined} sx={{ fontSize: sxRem(13) }}>
+        <MenuItem disabled data-testid={testId ? `${testId}-no-results` : undefined} sx={{ fontSize: sxRem(MULTI_SELECT.noResults.fontSize) }}>
           {noResultsLabel}
         </MenuItem>
       ) : (
@@ -274,7 +271,7 @@ function MultiSelectMenu<TValue extends string>({
       {extraOptions && extraOptions.length > 0
         ? [
             <Divider key="extra-divider" />,
-            <ListSubheader key="extra-label" sx={{ px: 1, py: 0.75, fontSize: sxRem(12), fontWeight: 600 }}>
+            <ListSubheader key="extra-label" sx={{ px: 1, py: 0.75, fontSize: sxRem(MULTI_SELECT.heading.fontSize), fontWeight: MULTI_SELECT.heading.fontWeight }}>
               {extraOptionsHeading}
             </ListSubheader>,
             ...extraOptions.map((extra) => (
@@ -331,7 +328,7 @@ function MenuClearFooter({
           onClear();
           close();
         }}
-        sx={{ minWidth: 0, px: 1, py: 0.25, fontSize: sxRem(12), fontWeight: 400, textTransform: 'none', color: 'text.secondary' }}
+        sx={{ minWidth: 0, px: 1, py: 0.25, fontSize: sxRem(MULTI_SELECT.clear.fontSize), fontWeight: MULTI_SELECT.clear.fontWeight, textTransform: 'none', color: 'text.secondary' }}
       >
         {clearText}
       </Button>

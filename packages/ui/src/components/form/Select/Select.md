@@ -51,6 +51,7 @@ function MyComponent() {
 - `pulse`: Whether to show pulse animation
 - `fullWidth`: Whether select should take full width of container
 - `searchable`: Force the search box on (`true`) or the menu on (`false`); unset, it follows the option count (see below)
+- `wrapOptions`: Wrap an option longer than the field whole, inside the field's width, instead of growing the menu past the field
 - `noOptionsText`: The host's sentence the search box shows when nothing matches the typed text
 
 ## Six options or more: a search box
@@ -96,6 +97,9 @@ import { MenuSelect } from '@12-apps/ui/form/Select';
 
 Use it on a page with a load budget when the list is short or ordered (days,
 languages). Anywhere else, `Select` is the default.
+
+Under Metro `@12-apps/ui/form/MenuSelect` is the native `Select`, which has no
+search box to leave out.
 
 ## Visual Variants
 

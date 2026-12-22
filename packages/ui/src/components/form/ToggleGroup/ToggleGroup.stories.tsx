@@ -22,7 +22,7 @@ import {
   Sun,
   Underline,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import { ToggleGroup } from './ToggleGroup';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
@@ -746,3 +746,52 @@ export const GroupedSizing: Story = {
   },
 };
 
+
+const SYSTEMS = [
+  { value: 'windows', label: 'Windows' },
+  { value: 'linux', label: 'Linux' },
+  { value: 'android', label: 'Android' },
+];
+
+export const Framed: Story = {
+  render: () => {
+    const Case = ({ title, ...props }: { title: string } & Partial<ComponentProps<typeof ToggleGroup>>) => {
+      const [value, setValue] = useState<string | null>('windows');
+      return (
+        <Box>
+          <Typography variant="caption">{title}</Typography>
+          <ToggleGroup
+            look="framed"
+            variant="exclusive"
+            color="primary"
+            labelWeight="semibold"
+            options={SYSTEMS}
+            value={value}
+            onChange={(_, next: string | null) => setValue(next)}
+            aria-label={title}
+            {...props}
+          />
+        </Box>
+      );
+    };
+    return (
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 600 }}>
+        <Case title="Chosen and unchosen" />
+        <Case title="Hugging its parts" fullWidth={false} />
+        <Case title="A disabled part" options={[...SYSTEMS.slice(0, 2), { ...SYSTEMS[2]!, disabled: true }]} />
+        <Case title="Disabled, the chosen part included" disabled />
+        <Case title="Busy" busy />
+        <Case title="Quiet selection" selection="quiet" />
+        <Case title="Gradient" gradient />
+        <Case
+          title="Too long for its part"
+          options={[
+            { value: 'windows', label: 'Windows 11 para computadores de balcão' },
+            { value: 'linux', label: 'Linux', icon: <Monitor size={16} /> },
+            { value: 'android', label: 'Android para tablets', icon: <Monitor size={16} /> },
+          ]}
+        />
+      </Box>
+    );
+  },
+};

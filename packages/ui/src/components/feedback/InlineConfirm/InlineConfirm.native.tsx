@@ -11,7 +11,7 @@ import { Platform, View, type ViewStyle } from 'react-native';
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
 import type { InlineConfirmProps } from './InlineConfirm.types.native';
 import type { WebKeyEvent } from '../../../platform/aria';
-import { focusOn } from '../../../platform/focus-on.native';
+import { focusOn } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';

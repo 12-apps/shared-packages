@@ -153,6 +153,31 @@ queue.handle('video.process', ({ videoKey }) => videos.processVideo(videoKey));
   `detail` goes to the logger, never to a person. A throw is a
   `conversion_failed`.
 
+The one that ships runs the host's own ffmpeg:
+
+```ts
+import { createFfmpegTranscoder } from '@12-apps/video-upload/server';
+
+const transcoder = createFfmpegTranscoder({
+  ffmpegPath: 'ffmpeg',
+  ffprobePath: 'ffprobe',
+  timeoutMs: 5 * 60_000,
+});
+```
+
+- Install ffmpeg in the image of the **worker** (`apt-get install ffmpeg`, or
+  `apk add ffmpeg`). It must be 4.4 or later, and list `libx264` and `libwebp` in
+  `ffmpeg -encoders`.
+- The queue must give a job longer than `timeoutMs`, or it delivers the job again
+  while the first is still converting.
+- The worker must run on Linux with a `/bin/sh`. Elsewhere `createFfmpegTranscoder`
+  throws `VideoUploadConfigError`, because it cannot limit the memory of ffmpeg.
+- Run few conversions at once: one keeps about four cores busy. Allow 1.5 GiB of memory
+  for each, on top of the worker's own needs: ffprobe and ffmpeg run one at a time, each
+  held to 1500 MiB (README.md). Leave its temporary directory room for the original plus
+  the result.
+- README.md states what comes out, and why it has no sound.
+
 ## 7. `onSettled`
 
 Called with `(videoKey, result)` once a video turns `ready` or `failed`, by the
@@ -229,7 +254,28 @@ the routes and files their failures under `video-upload`.
 wired host binds its `http.create` to the config of section 4, without the three
 Hono fields. The package declares no table, job or setting.
 
-## 12. Coming from 1.0
+## 12. The web half
+
+```tsx
+const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUpload({
+  apiBase: '/api', core: videoUploads, mediaUrl: (key) => assetUrl(key),
+});
+```
+
+- Pass the `core` of section 2: the browser then checks with the server's limits, allowlist and key prefix (`core.posterKeyOf` carries your prefix, so `mediaUrl` is all it needs).
+- Pass `subject`, the id of what holds the video (the product, the ad). It is required: another subject is a clean start, and nothing of one product reaches the next.
+- Save what `onChange` gives you and pass it back as `initialAsset` when the component that calls `useVideoUpload` mounts: a conversion still running is followed again. The hook reads `initialAsset` only then and when `subject` changes; a changed `initialAsset` alone does nothing.
+- Persist `cause` with the failed row (section 5). A host that does not store it loses only the more exact sentence.
+- Every word on the tile is yours (`labels`): the package writes the refusal and failure sentences and the four button words (remove, cancel, retry, close), in `pt-BR` and `en-US`.
+- Place `VideoUploadActions` **below** the row of tiles: remove, cancel, and the failure with its retry. The tile is 96 by 72, nothing but its marks sits on the picture, and the sentence does not fit it.
+- A screen that opens a menu from the tile passes `onAdd` and calls `upload.openPicker()` from the menu's item, inside the press.
+- One screen that edits several products: pass `subject: product.id`. Another subject aborts the send in flight, forgets the file and the failure, and shows the new `initialAsset` (or none), following it when it is converting.
+- A product with no id yet (a create form): pass one stable draft id for the open form (`subject: 'new'`, or an id made when the form opens). After the save, pass the new id with the converting video as `initialAsset`; the follow goes on. Changing `subject` while `phase` is `sending` cancels the send, so keep the draft id, or keep the save disabled, until the send is over. A form cleared or opened again under the same draft id calls `reset(null)` (or uses a new draft id per opened form); a record that loads after the mount is handed over with `reset(asset)`, or mount the component that calls `useVideoUpload` once the record has loaded.
+- When your screen changes the video itself under the same subject (a "discard changes" that puts the saved video back, a reload of the record), call `upload.reset(asset)`, or `upload.reset(null)` for none. It stops what is running, shows that asset and follows it when it is converting. It does not call `onChange`.
+- Close clears what the host holds when the video failed or no longer exists (`onChange(null)`); over a conversion it closes only the message (and the lost-answers sentence stays closed until an answer arrived in between). Handle `onChange(null)` as "no video".
+- Removing a video while it converts is allowed; the server's file is the reclaim's (section 8).
+
+## 13. Coming from 1.0
 
 Two exports of the root entry are gone, each replaced by the one in
 `@12-apps/storage`:

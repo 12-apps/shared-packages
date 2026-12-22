@@ -5,6 +5,8 @@
  * packs; `MARKETPLACE_WEB_COPY` (`./locales`) holds both, keyed by tag.
  */
 
+import type { MarketplaceOrderCopy } from './order-copy';
+
 /** A moment, worded by {@link MarketplaceWebCopy.when}: today, yesterday or another day, and its time. */
 export interface MarketplaceMoment {
   day: 'today' | 'yesterday' | 'other';
@@ -51,6 +53,8 @@ export interface MarketplaceConnectionsCopy {
 
 export interface MarketplaceWebCopy {
   connections: MarketplaceConnectionsCopy;
+  /** A marketplace order on the order screen: its notice, its cancel, its payment line and its fact rows. */
+  order: MarketplaceOrderCopy;
   /** When: "hoje, 12:41", "ontem, 21:12", "10/11, 19:55". */
   when: (moment: MarketplaceMoment) => string;
   /** The BCP 47 tag {@link MarketplaceMoment}'s time and date are formatted in. */
