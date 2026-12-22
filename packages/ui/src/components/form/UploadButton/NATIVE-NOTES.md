@@ -7,7 +7,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `copy.dropzoneHint` is drawn as given, and the packs' words may speak of dragging: a native host passes a hint of its own.
 - The button cannot close a picker that is already open; an answer that comes after the button is gone or disabled is dropped.
 - When the button goes away during an upload, the file on its way finishes and no further file of the selection starts; on the web the rest still go.
-- While uploading the control takes no press. On a device it is disabled, and drawn so; under react-native-web it is only faded, so the keyboard’s focus stays on it. The drop area takes no press then either, where the web’s still does.
+- While uploading the control takes no press. On a device it is disabled; under react-native-web it is not, so the keyboard’s focus stays on it. The button is drawn faded then; the drop area is not, as on the web, though it takes no press where the web’s still does.
 - The three button variants are this library's own native `Button`, so they follow its sizes and not MUI's raw `Button`.
 - Pressing the drop area paints what hovering it paints on the web.
 - iOS has no live region, so the progress is spoken by quarters and the error outright.

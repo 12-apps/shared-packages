@@ -257,9 +257,23 @@ describe('UploadButton (native): uploading', () => {
     vi.useRealTimers();
     await waitFor(() => expect(button()).toHaveFocus());
     expect(button()).toBeEnabled();
-    expect(button()).toHaveStyle({ opacity: '0.6' });
     await press();
     expect(pickFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('fades the button while it uploads', () => {
+    setup({ uploading: true });
+    expect(button()).toHaveStyle({ opacity: String(UPLOAD_DROPZONE.disabledOpacity) });
+  });
+
+  it.each(['web', 'android'] as const)('%s: dims the drop area when disabled, never for an upload', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    const dim = { opacity: String(UPLOAD_DROPZONE.disabledOpacity) };
+    const { props, rerender } = setup({ variant: 'dropzone', uploading: true });
+    expect(button()).toHaveAttribute('aria-busy', 'true');
+    expect(button()).not.toHaveStyle(dim);
+    rerender(<UploadButton {...props} uploading disabled />);
+    expect(button()).toHaveStyle(dim);
   });
 
   it('a failed upload says why, stops its timer and leaves the button usable', async () => {

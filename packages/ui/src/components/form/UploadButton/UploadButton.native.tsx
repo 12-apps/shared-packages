@@ -24,6 +24,8 @@ interface TriggerProps {
   label: string;
   icon?: React.ReactNode;
   disabled: boolean;
+  /** The caller's own `disabled`: an upload does not dim the drop area, as on the web. */
+  dimmed: boolean;
   isUploading: boolean;
   describedBy?: string;
   /** The helper or error line, spoken with the control on a device. */
@@ -50,6 +52,7 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
     label,
     icon,
     disabled: isUnavailable(disabled, derived.isUploading),
+    dimmed: disabled,
     isUploading: derived.isUploading,
     describedBy: derived.describedBy,
     hint: derived.error ?? helperText,
@@ -98,7 +101,7 @@ const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typ
         icon={icon || <Icon glyph={AttachFileOutlined} size={BUTTON_ICON_GLYPH_SIZE} color={ink} />}
         testID={testID}
         accessibilityHint={hint}
-        style={[styles.trigger, isUploading && !disabled ? styles.busy : null, style]}
+        style={[styles.trigger, isUploading && !disabled ? styles.dimmed : null, style]}
         aria-busy={isUploading}
         {...webAria({ 'aria-describedby': describedBy })}
       >
@@ -110,7 +113,7 @@ const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typ
 
 /** The large pressable area. There is no drag on a device, so it opens the picker like the button. */
 const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropzone(
-  { copy, label, icon, disabled, isUploading, describedBy, hint, testID, style, onOpen },
+  { copy, label, icon, disabled, dimmed, isUploading, describedBy, hint, testID, style, onOpen },
   ref,
 ) {
   const theme = useUiTheme();
@@ -129,7 +132,7 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
       {...webAria({ 'aria-describedby': describedBy })}
       style={({ pressed }) => [
         dropzoneStyle(theme, { pressed: pressed && !isUploading, focused }),
-        disabled || isUploading ? styles.busy : null,
+        dimmed ? styles.dimmed : null,
         style,
       ]}
     >
@@ -172,6 +175,6 @@ const styles = StyleSheet.create({
   block: { minWidth: 0 },
   /** A label longer than the screen is cut on its one line, not pushed past the edge. */
   trigger: { maxWidth: '100%' },
-  busy: { opacity: UPLOAD_DROPZONE.disabledOpacity },
+  dimmed: { opacity: UPLOAD_DROPZONE.disabledOpacity },
   centred: { textAlign: 'center' },
 });
