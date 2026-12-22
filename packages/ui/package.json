@@ -629,6 +629,10 @@
       "default": "./dist/form/Textarea.js"
     },
     "./form/Toggle": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Toggle/index.native.d.ts",
+        "default": "./dist/native/form/Toggle.js"
+      },
       "types": "./dist/types/components/form/Toggle/index.d.ts",
       "default": "./dist/form/Toggle.js"
     },

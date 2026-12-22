@@ -43,6 +43,7 @@
   "data-display/Banner": "src/components/data-display/Banner/index.native.ts",
   "data-display/Stepper": "src/components/data-display/Stepper/index.native.ts",
   "form/NumberField": "src/components/form/NumberField/index.native.ts",
+  "form/Toggle": "src/components/form/Toggle/index.native.ts",
   "form/ToggleGroup": "src/components/form/ToggleGroup/index.native.ts",
   "feedback/ConfirmAction": "src/components/feedback/ConfirmAction/index.native.ts",
   "feedback/InlineConfirm": "src/components/feedback/InlineConfirm/index.native.ts",
