@@ -1,7 +1,9 @@
 /**
  * `react-native-svg`'s parser drops a run of text that is only white space, so
- * `<tspan>Mesa</tspan> <tspan>4</tspan>` was drawn `Mesa4`. The white space a
- * browser draws is written as CDATA, which the parser keeps. Device only.
+ * `<tspan>Mesa</tspan> <tspan>4</tspan>` was drawn `Mesa4`, and it keeps the
+ * line breaks in a run with letters. Each run in a `<text>` is rewritten as a
+ * browser draws it, white space alone as CDATA, which the parser keeps. Device
+ * only.
  */
 
 /**
@@ -9,10 +11,10 @@
  * attributes, self-closing slash), a run of text, or a `<` that starts none.
  */
 const PART =
-  /<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<(\/?)([A-Za-z_:][^\s<>/"']*)((?:[^<>"'/]|\/(?!>)|"[^"<]*"|'[^'<]*')*)(\/?)>|([^<]+)|</g;
+  /<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<(\/?)([A-Za-z_:][^\s<>/"']*)(?![^\s<>/"'])((?:[^<>"'/]|\/(?!>)|"[^"<]*"|'[^'<]*')*)(\/?)>|([^<]+)|</g;
 const XML_SPACE = /\sxml:space\s*=\s*(["'])(default|preserve)\1/;
-/** The white space XML knows; a non-breaking space is text. */
-const ENDS = /^([\t\n\r ]*)([\s\S]*?)([\t\n\r ]*)$/;
+/** Only the white space XML knows; a non-breaking space is text. */
+const XML_BLANK = /^[\t\n\r ]*$/;
 /** Holds text no one is shown. */
 const UNSEEN = new Set(['title', 'desc', 'metadata']);
 
@@ -28,6 +30,8 @@ interface Line {
   spaced: boolean;
   /** The part holding white space that shows only if text follows it. */
   pending: number | null;
+  /** The part whose last character is a space the `<text>` may end on. */
+  trailing: number | null;
 }
 
 const cdata = (text: string): string => `<![CDATA[${text}]]>`;
@@ -45,62 +49,70 @@ function opened(parent: Open, name: string, attributes: string): Open {
 function draw(parts: string[], line: Line, text: string): void {
   if (text === '') return;
   if (line.pending !== null && !/^[\t\n\r ]/.test(text)) parts[line.pending] = cdata(' ');
-  line.pending = null;
-  line.spaced = /[\t\n\r ]$/.test(text);
+  Object.assign(line, { pending: null, trailing: null, spaced: /[\t\n\r ]$/.test(text) });
 }
 
-/** A run of text the parser would drop, inside a `<text>`. */
-function blank(parts: string[], line: Line, run: string, preserve: boolean): void {
-  if (preserve) {
-    const kept = run.replace(/\r\n|[\t\n\r]/g, ' ');
-    parts.push(cdata(kept));
-    draw(parts, line, kept);
-    return;
-  }
-  const [, before = '', text = ''] = ENDS.exec(run) ?? [];
-  const wait = (): void => {
-    if (line.spaced || line.pending !== null) return;
-    line.pending = parts.push('') - 1;
-  };
-  if (text === '') {
-    wait();
-    return;
-  }
-  // A non-breaking space, which the parser drops as it does a plain one.
-  if (before !== '') wait();
-  const kept = text.replace(/[\t\n\r ]+/g, ' ');
+/** A run under `xml:space="preserve"`: all of it is drawn. */
+function preserved(parts: string[], line: Line, part: string, text: string): void {
+  const kept = /\S/.test(text) ? text : text.replace(/\r\n|[\t\n\r]/g, ' ');
   draw(parts, line, kept);
-  parts.push(cdata(kept));
-  if (text.length + before.length < run.length) wait();
+  parts.push(/\S/.test(text) ? part : cdata(kept));
+}
+
+/** White space alone: one space, written only if text follows it. */
+function wait(parts: string[], line: Line): void {
+  if (line.spaced || line.pending !== null) return;
+  line.pending = parts.push('') - 1;
+}
+
+/** A run as a browser draws it: each stretch of white space one space, none after another. */
+function collapsed(parts: string[], line: Line, part: string, text: string, isCdata: boolean): void {
+  if (XML_BLANK.test(text)) {
+    wait(parts, line);
+    return;
+  }
+  const single = text.replace(/[\t\n\r ]+/g, ' ');
+  const kept = line.spaced && single.startsWith(' ') ? single.slice(1) : single;
+  draw(parts, line, kept);
+  // What the parser would drop, a non-breaking space alone, is written as CDATA too.
+  const written = isCdata || !/\S/.test(kept) ? cdata(kept) : kept;
+  const at = parts.push(kept === text && /\S/.test(text) ? part : written) - 1;
+  if (kept.endsWith(' ')) line.trailing = at;
 }
 
 /** A part that is not a tag, or a tag as it is written: what it draws, and the part itself. */
 function write(parts: string[], line: Line, inside: Open, part: string, run?: string, data?: string): void {
-  if (inside.drawn && run !== undefined && !/\S/.test(run)) {
-    blank(parts, line, run, inside.preserve);
-    return;
-  }
-  if (inside.drawn) draw(parts, line, run ?? data ?? '');
-  parts.push(part);
+  const text = run ?? data;
+  // A CDATA section left open is left for the parser to refuse.
+  const open = data !== undefined && !part.endsWith(']]>');
+  if (!inside.drawn || !text || open) parts.push(part);
+  else if (inside.preserve) preserved(parts, line, part, text);
+  else collapsed(parts, line, part, text, data !== undefined);
+}
+
+/** At the end of a `<text>` a browser drops the white space, waiting or written. */
+function close(parts: string[], line: Line): void {
+  if (line.trailing !== null) parts[line.trailing] = (parts[line.trailing] as string).replace(/ (\]\]>)?$/, '$1');
+  Object.assign(line, { spaced: true, pending: null, trailing: null });
 }
 
 /** Into the element a tag opens, or out of the one it closes. */
-function enter(stack: Open[], line: Line, closes: boolean, name: string, attributes: string): void {
+function enter(parts: string[], stack: Open[], line: Line, closes: boolean, name: string, attributes: string): void {
   const inside = stack[stack.length - 1] as Open;
   if (!closes) stack.push(opened(inside, name, attributes));
   else if (stack.length > 1) stack.pop();
-  // Out of the `<text>`: white space still waiting is at its end, where a browser drops it.
-  if (inside.drawn && !(stack[stack.length - 1] as Open).drawn) Object.assign(line, { spaced: true, pending: null });
+  // Only where the `<text>` itself closes: a `<title>` in it does not end its line.
+  if (closes && inside.drawn && !(stack[stack.length - 1] as Open).drawn) close(parts, line);
 }
 
-/** The document with the white space a browser draws in its `<text>`s kept for the parser. */
+/** The document with the white space of its `<text>`s as a browser draws it, kept for the parser. */
 export function keptSpaces(markup: string): string {
   const parts: string[] = [];
   const stack: Open[] = [{ preserve: false, drawn: false }];
-  const line: Line = { spaced: true, pending: null };
+  const line: Line = { spaced: true, pending: null, trailing: null };
   for (const [part, data, closing, name, attributes = '', selfClosing, run] of markup.matchAll(PART)) {
     write(parts, line, stack[stack.length - 1] as Open, part, run, data);
-    if (name !== undefined && selfClosing !== '/') enter(stack, line, closing === '/', name, attributes);
+    if (name !== undefined && selfClosing !== '/') enter(parts, stack, line, closing === '/', name, attributes);
   }
   return parts.join('');
 }

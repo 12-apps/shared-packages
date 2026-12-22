@@ -47,10 +47,22 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   a document has grown by a million characters. A name declared again keeps its
   first declaration, also when that one is not written out.
 - White space in a `<text>` is drawn on both: line breaks and indentation
-  collapse to one space, and `xml:space="preserve"` keeps them all. The CSS
-  `white-space` property is not read on a device.
+  collapse to one space, with none at the start or the end, and
+  `xml:space="preserve"` keeps them (a device is handed a run with letters as
+  written, line breaks included). The CSS `white-space` property is not read on
+  a device.
 - A property an element's `style` declares, written as CSS does (`font-size`),
-  wins over its attribute on both, and `!important` changes nothing.
+  wins over its attribute. On a device that holds where it reads the property
+  from a `style`: fill, stroke, opacities, fill and clip rules, clip, mask,
+  filter, markers, `vector-effect`, `display`, `transform` (as SVG writes it), a text's font and
+  placement, and a stop's colour. There it also has to read the value: for one it
+  cannot (`color(display-p3 …)`) it draws the last value of that property it can,
+  or else the attribute.
+- On a device, size and position (`width`, `height`, `r`, `cx`, `x`, `x1`, `d`,
+  `points`…) and flood colour come from the attribute, also where the `style`
+  declares them.
+- With a property declared twice in one `style`, the last one is taken, whatever
+  its priority: `!important` is only stripped.
 - Use presentation attributes (`fill="…"`), not a `<style>` block: a device does
   not apply one.
 

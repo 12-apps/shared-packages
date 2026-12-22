@@ -37,10 +37,43 @@ describe('Drawing (native) and the white space in a text', () => {
     [
       'a space each side of a non-breaking one',
       '<text><a>1</a> \u00a0 <a>2</a></text>',
-      `<text><a>1</a>${SPACE}<![CDATA[\u00a0]]>${SPACE}<a>2</a></text>`,
+      '<text><a>1</a><![CDATA[ \u00a0 ]]><a>2</a></text>',
     ],
+    [
+      'the space round a title',
+      '<text><a>1</a> <title>x y</title> <a>2</a></text>',
+      `<text><a>1</a>${SPACE}<title>x y</title><a>2</a></text>`,
+    ],
+    [
+      'the space between tspans that hold a title',
+      '<text><a><title>x</title>1</a> <a><desc>y</desc>2</a></text>',
+      `<text><a><title>x</title>1</a>${SPACE}<a><desc>y</desc>2</a></text>`,
+    ],
+    [
+      'both spaces of three tspans round metadata',
+      '<text><a>1</a> <a>2<metadata>m</metadata></a> <a>3</a></text>',
+      `<text><a>1</a>${SPACE}<a>2<metadata>m</metadata></a>${SPACE}<a>3</a></text>`,
+    ],
+    ['letters over two lines', '<text>\n  Mesa\n  4\n</text>', '<text>Mesa 4</text>'],
+    ['a run split by CDATA', '<text>Mesa \n <![CDATA[\n 4\n]]>\n</text>', '<text>Mesa <![CDATA[4]]></text>'],
+    ['one space between text and tspans', '<text><a>1</a>\n  e\n  <a>2</a></text>', '<text><a>1</a> e <a>2</a></text>'],
+    ['no space at the end of a tspan that ends the text', '<text><a>1 \n</a>\n</text>', '<text><a>1</a></text>'],
+    ['each line of a preserved text', '<text xml:space="preserve">a\n  b </text>', '<text xml:space="preserve">a\n  b </text>'],
   ])('keeps %s', (_case, body, kept) => {
     expect(keptSpaces(doc(body))).toBe(doc(kept));
+  });
+
+  it('starts the next text without the space the last one ended on', () => {
+    expect(keptSpaces(doc('<text><a>A</a> </text><text><a>B</a></text>'))).toBe(
+      doc('<text><a>A</a></text><text><a>B</a></text>'),
+    );
+  });
+
+  it.each([
+    ['letters after a <', `<svg><text>${'<'}${'a'.repeat(200_000)}`],
+    ['spaces between two non-breaking ones', `<svg><text>\u00a0${' '.repeat(200_000)}\u00a0</text></svg>`],
+  ])('reads %s once', { timeout: 2000 }, (_case, markup) => {
+    expect(keptSpaces(markup).length).toBeGreaterThan(0);
   });
 
   it.each([
