@@ -621,6 +621,25 @@ export const ScrollableTabs: Story = {
   },
 };
 
+/** A 30px strip for a band above a list; with no tab content, no panel is drawn. */
+export const Compact: Story = {
+  args: {
+    density: 'compact',
+    scrollable: true,
+    scrollButtons: false,
+  },
+  render: (args) => {
+    const items = basicTabItems.map((item) => ({ ...item, content: null }));
+    return (
+      <Box sx={{ width: 360, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
+        {(['default', 'pills', 'underline', 'enclosed'] as const).map((variant) => (
+          <TabsWrapper key={variant} {...args} variant={variant} items={items} />
+        ))}
+      </Box>
+    );
+  },
+};
+
 /**
  * A scrollable strip with NO scroll buttons (FUT-4408): the tabs run edge to
  * edge, the strip scrolls by swipe, wheel and keyboard, and nothing shifts when
