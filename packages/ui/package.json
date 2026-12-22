@@ -205,6 +205,10 @@
       "default": "./dist/data-display/DayRuler.js"
     },
     "./data-display/HeatMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/HeatMap/index.native.d.ts",
+        "default": "./dist/native/data-display/HeatMap.js"
+      },
       "types": "./dist/types/components/data-display/HeatMap/index.d.ts",
       "default": "./dist/data-display/HeatMap.js"
     },
@@ -253,6 +257,10 @@
       "default": "./dist/data-display/SectionOnboarding.js"
     },
     "./data-display/StatCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StatCard/index.native.d.ts",
+        "default": "./dist/native/data-display/StatCard.js"
+      },
       "types": "./dist/types/components/data-display/StatCard/index.d.ts",
       "default": "./dist/data-display/StatCard.js"
     },
@@ -513,6 +521,10 @@
       "default": "./dist/form/Input.js"
     },
     "./form/Input/outlined": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Input/outlined/index.native.d.ts",
+        "default": "./dist/native/form/Input/outlined.js"
+      },
       "types": "./dist/types/components/form/Input/outlined/index.d.ts",
       "default": "./dist/form/Input/outlined.js"
     },
@@ -991,6 +1003,10 @@
       },
       "types": "./dist/types/components/media/QrCamera/index.d.ts",
       "default": "./dist/media/QrCamera.js"
+    },
+    "./icons/glyphs/*": {
+      "types": "./dist/types/icons/glyphs/*.d.ts",
+      "default": "./dist/_internal/icons/glyphs/*.js"
     }
   },
   "typesVersions": {
@@ -1056,8 +1072,9 @@
     "test:native:ci": "pnpm storybook:native:build && (concurrently -k -s first -n 'serve,test' -c 'bgBlue.bold,bgGreen.bold' 'pnpm storybook:native:serve' 'pnpm storybook:native:test')",
     "icons:generate": "node scripts/generate-icon-paths.mjs",
     "icons:check": "node scripts/generate-icon-paths.mjs --check",
+    "icons:bundle": "node scripts/check-icon-bundles.mjs",
     "native:ledger": "node scripts/native-parity.mjs",
-    "native:check": "node scripts/native-parity.mjs --check && pnpm icons:check"
+    "native:check": "node scripts/native-parity.mjs --check && pnpm icons:check && pnpm icons:bundle"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
