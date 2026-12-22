@@ -50,6 +50,8 @@ const INERT_A11Y = {
  */
 const FOCUS_TARGET = { tabIndex: -1 } as const;
 
+const CLIP = { overflow: 'hidden' } as const;
+
 /** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
 const HIDDEN = { display: 'none' } as const;
 
@@ -209,6 +211,22 @@ const elevationOf = (elevation: number | undefined): ViewStyle | null =>
   elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
 
 /**
+ * The web's `overflow: auto` clips a rounded scroller's content to its corner;
+ * a `View` around a `ScrollView` clips only when told to. Any corner the box
+ * draws counts, its `radius` or one of the caller's `style`; a box with none is
+ * left as it is. Written before `style`, so the caller's `overflow` wins.
+ *
+ * Android draws `elevation` outside the clip. iOS cuts a view's `shadow*` with
+ * it, so a `style` that casts one keeps its shadow and is not clipped there.
+ */
+function cornerClip(...styles: Array<BoxProps['style']>): ViewStyle | null {
+  const drawn = Object.entries(StyleSheet.flatten(styles) ?? {});
+  const rounded = drawn.some(([key, value]) => key.startsWith('border') && key.endsWith('Radius') && Boolean(value));
+  const cutsShadow = Platform.OS === 'ios' && drawn.some(([key, value]) => key === 'shadowOpacity' && Boolean(value));
+  return rounded && !cutsShadow ? CLIP : null;
+}
+
+/**
  * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
  * layout and content-size change, and taps that reach a control while the
  * keyboard is open.
@@ -282,7 +300,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+    <View ref={ref} style={[box, raised, corner, cornerClip(box, corner, style), ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
       <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}

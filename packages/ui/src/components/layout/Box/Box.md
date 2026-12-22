@@ -200,7 +200,7 @@ scroll, so on native the box holds a vertical `ScrollView` (test id
 `<testID>-viewport`): the box keeps what sizes and paints it — margin, the flex
 item props, `width`/`height`/`minHeight`, `bg`, `radius`, the border — and the
 scrolling content takes what arranges the children: padding, `direction`,
-`gap`, `align`, `justify`, `wrap`. The known gap is in
+`gap`, `align`, `justify`, `wrap`. A corner clips the scrolled content on both. The known gaps are in
 [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 Yoga has no grid and no container query. A grid box measures its own width
