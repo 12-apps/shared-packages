@@ -21,15 +21,15 @@ const ENTITY_BUDGET = 1_000_000;
 const ATTRIBUTE = /([^\s"'=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const LENGTH = /^\s*(\d+(?:\.\d+)?|\.\d+)(px|pt|pc|mm|cm|in|q)?\s*$/i;
 /** CSS px in one of each absolute unit. */
-const PIXELS: Record<string, number> = {
-  px: 1,
-  pt: 4 / 3,
-  pc: 16,
-  in: 96,
-  cm: 96 / 2.54,
-  mm: 96 / 25.4,
-  q: 96 / 101.6,
-};
+const PIXELS = new Map([
+  ['px', 1],
+  ['pt', 4 / 3],
+  ['pc', 16],
+  ['in', 96],
+  ['cm', 96 / 2.54],
+  ['mm', 96 / 25.4],
+  ['q', 96 / 101.6],
+]);
 /** Half a surrogate pair, which `encodeURIComponent` throws on. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
@@ -76,7 +76,7 @@ function fromRoot(svg: string): string {
 /** An absolute length in px, or 0 for one that names no size of its own (`50%`, `2em`). */
 function pixels(length: string | undefined): number {
   const [, size, unit = 'px'] = LENGTH.exec(length ?? '') ?? [];
-  return size === undefined ? 0 : Number(size) * (PIXELS[unit.toLowerCase()] ?? 0);
+  return size === undefined ? 0 : Number(size) * (PIXELS.get(unit.toLowerCase()) ?? 0);
 }
 
 /**

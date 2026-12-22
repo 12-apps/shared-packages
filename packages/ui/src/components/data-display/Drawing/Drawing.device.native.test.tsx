@@ -4,16 +4,19 @@ import { describe, expect, it } from 'vitest';
 
 import { deviceSafe } from './Drawing.device';
 
-/** The attributes of the root's first child, as `react-native-svg` would get them. */
-function handed(element: string): Record<string, unknown> {
-  let seen: Record<string, unknown> = {};
+/** The attributes of the root's first child, after `change` has had the document. */
+function firstChild(element: string, change: (root: XmlAST) => XmlAST): Record<string, unknown> {
+  const seen: Record<string, unknown>[] = [];
   parse(`<svg>${element}</svg>`, (root: XmlAST) => {
-    const child = deviceSafe(root).children[0];
-    if (typeof child === 'object') seen = { ...child.props };
+    const child = change(root).children[0];
+    if (typeof child === 'object') seen.push({ ...child.props });
     return root;
   });
-  return seen;
+  return seen[0] ?? {};
 }
+
+/** What `react-native-svg` would get. */
+const handed = (element: string): Record<string, unknown> => firstChild(element, deviceSafe);
 
 /** Text that Android parses with no catch: each bad value here would end the app. */
 describe('what reaches the device', () => {
@@ -51,12 +54,7 @@ describe('what reaches the device', () => {
     '<marker orient="auto" markerWidth="3"/>',
     '<stop type="anything" mode="x"/>',
   ])('leaves %s as written', (element) => {
-    let written: Record<string, unknown> = {};
-    parse(`<svg>${element}</svg>`, (root: XmlAST) => {
-      const child = root.children[0];
-      if (typeof child === 'object') written = { ...child.props };
-      return root;
-    });
+    const written = firstChild(element, (root) => root);
     expect(handed(element)).toStrictEqual(written);
   });
 
