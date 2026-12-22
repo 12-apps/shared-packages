@@ -43,6 +43,13 @@ function dataAttributes(props: object): Record<string, unknown> {
 }
 
 /**
+ * Where a notice at a position is drawn. A function, which `Popper` calls after
+ * it mounts: given none, it reads `document` while rendering for an anchor that
+ * is not an element, and a server has no `document`.
+ */
+const pageBody = () => document.body;
+
+/**
  * What the popper is held to: the caller's anchor or, with `anchorReference`
  * at `anchorPosition`, an empty box at that point of the window. By value:
  * `Popper` builds its popper again whenever the anchor is a new object. Only an
@@ -60,8 +67,8 @@ function useNoticeAnchor(props: Pick<PopoverProps, 'anchorEl' | 'anchorReference
     [top, left],
   );
   return point
-    ? { anchor: point, origin: TOP_LEFT, tether: false }
-    : { anchor: anchorEl as PopperProps['anchorEl'], origin: anchorOrigin, tether: true };
+    ? { anchor: point, origin: TOP_LEFT, tether: false, home: pageBody }
+    : { anchor: anchorEl as PopperProps['anchorEl'], origin: anchorOrigin, tether: true, home: undefined };
 }
 
 interface NoticeProps extends Omit<PopoverProps, 'PaperProps' | 'children' | 'ref'> {
@@ -79,7 +86,7 @@ interface NoticeProps extends Omit<PopoverProps, 'PaperProps' | 'children' | 're
 export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(function PopoverNotice(props, ref) {
   const { open, keepMounted, container, disablePortal, sx, className, style, id, children, testId } = props;
   const { transformOrigin = TOP_LEFT, paperStyle } = props;
-  const { anchor, origin, tether } = useNoticeAnchor(props);
+  const { anchor, origin, tether, home } = useNoticeAnchor(props);
   const theme = useTheme();
   const marginTop = paperStyle?.marginTop === undefined ? 0 : remPx(theme, paperStyle.marginTop);
   const edgeGap = remPx(theme, POPOVER_EDGE_GAP);
@@ -117,7 +124,7 @@ export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(funct
       placement="bottom"
       modifiers={modifiers}
       keepMounted={keepMounted ?? false}
-      container={container}
+      container={container ?? home}
       disablePortal={disablePortal ?? false}
       role="presentation"
       aria-hidden

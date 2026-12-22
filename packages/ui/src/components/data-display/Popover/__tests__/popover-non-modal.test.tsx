@@ -2,8 +2,10 @@
  * The neutral paper style, the `bare` look and the non-modal notice.
  */
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Popover, type PopoverProps } from '../index';
@@ -209,6 +211,7 @@ describe('Popover nonModal', () => {
       ['at the bottom edge', 60, 566, 60, 502],
       ['past the right and the bottom', 5000, 5000, 104, 502],
       ['past the left and the top', -400, -400, 16, 16],
+      ['at zero', 0, 0, 16, 16],
     ])('stays in the window from a position %s, as the modal popover does', async (_name, x, y, left, top) => {
       render(atPoint(y, x));
       await landsAt(left, top);
@@ -248,6 +251,42 @@ describe('Popover nonModal', () => {
       await landsAt(60, 200);
       rerender(atPoint(200, 60, { anchorEl, anchorPosition: undefined }));
       await landsAt(30, 100);
+    });
+
+    it.each([
+      ['in a portal', false],
+      ['in its place', true],
+    ])('lands on its point after a server render, with no mismatch: %s', async (_name, disablePortal) => {
+      const page = document.createElement('div');
+      vi.stubGlobal('document', undefined);
+      try {
+        page.innerHTML = renderToString(atPoint(200, 60, { disablePortal }));
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(page.textContent).toBe(disablePortal ? 'Aviso' : '');
+      document.body.appendChild(page);
+      const written = page.firstElementChild;
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const onRecoverableError = vi.fn();
+      const root = await act(async () => hydrateRoot(page, atPoint(200, 60, { disablePortal }), { onRecoverableError }));
+      await landsAt(60, 200);
+      if (disablePortal) expect(screen.getByTestId('popover-content')).toBe(written);
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+      await act(async () => root.unmount());
+      page.remove();
+    });
+
+    it('is drawn at a position in the container the caller gives, else in the body', () => {
+      const container = document.body.appendChild(document.createElement('section'));
+      const { unmount } = render(atPoint(200, 60, { container }));
+      expect(screen.getByTestId('popover-content').parentElement).toBe(container);
+      unmount();
+      render(atPoint(200, 60));
+      expect(screen.getByTestId('popover-content').parentElement).toBe(document.body);
+      container.remove();
     });
 
     it('keeps its popper when the same position comes in a new object', async () => {
