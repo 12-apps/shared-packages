@@ -37,7 +37,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
 | `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
-| `radius` | `sm` `md` `lg` `xl` `full` or a `number` | the theme's radius scale (2, 4, 8, 16 px by default), or a corner in px between its steps |
+| `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
+| `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
 | `borderColor` | `divider` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
@@ -146,6 +147,46 @@ with `androidElevation`, which brings Android's shadow with it:
   <Text ink="inverse">…</Text>
 </Box>
 ```
+
+## `component`
+
+On the web a box is a `div`; `component` makes it another element, with that
+element's own attributes, events and `ref` typed:
+
+```tsx
+<Box component="label" htmlFor="name" ref={labelRef}>…</Box>
+<Stack component="ul" gap={1}>
+  <Box component="li">…</Box>
+</Stack>
+```
+
+The typed elements (`BoxElement`) only show or group content: `div`, `span`,
+`p`, `section`, `article`, `aside`, `header`, `footer`, `main`, `nav`,
+`figure`, `figcaption`, `address`, `h1` to `h6`, `strong`, `b`, `em`, `small`,
+`s`, `mark`, `code`, `pre`, `kbd`, `output`, `blockquote`, `ul`, `ol`, `li`,
+`dl`, `dt`, `dd`, `label`, `time`, `fieldset`, `legend`, `details`, `summary`,
+`table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `td`
+and `th`. Any other value still works as before and is deprecated in the type:
+a control has a component of its own. The element keeps the browser's default
+styles (a `p`'s or an `ul`'s margin), which `m={0}` removes.
+
+On native `component` picks no element and reaches no react-native prop, and
+neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
+`open`, `colSpan`, `scope`…): a `fieldset`'s `disabled` disables nothing there.
+`h1` to `h6` get the heading role and level, unless the box names a `role` or
+`accessibilityRole` of its own. The box is not made `accessible` (on iOS that
+would hide the controls inside it from VoiceOver), so iOS may not announce the
+role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
+
+## Corners
+
+A number is px. Each other corner has its own spelling:
+
+| `radius` | the `sx` it replaces | native |
+| --- | --- | --- |
+| `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
+| `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
+| `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
 
 ## What differs between renderers
 
