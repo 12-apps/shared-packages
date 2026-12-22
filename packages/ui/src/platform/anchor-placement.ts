@@ -38,6 +38,13 @@ export interface AnchorPlacement {
   flip?: { vertical?: boolean; horizontal?: boolean } | undefined;
 }
 
+/** One edge of the panel, by its distance from the window's left or top. */
+export interface Hold {
+  at: number;
+  /** The held edge is the panel's right or bottom one, which is the one on the anchor. */
+  byEnd: boolean;
+}
+
 /** One axis of the question: positions along it, `end` being the bottom or the right. */
 interface Axis {
   start: number;
@@ -57,7 +64,7 @@ function roomOf(axis: Axis, anchorAtEnd: boolean, panelAtEnd: boolean, offset: n
   return panelAtEnd ? point - axis.gap : axis.whole - axis.gap - point;
 }
 
-function alongAxis(axis: Axis): number {
+function alongAxis(axis: Axis): Hold {
   const { start, length, size, whole, gap, flip } = axis;
   let { anchorAtEnd, panelAtEnd, offset } = axis;
   const room = roomOf(axis, anchorAtEnd, panelAtEnd, offset);
@@ -66,13 +73,18 @@ function alongAxis(axis: Axis): number {
     panelAtEnd = !panelAtEnd;
     offset = -offset;
   }
-  const at = start + (anchorAtEnd ? length : 0) + offset - (panelAtEnd ? size : 0);
+  const wanted = start + (anchorAtEnd ? length : 0) + offset - (panelAtEnd ? size : 0);
   // The near edge wins when the panel is longer than the window, so its start is always reachable.
-  return Math.max(gap, Math.min(at, whole - size - gap));
+  const at = Math.max(gap, Math.min(wanted, whole - size - gap));
+  return { at: panelAtEnd ? at + size : at, byEnd: panelAtEnd };
 }
 
-/** The panel's top-left corner: at its anchor, flipped where asked, and kept inside the window. */
-export function placeByAnchor(input: AnchorPlacement): { x: number; y: number } {
+/**
+ * The panel's place: at its anchor, flipped where asked, and kept inside the
+ * window. Each axis says which edge is held, so a panel that changes size stays
+ * at its anchor before it is measured again.
+ */
+export function placeByAnchor(input: AnchorPlacement): { x: Hold; y: Hold } {
   const { anchor, panel, window, anchorOrigin, transformOrigin, edgeGap, offsetY = 0, flip } = input;
   return {
     x: alongAxis({

@@ -3,16 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { placeByAnchor, type AnchorPlacement } from './anchor-placement';
 
 /** A 40x20 anchor in the middle of a 320x600 window, a 100x50 panel, a 16 gap. */
-const at = (change: Partial<AnchorPlacement> = {}): { x: number; y: number } =>
-  placeByAnchor({
-    anchor: { x: 140, y: 300, width: 40, height: 20 },
-    panel: { width: 100, height: 50 },
-    window: { width: 320, height: 600 },
-    anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
-    transformOrigin: { vertical: 'top', horizontal: 'left' },
-    edgeGap: 16,
-    ...change,
-  });
+const input: AnchorPlacement = {
+  anchor: { x: 140, y: 300, width: 40, height: 20 },
+  panel: { width: 100, height: 50 },
+  window: { width: 320, height: 600 },
+  anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+  transformOrigin: { vertical: 'top', horizontal: 'left' },
+  edgeGap: 16,
+};
+/** The panel's top-left corner, whichever edges it is held by. */
+const at = (change: Partial<AnchorPlacement> = {}): { x: number; y: number } => {
+  const asked = { ...input, ...change };
+  const { x, y } = placeByAnchor(asked);
+  return { x: x.at - (x.byEnd ? asked.panel.width : 0), y: y.at - (y.byEnd ? asked.panel.height : 0) };
+};
 
 describe('placeByAnchor', () => {
   it.each([
@@ -88,6 +92,24 @@ describe('placeByAnchor', () => {
       expect(at({ anchor: { x: 140, y: 250, width: 40, height: 20 }, panel: tall, flip: { vertical: true } }).y).toBe(
         600 - 400 - 16,
       );
+    });
+  });
+
+  describe('the edge it is held by', () => {
+    const above = { vertical: 'top', horizontal: 'right' } as const;
+    const fromBottom = { vertical: 'bottom', horizontal: 'right' } as const;
+
+    it('is the one its origin puts on the anchor', () => {
+      expect(placeByAnchor(input)).toEqual({ x: { at: 140, byEnd: false }, y: { at: 320, byEnd: false } });
+      expect(placeByAnchor({ ...input, anchorOrigin: above, transformOrigin: fromBottom })).toEqual({
+        x: { at: 180, byEnd: true },
+        y: { at: 300, byEnd: true },
+      });
+    });
+
+    it('is the other one after a flip', () => {
+      const low = { ...input, anchor: { x: 140, y: 560, width: 40, height: 20 }, flip: { vertical: true } };
+      expect(placeByAnchor(low).y).toEqual({ at: 560, byEnd: true });
     });
   });
 });

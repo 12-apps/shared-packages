@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type { View } from 'react-native';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Popover, type PopoverProps } from './index.native';
+import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -11,44 +12,15 @@ import { Text } from '../../typography/Text/Text.native';
 const PAPER = { width: 200, height: 100 };
 const WINDOW = { width: 320, height: 568 };
 
-const anchorAt = (x: number, y: number, width = 40, height = 20) => ({
-  measureInWindow: vi.fn((done: (x: number, y: number, width: number, height: number) => void) => done(x, y, width, height)),
+let layout: LaidOut;
+beforeEach(() => {
+  layout = layOut(WINDOW, PAPER);
 });
-
-/** Tells the renderer a view was laid out, as a browser does. */
-class LaidOut {
-  constructor(private readonly tell: ResizeObserverCallback) {}
-  observe(target: Element): void {
-    this.tell([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
-  }
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
-const setSize = (target: object, sizes: Record<string, number>): void => {
-  for (const [key, value] of Object.entries(sizes)) {
-    Object.defineProperty(target, key, { configurable: true, get: () => value });
-  }
-};
-
-beforeAll(() => {
-  vi.stubGlobal('ResizeObserver', LaidOut);
-  setSize(HTMLElement.prototype, { offsetWidth: PAPER.width, offsetHeight: PAPER.height });
-  setSize(document.documentElement, { clientWidth: WINDOW.width, clientHeight: WINDOW.height });
-  act(() => {
-    window.dispatchEvent(new Event('resize'));
-  });
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
-  for (const key of ['offsetWidth', 'offsetHeight']) Reflect.deleteProperty(HTMLElement.prototype, key);
-  for (const key of ['clientWidth', 'clientHeight']) Reflect.deleteProperty(document.documentElement, key);
-});
+afterEach(() => layout.undo());
 
 const paper = (id = 'popover-content'): HTMLElement => screen.getByTestId(`${id}-paper`);
 const landsAt = (x: number, y: number, id?: string): Promise<void> =>
-  waitFor(() => expect(paper(id).style.transform).toBe(`translateX(${x}px) translateY(${y}px)`));
+  waitFor(() => expect(drawnAt(paper(id))).toMatchObject({ left: x, top: y }));
 
 const UNDER = { vertical: 'bottom', horizontal: 'left' } as const;
 
@@ -153,22 +125,13 @@ describe('Popover (native)', () => {
     });
 
     it('is measured again when the window changes', async () => {
+      const laid = layOut(WINDOW, PAPER);
       const anchorEl = anchorAt(60, 200);
-      const resize = (size: typeof WINDOW): void => {
-        setSize(document.documentElement, { clientWidth: size.width, clientHeight: size.height });
-        act(() => {
-          window.dispatchEvent(new Event('resize'));
-        });
-      };
       render(<Popover open anchorEl={anchorEl} anchorOrigin={UNDER}><Text>Conteúdo</Text></Popover>);
       await landsAt(60, 220);
       anchorEl.measureInWindow.mockImplementation((done) => done(90, 100, 40, 20));
-      try {
-        resize({ width: WINDOW.height, height: WINDOW.width });
-        await landsAt(90, 120);
-      } finally {
-        resize(WINDOW);
-      }
+      laid.resizeWindow({ width: WINDOW.height, height: WINDOW.width });
+      await landsAt(90, 120);
     });
 
     it('opens in the corner with no anchor, and is out of sight until its anchor answers', async () => {
@@ -176,7 +139,35 @@ describe('Popover (native)', () => {
       await landsAt(16, 16);
       rerender(<Popover open={false} anchorEl={null}><Text>Conteúdo</Text></Popover>);
       rerender(<Popover open anchorEl={{ measureInWindow: () => undefined }}><Text>Conteúdo</Text></Popover>);
-      expect(paper().style.transform).toBe('translateX(-100000px) translateY(-100000px)');
+      expect(drawnAt(paper())).toMatchObject({ left: -100000, top: -100000 });
+    });
+
+    describe('when its content changes size while it is open', () => {
+      it.each([
+        ['above its anchor, by its bottom', 'top', 'left', 'bottom', 'left', { left: 60, bottom: 300 }],
+        ['under its anchor, by its top', 'bottom', 'left', 'top', 'left', { left: 60, top: 320 }],
+        ['ending with its anchor, by its right', 'bottom', 'right', 'top', 'right', { right: 300, top: 320 }],
+        ['above and ending with it, by both', 'top', 'right', 'bottom', 'right', { right: 300, bottom: 300 }],
+      ] as const)('stays %s, before and after it is measured again', async (_name, ay, ax, py, px, held) => {
+        layout.grow({ width: 120, height: 60 });
+        render(
+          <Popover
+            open
+            anchorEl={anchorAt(ax === 'left' ? 60 : 260, 300)}
+            anchorOrigin={{ vertical: ay, horizontal: ax }}
+            transformOrigin={{ vertical: py, horizontal: px }}
+          >
+            <Text>Conteúdo</Text>
+          </Popover>,
+        );
+        await waitFor(() => expect(drawnAt(paper())).toMatchObject(held));
+        for (const size of [{ width: 200, height: 180 }, { width: 100, height: 40 }]) {
+          layout.grow(size);
+          expect(drawnAt(paper())).toMatchObject(held);
+          await layout.settle();
+          expect(drawnAt(paper())).toMatchObject(held);
+        }
+      });
     });
   });
 

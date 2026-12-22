@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
-import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize } from './anchor-placement';
+import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
 
 /** What an anchor answers: a mounted host view measures itself in window coordinates. */
 export interface MeasurableNode {
@@ -18,28 +18,35 @@ function nodeOf(source: AnchorSource): MeasurableNode | null {
   return 'current' in source ? source.current : source;
 }
 
+function sameRect(a: AnchorRect | null, b: AnchorRect): boolean {
+  return a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
 /**
- * The anchor's box in the window while `active`, `null` until it is measured.
- * It is read again when the anchor or the window changes, and forgotten when
- * `active` ends, so a panel never opens at the place it last had. An anchor
- * that cannot be measured is the window's corner: the panel opens there rather
- * than never.
+ * The anchor's box in the window while `active`, `null` until it is measured,
+ * and forgotten when `active` ends, so a panel never opens at the place it last
+ * had. It is read again after every render of the caller, as MUI's `Popover`
+ * does: the render that opened a banner over the anchor moves the panel too. A
+ * caller that takes the window's size renders when that changes. An anchor that
+ * cannot be measured is the window's corner: the panel opens there rather than
+ * never.
  */
 export function useAnchorRect(active: boolean, source: AnchorSource): AnchorRect | null {
-  const { width, height } = useWindowDimensions();
   const [rect, setRect] = React.useState<AnchorRect | null>(null);
   React.useEffect(() => {
     if (!active) return setRect(null);
     const node = nodeOf(source);
     if (node?.measureInWindow === undefined) return setRect(CORNER);
     let current = true;
-    node.measureInWindow((x, y, w, h) => {
-      if (current) setRect({ x, y, width: w, height: h });
+    node.measureInWindow((x, y, width, height) => {
+      if (!current) return;
+      const next = { x, y, width, height };
+      setRect((now) => (sameRect(now, next) ? now : next));
     });
     return () => {
       current = false;
     };
-  }, [active, source, width, height]);
+  });
   return rect;
 }
 
@@ -74,9 +81,15 @@ const NO_SIZE: BoxSize = { width: 0, height: 0 };
 /** A transform is not snapped to the screen's pixels as a layout position is: a fraction would blur the edges. */
 const snapped = (length: number): number => PixelRatio.roundToNearestPixel(length);
 
+const OUT_OF_SIGHT: { x: Hold; y: Hold } = { x: { at: OFF_WINDOW, byEnd: false }, y: { at: OFF_WINDOW, byEnd: false } };
+
 /**
  * A panel beside its anchor. It is laid out at the window's corner and moved by
  * a transform, so the width its content takes never depends on where it lands.
+ * A panel held by its right or bottom edge is moved back by its own size as a
+ * percentage, which the renderer works out from the size it draws: one that
+ * grows or shrinks stays on its anchor with no measure in between. Only a panel
+ * the window's edge pushed off its anchor waits for the next `onLayout`.
  */
 export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager } = options;
@@ -96,7 +109,7 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   const size = panel ?? (eager === true ? NO_SIZE : null);
   const at =
     rect === null || size === null
-      ? { x: OFF_WINDOW, y: OFF_WINDOW }
+      ? OUT_OF_SIGHT
       : placeByAnchor({
           anchor: rect,
           panel: size,
@@ -113,7 +126,12 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
       position: 'absolute',
       left: 0,
       top: 0,
-      transform: [{ translateX: snapped(at.x) }, { translateY: snapped(at.y) }],
+      transform: [
+        { translateX: snapped(at.x.at) },
+        { translateY: snapped(at.y.at) },
+        ...(at.x.byEnd ? [{ translateX: '-100%' as const }] : []),
+        ...(at.y.byEnd ? [{ translateY: '-100%' as const }] : []),
+      ],
     },
     onLayout,
   };
