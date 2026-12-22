@@ -5,7 +5,8 @@
   "packageManager": "pnpm@10.34.5",
   "type": "module",
   "sideEffects": [
-    "**/chart-spec-registry.*"
+    "**/chart-spec-registry.*",
+    "**/spec-kinds.native.*"
   ],
   "engines": {
     "node": ">=18.0.0",
@@ -25,6 +26,10 @@
       "default": "./dist/button.js"
     },
     "./charts": {
+      "react-native": {
+        "types": "./dist/types-native/charts/index.native.d.ts",
+        "default": "./dist/native/charts.js"
+      },
       "types": "./dist/types/charts/index.d.ts",
       "default": "./dist/charts.js"
     },
@@ -177,6 +182,10 @@
       "default": "./dist/data-display/Carousel.js"
     },
     "./data-display/Chart": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Chart/index.native.d.ts",
+        "default": "./dist/native/data-display/Chart.js"
+      },
       "types": "./dist/types/components/data-display/Chart/index.d.ts",
       "default": "./dist/data-display/Chart.js"
     },
@@ -313,6 +322,10 @@
       "default": "./dist/data-display/MapPreview.js"
     },
     "./data-display/Popover": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Popover/index.native.d.ts",
+        "default": "./dist/native/data-display/Popover.js"
+      },
       "types": "./dist/types/components/data-display/Popover/index.d.ts",
       "default": "./dist/data-display/Popover.js"
     },
