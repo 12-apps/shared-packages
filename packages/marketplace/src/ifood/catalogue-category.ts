@@ -11,14 +11,20 @@ import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
  * `./catalogue.ts`.
  */
 
-/** The id of the category named `name`, from a category list. ESTIMATED: the list answers an array of `{ id, name }`. */
-function categoryIdIn(body: string, name: string): string | null {
+/** No id is another category's: what a caller that is not finding one for a row passes. */
+const NONE_HELD: ReadonlySet<string> = new Set();
+
+/** The id of the category named `name`, from a category list, never one in `held`. ESTIMATED: the list answers an array of `{ id, name }`. */
+function categoryIdIn(body: string, name: string, held: ReadonlySet<string>): string | null {
   const parsed = parse(body);
   if (!Array.isArray(parsed)) return null;
   const wanted = name.trim().toLowerCase();
   const found = parsed.find(
     (entry: unknown) =>
-      typeof entry === "object" && entry !== null && String((entry as { name?: unknown }).name ?? "").trim().toLowerCase() === wanted,
+      typeof entry === "object" &&
+      entry !== null &&
+      String((entry as { name?: unknown }).name ?? "").trim().toLowerCase() === wanted &&
+      !held.has(String((entry as { id?: unknown }).id)),
   ) as { id?: unknown } | undefined;
   return typeof found?.id === "string" ? found.id : null;
 }
@@ -35,11 +41,11 @@ export async function catalogOf(ctx: CategoryCallContext): Promise<{ catalogId: 
 }
 
 /** The category named `name` in the catalog, or null; the failure that ended the read otherwise. */
-async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string | null } | Failure> {
+async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held = NONE_HELD): Promise<{ id: string | null } | Failure> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
-  return { id: categoryIdIn(listed.body, name) };
+  return { id: categoryIdIn(listed.body, name, held) };
 }
 
 /**
@@ -49,23 +55,23 @@ async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name
  * (connection, name) at a time and stores the id (`ctx.category`). A
  * `catalogId` this publish already read is reused rather than read again.
  */
-async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, catalogId?: string): Promise<{ id: string } | Failure> {
+async function findOrCreateCategory(ctx: CatalogueCallContext, name: string, held: ReadonlySet<string>, catalogId?: string): Promise<{ id: string } | Failure> {
   const catalog = catalogId === undefined ? await catalogOf(ctx) : { catalogId };
   if ("kind" in catalog) return catalog;
-  const found = await findCategoryIn(ctx, catalog.catalogId, name);
+  const found = await findCategoryIn(ctx, catalog.catalogId, name, held);
   if ("kind" in found) return found;
-  return found.id ? { id: found.id } : createCategoryIn(ctx, catalog.catalogId, name);
+  return found.id ? { id: found.id } : createCategoryIn(ctx, catalog.catalogId, name, held);
 }
 
 /** Create the category in the catalog, then adopt the first of that name the list answers. */
-async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string): Promise<{ id: string } | Failure> {
+async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held: ReadonlySet<string>): Promise<{ id: string } | Failure> {
   const created = await call(ctx, "POST", categoriesPath(catalogId), { name, status: "AVAILABLE", template: "DEFAULT" });
   if ("kind" in created) return created;
   if (!ok(created)) return failureOf(created);
   const id = (parse(created.body) as { id?: unknown } | null)?.id;
   if (typeof id !== "string") return { kind: "retry", reason: "iFood created the category without an id" };
   // ESTIMATED: the list answers categories in creation order, so the first match is the oldest.
-  const again = await findCategoryIn(ctx, catalogId, name);
+  const again = await findCategoryIn(ctx, catalogId, name, held);
   return "id" in again && again.id ? { id: again.id } : { id };
 }
 
@@ -73,7 +79,7 @@ async function createCategoryIn(ctx: CatalogueCallContext, catalogId: string, na
 type CategoryOf = Pick<CatalogueItem, "categoryName" | "hostCategoryId">;
 
 export const categoryId = (ctx: CatalogueCallContext, item: CategoryOf, catalogId?: string): Promise<{ id: string } | Failure> =>
-  ctx.category(item.categoryName, () => findOrCreateCategory(ctx, item.categoryName, catalogId), item.hostCategoryId);
+  ctx.category(item.categoryName, (held) => findOrCreateCategory(ctx, item.categoryName, held, catalogId), item.hostCategoryId);
 
 /**
  * Whether a refused PUT was refused because the stored category is gone (the
@@ -132,14 +138,14 @@ export async function categoryMoved(ctx: CatalogueCallContext, item: CatalogueIt
   const listed = await call(ctx, "GET", categoriesPath(catalog.catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
-  const byName = categoryIdIn(listed.body, item.categoryName);
   let created = false;
   const now = await ctx.category(
     item.categoryName,
-    async () => {
+    async (held) => {
+      const byName = categoryIdIn(listed.body, item.categoryName, held);
       if (byName !== null) return { id: byName };
       created = true;
-      return createCategoryIn(ctx, catalog.catalogId, item.categoryName);
+      return createCategoryIn(ctx, catalog.catalogId, item.categoryName, held);
     },
     item.hostCategoryId,
   );

@@ -444,6 +444,42 @@ describe("one iFood category held by two of the host's", () => {
   });
 });
 
+describe("a new category under a name another one is leaving", () => {
+  /** "Burgers" became "Lanches" and is not sent yet; the store made a new "Burgers". */
+  async function leaving(items: Record<string, CatalogueItem>) {
+    const mounted = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Burgers" }],
+      held: [{ id: "cat-1", name: "Burgers" }],
+      items,
+    });
+    stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    return mounted;
+  }
+
+  it("gets an iFood category of its own, never the other one's", async () => {
+    const { h, ifood } = await leaving({ "p-2": { ...BURGER, hostCategoryId: "hc-2" } });
+
+    expect(await publish(h, "p-2")).toMatchObject({ kind: "done" });
+
+    expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }, { hostCategoryId: "hc-2", externalId: "cat-created-2" }]);
+    await ask(h);
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }, { id: "cat-created-2", name: "Burgers" }]);
+  });
+
+  it("does so too when an item already sent moves into it with a change of price", async () => {
+    const items = { "p-1": { ...BURGER } };
+    const { h, ifood } = await leaving(items);
+    await publish(h);
+    items["p-1"] = { ...BURGER, hostCategoryId: "hc-2", priceCents: 2600 };
+
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+
+    expect(ifood.posts()).toHaveLength(1);
+    expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }, { hostCategoryId: "hc-2", externalId: "cat-created-2" }]);
+  });
+});
+
 const ifoodAdapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
 
 /** iFood's adapter under another provider's name, with the catalogue half given. */

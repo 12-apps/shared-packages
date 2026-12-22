@@ -228,11 +228,13 @@ export interface CatalogueCallContext extends AdapterCallContext {
    * being created is answered `retry`, so a new category is created once.
    * `hostCategoryId` (the item's {@link CatalogueItem.hostCategoryId}) keys
    * the stored id by the host category itself rather than its name
-   * (FUT-7680); absent, by name.
+   * (FUT-7680); absent, by name. `resolve` is handed the ids the connection's
+   * other categories hold (FUT-7684; empty where the category sync does not
+   * rename): a find by name must not answer one of them.
    */
   category(
     name: string,
-    resolve: () => Promise<{ id: string } | CatalogueFailure>,
+    resolve: (held: ReadonlySet<string>) => Promise<{ id: string } | CatalogueFailure>,
     hostCategoryId?: string | null,
   ): Promise<{ id: string } | CatalogueFailure>;
   /**

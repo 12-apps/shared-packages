@@ -1,5 +1,5 @@
 import type { CatalogueFailure } from "./catalogue-port";
-import { renamesInPlace } from "./category-updates";
+import { categorySyncHost, renamesInPlace } from "./category-updates";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
 
@@ -129,6 +129,21 @@ async function storedRow(
 /** {@link storedRow}'s answer when the row is under a name this publish does not hold. */
 const RENAMED_MEANWHILE = "renamed meanwhile" as const;
 
+const NONE_HELD: ReadonlySet<string> = new Set();
+
+/**
+ * The marketplace ids the connection's categories hold, for a find by name to
+ * skip (FUT-7684): one renamed here and not there yet still has its old name on
+ * the marketplace, and a new category of that name is not it. Empty where
+ * nothing is renamed in place.
+ */
+async function heldIds(ctx: EngineContext, db: MarketplaceDb, { clientId, provider }: { clientId: string; provider: MarketplaceProvider }) {
+  const host = renamesInPlace(ctx, db, provider) ? categorySyncHost(ctx, db) : null;
+  if (!host) return NONE_HELD;
+  const rows = (await host.rows.findMany({ where: { clientId, provider, externalId: { not: null } }, select: { externalId: true } })) as { externalId: string }[];
+  return new Set(rows.map(({ externalId }) => externalId));
+}
+
 /**
  * The category's id: the stored one, else `resolve()` (the adapter's find or
  * create) run under this publish's claim and stored. A host without the
@@ -138,13 +153,13 @@ export async function resolveCategory(
   ctx: EngineContext,
   connection: { clientId: string; provider: MarketplaceProvider },
   name: string,
-  resolve: () => Promise<{ id: string } | CatalogueFailure>,
+  resolve: (held: ReadonlySet<string>) => Promise<{ id: string } | CatalogueFailure>,
   state: CategoryRunState = { waited: false },
   hostCategoryId?: string | null,
 ): Promise<{ id: string } | CatalogueFailure> {
   const db = await ctx.ports.db();
   const table = db.marketplaceCatalogueCategory;
-  if (!table) return resolve();
+  if (!table) return resolve(NONE_HELD);
   const key = keyOf(connection, name, hostCategoryId);
   const trimmed = name.trim();
   const now = ctx.ports.clock.now();
@@ -161,7 +176,7 @@ export async function resolveCategory(
   }
   let result: { id: string } | CatalogueFailure = { kind: "retry", reason: "the category was not resolved" };
   try {
-    result = await resolve();
+    result = await resolve(await heldIds(ctx, db, connection));
   } catch (error) {
     // A call that never got an answer (a timeout) is a retry, like every outbound call.
     result = { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
