@@ -1,10 +1,26 @@
 import type {
+  SettingsLayoutBaseProps,
   SettingsSectionChipsBaseProps,
   SettingsStatusMarkerBaseProps,
   SettingsStatusWordBaseProps,
 } from './SettingsLayout.base';
 
-export type { SettingsNavGroup, SettingsNavItem, SettingsNavStatus } from './SettingsLayout.base';
+export type {
+  SettingsEmptySearchAction,
+  SettingsNavGroup,
+  SettingsNavItem,
+  SettingsNavStatus,
+  SettingsNavVariant,
+  SettingsRailBreakpoint,
+  SettingsRailVariant,
+} from './SettingsLayout.base';
+
+/**
+ * The native layout takes no `linkComponent`: an item's `href` ALONE makes its
+ * row a link, and `indexHref` alone draws the way back, both moved through the
+ * host's `NavigationProvider`. The rest is the web's.
+ */
+export type SettingsLayoutProps = SettingsLayoutBaseProps;
 
 export type SettingsStatusMarkerProps = SettingsStatusMarkerBaseProps;
 export type SettingsStatusWordProps = SettingsStatusWordBaseProps;

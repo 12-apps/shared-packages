@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { ACCENT_ALPHA } from '../../components/form/CategorySelect/CategorySelect.metrics';
 import { triggerSx } from '../../components/form/CategorySelect/CategorySelect.styles';
-import { OPEN_WASH, openInk } from '../../components/layout/SettingsLayout/SettingsLayout.styles';
+import { ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY } from '../../components/layout/SettingsLayout/SettingsLayout.metrics';
+import { openInk } from '../../components/layout/SettingsLayout/SettingsLayout.styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { blend } from '../color';
 import { createUiTheme } from '../theme';
@@ -50,8 +51,8 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
           exactSeen(ink, alphas.reduce((ground, alpha) => blend(ground, tint, alpha), page)),
         ),
       );
-    for (const wash of [OPEN_WASH.rest, OPEN_WASH.hover]) {
-      expect(reads(openInk(theme, [OPEN_WASH.rest, OPEN_WASH.hover]), [wash], tintOf(brand))).toBeGreaterThanOrEqual(text);
+    for (const wash of [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]) {
+      expect(reads(openInk(theme, [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]), [wash], tintOf(brand))).toBeGreaterThanOrEqual(text);
     }
     expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft], brand.main)).toBeGreaterThanOrEqual(text);
   });

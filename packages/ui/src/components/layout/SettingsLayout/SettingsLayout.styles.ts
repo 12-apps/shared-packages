@@ -4,16 +4,14 @@ import { rem, sxRem } from '../../../tokens/relative';
 import { tintOf } from '../../../tokens/hover-fill';
 import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
 
+import { RAIL } from './SettingsLayout.metrics';
 import type { SettingsNavStatus, SettingsRailBreakpoint } from './SettingsLayout.types';
 
 /** Fixed width of the left navigation rail once it has its own column (300 design px). */
-export const railWidth = (theme: Theme): string => rem(theme, 300);
+export const railWidth = (theme: Theme): string => rem(theme, RAIL.width);
 
 /** Width of the rail drawn as a card (`railVariant="card"`, 200 design px). */
-export const railCardWidth = (theme: Theme): string => rem(theme, 200);
-
-/** The wash of `primary.main` under the open section, and its deeper hovered step on the rail. */
-export const OPEN_WASH = { rest: 0.12, hover: 0.18 } as const;
+export const railCardWidth = (theme: Theme): string => rem(theme, RAIL.cardWidth);
 
 /**
  * The open section's ink on its own wash: the darker step of the primary in

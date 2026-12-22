@@ -55,8 +55,20 @@ function softWarning({ palette }: UiTheme): string {
   return blend(palette.background.paper, tintOf(palette.warning), STATUS_MARK_SOFT_OPACITY);
 }
 
-/** 13px body text, with no tracking: the web's chip is a button, which drops the body's letter spacing. */
-function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
+/**
+ * The ink of what is open, a chip's or a row's: the primary's readable step, held at the theme's
+ * `contrast.text` on every wash it is read on, as the web's `openInk` is.
+ */
+export function openInk({ palette, contrast }: UiTheme, washes: readonly string[]): string {
+  const ink = palette.primary[palette.mode === 'dark' ? 'light' : 'dark'];
+  return holdContrast(ink, paintedOver(washes, pageGrounds({ palette })), contrast.text, ABSOLUTE_INK);
+}
+
+/** The wash of what is open. */
+export const openWash = ({ palette }: UiTheme, opacity: number): string => alpha(tintOf(palette.primary), opacity);
+
+/** Small body text, with no tracking: the web draws it with `font: inherit` or in a button, which drop the body's letter spacing. */
+export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
   return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
 }
 
@@ -96,7 +108,7 @@ function chipTone(theme: UiTheme, { active, attention }: ChipState): ViewStyle {
   const { primary, warning, divider } = theme.palette;
   if (active) {
     return {
-      backgroundColor: alpha(tintOf(primary), CHIP_TONE.activeFill),
+      backgroundColor: openWash(theme, CHIP_TONE.activeFill),
       borderColor: alpha(primary.main, CHIP_TONE.activeBorder),
     };
   }
@@ -119,22 +131,12 @@ export function chipPillStyle(theme: UiTheme, state: ChipState): ViewStyle {
   };
 }
 
-/**
- * The open chip's ink, held at the theme's `contrast.text` as the web's
- * `openInk` is: on its own wash, and on the press wash that replaces it.
- */
-function openChipInk({ palette, contrast }: UiTheme): string {
-  const { action, mode, primary } = palette;
-  const pages = pageGrounds({ palette });
-  const washes = pages.map((page) => blend(page, tintOf(primary), CHIP_TONE.activeFill));
-  return holdContrast(primary[mode === 'dark' ? 'light' : 'dark'], [...washes, ...paintedOver([action.hover], pages)], contrast.text, ABSOLUTE_INK);
-}
-
 export function chipTextStyle(theme: UiTheme, active: boolean): TextStyle {
   return {
     ...smallTextStyle(theme, CHIP.fontSize),
     fontWeight: `${active ? CHIP.activeWeight : CHIP.weight}`,
-    color: active ? openChipInk(theme) : theme.palette.text.secondary,
+    // The press wash replaces the chip's own.
+    color: active ? openInk(theme, [openWash(theme, CHIP_TONE.activeFill), theme.palette.action.hover]) : theme.palette.text.secondary,
   };
 }
 

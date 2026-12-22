@@ -11,7 +11,8 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { atLeastRail, OPEN_WASH, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
+import { ACTIVE_ROW_OPACITY, GROUP, ROW, SELECTED_ROW_OPACITY } from './SettingsLayout.metrics';
+import { atLeastRail, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
 import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
@@ -74,7 +75,7 @@ function RailItemContent({
         // label is what it is called. Without one it stays a single line.
         primaryTypographyProps={{
           variant: 'body2',
-          fontWeight: active ? 600 : 500,
+          fontWeight: active ? ROW.activeWeight : ROW.weight,
           ...(word ? { sx: LABEL_TWO_LINES_SX } : { noWrap: true }),
         }}
       />
@@ -97,7 +98,7 @@ function RailItemContent({
  * the hovered wash too ({@link openInk}). The rest read in the body colour on the card, as its prototype draws them.
  */
 function railItemColor(active: boolean, card: boolean, theme: Theme): string {
-  if (active) return openInk(theme, [OPEN_WASH.rest, OPEN_WASH.hover]);
+  if (active) return openInk(theme, [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]);
   return card ? 'text.primary' : 'text.secondary';
 }
 
@@ -108,15 +109,15 @@ function railItemColor(active: boolean, card: boolean, theme: Theme): string {
 const FOCUS_RING_SX = {
   '&.Mui-focusVisible': {
     outlineStyle: 'solid',
-    outlineWidth: sxRem(2),
+    outlineWidth: sxRem(ROW.focusWidth),
     outlineColor: 'primary.main',
-    outlineOffset: sxRem(-2),
+    outlineOffset: sxRem(-ROW.focusWidth),
   },
 } as const;
 
 /** The card's rows from the breakpoint up: 36px, the prototype's rail density. */
 function cardRowSx(theme: Theme, breakpoint: SettingsRailBreakpoint): Record<string, unknown> {
-  return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, 36), py: sxRem(6) } };
+  return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, ROW.cardMinHeight), py: sxRem(ROW.cardPaddingY) } };
 }
 
 /** One rail entry — a link when it has `href`, inert text when it says so, else a button. */
@@ -142,15 +143,15 @@ export function SettingsRailItem({
   const shared = {
     'data-testid': `${testIdPrefix}-item-${item.id}`,
     sx: {
-      borderRadius: 1.5,
-      mb: 0.25,
-      gap: 1.5,
+      borderRadius: ROW.radius,
+      mb: ROW.marginBottom,
+      gap: ROW.gap,
       ...touchFloor,
       ...(card ? cardRowSx(theme, breakpoint) : null),
       color: railItemColor(active, card, theme),
       '&.Mui-selected': {
-        bgcolor: alpha(tintOf(theme.palette.primary), OPEN_WASH.rest),
-        '&:hover': { bgcolor: alpha(tintOf(theme.palette.primary), OPEN_WASH.hover) },
+        bgcolor: alpha(tintOf(theme.palette.primary), ACTIVE_ROW_OPACITY),
+        '&:hover': { bgcolor: alpha(tintOf(theme.palette.primary), SELECTED_ROW_OPACITY) },
       },
       ...FOCUS_RING_SX,
     },
@@ -223,7 +224,7 @@ function indexListSx(shape: RailShape): Extract<SxProps<Theme>, (theme: Theme) =
     gridTemplateColumns: '1fr',
     // One spacing unit (8px). This is an `sx` callback, where a bare 8 is
     // EIGHT units — it drew a 64px gutter between the two columns.
-    columnGap: 1,
+    columnGap: GROUP.columnGap,
     // From `md`, not `sm`: at 600 two columns of bare text rows read as one
     // list with a hole in it, and a row's status dot sat nearer the next column.
     [theme.breakpoints.up('md')]: { gridTemplateColumns: '1fr 1fr' },
@@ -243,28 +244,28 @@ export function SettingsRailGroup({
 }: RailGroupProps): React.JSX.Element {
   const grid = indexListSx(shape);
   return (
-    <Box data-testid={`${testIdPrefix}-group-${group.id}`} sx={{ mb: 2 }}>
+    <Box data-testid={`${testIdPrefix}-group-${group.id}`} sx={{ mb: GROUP.marginBottom }}>
       <Typography
         variant="caption"
         sx={{
           display: 'block',
-          px: 1,
+          px: GROUP.paddingX,
           color: 'text.secondary',
-          fontWeight: 600,
+          fontWeight: GROUP.weight,
           textTransform: 'uppercase',
-          letterSpacing: '0.06em',
+          letterSpacing: `${GROUP.trackingEm}em`,
         }}
       >
         {group.label}
       </Typography>
       {group.description ? (
-        <Typography variant="caption" component="p" sx={{ px: 1, mt: 0.25, color: 'text.disabled' }}>
+        <Typography variant="caption" component="p" sx={{ px: GROUP.paddingX, mt: 0.25, color: 'text.disabled' }}>
           {group.description}
         </Typography>
       ) : null}
       <List
         disablePadding
-        sx={(theme) => ({ mt: 0.5, ...(grid ? grid(theme) : null) })}
+        sx={(theme) => ({ mt: GROUP.listGap, ...(grid ? grid(theme) : null) })}
       >
         {group.items.map((item) => (
           <SettingsRailItem
