@@ -72,8 +72,9 @@ current path, and a `search` or `hash` left out or empty is cleared; an empty
 `search`, throws.
 
 The port turns the target into a string before it calls the host (`?` when
-nothing is left, never an empty string), so a host implements `NavigateFunction`
-as before. `navigate` stays the same function while the host's does.
+nothing is left, `.?` for the current route alone, never an empty string or a
+bare `.`), so a host implements `NavigateFunction` as before. `navigate` stays
+the same function while the host's does.
 
 The options are `replace`, `state` and `preventScrollReset`, which keeps the
 scroll position on a host that resets it after a move (react-router's
