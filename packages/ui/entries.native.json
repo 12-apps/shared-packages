@@ -28,6 +28,7 @@
   "layout/Spacer": "src/components/layout/Spacer/index.native.ts",
   "layout/Stack": "src/components/layout/Stack/index.native.ts",
   "layout/Columns": "src/components/layout/Columns/index.native.ts",
+  "layout/ChoiceRow": "src/components/layout/ChoiceRow/index.native.ts",
   "provider": "src/provider/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
   "typography/Heading": "src/components/typography/Heading/index.native.ts",
