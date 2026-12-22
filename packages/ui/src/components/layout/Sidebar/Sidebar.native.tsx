@@ -12,6 +12,7 @@ import {
   sidebarWidth,
 } from './Sidebar.metrics';
 import type { SidebarContentProps, SidebarFooterProps, SidebarHeaderProps, SidebarProps } from './Sidebar.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -113,6 +114,8 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
 });
 
 Sidebar.displayName = 'Sidebar';
+// `floating` is placed over the page, out of its lines; the others stand in it.
+(Sidebar as InlineLevel).inlineLevel = ({ variant }) => variant === 'floating';
 
 export const SidebarHeader = React.forwardRef<View, SidebarHeaderProps>(function SidebarHeader(
   { children, style, ...rest },
@@ -140,6 +143,7 @@ export const SidebarHeader = React.forwardRef<View, SidebarHeaderProps>(function
 });
 
 SidebarHeader.displayName = 'SidebarHeader';
+(SidebarHeader as InlineLevel).inlineLevel = false;
 
 /**
  * The part that scrolls. A `ScrollView` grows and shrinks and a `View` does
@@ -164,6 +168,7 @@ export const SidebarContent = React.forwardRef<ScrollView, SidebarContentProps>(
 });
 
 SidebarContent.displayName = 'SidebarContent';
+(SidebarContent as InlineLevel).inlineLevel = false;
 
 export const SidebarFooter = React.forwardRef<View, SidebarFooterProps>(function SidebarFooter(
   { children, style, ...rest },
@@ -190,3 +195,4 @@ export const SidebarFooter = React.forwardRef<View, SidebarFooterProps>(function
 });
 
 SidebarFooter.displayName = 'SidebarFooter';
+(SidebarFooter as InlineLevel).inlineLevel = false;

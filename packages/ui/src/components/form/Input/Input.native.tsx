@@ -175,7 +175,7 @@ export function useFocusState(
 export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
   inactive: boolean,
-  props: InputProps,
+  props: InputProps = {},
 ): {
   field: React.RefObject<RNTextInput | null>;
   pressLabel: (() => void) | undefined;
