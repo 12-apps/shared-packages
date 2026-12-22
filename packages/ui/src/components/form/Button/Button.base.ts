@@ -78,8 +78,10 @@ export interface ButtonBaseProps {
    * child of a `Box` or `Stack` laid out as a row, where it grows from its
    * label's width into the room nothing else holds, and two such buttons share
    * that room. It keeps its label's width where a sibling asks for the room
-   * itself (`flex` or `grow`), where it has a `width` of its own, and in a row
-   * drawn by anything else (a bare `View`).
+   * (`flex` or `grow`) or is one the row cannot read (any component but `Box`,
+   * `Stack`, `Text`, `Button` and React Native's `View`, `Text`, `Image`,
+   * `Pressable` and `TextInput`), where it has a `width` of its own, and in a
+   * row drawn by anything else (a bare `View`).
    */
   fullWidth?: boolean;
 

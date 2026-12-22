@@ -7,7 +7,7 @@ import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import type { BoxProps } from './Box.types.native';
-import { fillRow } from './row-fill.native';
+import { fillRow, type RowReadable } from './row-fill.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -293,3 +293,4 @@ export const Box = React.forwardRef<View, BoxProps>(({ children, style, onLayout
 });
 
 Box.displayName = 'Box';
+(Box as RowReadable).rowReadable = true;

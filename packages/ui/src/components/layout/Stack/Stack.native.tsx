@@ -4,6 +4,7 @@ import type { View } from 'react-native';
 import type { StackProps } from './Stack.types.native';
 import { withDividers } from './with-dividers';
 import { Box } from '../Box/Box.native';
+import type { RowReadable } from '../Box/row-fill.native';
 
 export const Stack = React.forwardRef<View, StackProps>(
   ({ direction = 'column', gap = 0, divider, children, ...rest }, ref) => (
@@ -14,3 +15,4 @@ export const Stack = React.forwardRef<View, StackProps>(
 );
 
 Stack.displayName = 'Stack';
+(Stack as RowReadable).rowReadable = true;
