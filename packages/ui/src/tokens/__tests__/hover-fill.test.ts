@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { themeHoverFill } from '../contrast';
 import { paintedOver } from '../hold-contrast';
-import { hoverFill, hoverUnderInk, solidHover } from '../hover-fill';
+import { filledPair, hoverFill, hoverUnderInk, solidHover } from '../hover-fill';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
 import { channelShift, exactSeen } from './measure';
 
@@ -158,6 +158,21 @@ describe('solidHover', () => {
       expect(exactSeen(DARK_INK, solidHover(role, rest, text))).toBeGreaterThanOrEqual(text);
       expect(channelShift(rest.fill, solidHover(role, rest, text))).toBeGreaterThanOrEqual(8);
     }
+  });
+});
+
+describe('filledPair at a declared 7', () => {
+  it.each([
+    ['light', 'warning'],
+    ['light', 'info'],
+    ['dark', 'danger'],
+  ] as const)('%s %s writes in full black where the softer dark ink misses it', (mode, name) => {
+    const role = createUiTheme({ mode, contrast: { text: 7 } }).palette[name];
+    const { ink, hover } = filledPair(role, 7);
+    expect(ink).toBe('#000');
+    expect(exactSeen(ink, role.main)).toBeGreaterThan(exactSeen(DARK_INK, role.main));
+    expect(exactSeen(ink, hover)).toBeGreaterThanOrEqual(7);
+    expect(filledPair(role, 4.5).ink).toBe(DARK_INK);
   });
 });
 

@@ -3,6 +3,7 @@ import { DEFAULT_CONTRAST } from './contrast.core';
 import { linearRgb } from './exact-luminance';
 import { fillUnderInk, holdsAt, isTranslucent, paintedOver, rgbaValues, solidAtRest, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
+import { DARK_TEXT_PRIMARY } from './ink-over';
 
 /**
  * THE FILL A HOVERED OR PRESSED SOLID PAINTS UNDER ITS INK (FUT-8028).
@@ -119,9 +120,12 @@ export function solidHover(role: HoverRole, rest: { ink: string; fill: string },
 /**
  * A filled chip's or badge's one ink and its hovered fill (FUT-8028). The fill stays
  * the role's `main`; the ink is chosen on it, because a stock semantic keeps MUI's white
- * where that reads 3.11 (light warning). A pair that holds `min` is the role's own.
+ * where that reads 3.11 (light warning). A pair that holds `min` is the role's own; where
+ * the softer dark ink misses it (a declared 7), full black, as in `roleAtRest`.
  */
 export const filledPair = (role: HoverRole, min: number): { ink: string; hover: string } => {
-  const { ink } = solidAtRest(role.main, role.contrastText, ABSOLUTE_INK, undefined, min);
+  const rest = solidAtRest(role.main, role.contrastText, ABSOLUTE_INK, undefined, min);
+  const falls = rest.ink === DARK_TEXT_PRIMARY && !isTranslucent(role.main) && !holdsAt(role.main, rest.ink, min);
+  const ink = falls ? ABSOLUTE_INK.black : rest.ink;
   return { ink, hover: solidHover(role, { ink, fill: role.main }, min) };
 };
