@@ -129,9 +129,9 @@ describe('a pie inside its box', () => {
   it.each([['pie: 320 long'], ['pie: wide of its box'], ['pie: low']])('%s: smaller than the web, which cuts it', (name) => {
     const painted = named(name);
     const { ring } = pieOf(painted);
-    expect(painted.slices[0]?.[2]).toBeGreaterThan(ring.radius);
-    expect(ring.cx - ring.radius).toBeGreaterThanOrEqual(5);
-    expect(ring.cy + ring.radius).toBeLessThanOrEqual(painted.height - 5 - painted.legend + 0.01);
+    expect(painted.slices[0]?.[2]).toBeGreaterThan(ring.outer);
+    expect(ring.cx - ring.outer).toBeGreaterThanOrEqual(5);
+    expect(ring.cy + ring.outer).toBeLessThanOrEqual(painted.height - 5 - painted.legend + 0.01);
   });
 
   it.each([288, 326, 390, 700])('keeps every label in a box %i wide', (width) => {
@@ -148,14 +148,14 @@ describe('a pie inside its box', () => {
 
   it('is smaller for a long label, with its hole in proportion', () => {
     const { ring } = pieOf({ ...named('donut: one row'), width: 326 }, [60]);
-    expect(ring.radius).toBeCloseTo(326 / 2 - 60 - 20);
-    expect(ring.inner / ring.radius).toBeCloseTo(60 / (400 / 3));
+    expect(ring.outer).toBeCloseTo(326 / 2 - 60 - 20);
+    expect(ring.inner / ring.outer).toBeCloseTo(60 / (400 / 3));
   });
 
   it('keeps its size for a label that not even half of the circle has room for: that one is left out', () => {
     const painted = named('pie: labels');
-    expect(pieOf({ ...named('donut: one row'), width: 326 }, [900]).ring.radius).toBeCloseTo(400 / 3);
-    expect(pieOf(painted, [900, 60, 60, 60]).ring.radius).toBeCloseTo(pieOf(painted, [0, 60, 60, 60]).ring.radius);
+    expect(pieOf({ ...named('donut: one row'), width: 326 }, [900]).ring.outer).toBeCloseTo(400 / 3);
+    expect(pieOf(painted, [900, 60, 60, 60]).ring.outer).toBeCloseTo(pieOf(painted, [0, 60, 60, 60]).ring.outer);
   });
 
   it('is not drawn where the legend leaves nothing', () => {
@@ -172,8 +172,8 @@ describe('a press on a pie', () => {
   it('finds nothing outside the circle nor in the hole', () => {
     const { ring, target } = pieOf(named('donut: one row'));
     expect(target.rowAt({ x: ring.cx, y: ring.cy })).toBeNull();
-    expect(target.rowAt({ x: ring.cx + ring.radius + 1, y: ring.cy })).toBeNull();
-    expect(target.rowAt({ x: ring.cx + ring.radius - 1, y: ring.cy })).toBe(0);
+    expect(target.rowAt({ x: ring.cx + ring.outer + 1, y: ring.cy })).toBeNull();
+    expect(target.rowAt({ x: ring.cx + ring.outer - 1, y: ring.cy })).toBe(0);
   });
 });
 
@@ -262,7 +262,7 @@ describe('a press on a radar', () => {
 
   it('finds nothing outside the circle', () => {
     const { layout, target } = pressed();
-    expect(target.rowAt({ x: layout.cx + layout.radius + 1, y: layout.cy })).toBeNull();
+    expect(target.rowAt({ x: layout.cx + layout.outer + 1, y: layout.cy })).toBeNull();
   });
 
   it('stands the tooltip on the spoke, as far out as the press', () => {

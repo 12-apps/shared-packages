@@ -42,13 +42,13 @@ function RadarTicks({ layout: { ticks, cy }, text: { em, line, style } }: Pick<R
 function RadarLayers({ chart, width, height, layout, series, strokeOf, text }: RadarLayersProps): React.JSX.Element {
   const progress = useDrawIn(chartAnimationMs(chart));
   const { stroke, opacity } = gridInk(text.theme, chart.variant);
-  const { cx, cy, radius, rings, spokes, names, shapes } = layout;
+  const { cx, cy, outer, rings, spokes, names, shapes } = layout;
   return (
     <>
       <Still>
         <Svg width={width} height={height}>
           <Path d={rings + spokes} stroke={stroke} strokeOpacity={opacity} fill="none" />
-          <Path d={`M${cx},${cy}h${radius}`} stroke={RECHARTS_INK.cursor} fill="none" />
+          <Path d={`M${cx},${cy}h${outer}`} stroke={RECHARTS_INK.cursor} fill="none" />
         </Svg>
       </Still>
       <Bloom progress={progress} width={width} height={height} cx={cx} cy={cy}>

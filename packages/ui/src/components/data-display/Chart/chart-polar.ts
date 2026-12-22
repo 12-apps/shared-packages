@@ -18,7 +18,8 @@ export type Side = 'start' | 'middle' | 'end';
 interface Circle {
   cx: number;
   cy: number;
-  radius: number;
+  /** Its radius. */
+  outer: number;
 }
 
 const FULL = 360;
@@ -78,7 +79,7 @@ function arc(ring: Ring, radius: number, from: number, to: number): string {
 
 function slicePath(ring: Ring, { from, to }: NonNullable<Span>): string {
   const whole = to - from >= FULL - 1e-3;
-  const outer = `M${place(around(ring, ring.radius, from))}${arc(ring, ring.radius, from, to)}`;
+  const outer = `M${place(around(ring, ring.outer, from))}${arc(ring, ring.outer, from, to)}`;
   if (ring.inner > 0) return `${outer}${whole ? 'ZM' : 'L'}${place(around(ring, ring.inner, to))}${arc(ring, ring.inner, to, from)}Z`;
   // A whole pie has no edge to draw to its centre.
   return whole ? `${outer}Z` : `${outer}L${place({ x: ring.cx, y: ring.cy })}Z`;
@@ -90,10 +91,10 @@ export function pieSlices(spans: readonly Span[], ring: Ring, line: number): Pie
   return spans.flatMap((span, row) => {
     if (!span) return [];
     const middle = (span.from + span.to) / 2;
-    const from = around(ring, ring.radius, middle);
-    const to = around(ring, ring.radius + PIE.labelLine, middle);
+    const from = around(ring, ring.outer, middle);
+    const to = around(ring, ring.outer + PIE.labelLine, middle);
     const label = { from, to, side: sideOf(to.x - ring.cx), textY: to.y - (Math.sin(radians(middle)) * line) / 2 };
-    return [{ row, d: slicePath(ring, span), middle: around(ring, (ring.inner + ring.radius) / 2, middle), label }];
+    return [{ row, d: slicePath(ring, span), middle: around(ring, (ring.inner + ring.outer) / 2, middle), label }];
   });
 }
 
@@ -120,8 +121,8 @@ export function pieRing(spans: readonly Span[], labels: readonly number[] | null
     if (beside < longest / 2) return [];
     return [beside, roomBeside(margin + half.y, room.line, middle - 90) - labelLine];
   });
-  const radius = fitted(longest, limits);
-  return { cx: room.width / 2, cy: margin + half.y, radius, inner: (Math.min(wanted.inner, wanted.outer) * radius) / wanted.outer };
+  const outer = fitted(longest, limits);
+  return { cx: room.width / 2, cy: margin + half.y, outer, inner: (Math.min(wanted.inner, wanted.outer) * outer) / wanted.outer };
 }
 
 /** A press on a pie: the slice under it, and none in the hole or outside. */
@@ -132,7 +133,7 @@ export function pieTarget(spans: readonly Span[], slices: readonly PieSlice[], r
     frame: box,
     rowAt: ({ x, y }) => {
       const far = Math.hypot(x - ring.cx, y - ring.cy);
-      if (far < ring.inner || far > ring.radius) return null;
+      if (far < ring.inner || far > ring.outer) return null;
       const angle = ((Math.atan2(ring.cy - y, x - ring.cx) * 180) / Math.PI + FULL) % FULL;
       const row = spans.findIndex((span) => span !== null && angle >= span.from && angle <= span.to);
       return row < 0 ? null : row;
@@ -216,15 +217,15 @@ function radarCircle(input: RadarInput, names: ReadonlyArray<string | null>, ang
     if (degrees === null || sideOf(Math.cos(radians(degrees))) === 'middle') return [];
     return [roomBeside(width / 2, input.measure(names[row] ?? ''), degrees) - RADAR.nameGap];
   });
-  const radius = fitted(longest, limits);
-  return { cx: width / 2, cy: Math.min(height / 2, floor - beyond - radius), radius };
+  const outer = fitted(longest, limits);
+  return { cx: width / 2, cy: Math.min(height / 2, floor - beyond - outer), outer };
 }
 
 /** Whether a value, running down from the axis, would be written over a name. */
-function touches(tick: RadarTick, axis: number, name: RadarName & { width: number }, em: number): boolean {
-  const left = { start: name.x, middle: name.x - name.width / 2, end: name.x - name.width }[name.side];
+function touches(tick: RadarTick, axis: number, name: RadarName & { length: number }, em: number): boolean {
+  const left = { start: name.x, middle: name.x - name.length / 2, end: name.x - name.length }[name.side];
   const middle = tick.x + RADAR.aboveEm * em;
-  const across = middle + em / 2 > left && middle - em / 2 < left + name.width;
+  const across = middle + em / 2 > left && middle - em / 2 < left + name.length;
   return across && axis + tick.length > name.y - em / 2 && axis < name.y + em / 2;
 }
 
@@ -243,25 +244,25 @@ export function radarLayout(input: RadarInput): RadarLayout | null {
   const circle = radarCircle(input, names, angles);
   if (!domain || !circle || angles.every((degrees) => degrees === null)) return null;
 
-  const reach = (value: number): number => ((value - domain.min) / (domain.max - domain.min)) * circle.radius;
+  const reach = (value: number): number => ((value - domain.min) / (domain.max - domain.min)) * circle.outer;
   const spots = (radius: (row: number) => number): Array<ChartPoint | null> =>
     angles.map((degrees, row) => (degrees === null ? null : around(circle, radius(row), degrees)));
   const drawn = (points: ReadonlyArray<ChartPoint | null>): ChartPoint[] => points.filter((point) => point !== null);
   const centre = place({ x: circle.cx, y: circle.cy });
   // The values are written across the axis, so a small circle has room for every second one, or for both ends.
-  const every = [1, 2].find((step) => (step * circle.radius) / (ticks.length - 1) >= input.em) ?? ticks.length - 1;
+  const every = [1, 2].find((step) => (step * circle.outer) / (ticks.length - 1) >= input.em) ?? ticks.length - 1;
   const written = angles.flatMap((degrees, row) => {
     if (degrees === null) return [];
-    const { x, y } = around(circle, circle.radius + RADAR.nameGap, degrees);
+    const { x, y } = around(circle, circle.outer + RADAR.nameGap, degrees);
     const text = names[row] ?? '';
-    return [{ row, x, y: y + nameDrop(degrees, input.em), text, side: sideOf(x - circle.cx), width: input.measure(text) }];
+    return [{ row, x, y: y + nameDrop(degrees, input.em), text, side: sideOf(x - circle.cx), length: input.measure(text) }];
   });
 
   return {
     ...circle,
     angles,
     rings: ticks.map(({ value }) => closed(drawn(spots(() => reach(value))))).join(''),
-    spokes: drawn(spots(() => circle.radius)).map((end) => `M${centre}L${place(end)}`).join(''),
+    spokes: drawn(spots(() => circle.outer)).map((end) => `M${centre}L${place(end)}`).join(''),
     names: written,
     ticks: ticks
       .filter((_, index) => index % every === 0)
@@ -276,9 +277,9 @@ export function radarLayout(input: RadarInput): RadarLayout | null {
 }
 
 /** A press on a radar: the row whose spoke is nearest, anywhere inside the circle. */
-export function radarTarget({ cx, cy, radius, angles }: RadarLayout, { width, height, margin, legend }: RadarInput, dotsOf: ChartTarget['dotsOf']): ChartTarget {
+export function radarTarget({ cx, cy, outer, angles }: RadarLayout, { width, height, margin, legend }: RadarInput, dotsOf: ChartTarget['dotsOf']): ChartTarget {
   const rowAt = ({ x, y }: ChartPoint): number | null => {
-    if (Math.hypot(x - cx, y - cy) > radius) return null;
+    if (Math.hypot(x - cx, y - cy) > outer) return null;
     const angle = (Math.atan2(cy - y, x - cx) * 180) / Math.PI;
     // The way round to each spoke, the shorter side: 0 is the pressed angle itself.
     const away = angles.map((degrees) => (degrees === null ? null : Math.abs(((((degrees - angle) % FULL) + FULL + FULL / 2) % FULL) - FULL / 2)));
@@ -295,7 +296,7 @@ export function radarTarget({ cx, cy, radius, angles }: RadarLayout, { width, he
     },
     cursorOf: (row) => {
       const degrees = angleOf(row);
-      return degrees === null ? null : { d: `M${cx},${cy}L${place(around({ cx, cy }, radius, degrees))}`, filled: false };
+      return degrees === null ? null : { d: `M${cx},${cy}L${place(around({ cx, cy }, outer, degrees))}`, filled: false };
     },
     dotsOf,
   };
