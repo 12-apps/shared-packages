@@ -68,7 +68,10 @@ export interface CartesianAxisConfig {
   tickFormatter: (value: unknown) => string;
 }
 
-export function resolveAxisConfig(props: ChartProps, tickMargin: number): CartesianAxisConfig {
+export function resolveAxisConfig(
+  props: Pick<ChartProps, 'data' | 'xAxisKey' | 'maxCategoryTicks' | 'tickLabelMaxChars'>,
+  tickMargin: number,
+): CartesianAxisConfig {
   const maxChars = props.tickLabelMaxChars ?? DEFAULT_TICK_LABEL_MAX_CHARS;
   return {
     tickMargin,

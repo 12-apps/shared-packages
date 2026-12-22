@@ -64,6 +64,8 @@
   "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
   "layout/Accordion": "src/components/layout/Accordion/index.native.ts",
   "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
+  "charts": "src/charts/index.native.ts",
+  "data-display/Chart": "src/components/data-display/Chart/index.native.ts",
   "data-display/HeatMap": "src/components/data-display/HeatMap/index.native.ts",
   "data-display/StatCard": "src/components/data-display/StatCard/index.native.ts",
   "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts",
