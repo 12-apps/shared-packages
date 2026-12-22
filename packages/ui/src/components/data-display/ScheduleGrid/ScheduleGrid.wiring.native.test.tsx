@@ -160,6 +160,17 @@ describe('ScheduleGrid (native) draws', () => {
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toContain('horas');
   });
 
+  it('the lines that load under their headers, the total’s column left empty', () => {
+    draw({ loading: true });
+    const line = screen.getAllByTestId('sg-loading')[0];
+    expect(line?.children).toHaveLength(8);
+    const spare = line?.lastElementChild as HTMLElement;
+    expect([spare.style.width, spare.style.backgroundColor]).toEqual(['56px', '']);
+    cleanup();
+    draw({ loading: true, totalLabel: undefined, groups: [] });
+    expect(screen.getAllByTestId('sg-loading')[0]?.children).toHaveLength(7);
+  });
+
   it('a cell that clips its blocks’ reach, the names over the days, and one gap between them', () => {
     draw();
     const [names, days] = [at('corner').parentElement?.parentElement, at('scroll')];

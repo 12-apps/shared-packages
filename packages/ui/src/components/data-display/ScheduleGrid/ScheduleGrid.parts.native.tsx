@@ -136,9 +136,9 @@ export function GroupTitle({ title, look }: { title: string; look: GridLook }): 
   );
 }
 
-/** Four quiet lines while the rows load: a name and its days. */
+/** Four quiet lines while the rows load: a name and its days, the total's column empty so the days keep under their headers. */
 export function SkeletonLines({ draw, part }: { draw: GridDraw; part: 'names' | 'days' }): React.JSX.Element {
-  const { look, columns, testId } = draw;
+  const { look, columns, totalLabel, testId } = draw;
   const box = skeletonStyle(look);
   return (
     <>
@@ -149,6 +149,7 @@ export function SkeletonLines({ draw, part }: { draw: GridDraw; part: 'names' | 
           ) : (
             columns.map((column, day) => <View key={`${day}-${column.label}`} style={[dayColumnStyle(look), box]} />)
           )}
+          {part === 'days' && totalLabel !== undefined ? <View style={totalColumnStyle(look)} /> : null}
         </View>
       ))}
     </>
