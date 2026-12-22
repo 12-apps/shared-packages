@@ -7,6 +7,7 @@ import { defaultHandles, resizedTo, sidesOf, steppedTo, type Bounds, type Size }
 import { DEFAULT_BOX_PX, RESIZABLE, RESIZABLE_TOUCH } from './Resizable.metrics';
 import type { ResizableProps } from './Resizable.types.native';
 import { ResizeHandleArea } from './ResizeHandleArea.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -131,3 +132,5 @@ export function Resizable(props: ResizableProps): React.JSX.Element {
     </View>
   );
 }
+
+(Resizable as InlineLevel).inlineLevel = false;

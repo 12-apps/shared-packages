@@ -6,6 +6,7 @@ import { SCROLL_AREA, sharePercent } from './ScrollArea.metrics';
 import type { ScrollAreaProps, ScrollAreaSize } from './ScrollArea.types.native';
 import { ScrollAreaViewport, type ScrollAreaViewportProps } from './ScrollAreaViewport.native';
 import { ScrollToTopButton } from './ScrollToTopButton.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -163,3 +164,5 @@ export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
     </View>
   );
 }
+
+(ScrollArea as InlineLevel).inlineLevel = false;
