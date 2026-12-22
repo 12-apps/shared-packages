@@ -202,6 +202,7 @@ const StyledAvatar = styled(MuiAvatar, {
     interactive,
   }) => {
     const palette = getColorFromTheme(theme, customColor);
+    const ink = hasError ? theme.palette.error.contrastText : (palette.contrastText ?? absoluteInk(theme).white);
     return {
       ...boxStyles(theme, customSize),
       fontSize: rem(theme, glyphPx(customSize)),
@@ -211,7 +212,9 @@ const StyledAvatar = styled(MuiAvatar, {
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: interactive ? 'pointer' : 'default',
       backgroundColor: hasError ? theme.palette.error.main : palette.main,
-      color: hasError ? theme.palette.error.contrastText : (palette.contrastText ?? absoluteInk(theme).white),
+      color: ink,
+      // MUI writes a chip's avatar in grey, whatever its fill; it states a fill of its own for these two.
+      '&&.MuiChip-avatar:not(.MuiChip-avatarColorPrimary):not(.MuiChip-avatarColorSecondary)': { color: ink },
       ...interactiveStyles(theme, interactive, palette.main),
       ...loadingStyles(isLoading, palette.main),
       ...variantRadius(customVariant, theme),

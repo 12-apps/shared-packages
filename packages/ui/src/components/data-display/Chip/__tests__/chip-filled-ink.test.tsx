@@ -10,6 +10,7 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { alpha, getContrastRatio, hexToRgb } from '../../../../tokens/color';
 import { filledPair } from '../../../../tokens/hover-fill';
 import { createUiTheme } from '../../../../tokens/theme';
+import { Avatar } from '../../Avatar';
 import { Chip } from '../Chip';
 import type { ChipColor } from '../Chip.types';
 
@@ -47,5 +48,42 @@ describe('the one ink of a filled chip', () => {
     const role = own.palette[color];
     expect(getComputedStyle(chip).color).toBe(css(role.contrastText));
     expect(colorOf('.MuiChip-avatar')).toBe(css(role.contrastText));
+  });
+});
+
+/** The value a browser paints: jsdom takes the last rule, a browser the most specific one. */
+const winning = (element: Element, property: string): string => {
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]) as CSSStyleRule[];
+  const weight = (rule: CSSStyleRule): number => rule.selectorText.split('.').length;
+  const own = rules.filter((rule) => rule.style?.getPropertyValue(property) && element.matches(rule.selectorText));
+  return own.reduce((best, rule) => (weight(rule) >= weight(best) ? rule : best)).style.getPropertyValue(property);
+};
+
+describe('an Avatar inside a chip', () => {
+  const inChip = (mode: 'light' | 'dark', color: ChipColor, variant: 'filled' | 'soft' | 'outlined') => {
+    const own = createUiTheme({ mode });
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(own))}>
+        <Chip label="Etiqueta" color={color} variant={variant} avatar={<Avatar fallback="AB" />} />
+      </ThemeProvider>,
+    );
+    const avatar = screen.getByText('AB').parentElement as Element;
+    return { own, ink: css(winning(avatar, 'color')), fill: css(winning(avatar, 'background-color')) };
+  };
+
+  it.each([
+    ['light', 'success', 'filled'],
+    ['light', 'neutral', 'soft'],
+    ['dark', 'danger', 'outlined'],
+  ] as const)('keeps the ink of its own fill: %s %s %s', (mode, color, variant) => {
+    const { own, ink, fill } = inChip(mode, color, variant);
+    expect(fill).toBe(css(own.palette.primary.main));
+    expect(ink).toBe(css(own.palette.primary.contrastText));
+  });
+
+  it('keeps the pair MUI states in a primary chip', () => {
+    const { own, ink, fill } = inChip('light', 'primary', 'filled');
+    expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(own.contrast.text);
+    expect(fill).not.toBe(css(own.palette.primary.main));
   });
 });
