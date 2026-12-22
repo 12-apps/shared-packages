@@ -136,10 +136,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
             onPress={dismiss}
             style={[StyleSheet.absoluteFill, dialogBackdrop(glass)]}
           />
-          <View
-            testID={testID}
-            style={[look.paper, style]}
-          >
+          <View testID={testID} style={[look.paper, style]}>
             {shape === 'sheet' ? (
               <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
             ) : null}
