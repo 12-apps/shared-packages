@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { Pressable, Text, View, type DimensionValue } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from './Sidebar.native';
@@ -26,7 +26,7 @@ function Label({ children }: { children: string }): React.JSX.Element {
 }
 
 /** The surface a sidebar stands on, painted in the theme's own ground. */
-function Page({ height, children }: { height: DimensionValue; children: React.ReactNode }): React.JSX.Element {
+function Page({ height, children }: { height: number; children: React.ReactNode }): React.JSX.Element {
   const { palette } = useUiTheme();
   return (
     <View testID="page" style={{ height, flexDirection: 'row', backgroundColor: palette.background.default }}>
@@ -76,12 +76,16 @@ export const InAFixedHeight: Story = {
   play: ({ canvasElement }) => fillsItsPage(canvasElement),
 };
 
-export const FillingTheScreen: Story = {
-  render: () => (
-    <Page height="100vh">
+function ScreenHost(): React.JSX.Element {
+  return (
+    <Page height={useWindowDimensions().height}>
       <Menu />
     </Page>
-  ),
+  );
+}
+
+export const FillingTheScreen: Story = {
+  render: () => <ScreenHost />,
   play: ({ canvasElement }) => fillsItsPage(canvasElement),
 };
 
