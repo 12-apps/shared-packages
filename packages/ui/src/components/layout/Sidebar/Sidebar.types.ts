@@ -1,30 +1,23 @@
-import type { HTMLAttributes,ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
-export type SidebarVariant = 'fixed' | 'collapsible' | 'floating' | 'glass';
+import type { SidebarBaseProps, SidebarPartBaseProps } from './Sidebar.base';
 
-export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
+export type { SidebarVariant } from './Sidebar.base';
+
+export interface SidebarProps extends SidebarBaseProps, HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  variant?: SidebarVariant;
-  open?: boolean;
   onToggle?: () => void;
-  width?: number;
-  collapsedWidth?: number;
-  position?: 'left' | 'right';
   className?: string;
-  dataTestId?: string;
 }
 
-export interface SidebarHeaderProps extends HTMLAttributes<HTMLDivElement> {
+export interface SidebarHeaderProps extends SidebarPartBaseProps, HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  dataTestId?: string;
 }
 
-export interface SidebarContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface SidebarContentProps extends SidebarPartBaseProps, HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  dataTestId?: string;
 }
 
-export interface SidebarFooterProps extends HTMLAttributes<HTMLDivElement> {
+export interface SidebarFooterProps extends SidebarPartBaseProps, HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  dataTestId?: string;
 }

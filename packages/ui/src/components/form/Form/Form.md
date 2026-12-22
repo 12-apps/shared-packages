@@ -22,6 +22,10 @@ function MyForm() {
 }
 ```
 
+## React Native
+
+The same import renders on React Native, laid out the same way. `Form` there is layout only: it takes no `onSubmit`, and the screen's button calls the handler. Give the `Input` an `id` equal to the `FormField`'s `name` and pressing the label focuses it. To have a message read out with its field on a device, give the `FormMessage` an `id` and name it in the `Input`'s `aria-describedby`; for `FormField`'s own `error` and `helperText`, pass the `Input` an `accessibilityHint`. The gaps are in `NATIVE-NOTES.md`.
+
 ## Props
 
 ### Form Props
@@ -29,7 +33,7 @@ function MyForm() {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | variant | `'vertical' \| 'horizontal' \| 'inline' \| 'stepped'` | `'vertical'` | Form layout variant |
-| maxWidth | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'md'` | Maximum width constraint for the form |
+| maxWidth | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'full'` | Maximum width constraint for the form |
 | spacing | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Spacing between form elements |
 | onSubmit | `(event: FormEvent) => void` | - | Form submission handler |
 | children | `ReactNode` | - | Form content |

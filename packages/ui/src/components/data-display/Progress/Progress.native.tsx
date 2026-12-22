@@ -34,6 +34,7 @@ import {
 } from './Progress.metrics';
 import type { ProgressProps, ProgressSize, ProgressVariant } from './Progress.types.native';
 import { useLoopedProgress } from '../../../platform/animation';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -387,6 +388,7 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
 });
 
 Progress.displayName = 'Progress';
+(Progress as InlineLevel).inlineLevel = ({ variant }) => variant === 'circular';
 
 const styles = StyleSheet.create({
   block: { width: '100%' },
