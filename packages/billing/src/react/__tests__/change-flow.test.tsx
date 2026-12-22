@@ -3,7 +3,8 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { deferred, ready, renderScreen } from "./render";
+import type { PlanBillingSlots } from "../types";
+import { deferred, ready, renderScreen, slots } from "./render";
 
 afterEach(cleanup);
 
@@ -132,6 +133,20 @@ describe("to the month from a year paid by Pix", () => {
     fireEvent.click(screen.getByTestId("billing-confirm-change"));
     const close = screen.getAllByRole("button", { name: "Close" });
     fireEvent.click(close[close.length - 1] as HTMLElement);
+    await gone("billing-card-panel");
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+  });
+
+  it("closes the card panel when the host's form cancels, changing nothing", async () => {
+    const cardForm: PlanBillingSlots["cardForm"] = ({ onCancel }) => (
+      <button type="button" onClick={onCancel}>
+        cancel card
+      </button>
+    );
+    const { props } = renderScreen({ view: yearByPix, slots: { ...slots, cardForm } });
+    open();
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    fireEvent.click(screen.getByText("cancel card"));
     await gone("billing-card-panel");
     expect(props.onScheduleChange).not.toHaveBeenCalled();
   });
