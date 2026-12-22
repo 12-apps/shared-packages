@@ -8,6 +8,7 @@ import {
   sweepAppLinks,
   type AppLinkPendingView,
 } from "./app-linking";
+import { connectionCameOn, runAfterLink, type AfterLinkJobPayload, type AfterLinkOutcome } from "./after-link";
 import type { MarketplaceIntegrationView } from "./integration";
 import {
   finishLink,
@@ -102,6 +103,8 @@ export interface MarketplaceLinkEngine {
     seen: { clientId: string; provider: string }[];
     waiting: number;
   }>;
+  /** Tell the marketplace what it must hear of a connected store (the `marketplace.after-link` job's body, FUT-7710). */
+  runAfterLink(payload: AfterLinkJobPayload, attempt: { attempt: number; maxAttempts: number }): Promise<AfterLinkOutcome>;
 }
 
 /** A centralized attempt in the one pending shape the routes answer. */
@@ -141,8 +144,14 @@ export function linkEngine(ctx: EngineContext): MarketplaceLinkEngine {
         ? { kind: "started", pending: appPendingView(started.pending) }
         : started;
     },
-    finishLink: (input) =>
-      app(input.provider) ? Promise.resolve(NO_CODE) : finishLink(ctx, input),
+    finishLink: async (input) => {
+      if (app(input.provider)) return NO_CODE;
+      const finished = await finishLink(ctx, input);
+      // With no store picked yet, the pick is what connects it.
+      if (finished.kind === "linked" && finished.integration.externalMerchantId)
+        await connectionCameOn(ctx, input.clientId, finished.integration);
+      return finished;
+    },
     linkedMerchants: async (input) => {
       if (!app(input.provider)) return linkedMerchants(ctx, input);
       const checked = await checkAppLink(ctx, input);
@@ -150,10 +159,14 @@ export function linkEngine(ctx: EngineContext): MarketplaceLinkEngine {
         ? { kind: "listed", merchants: checked.merchants }
         : checked;
     },
-    selectLinkedMerchant: (input) =>
-      app(input.provider)
-        ? selectAppMerchant(ctx, input)
-        : selectLinkedMerchant(ctx, input),
+    selectLinkedMerchant: async (input) => {
+      const picked = app(input.provider)
+        ? await selectAppMerchant(ctx, input)
+        : await selectLinkedMerchant(ctx, input);
+      if (picked.kind === "selected")
+        await connectionCameOn(ctx, input.clientId, picked.integration);
+      return picked;
+    },
     checkLink: async (input) => {
       if (!app(input.provider))
         return {
@@ -172,5 +185,6 @@ export function linkEngine(ctx: EngineContext): MarketplaceLinkEngine {
     },
     cancelLink: (input) => cancelAppLink(ctx, input),
     sweepLinks: (input) => sweepAppLinks(ctx, input),
+    runAfterLink: (payload, attempt) => runAfterLink(ctx, payload, attempt),
   };
 }

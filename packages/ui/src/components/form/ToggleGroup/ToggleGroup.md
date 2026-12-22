@@ -64,6 +64,20 @@ each keeps it. `segmented` and `fit` take their type and frame from the look
   groupHeight={46} partMinHeight={44} partPaddingX={1.75} labelSize={14} labelWeight="semibold" />
 ```
 
+### Framed
+
+`look="framed"` puts the grouped look's parts in one frame: a `divider` hairline, corner 6, padding 4, on `background.paper`, for a choice that stands on its own (which system a download is for).
+
+- The row fills its container; `fullWidth={false}` hugs the parts. The parts are equal either way, each as wide as the widest when hugged.
+- Each label is one line. A narrow part gives the label its side padding before it cuts it; a label that still does not fit ends in an ellipsis inside its part.
+- An unchosen part is paper with `text.primary` ink and does not change under the pointer; the chosen one keeps its `color` fill there, `gradient` included. `selection="quiet"` keeps its own chosen look.
+- A disabled part, the chosen one included, takes the disabled ground and ink (`surfaceDisabledOf`).
+- `labelWeight`, `labelSize`, `partMinHeight`, `partPaddingX`, `busy` and the focus ring work as on the grouped look. `tone`, `groupHeight` and `glass` do not apply.
+
+```tsx
+<ToggleGroup look="framed" variant="exclusive" color="primary" labelWeight="semibold" options={systems} value={system} />
+```
+
 ### ToggleOption Interface
 
 ```typescript
@@ -364,7 +378,7 @@ among fields; labels stay on one line).
 
 | prop | type | default | effect |
 |---|---|---|---|
-| `look` | `'grouped' \| 'segmented' \| 'fit'` | `'grouped'` | How the parts are drawn. |
+| `look` | `'grouped' \| 'segmented' \| 'fit' \| 'framed'` | `'grouped'` | How the parts are drawn. |
 | `tone` | `'surface' \| 'field'` | `'surface'` | The ground of a `segmented` or `fit` control. |
 | `fullWidth` | `boolean` | `true` for `segmented` | Span the row; `false` keeps equal parts as wide as the widest needs. |
 | `partMinWidth` / `partMinHeight` | `number` | the look's | A part's least size, in design px (48 for a touch target). |

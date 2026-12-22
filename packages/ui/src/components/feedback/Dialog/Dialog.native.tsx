@@ -1,9 +1,21 @@
 import * as React from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
-import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from './Dialog.look.native';
-import { DIALOG_BODY_PADDING_UNITS, DIALOG_PULSE, DIALOG_SIDE_PANEL_FROM_PX } from './Dialog.metrics';
+import {
+  dialogBackdrop,
+  dialogKeyboardLift,
+  dialogLook,
+  dialogSheetGrip,
+  padsBottom,
+} from './Dialog.look.native';
+import {
+  DIALOG_BODY_PADDING_UNITS,
+  DIALOG_PHONE_BELOW_PX,
+  DIALOG_PULSE,
+  DIALOG_SIDE_PANEL_FROM_PX,
+} from './Dialog.metrics';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -89,7 +101,9 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // its media query: the panel from 900px, the edge-to-edge sheet below it.
   const { width } = useWindowDimensions();
   const shape = dialogShapeOf(variant, width >= DIALOG_SIDE_PANEL_FROM_PX);
-  const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse });
+  const phone = width < DIALOG_PHONE_BELOW_PX;
+  // Null with no provider above, which is no inset.
+  const insets = React.useContext(SafeAreaInsetsContext);
   const testID = resolveTestId(others, 'dialog');
   const { style, ...modalProps } = withoutTestIdProps(others);
 
@@ -97,47 +111,57 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // backdrop and Escape (which `Modal` routes through `onRequestClose`).
   const dismiss = persistent ? undefined : onClose;
 
+  // The keyboard's overlap already covers the home indicator: never both.
+  const lookAt = (overlap: number) => {
+    const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - overlap);
+    return dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
+  };
+  const look = lookAt(0);
+
   return (
     <ModalLayer
       open={open}
       onRequestDismiss={dismiss}
       backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(glass) }}
       layerStyle={look.overlay}
-      liftStyle={(overlap) => dialogKeyboardLift(theme, shape, overlap)}
+      liftStyle={(overlap) => dialogKeyboardLift(theme, shape, overlap, phone)}
       {...modalProps}
     >
-      <View
-        testID={testID}
-        style={[look.paper, style]}
-      >
-        {shape === 'sheet' ? (
-          <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
-        ) : null}
-        {pulse ? (
-          <PulseRing
-            color={theme.palette.primary.main}
-            radius={look.radius}
-            spread={DIALOG_PULSE.spread}
-            durationMs={DIALOG_PULSE.durationMs}
-            fadeAt={DIALOG_PULSE.fadeAt}
-            opacity={DIALOG_PULSE.alpha}
-            testID={`${testID}-pulse`}
-          />
-        ) : null}
-        <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
-          {title ? (
-            <DialogHeader
-              title={title}
-              subtitle={description}
-              showCloseButton={showCloseButton}
-              closeLabel={closeLabel}
-              onClose={onClose}
-              dataTestId={testID}
+      {(overlap) => (
+        <View
+          testID={testID}
+          style={[lookAt(overlap).paper, style]}
+        >
+          {shape === 'sheet' ? (
+            <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
+          ) : null}
+          {pulse ? (
+            <PulseRing
+              color={theme.palette.primary.main}
+              radius={look.radius}
+              squareFoot={look.squareFoot}
+              spread={DIALOG_PULSE.spread}
+              durationMs={DIALOG_PULSE.durationMs}
+              fadeAt={DIALOG_PULSE.fadeAt}
+              opacity={DIALOG_PULSE.alpha}
+              testID={`${testID}-pulse`}
             />
           ) : null}
-          {bodyOf(theme, children, Boolean(title))}
-        </DialogTitledContext.Provider>
-      </View>
+          <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
+            {title ? (
+              <DialogHeader
+                title={title}
+                subtitle={description}
+                showCloseButton={showCloseButton}
+                closeLabel={closeLabel}
+                onClose={onClose}
+                dataTestId={testID}
+              />
+            ) : null}
+            {bodyOf(theme, children, Boolean(title))}
+          </DialogTitledContext.Provider>
+        </View>
+      )}
     </ModalLayer>
   );
 }

@@ -48,6 +48,13 @@ export interface TenderSplitProps<T extends string> {
   readonly onConfirm: (answer: TenderSplitAnswer<T>) => void;
   /** Omit to render no cancel control. */
   readonly onCancel?: () => void;
+  /**
+   * Keep cancel and confirm in view while the panel scrolls: they stick to the
+   * foot of the nearest scroller, on the paper colour, and in a panel under
+   * 400px wide each takes a full row, the confirm on top. Tab order does not
+   * change. Off by default: the actions follow the cards.
+   */
+  readonly pinActions?: boolean;
   /** Prefix of every test id — `<id>-option-<tender>`, `<id>-confirm`, … */
   readonly dataTestId?: string;
 }
@@ -60,6 +67,7 @@ export function TenderSplit<T extends string>({
   currency,
   onConfirm,
   onCancel,
+  pinActions = false,
   dataTestId = 'tender-split',
 }: TenderSplitProps<T>) {
   const [picks, setPicks] = useState<TenderPick<T>[]>([]);
@@ -120,6 +128,7 @@ export function TenderSplit<T extends string>({
         onConfirm={state.answer === null ? null : () => onConfirm(state.answer!)}
         onCancel={onCancel}
         copy={copy}
+        pinned={pinActions}
         testId={dataTestId}
       />
     </Stack>
@@ -176,22 +185,55 @@ function ChangeLine({
   );
 }
 
+/**
+ * The foot that holds pinned actions. It is its own inline-size container
+ * because a host may flatten the panel's root (`display: contents`), and a
+ * container cannot query itself, so the row that restacks sits inside it.
+ *
+ * `zIndex` is 2, the lowest that wins over a control scrolled under the foot:
+ * MUI puts a radio's or a checkbox's invisible input at 1, and at an equal
+ * z-index the later in the DOM takes the tap. Dialogs, menus and tooltips sit
+ * at 1000 and up, so the foot stays under them.
+ */
+const PINNED_FOOT_SX = {
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 2,
+  bgcolor: 'background.paper',
+  py: 1,
+  container: 'tender-actions / inline-size',
+} as const;
+
+/** Under 400px of foot: one action per row, the confirm drawn on top. */
+const STACKED_WHEN_NARROW_SX = {
+  '@container tender-actions (max-width: 399.98px)': { flexDirection: 'column-reverse', alignItems: 'stretch' },
+} as const;
+
 /** Cancel (when the host handles it) and the confirm that names the figure. */
 function Actions({
   label,
   onConfirm,
   onCancel,
   copy,
+  pinned,
   testId,
 }: {
   label: string;
   onConfirm: (() => void) | null;
   onCancel: (() => void) | undefined;
   copy: TenderSplitCopy;
+  pinned: boolean;
   testId: string;
 }) {
-  return (
-    <Box sx={{ display: 'flex', justifyContent: onCancel ? 'space-between' : 'flex-end', gap: 1 }}>
+  const row = (
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: onCancel ? 'space-between' : 'flex-end',
+        gap: 1,
+        ...(pinned ? STACKED_WHEN_NARROW_SX : {}),
+      }}
+    >
       {onCancel ? (
         <Button
           variant="text"
@@ -216,6 +258,7 @@ function Actions({
       </Button>
     </Box>
   );
+  return pinned ? <Box sx={PINNED_FOOT_SX}>{row}</Box> : row;
 }
 
 interface MoneyFormats {

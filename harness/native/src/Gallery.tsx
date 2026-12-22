@@ -10,6 +10,7 @@ import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSec
 import { OverlayFocusSection } from './FocusSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
@@ -23,7 +24,9 @@ import {
   UsableModalSection,
 } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
-import { HeatMapSection, StatCardSection } from './FigureSections';
+import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { TimelineSection } from './TimelineSections';
+import { TimingDiagramSection } from './TimingSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
 import { ToastSection } from './ToastSections';
@@ -195,11 +198,15 @@ export function Gallery(): React.JSX.Element {
       <SkeletonSection />
       <LazyImageSection />
       <HeatMapSection />
+      <DrawingSection />
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
+      <TimingDiagramSection />
+      <TimelineSection />
       <InputSection />
       <SelectSection />
+      <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />
     </Stack>
