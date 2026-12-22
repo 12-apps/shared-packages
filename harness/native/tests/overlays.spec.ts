@@ -343,7 +343,10 @@ test.describe('the overlays of the native build', () => {
     ] as const) {
       test(`Tooltip opens from the label of a ${state} Button, by tap and by long press`, async ({ page }) => {
         await openOverlays(page, 320);
-        const box = await page.getByTestId(`tooltip-${state}-button`).getByText(label).boundingBox();
+        const text = page.getByTestId(`tooltip-${state}-button`).getByText(label);
+        // A tap and a mouse press are aimed at the window: what stands under its foot takes neither.
+        await text.scrollIntoViewIfNeeded();
+        const box = await text.boundingBox();
         const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
         const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
         const bubble = page.getByTestId(`tooltip-${state}-content`);
