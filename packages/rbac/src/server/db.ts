@@ -153,12 +153,18 @@ export interface MembershipDelegate {
 /** The joined columns every membership-role read selects. */
 export const MEMBERSHIP_ROLE_SELECT = {
   membership: { select: { userId: true, clientId: true, role: true } },
-  role: { select: { id: true, name: true } },
+  role: { select: { id: true, name: true, kind: true } },
 } as const;
 
 export interface MembershipRoleRow {
   membership: { userId: string; clientId: string; role: string };
-  role: { id: string; name: string };
+  /**
+   * `kind` tells a tenant's own role from the system role of the same name.
+   * Prisma always answers it. It is optional for a binding written by hand
+   * before it existed: without it, a role named like the member's tier is
+   * read as that tier.
+   */
+  role: { id: string; name: string; kind?: string };
 }
 
 export interface MembershipRoleWhere {

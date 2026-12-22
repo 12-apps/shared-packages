@@ -235,6 +235,22 @@ describe('roles — CRUD + governance against the published surface', () => {
     });
     expect(duplicate.status).toBe(409);
   });
+
+  it('the customer tier name is 409 on create and on rename (FUT-2436)', async () => {
+    const owner = asUser('owner-1');
+    const created = await owner.send('POST', '/roles', {
+      name: 'PATRON',
+      permissions: ['copies:read'],
+    });
+    expect(created.status).toBe(409);
+
+    const found = await json<{ data: { id: string }[] }>(await owner.get('/roles?q=Voluntário'));
+    const renamed = await owner.send('PATCH', `/roles/${found.data[0]?.id}`, {
+      name: 'PATRON',
+      permissions: ['copies:read'],
+    });
+    expect(renamed.status).toBe(409);
+  });
 });
 
 describe('tenant isolation — the neighbour tenant reaches nothing', () => {
@@ -299,6 +315,24 @@ describe('team — the roster over the directory seam', () => {
   it('a CONSERVATOR cannot reach the roster (no team:read)', async () => {
     const response = await asUser('chef-1').get('/team');
     expect(response.status).toBe(403);
+  });
+
+  it('lists a custom role named like the member tier (FUT-2436)', async () => {
+    // Told apart by the `kind` the host's binding answers, so the SQL is the subject.
+    await backend.pg.query(
+      `DELETE FROM membership_roles WHERE membership_id = 'm-role-target'`,
+    );
+    await backend.pg.query(`UPDATE memberships SET role = 'Voluntário' WHERE id = 'm-role-target'`);
+    await backend.pg.query(
+      `INSERT INTO membership_roles (id, membership_id, role_id)
+       SELECT 'mr-same-name', 'm-role-target', id FROM roles
+       WHERE client_id = $1 AND name = 'Voluntário'`,
+      [RBAC_TENANT_ID],
+    );
+    const detail = await json<{ data: { role: string; customRoles: string[] } }>(
+      await asUser('owner-1').get('/team/role-target'),
+    );
+    expect(detail.data).toMatchObject({ role: 'Voluntário', customRoles: ['Voluntário'] });
   });
 
   it('serves no role set: PATCH /team/:userId is gone (FUT-2440)', async () => {

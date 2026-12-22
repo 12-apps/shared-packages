@@ -262,6 +262,17 @@ export interface RbacServerConfig<
    * for writes); the membership tier is only READ, for the owner rules.
    */
   customerRole: string | null;
+  /**
+   * Role names no tenant may give a role of its own, beside the ones the
+   * package already reserves: the template names and `customerRole`.
+   *
+   * State here every value the host writes in `memberships.role` that is not a
+   * template, such as a tier for a member who holds only custom roles. A
+   * custom role with that name reads as the tier. Creating one, or renaming a
+   * role to one, is the `reservedRoleName` 409. A role that already has the
+   * name keeps it and stays editable.
+   */
+  reservedRoleNames?: readonly string[];
   /** Optional audit sink; every write and governance denial reports here. */
   audit?: RbacAuditSink;
   /** Optional invites seam — see {@link RbacInvitesPort}. */

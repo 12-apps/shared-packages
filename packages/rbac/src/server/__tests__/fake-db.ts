@@ -408,7 +408,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
                   clientId: membership.clientId,
                   role: membership.role,
                 },
-                role: { id: role.id, name: role.name },
+                role: { id: role.id, name: role.name, kind: role.kind },
               },
             ];
           });

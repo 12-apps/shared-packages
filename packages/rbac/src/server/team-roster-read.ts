@@ -79,8 +79,10 @@ export async function extraRolesOf(
   });
   const result = new Map<string, string[]>();
   for (const row of rows) {
-    // The primary role is surfaced on its own; list only the extra grants.
-    if (row.role.name === row.membership.role) continue;
+    // The tier is surfaced on its own; list only the extra grants. A tenant's
+    // own role can carry the tier's name and is not the tier, so the name
+    // alone never leaves a role out.
+    if (row.role.kind !== 'CUSTOM' && row.role.name === row.membership.role) continue;
     const list = result.get(row.membership.userId) ?? [];
     list.push(row.role.name);
     result.set(row.membership.userId, list);
