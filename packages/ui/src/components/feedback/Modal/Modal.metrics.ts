@@ -34,9 +34,15 @@ export const MODAL_BACKDROP = { alpha: { plain: 0.5, glass: 0.2 }, glassBlurPx: 
 /** The 1px hairline the glass surface draws. */
 export const MODAL_BORDER_WIDTH = 1;
 
-/** `glass`: a 0.1 wash of the paper behind a 20px blur (web only), inside a primary hairline. */
+/**
+ * `glass`: a 0.1 wash of the paper behind a 20px blur (web only), inside a
+ * primary hairline. React Native has no backdrop blur, so a 0.1 wash would let
+ * the page read through the text: native paints the paper at
+ * `nativeFillAlpha` instead, which hides it.
+ */
 export const MODAL_GLASS = {
   backgroundAlpha: 0.1,
+  nativeFillAlpha: 0.94,
   blurPx: 20,
   borderAlpha: 0.2,
   shadow: { offsetY: 8, blurRadius: 32, alpha: 0.1 },

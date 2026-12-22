@@ -12,7 +12,7 @@ import {
   MODAL_RADIUS_UNITS,
   MODAL_WIDTH_PX,
 } from './Modal.metrics';
-import { alpha } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import { cssLengthToPx } from '../../../tokens/css-units';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -118,7 +118,7 @@ function placement(variant: ModalVariant, win: ModalWindow): { overlay: ViewStyl
  *
  * The shadow is chosen in the web's order — `glow` over `glass` over the plain
  * elevation 8. `gradient` paints the first stop of the web's wash as a flat
- * fill: React Native core has no gradient (see NATIVE-NOTES.md).
+ * fill on the paper: React Native core has no gradient (see NATIVE-NOTES.md).
  */
 function surface(theme: UiTheme, a: ModalLookArgs): ViewStyle {
   const { primary, background } = theme.palette;
@@ -128,10 +128,13 @@ function surface(theme: UiTheme, a: ModalLookArgs): ViewStyle {
       ? drop(MODAL_GLASS.shadow.offsetY, MODAL_GLASS.shadow.blurRadius, alpha(BLACK, MODAL_GLASS.shadow.alpha))
       : ELEVATION_SHADOWS[8];
 
+  // With no backdrop blur, a see-through wash lets the page behind read
+  // through the panel's text: gradient's first stop is laid on the paper as an
+  // opaque tint, and glass is paper at `nativeFillAlpha`.
   const fill = a.gradient
-    ? alpha(primary.main, MODAL_GRADIENT.stopAlpha)
+    ? blend(background.paper, primary.main, MODAL_GRADIENT.stopAlpha)
     : a.glass
-      ? alpha(background.paper, MODAL_GLASS.backgroundAlpha)
+      ? alpha(background.paper, MODAL_GLASS.nativeFillAlpha)
       : background.paper;
 
   return {

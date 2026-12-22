@@ -15,7 +15,7 @@ import {
 } from './Modal.look.native';
 import { MODAL_WIDTH_PX } from './Modal.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { BLACK, type UiShadow } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
@@ -242,9 +242,10 @@ describe('Modal (native) look', () => {
     expect(panel.borderWidth).toBeUndefined();
   });
 
-  it('paints glass as a paper wash inside a primary hairline, dropped 8 over 32', () => {
+  it('paints glass as mostly opaque paper inside a primary hairline, dropped 8 over 32', () => {
     const { panel } = look({ glass: true });
-    expect(panel.backgroundColor).toBe(alpha(theme.palette.background.paper, 0.1));
+    // No backdrop blur on native: the 0.1 wash would let the page read through the text.
+    expect(panel.backgroundColor).toBe(alpha(theme.palette.background.paper, 0.94));
     expect(panel).toMatchObject({ borderWidth: 1, borderColor: alpha(theme.palette.primary.main, 0.2) });
     expect(shadows(panel)).toEqual([
       { offsetX: 0, offsetY: 8, blurRadius: 32, spreadDistance: 0, color: alpha(BLACK, 0.1) },
@@ -260,8 +261,10 @@ describe('Modal (native) look', () => {
     expect(look({ pulse: true }).panel.overflow).toBe('visible');
   });
 
-  it('paints gradient as the first stop of the web\'s wash', () => {
-    expect(look({ gradient: true }).panel.backgroundColor).toBe(alpha(theme.palette.primary.main, 0.1));
+  it('paints gradient as the first stop of the web\'s wash, laid opaque on the paper', () => {
+    expect(look({ gradient: true }).panel.backgroundColor).toBe(
+      blend(theme.palette.background.paper, theme.palette.primary.main, 0.1),
+    );
   });
 
   it('darkens the scrim to half, or a fifth for glass', () => {
