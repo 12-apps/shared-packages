@@ -348,6 +348,7 @@ export class RealtimeChannel {
     this.source?.close();
     this.source = null;
     this.setStatus("disconnected");
+    if (this.closed) return; // by the status callback
 
     // A WebSocket that never opened demotes to SSE. This is what makes shipping the
     // socket ON safe: a missing gateway, or a proxy that will not pass an upgrade, is

@@ -187,7 +187,7 @@ export class SharedRealtimeChannel {
     // dropped in the middle of a routine resubscribe.
     const generation = this.generation;
     const isCurrent = (): boolean => generation === this.generation && !this.closed;
-    this.channel = new RealtimeChannel({
+    const channel = new RealtimeChannel({
       url: this.subscribeUrl(this.handshake),
       transport: this.options.transport,
       createSource: this.options.createSource,
@@ -225,6 +225,10 @@ export class SharedRealtimeChannel {
         this.options.onStatusChange(status);
       },
     });
+    // The first `connecting` is reported from inside the constructor, before there is a
+    // channel to tear down: a callback that closed or replaced this one did not see it.
+    if (isCurrent()) this.channel = channel;
+    else channel.close();
   }
 
   /** Tell the screens which topics are now served (`TOPIC_JOINED`, FUT-7098). */
