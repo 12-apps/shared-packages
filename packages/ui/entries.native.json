@@ -56,6 +56,7 @@
   "layout/TargetCard": "src/components/layout/TargetCard/index.native.ts",
   "layout/WidthQuery": "src/components/layout/WidthQuery/index.native.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
+  "feedback/Toast": "src/components/feedback/Toast/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
   "layout/Dashboard": "src/components/layout/Dashboard/index.native.ts",
   "utility/Storage": "src/components/utility/Storage/index.native.ts",
