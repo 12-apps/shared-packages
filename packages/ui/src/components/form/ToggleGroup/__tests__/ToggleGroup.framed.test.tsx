@@ -147,7 +147,7 @@ describe('ToggleGroup look="framed": disabled and busy', () => {
   it('reads a disabled part disabled, on paper', () => {
     const style = getComputedStyle(draw().part('android'));
     expect([style.backgroundColor, style.color]).toEqual([PAPER, 'rgb(160, 168, 160)']);
-    expect(ruleStyle(screen.getByTestId('os-item-android')).border).toBe('0px');
+    expect(ruleStyle(screen.getByTestId('os-item-android')).border).toBe('0px solid');
   });
 
   it('greys a disabled chosen part, gradient included, and keeps its place', () => {
