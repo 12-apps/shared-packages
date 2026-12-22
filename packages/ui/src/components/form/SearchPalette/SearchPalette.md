@@ -76,4 +76,5 @@ On a device, of the keys above, only Enter has a counterpart: the soft keyboard'
 submit key, which selects the first result, or submits all when there are none.
 The arrows and Esc work only under react-native-web, so `onClose` never runs on a
 device. The palette is a panel: the host that opens it closes it, answers the
-hardware back button and keeps it above the keyboard. The differences are listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+hardware back button and keeps it above the keyboard. The differences are listed
+in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
