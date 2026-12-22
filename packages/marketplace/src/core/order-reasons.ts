@@ -48,7 +48,7 @@ export type CancellationReasonsOutcome =
 
 /** Thrown so the queue retries. */
 export class CancellationReasonsRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "CancellationReasonsRetryError";
   }
@@ -200,7 +200,7 @@ export async function runCancellationReasons(
   if (result.kind === "reasons") return keep(ctx, db, payload.clientId, row.orderId, result.reasons);
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
-    throw new CancellationReasonsRetryError(`reasons of order ${row.orderId}: ${reason}`);
+    throw new CancellationReasonsRetryError(`reasons of order ${row.orderId}: ${reason}`, result.retryAfterMs);
   }
   // The static list stays this order's reasons: a refusal never waits on the marketplace.
   ctx.ports.logger.warn(`${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${row.orderId} keeps the static reasons: ${reason}`);

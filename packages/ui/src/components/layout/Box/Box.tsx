@@ -5,9 +5,11 @@ import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { parseCorner } from './box-corner';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
-import type { BoxProps } from './Box.types';
+import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
@@ -114,8 +116,23 @@ export function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme:
   return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
 }
 
+/**
+ * A {@link BoxCorner} as `sx` reads it, the very value the hand-written `sx`
+ * it replaces passed: a number is a multiple of `shape.borderRadius`, a string
+ * is CSS, and `rem(N)` is design px through the type scale, as `sxRem(N)`.
+ */
+function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
+  const corner = parseCorner(radius);
+  if (corner === null) return [];
+  if (corner.unit === 'x') return [{ borderRadius: corner.value }];
+  return [{ borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) }];
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
+
+/** `scroll="end"` jumps: a host's smooth `scroll-behavior` would animate it. */
+const KEEPS_END = { scrollBehavior: 'auto' } as const;
 
 /** `inert`'s look: the host theme's disabled opacity, and text that cannot be selected. */
 const inertLook = (theme: Theme) => ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
@@ -144,19 +161,22 @@ function focusTargetAttributes(focusable: boolean | undefined): Record<string, u
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
  */
-export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
+const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
   ({ children, sx, ...props }, ref) => {
     const theme = useUiTheme();
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
     const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
+    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
+      ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
+      ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme)] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...focusRingSx(layout, muiTheme, theme),
@@ -165,11 +185,14 @@ export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
         {children}
       </MuiBox>
     );
   },
 );
 
-Box.displayName = 'Box';
+BoxElementView.displayName = 'Box';
+
+/** Typed by {@link BoxComponent}: `component` with each element's own attributes, and `radius` corners. */
+export const Box = BoxElementView as BoxComponent;

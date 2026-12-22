@@ -293,6 +293,10 @@
       "default": "./dist/data-display/Image.js"
     },
     "./data-display/LazyImage": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/LazyImage/index.native.d.ts",
+        "default": "./dist/native/data-display/LazyImage.js"
+      },
       "types": "./dist/types/components/data-display/LazyImage/index.d.ts",
       "default": "./dist/data-display/LazyImage.js"
     },
@@ -417,6 +421,10 @@
       "default": "./dist/feedback/StackedModal.js"
     },
     "./feedback/Toast": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Toast/index.native.d.ts",
+        "default": "./dist/native/feedback/Toast.js"
+      },
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
     },
@@ -865,6 +873,10 @@
       "default": "./dist/utility/AnimatedIcon.js"
     },
     "./utility/AspectRatio": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/AspectRatio/index.native.d.ts",
+        "default": "./dist/native/utility/AspectRatio.js"
+      },
       "types": "./dist/types/components/utility/AspectRatio/index.d.ts",
       "default": "./dist/utility/AspectRatio.js"
     },
@@ -877,10 +889,18 @@
       "default": "./dist/utility/InstallPrompt.js"
     },
     "./utility/Overflow": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Overflow/index.native.d.ts",
+        "default": "./dist/native/utility/Overflow.js"
+      },
       "types": "./dist/types/components/utility/Overflow/index.d.ts",
       "default": "./dist/utility/Overflow.js"
     },
     "./utility/Portal": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Portal/index.native.d.ts",
+        "default": "./dist/native/utility/Portal.js"
+      },
       "types": "./dist/types/components/utility/Portal/index.d.ts",
       "default": "./dist/utility/Portal.js"
     },
