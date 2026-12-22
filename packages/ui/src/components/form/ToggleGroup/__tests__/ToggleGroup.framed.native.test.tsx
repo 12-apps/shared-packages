@@ -301,7 +301,8 @@ describe('ToggleGroup look="framed" (native): a hugging control measures again',
     await control.settle();
     control.draw(2, { labelSize: 32 });
     // The unseen row is drawn in the same type as the one seen.
-    expect(rowsOf('A').map((row) => (row.querySelector('[dir]') as HTMLElement).style.fontSize)).toEqual(['32px', '32px']);
+    const sizes = rowsOf('A').map((drawn) => (drawn.querySelector('[dir]') as HTMLElement).style.fontSize);
+    expect(sizes).toEqual(['32px', '32px']);
     expect(await control.settle()).toBeLessThanOrEqual(2);
     expect(control.held()).toBe('41px');
     control.draw(3, { labelSize: 32, iconSize: 24 });
