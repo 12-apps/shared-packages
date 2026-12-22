@@ -1,5 +1,6 @@
 import type { MarketplaceAdapter, OutboundOrderRef, OutboundResult } from "./adapter";
 import {
+  answerWindowMs,
   confirmedToHost,
   failedRequestData,
   pastAnswerWindow,
@@ -15,6 +16,7 @@ import { failLogisticsJob, failStatusRow, runLogistics, runStatus } from "./stat
 import { failAsTimeout } from "./outbound-sweep";
 import type { CancellationFailureReason, EngineContext } from "./ports";
 import { resolveReason } from "./registry";
+import { SWEPT_JOBS, waitThatFits, type RetryRoom } from "./retry-wait";
 
 /**
  * The outbound engine: one queued call to a marketplace, start to finish.
@@ -45,7 +47,7 @@ export type OutboundOutcome =
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
 export class OutboundRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "OutboundRetryError";
   }
@@ -63,6 +65,7 @@ interface OutboundRow {
   externalOrderId: string;
   externalDisplayId: string | null;
   status: string;
+  acknowledgedAt: Date | null;
   confirmedAt: Date | null;
   confirmFailedAt: Date | null;
   deliveredBy: string | null;
@@ -81,6 +84,7 @@ const ROW_SELECT = {
   externalOrderId: true,
   externalDisplayId: true,
   status: true,
+  acknowledgedAt: true,
   confirmedAt: true,
   confirmFailedAt: true,
   deliveredBy: true,
@@ -116,12 +120,7 @@ function confirmSkip(row: OutboundRow, adapter: MarketplaceAdapter): string | nu
 }
 
 /** The stamps one confirm outcome writes, predicated on the confirm still being owed. */
-async function stampConfirm(
-  ctx: EngineContext,
-  row: OutboundRow,
-  succeeded: boolean,
-  now: Date,
-): Promise<void> {
+async function stampConfirm(ctx: EngineContext, row: OutboundRow, succeeded: boolean, now: Date): Promise<void> {
   const db = await ctx.ports.db();
   await db.marketplaceAcceptance.updateMany({
     where: { orderId: row.orderId, confirmedAt: null, confirmFailedAt: null },
@@ -207,11 +206,7 @@ async function stampConfirmedCancellation(ctx: EngineContext, row: OutboundRow, 
 }
 
 /** The connection, or the reason it cannot be used (a refusal: no retry fixes it). */
-async function connectionFor(
-  ctx: EngineContext,
-  clientId: string,
-  provider: string,
-): Promise<OutboundConnection | string> {
+async function connectionFor(ctx: EngineContext, clientId: string, provider: string): Promise<OutboundConnection | string> {
   try {
     return (await readOutboundConnection(ctx, clientId, provider)) ?? "no credentials on file";
   } catch (error) {
@@ -226,6 +221,7 @@ async function settle(
   row: OutboundRow,
   result: OutboundResult,
   attempt: OutboundAttempt,
+  room: Omit<RetryRoom, "job">,
   succeed: () => Promise<void>,
   fail: (reason: CancellationFailureReason) => Promise<void>,
 ): Promise<OutboundOutcome> {
@@ -236,7 +232,8 @@ async function settle(
   }
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
-    throw new OutboundRetryError(`${payload.action} for order ${row.orderId}: ${reason}`);
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.outbound, ...room }, attempt);
+    throw new OutboundRetryError(`${payload.action} for order ${row.orderId}: ${reason}`, wait);
   }
   // A refusal that is the marketplace's judgement is REFUSED; anything else (our
   // own refusal, retries that ran out) never got one.
@@ -272,6 +269,7 @@ async function runConfirm(
     row,
     result,
     attempt,
+    { askedAt: row.acknowledgedAt },
     // A confirmed order's reasons change (iFood's codes before and after confirmation): read them again.
     () => stampConfirm(ctx, row, true, now).then(() => enqueueReasonsRefresh(ctx, { ...payload, provider: row.provider })),
     () => stampConfirm(ctx, row, false, now),
@@ -323,6 +321,7 @@ async function runCancellation(
     row,
     result,
     attempt,
+    { askedAt: row.cancellationRequestedAt, windowMs: answerWindowMs(ctx, adapter) },
     () => stampCancellation(ctx, row, taken, payload.clientId),
     (failure) => stampCancellation(ctx, row, "FAILED", payload.clientId, failure, refusalDetail(result)),
   );
@@ -368,7 +367,7 @@ async function runOnce(ctx: EngineContext, payload: OutboundJobPayload, attempt:
   if (!row) return { kind: "skipped", reason: "no acceptance for this order" };
   const adapter = ctx.registry.get(row.provider);
   if (!adapter) return { kind: "skipped", reason: `no adapter for ${row.provider}` };
-  const deps = { attempt, ref: refOf(row), retryError: (m: string) => new OutboundRetryError(m) };
+  const deps = { attempt, ref: refOf(row), retryError: (m: string, wait?: number) => new OutboundRetryError(m, wait) };
   if (payload.action === "status") return runStatus(ctx, payload, row, adapter, deps);
   if (payload.action === "logistics") return runLogistics(ctx, payload, row, adapter, deps);
   if (payload.action === "validatePickupCode") return runPickupCode(ctx, payload, row, adapter, deps);
