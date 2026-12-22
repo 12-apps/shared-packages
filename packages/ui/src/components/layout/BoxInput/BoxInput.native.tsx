@@ -10,10 +10,10 @@ import { deviceProps, useFixedElement } from '../fixed-element.native';
 
 /**
  * The native `BoxInput`: a `TextInput` laid out with `Box`'s resolver, with no
- * look of its own but a readable ink: a device inherits no colour, so its text
- * is the theme's, as `Text`'s is, not React Native's fixed black. `type` picks the keyboard and the secure entry, as `Input`
- * does; the caller's own `inputMode` wins. It keeps the focus on Enter, as an
- * `<input>` does.
+ * look of its own but a readable ink. A device inherits no colour, so the text
+ * takes the theme's, as `Text` does, not React Native's fixed black. `type`
+ * picks the keyboard and the secure entry, as `Input` does; the caller's own
+ * `inputMode` wins. It keeps the focus on Enter, as an `<input>` does.
  */
 export const BoxInput = React.forwardRef<TextInput, BoxInputProps>(({ style: own, type, ...props }, ref) => {
   const { text } = useUiTheme().palette;
