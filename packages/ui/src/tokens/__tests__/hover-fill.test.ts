@@ -80,10 +80,10 @@ describe('a translucent seed', () => {
         const { contrastText: _ink, ...raw } = augmentColor(seed);
         expect(primary).toMatchObject(raw);
         expect([raw.dark, raw.light]).toContain(primary.hover);
-        // No lower hovered than at rest, as each is painted, or at the ratio.
+        // No lower hovered than at rest, as each is painted: a ground that is not the page has no other margin.
         const { background } = createUiTheme({ mode }).palette;
         const reads = (fill: string) => Math.min(...paintedOver([fill], [background.default, background.paper]).map((ground) => exactSeen(primary.contrastText, ground)));
-        expect(reads(primary.hover!)).toBeGreaterThanOrEqual(Math.min(text, reads(primary.main)) - 0.05);
+        expect(reads(primary.hover!)).toBeGreaterThanOrEqual(reads(primary.main) - 0.05);
         expect(exactSeen('#000', primary.main.replace('0.5)', '1)'))).toBeGreaterThan(1.5);
       }
     });
@@ -94,6 +94,15 @@ it('a translucent seed under a declared 7 takes full black where the softer ink 
   const role = (text: number) => createUiTheme({ contrast: { text }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } }).palette.primary.contrastText;
   expect(role(7)).toBe('#000');
   expect(role(4.5)).toBe('rgba(0, 0, 0, 0.87)');
+});
+
+it('a translucent seed hovers lighter under a dark ink, so it still reads on a card filled with the brand', () => {
+  const { palette } = createUiTheme({ palette: { primary: 'rgba(21, 101, 192, 0.6)' } });
+  const { hover, light, contrastText } = palette.primary;
+  expect(hover).toBe(light);
+  const [card] = paintedOver(['rgba(21, 101, 192, 0.6)'], [palette.background.paper]);
+  const [fill] = paintedOver([hover!], [card!]);
+  expect(exactSeen(contrastText, fill!)).toBeGreaterThanOrEqual(4.5);
 });
 
 describe('a role with no `hover`', () => {

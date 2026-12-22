@@ -93,7 +93,8 @@ export const declaredPair = (role: Pair & { declared?: Pair }): Pair => role.dec
 
 /**
  * The hover of a translucent role: its `dark`, or its `light` where the ink
- * would read lower on `dark` than at rest, both as painted over `grounds`.
+ * would read lower on `dark` than at rest, both as painted over `grounds`, even
+ * where `dark` still holds `min` there: on a gradient Card it no longer did (3.53).
  */
 export function translucentHover(
   { main, light, dark, contrastText }: HoverRole & { light: string },
@@ -102,7 +103,7 @@ export function translucentHover(
 ): string {
   const under = grounds.filter((ground) => ground !== undefined);
   const reads = (fill: string): number => worstRatio(contrastText, paintedOver([fill], under), min);
-  return reads(dark) >= Math.min(min, reads(main)) ? dark : light;
+  return reads(dark) >= reads(main) ? dark : light;
 }
 
 /**
