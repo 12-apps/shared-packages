@@ -394,8 +394,19 @@ describe('ScrollArea (native) sideways keys', () => {
 
   it('gives the region the focus of a click on the content', async () => {
     twoWay();
+    const handOver = vi.spyOn(viewport(), 'focus');
     focus(sideways());
     await waitFor(() => expect(viewport()).toHaveFocus());
+    // The area may be partly out of view: a click must not move the page.
+    expect(handOver.mock.calls).toEqual([[{ preventScroll: true }]]);
+  });
+
+  it('leaves the focus of a field, then of a button, inside, to each', async () => {
+    twoWay();
+    for (const inside of ['campo', 'botao']) {
+      focus(screen.getByTestId(inside));
+      await waitFor(() => expect(screen.getByTestId(inside)).toHaveFocus());
+    }
   });
 
   it.each(['ios', 'android'] as const)('gives %s nothing of this', (os) => {
