@@ -22,10 +22,14 @@ export interface OrderChangedPort {
    * is the WHOLE order as it is now, never a difference: what was cancelled is
    * out of its lines, and `refundedCents` is what the buyer got back.
    *
-   * It may be called twice with the same order, so a host compares it with
-   * what it holds. A throw is retried, with the order read again. It never
-   * means a cancelled order (`onRefused` does), and an order that already
-   * ended here is not told. Absent: the change is recorded and nothing is read.
+   * It may be called twice with the same order, and calls may arrive OUT OF
+   * ORDER: an older reading can come after a newer one. A host ignores a call
+   * whose `refundedCents` is lower than the one it holds, and where none is
+   * stated compares the lines' quantities: a part cancelled never comes back.
+   *
+   * A throw is retried, with the order read again. It never means a cancelled
+   * order (`onRefused` does), and an order that already ended here is not told.
+   * Absent: the change is recorded and nothing is read.
    */
   onOrderChanged?(clientId: string, orderId: string, order: NormalizedMarketplaceOrder): Promise<void>;
 }
