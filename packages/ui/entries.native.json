@@ -60,6 +60,7 @@
   "layout/BoxForm": "src/components/layout/BoxForm/index.native.ts",
   "layout/BoxImage": "src/components/layout/BoxImage/index.native.ts",
   "layout/BoxInput": "src/components/layout/BoxInput/index.native.ts",
+  "layout/BoxLink": "src/components/layout/BoxLink/index.native.ts",
   "layout/Card": "src/components/layout/Card/index.native.ts",
   "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
   "layout/ChoiceRow": "src/components/layout/ChoiceRow/index.native.ts",

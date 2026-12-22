@@ -1,0 +1,43 @@
+# BoxLink
+
+The layout `Box` as an `<a>`: every `Box` prop, an anchor's own attributes and
+events, and a ref to the anchor. Nothing is reset and no look is added, so it
+draws exactly what `<Box component="a">` draws.
+
+```tsx
+import { BoxLink } from '@12-apps/ui/layout/BoxLink';
+
+<BoxLink to={`/orders/${id}`} state={{ from: 'board' }} p={2} radius="md" bordered focusRing={{ width: 2 }}>
+  <Text>Order {id}</Text>
+</BoxLink>
+<BoxLink to={{ search: 'tab=paid' }}>Paid</BoxLink>
+<BoxLink href="https://example.com/help" target="_blank" rel="noopener noreferrer">Help</BoxLink>
+```
+
+| prop | type | notes |
+|---|---|---|
+| every `Box` prop | | `p`, `gap`, `direction`, `bg`, `bordered`, `focusRing`…; `sx` on the web |
+| `to` | `string \| { pathname?, search?, hash? }` | a screen of the host, through its router |
+| `replace` | `boolean` | with `to`. Left out, only a link to the current address replaces the entry |
+| `state` | `unknown` | with `to` |
+| `href` | `string \| undefined` | a plain anchor. `to` or `href`, never both |
+| `target`, `rel`, `title`, `className`, `style`, `aria-*`, `onClick`… | the `<a>`'s | an inline handler reads its event's type |
+| `ref` | `HTMLAnchorElement` | |
+
+- `to` needs a `NavigationProvider` above it and throws its error without one;
+  `href` needs none.
+- `to` renders a real `href`, the one react-router's `Link` renders. A plain
+  left click goes to the router. A modified click, or a `target` other than
+  `_self`, stays the browser's.
+- `onClick` runs first; `event.preventDefault()` in it stops the move.
+- A `to` that leaves the app (`https://…`, `javascript:…`, `//host`) renders an
+  anchor with no `href`, whose click does nothing. An `href` is written as it
+  is given, so never build one from data you do not trust.
+- It is the `component` of a `Button` too:
+  `<Button component={BoxLink} to="/orders">Orders</Button>`. `Button` has an `href` of its own, so there the type does
+  not refuse the pair, and `to` wins.
+- A bare one is the browser's blue underlined text, on a dark page too: set its
+  ink with a `Text` inside, or `sx`.
+
+A link with the house look is `Link`. Native: see
+[NATIVE-NOTES.md](./NATIVE-NOTES.md).

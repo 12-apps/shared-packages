@@ -1,0 +1,8 @@
+- It is a `Pressable` with the link role and no look, pressed or not. Bare text in it is drawn as text in the theme's ink (`text.primary`), light and dark, neither blue nor underlined.
+- `to` moves through the bound navigator, with `replace` and `state`; a link to the current address replaces the entry, as on the web.
+- `href` is handed to the OS (`Linking`), with no provider. An address the OS refuses, a path among them, does nothing.
+- `target` and `rel` are read under react-native-web alone, where it is a real anchor and a modified click stays the browser's; a device has no tabs.
+- `onClick` gets the press event; `onPress` is accepted too, and both fire, before the move. `event.preventDefault()` stops it.
+- `sx`, `className`, `title`, `columns`, `rows`, `autoRows`, `container` and `scroll` are refused by the type: a `Pressable` lays out no grid and scrolls nothing. Put a `Box` inside.
+- A screen reader reads the whole link as one element, so it does not reach a button inside it: put that control beside the link, over a `position="relative"` `Box`.
+- `focusRing` is not drawn: a native control takes no `:focus-visible`. Web-only `aria-*` and `data-*` attributes are dropped on a device.
