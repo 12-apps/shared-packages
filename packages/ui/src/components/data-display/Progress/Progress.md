@@ -134,7 +134,9 @@ shows. Other variants ignore both.
 <Progress variant="circular" value={40} color="danger" track="neutral" aria-label="Quota used" />
 ```
 
-`glow` and `pulse` apply to the arc and leave the track still.
+`glow` and `pulse` apply to the arc and leave the track still. With `track`,
+`className`, `style` and `sx` style the whole dial (track, arc and centre
+together); the arc's colour comes from `color`.
 
 ## Props
 
@@ -227,6 +229,7 @@ The component uses a hierarchical test ID structure:
 | Linear Progress | `{dataTestId}-linear` | Linear progress bar element |
 | Circular Progress | `{dataTestId}-circular` | Circular progress indicator |
 | Circular Track | `{dataTestId}-track` | Ring behind the arc, when `track` is set |
+| Circular Dial | `{dataTestId}-dial` | Box of track, arc and centre, when `track` is set (web) |
 | Segments Container | `{dataTestId}-segments-container` | Container for segmented progress |
 | Individual Segment | `{dataTestId}-segment-{index}` | Each segment in segmented variant (0-indexed) |
 | Label | `{dataTestId}-label` | Progress label/percentage text |

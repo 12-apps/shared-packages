@@ -76,7 +76,8 @@ export interface ProgressBaseProps {
   /**
    * Draws the unfilled ring behind the arc of the circular variant. `true` is
    * the theme's `divider`; a name draws it in that colour. Absent or `false`
-   * leaves the arc on its own. Ignored by other variants.
+   * leaves the arc on its own. Ignored by other variants. With `track`,
+   * className/style/sx style the whole dial; the arc's colour comes from `color`.
    */
   track?: boolean | ProgressTrackColor;
 

@@ -7,9 +7,7 @@ import React from 'react';
 
 import { progressLabelText, resolveProgressProps } from './Progress.helpers';
 import {
-  CIRCULAR_VIEWBOX,
   circularLineCap,
-  circularRadius,
   circularTrackColor,
 } from './Progress.metrics';
 import {
@@ -20,11 +18,11 @@ import {
   getSizeStyles,
   pulseAnimation,
 } from './Progress.styles';
+import { CircularTrack, TrackedDial, type RootStyling } from './Progress.tracked';
 import type {
   ProgressBaseProps,
   ProgressProps,
   ProgressSize,
-  ProgressTrackColor,
   ProgressVariant,
 } from './Progress.types';
 import { rem, rems } from '../../../tokens/relative';
@@ -71,8 +69,11 @@ const StyledCircularProgress = styled(CircularProgress, {
   return {
     color: colorPalette.main,
     ...circularEmphasisStyles(theme, colorPalette, glow, pulse),
-    // Positioned, so the arc paints over the absolutely placed track.
-    ...(tracked && { position: 'relative' }),
+    // Positioned, so the arc paints over the track; the drawing fills its box as the track does.
+    ...(tracked && {
+      position: 'relative',
+      '& .MuiCircularProgress-svg': { width: '100%', height: '100%' },
+    }),
     ...(lineCap && { '& .MuiCircularProgress-circle': { strokeLinecap: lineCap } }),
   };
 });
@@ -153,45 +154,6 @@ const ProgressLabel: React.FC<{ size: ProgressSize; label: string; testId: strin
   </Typography>
 );
 
-type RootStyling = Pick<ProgressProps, 'className' | 'style' | 'sx'>;
-
-/**
- * The ring behind the arc. MUI 6's `CircularProgress` draws one circle and has
- * no track of its own, so this is a sibling in MUI's own box: outside the
- * progressbar, where neither the spin, the pulse nor the glow reaches it.
- *
- * The caller's root styling lands on the progressbar, so the ring takes it too:
- * a margin has to move both. Size and transform sit under `style` and over `sx`,
- * as MUI has them on the arc; the placement is the ring's own.
- */
-const CircularTrack: React.FC<
-  RootStyling & { color: ProgressTrackColor; size: string; thickness: number; testId: string }
-> = ({ color, size, thickness, testId, className, style, sx }) => {
-  const theme = useTheme();
-  const half = CIRCULAR_VIEWBOX / 2;
-
-  return (
-    <Box
-      component="svg"
-      aria-hidden
-      data-testid={testId}
-      viewBox={`${half} ${half} ${CIRCULAR_VIEWBOX} ${CIRCULAR_VIEWBOX}`}
-      className={className}
-      style={{ width: size, height: size, transform: 'none', ...style, position: 'absolute', top: 0, left: 0 }}
-      sx={sx}
-    >
-      <circle
-        cx={CIRCULAR_VIEWBOX}
-        cy={CIRCULAR_VIEWBOX}
-        r={circularRadius(thickness)}
-        fill="none"
-        stroke={color === 'divider' ? theme.palette.divider : getColorFromTheme(theme, color).main}
-        strokeWidth={thickness}
-      />
-    </Box>
-  );
-};
-
 type CircularProps = Pick<ProgressBaseProps, 'circularSize' | 'centerContent' | 'track' | 'roundCap'> & {
   thickness: number;
 };
@@ -221,63 +183,65 @@ const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps 
     const sizeStyles = getSizeStyles(size);
     const diameter = rem(theme, circularSize || sizeStyles.circularSizePx);
     const trackColor = circularTrackColor(track);
+    const { className, style, sx, ...own } = props;
+    // Alone in a wrapper its parent stretched, an unstyled dial sits at the
+    // start: the centre is laid over the dial, not over the wrapper.
+    const onDial = !trackColor && !className && !style && !sx;
+
+    const arc = (
+      <StyledCircularProgress
+        variant={value !== undefined ? 'determinate' : 'indeterminate'}
+        value={displayValue}
+        size={trackColor ? '100%' : diameter}
+        thickness={thickness}
+        customColor={color}
+        glow={glow}
+        pulse={pulse}
+        lineCap={circularLineCap(roundCap, value)}
+        tracked={trackColor !== undefined}
+        data-testid={`${dataTestId}-circular`}
+        {...(trackColor ? own : props)}
+      />
+    );
+    const centre = (centerContent != null || (showLabel && value !== undefined)) && (
+      <Box
+        data-testid={centerContent != null ? `${dataTestId}-center` : undefined}
+        sx={{
+          top: 0,
+          ...(onDial
+            ? { insetInlineStart: 0, width: diameter, height: diameter }
+            : { left: 0, bottom: 0, right: 0 }),
+          position: 'absolute',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {centerContent ?? <Typography
+          variant="caption"
+          component="div"
+          color="text.secondary"
+          sx={{ fontSize: sizeStyles.fontSize, fontWeight: 600 }}
+          data-testid={`${dataTestId}-label`}
+        >
+          {displayLabel}
+        </Typography>}
+      </Box>
+    );
 
     return (
-      <Box
-        ref={ref}
-        // A parent stretches an `auto` size only: sized to its content, the
-        // wrapper stays on the dial, and so does the centre laid over it.
-        sx={{ position: 'relative', display: 'inline-flex', width: 'fit-content', height: 'fit-content' }}
-        data-testid={dataTestId}
-      >
-        {trackColor && (
-          <CircularTrack
-            color={trackColor}
-            size={diameter}
-            thickness={thickness}
-            testId={`${dataTestId}-track`}
-            className={props.className}
-            style={props.style}
-            sx={props.sx}
-          />
-        )}
-        <StyledCircularProgress
-          variant={value !== undefined ? 'determinate' : 'indeterminate'}
-          value={displayValue}
-          size={diameter}
-          thickness={thickness}
-          customColor={color}
-          glow={glow}
-          pulse={pulse}
-          lineCap={circularLineCap(roundCap, value)}
-          tracked={trackColor !== undefined}
-          data-testid={`${dataTestId}-circular`}
-          {...props}
-        />
-        {(centerContent != null || (showLabel && value !== undefined)) && (
-          <Box
-            data-testid={centerContent != null ? `${dataTestId}-center` : undefined}
-            sx={{
-              top: 0,
-              left: 0,
-              bottom: 0,
-              right: 0,
-              position: 'absolute',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {centerContent ?? <Typography
-              variant="caption"
-              component="div"
-              color="text.secondary"
-              sx={{ fontSize: sizeStyles.fontSize, fontWeight: 600 }}
-              data-testid={`${dataTestId}-label`}
-            >
-              {displayLabel}
-            </Typography>}
-          </Box>
+      <Box ref={ref} sx={{ position: 'relative', display: 'inline-flex' }} data-testid={dataTestId}>
+        {trackColor ? (
+          <TrackedDial className={className} style={style} sx={sx} diameter={diameter} testId={`${dataTestId}-dial`}>
+            <CircularTrack color={trackColor} thickness={thickness} testId={`${dataTestId}-track`} />
+            {arc}
+            {centre}
+          </TrackedDial>
+        ) : (
+          <>
+            {arc}
+            {centre}
+          </>
         )}
       </Box>
     );
