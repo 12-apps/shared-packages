@@ -43,7 +43,11 @@ sweep that reminds and purges, and the admin and public gates) is opt-in:
 | `@12-apps/tenant/export` | `createTenantExport` (the data export: request, download, the build and sweep handlers, the purge's `beforeErase`), `TenantExportRefusal`, the ZIP64 writer and CSV helpers; server-only (`node:zlib`, a temp file) | nothing |
 | `@12-apps/tenant/hono` | `mountTenant(app, tenant)`, `mountTenantGates(app, gates)`, `tenantAdminGate`, `tenantPublicGate` | `hono` |
 | `@12-apps/tenant/react` | `createWebTenant` | nothing yet |
-| `@12-apps/tenant/manifest` | the wiring manifest (`db`) | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/network` | the network's server half (skeleton): `createApiTenantNetwork`, the permission ids `TENANT_NETWORK_READ` and `TENANT_NETWORK_MANAGE`, `TENANT_NETWORK_PERMISSIONS` | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/network/react` | `createWebTenantNetwork` (the network screen, skeleton: your heading behind your flag) | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/manifest` | the wiring manifest (`db`, `permissions`, `observability`, `server: ['http']`, `web: ['surface']`) | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/manifest/server` | the server manifest: `http` builds the network routes | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/manifest/web` | the web manifest: `surface` builds the network screen | `react`, `@12-apps/ui` |
 
 ## Rules the package keeps
 

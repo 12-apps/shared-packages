@@ -27,6 +27,7 @@ function forbiddenWords(): string[] {
   ['client', '_id'],
   ['future', ' pay'],
   ['pala', 'dira'],
+  ['re', 'de'],
 ].map((parts) => parts.join(''));
 }
 
