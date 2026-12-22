@@ -45,7 +45,7 @@ engine code (`src/__tests__/second-adapter.test.ts`).
 | **SKU map** | External SKU → host catalog id, every SKU ever seen a row; mapping checks the id is the tenant's. A link may name ONE variation of that id (`variationId`): the host's optional `order.catalogHasVariation` checks it belongs, and ingest hands it on the line as `variationRef` beside `subjectRef`. Without a variation the SKU maps to the item alone, as before; a host that binds `order.resolveLinkTarget` has an id that is itself a variation stored as its item + that variation, on every link write (FUT-6258). |
 | **Integration settings** | Enabled, environment, merchant id, auto-accept, acknowledgement window; credentials sealed as one blob by the host's secrets port, never returned. A connection is archived (reversible, audited), never deleted. |
 | **Outbound engine** | The `marketplace.outbound` job: confirm after accept (with the preparation time where the marketplace takes one), cancellation request with the stored reason code and SKUs. 2xx done; a 4xx other than 408/425/429 refused and final; anything else retried until the last attempt, which ends FAILED whatever went wrong. Stamps `confirmed_at`, `confirm_failed_at`, `cancellation_status` (PENDING, REQUESTED, CONFIRMED, FAILED). Idempotent by the row. Queued BEFORE the host's half runs, and the `marketplace.outbound-sweep` job re-queues every call still owed, so nothing is lost. The same sweep fails a request still waiting (never delivered, or delivered and unanswered) as TIMEOUT once past its answer window, and its retries stop (the adapter's `cancellationAnswerWindowMs`, or the engine's `cancellationWindowMs`), so no request waits forever. |
-| **Order fetch** | For a marketplace whose events name an order without carrying it (Open Delivery's `CREATED`, iFood's `PLACED`, FUT-5800), the adapter marks the event `orderToFetch`: the webhook records it PENDING and queues `marketplace.fetch-order`, which calls the adapter's `fetchOrder` and ingests through the same ingest path. No request calls out; the reconciliation sweep re-queues a row still owed, and a host that holds the job holds every fetch. A fetch our credentials are refused on (an `own` 4xx) is not retried by the queue and stamps the connection FAILED. Contract: [ADOPTING.md §11](./ADOPTING.md#11-ifood-the-order-fetched-after-placed-fut-5800). |
+| **Order fetch** | For a marketplace whose events name an order without carrying it (Open Delivery's `CREATED`, iFood's `PLACED`, 99Food's `orderNew`, FUT-5800), the adapter marks the event `orderToFetch`: the webhook records it PENDING and queues `marketplace.fetch-order`, which calls the adapter's `fetchOrder` and ingests through the same ingest path. No request calls out; the reconciliation sweep re-queues a row still owed, and a host that holds the job holds every fetch. A fetch our credentials are refused on (an `own` 4xx) is not retried by the queue and stamps the connection FAILED. Contract: [ADOPTING.md §11](./ADOPTING.md#11-ifood-the-order-fetched-after-placed-fut-5800). |
 | **Inbound outcomes** | A marketplace CANCELLED confirms a pending request; CANCELLATION_REQUEST_FAILED marks it FAILED; CONFIRMED is terminal. |
 | **Catalogue publishing** | A store turns a product ON or OFF per connected marketplace, with an optional price for that marketplace. One row per (store, marketplace, product): PUBLISHING → PUBLISHED, WITHDRAWING → WITHDRAWN, FAILED with a failure code (and the marketplace's own words for a refusal). The `marketplace.catalogue` job makes the call; the sweep re-queues what is owed. Push or pull is the adapter's. See [Catalogue publishing](#catalogue-publishing). |
 | **Adapter port** | `MarketplaceAdapter`: `normalize`, `readSignature`, `verifySignature`, `cancellationReasons`, `confirm`, `requestCancellation`, `appLink`, `capabilities`, and the optional `fetchOrder`, `catalogue` and `catalogueReader`. |
@@ -57,7 +57,7 @@ engine code (`src/__tests__/second-adapter.test.ts`).
 | `@12-apps/marketplace` | the engine, the adapter port and registry, every type |
 | `@12-apps/marketplace/ifood` | `createIfoodAdapter({ copy })` |
 | `@12-apps/marketplace/ifood/pt-BR`, `/en-US` | the iFood adapter's copy packs (reason labels, "no street number") |
-| `@12-apps/marketplace/99food` | `createNinetyNineFoodAdapter({ copy, apiBaseUrl, portalUrl })`, provider `NINETY_NINE_FOOD`, on Open Delivery |
+| `@12-apps/marketplace/99food` | `createNinetyNineFoodAdapter({ copy, pauseByStoreSwitch? })`, provider `NINETY_NINE_FOOD`; the Open Platform client (`ninetyNineFoodCall`, `ninetyNineFoodSignedCall`) and the per-store token (`ninetyNineFoodStoreToken`, `ninetyNineFoodStoreCall`) |
 | `@12-apps/marketplace/99food/pt-BR`, `/en-US` | the 99Food adapter's copy packs |
 | `@12-apps/marketplace/keeta` | `createKeetaAdapter({ copy, apiBaseUrl?, portalUrl?, pauseByStoreSwitch? })`, provider `KEETA`, on Open Delivery; `createKeetaAuthorization()` for the self-serve merchant authorization |
 | `@12-apps/marketplace/keeta/pt-BR`, `/en-US` | the Keeta adapter's copy packs |
@@ -66,7 +66,9 @@ engine code (`src/__tests__/second-adapter.test.ts`).
 | `@12-apps/marketplace/server` | `createApiMarketplace` (route descriptors), `MARKETPLACE_JOBS`, `MARKETPLACE_MCP_TOOLS` (six: a read and a bulk write per entity), `MARKETPLACE_PERMISSIONS`, the strict Zod inputs |
 | `@12-apps/marketplace/server/pt-BR`, `/en-US` | the routes' copy packs |
 | `@12-apps/marketplace/hono` | `marketplaceRouter(config)` — the routes as one Hono router (`hono` is an optional peer) |
-| `@12-apps/marketplace/manifest`, `/manifest/server` | the wiring manifests |
+| `@12-apps/marketplace/react` | `createWebMarketplace({ providers, useCopy, api, useNotify, Frame, reportError })` → `{ ConnectionsCard, useDisconnect, ProviderMark, providerName }`, and `MARKETPLACE_WEB_COPY` (both packs by locale): one row per configured provider, the ⋮ menu (Editar conexão or Reconectar, Desconectar), and Desconectar that archives at once and offers Desfazer. Built only from `@12-apps/ui`. `@12-apps/ui` (6.158.0 or later), `react` and `react-dom` are optional peers: a host that imports `./react` installs them, and a server-only host installs none of them |
+| `@12-apps/marketplace/react/pt-BR`, `/en-US` | the web half's copy packs, one locale each |
+| `@12-apps/marketplace/manifest`, `/manifest/server`, `/manifest/web` | the wiring manifests (`web`: `surface` is `createWebMarketplace`) |
 | `prisma/marketplace.prisma`, `prisma/migrations/*` | the partial (no host table named) and its replay-safe migration |
 
 ## Catalogue publishing
@@ -136,17 +138,20 @@ there, chosen in the adapter's code and marked so beside it.
 | A PATCH-only re-publish first reads the category list (one `GET /catalogs` and one category list; for a host with no category table this read is also the find). It sends the whole item first, then the PATCHes, when the stored category is not in the list (the store deleted it on iFood's portal: the id is forgotten, then found or created again), when the category had to be created, or when the item was last sent into another category id (`sentItem.categoryId`). iFood answers 200 to a PATCH for an item it no longer has, so a PATCH alone would stamp as sent an item that is not on iFood. An unreadable list answers its failure (a retry) and sends nothing | CONFIRMED that a PATCH for an unknown item answers 200 (FUT-7396); the rest is the engine's own state (FUT-7680) |
 | A publish lands in the DEFAULT (delivery) context only; the item sends no `contextModifiers`, an option sends its DEFAULT one only to carry its status | choice |
 
-**99Food — pull, Open Delivery v1.7.1** (`src/99food/catalogue.ts`)
+**Open Delivery v1.7.1, the standard — pull** (`src/open-delivery/merchant.ts`; Keeta is on it, below)
 
 | fact | status |
 |---|---|
-| The SOFTWARE SERVICE (the host) serves `GET /v1/merchant`; the ordering application (99Food) pulls it. `Merchant` requires `lastUpdate`, `TTL` (500–86400 s: pulled again when it runs out), `id`, `status`, `basicInfo`, `services`, `items`, `menus`, `categories`, `itemOffers` | CONFIRMED — [openapi.yaml](https://abrasel-nacional.github.io/opendelivery/openapi.yaml), `getMerchant`, `Merchant` |
+| The SOFTWARE SERVICE (the host) serves `GET /v1/merchant`; the ordering application (the marketplace) pulls it. `Merchant` requires `lastUpdate`, `TTL` (500–86400 s: pulled again when it runs out), `id`, `status`, `basicInfo`, `services`, `items`, `menus`, `categories`, `itemOffers` | CONFIRMED — [openapi.yaml](https://abrasel-nacional.github.io/opendelivery/openapi.yaml), `getMerchant`, `Merchant` |
 | `Menu { id, name, externalCode, categoryId[] }`; `Category { id (uuid), index, name, externalCode, status, itemOfferId[] }`; `Item { id (uuid), name, description, externalCode, unit, status?, image? { URL } }`; `ItemOffer { id, itemId, index, price { value, originalValue, currency } }` — the price lives on the offer | CONFIRMED — same, the schemas |
-| `POST /v1/merchantUpdate` on 99Food, sent with an EMPTY body, makes it read `GET /v1/merchant` again; 200 or 204 | CONFIRMED — same, operation `menuUpdated` |
-| `GET /v1/merchantStatus?merchantId=` answers the last read's outcome (SUCCESS, PROCESSING, FAIL) | CONFIRMED — same; not called by this adapter (a later check) |
-| The notification's path: the prose and the route table say `/v1/merchantUpdate`, the path key says `/v1/menuUpdated`; the adapter sends the former | ESTIMATED |
-| `X-App-MerchantId` on the notification (the operation lists no header) | ESTIMATED |
-| A product in the document is PUBLISHED once 99Food took the notification, not once it read the menu | choice |
+| `POST /v1/merchantUpdate` on the marketplace, sent with an EMPTY body, makes it read `GET /v1/merchant` again; 200 or 204 | CONFIRMED — same, operation `menuUpdated` |
+| `GET /v1/merchantStatus?merchantId=` answers the last read's outcome (SUCCESS, PROCESSING, FAIL) | CONFIRMED — same; not called by any adapter (a later check) |
+| The notification's path: the prose and the route table say `/v1/merchantUpdate`, the path key says `/v1/menuUpdated`; the former is sent | ESTIMATED |
+| A product in the document is PUBLISHED once the marketplace took the notification, not once it read the menu | choice |
+
+99Food states no `catalogue`: its menu is not read from the host, so
+`catalogueMode` is null for it and a product published to it ends FAILED with
+`UNSUPPORTED`.
 
 **Keeta — pull, Open Delivery v1.5.0 + Keeta's changes** (`src/keeta/merchant.ts`)
 
@@ -338,12 +343,17 @@ What iFood's pages settle, read 2026-11-26 as Markdown
 | The status of a wrong or used authorization code | ESTIMATED: any final 4xx is `CODE_REFUSED` |
 | The key iFood signs an app's webhook deliveries with | CONFIRMED (`webhook-signature.md`): the app's `client_secret`, the default when `webhookSecret` is absent |
 
-## 99Food, on Open Delivery
+## 99Food
 
-99Food completed Open Delivery (Abrasel) adherence, so its adapter speaks
+99Food's API is its own **Open Platform**, and the adapter, registered as
+`NINETY_NINE_FOOD`, is moving onto it. What is on it today is the client, the
+per-store token (FUT-7704) and the webhook (FUT-7706), all below. The order
+read, the order calls, the status steps and the pause still speak
 [Open Delivery v1.7.1](https://abrasel-nacional.github.io/opendelivery/openapi.yaml)
-and is registered as `NINETY_NINE_FOOD`. Its webhook is the engine's one
-route, `POST /webhooks/marketplace/:tenantSlug/NINETY_NINE_FOOD`. The standard's
+and **have never been seen to work against 99Food**: FUT-7707 to FUT-7709
+replace them, and a host must not offer 99Food before. They do not use the
+store token, and go to the path `/v4/opendelivery` of the same host (99Food's
+record names the path only; the host is ESTIMATED). The standard's
 readers and calls live in `src/open-delivery/`, shared with Keeta; what is
 99Food's (its dialect, copy and ESTIMATED choices) is in `src/99food/`.
 
@@ -353,28 +363,74 @@ import { NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR } from "@12-apps/marketplace/99food
 
 createNinetyNineFoodAdapter({
   copy: NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR,
-  apiBaseUrl: { SANDBOX: "https://…", PRODUCTION: "https://…" }, // from 99Food, at partner onboarding
-  portalUrl: "https://…",                                        // the merchant portal
 });
 ```
 
+The host is built in (`NINETY_NINE_FOOD_API_URL`), one for SANDBOX and
+PRODUCTION alike, and so is the merchant portal the app link opens
+(`NINETY_NINE_FOOD_PORTAL_URL`).
+
+### The Open Platform client and the store token (`client.ts`, `token.ts`)
+
+| part | what it does |
+|---|---|
+| Answers | 99Food answers HTTP 200 for a failure too, so an answer is judged by its `errno`: 0 is success. No `errno`, an HTTP status outside 2xx or no answer is a retry. The app secret and the token never appear in a reason. |
+| Ids | An `app_id` has 19 digits, past what a JavaScript number holds. It is sent as a string; as an exact integer only where the call takes no string (`appId: "integer"`, `getAuthorizedShops`). Ids in an answer are read as exact strings. |
+| `sign` | MD5, in lowercase hex, of the non-empty fields sorted by name and joined as `k=v&k=v`, with the app secret appended. |
+| Store token | `POST /v1/auth/authtoken/get`, kept until it expires. A token known to have expired: `refresh`, then `get`. A process that knows none and is answered 10102: `refresh`, and a retry, since the next `get` is 30 s away. |
+| Limits | 99Food takes one `get` per 30 s and issues no new token within 2 minutes of a `refresh`, for one store. The engine keeps to both, per store, and never waits: an ask inside a limit is a retry at once, saying how many seconds are left. **The limits are kept per process**: two processes can both ask, and 99Food's refusal of the second is a retry. |
+| A call as the store | `ninetyNineFoodStoreCall` adds the token; a 10102 renews it and repeats the call once. |
+
+| `errno` | meaning | what the engine does |
+|---|---|---|
+| 10101 | the store's authorization does not exist | final; the connection is stamped FAILED (`AdapterCallContext.connectionRefused`) |
+| 14105, 14106 | no such app, wrong app secret | final; the connection is left alone, the store did nothing |
+| 10102 | the token expired | renewed, as above |
+| 10100, 10103, 14103 and any other, on a token call | | a retry; the job's last attempt logs it once, with its `errno` |
+
+### The webhook (`webhook.ts`)
+
+One address per app, `POST /webhooks/marketplace/NINETY_NINE_FOOD`, checked with
+the key the host gives for the app; or the store's own,
+`POST /webhooks/marketplace/:tenantSlug/NINETY_NINE_FOOD`, checked with the
+connection's `webhookSecret`. A connection without one refuses every delivery.
+
+| part | what it does |
+|---|---|
+| Signature | The header `didi-header-sign`: MD5, in hex, of the raw body followed by the app secret. A delivery with no signature, or a wrong one, is a 401 and nothing is recorded. |
+| Answer | `200 {"errno":0,"errmsg":"ok"}` for every delivery taken, recorded only and repeated included: 99Food sends again unless it reads `errno` 0. A refusal or a failure keeps the engine's own body. |
+| Store | `app_shop_id`, at the top level of the event: the id the host gave the store. It is the connection's `externalMerchantId`. An event that names no known store is recorded with none and changes no store. |
+| Ids | Read as exact strings. `data` may be an object, a list or a JSON string. |
+| Repeats | 99Food sends no event id. `orderNew`, `orderConfirm`, `orderReady`, `orderCancel` and `orderFinish` happen once per order; `orderCancelApply` and `orderRefundApply` once per `apply_id`; any other type is the same event only with the same `timestamp` and `data`. |
+
+| `type` | what the engine does |
+|---|---|
+| `orderNew` | queues the order fetch. **The fetch still calls Open Delivery's address, so no order is created before FUT-7707.** |
+| `orderConfirm` | the order was confirmed on 99Food: accepts one still waiting, and stamps `confirmedAt` |
+| `orderCancel` | cancels the order, and answers a pending request; one that outruns the order leaves a marker, and the order is never created |
+| `orderFinish` | the order is `CONCLUDED` |
+| any other (`orderReady`, `orderPartialCancel`, `orderCancelApply`, `orderRefundApply`, `deliveryStatus`, `shopStatus`, `shopBindStatus`…) | recorded, IGNORED |
+
+`orderPartialCancel` is only recorded: **the store still sees the whole order.**
+
+### What still speaks Open Delivery
+
 | part | from the spec |
 |---|---|
-| Webhook | `X-App-Signature`: lowercase hex HMAC-SHA256 of the body, keyed by the CLIENT SECRET. A connection stores that same value as its `webhookSecret`, and a connection without one REFUSES every delivery (the key exists from the moment the store connects). The merchant is the `X-App-MerchantId` header; the engine attributes by the URL's store slug. |
-| Merchant id | A connection's `externalMerchantId` for 99Food is the Open Delivery **merchant id** — the spec's `Merchant.id`, which the merchant's Software Service (the host) generates and registers with 99Food, and which 99Food echoes as `X-App-MerchantId` and `Order.merchant.id`. It is NOT 99Food's own internal id for the store shown on its portal. A fetched order whose `merchant.id` differs is refused and its inbox row settled FAILED, so correcting the connection's id lets the reconciliation sweep fetch it again within the attempt bound. |
-| Events | `CREATED` → fetch the order (`GET /v1/orders/{orderId}`); `CANCELLED` → cancelled (answers a pending request; one that outruns the fetch leaves a marker, and the fetch then ingests nothing — or, when it lands while the ingest is being written, cancels the order it just wrote); `CANCELLATION_REQUEST_DENIED` → the request FAILED. The rest (`CONFIRMED`, `CANCELLATION_REQUESTED`, `ORDER_CANCELLATION_REQUEST`, `DISPATCHED`…) are recorded and IGNORED. |
+| Order fetch | `GET /v1/orders/{orderId}`. A fetched order whose `merchant.id` differs from the connection's `externalMerchantId` is refused and its inbox row settled FAILED, so correcting the connection's id lets the reconciliation sweep fetch it again within the attempt bound. |
 | Auth | `POST /oauth/token`, form-encoded `client_credentials`; the token is cached per process. |
 | Confirm | `POST /v1/orders/{orderId}/confirm` with `OrderConfirmed` (`orderExternalCode` = the host's order id, `createdAt`, `preparationTime` when stated). Every 422 is a refusal: the store sees "não confirmou" and the app link. The spec's 422 cannot tell a duplicate from a cancelled order, so a retried confirm whose first answer was lost shows that same harmless alarm. |
-| Cancel | `POST /v1/orders/{orderId}/requestCancellation` with `{ reason, code, mode }`; the eleven merchant codes are the adapter's static reasons. 202, then an event. A 422 whose `cancellationStatus` is `CANCELLED` is done. |
+| Cancel | `POST /v1/orders/{orderId}/requestCancellation` with `{ reason, code, mode }`; the eleven merchant codes are the adapter's static reasons. 202, then the `orderCancel` event. A 422 whose `cancellationStatus` is `CANCELLED` is done. |
 | Order | `total.orderAmount` is the gross total. The `Order` states no commission, so `commissionCents` is null. An item's lines always add up to its `totalPrice`: a total that does not divide by the quantity is split into (q−1) units at the floor and one carrying the remainder, same SKU. Options and instructions go into the line's note; a weighed item is one line at its total. The acceptance deadline counts from the event's arrival; the liveness stamp and an auto-accept's time are the ingest's own. |
 
-The fixtures are the spec's own examples (`src/99food/__tests__/fixtures.ts`).
+The order fixtures are the spec's own examples, the events the Open Platform's
+(`src/99food/__tests__/fixtures.ts`).
 `src/99food/__tests__/engine.test.ts` drives the engine through the adapter
 end to end: event, fetch, ingest, aceite, confirm, cancel, the answer.
 
 **ESTIMATED, to be checked live once 99Food grants partner access:**
 
-- the base URLs and the portal: not public, so they are required config;
+- the host of `/v4/opendelivery`, and what the merchant portal shows after sign-in;
 - `OrderConfirmed.createdAt` is sent as the moment of the confirmation (the
   spec's description of that field is copied from the order's);
 - the cancellation answer window, 5 minutes (the spec names none);
@@ -382,9 +438,7 @@ end to end: event, fetch, ingest, aceite, confirm, cancel, the answer.
 - `outOfStockItems` is not sent: the spec wants item uuids there, and the
   engine keeps the marketplace's SKUs (`externalCode`);
 - with no `totalPrice`, a line is `unitPrice × quantity + optionsPrice` (options added once: the spec calls it a line figure);
-- with no `externalCode`, a line keys on the item id, which may be per order (then each such order adds an unmapped SKU row);
-- that 99Food sends every event by webhook (Open Delivery also allows
-  polling, which this adapter does not do).
+- with no `externalCode`, a line keys on the item id, which may be per order (then each such order adds an unmapped SKU row).
 
 ## Keeta, on Open Delivery
 
@@ -405,12 +459,12 @@ createKeetaAdapter({ copy: KEETA_ADAPTER_COPY_PT_BR }); // apiBaseUrl and portal
 const authorization = createKeetaAuthorization();       // the self-serve merchant authorization calls
 ```
 
-What differs from 99Food's v1.7.1, and where the adapter handles it:
+What differs from the Open Delivery v1.7.1 calls 99Food's adapter makes, and where the adapter handles it:
 
 | Keeta | 99Food (v1.7.1) | in |
 |---|---|---|
 | **Every request** (the token grant included) carries `X-App-Signature`: Base64 HMAC-SHA256, keyed by the client secret, of the URL without its query + `&k=v` per query parameter sorted by key + `&` + the body, the body compact RFC 8785 JSON (an empty body or `{}` is left out with its `&`) | no request signature | `src/keeta/signature.ts`, `src/keeta/outbound.ts` |
-| The webhook's `X-App-Signature` is Base64 HMAC-SHA256 of the body | lowercase hex | `src/keeta/signature.ts` |
+| The webhook's `X-App-Signature` is Base64 HMAC-SHA256 of the body | not Open Delivery: `didi-header-sign`, MD5 | `src/keeta/signature.ts` |
 | Token: JSON `{ client_id, client_secret, grant_type: "app_level_token" }` (v1.0.9; `client_credentials` stays accepted for certified integrations); ONE token per application, for every store that authorized it | form-encoded `client_credentials` | `src/keeta/outbound.ts` |
 | Merchant authorization the software can automate: `GET /oauth/authorization/url`, the redirect's `authId`, `GET /oauth/authorized/{authId}/merchantInfo`, `PUT /v1/merchantOnboarding?merchantId=`, and the authorization webhook (`opType` 1 added, 2 revoked) | none | `src/keeta/authorization.ts` |
 | `merchantUpdate/{merchantId}`: the path names the merchant | `merchantUpdate`, merchant in a header | `src/keeta/merchant.ts` |
@@ -560,7 +614,8 @@ with the portal link and a person settles it there.
 
 Two directions, both forward-only and neither ever refused, reverted or waited on.
 
-**Inbound.** An iFood `DSP`/`CON` and an Open Delivery `DISPATCHED`/`CONCLUDED`
+**Inbound.** An iFood `DSP`/`CON`, a 99Food `orderFinish` (`CONCLUDED`)
+and an Open Delivery `DISPATCHED`/`CONCLUDED`
 normalize to `NormalizedEvent.lifecycle` (`"DISPATCHED"` or `"CONCLUDED"`).
 iFood's codes are ESTIMATED (its portal refused our reader, 2026-11-25); Rappi
 maps none (its `event` values are undocumented). With the connection's

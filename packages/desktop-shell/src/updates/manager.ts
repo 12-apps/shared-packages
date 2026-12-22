@@ -30,6 +30,8 @@
 
 import type { OutgoingHttpHeaders } from "node:http";
 
+import { settleDownload } from "./download-failure";
+
 /** Where the program is in the business of replacing itself, for the window. */
 export type UpdateState =
   | { kind: "idle" }
@@ -279,7 +281,8 @@ export function createUpdateManager(options: UpdateManagerOptions): UpdateManage
 /**
  * One check: prepare, then ask the updater. Resolves `true` when the updater
  * was actually asked, `false` when the check was skipped. The updater's own
- * failure never rejects; a state listener that throws in `move` does.
+ * failure never rejects; a state listener that throws in `move` does. The
+ * download it may have started is not waited for (`settleDownload`).
  */
 async function runCheck(
   options: UpdateManagerOptions,
@@ -295,7 +298,7 @@ async function runCheck(
   }
   move({ kind: "checking" });
   try {
-    await options.updater.checkForUpdates();
+    settleDownload(await options.updater.checkForUpdates());
   } catch {
     // Never thrown onward: a machine with no internet for an hour is
     // ordinary, and an unhandled rejection in a tray process takes the

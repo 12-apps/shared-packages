@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
@@ -6,13 +6,15 @@ import type { AdapterCallContext, MarketplaceHttpRequest, MarketplaceHttpRespons
 import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR } from "../pt-BR";
-import { normalizeOpenDeliveryEvent, normalizeOpenDeliveryOrder, verifyOpenDeliverySignature } from "../normalize";
-import { API_BASE, PORTAL, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specDeliveryAddress, specEvent, specOrder } from "./fixtures";
+import { normalizeOpenDeliveryOrder } from "../normalize";
+import { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "../webhook";
+import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent, specDeliveryAddress, specOrder } from "./fixtures";
 
 /**
- * The 99Food adapter on Open Delivery v1.7.1, read against the spec's own
- * examples. The engine-level journey (webhook → fetch → aceite → confirm →
- * cancel) is `./engine.test.ts`.
+ * The 99Food adapter. Its order read and its calls are Open Delivery v1.7.1's,
+ * read against the spec's own examples; its webhook is the Open Platform's,
+ * contracted in `./webhook.test.ts`. The engine-level journey (webhook → fetch
+ * → aceite → confirm → cancel) is `./engine.test.ts`.
  */
 
 /** A copy of `source` with one key left out. */
@@ -26,72 +28,42 @@ const normalizeOrder = (order: unknown) =>
   normalizeOpenDeliveryOrder(order, { missingStreetNumber: NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR.missingStreetNumber });
 
 const adapter = () =>
-  createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE, portalUrl: PORTAL });
+  createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US });
 
-describe("verifyOpenDeliverySignature (X-App-Signature: lowercase hex HMAC-SHA256 keyed by the client secret)", () => {
-  const body = JSON.stringify(specEvent("CREATED"));
-  const signed = createHmac("sha256", "client-secret").update(body, "utf8").digest("hex");
-
-  it("accepts the body signed with the client secret, and refuses it altered or unsigned", () => {
-    expect(verifyOpenDeliverySignature(body, signed, "client-secret")).toBe(true);
-    expect(verifyOpenDeliverySignature(`${body} `, signed, "client-secret")).toBe(false);
-    expect(verifyOpenDeliverySignature(body, null, "client-secret")).toBe(false);
-    expect(verifyOpenDeliverySignature(body, signed, "another-secret")).toBe(false);
-  });
-
-  it("[N4] refuses every delivery while no secret is configured: the key is the client secret, there from the start", () => {
-    expect(verifyOpenDeliverySignature(body, null, null)).toBe(false);
-    expect(verifyOpenDeliverySignature(body, signed, null)).toBe(false);
-  });
-
-  it("is read from the X-App-Signature header", () => {
-    const headers: Record<string, string> = { "x-app-signature": signed };
-    expect(adapter().readSignature((name) => headers[name] ?? null)).toBe(signed);
+describe("normalizeNinetyNineFoodEvent", () => {
+  it.each(["orderNew", "orderConfirm", "orderCancel", "orderFinish"])("records an %s that names no order, and asks nothing of the engine", (type) => {
+    const event = normalizeNinetyNineFoodEvent({ ...foodEvent(type), data: {} });
+    expect(event).toEqual({
+      provider: NINETY_NINE_FOOD_PROVIDER,
+      eventId: expect.stringContaining(`${SPEC_MERCHANT_ID}:${type}:1592970557:`),
+      eventType: type,
+      externalMerchantId: SPEC_MERCHANT_ID,
+      externalOrderId: null,
+      order: null,
+      cancelled: false,
+    });
   });
 });
 
-describe("normalizeOpenDeliveryEvent", () => {
-  it("[P1] turns CREATED into an order to fetch: the event carries no body", () => {
-    expect(normalizeOpenDeliveryEvent(specEvent("CREATED"))).toEqual({
-      provider: NINETY_NINE_FOOD_PROVIDER,
-      eventId: `evt-${SPEC_ORDER_ID}-CREATED`,
-      eventType: "CREATED",
-      externalMerchantId: null,
-      externalOrderId: SPEC_ORDER_ID,
-      order: null,
-      orderToFetch: true,
-      cancelled: false,
-      cancellationOutcome: null,
-    });
+describe("verifyNinetyNineFoodSignature (didi-header-sign: hex MD5 of the body followed by the secret)", () => {
+  const body = JSON.stringify(foodEvent("orderNew"));
+  const signed = createHash("md5").update(`${body}client-secret`, "utf8").digest("hex");
+
+  it("accepts the body signed with the client secret, and refuses it altered or unsigned", () => {
+    expect(verifyNinetyNineFoodSignature(body, signed, "client-secret")).toBe(true);
+    expect(verifyNinetyNineFoodSignature(`${body} `, signed, "client-secret")).toBe(false);
+    expect(verifyNinetyNineFoodSignature(body, null, "client-secret")).toBe(false);
+    expect(verifyNinetyNineFoodSignature(body, signed, "another-secret")).toBe(false);
   });
 
-  it("reads CANCELLED as a confirmed cancellation and CANCELLATION_REQUEST_DENIED as the request refused", () => {
-    expect(normalizeOpenDeliveryEvent(specEvent("CANCELLED"))).toMatchObject({
-      cancelled: true,
-      cancellationOutcome: "CONFIRMED",
-      orderToFetch: false,
-    });
-    expect(normalizeOpenDeliveryEvent(specEvent("CANCELLATION_REQUEST_DENIED"))).toMatchObject({
-      cancelled: false,
-      cancellationOutcome: "FAILED",
-    });
+  it("[N4] refuses every delivery while no secret is configured", () => {
+    expect(verifyNinetyNineFoodSignature(body, null, null)).toBe(false);
+    expect(verifyNinetyNineFoodSignature(body, signed, null)).toBe(false);
   });
 
-  it("acts on nothing for the rest of the stream: CONFIRMED, CANCELLATION_REQUESTED, the consumer's handshake", () => {
-    for (const type of ["CONFIRMED", "CANCELLATION_REQUESTED", "ORDER_CANCELLATION_REQUEST", "DISPATCHED", "CONCLUDED"]) {
-      expect(normalizeOpenDeliveryEvent(specEvent(type))).toMatchObject({
-        eventType: type,
-        order: null,
-        orderToFetch: false,
-        cancelled: false,
-        cancellationOutcome: null,
-      });
-    }
-  });
-
-  it("refuses only an event with no order id, and derives a stable event id when it has none", () => {
-    expect(normalizeOpenDeliveryEvent({ eventType: "CREATED" })).toBeNull();
-    expect(normalizeOpenDeliveryEvent(without(specEvent("CREATED"), "eventId"))?.eventId).toBe(`${SPEC_ORDER_ID}:CREATED`);
+  it("is read from the didi-header-sign header", () => {
+    const headers: Record<string, string> = { "didi-header-sign": signed };
+    expect(adapter().readSignature((name) => headers[name] ?? null)).toBe(signed);
   });
 });
 
@@ -252,11 +224,15 @@ function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpRes
 }
 
 /** The sandbox URL of the spec order's resource. */
-const orderUrl = (action: string): string => `${API_BASE.SANDBOX}/v1/orders/${SPEC_ORDER_ID}/${action}`;
+const orderUrl = (action: string): string => `${API_BASE}/v1/orders/${SPEC_ORDER_ID}/${action}`;
 const TOKEN = { status: 200, body: JSON.stringify({ access_token: "tok", token_type: "bearer", expires_in: 3600 }) };
 const ref = { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345", hostOrderCode: "order-1", placedAt: new Date("2026-11-13T11:00:00.000Z") };
 
 describe("the 99Food adapter", () => {
+  it("offers no catalogue: 99Food never reads a menu we serve", () => {
+    expect(adapter().catalogue).toBeUndefined();
+  });
+
   it("[P1] states its capabilities and serves Open Delivery's eleven merchant reasons, offline", () => {
     const subject = adapter();
     expect(subject.provider).toBe("NINETY_NINE_FOOD");
@@ -269,32 +245,22 @@ describe("the 99Food adapter", () => {
       confirmTakesPreparationTime: true,
       cancellationAnswerWindowMs: 300_000,
       statusSteps: ["READY", "DISPATCHED", "HANDED_OVER"],
+      webhookAnswerStatus: 200,
+      webhookAnswerBody: { errno: 0, errmsg: "ok" },
+      marketplaceConfirms: true,
     });
     expect(subject.cancellationReasons()).toHaveLength(11);
     expect(subject.cancellationReasons().filter((reason) => reason.itemUnavailable).map((r) => r.code)).toEqual([
       "UNAVAILABLE_ITEM",
     ]);
-    expect(subject.appLink({ externalOrderId: SPEC_ORDER_ID, externalDisplayId: null })).toBe(PORTAL);
+    expect(subject.appLink({ externalOrderId: SPEC_ORDER_ID, externalDisplayId: null })).toBe("https://merchant.99app.com/pt-BR/manager");
   });
 
   it("labels every reason in both packs", () => {
     for (const pack of [NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR, NINETY_NINE_FOOD_ADAPTER_COPY_EN_US]) {
-      const subject = createNinetyNineFoodAdapter({ copy: pack, apiBaseUrl: API_BASE, portalUrl: PORTAL });
+      const subject = createNinetyNineFoodAdapter({ copy: pack });
       for (const reason of subject.cancellationReasons()) expect(reason.label.trim()).not.toBe("");
     }
-  });
-
-  it("refuses a base URL or portal that is not https, at construction", () => {
-    expect(() =>
-      createNinetyNineFoodAdapter({
-        copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US,
-        apiBaseUrl: { ...API_BASE, PRODUCTION: "http://od.example.test" },
-        portalUrl: PORTAL,
-      }),
-    ).toThrow(/PRODUCTION must be https/);
-    expect(() =>
-      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE, portalUrl: "nope" }),
-    ).toThrow(/portalUrl is not a URL/);
   });
 
   it("fetches an order with a client_credentials token, form-encoded, and keeps the token for the next call", async () => {
@@ -306,9 +272,9 @@ describe("the 99Food adapter", () => {
 
     expect(first).toMatchObject({ kind: "order", order: { externalOrderId: SPEC_ORDER_ID, totalCents: 3550 } });
     expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
-      "POST https://sandbox.od.example.test/oauth/token",
-      `GET https://sandbox.od.example.test/v1/orders/${SPEC_ORDER_ID}`,
-      `GET https://sandbox.od.example.test/v1/orders/${SPEC_ORDER_ID}`,
+      `POST ${API_BASE}/oauth/token`,
+      `GET ${API_BASE}/v1/orders/${SPEC_ORDER_ID}`,
+      `GET ${API_BASE}/v1/orders/${SPEC_ORDER_ID}`,
     ]);
     expect(Object.fromEntries(new URLSearchParams(requests[0]?.body))).toEqual({
       client_id: "app-id",
@@ -402,9 +368,9 @@ describe("the 99Food adapter", () => {
     }
   });
 
-  it("uses the PRODUCTION base for a production connection", async () => {
+  it("uses the one base for a production connection too: the credentials say which app it is", async () => {
     const { ctx, requests } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 202, body: "" }));
     await adapter().confirm({ ...ctx, environment: "PRODUCTION" }, ref, { preparationMinutes: null });
-    expect(requests.every((request) => request.url.startsWith("https://od.example.test/"))).toBe(true);
+    expect(requests.every((request) => request.url.startsWith(`${API_BASE}/`))).toBe(true);
   });
 });

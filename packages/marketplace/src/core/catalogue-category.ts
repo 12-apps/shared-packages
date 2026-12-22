@@ -50,6 +50,9 @@ function keyOf(connection: { clientId: string; provider: MarketplaceProvider }, 
   return hostCategoryId ? { ...base, hostCategoryId } : { ...base, hostCategoryId: null, name: name.trim() };
 }
 
+/** A row no live publish holds: never claimed, or by a claim old enough to be a dead publish's. */
+const unclaimed = (now: Date) => ({ OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - CLAIM_STALE_MS) } }] });
+
 /** Take the creation of this category, or learn someone else holds it. */
 async function claim(table: CategoryTable, key: CategoryKey, name: string, row: CategoryRow | null, now: Date): Promise<boolean> {
   if (!row) {
@@ -61,10 +64,9 @@ async function claim(table: CategoryTable, key: CategoryKey, name: string, row: 
       throw error;
     }
   }
-  const stale = new Date(now.getTime() - CLAIM_STALE_MS);
   const moved = await table.updateMany({
     // Under this name only: a row renamed since is not this publish's to claim (FUT-7680).
-    where: { ...key, name, externalId: null, OR: [{ claimedAt: null }, { claimedAt: { lt: stale } }] },
+    where: { ...key, name, externalId: null, ...unclaimed(now) },
     data: { claimedAt: now },
   });
   return moved.count > 0;
@@ -91,18 +93,22 @@ async function release(table: CategoryTable, key: CategoryKey, name: string, cla
  * the row still under the OLD name is reset: a publish that met the rename
  * first may already hold the claim on the new name, and resetting it again
  * would let two publishes create the category. One that loses that race reads
- * the row again and goes on from it (claim or retry).
+ * the row again and goes on from it (claim or retry). A row under a LIVE claim
+ * is never reset: "another name" may be the newer one, and a publish still
+ * holding the old name would wipe the claim of the one creating the category
+ * under the new name (FUT-7700). It retries, with the item as it is by then.
  */
-async function storedRow(table: CategoryTable, key: CategoryKey, name: string): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
+async function storedRow(table: CategoryTable, key: CategoryKey, name: string, now: Date): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
   const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
   const row = await read();
   if (!row || row.name === name) return row;
-  const reset = await table.updateMany({ where: { ...key, name: row.name }, data: { name, externalId: null, claimedAt: null } });
+  const reset = await table.updateMany({ where: { ...key, name: row.name, ...unclaimed(now) }, data: { name, externalId: null, claimedAt: null } });
   if (reset.count > 0) return { name, externalId: null };
   const again = await read();
-  // Renamed again meanwhile (the item this publish holds was read before the
-  // second rename): it must not claim the row, or it would store its name's
-  // id on a row now under another name. Its job retries with the item as it is.
+  // Claimed under the other name, or renamed again meanwhile (the item this
+  // publish holds was read before that rename): it must not claim the row, or
+  // it would store its name's id on a row under another name. Its job retries
+  // with the item as it is.
   return again && again.name === name ? again : RENAMED_MEANWHILE;
 }
 
@@ -126,10 +132,14 @@ export async function resolveCategory(
   if (!table) return resolve();
   const key = keyOf(connection, name, hostCategoryId);
   const trimmed = name.trim();
-  const row = await storedRow(table, key, trimmed);
-  if (row === RENAMED_MEANWHILE) return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
-  if (row?.externalId) return { id: row.externalId };
   const now = ctx.ports.clock.now();
+  const row = await storedRow(table, key, trimmed, now);
+  if (row === RENAMED_MEANWHILE) {
+    // It waits for another publish, like a lost claim: its last attempt is left to the sweep, not failed.
+    state.waited = true;
+    return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
+  }
+  if (row?.externalId) return { id: row.externalId };
   if (!(await claim(table, key, trimmed, row, now))) {
     state.waited = true;
     return { kind: "retry", reason: `another publish is creating the category "${trimmed}"` };
@@ -148,14 +158,22 @@ export async function resolveCategory(
   return result;
 }
 
-/** Forget a stored category id the marketplace no longer has, so the next resolve finds or creates it again. */
+/**
+ * Forget a stored category id the marketplace no longer has, so the next
+ * resolve finds or creates it again. Only while the row still holds `staleId`
+ * (FUT-7698): several items of the gone category are published at once, and a
+ * row another publish has claimed or resolved again since is left to it, or its
+ * live claim would be wiped and the category created twice. An adapter that
+ * states no `staleId` forgets whichever id is stored, never a claim.
+ */
 export async function forgetCategory(
   ctx: EngineContext,
   connection: { clientId: string; provider: MarketplaceProvider },
   name: string,
   hostCategoryId?: string | null,
+  staleId?: string,
 ): Promise<void> {
   const table = (await ctx.ports.db()).marketplaceCatalogueCategory;
   if (!table) return;
-  await table.updateMany({ where: keyOf(connection, name, hostCategoryId), data: { externalId: null, claimedAt: null } });
+  await table.updateMany({ where: { ...keyOf(connection, name, hostCategoryId), externalId: staleId ?? { not: null } }, data: { externalId: null, claimedAt: null } });
 }

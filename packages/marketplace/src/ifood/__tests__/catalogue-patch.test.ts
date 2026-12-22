@@ -237,7 +237,7 @@ describe("iFood catalogue, a PATCH-only change into a category re-created since 
     const ctx: CatalogueCallContext = {
       ...fake.ctx,
       category: async () => ({ id: storedId }),
-      forgetCategory: async (name) => void forgotten.push(name),
+      forgetCategory: async (name, _hostCategoryId, staleId) => void forgotten.push(`${name} ${staleId}`),
     };
     return { ctx, requests: fake.requests, forgotten };
   }
@@ -271,7 +271,7 @@ describe("iFood catalogue, a PATCH-only change into a category re-created since 
     const { ctx, requests, forgotten } = storing("cat-gone");
     const item = changed({ priceCents: 2790 });
     const result = await IFOOD_CATALOGUE.publishItem(ctx, { ...item, sentItem: { ...sentItemOf(PUBLISHED), categoryId: "cat-gone" } });
-    expect(forgotten).toEqual([PUBLISHED.categoryName]);
+    expect(forgotten).toEqual([`${PUBLISHED.categoryName} cat-gone`]);
     expect(calls(requests).map(([what]) => what)).toEqual(["PUT items", "PATCH items/price"]);
     expect(result).toMatchObject({ kind: "published" });
   });
@@ -279,7 +279,7 @@ describe("iFood catalogue, a PATCH-only change into a category re-created since 
   it("sends the whole item for an item sent before FUT-7680 whose category iFood no longer has", async () => {
     const { ctx, requests, forgotten } = storing("cat-gone");
     await IFOOD_CATALOGUE.publishItem(ctx, changed({ priceCents: 2790 }));
-    expect(forgotten).toEqual([PUBLISHED.categoryName]);
+    expect(forgotten).toEqual([`${PUBLISHED.categoryName} cat-gone`]);
     expect(calls(requests).map(([what]) => what)).toEqual(["PUT items", "PATCH items/price"]);
   });
 

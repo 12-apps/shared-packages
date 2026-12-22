@@ -32,7 +32,7 @@ So:
    - **push** — `publishItem` / `withdrawItem` write ONE item to the
      marketplace (iFood's Catalog API v2.0);
    - **pull** — the marketplace reads the menu from the store's software
-     (Open Delivery, which 99Food implements): `menuDocument` builds the menu
+     (Open Delivery, which Keeta implements): `menuDocument` builds the menu
      the host serves, `notifyMenuChanged` tells the marketplace to read it again.
    A marketplace whose adapter states none cannot be published to, and the
    host says so (`catalogueMode` null).
@@ -61,8 +61,8 @@ So:
 
 **Two modes, not one.** iFood is written to; Open Delivery is read from — the
 standard makes the software serve `GET /v1/merchant` and the marketplace pull
-it. Forcing pull into push (or the reverse) would put a 99Food branch in the
-engine; as two shapes of one capability, both are an adapter's.
+it. Forcing pull into push (or the reverse) would put a marketplace branch in
+the engine; as two shapes of one capability, both are an adapter's.
 
 **The row's states are the screen's states.** PUBLISHING and WITHDRAWING are
 "sending…", PUBLISHED "in the catalogue", FAILED "refused, with the reason".
@@ -101,8 +101,9 @@ whose answer was lost may have landed), unless the connection is gone.
 - A host opts in by binding the `catalogue` port, running the additive
   migration `20261113120000_marketplace_catalogue`, letting its `http` port send
   `PATCH`, and running the `marketplace.catalogue` job (ADOPTING.md §4, item 14).
-- For 99Food the host serves the engine's menu document from Open Delivery's
-  `GET /v1/merchant`.
+- For a pull marketplace (Keeta) the host serves the engine's menu document from
+  Open Delivery's `GET /v1/merchant`. 99Food, first built this way, states no
+  catalogue since FUT-7704: its API is not Open Delivery.
 - A third marketplace with a catalogue is again an adapter: a `catalogue` in one
   of the two modes. `src/__tests__/catalogue.test.ts` drives fake push and pull
   marketplaces, and one without a catalogue, through the engine with no engine
